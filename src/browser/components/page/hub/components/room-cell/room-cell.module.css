@@ -1,6 +1,7 @@
 /* 格子のマス。
    部屋のページは狭い幅で狭い画面の並びに切り替わるので、iframe はマスの実寸でなく 1600×900 の広い画面として描かせ、マスの幅まで縮めて見せる。
-   全面に広げたマスは `position: fixed` で窓に対して置くので、祖先に `container-type`・`contain`・`transform`・`filter` を付けない（祖先が包含ブロックになり、マスが祖先の中へずれる）。 */
+   一覧の右の区画と全面のマスは `position: fixed` で窓に対して置くので、祖先に `container-type`・`contain`・`transform`・`filter` を付けない（祖先が包含ブロックになり、マスが祖先の中へずれる）。
+   一覧の区画の左端と余白は、ハブの根が置く `--hub-list-width`・`--hub-stage-padding` を読む。 */
 .room {
   display: flex;
   flex-direction: column;
@@ -12,6 +13,12 @@
 }
 .room[data-shown="behind"] {
   visibility: hidden;
+}
+.room[data-shown="list"] {
+  position: fixed;
+  inset: var(--hub-stage-padding) var(--hub-stage-padding) var(--hub-stage-padding)
+    calc(var(--hub-list-width) + var(--hub-stage-padding));
+  z-index: 1;
 }
 .room[data-shown="full"] {
   position: fixed;
@@ -41,16 +48,27 @@
   text-align: center;
 }
 .room-title {
-  display: flex;
   flex: 1;
+  min-width: 0;
+  margin: 0;
+}
+.room-open {
+  display: flex;
   align-items: baseline;
   gap: var(--inline-control);
-  min-width: 0;
-  overflow: hidden;
+  max-width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
   white-space: nowrap;
+  overflow: hidden;
+  cursor: pointer;
 }
 .room-name {
-  margin: 0;
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
 }
@@ -70,7 +88,7 @@
   aspect-ratio: 1600 / 900;
   overflow: hidden;
 }
-.room[data-shown="full"] .room-frame {
+.room:is([data-shown="list"], [data-shown="full"]) .room-frame {
   flex: 1;
   aspect-ratio: auto;
 }
@@ -82,7 +100,7 @@
   transform-origin: 0 0;
   scale: calc(100cqi / 1600px);
 }
-.room[data-shown="full"] .room-page {
+.room:is([data-shown="list"], [data-shown="full"]) .room-page {
   width: 100%;
   height: 100%;
   scale: none;

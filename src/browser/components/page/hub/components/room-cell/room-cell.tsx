@@ -1,7 +1,7 @@
 // 格子のマス1つ。頭に番号・部屋の名前・作業ツリー名とボタンを置き、下に部屋のページを描く。
-// 全面に広げても同じ iframe を置き直さずに使うので、どのマスも表示によらず描き続け、置き方は `data-shown` で CSS が決める。
+// 一覧・全面に入っても同じ iframe を置き直さずに使うので、どのマスも表示によらず描き続け、置き方は `data-shown` で CSS が決める。
 
-import type { ReactElement } from "react"
+import type { ReactElement, RefCallback } from "react"
 
 import { Button } from "../../../../ui/button/button.tsx"
 import { Text } from "../../../../ui/text/text.tsx"
@@ -21,41 +21,61 @@ export type RoomCellBringToFront =
 
 export type RoomCellProps = {
   readonly room: HubRoom
-  /** `behind` は別の部屋を全面に広げているあいだで、見えないまま描き続ける。 */
-  readonly shown: "grid" | "full" | "behind"
+  /** `list` は一覧の右の区画、`full` は窓いっぱい。`behind` は別の部屋を開いているあいだで、見えないまま描き続ける。 */
+  readonly shown: "grid" | "list" | "full" | "behind"
   readonly bringToFront: RoomCellBringToFront
+  readonly frameRef: RefCallback<HTMLIFrameElement>
+  readonly onOpen: () => void
   readonly onExpand: () => void
   readonly onCollapse: () => void
 }
 
+/** 表示ごとの頭のボタン。 */
+const HEAD_ACTIONS = {
+  grid: { label: "開く", action: "onOpen" },
+  list: { label: "全面に広げる", action: "onExpand" },
+  full: { label: "一覧に戻る", action: "onCollapse" },
+} as const satisfies Record<
+  Exclude<RoomCellProps["shown"], "behind">,
+  { readonly label: string; readonly action: "onOpen" | "onExpand" | "onCollapse" }
+>
+
 export function RoomCell(props: RoomCellProps): ReactElement {
-  const { room, bringToFront } = props
+  // `ref` に渡す値は props から取り出して渡す。React Compiler は `props.frameRef` を `ref` に渡すと props の全体を ref と見なし、ほかの欄を描画中に読むのを拒む。
+  const { room, shown, bringToFront, frameRef, onOpen, onExpand, onCollapse } = props
+  const actions = { onOpen, onExpand, onCollapse }
+  const headAction = shown === "behind" ? undefined : HEAD_ACTIONS[shown]
   return (
-    <section className={styles.room} data-shown={props.shown} aria-label={room.name}>
+    <section className={styles.room} data-shown={shown} aria-label={room.name}>
       <div className={styles["room-head"]}>
         <span className={styles["room-number"]}>{room.number}</span>
-        <div className={styles["room-title"]} title={room.detail}>
-          <Text
-            element="h2"
-            size="label"
-            tone="ink"
-            weight="semibold"
-            className={styles["room-name"]}
+        <Text
+          element="h2"
+          size="label"
+          tone="ink"
+          weight="semibold"
+          className={styles["room-title"]}
+        >
+          <button
+            type="button"
+            className={styles["room-open"]}
+            title={room.detail}
+            onClick={onOpen}
           >
-            {room.name}
-          </Text>
-          {room.place !== "" && (
-            <Text
-              element="span"
-              size="label"
-              tone="ink-quiet"
-              weight="normal"
-              className={styles["room-place"]}
-            >
-              {room.place}
-            </Text>
-          )}
-        </div>
+            <span className={styles["room-name"]}>{room.name}</span>
+            {room.place !== "" && (
+              <Text
+                element="span"
+                size="label"
+                tone="ink-quiet"
+                weight="normal"
+                className={styles["room-place"]}
+              >
+                {room.place}
+              </Text>
+            )}
+          </button>
+        </Text>
         {bringToFront.kind === "shown" && (
           <>
             {bringToFront.reason !== undefined && (
@@ -84,7 +104,7 @@ export function RoomCell(props: RoomCellProps): ReactElement {
             </Button>
           </>
         )}
-        {props.shown === "grid" && (
+        {headAction !== undefined && (
           <Button
             variant="ghost"
             size="label"
@@ -92,28 +112,15 @@ export function RoomCell(props: RoomCellProps): ReactElement {
             disabled={false}
             disclosure={{ kind: "none" }}
             className={styles["room-action"]}
-            onClick={props.onExpand}
+            onClick={actions[headAction.action]}
           >
-            全面に広げる
-          </Button>
-        )}
-        {props.shown === "full" && (
-          <Button
-            variant="ghost"
-            size="label"
-            pressed="none"
-            disabled={false}
-            disclosure={{ kind: "none" }}
-            className={styles["room-action"]}
-            onClick={props.onCollapse}
-          >
-            一覧に戻る
+            {headAction.label}
           </Button>
         )}
       </div>
       <div className={styles["room-frame"]}>
         {/* oxlint-disable-next-line react/iframe-missing-sandbox -- 部屋は別のオリジンで動く tsukumo の画面そのもので、スクリプト・保存・フォーム・新しいタブ・ダウンロードを使う */}
-        <iframe className={styles["room-page"]} src={room.url} title={room.name} />
+        <iframe ref={frameRef} className={styles["room-page"]} src={room.url} title={room.name} />
       </div>
     </section>
   )

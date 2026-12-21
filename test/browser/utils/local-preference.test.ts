@@ -1,7 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { z } from "zod"
 
-import { localPreference, RAW_STRING_CODEC } from "../../../src/browser/utils/local-preference.ts"
+import {
+  localPreference,
+  RAW_STRING_CODEC,
+  sessionPreference,
+} from "../../../src/browser/utils/local-preference.ts"
 
 const KEY = "tsukumo-test-preference:v1"
 const schema = z.object({ size: z.number().min(1).max(9) })
@@ -9,6 +13,7 @@ const FALLBACK = { size: 5 }
 
 beforeEach(() => {
   localStorage.removeItem(KEY)
+  sessionStorage.removeItem(KEY)
 })
 
 afterEach(() => {
@@ -88,5 +93,29 @@ describe("localPreference の codec", () => {
     })
 
     expect(preference.load()).toBe(0)
+  })
+})
+
+describe("remove", () => {
+  it("鍵を消し、次の読みを fallback にする", () => {
+    const preference = localPreference(KEY, schema, FALLBACK)
+    preference.save({ size: 7 })
+
+    preference.remove()
+
+    expect(localStorage.getItem(KEY)).toBeNull()
+    expect(preference.load()).toEqual(FALLBACK)
+  })
+})
+
+describe("sessionPreference", () => {
+  it("sessionStorage に書いて読み戻し、localStorage には書かない", () => {
+    const preference = sessionPreference(KEY, schema, FALLBACK)
+
+    preference.save({ size: 3 })
+
+    expect(sessionStorage.getItem(KEY)).toBe('{"size":3}')
+    expect(localStorage.getItem(KEY)).toBeNull()
+    expect(preference.load()).toEqual({ size: 3 })
   })
 })

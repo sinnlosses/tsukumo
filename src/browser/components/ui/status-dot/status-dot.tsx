@@ -4,7 +4,7 @@
 import { StatusDot as AstryxStatusDot, type StatusDotVariant } from "@astryxdesign/core/StatusDot"
 import type { ReactElement } from "react"
 
-type StatusDotTone = "accent" | "ok" | "ng" | "neutral"
+type StatusDotTone = "accent" | "ok" | "warn" | "ng" | "neutral"
 
 export type StatusDotProps = {
   readonly tone: StatusDotTone
@@ -14,6 +14,7 @@ export type StatusDotProps = {
 const TONE_VARIANT = {
   accent: "accent",
   ok: "success",
+  warn: "warning",
   ng: "error",
   neutral: "neutral",
 } satisfies Record<StatusDotTone, StatusDotVariant>

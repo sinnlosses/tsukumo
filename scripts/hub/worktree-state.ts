@@ -1,5 +1,6 @@
 // 作業ツリーの様子（既定のブランチとの差・未コミットの件数・着手中のタスク）の形と、git・tw の出力の読み方、行の補足の字の組み方。外の世界に触らない。
 
+import type { HubWorktreeStateReading } from "../../src/browser/components/page/hub/domain/hub-worktree-state.ts"
 import { claimsSchema } from "../../src/server/usage/adapter/tw-claim-list.ts"
 import { parseJsonWith } from "../../src/shared/utils/parse-json.ts"
 
@@ -11,10 +12,8 @@ export type WorktreeState = {
   readonly tasks: readonly string[]
 }
 
-/** 作業ツリー1つの様子。コマンドが1つでも失敗・時間切れなら `unreadable`。 */
-export type WorktreeStateReading =
-  | { readonly path: string; readonly kind: "ok"; readonly text: string }
-  | { readonly path: string; readonly kind: "unreadable" }
+/** 作業ツリー1つの様子。形はページが受ける応答の形と同じ。 */
+export type WorktreeStateReading = HubWorktreeStateReading
 
 /** `origin/HEAD` の指す先が読めなかったときの既定のブランチ。 */
 export const FALLBACK_DEFAULT_BRANCH = "main"

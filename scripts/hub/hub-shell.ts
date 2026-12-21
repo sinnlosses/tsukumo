@@ -1,6 +1,7 @@
 // ハブの React のページの殻（データを持たない HTML）と、殻の応答の CSP。外の世界に触らない。
 // 表示の形は殻を開いたページが snapshot の口で読むので、殻には部屋の起動トークンもハブの鍵も載せない。
 
+import { HUB_PAGE_TITLE } from "../../src/browser/components/page/hub/domain/hub-page.ts"
 import { HUB_ASSET_PATH_PREFIX } from "../../src/browser/components/page/hub/domain/hub-route.ts"
 import { UI_TARGETS } from "../../src/server/view-server/adapter/build/ui-target.ts"
 import {
@@ -32,7 +33,7 @@ export function buildHubShell(appearanceColor: AppearanceColorOverride): string 
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>tsukumo-hub</title>
+<title>${HUB_PAGE_TITLE}</title>
 <link rel="stylesheet" href="${HUB_ASSET_PATH_PREFIX}${UI_TARGETS.hub.style}">
 </head>
 <body>

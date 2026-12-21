@@ -57,6 +57,7 @@ const LOCAL_FONT_SIZE_VARIABLES = [
   "--balloon-latest-scale",
   "--balloon-past-scale",
   "--task-title-size",
+  "--hub-fine-print-size",
 ] as const
 
 function isAllowedFontSize(value: string): boolean {
