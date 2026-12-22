@@ -156,7 +156,8 @@
   min-width: 0;
 }
 .roomless-name {
-  flex: 0 1 auto;
+  flex: none;
+  max-width: 62%;
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -253,7 +254,8 @@
 }
 
 @container hub-sidebar (max-width: 270px) {
-  .jump-label {
+  .jump-label,
+  .worktree-state {
     display: none;
   }
 }
