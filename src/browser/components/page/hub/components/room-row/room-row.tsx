@@ -99,19 +99,21 @@ export function RoomRow(props: {
           )}
           {progress.kind === "shown" && (
             <span className={styles["row-progress"]}>
-              <span className={styles.segments}>
-                {progress.segments.map((segment, index) => (
-                  <span
-                    key={`${String(index)}-${segment}`}
-                    className={styles.segment}
-                    data-segment={segment}
-                  />
-                ))}
+              <span className={styles["progress-lead"]}>
+                <span className={styles.segments}>
+                  {progress.segments.map((segment, index) => (
+                    <span
+                      key={`${String(index)}-${segment}`}
+                      className={styles.segment}
+                      data-segment={segment}
+                    />
+                  ))}
+                </span>
+                {progress.position !== "" && (
+                  <span className={styles.position}>{progress.position}</span>
+                )}
+                <span className={styles.phase}>{progress.phase}</span>
               </span>
-              {progress.position !== "" && (
-                <span className={styles.position}>{progress.position}</span>
-              )}
-              <span className={styles.phase}>{progress.phase}</span>
               <span className={styles.time}>{progress.time}</span>
             </span>
           )}

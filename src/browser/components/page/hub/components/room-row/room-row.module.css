@@ -262,16 +262,26 @@
   background: none;
 }
 
-/* フェーズの名前は省かず折り返し、帯・位置・時間は1行目にそろえる。 */
+/* フェーズの名前は省かず折り返し、帯・位置は名前の1行目にそろえる。
+   帯・位置・名前の器と時間が1行に収まらないときだけ、時間が次の行の右端へ移る。 */
 .row-progress {
   --room-progress-line: 12px;
   display: flex;
+  flex-wrap: wrap;
   gap: var(--room-row-item-gap);
   align-items: baseline;
   min-width: 0;
   color: var(--ink-soft);
   font-size: var(--hub-fine-print-size);
   line-height: var(--room-progress-line);
+}
+/* 帯・位置・フェーズの名前の器。基準の幅は中身の幅で、足りなければ縮んで名前を折り返す。 */
+.progress-lead {
+  flex: 1 1 auto;
+  display: flex;
+  gap: var(--room-row-item-gap);
+  align-items: baseline;
+  min-width: 0;
 }
 /* 帯は1行目の中ほどに置く。フェーズの名前が折り返しても下がらない。 */
 .segments {
@@ -305,14 +315,15 @@
   flex: none;
   font-variant-numeric: tabular-nums;
 }
-/* 残りの幅を取って、時間を右端へ送る。 */
+/* 器の残りの幅を取って折り返す。 */
 .phase {
   flex: 1;
   min-width: 0;
   overflow-wrap: anywhere;
 }
 .time {
-  flex: none;
+  flex: 1 0 auto;
+  text-align: end;
   color: var(--ink-quiet);
   font-variant-numeric: tabular-nums;
 }
