@@ -55,6 +55,7 @@ import styles from "./main-view.module.css"
 import { NextStepCards } from "./next-step-card-list.tsx"
 import { ProgressFold } from "./progress-fold.tsx"
 import { QuestionRecord } from "./question-record.tsx"
+import { RenewedList } from "./renewed-list.tsx"
 import { StepFace } from "./step-face.tsx"
 import { AwaySeamLine, PostRow, SayRow } from "./stream-card.tsx"
 import { TurnFailureBlock } from "./turn-failure-block.tsx"
@@ -202,6 +203,7 @@ export function Turn(props: TurnProps): ReactElement {
             {nextSteps.kind === "shown" && (
               <NextStepCards steps={nextSteps.steps} key={nextSteps.key} />
             )}
+            {turn.renewed.length > 0 && <RenewedList past={turn.renewed} />}
           </div>
         )}
       </div>

@@ -190,6 +190,10 @@
     答えたカードの「答え直す」が押せる高さで見える）
   - 場面: `phone-inquiry-pick`・`question-multi`（複数選択）。期待値は撮らない
   - 残す理由: 実寸（位置・スクロール）。押した瞬間に答えることは `PendingAskCard` の単体が持つ
+- `test/e2e/renewed-list.test.ts`
+  - 流れ: 会話の更新のあとの最初のやり取りのカードの末尾に終えた会話の一覧が出て、お願いのある行を押すと切り替え画面がその会話を選んだ状態で開く（切り替えはしない）
+  - 場面: `renewed-list`（一覧を流してから `conversation-renewed`・依頼・応答。お願いのある行が2件、無い会話が1件）。判定は DOM の構造
+  - 残す理由: 流れ
 - `test/e2e/report-draft-position.test.ts`
   - 流れ: 草稿から確定版への切り替えで紙の上端が動かない
   - 場面: `report-draft-held`

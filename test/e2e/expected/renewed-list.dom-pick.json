@@ -1,0 +1,10 @@
+{
+  "main": [
+    { "tag": "main", "attributes": { "data-region": "main", "aria-label": "メインビュー" }, "children": [
+      { "tag": "div", "attributes": { "data-speaker": "user" }, "children": [
+        "架空のタスクを1件ずつ進めて（架空のループの依頼）"
+      ] },
+      "着手できる架空のタスクはもうありませんでした。"
+    ] }
+  ]
+}

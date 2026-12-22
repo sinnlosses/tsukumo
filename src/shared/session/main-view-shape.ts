@@ -19,7 +19,7 @@ import type { MainViewDraftPending } from "./main-view-draft-pending.ts"
 import type { MainViewSurfaceHead, MainViewSurfaceLeafRegion } from "./main-view-surface-shape.ts"
 import type { ReplyTarget } from "./reply-target.ts"
 import type { SessionRemaining } from "./session-digest.ts"
-import type { SessionRecord, ToolRunStatus } from "./session-record.ts"
+import type { FinishedConversation, SessionRecord, ToolRunStatus } from "./session-record.ts"
 import type { PhaseShift } from "./work-plan-shift.ts"
 
 /**
@@ -317,6 +317,11 @@ export type MainViewTurn = {
    * 目次の材料（`steps`）には入らない。いちばん新しいやり取りにだけ載る。
    */
   readonly drafts: readonly MainViewDraft[]
+  /**
+   * 会話の更新（`conversation-renewed`）の直後の依頼で始まったやり取りだけが持つ、このループで終えた会話（古い順）。それ以外は空。
+   * 記録は依頼より前に登録されるので、やり取りに載せる口はここだけ（`pre-request` のやり取りは作らない）。
+   */
+  readonly renewed: readonly FinishedConversation[]
 }
 
 /**

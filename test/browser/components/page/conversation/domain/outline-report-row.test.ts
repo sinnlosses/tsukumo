@@ -55,6 +55,7 @@ function turnOf(
     droppedCount: 0,
     failure: { kind: "none" },
     drafts,
+    renewed: [],
   }
 }
 

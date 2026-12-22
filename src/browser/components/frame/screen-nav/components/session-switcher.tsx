@@ -67,7 +67,7 @@ export function SessionSwitcher(props: SessionSwitcherProps): ReactElement {
 
 function SessionSwitcherBody(props: SessionSwitcherProps): ReactElement {
   const { switcher, character } = props
-  const selection = useSessionSwitcherSelection(switcher.rows, switcher.onSwitch)
+  const selection = useSessionSwitcherSelection(switcher.rows, switcher.onSwitch, switcher.chosen)
   const idPrefix = useId()
   const optionId = (sessionId: string): string => `${idPrefix}-${sessionId}`
   // 並びはサーバが「いまの作業ツリーが先」に揃えて届けるので、塊の順がキー操作の順と同じになる。

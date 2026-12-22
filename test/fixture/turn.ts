@@ -41,5 +41,6 @@ export function turn(steps: readonly MainViewStep[]): MainViewTurn {
     droppedCount: 0,
     failure: { kind: "none" },
     drafts: [],
+    renewed: [],
   }
 }

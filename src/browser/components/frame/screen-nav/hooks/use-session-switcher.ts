@@ -45,6 +45,8 @@ export type ScreenNavSessionSwitcher = {
   readonly open: boolean
   readonly onClose: () => void
   readonly rows: readonly SessionSwitcherRow[]
+  /** 開いた直後に選んでおく会話（会話の更新の一覧の行から開いたとき）。無ければ既定の選び。 */
+  readonly chosen?: SessionId
   /** `restartRefused` の間は切り替えも新しいセッションも送らない（起こし直しなので）。 */
   readonly blocked: boolean
   /** `blocked` のときだけ理由を持つ。 */
@@ -63,6 +65,7 @@ export function useSessionSwitcher(room: string, project: string): SessionSwitch
   const openSwitcher = useSessionSwitcherRequest((state) => state.openSwitcher)
   const openedAt = useSessionSwitcherRequest((state) => state.openedAt)
   const opener = useSessionSwitcherRequest((state) => state.opener)
+  const chosen = useSessionSwitcherRequest((state) => state.chosen)
   useExternalSync(() => {
     if (!open) {
       return
@@ -104,6 +107,7 @@ export function useSessionSwitcher(room: string, project: string): SessionSwitch
       open,
       onClose,
       rows,
+      chosen,
       blocked: switching.blocked,
       blockedTitle: switching.blockedTitle,
       onSwitch: (sessionId) => {

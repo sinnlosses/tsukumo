@@ -10,7 +10,7 @@ import { replaceEqualDeep } from "@tanstack/react-query"
 import { isExchangeClosed } from "../../shared/session/conversation-moment.ts"
 import { mainViewEntries } from "../../shared/session/main-view-entry.ts"
 import type { MainViewEntry, MainViewTurn } from "../../shared/session/main-view-shape.ts"
-import type { SessionRecord } from "../../shared/session/session-record.ts"
+import type { FinishedConversation, SessionRecord } from "../../shared/session/session-record.ts"
 import type { SessionState } from "../../shared/session/session-state.ts"
 import { bodiesOf, reportDraftingOf, type TurnBodies } from "../../shared/session/turn-progress.ts"
 import { splitIntoTurns, turnIdOf, type Turn } from "../../shared/session/turn.ts"
@@ -47,6 +47,7 @@ export function mainViewTurnsOf(state: SessionState): readonly MainViewTurn[] {
     return remembered
   }
   const previous = new Map(latestTurns.map((turn) => [turn.id, turn]))
+  const renewal = renewalOf(state)
   const segments = splitIntoTurns(mainViewEntries(state)).slice(-MAX_MAIN_VIEW_TURNS)
   const derived = withReportDrafting(
     segments.flatMap((segment, index) => {
@@ -56,7 +57,9 @@ export function mainViewTurnsOf(state: SessionState): readonly MainViewTurn[] {
         : closedTurnOf(entries)
     }),
     reportDraftingOf(state.sdkTurn),
-  ).map((turn) => replaceEqualDeep(previous.get(turn.id), turn))
+  )
+    .map((turn) => withRenewed(turn, renewal))
+    .map((turn) => replaceEqualDeep(previous.get(turn.id), turn))
   const turns =
     derived.length === latestTurns.length &&
     derived.every((turn, index) => turn === latestTurns[index])
@@ -65,6 +68,17 @@ export function mainViewTurnsOf(state: SessionState): readonly MainViewTurn[] {
   TURNS_BY_STATE.set(state, turns)
   latestTurns = turns
   return turns
+}
+
+/** 会話の更新の一覧を載せるやり取りの番号と、載せる一覧。 */
+type Renewal = { readonly turnId: number; readonly past: readonly FinishedConversation[] }
+
+/**
+ * 選んだやり取りの、会話の流れの行（選んだ1件だけを姿1つにつき1回だけ区切る）。
+ * ツールの記録が届くだけの更新では中身が変わらず、参照も保たれるので、出ているやり取りは描き直されない。
+ */
+export function useConversationStreamRows(turnId: number): readonly ConversationStreamRow[] {
+  return useSession((session) => streamRowsOf(session.state, turnId))
 }
 
 type SegmentTurns = readonly MainViewTurn[]
@@ -88,14 +102,6 @@ const STREAM_ROWS_BY_FIRST_RECORD = new WeakMap<
   SessionRecord,
   { readonly records: readonly SessionRecord[]; readonly rows: readonly ConversationStreamRow[] }
 >()
-
-/**
- * 選んだやり取りの、会話の流れの行（選んだ1件だけを姿1つにつき1回だけ区切る）。
- * ツールの記録が届くだけの更新では中身が変わらず、参照も保たれるので、出ているやり取りは描き直されない。
- */
-export function useConversationStreamRows(turnId: number): readonly ConversationStreamRow[] {
-  return useSession((session) => streamRowsOf(session.state, turnId))
-}
 
 /** 姿1つから区切った、やり取りの流れの行の数（読む口は {@link useConversationStreamRows} と同じ）。やり取りが無ければ 0。 */
 export function conversationStreamRowCountOf(state: SessionState, turnId: number): number {
@@ -188,4 +194,26 @@ function unsettledBodies(state: SessionState): TurnBodies {
     report: running && bodiesOf(state.sdkTurn).report,
     utterance: running || state.backgroundTasks.length > 0 || state.partialUtterance !== "",
   }
+}
+
+/**
+ * 会話の更新（`conversation-renewed`。更新した会話の記録の先頭にあり、あっても1件）の直後の依頼と、その一覧。
+ * 依頼がまだ届いていなければ、載せる先のやり取りがないので無い。
+ */
+function renewalOf(state: SessionState): Renewal | undefined {
+  const renewedIndex = state.records.findLastIndex(
+    (record) => record.kind === "conversation-renewed",
+  )
+  const renewed = state.records[renewedIndex]
+  if (renewed?.kind !== "conversation-renewed") {
+    return undefined
+  }
+  const request = state.records.slice(renewedIndex + 1).find((record) => record.kind === "request")
+  return request?.kind === "request" ? { turnId: request.turnId, past: renewed.past } : undefined
+}
+
+function withRenewed(turn: MainViewTurn, renewal?: Renewal): MainViewTurn {
+  return renewal !== undefined && renewal.turnId === turn.id
+    ? { ...turn, renewed: renewal.past }
+    : turn
 }

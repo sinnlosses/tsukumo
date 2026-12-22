@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8" />
+<title>会話の更新の知らせ（終えた会話とお願いの一覧）— 案の見本（2026-12-22）</title>
+<style>
+  :root { color-scheme: dark; }
+  body { margin: 0; padding: 24px; background: #141318; color: #ece9ef; font: 14px/1.7 system-ui, "Hiragino Sans", sans-serif; }
+  h1 { font-size: 24px; line-height: 1.35; margin: 0 0 10px; }
+  p { margin: 0 0 14px; color: #b9b4bf; max-width: 1080px; }
+  section { margin-bottom: 44px; }
+  h2 { font-size: 18px; margin: 0 0 8px; }
+  h2 small { font-weight: 400; color: #9a95a0; margin-left: 8px; font-size: 13px; }
+  ul { margin: 0 0 14px; padding-left: 20px; color: #b9b4bf; max-width: 1080px; }
+  li b { color: #ece9ef; font-weight: 600; }
+  .row { display: grid; grid-template-columns: 770px 390px; gap: 18px; align-items: start; margin-bottom: 14px; }
+  .row.three { grid-template-columns: repeat(2, 770px); }
+  figure { margin: 0; }
+  figcaption { font-size: 12.5px; color: #9a95a0; margin-top: 4px; }
+  img { display: block; width: 100%; border-radius: 10px; border: 1px solid #2c2a33; }
+  code { font-size: 12.5px; }
+  table { border-collapse: collapse; margin: 0 0 14px; font-size: 13px; color: #b9b4bf; }
+  th, td { padding: 6px 18px 6px 0; text-align: left; border-bottom: 1px solid #2c2a33; vertical-align: top; }
+  th { color: #ece9ef; font-weight: 600; }
+  .ok { color: #9fd5a8; } .warn { color: #f0c58a; } .ng { color: #f08a8a; }
+  .rec { display: inline-block; margin-left: 8px; padding: 0 8px; border-radius: 999px; background: rgb(240 197 138 / 0.18); color: #f0c58a; font-size: 12.5px; font-weight: 600; line-height: 22px; vertical-align: 2px; }
+</style>
+</head>
+<body>
+<h1>会話の更新の知らせ（終えた会話とお願いの一覧）— 案の見本</h1>
+<p>比べる問い: 無人の <code>/loop</code> は1件を終えるごとに会話を更新する（ADR 0167）。更新するとレポートも画面から消えるので、終えた会話の一覧（短縮ID・タスク・お願い）を新しい会話の記録 <code>conversation-renewed</code> 1件に持たせてある。どの行の形とどの置き場なら、お願いを見落とさず、前の会話へ戻れるか。</p>
+<p>前提: タスクID・題・お願い・依頼はすべて架空。実物のアプリのコードに見本の部品を差し、疑似セッションの場面（終えた会話 1件・3件・10件。3件と10件はお願いのある行と無い行が混ざる）を 1400×900 と 390×844 で撮った。広い画面はメインビューの列（x 296〜1066）だけを切り出した。部品は <code>ui/</code> の Surface・List（Astryx の List と ListItem）・Collapsible・Text だけで、色は Text の <code>accent</code> の字だけ。今のメインビューはやり取りを1枚ずつ出すので、どの案も「更新したあとの最初のやり取り」のカードに置く。行を押すと、その会話を選んだ状態で切り替え画面を開く（決まっていること。見本では押しても何も起きない）。</p>
+
+<section><h2>共通の行の形</h2>
+  <ul>
+    <li>行頭に短縮ID（切り替え画面と同じ2字）、ラベルにタスクID と題、お願いがあれば2段目に「お願い」の語と本文、右端に山形。行全体が1つのボタン（ListItem の <code>onClick</code>）</li>
+    <li>並びは古い順（記録の順）。いちばん下が直前に終えた会話</li>
+    <li>案A と案B の見出しの下に「1件終えるごとに会話を新しくしています。行を押すと、その会話を切り替え画面で開きます。」の1文を置く（レポートが消えた理由を言う）</li>
+  </ul>
+</section>
+
+<section><h2>今の形<small>記録はあるが何も描かない</small></h2>
+  <div class="row">
+    <figure><img src="now-wide.png" alt="今の広い画面。送り直した依頼と短い応答だけが出て、前の会話のことは何も出ない" /><figcaption>広い画面（3件の場面）</figcaption></figure>
+    <figure><img src="now-narrow.png" alt="今の狭い画面。依頼と応答だけ" /><figcaption>狭い画面（390 幅）</figcaption></figure>
+  </div>
+  <ul>
+    <li>前の会話のお願いは、切り替え画面で1件ずつ切り替えてレポートを開かないと読めない。切り替えるとループの予約が消える</li>
+  </ul>
+</section>
+
+<section><h2>案A 依頼の上に全件を開く<small>見出し・説明の1文・全部の行</small></h2>
+  <div class="row">
+    <figure><img src="a-3-wide.png" alt="案A の広い画面。依頼の上に「このループで終えた会話 3件・お願い 2件」の箱、説明の1文、3行。お願いのある行は2段目に「お願い」と本文" /><figcaption>広い画面（3件）</figcaption></figure>
+    <figure><img src="a-3-narrow.png" alt="案A の狭い画面。箱が全幅になり、題が折り返す" /><figcaption>狭い画面（3件）</figcaption></figure>
+  </div>
+  <div class="row">
+    <figure><img src="a-10-wide.png" alt="案A の10件の広い画面。箱が列の高さの大半を占め、依頼がいちばん下に押し下げられ、応答は画面の外" /><figcaption>広い画面（10件）</figcaption></figure>
+    <figure><img src="a-10-narrow.png" alt="案A の10件の狭い画面。箱が画面を埋め、依頼が見えない" /><figcaption>狭い画面（10件）</figcaption></figure>
+  </div>
+  <ul>
+    <li>開いた瞬間にお願いの本文まで読める。押す操作は要らない</li>
+    <li>弱み: 行の数だけ縦に伸びる。10件では広い画面で 511px を占め、送り直した依頼が列の下端まで押し下げられ、応答は画面の外に出る。狭い画面では1画面を埋める</li>
+  </ul>
+</section>
+
+<section><h2>案B 依頼の上に1行で畳む<small>件数とお願いの数だけを見せ、押すと案A と同じ行が開く</small></h2>
+  <div class="row">
+    <figure><img src="b-3-wide.png" alt="案B の広い画面。依頼の上に1行「このループで終えた会話 3件」と差し色の字の「お願い 2件」。閉じている" /><figcaption>広い画面（3件・閉じた形）</figcaption></figure>
+    <figure><img src="b-3-narrow.png" alt="案B の狭い画面。1行が全幅に出る" /><figcaption>狭い画面（3件・閉じた形）</figcaption></figure>
+  </div>
+  <div class="row three">
+    <figure><img src="b-3-wide-open.png" alt="案B を開いた広い画面。1行の下に説明の1文と3行が開く" /><figcaption>広い画面（3件・開いた形）</figcaption></figure>
+    <figure><img src="b-10-wide-open.png" alt="案B の10件を開いた広い画面。案A の10件と同じ高さになる" /><figcaption>広い画面（10件・開いた形）</figcaption></figure>
+  </div>
+  <ul>
+    <li>件数にかかわらず閉じた形は1行（33px）。お願いの有無は差し色の字「お願い n件」で分かる</li>
+    <li>開閉は Astryx の Collapsible（山形は先頭）。開くと案A と同じ行</li>
+    <li>弱み: お願いの本文は押すまで見えない。開いたまま次の会話へ更新されると、また閉じた形から始まる</li>
+  </ul>
+</section>
+
+<section><h2>案C カードの末尾にお願いだけ開く<span class="rec">推奨</span><small>お願いのある行を開き、無い行は畳む。入力欄のそば</small></h2>
+  <div class="row">
+    <figure><img src="c-3-wide.png" alt="案C の広い画面。応答の下に「前の会話のお願い 2件・このループで終えた会話 3件」の箱、お願いのある2行、その下に閉じた「お願いの無い会話 1件」" /><figcaption>広い画面（3件）</figcaption></figure>
+    <figure><img src="c-3-narrow.png" alt="案C の狭い画面。応答の下に箱が全幅で出る" /><figcaption>狭い画面（3件）</figcaption></figure>
+  </div>
+  <div class="row three">
+    <figure><img src="c-10-wide.png" alt="案C の10件の広い画面。お願いのある4行が開き、残り6行は「お願いの無い会話 6件」の1行に畳まれる" /><figcaption>広い画面（10件）</figcaption></figure>
+    <figure><img src="c-10-wide-open.png" alt="案C の10件で「お願いの無い会話」を開いた広い画面" /><figcaption>広い画面（10件・お願いの無い会話を開いた形）</figcaption></figure>
+  </div>
+  <ul>
+    <li>利用者が動く用件を入力欄のそばに集める、レポートのお願いと同じ置き方（レポートのお願いも紙の末尾にある）。お願いの本文は押さずに読める</li>
+    <li>高さはお願いのある行の数で決まり、お願いの無い会話は件数の1行に畳む（10件のうちお願い4件で 293px）</li>
+    <li>弱み: やり取りが進むあいだは、本文が伸びるたびに箱も下へ動く（いまの行・草稿の下に置く）。記録は会話の先頭にあるが、描く場所はカードの末尾になる</li>
+  </ul>
+</section>
+
+<section><h2>比較</h2>
+  <table>
+    <thead><tr><th scope="col">観点</th><th scope="col">今</th><th scope="col">案A</th><th scope="col">案B</th><th scope="col">案C</th></tr></thead>
+    <tbody>
+      <tr><th scope="row">お願いの本文</th><td class="ng">切り替えるまで読めない</td><td class="ok">開いて読める</td><td class="warn">押すと読める</td><td class="ok">開いて読める</td></tr>
+      <tr><th scope="row">10件の高さ（広い画面）</th><td>0</td><td class="ng">511px</td><td class="ok">33px（閉じた形）</td><td class="warn">293px（お願い4件）</td></tr>
+      <tr><th scope="row">送り直した依頼と応答</th><td>見える</td><td class="ng">10件で画面の外へ押し出す</td><td class="ok">押し出さない</td><td class="ok">押し出さない</td></tr>
+      <tr><th scope="row">進行中の動き</th><td>—</td><td class="ok">動かない</td><td class="ok">動かない</td><td class="warn">本文が伸びると下へ動く</td></tr>
+      <tr><th scope="row">利用者が動く用件の置き場</th><td>—</td><td class="warn">カードの頭</td><td class="warn">カードの頭（数だけ）</td><td class="ok">入力欄のそば</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<section><h2>推奨</h2>
+  <p>推奨は案C。この一覧の目的は、消えたレポートのお願いを見落とさないことなので、お願いの本文を押さずに読め、件数が増えても依頼と応答を押し出さない案C が目的にいちばん合う。利用者が動く用件を入力欄のそばに集める、これまでの置き方（レポートのお願い・お伺い）ともそろう。進行中に下へ動く弱みは、無人のループのあいだは見ている人がいないので小さい。一覧を見渡すことを優先し、お願いは押して読めればよいなら案B。</p>
+  <p>どの案でも実装で直す点: 狭い画面では題の長さによって、タスクID と題が1行に並ぶ行と2行に分かれる行が混ざる（見本の <code>a-3-narrow.png</code>）。お願いが1件も無いときの見出しの文（案C の「前の会話のお願い 0件」）は実装で決める。</p>
+</section>
+<section><h2>決定</h2>
+  <p>2026-12-22 に利用者が案C「カードの末尾にお願いだけ開く」を選んだ（推奨どおり）。実装は、タスクID と題を同じ行の流れに置き、収まらない題だけを折り返す（上の「実装で直す点」）。お願いが1件も無いときは見出しを出さず、畳んだ1行「このループで終えた会話 m件」だけにする。形の正典は <code>docs/architecture/screen-design/conversation-phase.md</code>「会話の更新の一覧」。</p>
+</section>
+</body>
+</html>

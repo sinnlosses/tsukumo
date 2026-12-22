@@ -38,6 +38,8 @@ export type ListItemProps = {
   readonly description?: ReactNode
   /** 右端の置き物。 */
   readonly end?: ReactNode
+  /** 渡すと行全体が1つのボタンになる（Astryx の `onClick`）。 */
+  readonly onClick?: () => void
 }
 
 export function ListItem(props: ListItemProps): ReactElement {
@@ -52,6 +54,7 @@ export function ListItem(props: ListItemProps): ReactElement {
         )
       }
       endContent={props.end}
+      onClick={props.onClick}
     />
   )
 }

@@ -38,6 +38,7 @@ function turn(overrides: Partial<MainViewTurn>): MainViewTurn {
     droppedCount: 0,
     failure: { kind: "none" },
     drafts: [],
+    renewed: [],
     ...overrides,
   }
 }

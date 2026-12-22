@@ -5,9 +5,9 @@ import type { SessionChoice } from "../../../shared/session/session-choice.ts"
 import type { SessionId } from "../../../shared/session/session-id.ts"
 import { useSession } from "../../stores/session.ts"
 import { localTimeZoneId, zonedDateTime } from "../../utils/clock.ts"
-import { shortSessionIds } from "./session-short-id.ts"
 import { switcherRow, type SessionSwitcherRow } from "./session-switcher-row.ts"
 import { useOccupiedSessions } from "./use-occupied-session-list.ts"
+import { useSessionShortIdMap } from "./use-session-short-id-map.ts"
 
 type SessionRows = {
   readonly rows: readonly SessionSwitcherRow[]
@@ -24,10 +24,7 @@ export function useSessionRows(open: boolean, at: number): SessionRows {
   )
   const occupied = useOccupiedSessions(open)
 
-  const shortIds = shortSessionIds([
-    ...(currentSessionId === undefined ? [] : [currentSessionId]),
-    ...sessions.map((session) => session.sessionId),
-  ])
+  const shortIds = useSessionShortIdMap()
   const timeZone = localTimeZoneId()
   const today = zonedDateTime(at, timeZone).toPlainDate()
   const rows = sessions.map((session) => {

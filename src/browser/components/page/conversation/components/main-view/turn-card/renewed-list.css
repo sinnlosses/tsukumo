@@ -1,0 +1,24 @@
+/* 会話の更新の一覧（`renewed-list.tsx`）。やり取りの流れの末尾、応答・レポートの下に置く。 */
+.renewed-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--stack-tight);
+}
+.renewed-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--inline-tight);
+}
+/* 短縮IDとタスクIDは等幅。 */
+.renewed-short-id,
+.renewed-task-id {
+  font-family: var(--font-mono);
+}
+.renewed-short-id {
+  letter-spacing: 0.04em;
+}
+/* タスクIDは題と同じ行の流れに置く（折り返す題の先頭の字といっしょに行に収まる）。 */
+.renewed-task-id {
+  display: inline;
+}

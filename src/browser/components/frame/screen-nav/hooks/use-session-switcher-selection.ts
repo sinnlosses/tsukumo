@@ -29,13 +29,15 @@ type SessionSwitcherSelection = {
 export function useSessionSwitcherSelection(
   allRows: readonly SessionSwitcherRow[],
   onSwitch: (sessionId: SessionId) => void,
+  chosen?: SessionId,
 ): SessionSwitcherSelection {
   const [query, setQuery] = useState("")
   const rows = allRows.filter((row) => matches(row, query))
-  // 開いた直後は、いま出しているもの以外でいちばん新しい行を選ぶ（切り替えたい先はふつうそちら）。
+  // 開いた直後は、渡された会話（一覧に無ければ無視される）か、いま出しているもの以外でいちばん新しい行を選ぶ（切り替えたい先はふつうそちら）。
   const selection = useSessionSelection(
     rows,
-    (allRows.find((row) => !row.current && !row.occupiedElsewhere) ?? allRows[0])?.sessionId,
+    chosen ??
+      (allRows.find((row) => !row.current && !row.occupiedElsewhere) ?? allRows[0])?.sessionId,
   )
   const { selected, move } = selection
 

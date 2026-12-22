@@ -58,6 +58,7 @@ export function groupIntoTurns(entries: readonly MainViewEntry[]): readonly Grou
         droppedCount: 0,
         failure: failureOf(ending),
         drafts: [],
+        renewed: [],
       },
       toolReportIds,
     }

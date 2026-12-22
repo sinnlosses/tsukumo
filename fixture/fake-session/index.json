@@ -219,7 +219,8 @@
     "aside-running-turn-answer",
     "loop-renewal",
     "loop-renewal-clear",
-    "loop-renewal-next"
+    "loop-renewal-next",
+    "renewed-list"
   ],
   "pastSessions": [
     {
