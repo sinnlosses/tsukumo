@@ -56,6 +56,7 @@ type ChangeState = Pick<ScreenNavSettingsItem, "changed" | "onReset">
 export type SettingItemsInput = {
   readonly colors: readonly (ChangeState & { readonly key: string })[]
   readonly adjustItems: Readonly<Record<"veil" | "blur" | "fill", ChangeState>>
+  readonly hubListWidth: ChangeState
   readonly sessionDefault: SessionDefault
   readonly backgroundModels: BackgroundModels
   readonly speakingPace: SpeakingPace
@@ -114,6 +115,11 @@ export function settingItems(
     fill: {
       ...input.adjustItems.fill,
       resetTitle: resetTitleOf(`${String(DEFAULT_APPEARANCE_ADJUST.fill)}%`),
+    },
+    hubListWidth: {
+      changed: input.hubListWidth.changed,
+      resetTitle: resetTitleOf(`${String(BUILTIN_GEAR_PREFERENCES.hubListWidth)}px`),
+      onReset: input.hubListWidth.onReset,
     },
     model: {
       changed: sessionDefault.model !== BUILTIN_SESSION_DEFAULT.model,

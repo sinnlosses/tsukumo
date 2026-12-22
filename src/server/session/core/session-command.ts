@@ -64,7 +64,7 @@ export type SessionCommandPorts = {
    */
   readonly rememberSpeakingPace: (change: Partial<SpeakingPace>) => SessionEvent | undefined
   /**
-   * 歯車の見た目と演出の設定を1欄だけ覚え、書いたあと読み直した5欄を運ぶ `gear-preferences-changed` を返す。
+   * 歯車の見た目と演出の設定を1欄だけ覚え、書いたあと読み直した6欄を運ぶ `gear-preferences-changed` を返す。
    * 覚えられなかったときは undefined（{@link SessionCommandPorts.rememberSessionDefault} と同じ）。
    */
   readonly rememberGearPreference: (change: GearPreferenceChange) => SessionEvent | undefined

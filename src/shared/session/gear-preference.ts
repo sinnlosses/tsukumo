@@ -1,5 +1,5 @@
-// 歯車で選ぶ見た目と演出の5つ（地・領域・字の色、背景の暗さ・パネルのぼかし・濃さ、書き上げる演出の速さ、動きを減らす、起動するスキル）。
-// 覚え先は `state.json` の最上位の5欄で、欄ごとに読み、読めない欄だけ同梱の既定へ畳む（ほかの欄は読んだ値のまま）。
+// 歯車で選ぶ見た目と演出の6つ（地・領域・字の色、背景の暗さ・パネルのぼかし・濃さ、書き上げる演出の速さ、動きを減らす、起動するスキル、ハブのサイドバーの既定の幅）。
+// 覚え先は `state.json` の最上位の6欄で、欄ごとに読み、読めない欄だけ同梱の既定へ畳む（ほかの欄は読んだ値のまま）。
 // 欄の中も項ごとに畳む（色の1色・調整の1項が壊れていても、ほかの項は生かす）。
 
 import { z } from "zod"
@@ -69,6 +69,11 @@ export type MotionPreference = (typeof MOTION_PREFERENCES)[number]
 
 const DEFAULT_MOTION_PREFERENCE: MotionPreference = "system"
 
+/** ハブのサイドバーの既定の幅（px）の範囲。ハブは覚えた幅が無いときにこの幅で出る。 */
+export const HUB_LIST_WIDTH_RANGE = { min: 240, max: 480 } as const
+
+const DEFAULT_HUB_LIST_WIDTH = 320
+
 export type GearPreferences = {
   readonly appearanceColor: AppearanceColorOverride
   readonly appearanceAdjust: AppearanceAdjust
@@ -76,9 +81,13 @@ export type GearPreferences = {
   readonly motionPreference: MotionPreference
   /** 「タスクの実行」で呼ぶスキルの名前。空は「固定の文面で送る」。 */
   readonly launchSkill: string
+  readonly hubListWidth: number
 }
 
 export type GearPreferenceField = keyof GearPreferences
+
+/** `localStorage` の古い鍵から写す欄。ハブの幅は最初から `state.json` にあり、写すものが無い。 */
+export type LegacyGearPreferenceField = Exclude<GearPreferenceField, "hubListWidth">
 
 /** 同梱の既定。覚えた値が無い・読めない・知らない値の欄だけ、ここへ畳む。 */
 export const BUILTIN_GEAR_PREFERENCES = {
@@ -87,6 +96,7 @@ export const BUILTIN_GEAR_PREFERENCES = {
   revealSpeed: DEFAULT_REVEAL_SPEED,
   motionPreference: DEFAULT_MOTION_PREFERENCE,
   launchSkill: "",
+  hubListWidth: DEFAULT_HUB_LIST_WIDTH,
 } satisfies GearPreferences
 
 /** 欄ごとの「覚えた読める値があったか」。偽の欄は既定へ畳んだ値。 */
@@ -129,6 +139,10 @@ export const gearPreferenceChangeSchema = z.discriminatedUnion("field", [
   z.object({ field: z.literal("revealSpeed"), value: z.enum(REVEAL_SPEEDS) }),
   z.object({ field: z.literal("motionPreference"), value: z.enum(MOTION_PREFERENCES) }),
   z.object({ field: z.literal("launchSkill"), value: z.string() }),
+  z.object({
+    field: z.literal("hubListWidth"),
+    value: z.number().min(HUB_LIST_WIDTH_RANGE.min).max(HUB_LIST_WIDTH_RANGE.max),
+  }),
 ])
 
 export type GearPreferenceChange = z.infer<typeof gearPreferenceChangeSchema>
@@ -153,9 +167,10 @@ export const STORED_GEAR_PREFERENCE_SCHEMAS = {
   revealSpeed: z.enum(REVEAL_SPEEDS),
   motionPreference: z.enum(MOTION_PREFERENCES),
   launchSkill: z.string(),
+  hubListWidth: clampedNumber(HUB_LIST_WIDTH_RANGE.min, HUB_LIST_WIDTH_RANGE.max),
 } satisfies { readonly [Field in GearPreferenceField]: z.ZodType<GearPreferences[Field]> }
 
-/** `raw`（`state.json` の中身など、5欄を最上位に持つ値）から、読めた欄だけを拾う。 */
+/** `raw`（`state.json` の中身など、6欄を最上位に持つ値）から、読めた欄だけを拾う。 */
 export function pickStoredGearPreferences(raw: unknown): StoredGearPreferences {
   const record = z.record(z.string(), z.unknown()).safeParse(raw)
   if (!record.success) {
@@ -172,10 +187,11 @@ export function pickStoredGearPreferences(raw: unknown): StoredGearPreferences {
     revealSpeed: pick("revealSpeed", STORED_GEAR_PREFERENCE_SCHEMAS.revealSpeed),
     motionPreference: pick("motionPreference", STORED_GEAR_PREFERENCE_SCHEMAS.motionPreference),
     launchSkill: pick("launchSkill", STORED_GEAR_PREFERENCE_SCHEMAS.launchSkill),
+    hubListWidth: pick("hubListWidth", STORED_GEAR_PREFERENCE_SCHEMAS.hubListWidth),
   }
 }
 
-/** 5欄を最上位に持つ `raw` を欄ごとに読み、読めない欄だけ同梱の既定へ畳む。 */
+/** 6欄を最上位に持つ `raw` を欄ごとに読み、読めない欄だけ同梱の既定へ畳む。 */
 export function foldGearPreferences(raw: unknown): FoldedGearPreferences {
   return completeGearPreferences(pickStoredGearPreferences(raw))
 }
@@ -189,6 +205,7 @@ function completeGearPreferences(stored: StoredGearPreferences): FoldedGearPrefe
       revealSpeed: stored.revealSpeed ?? BUILTIN_GEAR_PREFERENCES.revealSpeed,
       motionPreference: stored.motionPreference ?? BUILTIN_GEAR_PREFERENCES.motionPreference,
       launchSkill: stored.launchSkill ?? BUILTIN_GEAR_PREFERENCES.launchSkill,
+      hubListWidth: stored.hubListWidth ?? BUILTIN_GEAR_PREFERENCES.hubListWidth,
     },
     stored: {
       appearanceColor: stored.appearanceColor !== undefined,
@@ -196,6 +213,7 @@ function completeGearPreferences(stored: StoredGearPreferences): FoldedGearPrefe
       revealSpeed: stored.revealSpeed !== undefined,
       motionPreference: stored.motionPreference !== undefined,
       launchSkill: stored.launchSkill !== undefined,
+      hubListWidth: stored.hubListWidth !== undefined,
     },
   }
 }

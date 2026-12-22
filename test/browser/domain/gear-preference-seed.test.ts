@@ -9,6 +9,7 @@ const NOTHING_STORED = {
   revealSpeed: false,
   motionPreference: false,
   launchSkill: false,
+  hubListWidth: false,
 }
 
 describe("parseGearPreferenceSeed", () => {

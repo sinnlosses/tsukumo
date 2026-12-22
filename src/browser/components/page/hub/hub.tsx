@@ -2,6 +2,7 @@
 
 import { useRef, type ReactElement } from "react"
 
+import { BUILTIN_GEAR_PREFERENCES } from "../../../../shared/session/gear-preference.ts"
 import { ThemeRoot } from "../../ui/theme-root/theme-root.tsx"
 import { useBringRoomToFront } from "./hooks/use-bring-room-to-front.ts"
 import { useHubListWidth } from "./hooks/use-hub-list-width.ts"
@@ -13,6 +14,9 @@ import { useWorktreeStates } from "./hooks/use-worktree-state.ts"
 import { PresentationalHub } from "./presentational-hub.tsx"
 
 const NO_ROOMS = [] as const
+
+/** 表示の形が届く前に出す幅。届いたら設定の幅に替わる。 */
+const LIST_WIDTH_BEFORE_SNAPSHOT = BUILTIN_GEAR_PREFERENCES.hubListWidth
 
 export function Hub(): ReactElement {
   const snapshot = useHubSnapshot()
@@ -28,7 +32,10 @@ export function Hub(): ReactElement {
         page={page}
         operations={useHubOperation(page)}
         worktreeStates={useWorktreeStates()}
-        listWidth={useHubListWidth(hubRef)}
+        listWidth={useHubListWidth(
+          hubRef,
+          ready === "none" ? LIST_WIDTH_BEFORE_SNAPSHOT : ready.listWidth,
+        )}
         bringToFront={useBringRoomToFront()}
       />
     </ThemeRoot>

@@ -11,6 +11,7 @@ const PAGE_URL = "http://127.0.0.1:51234/room-grid?t=fakegridkey0000111122223333
 const SNAPSHOT: HubSnapshot = {
   revision: 1,
   canBringToFront: false,
+  listWidth: 320,
   stopAllRoomPorts: [],
   rooms: [],
   groups: [],

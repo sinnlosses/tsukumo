@@ -1,4 +1,4 @@
-// ハブのサイドバーの幅。覚えた幅（無ければ窓の幅からの既定）を可動域に収めて `--hub-list-width` に書き、つまみの操作を受ける。
+// ハブのサイドバーの幅。覚えた幅（無ければ設定の幅 `defaultPx`）を可動域に収めて `--hub-list-width` に書き、つまみの操作を受ける。
 // ドラッグのあいだは描き直さず、ハブの根へ直接 `--hub-list-width` を書く。窓の幅が変わったら、覚えた幅はそのままに可動域へ収め直す。
 
 import { useState, type CSSProperties, type RefObject } from "react"
@@ -23,10 +23,13 @@ export type HubListWidth = {
 const LIST_WIDTH_VARIABLE = "--hub-list-width"
 
 /** `hubRef` はハブの根（窓いっぱいの器）。つまみのドラッグが比率の基準にし、ドラッグ中はここへ幅を書く。 */
-export function useHubListWidth(hubRef: RefObject<HTMLElement | null>): HubListWidth {
+export function useHubListWidth(
+  hubRef: RefObject<HTMLElement | null>,
+  defaultPx: number,
+): HubListWidth {
   const [savedPx, setSavedPx] = useState(loadHubListWidth)
   const [viewportWidth, setViewportWidth] = useState(() => window.innerWidth)
-  const value = hubListWidthRange(viewportWidth, savedPx)
+  const value = hubListWidthRange(viewportWidth, defaultPx, savedPx)
 
   useEventListener(window, "resize", () => {
     setViewportWidth(window.innerWidth)
@@ -36,12 +39,12 @@ export function useHubListWidth(hubRef: RefObject<HTMLElement | null>): HubListW
     value,
     style: { [LIST_WIDTH_VARIABLE]: `${String(value.now)}px` },
     stepPx: HUB_LIST_WIDTH_STEP_PX,
-    toValue: (ratio, rect) => hubListWidthRange(rect.width, ratio * rect.width).now,
+    toValue: (ratio, rect) => hubListWidthRange(rect.width, defaultPx, ratio * rect.width).now,
     onChange: (px) => {
       hubRef.current?.style.setProperty(LIST_WIDTH_VARIABLE, `${String(px)}px`)
     },
     onCommit: (px) => {
-      const settled = hubListWidthRange(viewportWidth, px).now
+      const settled = hubListWidthRange(viewportWidth, defaultPx, px).now
       setSavedPx(settled)
       saveHubListWidth(settled)
     },

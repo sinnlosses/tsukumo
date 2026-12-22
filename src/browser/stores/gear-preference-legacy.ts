@@ -5,7 +5,7 @@
 import {
   STORED_GEAR_PREFERENCE_SCHEMAS,
   type GearPreferenceChange,
-  type GearPreferenceField,
+  type LegacyGearPreferenceField,
   type GearPreferences,
   type StoredGearPreferences,
 } from "../../shared/session/gear-preference.ts"
@@ -40,7 +40,9 @@ const LEGACY_PREFERENCES = {
     STORED_GEAR_PREFERENCE_SCHEMAS.launchSkill,
     RAW_STRING_CODEC,
   ),
-} satisfies { readonly [Field in GearPreferenceField]: LegacyPreference<GearPreferences[Field]> }
+} satisfies {
+  readonly [Field in LegacyGearPreferenceField]: LegacyPreference<GearPreferences[Field]>
+}
 
 /** 写している最中の値。写せた欄から外す。 */
 let migrating: StoredGearPreferences = {}
@@ -57,7 +59,7 @@ export function readLegacyGearPreferences(): LegacyGearPreferences {
   }
 }
 
-export function removeLegacyGearPreferences(fields: readonly GearPreferenceField[]): void {
+export function removeLegacyGearPreferences(fields: readonly LegacyGearPreferenceField[]): void {
   for (const field of fields) {
     LEGACY_PREFERENCES[field].remove()
   }
@@ -77,6 +79,7 @@ export function withMigratingGearPreferences(base: GearPreferences): GearPrefere
     revealSpeed: migrating.revealSpeed ?? base.revealSpeed,
     motionPreference: migrating.motionPreference ?? base.motionPreference,
     launchSkill: migrating.launchSkill ?? base.launchSkill,
+    hubListWidth: base.hubListWidth,
   }
 }
 
@@ -89,7 +92,9 @@ export async function sendMigratingGearPreferences(
 ): Promise<void> {
   const pending = unsent
   unsent = {}
-  const settle = async (change: GearPreferenceChange): Promise<void> => {
+  const settle = async (
+    change: Extract<GearPreferenceChange, { readonly field: LegacyGearPreferenceField }>,
+  ): Promise<void> => {
     if (await send(change)) {
       LEGACY_PREFERENCES[change.field].remove()
       migrating = { ...migrating, [change.field]: undefined }

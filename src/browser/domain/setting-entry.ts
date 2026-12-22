@@ -22,6 +22,7 @@ type SettingGroupHeading = {
 export const SETTING_GROUP_HEADING = {
   "custom-color": { label: "カスタムの色", note: "地・領域・字の3色を 16 進で決める" },
   backdrop: { label: "背景とパネル", note: "背景の絵とパネルの重なり方" },
+  hub: { label: "ハブ", note: "ハブの画面の置き方" },
   "background-model": {
     label: "裏方のモデル",
     note: "画面の小さな文を作るモデル。既定のままでよい",
@@ -85,6 +86,13 @@ export const SETTING_ENTRIES = [
     label: "パネルの濃さ",
     description: "パネルの地の不透明さ",
     group: "backdrop",
+  },
+  {
+    faceKey: "look",
+    itemKey: "hubListWidth",
+    label: "サイドバーの幅",
+    description: "つまみで動かした幅が無いときの、ハブのサイドバーの幅",
+    group: "hub",
   },
   {
     faceKey: "session-default",

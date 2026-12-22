@@ -126,7 +126,7 @@ export type SurroundingEvent =
     }
   /**
    * 歯車の見た目と演出の設定が分かった。駆動を起こしたときと、歯車から `session.setGearPreference` で覚え直したときに流れる。
-   * 運ぶのは書いたあと読み直した5欄（読めない欄は同梱の既定へ畳んだあとの値）。
+   * 運ぶのは書いたあと読み直した6欄（読めない欄は同梱の既定へ畳んだあとの値）。
    */
   | { readonly kind: "gear-preferences-changed"; readonly gearPreferences: GearPreferences }
   /**

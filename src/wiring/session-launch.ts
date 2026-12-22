@@ -444,7 +444,7 @@ function rememberSpeakingPace(change: Partial<SpeakingPace>): SessionEvent | und
     : undefined
 }
 
-/** 歯車から届いた1欄を覚え、読み直した5欄を画面へ流すイベントを返す（ほかのページが覚えた欄もそのまま運ぶ）。 */
+/** 歯車から届いた1欄を覚え、読み直した6欄を画面へ流すイベントを返す（ほかのページが覚えた欄もそのまま運ぶ）。 */
 function rememberGearPreference(change: GearPreferenceChange): SessionEvent | undefined {
   return writeRememberedGearPreference(change)
     ? { kind: "gear-preferences-changed", gearPreferences: readRememberedGearPreferences().values }

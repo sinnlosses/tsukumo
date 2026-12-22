@@ -23,6 +23,7 @@ const NOTHING_STORED: GearPreferencesStored = {
   revealSpeed: false,
   motionPreference: false,
   launchSkill: false,
+  hubListWidth: false,
 }
 
 afterEach(() => {

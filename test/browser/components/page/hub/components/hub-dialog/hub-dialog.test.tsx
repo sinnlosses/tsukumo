@@ -51,6 +51,7 @@ const STARTING = {
 const SNAPSHOT: HubSnapshot = {
   revision: 1,
   canBringToFront: false,
+  listWidth: 320,
   stopAllRoomPorts: [7401, 7402],
   rooms: [fakeRoom(1, false), fakeRoom(2, false), fakeRoom(3, true)],
   groups: [

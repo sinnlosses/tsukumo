@@ -21,6 +21,7 @@ import {
   BLUR_RANGE,
   BUILTIN_GEAR_PREFERENCES,
   hexColorSchema,
+  HUB_LIST_WIDTH_RANGE,
 } from "../../../../src/shared/session/gear-preference.ts"
 import { BUILTIN_SESSION_DEFAULT } from "../../../../src/shared/session/session-default.ts"
 import { BUILTIN_SPEAKING_PACE } from "../../../../src/shared/session/speaking-pace.ts"
@@ -306,7 +307,7 @@ describe("readRememberedDefaults", () => {
 })
 
 describe("readRememberedGearPreferences", () => {
-  it("ファイルが無いときは5欄とも同梱の既定で、stored は全部偽", () => {
+  it("ファイルが無いときは6欄とも同梱の既定で、stored は全部偽", () => {
     expect(readRememberedGearPreferences(statePath())).toEqual({
       values: BUILTIN_GEAR_PREFERENCES,
       stored: {
@@ -315,6 +316,7 @@ describe("readRememberedGearPreferences", () => {
         revealSpeed: false,
         motionPreference: false,
         launchSkill: false,
+        hubListWidth: false,
       },
     })
   })
@@ -336,6 +338,7 @@ describe("readRememberedGearPreferences", () => {
         revealSpeed: BUILTIN_GEAR_PREFERENCES.revealSpeed,
         motionPreference: "reduce",
         launchSkill: BUILTIN_GEAR_PREFERENCES.launchSkill,
+        hubListWidth: BUILTIN_GEAR_PREFERENCES.hubListWidth,
       },
       stored: {
         appearanceColor: false,
@@ -343,6 +346,7 @@ describe("readRememberedGearPreferences", () => {
         revealSpeed: false,
         motionPreference: true,
         launchSkill: false,
+        hubListWidth: false,
       },
     })
   })
@@ -364,16 +368,28 @@ describe("readRememberedGearPreferences", () => {
     expect(read.stored.appearanceColor).toBe(true)
     expect(read.stored.appearanceAdjust).toBe(true)
   })
+
+  it("ハブのサイドバーの幅は範囲の外なら範囲へ収め、数でなければ既定の320pxへ畳む", () => {
+    writeFileSync(statePath(), JSON.stringify({ hubListWidth: 9999 }))
+    expect(readRememberedGearPreferences(statePath()).values.hubListWidth).toBe(
+      HUB_LIST_WIDTH_RANGE.max,
+    )
+    writeFileSync(statePath(), JSON.stringify({ hubListWidth: "広い" }))
+    const read = readRememberedGearPreferences(statePath())
+    expect(read.values.hubListWidth).toBe(320)
+    expect(read.stored.hubListWidth).toBe(false)
+  })
 })
 
 describe("writeRememberedGearPreference", () => {
-  it("1欄を書いても、ほかの4欄と覚えたキャラクター・新しいセッションの既定・話しかける間合いは残る", () => {
+  it("1欄を書いても、ほかの5欄と覚えたキャラクター・新しいセッションの既定・話しかける間合いは残る", () => {
     writeRememberedCharacter("kagami", statePath())
     writeRememberedSessionDefault({ ...BUILTIN_SESSION_DEFAULT, model: "sonnet" }, statePath())
     writeRememberedSpeakingPace({ waitingLine: "off", progressNudge: "10m" }, statePath())
     writeRememberedGearPreference({ field: "revealSpeed", value: "fast" }, statePath())
     writeRememberedGearPreference({ field: "motionPreference", value: "reduce" }, statePath())
     writeRememberedGearPreference({ field: "launchSkill", value: "next-task" }, statePath())
+    writeRememberedGearPreference({ field: "hubListWidth", value: 400 }, statePath())
     writeRememberedGearPreference(
       { field: "appearanceAdjust", value: { blur: 4, fill: 70 } },
       statePath(),
@@ -390,6 +406,7 @@ describe("writeRememberedGearPreference", () => {
       revealSpeed: "fast",
       motionPreference: "reduce",
       launchSkill: "next-task",
+      hubListWidth: 400,
     })
     expect(readRememberedCharacter(statePath())).toBe("kagami")
     expect(readRememberedSessionDefault(statePath()).model).toBe("sonnet")
@@ -407,6 +424,7 @@ describe("writeRememberedGearPreference", () => {
       revealSpeed: false,
       motionPreference: false,
       launchSkill: true,
+      hubListWidth: false,
     })
   })
 })

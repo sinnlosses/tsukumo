@@ -37,6 +37,7 @@ function fakeRoom(number: number, port: number, external: boolean): HubSnapshot[
 const SNAPSHOT: HubSnapshot = {
   revision: 1,
   canBringToFront: false,
+  listWidth: 320,
   stopAllRoomPorts: [],
   rooms: [fakeRoom(1, 7401, false), fakeRoom(2, 7402, false), fakeRoom(3, 7403, true)],
   groups: [

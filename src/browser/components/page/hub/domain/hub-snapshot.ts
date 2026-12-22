@@ -91,6 +91,8 @@ const hubAddRoomChoicesSchema = z.object({
 export const hubSnapshotSchema = z.object({
   revision: z.number(),
   canBringToFront: z.boolean(),
+  /** 歯車の設定の、サイドバーの既定の幅（px）。覚えた幅が無いときに使う。 */
+  listWidth: z.number(),
   stopAllRoomPorts: z.array(z.number()),
   rooms: z.array(hubRoomSchema),
   groups: z.array(hubGroupSchema),

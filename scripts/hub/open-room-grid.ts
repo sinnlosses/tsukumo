@@ -68,6 +68,7 @@ async function main(): Promise<void> {
     host,
     pageBundle,
     readAppearanceColor: () => readRememberedGearPreferences().values.appearanceColor,
+    readListWidth: () => readRememberedGearPreferences().values.hubListWidth,
     worktrees: createGitWorktrees(),
     children,
     isStopping: () => stopping,

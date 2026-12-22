@@ -81,6 +81,7 @@ const VIEW: HubView = {
   stopAllRoomPorts: [7328],
   revision: 5,
   canBringToFront: true,
+  listWidth: 320,
 }
 
 describe("buildHubSnapshot", () => {
@@ -272,13 +273,14 @@ describe("buildHubSnapshot", () => {
     expect(addRoom.creations.map((choice) => choice.hint)).toEqual([hint])
   })
 
-  test("版・元のタブへの有無・全部止めて終わるで止まる部屋をそのまま持つ", () => {
-    const snapshot = buildHubSnapshot(VIEW)
+  test("版・元のタブへの有無・全部止めて終わるで止まる部屋・サイドバーの既定の幅をそのまま持つ", () => {
+    const snapshot = buildHubSnapshot({ ...VIEW, listWidth: 400 })
 
-    expect([snapshot.revision, snapshot.canBringToFront, snapshot.stopAllRoomPorts]).toEqual([
-      5,
-      true,
-      [7328],
-    ])
+    expect([
+      snapshot.revision,
+      snapshot.canBringToFront,
+      snapshot.stopAllRoomPorts,
+      snapshot.listWidth,
+    ]).toEqual([5, true, [7328], 400])
   })
 })

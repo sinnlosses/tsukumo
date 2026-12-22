@@ -57,6 +57,10 @@ import {
   type ScreenNavSettingsColorNotice,
 } from "./use-appearance-color.ts"
 import {
+  useHubListWidthSetting,
+  type ScreenNavSettingsHubListWidth,
+} from "./use-hub-list-width-setting.ts"
+import {
   useLaunchSkillSetting,
   type ScreenNavSettingsLaunchSkill,
 } from "./use-launch-skill-setting.ts"
@@ -122,6 +126,7 @@ export type ScreenNavSettings = {
   readonly revealSpeed: ScreenNavSettingsRevealSpeed
   readonly motion: ScreenNavSettingsMotion
   readonly launchSkill: ScreenNavSettingsLaunchSkill
+  readonly hubListWidth: ScreenNavSettingsHubListWidth
   /** `state.json` に覚えるのを断られた理由。保存先が `state.json` の面の頭に出す。 */
   readonly saveNotice: ScreenNavSettingsSaveNotice
   /** 覚えた「初回の説明を見た」を消し、説明をまた初回として出す。 */
@@ -144,6 +149,7 @@ export function useSettings(): ScreenNavSettings {
   const revealSpeed = useRevealSpeedSetting(save.send)
   const motion = useMotionPreferenceSetting(save.send)
   const launchSkill = useLaunchSkillSetting(save.send)
+  const hubListWidth = useHubListWidthSetting(save.send)
   const resetFirstNotes = useFirstNoteSeen((state) => state.resetAll)
 
   // 同じホームの別の tsukumo が書いた値を、画面が見えるようになったときに読み直させる（違う組だけがイベントで戻る）。
@@ -190,10 +196,11 @@ export function useSettings(): ScreenNavSettings {
 
   const pageReset = settingPageResets({
     look: {
-      count: color.changedCount + adjust.changedCount,
+      count: color.changedCount + adjust.changedCount + hubListWidth.changedCount,
       onReset: () => {
         color.onReset()
         adjust.onReset()
+        hubListWidth.onReset()
       },
     },
     sessionDefault,
@@ -214,6 +221,7 @@ export function useSettings(): ScreenNavSettings {
   const items = settingItems({
     colors: color.colors,
     adjustItems: adjust.items,
+    hubListWidth: { changed: hubListWidth.changedCount > 0, onReset: hubListWidth.onReset },
     sessionDefault,
     backgroundModels,
     speakingPace,
@@ -274,6 +282,7 @@ export function useSettings(): ScreenNavSettings {
     revealSpeed: revealSpeed.revealSpeed,
     motion: motion.motion,
     launchSkill: launchSkill.launchSkill,
+    hubListWidth: hubListWidth.hubListWidth,
     saveNotice: save.notice,
     onReplayFirstNotes: resetFirstNotes,
   }

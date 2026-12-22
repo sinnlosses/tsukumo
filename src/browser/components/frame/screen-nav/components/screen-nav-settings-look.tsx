@@ -3,7 +3,11 @@
 
 import { Fragment, useId, type ReactElement } from "react"
 
-import { BLUR_RANGE, FILL_RANGE } from "../../../../../shared/session/gear-preference.ts"
+import {
+  BLUR_RANGE,
+  FILL_RANGE,
+  HUB_LIST_WIDTH_RANGE,
+} from "../../../../../shared/session/gear-preference.ts"
 import { VEIL_PERCENT_RANGE } from "../../../../domain/appearance-adjust.ts"
 import { APPEARANCE_THEMES } from "../../../../domain/appearance-color.ts"
 import { SETTING_GROUP_HEADING, settingEntryLabel } from "../../../../domain/setting-entry.ts"
@@ -123,6 +127,17 @@ export function ScreenNavSettingsLookFace(props: ScreenNavSettingsProps): ReactE
           onChange={adjust.onChangeFill}
         />
       </ScreenNavSettingsGroup>
+      <ScreenNavSettingsGroup {...SETTING_GROUP_HEADING.hub}>
+        <RangeRow
+          itemKey="hubListWidth"
+          item={settings.items.hubListWidth}
+          range={HUB_LIST_WIDTH_RANGE}
+          step={8}
+          value={settings.hubListWidth.value}
+          readout={`${settings.hubListWidth.value}px`}
+          onChange={settings.hubListWidth.onChange}
+        />
+      </ScreenNavSettingsGroup>
     </>
   )
 }
@@ -131,6 +146,7 @@ function RangeRow(props: {
   readonly itemKey: SettingItemKey
   readonly item: ScreenNavSettingsItem
   readonly range: { readonly min: number; readonly max: number }
+  readonly step?: number
   readonly value: number
   readonly readout: string
   readonly onChange: (value: number) => void
@@ -145,7 +161,7 @@ function RangeRow(props: {
           formatValue={() => props.readout}
           min={props.range.min}
           max={props.range.max}
-          step={1}
+          step={props.step ?? 1}
           value={props.value}
           disabled={false}
           onChange={props.onChange}

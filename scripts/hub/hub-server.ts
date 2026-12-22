@@ -81,6 +81,8 @@ type HubServerOptions = {
   readonly pageBundle: UiBundle
   /** 歯車の色の上書き。殻を返すたびに読む。 */
   readonly readAppearanceColor: () => AppearanceColorOverride
+  /** 歯車の設定の、サイドバーの既定の幅（px）。snapshot を返すたびに読む。 */
+  readonly readListWidth: () => number
   readonly worktrees: HubWorktrees
   readonly children: Pick<
     HubChildren,
@@ -395,6 +397,7 @@ function readHubView(
     ),
     revision: hub.children.revision(),
     canBringToFront: hub.host.bringViewToFront !== undefined,
+    listWidth: hub.readListWidth(),
   }
 }
 

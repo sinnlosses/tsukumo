@@ -4,7 +4,7 @@
 // 壊れた古い鍵は送らずに消す。
 
 import type {
-  GearPreferenceField,
+  LegacyGearPreferenceField,
   GearPreferences,
   GearPreferencesStored,
   StoredGearPreferences,
@@ -13,14 +13,14 @@ import type { LegacyPreferenceRead } from "../utils/local-preference.ts"
 
 /** 欄ごとの古い鍵の読み。 */
 export type LegacyGearPreferences = {
-  readonly [Field in GearPreferenceField]: LegacyPreferenceRead<GearPreferences[Field]>
+  readonly [Field in LegacyGearPreferenceField]: LegacyPreferenceRead<GearPreferences[Field]>
 }
 
 export type GearPreferenceMigration = {
   /** サーバへ写す欄。写せるまでは、塊の値に重ねてこの値で描く。写せたら鍵を消す。 */
   readonly toSend: StoredGearPreferences
   /** 送らずにすぐ消す鍵の欄。 */
-  readonly removeNow: readonly GearPreferenceField[]
+  readonly removeNow: readonly LegacyGearPreferenceField[]
 }
 
 /** `seed` は塊の欄ごとの「`state.json` に読める値があったか」。 */
@@ -57,7 +57,10 @@ type FieldPlan<Value> = {
   readonly removeNow: boolean
 }
 
-function removeNowOf(field: GearPreferenceField, plan: FieldPlan<unknown>): GearPreferenceField[] {
+function removeNowOf(
+  field: LegacyGearPreferenceField,
+  plan: FieldPlan<unknown>,
+): LegacyGearPreferenceField[] {
   return plan.removeNow ? [field] : []
 }
 

@@ -34,6 +34,7 @@
 | 背景の暗さ（70〜100%）                                                       | 利用者の設定（`~/.tsukumo/state.json`）。動かすまで値は無く、パックの `veil` に従う                                               | **帯の右端の歯車**（13.9）                       |
 | パネルのぼかし（0〜24px。既定 12px）                                         | 利用者の設定（`~/.tsukumo/state.json`）                                                                                           | **帯の右端の歯車**（13.9）                       |
 | パネルの濃さ（20〜90%。既定 45%）                                            | 利用者の設定（`~/.tsukumo/state.json`）                                                                                           | **帯の右端の歯車**（13.9）                       |
+| ハブのサイドバーの既定の幅（240〜480px。既定 320px）                         | 利用者の設定（`~/.tsukumo/state.json`）。ハブで動かした幅は `state.json` に書かず、ハブの `localStorage` に覚える                 | **帯の右端の歯車**の「見た目」の面（13.9）       |
 | 新しいセッションの既定（モデル・effort・許可モード・図の既定・本文の組み方） | 利用者の設定（`~/.tsukumo/state.json`）                                                                                           | **帯の右端の歯車**（13.9）                       |
 | 裏方のモデル（おすすめ・迎えの一言・記憶の整理・生成の4つ）                  | 利用者の設定（`~/.tsukumo/state.json`）                                                                                           | **帯の右端の歯車**（13.9）                       |
 | 話しかける間合い（待ちの一言・進み具合の催促）                               | 利用者の設定（`~/.tsukumo/state.json`）                                                                                           | **帯の右端の歯車**（13.9）                       |
@@ -46,12 +47,12 @@
 | キャラクターのミニ立ち絵                                                     | **ずっと**（同上）                                                                                                                | キャラクター画面                                 |
 | 新しいパックを作る                                                           | **ずっと**（同上）                                                                                                                | 作るダイアログ（キャラクター画面から開く）       |
 
-**歯車の見た目と演出の5つは `state.json` に持つ**（`docs/architecture/adr/0076-gear-preferences-in-state-json.md`。型と畳み方は `src/shared/session/gear-preference.ts`）。
-地・領域・字の色、背景の暗さ・パネルのぼかし・パネルの濃さ、書き上げる演出の速さ、動きを減らす、起動するスキルの5つ。
+**歯車の見た目と演出の6つは `state.json` に持つ**（`docs/architecture/adr/0076-gear-preferences-in-state-json.md`。型と畳み方は `src/shared/session/gear-preference.ts`）。
+地・領域・字の色、背景の暗さ・パネルのぼかし・パネルの濃さ、書き上げる演出の速さ、動きを減らす、起動するスキル、ハブのサイドバーの既定の幅の6つ。
 
 - **ポートに左右されない。** 以前の `localStorage` はポートごとに分かれ、同じブラウザで 7391 と 7392 の2つを起こすと、7391 で書いた5つは 7392 に無かった（実測の表は ADR）。いまはどのポートで開いても同じ `state.json` の値が出る
-- **持ち方**: 5つとも、ほかの歯車の設定と同じ `state.json` の最上位に欄ごとに持つ（`appearanceColor`・`appearanceAdjust`・`revealSpeed`・`motionPreference`・`launchSkill`）。欠けた・壊れた欄はその欄だけ既定に畳む。歯車の外の `localStorage`（領域の比率・下書きなど）は寄せない
-- **書き方と届け方**: 歯車は1欄ずつ `setGearPreference` で書き、サーバは書いたあと読み直した5欄を `gear-preferences-changed` で全部のページへ流す
+- **持ち方**: 6つとも、ほかの歯車の設定と同じ `state.json` の最上位に欄ごとに持つ（`appearanceColor`・`appearanceAdjust`・`revealSpeed`・`motionPreference`・`launchSkill`・`hubListWidth`）。欠けた・壊れた欄はその欄だけ既定に畳む（`hubListWidth` は範囲の外の数を 240〜480px へ収める）。歯車の外の `localStorage`（領域の比率・下書きなど）は寄せない
+- **書き方と届け方**: 歯車は1欄ずつ `setGearPreference` で書き、サーバは書いたあと読み直した6欄を `gear-preferences-changed` で全部のページへ流す
 - **一瞬の既定色の避け方**: ページの HTML を返すときにサーバが値を `<script type="application/json">` の塊として焼き、ブラウザの入口が描き始める前に同期で読む。整えた3色は `<html>` の `style` にも焼く（ブラウザのスクリプトが動く前にも1回描かれ、そこで地が既定の色になるため）
 - **移し方**: `state.json` に値が無い欄は、最初に開いたページが古い `localStorage` の鍵の値で描き始め、最初の `hello` のあとサーバへ1回写し、書けたら鍵を消す（書けなければ鍵を残し、次に開いたときにまた写す）。`state.json` に値がある欄は `state.json` が勝ち、古い鍵を送らずに消す。壊れた古い鍵も送らずに消す
 - **「設定をファイルで開く」の口は置かない**。動いている tsukumo が書き戻すファイルで、手で書いた値が上書きされうるため。開く手段は今のホストで足り、`ALLOWED_COMMANDS` には当たらない

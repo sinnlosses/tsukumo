@@ -40,6 +40,7 @@ export type HubView = {
   readonly stopAllRoomPorts: readonly number[]
   readonly revision: number
   readonly canBringToFront: boolean
+  readonly listWidth: number
 }
 
 type HubGroup = HubSnapshot["groups"][number]
@@ -66,6 +67,7 @@ export function buildHubSnapshot(view: HubView): HubSnapshot {
   return {
     revision: view.revision,
     canBringToFront: view.canBringToFront,
+    listWidth: view.listWidth,
     stopAllRoomPorts: [...view.stopAllRoomPorts],
     rooms: roomsInNumberOrder(groups).map(hubRoomOf),
     groups: groups.map((group) => hubGroupOf(group, refOf)),

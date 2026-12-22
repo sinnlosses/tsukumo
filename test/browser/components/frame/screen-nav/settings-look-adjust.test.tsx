@@ -90,6 +90,35 @@ describe("設定の歯車（初回の説明）", () => {
   })
 })
 
+describe("設定の歯車（ハブのサイドバーの幅）", () => {
+  it("群「ハブ」に範囲入力があり、動かすと幅を覚えさせ、「既定に戻す」で320pxへ戻る", () => {
+    const sent: SentCommand[] = []
+    const dialog = openLookFace(sent)
+
+    expect(within(dialog).getByRole("group", { name: "ハブ" })).toBeTruthy()
+    const attrs = ["aria-valuemin", "aria-valuemax", "aria-valuenow"].map((attr) =>
+      slider(dialog, "サイドバーの幅").getAttribute(attr),
+    )
+    expect(attrs).toEqual(["240", "480", "320"])
+    expect(within(dialog).getByText("320px")).toBeTruthy()
+
+    fireEvent.keyDown(slider(dialog, "サイドバーの幅"), { key: "ArrowRight" })
+
+    expect(sent.at(-1)).toEqual({
+      procedure: "session.setGearPreference",
+      field: "hubListWidth",
+      value: 328,
+    })
+
+    fireEvent.click(within(dialog).getByRole("button", { name: /^このページを既定に戻す/u }))
+    expect(sent.at(-1)).toEqual({
+      procedure: "session.setGearPreference",
+      field: "hubListWidth",
+      value: 320,
+    })
+  })
+})
+
 describe("設定の歯車（見た目の調整）", () => {
   it("3つの範囲入力が名前つきで、範囲と既定の位置を持つ", () => {
     const dialog = openLookFace()

@@ -95,6 +95,7 @@ async function startHub(
     readonly restart?: RestartChildResult
     readonly cwd?: string
     readonly readAppearanceColor?: () => AppearanceColorOverride
+    readonly readListWidth?: () => number
   } = {},
 ): Promise<{ readonly origin: string; readonly calls: HubCalls }> {
   const calls: HubCalls = {
@@ -113,6 +114,7 @@ async function startHub(
     host: HOST,
     pageBundle: HUB_BUNDLE,
     readAppearanceColor: options.readAppearanceColor ?? (() => ({})),
+    readListWidth: options.readListWidth ?? (() => 320),
     worktrees: {
       create: (creation) => {
         calls.created.push(creation)

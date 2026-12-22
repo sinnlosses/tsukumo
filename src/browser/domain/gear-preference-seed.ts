@@ -33,6 +33,7 @@ export function parseGearPreferenceSeed(text?: string): FoldedGearPreferences {
       revealSpeed: storedOf("revealSpeed"),
       motionPreference: storedOf("motionPreference"),
       launchSkill: storedOf("launchSkill"),
+      hubListWidth: storedOf("hubListWidth"),
     },
   }
 }
