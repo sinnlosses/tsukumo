@@ -1,0 +1,34 @@
+{
+  "name": "loop-renewal-clear",
+  "steps": [
+    {
+      "afterMs": 200,
+      "event": {
+        "kind": "conversation-cleared"
+      }
+    },
+    {
+      "afterMs": 250,
+      "event": {
+        "kind": "session-info",
+        "sessionId": "fake-session-renewed",
+        "model": "opus",
+        "permissionMode": "auto",
+        "cwd": "/架空/tsukumo",
+        "slashCommands": ["clear", "compact", "doctor", "next-task"],
+        "terminalSlashCommands": ["doctor"],
+        "skillNames": ["tsukumo-workflow:next-task", "fable-review"],
+        "agentNames": ["tsukumo-workflow:acceptor", "fable-acceptor"]
+      }
+    },
+    {
+      "afterMs": 300,
+      "event": {
+        "kind": "turn-finished",
+        "outcome": {
+          "kind": "completed"
+        }
+      }
+    }
+  ]
+}

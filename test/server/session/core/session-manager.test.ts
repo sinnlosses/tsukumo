@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest"
 import type { NumstatOutput } from "../../../../src/server/repository/core/change-count-git.ts"
 import type { SessionLaunchRequest } from "../../../../src/server/session/core/command-session-port.ts"
 import { applyRestoredEvents } from "../../../../src/server/session/core/event/restored-event.ts"
+import type { EventReception } from "../../../../src/server/session/core/session-manager-port.ts"
 import { PROTOCOL_VERSION, type ServerFrame } from "../../../../src/shared/frame.ts"
 import { UNAVAILABLE_SESSION_DIGEST } from "../../../../src/shared/session/session-digest.ts"
 import type { SessionEvent } from "../../../../src/shared/session/session-event.ts"
@@ -295,8 +296,8 @@ describe("createSessionManager", () => {
     )
   })
 
-  it("起こし直したあと、閉じた代の onEvent は false を返し、いまの代の onEvent は true を返す", async () => {
-    const sinks: ((event: SessionEvent) => boolean)[] = []
+  it("起こし直したあと、閉じた代の onEvent は dropped を返し、いまの代の onEvent は received を返す", async () => {
+    const sinks: ((event: SessionEvent) => EventReception)[] = []
     const manager = createSessionManager({
       launchSession: (onEvent) => {
         sinks.push(onEvent)
@@ -308,8 +309,8 @@ describe("createSessionManager", () => {
 
     const ended = { kind: "session-ended", reason: "架空の終了" } satisfies SessionEvent
     const [closedGeneration, currentGeneration] = sinks
-    expect(closedGeneration?.(ended)).toBe(false)
-    expect(currentGeneration?.(ended)).toBe(true)
+    expect(closedGeneration?.(ended)).toBe("dropped")
+    expect(currentGeneration?.(ended)).toBe("received")
   })
 
   it("書きかけの本文は1バッチの中で1件に連結される", async () => {

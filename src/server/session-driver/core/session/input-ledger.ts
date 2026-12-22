@@ -13,11 +13,17 @@ import {
 import type { SessionId } from "../../../../shared/session/session-id.ts"
 
 /** 記録に残す入力の種類。 */
-export type LedgeredInputKind = "request" | "aside" | "progress-nudge" | "denial-notice"
+export type LedgeredInputKind =
+  | "request"
+  | "aside"
+  | "resent-request"
+  | "progress-nudge"
+  | "denial-notice"
 
 const LEDGERED_INPUT_KINDS = [
   "request",
   "aside",
+  "resent-request",
   "progress-nudge",
   "denial-notice",
 ] as const satisfies readonly LedgeredInputKind[]

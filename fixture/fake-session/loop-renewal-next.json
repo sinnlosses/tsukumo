@@ -1,0 +1,29 @@
+{
+  "name": "loop-renewal-next",
+  "steps": [
+    {
+      "afterMs": 600,
+      "event": {
+        "kind": "speech",
+        "text": "次の架空の1件に取りかかるね。",
+        "expression": "default"
+      }
+    },
+    {
+      "afterMs": 800,
+      "event": {
+        "kind": "utterance",
+        "text": "着手できる架空のタスクはもうありませんでした。\n"
+      }
+    },
+    {
+      "afterMs": 900,
+      "event": {
+        "kind": "turn-finished",
+        "outcome": {
+          "kind": "completed"
+        }
+      }
+    }
+  ]
+}

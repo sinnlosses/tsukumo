@@ -29,6 +29,15 @@ import type { TokenUsageLog } from "../../usage/core/token-usage.ts"
 import type { CommandSession, SessionLaunchRequest } from "./command-session-port.ts"
 import type { ReportMapReader } from "./event/report-map.ts"
 
+/**
+ * 代がイベント1件を受けた結果。
+ *
+ * - `dropped`: 閉じた代のものなので捨てた
+ * - `received`: いまの代が受け取った
+ * - `renewed`: 受け取った。会話の更新で tsukumo が送った `/clear` の `conversation-cleared` だった
+ */
+export type EventReception = "dropped" | "received" | "renewed"
+
 export type SessionManagerOptions = {
   /** 現在時刻（エポックミリ秒）を返す関数（呼び出し側が時計を渡す。テストは偽の時計を渡す）。 */
   readonly now: () => number
@@ -82,13 +91,13 @@ export type SessionManagerOptions = {
    * 駆動を起こすだけでなく、パックを決めて続きを探し、復元した履歴を流すところまでを1つでやる（`createSessionLaunch` が実体）。
    * ここは駆動の種類（SDK か fake driver か）を知らない。
    *
-   * 受け口は2つ。`onEvent` は駆動（と見張り）から新しく届くイベントで、いまの代が受け取ったら `true`、閉じた代のものを捨てたら `false` を返す。
+   * 受け口は2つ。`onEvent` は駆動（と見張り）から新しく届くイベントで、受けた結果（{@link EventReception}）を返す。
    * `onRestoredEvents` は前のセッションの記録を組み直した再生だけを、まとめて1回で受ける。
    *
    * 知らない名前のときに何を起こすかも、名前を覚えるかどうかも呼び出し側が決める。
    */
   readonly launchSession: (
-    onEvent: (event: SessionEvent) => boolean,
+    onEvent: (event: SessionEvent) => EventReception,
     onRestoredEvents: (events: readonly RestoredEvent[]) => void,
     request: SessionLaunchRequest,
   ) => Promise<SessionDriver>

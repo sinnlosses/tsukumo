@@ -1,0 +1,294 @@
+[
+  {
+    "received": "hello",
+    "protocolVersion": "<protocol-version>"
+  },
+  {
+    "received": "event",
+    "at": 1768438800000,
+    "event": {
+      "kind": "session-info",
+      "sessionId": "fake-session",
+      "model": "opus",
+      "permissionMode": "auto",
+      "cwd": "/架空/tsukumo",
+      "slashCommands": "<コマンド一覧>",
+      "terminalSlashCommands": "<コマンド一覧>",
+      "skillNames": [
+        "tsukumo-workflow:next-task",
+        "fable-review"
+      ],
+      "agentNames": [
+        "tsukumo-workflow:acceptor",
+        "fable-acceptor"
+      ]
+    }
+  },
+  {
+    "received": "event",
+    "at": 1768438800000,
+    "event": {
+      "kind": "command-descriptions",
+      "descriptions": "<コマンド一覧>"
+    }
+  },
+  {
+    "received": "event",
+    "at": 1768438800000,
+    "event": {
+      "kind": "speech",
+      "text": "疑似セッションの駆動で立ち上がったよ。ここはぜんぶ作り物の会話。",
+      "expression": "default"
+    }
+  },
+  {
+    "received": "event",
+    "at": 1768438800000,
+    "event": {
+      "kind": "request",
+      "text": "架空のタスクを1件ずつ進めて（架空のループの依頼）",
+      "images": [],
+      "documents": []
+    }
+  },
+  {
+    "received": "event",
+    "at": 1768438800000,
+    "event": {
+      "kind": "tool-started",
+      "toolUseId": "fake-loop-renewal-wakeup",
+      "name": "ScheduleWakeup",
+      "input": {
+        "delaySeconds": 60,
+        "reason": "架空の次の1件",
+        "prompt": "架空のタスクを1件ずつ進めて（架空のループの依頼）"
+      }
+    }
+  },
+  {
+    "received": "event",
+    "at": 1768438800000,
+    "event": {
+      "kind": "tool-finished",
+      "toolUseId": "fake-loop-renewal-wakeup",
+      "content": "",
+      "isError": false
+    }
+  },
+  {
+    "received": "event",
+    "at": 1768438800000,
+    "event": {
+      "kind": "report",
+      "toolUseId": "fake-loop-renewal-report",
+      "argumentChars": {
+        "total": 299,
+        "fields": {
+          "task": 84,
+          "conclusion": 17,
+          "sections": 2,
+          "favor": 16,
+          "checks": 2,
+          "closing": 58
+        }
+      },
+      "inheritedFields": [],
+      "conclusion": "架空の札の余白がそろいました。",
+      "conclusionSentenceChars": [
+        14
+      ],
+      "conclusionFirstSentence": "架空の札の余白がそろいました。",
+      "keyFigures": [],
+      "favor": "架空の札を画面で見てほしい。",
+      "checks": [],
+      "task": {
+        "kind": "task",
+        "id": "T-001",
+        "name": "架空の札の余白を直す",
+        "outcome": "finished",
+        "genre": "work"
+      },
+      "workPlanClosing": "none",
+      "closing": {
+        "kind": "speech",
+        "text": "1件め、終わったよ。",
+        "expression": "proud"
+      },
+      "waitingLine": {
+        "kind": "none"
+      },
+      "droppedCount": 0,
+      "brokenFenceCount": 0,
+      "sessionRemaining": {
+        "kind": "none"
+      },
+      "components": [],
+      "imageSizes": [],
+      "unshelvedImages": []
+    }
+  },
+  {
+    "received": "event",
+    "at": 1768438800000,
+    "event": {
+      "kind": "tool-finished",
+      "toolUseId": "fake-loop-renewal-report",
+      "content": "",
+      "isError": false
+    }
+  },
+  {
+    "received": "event",
+    "at": 1768438800000,
+    "event": {
+      "kind": "speech",
+      "text": "1件め、終わったよ。",
+      "expression": "proud"
+    }
+  },
+  {
+    "received": "event",
+    "at": 1768438800000,
+    "event": {
+      "kind": "scheduled-wakeups-changed",
+      "count": 1
+    }
+  },
+  {
+    "received": "event",
+    "at": 1768438800000,
+    "event": {
+      "kind": "turn-finished",
+      "outcome": {
+        "kind": "completed"
+      }
+    }
+  },
+  {
+    "received": "event",
+    "at": 1768438800000,
+    "event": {
+      "kind": "turn-started"
+    }
+  },
+  {
+    "received": "event",
+    "at": 1768438800000,
+    "event": {
+      "kind": "setting-confirmed",
+      "setting": "model",
+      "value": "opus"
+    }
+  },
+  {
+    "received": "event",
+    "at": 1768438800000,
+    "event": {
+      "kind": "setting-confirmed",
+      "setting": "effort",
+      "value": "medium"
+    }
+  },
+  {
+    "received": "event",
+    "at": 1768438800000,
+    "event": {
+      "kind": "setting-confirmed",
+      "setting": "permissionMode",
+      "value": "auto"
+    }
+  },
+  {
+    "received": "event",
+    "at": 1768438800000,
+    "event": {
+      "kind": "conversation-cleared"
+    }
+  },
+  {
+    "received": "event",
+    "at": 1768438800000,
+    "event": {
+      "kind": "conversation-renewed",
+      "past": [
+        {
+          "sessionId": "fake-session",
+          "task": {
+            "id": "T-001",
+            "name": "架空の札の余白を直す"
+          },
+          "favor": "架空の札を画面で見てほしい。"
+        }
+      ]
+    }
+  },
+  {
+    "received": "event",
+    "at": 1768438800000,
+    "event": {
+      "kind": "session-info",
+      "sessionId": "fake-session-renewed",
+      "model": "opus",
+      "permissionMode": "auto",
+      "cwd": "/架空/tsukumo",
+      "slashCommands": "<コマンド一覧>",
+      "terminalSlashCommands": "<コマンド一覧>",
+      "skillNames": [
+        "tsukumo-workflow:next-task",
+        "fable-review"
+      ],
+      "agentNames": [
+        "tsukumo-workflow:acceptor",
+        "fable-acceptor"
+      ]
+    }
+  },
+  {
+    "received": "event",
+    "at": 1768438800000,
+    "event": {
+      "kind": "turn-finished",
+      "outcome": {
+        "kind": "completed"
+      }
+    }
+  },
+  {
+    "received": "event",
+    "at": 1768438800000,
+    "event": {
+      "kind": "request",
+      "text": "架空のタスクを1件ずつ進めて（架空のループの依頼）",
+      "images": [],
+      "documents": [],
+      "resent": true
+    }
+  },
+  {
+    "received": "event",
+    "at": 1768438800000,
+    "event": {
+      "kind": "speech",
+      "text": "次の架空の1件に取りかかるね。",
+      "expression": "default"
+    }
+  },
+  {
+    "received": "event",
+    "at": 1768438800000,
+    "event": {
+      "kind": "utterance",
+      "text": "着手できる架空のタスクはもうありませんでした。\n"
+    }
+  },
+  {
+    "received": "event",
+    "at": 1768438800000,
+    "event": {
+      "kind": "turn-finished",
+      "outcome": {
+        "kind": "completed"
+      }
+    }
+  }
+]

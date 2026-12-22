@@ -65,6 +65,7 @@ const BATCHED_BY_KIND = {
   // 記録のためのイベントだが MODEL_OUTPUT_EVENT_KINDS に入り、ブラウザの畳み込みでも呼び直し中を下ろす。
   "step-usage": true,
   "conversation-cleared": true,
+  "conversation-renewed": true,
   "session-ended": true,
   "project-settings-skipped": true,
   "scheduled-wakeups-changed": true,

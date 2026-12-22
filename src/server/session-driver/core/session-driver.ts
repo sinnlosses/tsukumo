@@ -151,8 +151,11 @@ export type UsageFailurePlace =
   | "plan-usage-threw"
   | "plan-usage-unreadable"
 
-/** 送った言葉をどう開くか。`request` は新しい依頼、`aside` は脇の話（親のやり取りに吊るす）。 */
-export type PromptOpening = "request" | "aside"
+/**
+ * 送った言葉をどう開くか。`request` は新しい依頼、`aside` は脇の話（親のやり取りに吊るす）。
+ * `resent-request` は、会話の更新のあとに tsukumo が送り直す依頼（イベントは `resent` の付いた `request`）。
+ */
+export type PromptOpening = "request" | "aside" | "resent-request"
 
 /** 利用者が送る言葉と添付。画像は格納先に置いたあと（id 付き）、文書は契約を通ったまま。 */
 export type OutgoingPrompt = {

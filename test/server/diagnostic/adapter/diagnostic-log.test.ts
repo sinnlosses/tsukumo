@@ -155,6 +155,10 @@ describe("createDiagnosticLog", () => {
       "最初の出力の前に測り終えた hibernation",
       { flow: "hibernation", at: at(10, 0), hibernatedMs: 1_860_000 },
     ],
+    [
+      "loop-renewal-skipped（理由の語）",
+      { flow: "loop-renewal-skipped", at: at(10, 0), reason: "user-spoke" },
+    ],
   ])("%s の流れも1件1行で往復する", async (_label, entry) => {
     const log = createDiagnosticLog(root())
 

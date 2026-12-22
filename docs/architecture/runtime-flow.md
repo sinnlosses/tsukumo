@@ -78,6 +78,19 @@ transcript の一覧を読み直すのは起こし直し（2代目以降）の�
 5. 受け付けられないとき（検証に落ちた・断る条件に当たった・駆動が失敗を返した）は手続きの応答が
    エラーになる（断ったときは契約の `REFUSED` と定型文の理由）。**依頼の文面を含めない**
 
+無人のループが1件を終えたターンのあとは、サーバが会話を更新する（決定と条件の表は
+`docs/architecture/adr/0167-renew-conversation-per-loop-task.md`）。
+
+1. 代は `turn-finished` を畳んだ直後の状態を `loopRenewalOf` で判定する。条件が欠けたら更新せず、
+   理由の語だけを診断ログに残す（`ScheduleWakeup` を呼んでいない会話では残さない）
+2. 条件がそろったら `promptWithoutRecord` で `/clear` を送る
+3. `conversation-cleared` が届いたら、代が `conversation-renewed`（そのループで終えた会話の一覧）を流す
+4. `/clear` 自身の `turn-finished` が届いたら、同じ依頼文を `resent-request` で送り直す。流れるのは `resent` の付いた `request`
+
+`/clear` が効かずにターンが終わったとき・途中で利用者の依頼か補足メッセージが届いたとき・セッションが終わったときは、
+そこで更新をやめて送り直さない。送り直した依頼は利用者の発言に数えない（活動の時刻・聞き直しの記録・会話のアーカイブ）。
+迎えの挨拶も書き直さない。
+
 ### 答え待ち
 
 1. `canUseTool`（質問は PreToolUse の hook。`withAskAnswer`）→ `pending-answer.ts` の列 → `pending-changed` イベント → 状態の `pending`

@@ -17,10 +17,14 @@ export function promptOpeningEvent(
     images: recordedPromptImages(prompt.images),
     documents: prompt.documents.map(recordedPromptDocument),
   }
-  if (opening === "request") {
-    return { kind: "request", ...recorded }
+  switch (opening) {
+    case "request":
+      return { kind: "request", ...recorded }
+    case "resent-request":
+      return { kind: "request", ...recorded, resent: true }
+    case "aside":
+      return target === undefined
+        ? { kind: "aside", ...recorded }
+        : { kind: "aside", ...recorded, target }
   }
-  return target === undefined
-    ? { kind: "aside", ...recorded }
-    : { kind: "aside", ...recorded, target }
 }

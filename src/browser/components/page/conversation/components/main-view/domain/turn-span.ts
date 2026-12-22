@@ -100,6 +100,7 @@ function recordTimes(record: SessionRecord): readonly RecordTime[] {
     case "question":
     case "lanes-carried":
     case "compact-boundary":
+    case "conversation-renewed":
     case "turn-failure":
     case "turn-interrupted":
     // 待ちの一言はターンが閉じたあとに登録するので、ターンの長さに数えない。

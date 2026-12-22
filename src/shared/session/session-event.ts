@@ -31,6 +31,7 @@ import type { SurroundingEvent } from "./session-event-surrounding.ts"
 import type { TurnHealthEvent } from "./session-event-turn-health.ts"
 import type { SessionId } from "./session-id.ts"
 import type { ReportedPermissionMode } from "./session-info.ts"
+import type { FinishedConversation } from "./session-record.ts"
 
 /**
  * tsukumo 内部のイベント。
@@ -84,12 +85,14 @@ export type SessionEvent =
    * `images` は添えた画像のコピーと、格納先の原寸を指す id の組（添えていなければ空）。
    * 原寸はここに載らない（原寸はモデルへ渡り、あとは棚が直近ぶんだけメモリで持つ）。
    * `documents` は添えた文書の名前・種類・大きさ（添えていなければ空）。中身は載らない。
+   * `resent` は、会話の更新のあとに tsukumo が同じ文を送り直した依頼の印。ターンの境目は同じで、利用者の発言としては数えない。
    */
   | {
       readonly kind: "request"
       readonly text: string
       readonly images: readonly RecordedPromptImage[]
       readonly documents: readonly RecordedPromptDocument[]
+      readonly resent?: true
     }
   /**
    * バックグラウンドタスクが残っているあいだに利用者が送った言葉（脇の話）。
@@ -104,7 +107,7 @@ export type SessionEvent =
       readonly target?: ReplyTarget
     }
   /**
-   * 記録を持たないターンの始まり（キャラクターから話しかけてもらう）。
+   * 記録を持たないターンの始まり（キャラクターから話しかけてもらう・会話の更新でサーバが `/clear` を送る）。
    * `request` と同じくターンの境目になるが、文面を持たない（送った一言はログにも記録にも残さないので、イベントにも載せない）。
    * 落とすのは組み立ての側ではなくここで、記録に登録しないので、雑談のログにもメインビューにも会話のアーカイブにも初めから流れようが無い。
    */
@@ -161,12 +164,14 @@ export type SessionEvent =
   | TurnHealthEvent
   /**
    * `/clear` で会話が消された（SDK の `conversation_reset`。実測）。
-   * tsukumo は `/clear` という文字列を見ていない。`/` コマンドは依頼の文面としてそのまま Claude Code へ渡り、Claude Code が会話を捨てたときにこのメッセージを流してくる
+   * 届いた依頼の文面から `/clear` を探さない。`/` コマンドは利用者のものもサーバが送るものもそのまま Claude Code へ渡り、Claude Code が会話を捨てたときにこのメッセージを流してくる
    * （`new_conversation_id` 付き。直後に新しい `session_id` の `system/init` が届く）。
    *
    * `/compact` では流れない（同じ実測で `system/status` + 同じ `session_id` の `init` だけだった）。要約は会話を消さないので、ここで拾う必要も無い。
    */
   | { readonly kind: "conversation-cleared" }
+  /** 会話の更新。サーバが送った `/clear` の `conversation-cleared` の直後に流す（出し手は駆動でなくセッションの代）。 */
+  | { readonly kind: "conversation-renewed"; readonly past: readonly FinishedConversation[] }
   /** `query()` の反復が終わった（正常終了・例外のどちらも）。プロセスは落とさない。 */
   | { readonly kind: "session-ended"; readonly reason: string }
   /**

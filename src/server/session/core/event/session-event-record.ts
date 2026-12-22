@@ -17,6 +17,7 @@ import {
   isRestatementRequest,
   reportUsageEntryOf,
 } from "../../../report/core/usage/report-usage.ts"
+import { isResentRequest } from "../../../session-driver/core/resent-request.ts"
 import type { ContextUsageRecorder } from "../../../usage/core/context-usage.ts"
 import { isTurnOpening } from "../../../usage/core/token-usage.ts"
 import type { SessionManagerOptions } from "../session-manager-port.ts"
@@ -44,9 +45,9 @@ export function recordSessionEvent(
   event: SessionEvent,
   at: number,
 ): void {
-  // 会話のアーカイブへ1行足す。パックがまだ決まっていない・名前が検査を通らないときは足さない。
+  // 会話のアーカイブへ1行足す。パックがまだ決まっていない・名前が検査を通らないときと、送り直した依頼（利用者の言葉ではない）では足さない。
   const packName = state.character?.pack
-  if (packName !== undefined) {
+  if (packName !== undefined && !isResentRequest(event)) {
     const mode = state.chatMode ? "chat" : "work"
     ports.archiveOrder.run(() =>
       appendChatArchiveEntry(ports.chatArchive, packName, mode, ports.project, at, event, {
@@ -88,7 +89,7 @@ export function recordSessionEvent(
       ),
     )
   }
-  if (event.kind === "request" && state.session.kind !== "starting") {
+  if (event.kind === "request" && !isResentRequest(event) && state.session.kind !== "starting") {
     ports.reportUsageLog.appendFollowUp({
       at,
       sessionId: state.session.sessionId,

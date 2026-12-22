@@ -32,6 +32,15 @@
   休止中も占有の印は残し、画面の状態・使用量の記録・日記の合図は代のまま続く（`docs/architecture/adr/0111-hibernate-idle-session-driver.md`）
 - **避ける言い方**: 停止（`session-ended` の「終わり」と紛れる）、スリープ（`sleep(ms)` と紛れる）、サスペンド
 
+### 会話の更新
+
+- **英語識別子**: `conversation-renewed`（イベントと記録）/ `loopRenewalOf`（更新してよいかの判定）/ `createLoopRenewalWatch`（進みを持つ見張り）/ `FinishedConversation`（終えた会話1件）/ `resent`（送り直した依頼の印）
+- **定義**: 無人のループが1件を終えたターンのあとに、サーバが同じプロセスへ `/clear` を送り、会話が消えたあとに同じ依頼文を送り直すこと。
+  セッションのIDは新しくなり、モデル・effort・許可モードと残りの予約は変わらない
+- **注記**: 条件と経緯は `docs/architecture/adr/0167-renew-conversation-per-loop-task.md`、順序は `docs/architecture/runtime-flow.md`「依頼」。
+  利用者が打った `/clear` はこれに当たらない（`conversation-cleared` だけが流れる）
+- **避ける言い方**: リセット、起こし直し（駆動を閉じて起こす `restart` と紛れる）、圧縮（`/compact` と紛れる）
+
 ### セッションの占有ファイル
 
 - **英語識別子**: `SessionClaim`（保存先は `$TSUKUMO_HOME/session-claim/<pid>.json`、隣の錠前は `<pid>.lock`）/ `occupiedElsewhere`（切り替え画面の行が別のウィンドウで使用中か）
@@ -198,7 +207,7 @@
 ### 入力の記録
 
 - **英語識別子**: `InputLedger`（保存先は `$TSUKUMO_HOME/input-ledger/<sessionId>.jsonl`。駆動の側で組むのは `InputLedgerIntake`、入力の種類は `LedgeredInputKind`）
-- **定義**: tsukumo が送った入力の種類（依頼・補足メッセージ・進みの差し込み）と、ターンの終わり方を、送った
+- **定義**: tsukumo が送った入力の種類（依頼・補足メッセージ・送り直した依頼・進みの差し込み）と、ターンの終わり方を、送った
   `SDKUserMessage` の `uuid` を鍵に持つ記録。組み直しは transcript に残らないこの2つをここから引く
 - **注記**: 持つのは uuid と決まった語だけで、本文は持たない（`docs/architecture/conversation-safety.md`
   「会話内容と安全」）。記録の無い入力は、本文のラッパー（`<tsukumo-aside>`・`<tsukumo-progress>`）で見分ける

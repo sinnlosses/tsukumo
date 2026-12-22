@@ -20,6 +20,7 @@ import type { Lane } from "./lane.ts"
 import type { ReplyTarget } from "./reply-target.ts"
 import type { SessionRemaining } from "./session-digest.ts"
 import type { ReportWaitingLine } from "./session-event-report.ts"
+import type { SessionId } from "./session-id.ts"
 import type { PlannedWorkPlan, WorkPlan, WorkPlanClosing } from "./work-plan.ts"
 
 /**
@@ -87,6 +88,13 @@ export type CarriedLane = {
   readonly plan: PlannedWorkPlan
   readonly title: string
   readonly origin: LaneOrigin
+}
+
+/** ループが1件を終え、`/clear` で更新される前の会話。`favor` は、画面から消えるその会話のレポートのお願い（無ければ空）。 */
+export type FinishedConversation = {
+  readonly sessionId: SessionId
+  readonly task: { readonly id: string; readonly name: string }
+  readonly favor: string
 }
 
 export function recordTimeAt(time: RecordTime): number | undefined {
@@ -237,6 +245,15 @@ export type SessionRecord =
    * `trimToRecentTurns` の数え方（`request` の数）は変えない（他の記録と同じく、集計期間から外れれば一緒に落ちる）。
    */
   | { readonly kind: "compact-boundary" }
+  /**
+   * 会話の更新（`conversation-renewed`）。更新した会話の記録の先頭に1件だけ登録する。
+   * `past` はこのループで終えた会話で、1件以上・古い順。次の更新はこの並びに1件足して作る。
+   */
+  | {
+      readonly kind: "conversation-renewed"
+      readonly past: readonly FinishedConversation[]
+      readonly time: RecordTime
+    }
   /**
    * 失敗で終わったターンの理由（`turn-finished` の `outcome` が `failed`）。そのターンの記録の末尾に1つだけ登録する。
    * メインビューがターンの末尾に「失敗で終わった」と理由を出すので、過去のターンを遡っても成功と見分けられる。

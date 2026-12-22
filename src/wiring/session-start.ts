@@ -104,8 +104,8 @@ export async function startSession(options: SessionStartOptions): Promise<Starte
       diary.noteLaunched(seed)
       usageReview.noteLaunched(seed)
       const observeWelcome = welcomeGreeting.noteLaunched(seed, onEvent, restored)
-      return (event) => {
-        observeWelcome(event)
+      return (event, reception) => {
+        observeWelcome(event, reception)
         presentScene.observe(event)
       }
     },

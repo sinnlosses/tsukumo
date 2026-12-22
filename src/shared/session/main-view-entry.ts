@@ -108,7 +108,7 @@ function dependenciesOf(record: SessionRecord, context: TurnContext): readonly E
  * ターンの通し番号は `request` の記録が持っているので、何を落としても番号はずれない。
  *
  * `lanes-carried` も落とす（持ち越したレーンは「手順」の面とピルが描く）。
- * `compact-boundary` も落とす（圧縮の区切りは雑談のログだけに出す）。`reaction` も落とす（会話の流れの行だけに出す）。`turn-interrupted` は止めた印として通す。
+ * `compact-boundary` も落とす（圧縮の区切りは雑談のログだけに出す）。`reaction` も落とす（会話の流れの行だけに出す）。`conversation-renewed` も落とす。`turn-interrupted` は止めた印として通す。
  *
  * `work-plan` は、フェーズが移ったときだけ `phase-shift` にする。
  * `lane-work-plan` は、同じレーンの前の記録からフェーズが移ってまとめがあるときだけ、レーンの印つきの `phase-shift` にする。
@@ -122,7 +122,8 @@ function toMainViewEntries(record: SessionRecord, context: TurnContext): readonl
   if (
     record.kind === "compact-boundary" ||
     record.kind === "reaction" ||
-    record.kind === "lanes-carried"
+    record.kind === "lanes-carried" ||
+    record.kind === "conversation-renewed"
   ) {
     return []
   }

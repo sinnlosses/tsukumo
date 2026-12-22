@@ -7,6 +7,7 @@ import type { RestoredEvent } from "../../../shared/session/session-event.ts"
 import type { PlanUsage } from "../../../shared/usage/plan-usage.ts"
 import { type AwayBand, awayBandOf, type TimeBand, timeBandOf } from "../../core/time-band.ts"
 import type { EstimateFit } from "./present-scene-estimate-fit.ts"
+import { isResentRequest } from "./resent-request.ts"
 
 /** 使用量の枠の種類。 */
 export type PlanUsageWindowName = "five-hour" | "seven-day"
@@ -78,11 +79,11 @@ export function presentSceneOf(input: PresentSceneInput): PresentScene {
   }
 }
 
-/** 組み直した履歴から、時刻の分かる依頼の時刻だけを昇順に取り出す（文面は読まない）。 */
+/** 組み直した履歴から、時刻の分かる利用者の依頼の時刻だけを昇順に取り出す（文面は読まない）。 */
 export function restoredRequestTimes(restored: readonly RestoredEvent[]): readonly number[] {
   return restored
     .flatMap(({ event, time }) =>
-      event.kind === "request" && time.kind === "known" ? [time.at] : [],
+      event.kind === "request" && !isResentRequest(event) && time.kind === "known" ? [time.at] : [],
     )
     .toSorted((left, right) => left - right)
 }

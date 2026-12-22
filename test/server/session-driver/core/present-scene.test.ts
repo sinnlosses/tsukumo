@@ -7,7 +7,7 @@ import {
   restoredRequestTimes,
 } from "../../../../src/server/session-driver/core/present-scene.ts"
 import type { TaskSummaryItem } from "../../../../src/shared/repository/task-summary.ts"
-import type { RestoredEvent } from "../../../../src/shared/session/session-event.ts"
+import type { RestoredEvent, SessionEvent } from "../../../../src/shared/session/session-event.ts"
 import { requestEvent } from "../../../fixture/session-event.ts"
 import { taskStatusOfWord } from "../../../fixture/session-state.ts"
 
@@ -113,9 +113,17 @@ describe("presentSceneOf: 次に着手できるタスク", () => {
 })
 
 describe("restoredRequestTimes", () => {
-  it("時刻の分かる依頼の時刻だけを昇順に取り出し、依頼でない出来事と時刻の分からない依頼を除く", () => {
+  it("時刻の分かる依頼の時刻だけを昇順に取り出し、依頼でない出来事と、時刻の分からない依頼・送り直した依頼を除く", () => {
+    const resent: SessionEvent = {
+      kind: "request",
+      text: "架空の依頼",
+      images: [],
+      documents: [],
+      resent: true,
+    }
     const restored: RestoredEvent[] = [
       { event: requestEvent(), time: { kind: "known", at: 30 }, promptImages: [] },
+      { event: resent, time: { kind: "known", at: 20 }, promptImages: [] },
       { event: { kind: "turn-started" }, time: { kind: "known", at: 40 }, promptImages: [] },
       { event: requestEvent(), time: { kind: "unknown" }, promptImages: [] },
       { event: requestEvent(), time: { kind: "known", at: 10 }, promptImages: [] },

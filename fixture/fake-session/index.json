@@ -216,7 +216,10 @@
     "map-mark",
     "permission-denied",
     "aside-running-turn",
-    "aside-running-turn-answer"
+    "aside-running-turn-answer",
+    "loop-renewal",
+    "loop-renewal-clear",
+    "loop-renewal-next"
   ],
   "pastSessions": [
     {

@@ -343,6 +343,18 @@ describe("createExperienceMetricRecorder", () => {
       expect(JSON.stringify(entries)).not.toContain(BODY_MARK)
     })
 
+    it("会話が消されたら、次の依頼では書かない", () => {
+      const { entries, send } = createHarness()
+
+      send(10, REQUEST)
+      send(20, reportOfDrawn({ sections: sectionsWithTable }))
+      send(30, COMPLETED)
+      send(40, { kind: "conversation-cleared" })
+      send(50, REQUEST)
+
+      expect(entries.filter((entry) => entry.kind === "reading")).toEqual([])
+    })
+
     it("つまずいて閉じたときと、依頼が続いたあとの次の依頼では書かない", () => {
       const { entries, send } = createHarness()
 

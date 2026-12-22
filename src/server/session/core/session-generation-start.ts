@@ -19,6 +19,7 @@ import { createEventBatch } from "./event/event-batch.ts"
 import { shelveEventImages } from "./event/event-image-shelf.ts"
 import { consolidationPackToStart, isBatched } from "./event/event-judgement.ts"
 import { createHibernationAlarm } from "./event/hibernation-alarm.ts"
+import { createLoopRenewalWatch } from "./event/loop-renewal-watch.ts"
 import { createReportChangeCounter } from "./event/report-change-count.ts"
 import { createReportMapper } from "./event/report-map.ts"
 import { createReportVerifier } from "./event/report-verification.ts"
@@ -38,7 +39,7 @@ import {
 } from "./event/session-generation.ts"
 import { createWaitingLineAlarm } from "./event/waiting-line-alarm.ts"
 import { carryOf, holdsAwake } from "./hibernation-hold.ts"
-import type { SessionManagerOptions } from "./session-manager-port.ts"
+import type { EventReception, SessionManagerOptions } from "./session-manager-port.ts"
 import type { SessionStateBox } from "./session-state-box.ts"
 
 /** 駆動を1代起こし、その代ぶんの勘定をまとめて作る。 */
@@ -172,13 +173,23 @@ export function createGenerationStart(deps: GenerationStartDeps): StartGeneratio
               }
             },
           })
-    const receiveIfCurrent = (event: SessionEvent): boolean => {
+    const loopRenewalWatch = createLoopRenewalWatch({
+      driver: tally.liveDriver,
+      announce: (past) => {
+        receiveIfCurrent({ kind: "conversation-renewed", past })
+      },
+      noteSkipped: (reason) => {
+        diagnostic.add({ flow: "loop-renewal-skipped", at: options.now(), reason })
+      },
+    })
+    const receiveIfCurrent = (event: SessionEvent): EventReception => {
       if (born !== bornCount) {
-        return false
+        return "dropped"
       }
       receive(tally, event)
       hibernationAlarm?.observe(holdsAwake(stateBox.current()))
-      return true
+      // 見張りは次のイベントを入れ子で流すので、最後に渡す。前に置くと、後ろの係が先の状態を受け取る。
+      return loopRenewalWatch.observe(event, stateBox.current())
     }
     /**
      * 前のセッションの記録を組み直した再生を、まとめて1回で畳む。

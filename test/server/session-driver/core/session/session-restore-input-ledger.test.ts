@@ -69,6 +69,15 @@ describe("toRestoredEvents（入力の記録のあるセッション）", () => 
     ])
   })
 
+  it("記録で送り直しと分かる依頼には、送り直しの印が付く", () => {
+    const ledger = inputLedgerOf([{ kind: "input", uuid: FIRST, input: "resent-request" }])
+
+    expect(eventsOf([sent("架空の依頼", FIRST)], ledger)).toEqual([
+      { ...requestEvent("架空の依頼"), resent: true },
+      { kind: "turn-finished", outcome: { kind: "completed" } },
+    ])
+  })
+
   it("uuid の無いメッセージは、空の鍵で記録を引かず包みで見分ける", () => {
     const aside = asidePromptText("架空の問い")
     const ledger = inputLedgerOf([{ kind: "input", uuid: "", input: "request" }])

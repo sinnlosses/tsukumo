@@ -117,6 +117,8 @@ export function restoredMessageEvents(
     }
     case "request":
       return [{ kind: "request", text, images: [], documents: restoredPromptDocuments(message) }]
+    case "resent-request":
+      return [{ kind: "request", text, images: [], documents: [], resent: true }]
   }
 }
 

@@ -1,0 +1,84 @@
+{
+  "name": "loop-renewal",
+  "steps": [
+    {
+      "afterMs": 0,
+      "event": {
+        "kind": "request",
+        "text": "架空のタスクを1件ずつ進めて（架空のループの依頼）",
+        "images": [],
+        "documents": []
+      }
+    },
+    {
+      "afterMs": 1000,
+      "event": {
+        "kind": "tool-started",
+        "toolUseId": "fake-loop-renewal-wakeup",
+        "name": "ScheduleWakeup",
+        "input": {
+          "delaySeconds": 60,
+          "reason": "架空の次の1件",
+          "prompt": "架空のタスクを1件ずつ進めて（架空のループの依頼）"
+        }
+      }
+    },
+    {
+      "afterMs": 1100,
+      "event": {
+        "kind": "tool-finished",
+        "toolUseId": "fake-loop-renewal-wakeup",
+        "content": "架空の予約を置いた",
+        "isError": false
+      }
+    },
+    {
+      "afterMs": 1300,
+      "event": {
+        "kind": "report",
+        "task": {
+          "kind": "task",
+          "id": "T-001",
+          "name": "架空の札の余白を直す",
+          "outcome": "finished",
+          "genre": "work"
+        },
+        "closing": {
+          "kind": "speech",
+          "text": "1件め、終わったよ。",
+          "expression": "proud"
+        },
+        "toolUseId": "fake-loop-renewal-report",
+        "conclusion": "架空の札の余白がそろいました。",
+        "sections": [],
+        "favor": "架空の札を画面で見てほしい。",
+        "checks": []
+      }
+    },
+    {
+      "afterMs": 1350,
+      "event": {
+        "kind": "tool-finished",
+        "toolUseId": "fake-loop-renewal-report",
+        "content": "ok",
+        "isError": false
+      }
+    },
+    {
+      "afterMs": 1400,
+      "event": {
+        "kind": "scheduled-wakeups-changed",
+        "count": 1
+      }
+    },
+    {
+      "afterMs": 1500,
+      "event": {
+        "kind": "turn-finished",
+        "outcome": {
+          "kind": "completed"
+        }
+      }
+    }
+  ]
+}

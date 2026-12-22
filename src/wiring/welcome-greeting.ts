@@ -10,6 +10,7 @@ import type { CharacterPack } from "../server/character-pack/adapter/character-p
 import type { DiagnosticLog } from "../server/diagnostic/core/diagnostic.ts"
 import { readRememberedBackgroundModels } from "../server/session/adapter/remembered-default.ts"
 import type { SessionLaunchSeed } from "../server/session/core/session-launch.ts"
+import type { EventReception } from "../server/session/core/session-manager-port.ts"
 import {
   readRecentWelcomeGreetings,
   writeRecentWelcomeGreetings,
@@ -33,14 +34,15 @@ export function wireWelcomeGreeting(
 ): {
   /**
    * 代を起こすたびに呼ぶ。`onEvent` はその代で受け取る関数、`restored` はその代で組み直した履歴。
-   * 戻り値は、その代で受け取る関数に流れた出来事を観る口（`/clear` が来たら書き直す）。
+   * 戻り値は、その代で受け取る関数に流れた出来事と、代が受けた結果を観る口
+   * （`/clear` が来たら書き直す。会話の更新の `/clear` では、すぐに依頼が続いて読まれないので書き直さない）。
    * 疑似セッション・雑談では書かせない。
    */
   readonly noteLaunched: (
     seed: SessionLaunchSeed<CharacterPack>,
     onEvent: (event: SessionEvent) => void,
     restored: Promise<readonly RestoredEvent[]>,
-  ) => (event: SessionEvent) => void
+  ) => (event: SessionEvent, reception: Exclude<EventReception, "dropped">) => void
 } {
   const { cwd, inheritedEnv, throwawayQuery } = context
   const reportFailure = failureDiagnostic(diagnosticLog, context.now)
@@ -101,9 +103,9 @@ export function wireWelcomeGreeting(
           )
           break
       }
-      return (event) => {
+      return (event, reception) => {
         kept.observe(event)
-        if (event.kind === "conversation-cleared") {
+        if (event.kind === "conversation-cleared" && reception !== "renewed") {
           greeter.rewriteGreeting(material(START_VISIT))
         }
       }

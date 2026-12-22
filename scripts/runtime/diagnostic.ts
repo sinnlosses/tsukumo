@@ -173,6 +173,9 @@ function line(entry: DiagnosticEntry): string {
   if (entry.flow === "hibernation") {
     return `${when}  ${entry.flow}  休止${String(entry.hibernatedMs)}ms  session-info まで${optionalMs(entry.sessionInfoMs)}  最初の出力まで${optionalMs(entry.firstOutputMs)}`
   }
+  if (entry.flow === "loop-renewal-skipped") {
+    return `${when}  ${entry.flow}  ${entry.reason}`
+  }
   return `${when}  ${entry.flow}  ${entry.place.feature}/${entry.place.place}  ${entry.errorName}  ${entry.errorCode}`
 }
 

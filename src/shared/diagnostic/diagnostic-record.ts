@@ -16,6 +16,10 @@ import { z } from "zod"
 import { isSessionEventKind } from "../session/session-event-kind.ts"
 import type { SessionEvent } from "../session/session-event.ts"
 import { type HibernationFootprint, hibernationFootprintSchema } from "./hibernation.ts"
+import {
+  type LoopRenewalSkippedFootprint,
+  loopRenewalSkippedFootprintSchema,
+} from "./loop-renewal.ts"
 import { type PresentSceneFootprint, presentSceneFootprintSchema } from "./present-scene.ts"
 import {
   type RecommendationPressedFootprint,
@@ -157,6 +161,7 @@ export type DiagnosticEntry =
   | ToolHookDurationFootprint
   | PresentSceneFootprint
   | HibernationFootprint
+  | LoopRenewalSkippedFootprint
 
 const VERSION = { v: z.literal(DIAGNOSTIC_FORMAT_VERSION) }
 
@@ -173,6 +178,7 @@ export const diagnosticRecordSchema = z.discriminatedUnion("flow", [
   toolHookDurationFootprintSchema.extend(VERSION),
   presentSceneFootprintSchema.extend(VERSION),
   hibernationFootprintSchema.extend(VERSION),
+  loopRenewalSkippedFootprintSchema.extend(VERSION),
 ])
 
 /** JSONL に書く1行の形。 */

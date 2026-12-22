@@ -56,6 +56,7 @@ const SESSION_EVENT_KINDS = {
   "token-usage": true,
   "step-usage": true,
   "conversation-cleared": true,
+  "conversation-renewed": true,
   "session-ended": true,
   "project-settings-skipped": true,
   "scheduled-wakeups-changed": true,

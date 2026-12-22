@@ -1,5 +1,6 @@
 import type { CharacterSelection } from "../../src/server/character-pack/core/character-selection.ts"
 import type { SessionLaunchPorts } from "../../src/server/session/core/session-launch.ts"
+import type { EventReception } from "../../src/server/session/core/session-manager-port.ts"
 import type { DiagnosticEntry } from "../../src/shared/diagnostic/diagnostic-record.ts"
 import { BUILTIN_BACKGROUND_MODELS } from "../../src/shared/session/background-model.ts"
 import { BUILTIN_GEAR_PREFERENCES } from "../../src/shared/session/gear-preference.ts"
@@ -66,7 +67,7 @@ type Harness = {
   /** 診断ログへ登録された足跡。 */
   readonly diagnosticEntries: DiagnosticEntry[]
   readonly stub: StubDriver
-  readonly receive: (event: SessionEvent) => boolean
+  readonly receive: (event: SessionEvent) => EventReception
   readonly receiveRestored: (events: readonly RestoredEvent[]) => void
 }
 
@@ -150,7 +151,7 @@ export function createHarness(overrides: Partial<SessionLaunchPorts<Pack>> = {})
     receive: (event) => {
       events.push(event)
       driverEvents.push(event)
-      return true
+      return "received"
     },
     receiveRestored: (delivered) => {
       const bare = delivered.map(({ event }) => event)

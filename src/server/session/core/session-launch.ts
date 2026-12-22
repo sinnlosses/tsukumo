@@ -25,6 +25,7 @@ import type {
   SessionMarkNote,
 } from "../../session-driver/core/session/session-catalog.ts"
 import type { SessionLaunchRequest, SessionResume } from "./command-session-port.ts"
+import type { EventReception } from "./session-manager-port.ts"
 
 /** これから起こす駆動の種。 */
 export type SessionLaunchSeed<Pack extends NamedCharacterPack> = {
@@ -85,7 +86,7 @@ export type SessionLaunchPorts<Pack extends NamedCharacterPack> = {
    */
   readonly startDriver: (
     seed: SessionLaunchSeed<Pack>,
-    onEvent: (event: SessionEvent) => boolean,
+    onEvent: (event: SessionEvent) => EventReception,
     restored: Promise<readonly RestoredEvent[]>,
     onSessionMarked: (sessionId: SessionId) => void,
   ) => SessionDriver
@@ -134,7 +135,7 @@ export type SessionLaunchPorts<Pack extends NamedCharacterPack> = {
 export function createSessionLaunch<Pack extends NamedCharacterPack>(
   ports: SessionLaunchPorts<Pack>,
 ): (
-  onEvent: (event: SessionEvent) => boolean,
+  onEvent: (event: SessionEvent) => EventReception,
   onRestoredEvents: (events: readonly RestoredEvent[]) => void,
   request: SessionLaunchRequest,
 ) => Promise<SessionDriver> {

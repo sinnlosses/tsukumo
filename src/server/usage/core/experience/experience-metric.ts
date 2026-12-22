@@ -263,7 +263,10 @@ type ReadingShape = {
   readonly hasDiagram: boolean
 }
 
-/** 次の依頼で読む時間の行を書き、`deliver` で閉じたら次の勘定を始める（`stumble` で閉じたら捨てる）。雑談のあいだは持たない。 */
+/**
+ * 次の依頼で読む時間の行を書き、`deliver` で閉じたら次の勘定を始める（`stumble` で閉じたら捨てる）。雑談のあいだは持たない。
+ * `conversation-cleared` でも捨てる（レポートが画面から消えるので、読み終わりが分からない）。
+ */
 function stepReading(
   reading: PendingReading,
   event: SessionEvent,
@@ -271,7 +274,7 @@ function stepReading(
   at: number,
   closed: readonly ExperienceMetricEntry[],
 ): { readonly reading: PendingReading; readonly entries: readonly ReadingEntry[] } {
-  if (state.chatMode) {
+  if (state.chatMode || event.kind === "conversation-cleared") {
     return { reading: { kind: "none" }, entries: [] }
   }
   const entries: readonly ReadingEntry[] =

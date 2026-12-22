@@ -62,7 +62,10 @@ import {
   createSessionLaunch,
   type SessionLaunchSeed,
 } from "../server/session/core/session-launch.ts"
-import type { SessionManagerOptions } from "../server/session/core/session-manager-port.ts"
+import type {
+  EventReception,
+  SessionManagerOptions,
+} from "../server/session/core/session-manager-port.ts"
 import { appearancePromptPart } from "../server/system-prompt/core/appearance-prompt.ts"
 import {
   takeSystemPromptAppend,
@@ -101,13 +104,13 @@ export function wireSessionLaunch(options: {
   /**
    * 駆動を起こす直前に、起こす代の種とその代で受け取る関数を受け取る口。
    * `restored` は、その代で組み直して流し終えた履歴で解ける（新規で起こした・読めなかったときは空）。
-   * 戻り値は、その代で受け取る関数に流れた出来事を観る口（その代が続くあいだ、流れた出来事ごとに呼ぶ）。
+   * 戻り値は、その代で受け取る関数に流れた出来事と、代が受けた結果を観る口（その代が続くあいだ、流れた出来事ごとに呼ぶ）。
    */
   readonly onLaunch: (
     seed: SessionLaunchSeed<CharacterPack>,
     onEvent: (event: SessionEvent) => void,
     restored: Promise<readonly RestoredEvent[]>,
-  ) => (event: SessionEvent) => void
+  ) => (event: SessionEvent, reception: Exclude<EventReception, "dropped">) => void
   /** 診断ログの書き込みの関数。握りつぶした失敗（履歴の組み直し・覚えたことの書き込み）を書く。 */
   readonly diagnosticLog: DiagnosticLog
   /** 起こす代の組み直した履歴から、いまの様子の駆動の外の材料を読む口を作る。 */
@@ -164,8 +167,9 @@ export function wireSessionLaunch(options: {
           const observeClaim = sessionClaim.noteLaunched(seed.start)
           const observe = options.onLaunch(seed, onEvent, restored)
           const watched = (event: SessionEvent): void => {
-            if (onEvent(event)) {
-              observe(event)
+            const reception = onEvent(event)
+            if (reception !== "dropped") {
+              observe(event, reception)
               observeClaim(event)
             }
           }

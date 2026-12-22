@@ -89,6 +89,7 @@ function rowOf(record: SessionRecord, speechIndex: number): readonly Conversatio
     case "tool":
     case "lanes-carried":
     case "compact-boundary":
+    case "conversation-renewed":
       return []
   }
 }

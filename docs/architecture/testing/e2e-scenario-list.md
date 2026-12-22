@@ -161,6 +161,12 @@
     止まった要素の下端が `[data-region="character"]` の上端より上にあることを測る）。
     期待値は撮らず、`ScenarioRoom.announced` と DOM で判定する
   - 残す理由: 流れ（4.7）。実寸（計算された輪・Tab の順と位置）
+- `test/e2e/loop-renewal.test.ts`
+  - 流れ: 無人のループの会話の更新（1件を終えたターンのあと、サーバが会話を消し、更新した会話に同じ依頼文が1回だけ届いて次のターンが進む）
+  - 場面: `loop-renewal`（自分の依頼文で起こす予約を置き、`finished` の `report` でターンを閉じる）。
+    サーバが送る `/clear` で次の場面 `loop-renewal-clear` が会話を消し、送り直した依頼で `loop-renewal-next` が短く答える。
+    判定は DOM の構造とメッセージの列
+  - 残す理由: 流れ・往復
 - `test/e2e/markdown-composer.test.ts`
   - 流れ: 入力欄のマークダウンエディタ（切り替えと下書きの引き継ぎ・`/` の補完の確定・送信・変換の確定・
     行頭の `- ` `> ` の見た目と Backspace・箇条書きと引用の行の Enter）

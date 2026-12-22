@@ -41,6 +41,8 @@ tsukumo は推し量らない。
 tsukumo はプログレスバーのフェーズの名前を見ず、欄があるときだけ描く（フェーズの名前を契約にすると他のワークフローを縛るため）。欄が欠けても差し戻さず、数えない。
 
 `task.outcome` はタスク見出し行の終わり方で、プログレスバーは閉じない。どこへ送ったかは tsukumo の関心にしない。
+同じ依頼文で自分を起こす予約（`ScheduleWakeup`）を置き、`finished` の `report` でターンを閉じると、tsukumo は会話を更新して同じ依頼文を送り直す
+（条件は `docs/architecture/adr/0167-renew-conversation-per-loop-task.md` 論点1）。**次の1件は、前の1件の結果が会話に残っていることを前提にできない。** 引き継ぐ状態は会話の外（Beads・ファイル）に置く。
 `task.genre` は種類ごとの既定のセクションの並びを選ぶだけで、描き方も差し戻しも変えない（並びの正典は `REPORT_FIELD_CARD_NOTES` の `task`）。
 `checks` に `ng` の行がある `report` の `finished` は差し戻す（`docs/architecture/display.md`「出力の分離（セリフと詳細）」）。
 

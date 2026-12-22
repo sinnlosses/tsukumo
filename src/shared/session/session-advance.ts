@@ -375,6 +375,13 @@ const SESSION_EVENT_FOLDS = {
     partialUtterance: "",
     welcomeGreeting: { kind: "none" },
   }),
+  "conversation-renewed": (state, event, at) => ({
+    ...state,
+    records: [
+      ...state.records,
+      { kind: "conversation-renewed", past: event.past, time: { kind: "stamped", at } },
+    ],
+  }),
   "tasks-changed": (state, event) => ({
     ...state,
     tasks: applyTaskSummaryChange(state.tasks, event.tasks),

@@ -13,6 +13,7 @@ import {
 } from "./present-scene-delivery.ts"
 import type { EstimateFit } from "./present-scene-estimate-fit.ts"
 import { type DoneTodayRead, type NextTask, presentSceneOf } from "./present-scene.ts"
+import { isResentRequest } from "./resent-request.ts"
 
 /** 駆動の外にある材料を読む口。どの口も例外を投げない。 */
 export type PresentSceneSource = {
@@ -53,7 +54,7 @@ export function createPresentSceneKeeper(
 
   return {
     observe: (event) => {
-      if (event.kind === "request") {
+      if (event.kind === "request" && !isResentRequest(event)) {
         requestTimes = [...requestTimes, now()]
       }
       if (event.kind === "conversation-cleared") {
