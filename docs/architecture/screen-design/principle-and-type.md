@@ -93,7 +93,7 @@
   `docs/history/decision.md`「screen-design.md 13.3 Type」）。これを割る字を足さない。ただしスマホの幅（768px 未満）だけは段ごと1つ詰め、下限は 11px にする（読める大きさのまま1画面に入る量を増やすため。利用者が決めた）。Astryx の `--font-size-xs`（10px）より下の段は引かない。印と入口は
   役が違うので `--font-label` と `--font-action` に分けたまま、値は同じ段にしてある。
   例外はハブのページ（`tsukumo-hub`）のサイドバーだけで、部屋の名前 12px（`--font-label`）・名前の次の段 10px（`--font-size-xs`）・番号の札と様子と進行 9px（ハブの画面の局所の変数）の3段にする。
-  ハブでは 12px の下限にとらわれず縮めてよいと利用者が決めた（`docs/architecture/adr/0161-hub-sidebar-face-and-speech-rows.md`・`docs/architecture/adr/0163-hub-page-on-react-and-astryx.md`）
+  ハブでは 12px の下限にとらわれず縮めてよいと利用者が決めた（ハブのページの配置は `docs/architecture/screen-design/hub-page.md`）
 - **本文の行の高さだけは Astryx の値（広い画面 1.4286・触る画面 1.5）を使わず、`--line-height-reading`（1.7）で上書きする。** 長い日本語の段落が詰まるため。見出し・名札・ボタンの行の高さは Astryx のまま。字の段の切り替えは `tsukumo-theme.ts` の Astryx の適応（`adaptations`）だけが持ち、`theme.css` に `@media` で字の大きさを変える規則は無い。スマホの幅の段は、触る画面の組み直しより後ろの規則で上書きする
 - 大きさは**この段だけ**（広い画面で 12・14・15・17・20・24px。触る画面〔768px 以上 1024px 未満〕で 14・16・17・19・22・26px。スマホの幅〔768px 未満。指でもマウスでも〕で 11・13・14・16・19・22px。`--report-heading-2`（17px。`--font-size-lg`）と `--report-heading-3`（15px。本文の段 `--font-size-base` より 1px 大きい）は別のつまみで、入力欄の字 `--font-input`（1rem。iOS Safari がフォーカスで画面を拡大しない下限）は Astryx を引かない）。役の行は上の表のとおり複数の役が同じ大きさを使う。これ以外の寸法を足さない。段を増やすのは
   「差をはっきり見せたい」という要求があるときだけで、寄せられるところは寄せる。

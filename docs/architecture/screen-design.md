@@ -67,6 +67,7 @@
 | `docs/architecture/screen-design/design-token.md`                            | 余白・角丸・影・動きのデザイントークンの段と値、使い分け、直書きの許す範囲、`ui/` の箱の部品（`Surface`・`Badge`・`StatusIcon`・`Divider`）、見本帳（`#design`）の配置先、開閉の印を持つ。 |
 | `docs/architecture/screen-design/diary-spread.md`                            | 成果の画面の振り返りのボタンの扱い、書き終わりの知らせ、日記帳の見開き、見本、仮に決めたこと。                                                                                             |
 | `docs/architecture/screen-design/diary.md`                                   | 成果の画面（つくもの日記帳）の並び、日記の区画、しおり、小さな驚き、色、灯りの暦、空の日の見え方。                                                                                         |
+| `docs/architecture/screen-design/hub-page.md`                                | ハブ（`tsukumo-hub`）のページの配置、格子・一覧・全面の切り替えとキー、読み直し後の復元、部屋のマス、サイドバーの寸法と部屋の行、色と部品の当て方。                                        |
 | `docs/architecture/screen-design/inquiry.md`                                 | 許可要求と質問のカード（お伺い）、迎える局面の始め方の一覧、おすすめのカードの中身の作り方。                                                                                               |
 | `docs/architecture/screen-design/layout.md`                                  | 領域の並び・揃え・図の高さ・欄外注の列・やり取りの列・中くらいのビューポート幅と、パック・使う人が差すものの受け渡し。                                                                     |
 | `docs/architecture/screen-design/narrow-screen-ask-card-and-input.md`        | 760px 以下のビューポートの入力欄と、そのすぐ上に出る答え待ちのカードの形・寸法・振る舞いを持つ。                                                                                           |

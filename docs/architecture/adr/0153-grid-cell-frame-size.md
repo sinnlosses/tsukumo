@@ -1,6 +1,10 @@
 # 格子のマスは、部屋を 1600×900 で描かせて縮める今の形を保つ（2026-12-19）
 
-ステータス: 採用
+ステータス: 置き換え済み（→ `docs/architecture/screen-design/hub-page.md`）
+
+覆された決定:
+
+- `docs/architecture/screen-design/hub-page.md`: 今の形を正典の子へ移した。決定は変えていない（全体）
 
 **tsukumo-grid の格子の表示は、各マスの iframe を 1600×900（`scripts/hub/` にあった `room-grid-style.ts` の `ROOM_FRAME_WIDTH_PX`・`ROOM_FRAME_HEIGHT_PX`）で描かせ、`roomGridCss` の `.room iframe` の `scale` でマスの幅へ縮める今の形を保つ。`.room-grid` のマスの下限の幅 520px も変えない。ADR 0152 が「別に決める」とした、マスの iframe を描く大きさはこの ADR が決める。**
 

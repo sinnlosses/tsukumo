@@ -63,6 +63,10 @@
 
 - `docs/architecture/display/notation-per-host.md`
 
+#### 会話の画面の印刷
+
+- `docs/architecture/display/conversation-print.md`
+
 #### 読む時間を減らす物差しと線引き
 
 - `docs/architecture/display/reading-time.md`

@@ -1,4 +1,4 @@
-// ハブのサイドバーの幅の可動域（ADR 0155）。単位は px で、サイドバーの右の線を含む。
+// ハブのサイドバーの幅の可動域（`docs/architecture/screen-design/hub-page.md`「サイドバーの幅」）。単位は px で、サイドバーの右の線を含む。
 
 const LIST_MIN_WIDTH_PX = 240
 
