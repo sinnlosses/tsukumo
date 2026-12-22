@@ -49,6 +49,25 @@ describe("readAdrStatus", () => {
     )
   })
 
+  it.each([
+    "置き換え済み（→ `docs/architecture/screen-design/color.md`）",
+    "一部置き換え（→ `docs/requirements/file-attachment.md`）",
+    "一部置き換え（→ 0091・`docs/architecture/screen-design/color.md`）",
+    "一部置き換え（→ `docs/architecture/screen-design/color.md`・0091）",
+  ])("行き先は番号のほかに、バッククォートで囲んだ正典のパスでもよい: %s", (status) => {
+    expect(readAdrStatus(adr(`ステータス: ${status}`))).toBe(status)
+  })
+
+  it.each([
+    "置き換え済み（→ docs/architecture/screen-design/color.md）",
+    "置き換え済み（→ `docs/architecture/screen-design/color.md）",
+    "置き換え済み（→ `docs/architecture/screen-design`）",
+    "置き換え済み（→ `docs/history/decision.md`）",
+    "一部置き換え（→ 0091・`docs/architecture/screen-design/color.md）",
+  ])("正典の `.md` のパスでない・バッククォートで閉じていない行き先は undefined: %s", (status) => {
+    expect(readAdrStatus(adr(`ステータス: ${status}`))).toBeUndefined()
+  })
+
   it("ステータスの行が無い・題の次の空でない行でない・値が不正なら undefined", () => {
     expect(readAdrStatus(adr(""))).toBeUndefined()
     expect(readAdrStatus(["# 題", "", "本文", "ステータス: 採用"].join("\n"))).toBeUndefined()

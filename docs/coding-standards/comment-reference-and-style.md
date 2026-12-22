@@ -125,4 +125,4 @@ JSDoc の書き出しは、同じ範囲を lint の規則 `tsukumo/comment-jsdoc
 
 ## 正典に日付を書かない
 
-`docs/`（`docs/architecture/adr/`・`docs/history/`・`docs/research/` を除く）の本文に `20\d\d-\d\d-\d\d` の日付を書かない。経緯は ADR へ置く。日付入りのファイル名と「…」で引いた節名は対象外。既存の該当は `test/scripts/document/date-mention.test.ts` が範囲ごとの行数で凍結し、増やすと落ちる。
+`docs/`（`docs/architecture/adr/`・`docs/history/`・`docs/research/` を除く）の本文に `20\d\d-\d\d-\d\d` の日付を書かない。経緯は ADR か日付つきの見本（`docs/history/mockup/`）へ置く。日付入りのファイル名と「…」で引いた節名は対象外。既存の該当は `test/scripts/document/date-mention.test.ts` が範囲ごとの行数で凍結し、増やすと落ちる。

@@ -35,7 +35,7 @@ describe("置き換え済み・廃止の ADR への参照", () => {
     const violations = findSupersededAdrReferences(adrs, documents).map(formatReference)
     expect(
       violations,
-      "同じファイルに置き換え先（`ADR MMMM`・`→ MMMM`・ADR のパス）を併記する",
+      "同じファイルに置き換え先（`ADR MMMM`・`→ MMMM`・ADR か正典のパス）を併記する",
     ).toEqual([])
   })
 

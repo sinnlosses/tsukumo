@@ -1,11 +1,11 @@
 // 置き換え済み・廃止の ADR を指しながら、置き換え先を併記していない文書を拾う純粋関数。
-// 判定はファイル単位で、置き換え先の番号が同じファイルのどこかにあれば併記とみなす。
+// 判定はファイル単位で、置き換え先の番号か正典のパスが同じファイルのどこかにあれば併記とみなす。
 
 import { unique } from "remeda"
 
 import { readAdrStatus } from "./document-index.ts"
 
-/** 退役した ADR を単独で指す文書1件。`replacement` が無いのは廃止。 */
+/** 退役した ADR を単独で指す文書1件。`replacement` は ADR の番号か正典のパスで、無いのは廃止。 */
 export type SupersededAdrReference = {
   readonly path: string
   readonly adr: string
@@ -15,8 +15,12 @@ export type SupersededAdrReference = {
 type RetiredAdr = { readonly replacement?: string }
 
 const REFERENCE_PATTERNS = [/docs\/architecture\/adr\/(\d{4})-/gu, /ADR (\d{4})(?!\d)/gu]
-const COMPANION_PATTERNS = [...REFERENCE_PATTERNS, /→ (\d{4})(?!\d)/gu]
-const SUPERSEDED_STATUS = /^置き換え済み（→ (\d{4})）$/u
+const COMPANION_PATTERNS = [
+  ...REFERENCE_PATTERNS,
+  /→ (\d{4})(?!\d)/gu,
+  /(docs\/(?:architecture|requirements)\/[\w./-]+\.md)/gu,
+]
+const SUPERSEDED_STATUS = /^置き換え済み（→ `?([^`）]+)`?）$/u
 
 /**
  * `adrs`（`docs/architecture/adr/` の `NNNN-*.md`）のうち退役したものを、
@@ -28,8 +32,8 @@ export function findSupersededAdrReferences(
 ): SupersededAdrReference[] {
   const retiredAdrs = readRetiredAdrs(adrs)
   return documents.flatMap(({ path, text }) => {
-    const companions = new Set(numbersIn(text, COMPANION_PATTERNS))
-    return numbersIn(text, REFERENCE_PATTERNS).flatMap((adr) => {
+    const companions = new Set([path, ...capturesIn(text, COMPANION_PATTERNS)])
+    return capturesIn(text, REFERENCE_PATTERNS).flatMap((adr) => {
       const retired = retiredAdrs.get(adr)
       if (retired === undefined) return []
       if (retired.replacement !== undefined && companions.has(retired.replacement)) return []
@@ -52,7 +56,7 @@ function readRetiredAdrs(
   )
 }
 
-function numbersIn(text: string, patterns: readonly RegExp[]): string[] {
+function capturesIn(text: string, patterns: readonly RegExp[]): string[] {
   return unique(
     patterns
       .flatMap((pattern) => [...text.matchAll(pattern)])

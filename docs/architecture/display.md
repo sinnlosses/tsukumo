@@ -24,7 +24,7 @@
 **表示物の振る舞い（何を出すか・無ければどうするか・いつ消すか）はこのファイルの該当節だけに書く。**
 `docs/requirements.md`・`docs/glossary.md`・`docs/architecture/screen-design.md`・`characters/README.md` は、
 それぞれの役目の分（要件は例外が許される理由、用語集は語の意味、画面設計は見た目、README は書き手が書くもの）
-だけを持ち、振る舞いはこのファイルの節の名前で指す。
+だけを持ち、振る舞いはこのファイルの節の名前で指す。振る舞いの決定も、見た目の決定の書き方（`docs/architecture/screen-design.md`）で書く。
 
 各節の本文は `docs/architecture/display/` の子のファイルにある。下の `#### <見出し>` の小節に、その節の本文を持つ子のファイルを並べてある。
 
