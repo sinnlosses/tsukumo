@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8" />
+<title>作業中の入力欄（補足と中断）— 案の見本（2026-12-22）</title>
+<style>
+  :root { color-scheme: dark; }
+  body { margin: 0; padding: 24px; background: #141318; color: #ece9ef; font: 14px/1.7 system-ui, "Hiragino Sans", sans-serif; }
+  h1 { font-size: 24px; line-height: 1.35; margin: 0 0 10px; }
+  p { margin: 0 0 14px; color: #b9b4bf; max-width: 1080px; }
+  section { margin-bottom: 48px; }
+  h2 { font-size: 18px; margin: 0 0 8px; }
+  h2 small { font-weight: 400; color: #9a95a0; margin-left: 8px; font-size: 13px; }
+  ul, ol { margin: 0 0 14px; padding-left: 20px; color: #b9b4bf; max-width: 1080px; }
+  li b { color: #ece9ef; font-weight: 600; }
+  .row { display: grid; grid-template-columns: repeat(2, 785px) 390px; gap: 18px; align-items: start; margin-bottom: 14px; }
+  .row.two { grid-template-columns: 785px 390px; }
+  .row.pair { grid-template-columns: repeat(2, 785px); }
+  figure { margin: 0; }
+  figcaption { font-size: 12.5px; color: #9a95a0; margin-top: 4px; }
+  img { display: block; border-radius: 10px; border: 1px solid #2c2a33; }
+  .zoom { overflow: hidden; border-radius: 10px; border: 1px solid #2c2a33; }
+  .zoom img { border: 0; border-radius: 0; }
+  .zoom.wide { width: 785px; height: 126px; }
+  .zoom.wide img { margin-top: -768px; }
+  .zoom.wide.top { height: 104px; }
+  .zoom.wide.top img { margin-top: 0; }
+  .zoom.narrow { width: 390px; height: 126px; }
+  .zoom.narrow img { margin-top: -718px; }
+  .zoom.narrow.top { height: 110px; }
+  .zoom.narrow.top img { margin-top: 0; }
+  code, kbd { font-size: 12.5px; }
+  table { border-collapse: collapse; margin: 0 0 14px; font-size: 13px; color: #b9b4bf; }
+  th, td { padding: 6px 22px 6px 0; text-align: left; border-bottom: 1px solid #2c2a33; vertical-align: top; }
+  th { color: #ece9ef; font-weight: 600; }
+  .ok { color: #9fd5a8; } .warn { color: #f0c58a; } .ng { color: #f08a8a; }
+  .rec { display: inline-block; margin-left: 8px; padding: 0 8px; border-radius: 999px; background: rgb(240 197 138 / 0.18); color: #f0c58a; font-size: 12.5px; font-weight: 600; line-height: 22px; vertical-align: 2px; }
+</style>
+</head>
+<body>
+<h1>作業中の入力欄（補足と中断）— 案の見本</h1>
+<p>比べる問い: 仕事のセッションでターンが走っているあいだ、入力欄の右の円は ■（中断）だけになる。⌘⏎ で送った言葉は補足メッセージとして作業を止めずに届く（ADR 0154）が、画面には送る口が無く、⌘⏎ を押すと中断するように見える。どの形なら「送っても作業は止まらない」と「止めるならここ」を見分けられるか。</p>
+<p>前提: 疑似セッションの場面 <code>aside-running-turn</code>（Bash のコマンドが走っている作業中）を 1400×900 と 390×844 で開き、実物の DOM に案の部品を差し込んで撮った。広い画面はメインビューの列（x 290〜1075）だけを切り出し、各案の下に入力欄の拡大を添えた。依頼と補足の文は架空。雑談モードは補足メッセージを使わず、実行中は送れないので、どの案も雑談の入力欄は今のまま（■ の円）にする。</p>
+
+<section><h2>今の形<small>実行中は円が ■ だけ</small></h2>
+  <div class="row">
+    <figure><img src="now-wide-empty.png" width="785" alt="今の広い画面。空の入力欄にプレースホルダー「補足を書く（作業は止めずに届く）」、右端に ■ の円" /><figcaption>広い画面（空）</figcaption></figure>
+    <figure><img src="now-wide-typed.png" width="785" alt="今の広い画面。字を打つとプレースホルダーが消え、右端は ■ の円のまま" /><figcaption>広い画面（字を打った）</figcaption></figure>
+    <figure><img src="now-narrow-typed.png" width="390" alt="今の狭い画面。字を打っても右端は ■ の円" /><figcaption>狭い画面（字を打った）</figcaption></figure>
+  </div>
+  <div class="row two">
+    <div class="zoom wide"><img src="now-wide-typed.png" width="785" alt="今の広い画面の入力欄の拡大" /></div>
+    <div class="zoom narrow"><img src="now-narrow-typed.png" width="390" alt="今の狭い画面の入力欄の拡大" /></div>
+  </div>
+  <ol>
+    <li><b>字を打っても右の円は ■（中断）のまま。</b>送る口が画面に1つも無い</li>
+    <li><b>案内はプレースホルダーだけで、1字目で消える。</b>⌘⏎ の案内は無く、■ の title も「中断」だけ</li>
+    <li><b>狭い画面は作業中に補足を送る手段が無い。</b>⌘⏎ が無く、円も ■ なので、送れるのは作業が終わってから</li>
+    <li><b>送った補足は依頼と同じ右寄せの投稿になる。</b>補足として届いたことは、やり取りの列の「脇 1」でしか読めない（下の「共通の足し」の画）</li>
+  </ol>
+</section>
+
+<section><h2>案A 字を打つと円が送信に替わる<small>空なら ■、字があれば ↑</small></h2>
+  <div class="row two">
+    <figure><img src="a-wide-typed.png" width="785" alt="案A の広い画面。字を打つと右端の円が塗った ↑ になり、左に「⌘⏎ 補足として送る」" /><figcaption>広い画面（字を打った。空のときは今の形と同じ ■）</figcaption></figure>
+    <figure><img src="a-narrow-typed.png" width="390" alt="案A の狭い画面。右端の円が塗った ↑" /><figcaption>狭い画面（字を打った）</figcaption></figure>
+  </div>
+  <div class="row two">
+    <div class="zoom wide"><img src="a-wide-typed.png" width="785" alt="案A の広い画面の入力欄の拡大" /></div>
+    <div class="zoom narrow"><img src="a-narrow-typed.png" width="390" alt="案A の狭い画面の入力欄の拡大" /></div>
+  </div>
+  <ul>
+    <li>変えるのは円の中身だけ。狭い画面も同じ規則で補足を送れる</li>
+    <li>弱み: 字が入っているあいだは中断を押せない（字を消すと ■ に戻る）。円の役が字の有無で替わるので、字を消した直後の押下は中断になる</li>
+  </ul>
+</section>
+
+<section><h2>案B 送信と中断を別の形で並べる<small>円はいつも ↑、中断は字つきのボタン</small></h2>
+  <div class="row">
+    <figure><img src="b-wide-empty.png" width="785" alt="案B の広い画面（空）。右端に薄い ↑ の円、その左に「■ 中断」の字つきボタン" /><figcaption>広い画面（空）</figcaption></figure>
+    <figure><img src="b-wide-typed.png" width="785" alt="案B の広い画面（字を打った）。「⌘⏎ 補足として送る」「■ 中断」と塗った ↑ の円が並ぶ" /><figcaption>広い画面（字を打った）</figcaption></figure>
+    <figure><img src="b-narrow-typed.png" width="390" alt="案B の狭い画面。■ と ↑ の円2つが収まらず、↑ が右へはみ出して見えない" /><figcaption>狭い画面（字を打った）— ↑ がはみ出す</figcaption></figure>
+  </div>
+  <div class="row two">
+    <div class="zoom wide"><img src="b-wide-typed.png" width="785" alt="案B の広い画面の入力欄の拡大" /></div>
+    <div class="zoom narrow"><img src="b-narrow-typed.png" width="390" alt="案B の狭い画面の入力欄の拡大。↑ が見えない" /></div>
+  </div>
+  <ul>
+    <li>中断は作業中に押せない「新規」の席に置く。円は送る、字つきは止める、で形が違い、⌘⏎ と円がいつも同じ役になる</li>
+    <li>弱み: 390 幅では円2つが収まらず、↑ が右へはみ出す。狭い画面だけ別の置き場（案C と同じピル）が要る</li>
+  </ul>
+</section>
+
+<section><h2>案C 中断を上端のピルへ移す<span class="rec">推奨</span><small>入力欄は送るだけ</small></h2>
+  <div class="row two">
+    <figure><img src="c-wide-typed.png" width="785" alt="案C の広い画面。上端のピルの「手順」の右に「■ 中断」、入力欄の右端は塗った ↑ の円" /><figcaption>広い画面（字を打った）</figcaption></figure>
+    <figure><img src="c-narrow-typed.png" width="390" alt="案C の狭い画面。ピルの「手順」の右に ■、入力欄の右端は塗った ↑" /><figcaption>狭い画面（字を打った）</figcaption></figure>
+  </div>
+  <div class="row two">
+    <div class="zoom wide top"><img src="c-wide-typed.png" width="785" alt="案C の広い画面のピルの拡大" /></div>
+    <div class="zoom narrow top"><img src="c-narrow-typed.png" width="390" alt="案C の狭い画面のピルの拡大" /></div>
+  </div>
+  <div class="row two">
+    <div class="zoom wide"><img src="c-wide-typed.png" width="785" alt="案C の広い画面の入力欄の拡大" /></div>
+    <div class="zoom narrow"><img src="c-narrow-typed.png" width="390" alt="案C の狭い画面の入力欄の拡大" /></div>
+  </div>
+  <ul>
+    <li>入力欄は待ちのときと同じ形になり、「送ると止まる」と読む余地が無い。広い画面と狭い画面で同じ規則</li>
+    <li>進行（作業中・経過・手順）と止める操作が同じピルにまとまる。狭い画面は字を省いて ■ だけ</li>
+    <li>弱み: 止めるボタンが入力欄から遠い（広い画面で約 770px 上）。キーで止める ⌘.（ADR 0154 に名前はあるが未実装）を足して補う</li>
+  </ul>
+</section>
+
+<section><h2>共通の足し<small>どの案にも付ける</small></h2>
+  <div class="row pair">
+    <figure><img src="now-wide-sent.png" width="785" alt="今の形で補足を送った直後。補足は依頼と同じ右寄せの投稿" /><figcaption>今: 送った補足は依頼と見分けが付かない</figcaption></figure>
+    <figure><img src="common-wide-sent.png" width="785" alt="足した形。補足の投稿の頭に「補足 · 作業を止めずに届けた」の小見出し" /><figcaption>足した形: 投稿の頭に小見出し</figcaption></figure>
+  </div>
+  <ul>
+    <li><b>打っている間も残る案内:</b> 字が入っているあいだ、円の左に「⌘⏎ 補足として送る」を出す（広い画面だけ。狭い画面は円の aria-label を「補足を送る」にする）</li>
+    <li><b>送った補足の小見出し:</b> 投稿の頭に「補足 · 作業を止めずに届けた」を出す。取り込み待ちの表示は出さない（ADR 0154 の決まりのまま）</li>
+  </ul>
+</section>
+
+<section><h2>比べた結果</h2>
+  <table>
+    <thead><tr><th>観点</th><th>今</th><th>案A</th><th>案B</th><th>案C</th></tr></thead>
+    <tbody>
+      <tr><td>字があるとき送る口が見える</td><td class="ng">見えない</td><td class="ok">見える</td><td class="ok">見える</td><td class="ok">見える</td></tr>
+      <tr><td>字があるとき中断できる</td><td class="ok">できる</td><td class="ng">字を消すまでできない</td><td class="ok">できる</td><td class="ok">できる</td></tr>
+      <tr><td>作業中に円の役が替わらない</td><td class="warn">待ち↑・作業中■</td><td class="ng">字の有無でも替わる</td><td class="ok">いつも ↑</td><td class="ok">いつも ↑</td></tr>
+      <tr><td>狭い画面で補足を送れる</td><td class="ng">送れない</td><td class="ok">送れる</td><td class="ng">↑ がはみ出す</td><td class="ok">送れる</td></tr>
+      <tr><td>中断までの距離</td><td>手元</td><td>手元</td><td>手元</td><td class="warn">上端（⌘. で補う）</td></tr>
+    </tbody>
+  </table>
+</section>
+</body>
+</html>
