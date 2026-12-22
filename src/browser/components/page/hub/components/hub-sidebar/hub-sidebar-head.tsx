@@ -1,4 +1,5 @@
-// サイドバーの頭の1行。印・答え待ちのボタン・格子｜一覧・「＋」（部屋を追加）・「↻」（読み直し）を並べる。
+// サイドバーの頭。印・答え待ちのボタン・格子｜一覧・「＋」（部屋を追加）・「↻」（読み直し）を並べる。
+// 狭いサイドバーでは、答え待ちのボタンだけを2行目へ送る（並べ方は CSS の `.sidebar-head`）。
 
 import type { ReactElement } from "react"
 
@@ -40,25 +41,23 @@ export function HubSidebarHead(props: HubSidebarHeadProps): ReactElement {
       >
         ◫
       </span>
+      {page.awaiting > 0 && (
+        <Button
+          variant="ghost"
+          size="label"
+          pressed="none"
+          disabled={false}
+          disclosure={{ kind: "none" }}
+          title={`${AWAITING.label}の部屋へ移る（⌃⌥A）`}
+          className={styles["jump-awaiting"]}
+          onClick={() => {
+            page.onInput({ kind: "jump-awaiting" })
+          }}
+        >
+          <StatusDot tone="warn" label={AWAITING.label} /> {AWAITING.label} {page.awaiting}
+        </Button>
+      )}
       <div className={styles["head-actions"]}>
-        {page.awaiting > 0 && (
-          <Button
-            variant="ghost"
-            size="label"
-            pressed="none"
-            disabled={false}
-            disclosure={{ kind: "none" }}
-            title={`${AWAITING.label}の部屋へ移る（⌃⌥A）`}
-            className={styles["jump-awaiting"]}
-            onClick={() => {
-              page.onInput({ kind: "jump-awaiting" })
-            }}
-          >
-            <StatusDot tone="warn" label={AWAITING.label} />
-            <span className={styles["jump-label"]}>{AWAITING.label}</span>{" "}
-            <span>{page.awaiting}</span>
-          </Button>
-        )}
         {props.roomCount > 0 && (
           <span className={styles["view-switch"]} title="⌥ を2度押しで切り替え・⌃⌥0 で格子">
             <SegmentedControl

@@ -30,17 +30,21 @@
   display: none;
 }
 
+/* 印・答え待ちのボタン・操作を1行に並べ、答え待ちのボタンは操作の左に寄せる。
+   270px 以下で答え待ちのボタンがあるときは、ボタンだけを2行目へ送って全幅にし、語を省かない。
+   ボタンが無いときは2行目を作らない（空の行にも段の間が付くため）。 */
 .sidebar-head {
   --size-element-sm: 22px;
-  display: flex;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-areas: "mark jump actions";
   gap: var(--hub-sidebar-space);
   align-items: center;
-  justify-content: space-between;
   padding: var(--stack-block) var(--inline-control) var(--stack-block) var(--hub-stage-padding);
   border-bottom: 1px solid var(--rule-soft);
 }
 .sidebar-mark {
-  flex: none;
+  grid-area: mark;
   display: inline-grid;
   place-items: center;
   width: 18px;
@@ -52,6 +56,8 @@
   line-height: 1;
 }
 .head-actions {
+  grid-area: actions;
+  justify-self: end;
   display: flex;
   flex-wrap: nowrap;
   gap: var(--hub-sidebar-space);
@@ -59,8 +65,9 @@
 }
 .jump-awaiting {
   --size-element-sm: 20px;
-  flex: none;
-  gap: var(--inline-tight);
+  grid-area: jump;
+  justify-self: end;
+  justify-content: center;
   padding-block: 0;
   padding-inline: var(--hub-sidebar-space);
   border: 1px solid var(--state-warn);
@@ -250,7 +257,14 @@
 }
 
 @container hub-sidebar (max-width: 270px) {
-  .jump-label {
-    display: none;
+  .sidebar-head:has(.jump-awaiting) {
+    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-areas:
+      "mark actions"
+      "jump jump";
+  }
+  .jump-awaiting {
+    justify-self: stretch;
+    justify-content: flex-start;
   }
 }
