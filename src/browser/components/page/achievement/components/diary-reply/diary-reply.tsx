@@ -172,7 +172,7 @@ function Composer(props: {
           className={styles["diary-reply-button"]}
           onClick={props.reply.onCancel}
         >
-          やめる
+          キャンセル
         </Button>
         <Button
           variant="primary"

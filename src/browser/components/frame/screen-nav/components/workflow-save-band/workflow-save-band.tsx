@@ -48,7 +48,7 @@ export function WorkflowSaveBand(props: {
         className={styles["save-band-button"]}
         onClick={props.onCancel}
       >
-        やめる
+        キャンセル
       </Button>
       <Button
         variant="primary"

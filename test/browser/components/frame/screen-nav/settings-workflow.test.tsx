@@ -251,7 +251,7 @@ describe("設定のダイアログの「ワークフロー」の面（つかん�
     expect(rowClasses(list).some((name) => name.includes("step-drop"))).toBe(false)
     expect(announcement()).toBe("架空の甲 を 3 番目へ置いた")
     expect(typedElement(dialog().querySelector("footer"), HTMLElement, "下の帯").textContent).toBe(
-      "● 並びを変えた未保存の変更 1件やめる保存",
+      "● 並びを変えた未保存の変更 1件キャンセル保存",
     )
     expect(setCommands(sent)).toEqual([])
   })
@@ -352,12 +352,12 @@ describe("設定のダイアログの「ワークフロー」の面（保存先�
     expect(faceText()).not.toContain(REPOSITORY.worktreeName)
   })
 
-  it("変更が無いあいだは「保存」「やめる」が押せず、変更中の印も出ない", async () => {
+  it("変更が無いあいだは「保存」「キャンセル」が押せず、変更中の印も出ない", async () => {
     renderWorkflowFace(() => rpcOutput(stepsView(["架空:甲"])))
     await stepList()
 
     expect(bandButton("保存").getAttribute("aria-disabled")).toBe("true")
-    expect(bandButton("やめる").getAttribute("aria-disabled")).toBe("true")
+    expect(bandButton("キャンセル").getAttribute("aria-disabled")).toBe("true")
     expect(dialog().textContent).not.toContain("並びを変えた")
   })
 
@@ -372,7 +372,7 @@ describe("設定のダイアログの「ワークフロー」の面（保存先�
     operate()
 
     expect(typedElement(dialog().querySelector("footer"), HTMLElement, "下の帯").textContent).toBe(
-      `● ${text}未保存の変更 1件やめる保存`,
+      `● ${text}未保存の変更 1件キャンセル保存`,
     )
     expect(bandButton("保存").getAttribute("aria-disabled")).toBeNull()
   })
@@ -412,7 +412,7 @@ describe("設定のダイアログの「ワークフロー」の面（保存先�
     expect(bandButton("保存").getAttribute("aria-disabled")).toBeNull()
   })
 
-  it("「やめる」で今の値の並びに戻り、断りの理由も消える", async () => {
+  it("「キャンセル」で今の値の並びに戻り、断りの理由も消える", async () => {
     renderWorkflowFace(
       () => rpcOutput(stepsView(["架空:甲", "架空:乙"])),
       (): WorkflowSettingChange => ({
@@ -426,7 +426,7 @@ describe("設定のダイアログの「ワークフロー」の面（保存先�
     fireEvent.click(bandButton("保存"))
     await within(dialog()).findByText("架空の断りの理由")
 
-    fireEvent.click(bandButton("やめる"))
+    fireEvent.click(bandButton("キャンセル"))
 
     expect(stepTexts(list)).toEqual(["1架空の甲甲", "2架空の乙乙"])
     expect(within(dialog()).queryByText("架空の断りの理由")).toBeNull()

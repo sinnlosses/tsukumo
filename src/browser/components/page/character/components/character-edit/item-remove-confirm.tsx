@@ -68,7 +68,7 @@ export function ItemRemoveConfirm(props: { readonly confirm: OpenConfirm }): Rea
           className={characterStyles["character-button-outline"]}
           onClick={confirm.onCancel}
         >
-          やめる
+          キャンセル
         </Button>
         <Button
           variant="destructive"

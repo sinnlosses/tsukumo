@@ -93,13 +93,13 @@ describe("CharacterEdit のキャラクターを消す", () => {
       expect(deleteConfirmDialog()).toBeNull()
     })
 
-    it("「やめる」で閉じ、何も送らない", () => {
+    it("「キャンセル」で閉じ、何も送らない", () => {
       selectOther()
       const calls: unknown[] = []
       renderCharacterEdit(FIXTURE_CHARACTER, (command) => calls.push(command), OTHER_PACKS)
 
       fireEvent.click(screen.getByRole("button", { name: /別の精霊 を消す/ }))
-      fireEvent.click(screen.getByRole("button", { name: "やめる" }))
+      fireEvent.click(screen.getByRole("button", { name: "キャンセル" }))
 
       expect(calls).toEqual([])
       expect(deleteConfirmDialog()).toBeNull()

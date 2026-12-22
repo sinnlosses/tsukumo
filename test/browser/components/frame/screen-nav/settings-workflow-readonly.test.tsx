@@ -70,7 +70,7 @@ function bandText(): string | null {
   return typedElement(dialog().querySelector("footer"), HTMLElement, "下の帯").textContent
 }
 
-function isDisabled(name: "保存" | "やめる"): boolean {
+function isDisabled(name: "保存" | "キャンセル"): boolean {
   return bandButton(name).getAttribute("aria-disabled") === "true"
 }
 
@@ -111,11 +111,11 @@ describe("設定のダイアログの「ワークフロー」の面（読み取�
     await stepList()
 
     expect(isDisabled("保存")).toBe(true)
-    expect(isDisabled("やめる")).toBe(true)
-    expect(bandText()).toBe("やめる保存")
+    expect(isDisabled("キャンセル")).toBe(true)
+    expect(bandText()).toBe("キャンセル保存")
 
     fireEvent.click(menuItem("架空の甲", "ひとつ下へ"))
-    expect(bandText()).toBe("● 並びを変えた未保存の変更 1件やめる保存")
+    expect(bandText()).toBe("● 並びを変えた未保存の変更 1件キャンセル保存")
     expect(isDisabled("保存")).toBe(false)
 
     fireEvent.click(bandButton("保存"))
@@ -220,6 +220,6 @@ describe("設定のダイアログの「ワークフロー」の面（読み取�
     await within(dialog()).findByText("架空の固定値")
 
     expect(isDisabled("保存")).toBe(true)
-    expect(isDisabled("やめる")).toBe(true)
+    expect(isDisabled("キャンセル")).toBe(true)
   })
 })

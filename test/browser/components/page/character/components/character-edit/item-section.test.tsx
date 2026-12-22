@@ -133,12 +133,12 @@ describe("アイテムの区画", () => {
     expect(sent).toEqual([{ procedure: "item.remove", id: HAT.id }])
   })
 
-  it("消す前の確かめで「やめる」を押すと何も送らず閉じる", () => {
+  it("消す前の確かめで「キャンセル」を押すと何も送らず閉じる", () => {
     const sent: SentCommand[] = []
     renderEdit({ items: [HAT] }, (command) => sent.push(command))
 
     fireEvent.click(screen.getByRole("button", { name: "ぼうしを消す" }))
-    fireEvent.click(screen.getByRole("button", { name: "やめる" }))
+    fireEvent.click(screen.getByRole("button", { name: "キャンセル" }))
 
     expect(sent).toEqual([])
     expect(screen.queryByText("どのキャラクターの席にも置いていません。")).toBeNull()

@@ -436,7 +436,7 @@ describe("CharacterCreate", () => {
     expect(submitButton().getAttribute("aria-disabled")).toBeNull()
   })
 
-  it("「やめる」で閉じる", () => {
+  it("「キャンセル」で閉じる", () => {
     const closed: string[] = []
     render(
       characterCreate(true, () => {
@@ -444,7 +444,7 @@ describe("CharacterCreate", () => {
       }),
     )
 
-    fireEvent.click(screen.getByRole("button", { name: "やめる" }))
+    fireEvent.click(screen.getByRole("button", { name: "キャンセル" }))
 
     expect(closed).toEqual(["closed"])
   })

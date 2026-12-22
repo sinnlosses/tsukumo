@@ -30,7 +30,7 @@ type ExpressionLabelsEditDialogProps = {
   readonly rows: Rows
   /** 「保存する」を押したとき。押すとそのまま閉じる。 */
   readonly onSubmit: (labels: Readonly<Record<Expression, string>>) => void
-  /** 「やめる」・Esc・外側のクリックのいずれでも呼ばれる。 */
+  /** 「キャンセル」・Esc・外側のクリックのいずれでも呼ばれる。 */
   readonly onClose: () => void
 }
 
@@ -101,7 +101,7 @@ export function ExpressionLabelsEditDialog(props: ExpressionLabelsEditDialogProp
             className={styles["character-button-outline"]}
             onClick={props.onClose}
           >
-            やめる
+            キャンセル
           </Button>
           <Button
             variant="primary"

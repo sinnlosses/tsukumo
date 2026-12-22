@@ -123,7 +123,7 @@ describe("設定のダイアログの「ワークフロー」の面（畳んだ�
     expect(stepsRow().textContent).toContain("架空の乙")
     expect(stepsRow().textContent).not.toContain("架空の甲")
     expect(stepsRow().textContent).toContain("● 変えた")
-    expect(bandText()).toBe("● 設定を変えた未保存の変更 2件やめる保存")
+    expect(bandText()).toBe("● 設定を変えた未保存の変更 2件キャンセル保存")
 
     fireEvent.click(bandButton("保存"))
 

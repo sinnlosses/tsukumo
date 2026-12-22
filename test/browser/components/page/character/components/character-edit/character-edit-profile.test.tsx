@@ -92,13 +92,13 @@ describe("CharacterEdit の名前と人格", () => {
       expect(profileEditDialog()).not.toBeNull()
     })
 
-    it("「やめる」で閉じ、何も送らない", () => {
+    it("「キャンセル」で閉じ、何も送らない", () => {
       const calls: unknown[] = []
       renderCharacterEdit(FIXTURE_CHARACTER, (command) => calls.push(command))
 
       fireEvent.click(screen.getByRole("button", { name: "名前と自己紹介文を設定する" }))
       fireEvent.change(screen.getByLabelText("名前"), { target: { value: "触らない名前" } })
-      fireEvent.click(screen.getByRole("button", { name: "やめる" }))
+      fireEvent.click(screen.getByRole("button", { name: "キャンセル" }))
 
       expect(calls).toEqual([])
       expect(profileEditDialog()).toBeNull()
@@ -228,13 +228,13 @@ describe("CharacterEdit の名前と人格", () => {
       expect(personaDialog()).not.toBeNull()
     })
 
-    it("「やめる」で閉じ、何も送らない", () => {
+    it("「キャンセル」で閉じ、何も送らない", () => {
       const calls: unknown[] = []
       renderCharacterEdit(FIXTURE_CHARACTER, (command) => calls.push(command), PACKS)
 
       fireEvent.click(screen.getByRole("button", { name: "プロフィールを設定する" }))
       fireEvent.change(screen.getByLabelText("本文"), { target: { value: "触らない" } })
-      fireEvent.click(screen.getByRole("button", { name: "やめる" }))
+      fireEvent.click(screen.getByRole("button", { name: "キャンセル" }))
 
       expect(calls).toEqual([])
       expect(personaDialog()).toBeNull()

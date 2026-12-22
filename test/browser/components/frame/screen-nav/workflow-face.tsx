@@ -207,7 +207,7 @@ export function menuItem(title: string, label: string): HTMLElement {
   return within(openMenu(title)).getByRole("menuitem", { name: label })
 }
 
-export function bandButton(name: "保存" | "やめる"): HTMLElement {
+export function bandButton(name: "保存" | "キャンセル"): HTMLElement {
   return within(dialog()).getByRole("button", { name })
 }
 

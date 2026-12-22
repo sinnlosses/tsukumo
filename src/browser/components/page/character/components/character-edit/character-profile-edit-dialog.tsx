@@ -31,7 +31,7 @@ type CharacterProfileEditDialogProps = {
   readonly tagline: string
   /** 「保存する」を押したとき。押すとそのまま閉じる（呼び出し側が `onClose` も呼ぶ）。 */
   readonly onSubmit: (name: string, tagline: string) => void
-  /** 「やめる」・Esc・外側のクリックのいずれでも呼ばれる。 */
+  /** 「キャンセル」・Esc・外側のクリックのいずれでも呼ばれる。 */
   readonly onClose: () => void
 }
 
@@ -128,7 +128,7 @@ export function CharacterProfileEditDialog(props: CharacterProfileEditDialogProp
             className={styles["character-button-outline"]}
             onClick={props.onClose}
           >
-            やめる
+            キャンセル
           </Button>
           <Button
             variant="primary"

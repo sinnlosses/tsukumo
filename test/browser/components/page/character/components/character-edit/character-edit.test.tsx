@@ -183,11 +183,11 @@ describe("CharacterEdit", () => {
     expect(clearConfirmDialog()).toBeNull()
   })
 
-  it("表情の確かめの「やめる」でも Esc でも、何も送らずに閉じる", () => {
+  it("表情の確かめの「キャンセル」でも Esc でも、何も送らずに閉じる", () => {
     const calls: unknown[] = []
     renderCharacterEdit(FIXTURE_CHARACTER, (command) => calls.push(command))
     fireEvent.click(screen.getByRole("button", { name: "得意気（どや顔）を消す" }))
-    fireEvent.click(screen.getByRole("button", { name: "やめる" }))
+    fireEvent.click(screen.getByRole("button", { name: "キャンセル" }))
     expect(clearConfirmDialog()).toBeNull()
 
     fireEvent.click(screen.getByRole("button", { name: "得意気（どや顔）を消す" }))
@@ -313,10 +313,10 @@ describe("CharacterEdit", () => {
       expect(clearConfirmDialog()).toBeNull()
     })
 
-    it("「やめる」でも Esc でも何も送らずに閉じる", () => {
+    it("「キャンセル」でも Esc でも何も送らずに閉じる", () => {
       const calls: unknown[] = []
       openConfirm(calls)
-      fireEvent.click(screen.getByRole("button", { name: "やめる" }))
+      fireEvent.click(screen.getByRole("button", { name: "キャンセル" }))
       expect(clearConfirmDialog()).toBeNull()
 
       fireEvent.click(screen.getByRole("button", { name: `${label}を消す` }))

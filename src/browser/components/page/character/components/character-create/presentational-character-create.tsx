@@ -1,5 +1,5 @@
 // 新しいキャラクターパックを作るダイアログの器。
-// 見出し・立ち絵の口と「立ち絵から生成」・id と名前と画面の差し色2つ・自己紹介文・人格・「やめる」「作る」を置く。
+// 見出し・立ち絵の口と「立ち絵から生成」・id と名前と画面の差し色2つ・自己紹介文・人格・「キャンセル」「作る」を置く。
 //
 // `<dialog>` は top layer に出るので、キャラクター画面の `overflow` には切り取られない。
 
@@ -226,7 +226,7 @@ export function PresentationalCharacterCreate({
             className={characterStyles["character-button-outline"]}
             onClick={onClose}
           >
-            やめる
+            キャンセル
           </Button>
           <Button
             variant="primary"

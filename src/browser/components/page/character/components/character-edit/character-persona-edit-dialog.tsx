@@ -28,7 +28,7 @@ type CharacterPersonaEditDialogProps = {
   readonly persona: string
   /** 「保存する」を押したとき。返りを待ち、書き終えてから閉じる（断られたら開いたまま）。 */
   readonly onSubmit: (persona: string) => Promise<PersonaSubmitResult>
-  /** 「やめる」・Esc・外側のクリックのいずれでも呼ばれる。 */
+  /** 「キャンセル」・Esc・外側のクリックのいずれでも呼ばれる。 */
   readonly onClose: () => void
 }
 
@@ -112,7 +112,7 @@ export function CharacterPersonaEditDialog(props: CharacterPersonaEditDialogProp
             className={styles["character-button-outline"]}
             onClick={props.onClose}
           >
-            やめる
+            キャンセル
           </Button>
           <Button
             variant="primary"

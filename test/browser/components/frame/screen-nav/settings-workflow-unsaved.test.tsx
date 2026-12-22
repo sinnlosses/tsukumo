@@ -148,11 +148,11 @@ describe("設定のダイアログの「ワークフロー」の未保存", () =
     expect(isOpen()).toBe(false)
   })
 
-  it("下書きを「やめる」で戻したあとは、確認を出さずに閉じる", async () => {
+  it("下書きを「キャンセル」で戻したあとは、確認を出さずに閉じる", async () => {
     renderDirty()
     await stepList()
     fireEvent.click(menuItem("架空の甲", "ひとつ下へ"))
-    fireEvent.click(bandButton("やめる"))
+    fireEvent.click(bandButton("キャンセル"))
 
     fireEvent.click(closeButton())
 

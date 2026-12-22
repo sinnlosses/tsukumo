@@ -213,7 +213,7 @@ describe("設定のダイアログの「ワークフロー」の面（選択と�
     expect(faceText()).not.toContain("アルファの説明")
     expect(isSaveDisabled()).toBe(false)
     expect(setCommands(sent)).toEqual([])
-    expect(bandText()).toBe("● 架空の選択を変えた未保存の変更 1件やめる保存")
+    expect(bandText()).toBe("● 架空の選択を変えた未保存の変更 1件キャンセル保存")
   })
 
   it("テキストを替えて保存すると、欄のキーと入力した文字列で1回だけ書き、返った面で描き直す", async () => {
@@ -273,13 +273,13 @@ describe("設定のダイアログの「ワークフロー」の面（選択と�
     expect(isSaveDisabled()).toBe(false)
   })
 
-  it("「やめる」で今の値に戻り、「保存」がまた押せなくなる", async () => {
+  it("「キャンセル」で今の値に戻り、「保存」がまた押せなくなる", async () => {
     renderMixed()
     await stepList()
 
     fireEvent.click(segment("架空のベータ"))
     fireEvent.change(commandBox(), { target: { value: "途中の検証" } })
-    fireEvent.click(bandButton("やめる"))
+    fireEvent.click(bandButton("キャンセル"))
 
     expect(isChecked("架空のアルファ")).toBe(true)
     expect(commandBox().value).toBe("架空の検証")
@@ -295,7 +295,7 @@ describe("設定のダイアログの「ワークフロー」の面（選択と�
   })
 
   it.each([[""], ["   "]])(
-    "コマンドを %j にすると「保存」は押せず「やめる」は押せて、欄の下に打たない値を添えた断りが出る",
+    "コマンドを %j にすると「保存」は押せず「キャンセル」は押せて、欄の下に打たない値を添えた断りが出る",
     async (text) => {
       renderMixed()
       await stepList()
@@ -303,7 +303,7 @@ describe("設定のダイアログの「ワークフロー」の面（選択と�
       fireEvent.change(commandBox(), { target: { value: text } })
 
       expect(isSaveDisabled()).toBe(true)
-      expect(bandButton("やめる").getAttribute("aria-disabled")).toBeNull()
+      expect(bandButton("キャンセル").getAttribute("aria-disabled")).toBeNull()
       expect(faceText()).toContain("空では保存できない。無効にするときは「架空の打たない値」と書く")
     },
   )
@@ -330,7 +330,7 @@ describe("設定のダイアログの「ワークフロー」の面（選択と�
 
     fireEvent.click(menuItem("架空の乙", "並びから外す"))
     fireEvent.click(segment("架空のベータ"))
-    expect(bandText()).toBe("● 設定を変えた未保存の変更 2件やめる保存")
+    expect(bandText()).toBe("● 設定を変えた未保存の変更 2件キャンセル保存")
     fireEvent.click(bandButton("保存"))
 
     await waitFor(() => {

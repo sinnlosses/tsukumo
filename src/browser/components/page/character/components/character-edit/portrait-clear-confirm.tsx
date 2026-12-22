@@ -34,7 +34,7 @@ type PortraitClearConfirmProps = {
   readonly thumbnailUrl: string
   /** 確かめの「消す」を押したとき。 */
   readonly onConfirm: () => void
-  /** 「やめる」・Esc・外側のクリックのいずれでも呼ばれる（開いているかは呼び出し側が持つ）。 */
+  /** 「キャンセル」・Esc・外側のクリックのいずれでも呼ばれる（開いているかは呼び出し側が持つ）。 */
   readonly onClose: () => void
 }
 
@@ -94,7 +94,7 @@ export function PortraitClearConfirm(props: PortraitClearConfirmProps): ReactEle
           className={characterStyles["character-button-outline"]}
           onClick={props.onClose}
         >
-          やめる
+          キャンセル
         </Button>
         <Button
           variant="destructive"

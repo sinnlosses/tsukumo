@@ -87,7 +87,7 @@ export function ItemAddDialog(props: { readonly dialog: OpenDialog }): ReactElem
             className={styles["character-button-outline"]}
             onClick={dialog.onClose}
           >
-            やめる
+            キャンセル
           </Button>
           <Button
             variant="primary"
