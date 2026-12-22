@@ -42,6 +42,29 @@
 <p>比べる問い: 仕事のセッションでターンが走っているあいだ、入力欄の右の円は ■（中断）だけになる。⌘⏎ で送った言葉は補足メッセージとして作業を止めずに届く（ADR 0154）が、画面には送る口が無く、⌘⏎ を押すと中断するように見える。どの形なら「送っても作業は止まらない」と「止めるならここ」を見分けられるか。</p>
 <p>前提: 疑似セッションの場面 <code>aside-running-turn</code>（Bash のコマンドが走っている作業中）を 1400×900 と 390×844 で開き、実物の DOM に案の部品を差し込んで撮った。広い画面はメインビューの列（x 290〜1075）だけを切り出し、各案の下に入力欄の拡大を添えた。依頼と補足の文は架空。雑談モードは補足メッセージを使わず、実行中は送れないので、どの案も雑談の入力欄は今のまま（■ の円）にする。</p>
 
+<section><h2>採用した形: 案B 改<span class="rec">利用者が選択</span><small>広い画面は「■ 中断」と ↑ を並べ、狭い画面は字の有無で円を切り替える</small></h2>
+  <div class="row pair">
+    <figure><img src="b2-wide-empty.png" width="785" alt="案B 改の広い画面（空）。プレースホルダー「メッセージを書く（作業は止めずに届く）」、右に「■ 中断」と薄い ↑ の円" /><figcaption>広い画面（空）</figcaption></figure>
+    <figure><img src="b2-wide-typed.png" width="785" alt="案B 改の広い画面（字を打った）。右に「■ 中断」と塗った ↑ の円。円の左に案内の字は無い" /><figcaption>広い画面（字を打った）</figcaption></figure>
+  </div>
+  <div class="row pair">
+    <div class="zoom wide"><img src="b2-wide-empty.png" width="785" alt="案B 改の広い画面（空）の入力欄の拡大" /></div>
+    <div class="zoom wide"><img src="b2-wide-typed.png" width="785" alt="案B 改の広い画面（字を打った）の入力欄の拡大" /></div>
+  </div>
+  <div class="row" style="grid-template-columns: 785px 390px 390px;">
+    <figure><img src="b2-wide-sent.png" width="785" alt="案B 改で送った直後。投稿の頭に小見出し「作業中に送信」" /><figcaption>送った直後（投稿の小見出し）</figcaption></figure>
+    <figure><img src="b2-narrow-empty.png" width="390" alt="案B 改の狭い画面（空）。右端は ■（押すと止める・続けるで確かめる）" /><figcaption>狭い画面（空）— ■</figcaption></figure>
+    <figure><img src="b2-narrow-typed.png" width="390" alt="案B 改の狭い画面（字を打った）。右端は塗った ↑" /><figcaption>狭い画面（字を打った）— ↑</figcaption></figure>
+  </div>
+  <ul>
+    <li><b>広い画面:</b> 仕事のターンが走っていて止められるあいだ、「新規」（作業中は押せない）の席に「■ 中断」の字つきボタンを出し、円はいつも ↑（字が無ければ無効の見た目、字があれば塗る）。円の左に案内の字は出さない（利用者の判断）</li>
+    <li><b>狭い画面:</b> 円2つは 390 幅に収まらないので、右の1つの円を VS Code 拡張と同じく、字が無ければ ■（「止める」「続ける」で確かめる）、字があれば ↑ にする</li>
+    <li><b>⌘.</b> で中断する（ADR 0154 が名前を挙げていたキー）。「■ 中断」の title は「中断（⌘.）」</li>
+    <li><b>字に「補足」を使わない:</b> 作業中に送る言葉は補足とは限らない（利用者の指摘）。プレースホルダーは「メッセージを書く（作業は止めずに届く）」、送った投稿の小見出しは「作業中に送信」</li>
+    <li>根拠: Claude Code の公式の文書では、CLI は Enter で積んで Esc で止め、VS Code 拡張は欄が空のときだけ ↑ が Stop に替わり、デスクトップ版は stop ボタンと Enter の訂正で、どれも中断を入力欄のそばに置く</li>
+  </ul>
+</section>
+
 <section><h2>今の形<small>実行中は円が ■ だけ</small></h2>
   <div class="row">
     <figure><img src="now-wide-empty.png" width="785" alt="今の広い画面。空の入力欄にプレースホルダー「補足を書く（作業は止めずに届く）」、右端に ■ の円" /><figcaption>広い画面（空）</figcaption></figure>
@@ -75,7 +98,7 @@
   </ul>
 </section>
 
-<section><h2>案B 送信と中断を別の形で並べる<small>円はいつも ↑、中断は字つきのボタン</small></h2>
+<section><h2>案B 送信と中断を別の形で並べる<small>円はいつも ↑、中断は字つきのボタン（狭い画面と案内の字を直して採用）</small></h2>
   <div class="row">
     <figure><img src="b-wide-empty.png" width="785" alt="案B の広い画面（空）。右端に薄い ↑ の円、その左に「■ 中断」の字つきボタン" /><figcaption>広い画面（空）</figcaption></figure>
     <figure><img src="b-wide-typed.png" width="785" alt="案B の広い画面（字を打った）。「⌘⏎ 補足として送る」「■ 中断」と塗った ↑ の円が並ぶ" /><figcaption>広い画面（字を打った）</figcaption></figure>
@@ -91,7 +114,7 @@
   </ul>
 </section>
 
-<section><h2>案C 中断を上端のピルへ移す<span class="rec">推奨</span><small>入力欄は送るだけ</small></h2>
+<section><h2>案C 中断を上端のピルへ移す<small>入力欄は送るだけ。公式のどの面とも違う置き場なので採らない</small></h2>
   <div class="row two">
     <figure><img src="c-wide-typed.png" width="785" alt="案C の広い画面。上端のピルの「手順」の右に「■ 中断」、入力欄の右端は塗った ↑ の円" /><figcaption>広い画面（字を打った）</figcaption></figure>
     <figure><img src="c-narrow-typed.png" width="390" alt="案C の狭い画面。ピルの「手順」の右に ■、入力欄の右端は塗った ↑" /><figcaption>狭い画面（字を打った）</figcaption></figure>
@@ -111,7 +134,7 @@
   </ul>
 </section>
 
-<section><h2>共通の足し<small>どの案にも付ける</small></h2>
+<section><h2>共通の足し<small>最初に出した形。案内の字は採らず、小見出しは「作業中に送信」に替えた</small></h2>
   <div class="row pair">
     <figure><img src="now-wide-sent.png" width="785" alt="今の形で補足を送った直後。補足は依頼と同じ右寄せの投稿" /><figcaption>今: 送った補足は依頼と見分けが付かない</figcaption></figure>
     <figure><img src="common-wide-sent.png" width="785" alt="足した形。補足の投稿の頭に「補足 · 作業を止めずに届けた」の小見出し" /><figcaption>足した形: 投稿の頭に小見出し</figcaption></figure>
