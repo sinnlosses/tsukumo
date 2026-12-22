@@ -33,8 +33,9 @@ test.describe("黙ったサーバとの切断の帯", () => {
       reopenedSockets.push(socket.url())
     })
 
+    // 応答を受ける前に時計を進めると、サーバの遅れが受信の無い確認に数えられる。
     for (let check = 0; check < 4; check += 1) {
-      await page.clock.runFor(CHECK_INTERVAL_MS)
+      await room.runClockThroughPing(CHECK_INTERVAL_MS)
     }
     expect(reopenedSockets).toEqual([])
     expect(await band.count()).toBe(0)

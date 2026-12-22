@@ -119,6 +119,11 @@ export type ScenarioRoom = {
   /** 起こした tsukumo のプロセスグループを止める（`SIGSTOP`）・動かし直す（`SIGCONT`）。止めたままでも後始末は終わらせる。 */
   readonly signalServer: (signal: "SIGSTOP" | "SIGCONT") => void
   /**
+   * 凍らせた時計を `elapsedMs` 進めて生存確認を起こし、その応答がページに届くまで待つ。
+   * 進める間に生存確認がちょうど1回起きる幅を渡す。サーバが止まっている間は使えない。
+   */
+  readonly runClockThroughPing: (elapsedMs: number) => Promise<void>
+  /**
    * WebSocket で `kind` のイベントが `occurrence` 回目（既定1回目）届くまで待つ（場面が流れ
    * 終わるのを時間で待たない）。同じ `kind` が場面の中で複数回流れる場合（`turn-finished` が
    * 続きのターンのたびに来るなど）に、狙った回目まで進める口。
@@ -296,6 +301,12 @@ export async function openRoom(
     userHome: userHome.real,
     signalServer: (signal) => {
       signalTsukumo(child, signal)
+    },
+    runClockThroughPing: async (elapsedMs) => {
+      const answered = messages.waitForNextPingAnswer()
+      await page.clock.runFor(elapsedMs)
+      await answered
+      await nextAnimationFrame(page)
     },
     waitForEvent: async (kind, occurrence = 1) => {
       await messages.waitForEvent(kind, occurrence)

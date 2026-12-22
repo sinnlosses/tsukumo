@@ -20,6 +20,8 @@ export type MessageRecord = {
   ) => Promise<void>
   /** 送ったコマンドのすべてに応答が届くまで待つ。 */
   readonly waitForAnswers: () => Promise<void>
+  /** 呼んだあとに届く、次の生存確認（`frame.ping`）の応答まで待つ。確認を起こす前に呼ぶ。 */
+  readonly waitForNextPingAnswer: () => Promise<void>
 }
 
 /**
@@ -55,8 +57,9 @@ export function recordMessages(page: Page): MessageRecord {
   // 押し出しの購読（`frame.subscribe`）の要求番号。購読はコマンドではないので列に載せず、
   // その Event Iterator の中身（`t: 3` の `message`）をフレームとしてほどく。
   const subscriptionIds = new Set<string>()
-  // 生存確認（`frame.ping`）の要求番号。時計の進め方で回数が変わるので、要求も応答も列に載せず、応答を待たない。
+  // 生存確認（`frame.ping`）の要求番号。時計の進め方で回数が変わるので、要求も応答も列に載せず、`waitForAnswers` は待たない。
   const pingIds = new Set<string>()
+  const pingWaiters: (() => void)[] = []
   const unanswered = new Set<number>()
   const answerWaiters: (() => void)[] = []
 
@@ -70,6 +73,9 @@ export function recordMessages(page: Page): MessageRecord {
       return
     }
     if (pingIds.delete(String(envelope["i"]))) {
+      for (const resolve of pingWaiters.splice(0)) {
+        resolve()
+      }
       return
     }
     // 購読のほかに届くのはコマンドの手続きの応答（oRPC の封筒）。状態コードは 200 のとき省かれる。
@@ -180,6 +186,16 @@ export function recordMessages(page: Page): MessageRecord {
         })
       })
     },
+    waitForNextPingAnswer: () =>
+      new Promise((resolve, reject) => {
+        const timer = setTimeout(() => {
+          reject(new Error(`生存確認の応答が届かない（${String(EVENT_TIMEOUT_MS)}ms）`))
+        }, EVENT_TIMEOUT_MS)
+        pingWaiters.push(() => {
+          clearTimeout(timer)
+          resolve()
+        })
+      }),
     waitForEvent: (kind, occurrence = 1) => {
       if ((counts.get(kind) ?? 0) >= occurrence) {
         return Promise.resolve()
