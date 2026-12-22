@@ -55,6 +55,7 @@ const tsukumoTokens = {
 
   "--color-border": "var(--rule-quiet)",
   "--color-border-emphasized": "var(--rule)",
+  "--color-border-control": "var(--rule-control)",
 
   "--color-accent": "var(--accent)",
   "--color-accent-muted": "var(--surface-accent)",
