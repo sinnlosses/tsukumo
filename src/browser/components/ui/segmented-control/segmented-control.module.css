@@ -3,3 +3,16 @@
   flex: none;
   max-width: none;
 }
+
+/* Astryx の項目は名前を文字列でしか受けないので、件数は `style` の `--segment-count`（引用符つきの文字列）から名前の span の `::after` に描く。
+   名前の span の中に入るので、読み上げの名前も「名前 件数」の並びになる（根の `::before` や `::after` は DOM の順で名前の前に来る・Astryx の指の帯に使われる）。 */
+.counted > span:last-child::after {
+  content: " " var(--segment-count);
+  color: var(--ink-soft);
+  font-family: var(--font-mono);
+}
+
+.counted[data-count="0"]:not([aria-checked="true"]),
+.counted[data-count="0"]:not([aria-checked="true"]) > span:last-child::after {
+  color: var(--ink-quiet);
+}

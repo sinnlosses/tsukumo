@@ -159,8 +159,26 @@ describe("タスクのモーダルの件数の帯", () => {
     expect(
       within(screen.getByRole("radiogroup", { name: "状態で絞る" }))
         .getAllByRole("radio")
-        .map((button) => button.textContent),
-    ).toEqual(["すべて 4", "進行中 1", "着手可 1", "待ち 1", "保留 0", "ドラフト 0", "完了 1"])
+        .map((button) => [button.textContent, button.getAttribute("data-count")]),
+    ).toEqual([
+      ["すべて", "4"],
+      ["進行中", "1"],
+      ["着手可", "1"],
+      ["待ち", "1"],
+      ["保留", "0"],
+      ["ドラフト", "0"],
+      ["完了", "1"],
+    ])
     expect(screen.getByRole("heading", { name: "タスク 4" })).toBeDefined()
+  })
+
+  it("0 件の札も押せて、押すと選ばれ一覧が空になる", () => {
+    renderSelectionBoard(TABLE_TASKS, OPEN_FIRST)
+
+    fireEvent.click(screen.getByRole("radio", { name: /^保留/ }))
+
+    expect(screen.getByRole("radio", { name: /^保留/ }).getAttribute("aria-checked")).toBe("true")
+    expect(screen.queryAllByRole("option")).toEqual([])
+    expect(screen.getByText(/当てはまるタスクが無い/)).toBeDefined()
   })
 })

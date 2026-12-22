@@ -59,6 +59,7 @@ type BoardFilterBarProps<T extends string> = {
     readonly value: T
     readonly label: string
     readonly icon?: ReactNode
+    readonly count?: number
   }[]
   readonly onChange: (value: T) => void
   /** 札の列の後ろに並べるもの。 */

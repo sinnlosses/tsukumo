@@ -65,4 +65,23 @@ describe("SegmentedControl", () => {
     const radio = screen.getByRole("radio", { name: /ダミーA/ })
     expect(radio.contains(screen.getByTestId("dummy-icon"))).toBe(true)
   })
+
+  it("count を渡した項目は件数を data-count に持ち、名前の字に混ぜない。渡さない項目は data-count を持たない", () => {
+    render(
+      <SegmentedControl
+        label="ダミー"
+        value="b"
+        items={[
+          { value: "a", label: "ダミーA", count: 0 },
+          { value: "b", label: "ダミーB" },
+        ]}
+        onChange={vi.fn<() => void>()}
+      />,
+    )
+
+    const counted = screen.getByRole("radio", { name: /ダミーA/ })
+    expect(counted.getAttribute("data-count")).toBe("0")
+    expect(counted.textContent).toBe("ダミーA")
+    expect(screen.getByRole("radio", { name: /ダミーB/ }).getAttribute("data-count")).toBeNull()
+  })
 })

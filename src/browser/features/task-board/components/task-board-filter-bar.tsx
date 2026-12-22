@@ -30,7 +30,8 @@ export function TaskBoardFilterBar(props: {
       value={props.chips.find((chip) => chip.pressed)?.filter ?? "all"}
       items={props.chips.map((chip) => ({
         value: chip.filter,
-        label: `${chip.label} ${String(chip.count)}`,
+        label: chip.label,
+        count: chip.count,
         ...(chip.filter === "all"
           ? {}
           : {

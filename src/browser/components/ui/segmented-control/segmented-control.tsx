@@ -1,5 +1,5 @@
 // 1つだけを選ぶボタンの並びを描く部品。中身は Astryx の `SegmentedControl`（`role="radiogroup"`・`role="radio"`・`aria-checked`）。
-// 件数のような添え字は項目の `label` の文字列に含める。選んだ値は `items` から引いて `T` で返す。
+// 件数は `count` で渡すと `--segment-count` から名前の後ろに静かな字で描く。選んだ値は `items` から引いて `T` で返す。
 
 import {
   SegmentedControl as AstryxSegmentedControl,
@@ -13,6 +13,8 @@ type SegmentItem<T extends string> = {
   readonly value: T
   readonly label: string
   readonly icon?: ReactNode
+  /** 名前の後ろに静かな字で添える件数。0 は選んでいないあいだ名前ごと沈める。 */
+  readonly count?: number
 }
 
 type SegmentedControlProps<T extends string> = {
@@ -50,6 +52,13 @@ export function SegmentedControl<T extends string>(props: SegmentedControlProps<
           value={item.value}
           label={item.label}
           {...(item.icon === undefined ? {} : { icon: item.icon })}
+          {...(item.count === undefined
+            ? {}
+            : {
+                "data-count": String(item.count),
+                className: styles["counted"],
+                style: { "--segment-count": `"${String(item.count)}"` },
+              })}
         />
       ))}
     </AstryxSegmentedControl>
