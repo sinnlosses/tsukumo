@@ -84,18 +84,26 @@ export type ImplementerStopVerdict =
   | { readonly kind: "block"; readonly reason: string }
 
 /**
- * ワークフロースクリプトの agent が終わろうとするときに、実装の範囲の最後のフェーズの id まで `phase_result` の申告が届いているかを、受け付け済みのワークプランで照らす。
+ * ワークフロースクリプトの実装役の agent が終わろうとするときに、委譲の範囲の `impl-` のフェーズがすべて `phase_result` で申告されているかを、受け付け済みのワークプランで照らす。
  * `agentPhaseTitle` はワークフロースクリプトの写しでその agent がいるフェーズの題（フェーズの id）。写しに無い agent は呼ぶ側が止めずに通す。
- * 届いていなければ、残りのフェーズの id を添えて止める。
+ * 残っていれば、残りの `impl-` のフェーズの id を添えて止める。
+ * 実装役は題が `impl-` で始まる agent で、レビュー・設計などほかの役は止めない。
  * フェーズの id を持たないワークプラン、委譲の範囲が確定していないワークプラン、実装の範囲の外の agent は止めない。
- * 一度止められたあと（`stopHookActive`）の終わりも通す。実装のフェーズの題で走っても `phase_result` を呼ばない agent（計画の判定など）と、`stopped` で止めた実装役を止め続けないため。
+ * `stopped` を申告済みの agent（`declaredStopped`）と、一度止められたあと（`stopHookActive`）の終わりも通す。
  */
 export function judgeImplementerStop(
   agentPhaseTitle: string,
   plan: LatestWorkPlan,
   stopHookActive: boolean,
+  declaredStopped: boolean,
 ): ImplementerStopVerdict {
-  if (stopHookActive || plan.kind !== "planned" || plan.delegatedRange.kind !== "range") {
+  if (
+    stopHookActive ||
+    declaredStopped ||
+    !isImplPhaseId(agentPhaseTitle) ||
+    plan.kind !== "planned" ||
+    plan.delegatedRange.kind !== "range"
+  ) {
     return { kind: "allow" }
   }
   const { first, count } = plan.delegatedRange
@@ -104,17 +112,16 @@ export function judgeImplementerStop(
     return { kind: "allow" }
   }
   const phases = plannedPhasesOf(plan)
-  const last = phases[first + count - 1]
-  if (last === undefined || last.state === "done") {
-    return { kind: "allow" }
-  }
   const remaining = plan.phaseIds
     .slice(first, first + count)
-    .filter((_, offset) => phases[first + offset]?.state !== "done")
+    .filter((id, offset) => isImplPhaseId(id) && phases[first + offset]?.state !== "done")
+  if (remaining.length === 0) {
+    return { kind: "allow" }
+  }
   return {
     kind: "block",
     reason:
-      `実装の範囲の最後のフェーズ（${plan.phaseIds[first + count - 1] ?? ""}）まで phase_result を呼んでいません。残りのフェーズ ${JSON.stringify(remaining)} を番号の順に完了し、フェーズごとに phase_result（count は ${String(count)}。飛ばすなら outcome を skipped）を呼んでから終了してください。` +
+      `実装のフェーズの phase_result が不足しています。残りのフェーズ ${JSON.stringify(remaining)} を番号の順に完了し、フェーズごとに phase_result（count は ${String(count)}。飛ばすなら outcome を skipped）を呼んでから終了してください。` +
       "これは利用者には見えない差し戻しです。",
   }
 }
@@ -185,7 +192,7 @@ function judgeIsolatedLaunch(
       reason: "メインのワークプランの並列のフェーズに、id が args.taskId のフェーズがありません",
     },
     {
-      met: ids.some((id) => id.startsWith("impl-")),
+      met: ids.some(isImplPhaseId),
       reason: "args.phaseIds に impl- の頭を持つ id がありません",
     },
     {
@@ -237,6 +244,10 @@ function givenPhaseIdsOf(toolInput: unknown): GivenPhaseIds | undefined {
           .map((element) => (typeof element === "string" ? element : element.id)),
       }
     : { kind: "malformed" }
+}
+
+function isImplPhaseId(id: string): boolean {
+  return id.startsWith("impl-")
 }
 
 function isAutoMemoryPath(filePath: string): boolean {

@@ -53,6 +53,8 @@ export type CallReview = {
   readonly runningLaneTaskIds: WorkPlanReview["runningLaneTaskIds"]
   /** `PreToolUse` から `phase_result` の呼び出しの行き先を解く（`WorkPlanReview.routePhaseResult`）。 */
   readonly routePhaseResult: WorkPlanReview["routePhaseResult"]
+  /** agent が `stopped` を申告したか（`WorkPlanReview.declaredStopped`）。 */
+  readonly declaredStopped: WorkPlanReview["declaredStopped"]
   /**
    * 届いたイベントを、差し戻しを済ませた並びに変える（メインのイベントだけを渡す）。
    * 呼び出しは同じ `toolUseId` の `tool-finished` まで預かり、差し戻されなかったものだけを出す。
@@ -135,6 +137,7 @@ export function createCallReview(
     holdLaunch: workPlanReview.holdLaunch,
     runningLaneTaskIds: workPlanReview.runningLaneTaskIds,
     routePhaseResult: workPlanReview.routePhaseResult,
+    declaredStopped: workPlanReview.declaredStopped,
     pass: (event) => {
       const filled = reportInheritance.pass(event)
       ledger.observe(filled)

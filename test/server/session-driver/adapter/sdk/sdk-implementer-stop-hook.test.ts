@@ -38,7 +38,11 @@ async function run(
   let recorded = 0
   const events: SessionEvent[] = []
   const hook = implementerStopHooks(
-    { latestPlan, workflowAgentPhase: phaseOf },
+    {
+      latestPlan,
+      workflowAgentPhase: phaseOf,
+      declaredStopped: (id) => id === "stopped-agent",
+    },
     () => {
       recorded += 1
     },
@@ -68,6 +72,14 @@ describe("implementerStopHooks", () => {
           mode: "reject",
         },
       ],
+    })
+  })
+
+  it("stopped を申告済みの agent は記録しない", async () => {
+    expect(await run(() => "impl-1", undefined, "stopped-agent")).toEqual({
+      result: {},
+      recorded: 0,
+      events: [],
     })
   })
 

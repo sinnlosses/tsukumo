@@ -295,6 +295,19 @@ describe("preToolUseHooks（メインの phase_result を拒む）", () => {
       },
     })
   })
+
+  it("stopped の phase_result を呼んだ agent は、ワークプランの審査に申告済みとして覚えられる", async () => {
+    const review = createWorkPlanReview()
+
+    await runPreToolUse(
+      "mcp__tsukumo__phase_result",
+      { outcome: "stopped", reason: "架空の理由" },
+      "agent-1",
+      { routePhaseResult: review.routePhaseResult },
+    )
+
+    expect(review.declaredStopped("agent-1")).toBe(true)
+  })
 })
 
 describe("preToolUseHooks（レーン）", () => {

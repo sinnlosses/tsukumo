@@ -115,16 +115,25 @@ const plan: LatestWorkPlan = {
 }
 
 describe("judgeImplementerStop", () => {
-  it("実装の範囲の最後のフェーズが済んでいる agent は終われる", () => {
-    expect(judgeImplementerStop("impl-1", { ...plan, current: 3 }, false).kind).toBe("allow")
+  // 設計・レビューのフェーズも委譲の範囲に入るワークプラン。
+  const wide: LatestWorkPlan = {
+    ...plan,
+    phases: ["設計", "実装1", "実装2", "レビュー"],
+    phaseIds: ["design", "impl-1", "impl-2", "review"],
+    current: 0,
+    delegatedRange: { kind: "range", first: 0, count: 4 },
+  }
+
+  it("一度止められたあとの終わりは通す", () => {
+    expect(judgeImplementerStop("impl-1", plan, true, false).kind).toBe("allow")
   })
 
-  it("一度止められたあとの終わりは通す（plan-check の agent や stopped の実装役を止め続けない）", () => {
-    expect(judgeImplementerStop("impl-1", { ...plan, current: 1 }, true).kind).toBe("allow")
+  it("stopped を申告済みの agent は止めない", () => {
+    expect(judgeImplementerStop("impl-1", plan, false, true).kind).toBe("allow")
   })
 
-  it("途中の agent は、残りのフェーズの id を添えて止める", () => {
-    const verdict = judgeImplementerStop("impl-1", { ...plan, current: 2 }, false)
+  it("途中の agent は、残りの impl- のフェーズの id だけを添えて止める", () => {
+    const verdict = judgeImplementerStop("impl-1", { ...wide, current: 2 }, false, false)
 
     expect(verdict.kind).toBe("block")
     if (verdict.kind === "block") {
@@ -132,8 +141,24 @@ describe("judgeImplementerStop", () => {
     }
   })
 
+  it("全部の impl- が済んでいれば、後ろのフェーズが残っていても終われる", () => {
+    expect(judgeImplementerStop("impl-2", { ...wide, current: 3 }, false, false).kind).toBe("allow")
+  })
+
+  it.each(["design", "review"])(
+    "%s の役の agent は、impl- が残っていても止めない",
+    (agentPhaseTitle) => {
+      expect(judgeImplementerStop(agentPhaseTitle, wide, false, false).kind).toBe("allow")
+    },
+  )
+
   it("実装の範囲の外の agent は止めない", () => {
-    expect(judgeImplementerStop("accept", plan, false).kind).toBe("allow")
+    const narrow: LatestWorkPlan = {
+      ...plan,
+      delegatedRange: { kind: "range", first: 1, count: 1 },
+    }
+
+    expect(judgeImplementerStop("impl-2", narrow, false, false).kind).toBe("allow")
   })
 })
 

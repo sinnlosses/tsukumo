@@ -177,6 +177,7 @@ export function preToolUseHooks({
             const route = routePhaseResult({
               ...agent,
               ...(toolUseId === undefined ? {} : { toolUseId }),
+              toolInput: input.tool_input,
             })
             return toPreToolUseOutput(
               route.kind === "retry"

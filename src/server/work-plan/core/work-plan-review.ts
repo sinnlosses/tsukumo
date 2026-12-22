@@ -80,11 +80,15 @@ export type WorkPlanReview = {
   /**
    * `PreToolUse` から、`phase_result` の呼び出しの行き先を解く。呼んだ agent の写しの実行がレーンなら `lane` で、呼び出しの ID をそのレーンへ預ける。
    * 写しに無い agent は、レーンの実行が走っているあいだ agent ごとに1回だけ `retry`。ほかは `main`。
+   * `toolInput` が `stopped` のフェーズの結果として読めれば、その agent を {@link WorkPlanReview.declaredStopped} に覚える。
    */
   readonly routePhaseResult: (call: {
     readonly agentId?: string
     readonly toolUseId?: ToolUseId
+    readonly toolInput?: unknown
   }) => PhaseResultRoute
+  /** この agent が `phase_result` で `stopped` を申告したか。 */
+  readonly declaredStopped: (agentId: string) => boolean
   /** いまのワークプランの立ち位置（{@link WorkPlanStanding}）。 */
   readonly standing: () => WorkPlanStanding
   /** 返却が届いてから、メインの `work_plan` が受け付けられるまでのあいだ真。 */
@@ -148,6 +152,8 @@ export function createWorkPlanReview(): WorkPlanReview {
   // ワークフロースクリプトの写しで見えた agent の id と、その実行・いるフェーズの題。
   const workflowAgents = new Map<string, { readonly run: TaskId; readonly phaseTitle: string }>()
   const laneTable = createLaneTable()
+  // `phase_result` で `stopped` を申告した agent の id。
+  const stoppedAgents = new Set<string>()
 
   /** `plan` の飛ばしたフェーズに、`phase_result` で付いた印のうち `plan` で済んでいるフェーズを足す。 */
   const withResultMarks = (plan: WorkPlan): WorkPlan => {
@@ -300,12 +306,17 @@ export function createWorkPlanReview(): WorkPlanReview {
     },
     holdLaunch: laneTable.holdLaunch,
     runningLaneTaskIds: () => laneTable.runningTaskIds(workflowTasks),
-    routePhaseResult: (call) =>
-      laneTable.route(call, {
+    routePhaseResult: (call) => {
+      if (call.agentId !== undefined && parsePhaseResult(call.toolInput)?.outcome === "stopped") {
+        stoppedAgents.add(call.agentId)
+      }
+      return laneTable.route(call, {
         agentRun: call.agentId === undefined ? undefined : workflowAgents.get(call.agentId)?.run,
         runningRuns: workflowTasks,
         mainPhaseIds: accepted.kind === "planned" ? accepted.phaseIds : [],
-      }),
+      })
+    },
+    declaredStopped: (agentId) => stoppedAgents.has(agentId),
     standing: () => {
       if (unansweredRejection) {
         return { kind: "rejected" }

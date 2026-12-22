@@ -85,6 +85,21 @@ const reportOf = (workPlanClosing: WorkPlanClosing): SessionEvent =>
   reportEvent({ workPlanClosing })
 
 describe("WorkPlanReview の判定", () => {
+  it("stopped のフェーズの結果を渡した agent だけを、申告済みとして覚える", () => {
+    const review = createWorkPlanReview()
+
+    review.routePhaseResult({ agentId: "agent-a", toolInput: { outcome: "finished" } })
+    review.routePhaseResult({
+      agentId: "agent-b",
+      toolInput: { outcome: "stopped", reason: "架空の理由" },
+    })
+
+    expect([review.declaredStopped("agent-a"), review.declaredStopped("agent-b")]).toEqual([
+      false,
+      true,
+    ])
+  })
+
   it("同じフェーズの並びのまま位置を2つ以上進めると差し戻し、1つずつなら通す", () => {
     const review = createWorkPlanReview()
 
