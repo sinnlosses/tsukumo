@@ -126,6 +126,20 @@ describe("TurnStatus", () => {
     expect(screen.queryAllByRole("status").filter((live) => live.textContent !== "")).toEqual([])
   })
 
+  it("雑談でまだ依頼が無いあいだは経過を出さない。利用上限の知らせは出す", () => {
+    renderTurnStatus({ chatMode: true })
+    expect(screen.queryByText("経過")).toBeNull()
+    expect(screen.queryByText("-")).toBeNull()
+    cleanup()
+
+    renderTurnStatus({
+      chatMode: true,
+      rateLimit: { kind: "rejected", bucket: "five-hour", resetsAt: 0 },
+    })
+    expect(screen.queryByText("経過")).toBeNull()
+    expect(statusNotice().textContent).toContain("利用上限")
+  })
+
   it("(5) 経過時間は running の起点から数え、ラベルは「経過」（進行中）", () => {
     const now = 1_700_000_010_000
     const clock = vi

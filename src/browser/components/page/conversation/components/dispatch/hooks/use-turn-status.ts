@@ -90,9 +90,9 @@ type TurnStatusNotice =
     }
 
 /**
- * 経過時間の表示。仕事のときは出さない（`none`）。
+ * 経過時間の表示。仕事のときと、雑談でまだ依頼が無いあいだは出さない（`none`）。
  * `label` は進行中は「経過」、終わったあとは「所要」、失敗で終わったら「失敗」。
- * `text` は経過・所要で、まだ一度も依頼が無ければ `-`。
+ * `text` は経過・所要。
  */
 type TurnStatusElapsed =
   | { readonly kind: "none" }
@@ -136,13 +136,14 @@ export function useTurnStatus(): TurnStatusModel {
   const hold = useSeatHold(interruptible)
 
   return {
-    elapsed: chatMode
-      ? {
-          kind: "shown",
-          label: turnElapsedLabel(turn, backgroundTaskCount),
-          text: turnElapsedText(turn, backgroundTaskCount, now),
-        }
-      : { kind: "none" },
+    elapsed:
+      chatMode && turn.kind !== "idle"
+        ? {
+            kind: "shown",
+            label: turnElapsedLabel(turn, backgroundTaskCount),
+            text: turnElapsedText(turn, backgroundTaskCount, now),
+          }
+        : { kind: "none" },
     action: interruptible
       ? {
           kind: "interrupt",

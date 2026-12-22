@@ -71,13 +71,34 @@ describe("useComposer のプレースホルダ", () => {
     expect(working.result.current.input.placeholder).toBe("補足を書く（作業は止めずに届く）")
 
     const chatting = renderUseComposer({ turn: RUNNING, chatMode: true })
-    expect(chatting.result.current.input.placeholder.startsWith("依頼を書く")).toBe(true)
+    expect(chatting.result.current.input.placeholder).toBe("話しかける")
+    expect(chatting.result.current.input.label).toBe("話しかける")
 
     const answering = renderUseComposer({
       turn: RUNNING,
       pending: [questionPending([question()])],
     })
     expect(answering.result.current.input.placeholder).not.toContain("補足")
+  })
+})
+
+describe("useComposer の雑談の置き文字", () => {
+  it("雑談では名前に話しかける形にし、入力欄の名前も替える。仕事と質問への答え待ちは変えない", () => {
+    const character = characterInfo({
+      pack: characterPackName("fictional-pack"),
+      name: "架空の名前",
+      expressions: [],
+      editable: false,
+    })
+    const named = renderUseComposer({ character, chatMode: true })
+    expect(named.result.current.input.placeholder.startsWith("架空の名前に話しかける")).toBe(true)
+
+    const answering = renderUseComposer({
+      chatMode: true,
+      turn: RUNNING,
+      pending: [questionPending([question()])],
+    })
+    expect(answering.result.current.input.label).toBe("質問への答えを書く")
   })
 })
 

@@ -556,7 +556,7 @@
                                 {
                                   "tag": "textarea",
                                   "attributes": {
-                                    "aria-label": "依頼を書く",
+                                    "aria-label": "話しかける",
                                     "value": ""
                                   }
                                 }

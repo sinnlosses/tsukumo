@@ -71,6 +71,11 @@ import {
   type SendHoldReason,
 } from "../domain/composer-band.ts"
 import { loadComposerMode, saveComposerMode, type ComposerMode } from "../domain/composer-mode.ts"
+import {
+  answerPlaceholder,
+  composerLabel,
+  composerPlaceholder,
+} from "../domain/composer-placeholder.ts"
 import type { ComposerKey, ComposerSurface } from "../domain/composer-surface.ts"
 import {
   focusMainViewOnEscape,
@@ -141,7 +146,6 @@ export function useComposer(): ComposerModel {
   const characterName = useSession((session) => session.state.character?.name)
   const markedName = characterName === undefined ? undefined : markBidiControls(characterName)
   const askerSubject = markedName === undefined ? "" : `${markedName}が`
-  const requestSubject = markedName === undefined ? "" : `${markedName}への`
   const pendingActive = useSession((session) => session.state.pending.length > 0)
   const turnInProgress = useTurnRunning()
   const finishedTurnCount = useSession((session) => session.state.finishedTurnCount)
@@ -325,8 +329,8 @@ export function useComposer(): ComposerModel {
       placeholder:
         inquiry.kind === "question"
           ? answerPlaceholder(phone)
-          : composerPlaceholder(requestSubject, runningOutsideAnswer && !chatMode),
-      label: inquiry.kind === "question" ? ANSWER_LABEL : REQUEST_LABEL,
+          : composerPlaceholder(markedName, chatMode, runningOutsideAnswer),
+      label: composerLabel(inquiry.kind === "question", chatMode),
       draft,
       onChange: (changed) => {
         typeDraft(changed)
@@ -466,27 +470,6 @@ const DRAFT_SAVE_DELAY_MS = 1000
 export const NEW_SESSION_LABEL = "新しいセッションを始める"
 
 const ATTACHMENT_HELD_NOTICE = "添付は答えと一緒に渡せません（次の依頼に添えて送ります）"
-
-const ANSWER_PLACEHOLDER = "選択肢以外の答えを書く…"
-const PHONE_ANSWER_PLACEHOLDER = "答えを書くか、上で選ぶ"
-
-function answerPlaceholder(phone: boolean): string {
-  return phone ? PHONE_ANSWER_PLACEHOLDER : ANSWER_PLACEHOLDER
-}
-
-const REQUEST_LABEL = "依頼を書く"
-const ANSWER_LABEL = "質問への答えを書く"
-
-const ASIDE_PLACEHOLDER = "補足を書く（作業は止めずに届く）"
-
-/**
- * 入力欄のプレースホルダ。仕事のターンの進行中は補足メッセージを書く欄として案内する。
- * 依頼先はキャラクターなので、`character.name` から組み立てる。
- * キャラクターがまだ届いていない・名前が無いときは、名前を使わずに依頼を書く操作だけを伝える（`"claude"` へ戻さない）。
- */
-function composerPlaceholder(subject: string, working: boolean): string {
-  return working ? ASIDE_PLACEHOLDER : `${subject}依頼を書く`
-}
 
 function isPlainArrowUp(event: ComposerKey, composing: boolean): boolean {
   return (
