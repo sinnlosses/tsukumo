@@ -152,7 +152,7 @@ function GroupRow(props: GroupRowProps): ReactElement {
 }
 
 /**
- * 枠の無い1行に、破線の丸の印・作業ツリー名・「部屋なし」と様子・「起こす」を並べる。全文はパスと様子をつないだ title で読む。
+ * 枠の無い行に、破線の丸の印・作業ツリー名・「部屋なし」と様子・「起こす」を並べる。パスは title で読む。
  * ⋯ は削除の項目があるときだけ持つ。
  */
 function RoomlessRow(props: {
@@ -168,7 +168,7 @@ function RoomlessRow(props: {
     <div
       className={styles["roomless-row"]}
       data-menu-host={props.menu.length > 0}
-      title={stateText === "" ? worktree.path : `${worktree.path}・${stateText}`}
+      title={worktree.path}
     >
       <span className={styles["free-mark"]} aria-hidden="true" />
       <span className={styles["roomless-text"]}>

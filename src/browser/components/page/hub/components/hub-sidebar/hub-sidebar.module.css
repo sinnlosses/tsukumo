@@ -23,6 +23,8 @@
   background: var(--surface);
   color: var(--ink);
   font-size: var(--font-size-xs);
+  /* 字は省かずに折り返すので、最後の行に1字だけ残る折り返しを避ける。 */
+  text-wrap-style: pretty;
 }
 .hub-sidebar[hidden] {
   display: none;
@@ -98,9 +100,7 @@
 }
 .group-name {
   min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 /* 見出しの「＋」を右端へ送るため、部屋の数が残りの幅を取る（名前より先には縮まない）。 */
 .group-count {
@@ -123,20 +123,22 @@
   list-style: none;
 }
 
-/* 右端は ⋯ の有無によらず ⋯ の場所を空け、行どうしで「起こす」の列をそろえる。 */
+/* 右端は ⋯ の有無によらず ⋯ の場所を空け、行どうしで「起こす」の列をそろえる。
+   印・字の1行目・「起こす」の字は基線でそろえる。印は字を持たないので、下端が基線に乗る。 */
 .roomless-row {
   --roomless-menu-room: 28px;
+  --roomless-pad-block: 3px;
   position: relative;
   box-sizing: border-box;
   display: flex;
   gap: var(--hub-sidebar-space);
-  align-items: center;
+  align-items: baseline;
   width: 100%;
-  min-height: 24px;
-  padding: 0 var(--roomless-menu-room) 0 var(--inline-control);
+  padding: var(--roomless-pad-block) var(--roomless-menu-room) var(--roomless-pad-block)
+    var(--inline-control);
   border-radius: var(--hub-sidebar-row-radius);
   color: var(--ink-soft);
-  line-height: 1;
+  line-height: 14px;
 }
 .free-mark {
   flex: none;
@@ -146,38 +148,33 @@
   border-radius: var(--radius-round);
 }
 /* 名前・「部屋なし」・様子の並び。「起こす」を右端へ送るため残りの幅を取る。
-   縮むときは様子から先に省き、様子が消えてから「部屋なし」を名前より速く縮める。
-   様子の縮む重みを桁違いに大きくするのは、様子だけで足りるあいだにほかの字へ 1px 未満の縮みが配られて省略の「…」が出るのを防ぐため。 */
+   字は省かない。収まらない項は次の行へ送り、1行に収まらない字は行の中で折り返す。 */
 .roomless-text {
-  flex: 1 1 auto;
+  flex: 1 1 0;
   display: flex;
-  gap: var(--hub-sidebar-space);
-  align-items: center;
+  flex-wrap: wrap;
+  column-gap: var(--hub-sidebar-space);
+  align-items: baseline;
   min-width: 0;
 }
-.roomless-name {
-  flex: none;
-  max-width: 62%;
+.roomless-name,
+.roomless-note,
+.worktree-state {
+  flex: 0 1 auto;
   min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
+}
+.roomless-name {
   color: var(--ink);
 }
 .roomless-note,
 .worktree-state {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
   font-size: var(--hub-fine-print-size);
 }
 .roomless-note {
-  flex: 0 4 auto;
   color: var(--ink-quiet);
 }
 .worktree-state {
-  flex: 0 100000 auto;
   font-variant-numeric: tabular-nums;
 }
 .worktree-start {
@@ -198,16 +195,16 @@
   overflow-wrap: anywhere;
 }
 
+/* 名前と持ち主の字は省かず、収まらなければ次の行へ送る。 */
 .lane-row {
   display: flex;
-  gap: var(--inline-tight);
+  flex-wrap: wrap;
+  gap: 0 var(--inline-tight);
   align-items: baseline;
   padding: var(--hub-sidebar-hairline) var(--hub-sidebar-space) var(--stack-tight)
     var(--hub-sidebar-lane-indent);
-  overflow: hidden;
   color: var(--ink-quiet);
   font-size: var(--hub-fine-print-size);
-  white-space: nowrap;
 }
 .lane-task {
   color: var(--ink-soft);
@@ -215,8 +212,7 @@
 }
 .lane-note {
   min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  overflow-wrap: anywhere;
 }
 
 .sidebar-foot {
@@ -254,8 +250,7 @@
 }
 
 @container hub-sidebar (max-width: 270px) {
-  .jump-label,
-  .worktree-state {
+  .jump-label {
     display: none;
   }
 }

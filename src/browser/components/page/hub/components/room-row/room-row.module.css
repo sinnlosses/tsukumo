@@ -21,6 +21,7 @@
 .room-row {
   --room-bubble-edge: var(--room-accent, transparent);
   --room-bubble-fill: color-mix(in srgb, var(--surface), var(--room-accent, var(--ink)) 12%);
+  anchor-scope: --room-speech;
 }
 
 .room-row[data-status="working"],
@@ -93,18 +94,40 @@
   min-width: 0;
 }
 
-/* 縮むときは様子 → 作業ツリー名の順に省き、部屋の名前は行の幅の 62% までで止める。状態は縮めない。
-   様子の縮む重みを桁違いに大きくするのは、様子だけで足りるあいだに作業ツリー名へ 1px 未満の縮みが配られて省略の「…」が出るのを防ぐため。 */
+/* 字は省かない。作業ツリー名と様子は、収まらなければ状態の左の幅のまま次の行へ送り、1行に収まらない字は行の中で折り返す。
+   番号の札と部屋の名前は離さない。状態は1行目の右端に置き、縮めない。 */
 .row-head {
+  --room-head-line: 16px;
   display: flex;
   gap: var(--room-row-item-gap);
   align-items: baseline;
   min-width: 0;
-  line-height: 16px;
+  line-height: var(--room-head-line);
+}
+.head-text {
+  flex: 1 1 0;
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: var(--room-row-item-gap);
+  align-items: baseline;
+  min-width: 0;
+}
+.room-title {
+  flex: 0 1 auto;
+  display: flex;
+  gap: var(--room-row-item-gap);
+  align-items: baseline;
+  min-width: 0;
+}
+/* 番号の札を名前の1行目の中ほどに置く。名前が折り返しても下がらない。 */
+.number-slot {
+  flex: none;
+  align-self: flex-start;
+  display: grid;
+  place-items: center;
+  height: var(--room-head-line);
 }
 .room-number {
-  flex: none;
-  align-self: center;
   display: inline-grid;
   place-items: center;
   box-sizing: border-box;
@@ -133,35 +156,29 @@
 .room-name,
 .room-place,
 .worktree-state {
+  flex: 0 1 auto;
   min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 .room-name {
-  flex: none;
-  max-width: 62%;
   font-size: var(--font-label);
   font-weight: 600;
 }
 .room-place {
-  flex: 0 1 auto;
   color: var(--ink-soft);
   font-size: var(--font-size-xs);
 }
 .worktree-state {
-  flex: 0 100000 auto;
   color: var(--ink-quiet);
   font-size: var(--hub-fine-print-size);
   font-variant-numeric: tabular-nums;
 }
-/* 残りの幅を取って、図柄と語を右端へ送る。 */
+/* 図柄と語を1行目の右端へ送る。 */
 .row-status {
-  flex: 1 0 auto;
+  flex: none;
   display: inline-flex;
   gap: 0.2em;
   align-items: baseline;
-  justify-content: flex-end;
   padding-inline-start: var(--inline-tight);
   color: var(--ink);
   font-size: var(--font-size-xs);
@@ -182,6 +199,7 @@
   color: var(--ink);
   font-size: var(--font-size-xs);
   line-height: 14px;
+  anchor-name: --room-speech;
 }
 /* 畳む行は内側の字で数える。吹き出しの余白に3行目が覗かないようにするため。 */
 .speech-text {
@@ -203,16 +221,16 @@
   overflow: visible;
 }
 
-/* 「続き」は押せる本体の外で行の器の子に置き、吹き出しの右下へ重ねる。
-   吹き出しの下に進行の段があるぶん（12px の段と段の間 3px）を、行の下余白に足して引く。 */
+/* 「続き」は押せる本体の外で行の器の子に置き、吹き出し（`.speech` の `--room-speech`）をアンカーにして右下へ重ねる。
+   1段目と進行の段は折り返して高さが変わるので、行の端からは測らない。 */
 .speech-toggle {
   --speech-toggle-size: 9px;
   --speech-toggle-pad-start: 18px;
   --speech-toggle-pad-end: 2px;
-  --speech-toggle-below: calc(var(--hub-sidebar-space) + var(--hub-sidebar-hairline));
   position: absolute;
-  right: calc(var(--hub-sidebar-space) + 6px);
-  bottom: calc(var(--speech-toggle-below) + 4px);
+  position-anchor: --room-speech;
+  right: calc(anchor(right) + 6px);
+  bottom: calc(anchor(bottom) + 4px);
   min-width: 45px;
   height: 14px;
   padding: 0 var(--speech-toggle-pad-end) 0 var(--speech-toggle-pad-start);
@@ -239,32 +257,35 @@
 .speech-toggle[aria-expanded="true"] .toggle-mark {
   transform: scaleY(-1);
 }
-.room-row[data-progress="true"] .speech-toggle {
-  --speech-toggle-below: calc(var(--hub-sidebar-space) + var(--hub-sidebar-hairline) + 15px);
-}
 .room-row:has([data-expanded="true"]) .speech-toggle {
-  bottom: calc(var(--speech-toggle-below) + 2px);
+  bottom: calc(anchor(bottom) + 2px);
   background: none;
 }
 
+/* フェーズの名前は省かず折り返し、帯・位置・時間は1行目にそろえる。 */
 .row-progress {
+  --room-progress-line: 12px;
   display: flex;
   gap: var(--room-row-item-gap);
-  align-items: center;
+  align-items: baseline;
   min-width: 0;
   color: var(--ink-soft);
   font-size: var(--hub-fine-print-size);
-  line-height: 12px;
+  line-height: var(--room-progress-line);
 }
+/* 帯は1行目の中ほどに置く。フェーズの名前が折り返しても下がらない。 */
 .segments {
   flex: none;
+  align-self: flex-start;
   display: flex;
   gap: var(--room-segment-gap);
+  align-items: center;
   width: 36px;
-  height: 3px;
+  height: var(--room-progress-line);
 }
 .segment {
   flex: 1;
+  height: 3px;
   border-radius: var(--room-segment-radius);
   background: var(--surface-raised);
 }
@@ -288,9 +309,7 @@
 .phase {
   flex: 1;
   min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 .time {
   flex: none;
@@ -349,12 +368,11 @@
   font-size: var(--font-label);
   font-weight: 700;
 }
+/* 残りの幅を取って、状態の語を右端へ送る。 */
 .slot-name {
-  flex: 0 1 auto;
+  flex: 1 1 auto;
   min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
   font-size: var(--font-label);
   font-weight: 600;
 }
@@ -379,10 +397,4 @@
   border-radius: var(--radius-pill);
   font-size: var(--font-size-xs);
   font-weight: normal;
-}
-
-@container hub-sidebar (max-width: 270px) {
-  .worktree-state {
-    display: none;
-  }
 }

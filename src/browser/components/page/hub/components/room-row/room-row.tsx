@@ -49,7 +49,6 @@ export function RoomRow(props: {
     <div
       className={styles["room-row"]}
       data-status={status}
-      data-progress={progress.kind === "shown"}
       data-menu-host={props.menu.length > 0}
       {...(view.accent === undefined ? {} : { style: { "--room-accent": view.accent } })}
     >
@@ -66,18 +65,24 @@ export function RoomRow(props: {
         </span>
         <span className={styles["row-main"]}>
           <span className={styles["row-head"]}>
-            <span
-              className={styles["room-number"]}
-              data-owner={room.owner.kind}
-              data-key-ready={page.keyReady.has(room.port)}
-            >
-              {room.number}
+            <span className={styles["head-text"]}>
+              <span className={styles["room-title"]}>
+                <span className={styles["number-slot"]}>
+                  <span
+                    className={styles["room-number"]}
+                    data-owner={room.owner.kind}
+                    data-key-ready={page.keyReady.has(room.port)}
+                  >
+                    {room.number}
+                  </span>
+                </span>
+                <span className={styles["room-name"]}>{room.name}</span>
+              </span>
+              {room.place !== "" && <span className={styles["room-place"]}>{room.place}</span>}
+              {props.worktreeState !== "" && (
+                <span className={styles["worktree-state"]}>{props.worktreeState}</span>
+              )}
             </span>
-            <span className={styles["room-name"]}>{room.name}</span>
-            {room.place !== "" && <span className={styles["room-place"]}>{room.place}</span>}
-            {props.worktreeState !== "" && (
-              <span className={styles["worktree-state"]}>{props.worktreeState}</span>
-            )}
             {status !== "hidden" && (
               <RowStatus
                 mark={ROOM_STATUS_MARKS[status].mark}

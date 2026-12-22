@@ -325,13 +325,13 @@ describe("HubSidebar", () => {
     expect(within(failed).getByRole("button", { name: "fake-failedのログを開く" })).toBeDefined()
   })
 
-  test("部屋の無い作業ツリーの行は名前・「部屋なし」と枝・様子・「起こす」を出し、title にパスと様子を入れる", async () => {
+  test("部屋の無い作業ツリーの行は名前・「部屋なし」と枝・様子・「起こす」を出し、title にパスを入れる", async () => {
     const sidebar = await renderSidebar()
-    const row = await within(sidebar).findByTitle("/fake/home/fake-free・+3 −1 · 未コミット 2")
+    const row = await within(sidebar).findByTitle("/fake/home/fake-free")
 
+    expect(await within(row).findByText("+3 −1 · 未コミット 2")).toBeDefined()
     expect(within(row).getByText("fake-free")).toBeDefined()
     expect(within(row).getByText("部屋なし ・ topic")).toBeDefined()
-    expect(within(row).getByText("+3 −1 · 未コミット 2")).toBeDefined()
     expect(within(row).getByRole("button", { name: "fake-freeで部屋を起こす" })).toBeDefined()
   })
 
