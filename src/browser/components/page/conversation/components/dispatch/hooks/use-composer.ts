@@ -140,8 +140,8 @@ export function useComposer(): ComposerModel {
   const dispatchAwaited = useSession((session) => session.dispatchAwaited)
   const characterName = useSession((session) => session.state.character?.name)
   const markedName = characterName === undefined ? undefined : markBidiControls(characterName)
-  const askerSubject = markedName === undefined ? "" : `${markedName} が`
-  const requestSubject = markedName === undefined ? "" : `${markedName} への`
+  const askerSubject = markedName === undefined ? "" : `${markedName}が`
+  const requestSubject = markedName === undefined ? "" : `${markedName}への`
   const pendingActive = useSession((session) => session.state.pending.length > 0)
   const turnInProgress = useTurnRunning()
   const finishedTurnCount = useSession((session) => session.state.finishedTurnCount)

@@ -173,7 +173,7 @@ export type CurrentWork = {
   readonly mark: "○" | "●"
   /**
    * 雑談中の依頼待ちか。
-   * true のときだけ `wordLabel` が「<名前> とおしゃべり中」になり、印と字の色が `--accent` に変わる（CSS の `[data-chat-idle="true"]`）。
+   * true のときだけ `wordLabel` が「<名前>とおしゃべり中」になり、印と字の色が `--accent` に変わる（CSS の `[data-chat-idle="true"]`）。
    */
   readonly chatIdle: boolean
   readonly pendingHint: CurrentWorkPendingHint
@@ -274,7 +274,7 @@ export function useCurrentWork(boundaryRef: RefObject<HTMLElement | null>): Curr
             ? "background"
             : "idle"
 
-  // 雑談中の依頼待ちだけ「<名前> とおしゃべり中」に変える。
+  // 雑談中の依頼待ちだけ「<名前>とおしゃべり中」に変える。
   // 答え待ち・作業中・止まっているは、雑談中でもそのまま意味を持つ語なので変えない。
   const chatIdle = state === "idle" && chatMode
 
@@ -283,7 +283,7 @@ export function useCurrentWork(boundaryRef: RefObject<HTMLElement | null>): Curr
   return {
     state,
     wordLabel: chatIdle
-      ? `${characterName ?? DEFAULT_CHARACTER_NAME} とおしゃべり中`
+      ? `${characterName ?? DEFAULT_CHARACTER_NAME}とおしゃべり中`
       : WORK_WORD_LABEL[state],
     mark: state === "idle" && !chatIdle ? "○" : "●",
     chatIdle,

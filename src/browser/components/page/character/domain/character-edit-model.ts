@@ -150,9 +150,9 @@ export type CharacterDeleteBandModel =
       readonly pack: CharacterPackName
       readonly heading: string
       readonly note: string
-      /** 帯のボタンの字（「<名前> を消す」／「<名前> を同梱に戻す」）。 */
+      /** 帯のボタンの字（「<名前>を消す」／「<名前>を同梱に戻す」）。 */
       readonly buttonLabel: string
-      /** ダイアログの見出し（「<名前> を消しますか？」など）。 */
+      /** ダイアログの見出し（「<名前>を消しますか？」など）。 */
       readonly dialogHeading: string
       readonly dialogNote: string
       /** ダイアログの実行ボタンの字（帯の動詞と同じ）。 */

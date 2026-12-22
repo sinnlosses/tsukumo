@@ -123,7 +123,7 @@ describe("タスクの実行を頼む", () => {
     renderList(collectInto(sent), RUNNING_TURN)
 
     fireEvent.click(rowOf("X-002"))
-    const ask = screen.getByRole("button", { name: "架空の精霊 に頼む" })
+    const ask = screen.getByRole("button", { name: "架空の精霊に頼む" })
     fireEvent.click(ask)
 
     expect(ask.getAttribute("aria-disabled")).toBe("true")
@@ -220,7 +220,7 @@ describe("タスクの実行を頼む", () => {
 
     const runs = ["Y-001", "Y-002", "Y-003", "Y-004", "Y-005"].map((id) => {
       fireEvent.click(rowOf(id))
-      const run = screen.getByRole("button", { name: "架空の精霊 に頼む" })
+      const run = screen.getByRole("button", { name: "架空の精霊に頼む" })
       return run.getAttribute("aria-disabled") === "true" ? run.getAttribute("title") : "押せる"
     })
     expect(runs).toEqual([
@@ -255,10 +255,10 @@ describe("タスクの実行を頼む", () => {
     fireEvent.click(rowOf("X-004"))
     expect(screen.getByRole("button", { name: "計画する" })).toBeDefined()
     expect(screen.getByRole("button", { name: "却下する" })).toBeDefined()
-    expect(screen.queryByRole("button", { name: "架空の精霊 に頼む" })).toBeNull()
+    expect(screen.queryByRole("button", { name: "架空の精霊に頼む" })).toBeNull()
 
     fireEvent.click(rowOf("X-002"))
-    expect(screen.getByRole("button", { name: "架空の精霊 に頼む" })).toBeDefined()
+    expect(screen.getByRole("button", { name: "架空の精霊に頼む" })).toBeDefined()
     expect(screen.queryByRole("button", { name: "計画する" })).toBeNull()
   })
 
@@ -309,7 +309,7 @@ describe("タスクの実行を頼む", () => {
 
     expect(screen.getByRole("button", { name: "計画する" })).toBeDefined()
     expect(screen.getByRole("button", { name: "却下する" })).toBeDefined()
-    expect(screen.queryByRole("button", { name: "架空の精霊 に頼む" })).toBeNull()
+    expect(screen.queryByRole("button", { name: "架空の精霊に頼む" })).toBeNull()
   })
 
   it("モーダルのドラフトの「計画する」は確認の「頼む」で計画の文面を送り、モーダルを閉じる", () => {
@@ -416,7 +416,7 @@ describe("タスクの実行を頼む", () => {
 
     fireEvent.click(screen.getByRole("option", { name: /X-003/ }))
 
-    const run = screen.getByRole("button", { name: "架空の精霊 に頼む" })
+    const run = screen.getByRole("button", { name: "架空の精霊に頼む" })
     expect(run.getAttribute("aria-disabled")).toBe("true")
     expect(run.getAttribute("title")).toBe("待ちが終わると頼めます")
   })
@@ -531,11 +531,11 @@ function rowOf(taskId: string): HTMLElement {
 /** 区画の一覧で `taskId` の行を押してサイドシートを開き、頼む口を押す。 */
 function startFromSheet(taskId: string): void {
   fireEvent.click(rowOf(taskId))
-  fireEvent.click(screen.getByRole("button", { name: "架空の精霊 に頼む" }))
+  fireEvent.click(screen.getByRole("button", { name: "架空の精霊に頼む" }))
 }
 
 /** モーダルの一覧で `taskId` の行を選び、操作の帯の頼む口を押す。 */
 function openRunConfirm(taskId: string): void {
   fireEvent.click(screen.getByRole("option", { name: new RegExp(taskId) }))
-  fireEvent.click(screen.getByRole("button", { name: "架空の精霊 に頼む" }))
+  fireEvent.click(screen.getByRole("button", { name: "架空の精霊に頼む" }))
 }

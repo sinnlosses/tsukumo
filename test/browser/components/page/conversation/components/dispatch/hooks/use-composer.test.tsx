@@ -46,9 +46,7 @@ describe("useComposer のプレースホルダ", () => {
         editable: false,
       }),
     })
-    expect(named.result.current.input.placeholder.startsWith("架空の名前 への依頼を書く")).toBe(
-      true,
-    )
+    expect(named.result.current.input.placeholder.startsWith("架空の名前への依頼を書く")).toBe(true)
 
     const unnamed = renderUseComposer()
     expect(unnamed.result.current.input.placeholder.startsWith("依頼を書く")).toBe(true)
@@ -63,7 +61,7 @@ describe("useComposer のプレースホルダ", () => {
         editable: false,
       }),
     })
-    expect(named.result.current.input.placeholder.startsWith("Bot⟦U+202E⟧abc への依頼を書く")).toBe(
+    expect(named.result.current.input.placeholder.startsWith("Bot⟦U+202E⟧abcへの依頼を書く")).toBe(
       true,
     )
   })

@@ -34,7 +34,7 @@ describe("CharacterEdit のキャラクターを消す", () => {
       ])
 
       expect(
-        screen.getByRole("button", { name: /架空の精霊 を消す/ }).getAttribute("aria-disabled"),
+        screen.getByRole("button", { name: /架空の精霊を消す/ }).getAttribute("aria-disabled"),
       ).toBe("true")
     })
 
@@ -61,11 +61,11 @@ describe("CharacterEdit のキャラクターを消す", () => {
       selectOther()
       renderCharacterEdit(FIXTURE_CHARACTER, () => {}, OTHER_PACKS)
 
-      fireEvent.click(screen.getByRole("button", { name: /別の精霊 を消す/ }))
+      fireEvent.click(screen.getByRole("button", { name: /別の精霊を消す/ }))
 
       const dialog = deleteConfirmDialog()
       expect(dialog?.hasAttribute("open")).toBe(true)
-      expect(screen.getByText("別の精霊 を消しますか？")).toBeDefined()
+      expect(screen.getByText("別の精霊を消しますか？")).toBeDefined()
       const okButton = screen.getByRole("button", { name: "消す" })
       expect(okButton.getAttribute("aria-disabled")).toBe("true")
 
@@ -80,7 +80,7 @@ describe("CharacterEdit のキャラクターを消す", () => {
       const calls: unknown[] = []
       renderCharacterEdit(FIXTURE_CHARACTER, (command) => calls.push(command), OTHER_PACKS)
 
-      fireEvent.click(screen.getByRole("button", { name: /別の精霊 を消す/ }))
+      fireEvent.click(screen.getByRole("button", { name: /別の精霊を消す/ }))
       fireEvent.change(screen.getByLabelText("確かめのため、id を入力してください"), {
         target: { value: "other" },
       })
@@ -98,7 +98,7 @@ describe("CharacterEdit のキャラクターを消す", () => {
       const calls: unknown[] = []
       renderCharacterEdit(FIXTURE_CHARACTER, (command) => calls.push(command), OTHER_PACKS)
 
-      fireEvent.click(screen.getByRole("button", { name: /別の精霊 を消す/ }))
+      fireEvent.click(screen.getByRole("button", { name: /別の精霊を消す/ }))
       fireEvent.click(screen.getByRole("button", { name: "キャンセル" }))
 
       expect(calls).toEqual([])

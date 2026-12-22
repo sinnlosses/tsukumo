@@ -25,7 +25,7 @@ const ELAPSED_MS = 60_000
 const STRIP_HEIGHT = 40
 
 test.describe("タスクの一覧", () => {
-  test("サイドシートの「<名前> に頼む」から確認の「頼む」を押すと既定の文面で依頼が送られて確認とサイドシートが閉じる", async ({
+  test("サイドシートの「<名前>に頼む」から確認の「頼む」を押すと既定の文面で依頼が送られて確認とサイドシートが閉じる", async ({
     run,
   }) => {
     const room = await openTaskListRoom(run, "task-list-run-executed", [

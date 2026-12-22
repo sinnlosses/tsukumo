@@ -45,7 +45,7 @@ describe("Composer（質問とお伺い）", () => {
     renderComposer({ character: FIXTURE_CHARACTER, pending: [QUESTION_PENDING] })
 
     expect(
-      screen.getByText("架空の名前 が質問しています。選択肢から選ぶか、ここに書いて答えられます"),
+      screen.getByText("架空の名前が質問しています。選択肢から選ぶか、ここに書いて答えられます"),
     ).toBeDefined()
     expect(screen.getByPlaceholderText("選択肢以外の答えを書く…")).toBeDefined()
     expect(screen.queryByPlaceholderText(/依頼を書く/)).toBeNull()
@@ -63,7 +63,7 @@ describe("Composer（質問とお伺い）", () => {
   it("許可を待っている間は、帯だけ出て入力欄はふつうの下書きのまま", () => {
     renderComposer({ character: FIXTURE_CHARACTER, pending: [PERMISSION_PENDING] })
 
-    expect(screen.getByText("↓ 架空の名前 が実行の許可を待っています")).toBeDefined()
+    expect(screen.getByText("↓ 架空の名前が実行の許可を待っています")).toBeDefined()
     expect(screen.getByPlaceholderText(/依頼を書く/)).toBeDefined()
   })
 

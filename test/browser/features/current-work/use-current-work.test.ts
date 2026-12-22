@@ -108,7 +108,7 @@ describe("useCurrentWork の札の語・印・要約（状態の強さの順）"
     [
       "雑談中の依頼待ちは名前入りで印が埋まる",
       { chatMode: true, character: characterInfo({ name: "架空の精霊" }) },
-      { word: "架空の精霊 とおしゃべり中", mark: "●" },
+      { word: "架空の精霊とおしゃべり中", mark: "●" },
     ],
     [
       "雑談中でも作業中は語を変えない",

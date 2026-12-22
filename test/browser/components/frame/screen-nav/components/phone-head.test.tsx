@@ -117,14 +117,14 @@ describe("PhoneHead（雑談）", () => {
     useReadingSection.getState().clear()
   })
 
-  it("雑談中の依頼待ちは「<名前> とおしゃべり中」と ≡ だけを出し、顔・題・プログレスバーを置かない", () => {
+  it("雑談中の依頼待ちは「<名前>とおしゃべり中」と ≡ だけを出し、顔・題・プログレスバーを置かない", () => {
     const head = renderHead({
       chatMode: true,
       character: characterInfo({ name: "架空の精霊", face: "/character/face.png" }),
       records: [requestRecord()],
     })
 
-    expect(word()).toBe("架空の精霊 とおしゃべり中")
+    expect(word()).toBe("架空の精霊とおしゃべり中")
     expect(title()).toBeUndefined()
     expect(within(head).queryByRole("img")).toBeNull()
     expect(within(head).queryByRole("region", { name: STRIP_LABEL })).toBeNull()

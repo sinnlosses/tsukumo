@@ -377,8 +377,8 @@ function deleteBandOf(
     pack: character.pack,
     heading: copy.heading,
     note: copy.note,
-    buttonLabel: `${name} を${copy.verb}`,
-    dialogHeading: `${name} を${copy.dialogQuestion}`,
+    buttonLabel: `${name}を${copy.verb}`,
+    dialogHeading: `${name}を${copy.dialogQuestion}`,
     dialogNote: copy.dialogNote(character.expressionsWithPortrait.length),
     okLabel: copy.verb,
     face:
