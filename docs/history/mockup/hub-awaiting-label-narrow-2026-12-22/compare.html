@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8" />
+<title>ハブの頭の「答え待ち」の語を狭い幅でも出す — 案の見本（2026-12-22）</title>
+<style>
+  :root { color-scheme: dark; }
+  body { margin: 0; padding: 24px; background: #141318; color: #ece9ef; font: 14px/1.7 system-ui, "Hiragino Sans", sans-serif; }
+  h1 { font-size: 24px; line-height: 1.35; margin: 0 0 10px; }
+  p { margin: 0 0 14px; color: #b9b4bf; max-width: 1080px; }
+  section { margin-bottom: 44px; }
+  h2 { font-size: 18px; margin: 0 0 8px; }
+  h2 small { font-weight: 400; color: #9a95a0; margin-left: 8px; font-size: 13px; }
+  ul { margin: 0 0 14px; padding-left: 20px; color: #b9b4bf; max-width: 1080px; }
+  .row { display: grid; grid-template-columns: repeat(3, 270px); gap: 18px; align-items: start; margin-bottom: 14px; }
+  figure { margin: 0; }
+  figcaption { font-size: 12.5px; color: #9a95a0; margin-top: 4px; }
+  img { display: block; width: 100%; border-radius: 10px; border: 1px solid #2c2a33; }
+  /* 画像は 2 倍の解像度で撮ったので、撮った幅（CSS の px）で並べて見かけの大きさをそろえる。 */
+  img[src*="-240-"] { width: 240px; }
+  img[src*="-270-"] { width: 270px; }
+  code, pre { font-size: 12.5px; }
+  pre { background: #1d1b22; border: 1px solid #2c2a33; border-radius: 8px; padding: 10px 14px; color: #cfcad5; max-width: 1080px; overflow-x: auto; }
+  table { border-collapse: collapse; margin: 0 0 14px; font-size: 13px; color: #b9b4bf; }
+  th, td { padding: 6px 18px 6px 0; text-align: left; border-bottom: 1px solid #2c2a33; vertical-align: top; }
+  th { color: #ece9ef; font-weight: 600; }
+  .ok { color: #9fd5a8; } .warn { color: #f0c58a; } .ng { color: #f08a8a; }
+  .rec { display: inline-block; margin-left: 8px; padding: 0 8px; border-radius: 999px; background: rgb(240 197 138 / 0.18); color: #f0c58a; font-size: 12.5px; font-weight: 600; line-height: 22px; vertical-align: 2px; }
+</style>
+</head>
+<body>
+<h1>ハブの頭の「答え待ち」の語を狭い幅でも出す — 案の見本</h1>
+<p>比べる問い: サイドバーが 270px 以下のとき、頭の答え待ちのボタンは語を出さず「● n」になる（頭はボタンの1行で、語を出すと 240px で約 16px、件数が2桁なら約 22px 足りない）。行の字は省かず次の行へ送る形にしたので、頭の語も出したい。どの組み方なら、語を出しても頭が崩れないか。</p>
+<p>前提: 部屋・作業ツリー・セリフはすべて架空。いまの main の <code>dist/hub</code> を架空のハブ（手組みの snapshot と、様子を送る置き物の部屋）で配り、案ごとの CSS をページに差して 240px・270px のサイドバーを撮った（どの案も 270px 以下にだけ効く。320px は今と同じ）。答え待ちの件数は 1 と、2桁の 12（DOM の数字だけを差し替えた）。画像はサイドバーの上端から 250px。</p>
+<p>どの案にも共通の、今からある崩れ: ボタンの点（StatusDot）と「答え待ち」の字のあいだに間が無い（320px の今の形でも同じ）。どの案を選んでも実装で間を空ける。</p>
+
+<section><h2>今の形<small>270px 以下は「● n」</small></h2>
+  <div class="row">
+    <figure><img src="now-240-1.png" alt="今の 240px。頭は印・「● 1」・格子｜一覧・＋・↻ の1行" /><figcaption>240px</figcaption></figure>
+    <figure><img src="now-270-1.png" alt="今の 270px。頭は 240px と同じで、語は出ない" /><figcaption>270px</figcaption></figure>
+  </div>
+  <ul>
+    <li>何の件数かは点の色と、乗せたときの title（「答え待ちの部屋へ移る（⌃⌥A）」）でしか分からない</li>
+  </ul>
+</section>
+
+<section><h2>案A 狭い幅では印を出さない<span class="rec">推奨</span><small>空いた幅で語を出し、ボタンは右へ寄せる</small></h2>
+  <div class="row">
+    <figure><img src="a-240-1.png" alt="案A の 240px。頭の左の印が消え、右に「● 答え待ち 1」・格子｜一覧・＋・↻ が並ぶ" /><figcaption>240px・1件</figcaption></figure>
+    <figure><img src="a-240-12.png" alt="案A の 240px で12件。「答え待ち 12」まで1行に収まる" /><figcaption>240px・12件</figcaption></figure>
+    <figure><img src="a-270-1.png" alt="案A の 270px。印が無く、ボタンが右に寄る" /><figcaption>270px・1件</figcaption></figure>
+  </div>
+  <ul>
+    <li>頭は1行のまま（高さ 39px）。答え待ちが出入りしても一覧は動かない</li>
+    <li>印は飾りで、押せず、ハブの名前はタブの題と印の title にある。消えるのは 270px 以下の印だけ</li>
+    <li>弱み: 240px の余りは、1桁で約 8px、2桁で約 2px。3桁は収まらない（部屋は 1〜9 のキーで選ぶ数で、3桁の答え待ちは見込まない）</li>
+  </ul>
+</section>
+
+<section><h2>案B 答え待ちのボタンを頭の2行目へ送る<small>答え待ちがあるときだけ、頭が2行になる</small></h2>
+  <div class="row">
+    <figure><img src="b-240-1.png" alt="案B の 240px。1行目は印と格子｜一覧・＋・↻、2行目に全幅の「● 答え待ち 1」のボタン" /><figcaption>240px・1件</figcaption></figure>
+    <figure><img src="b-240-12.png" alt="案B の 240px で12件。2行目の全幅のボタンに「答え待ち 12」" /><figcaption>240px・12件</figcaption></figure>
+    <figure><img src="b-270-1.png" alt="案B の 270px。2行目に全幅のボタン" /><figcaption>270px・1件</figcaption></figure>
+  </div>
+  <ul>
+    <li>行の字と同じく「収まらなければ次の行へ送る」形。印も残り、件数が何桁でも収まる。全幅のボタンは目に入りやすい</li>
+    <li>弱み: 頭が 39px から 65px になる。答え待ちが出たり消えたりするたびに、一覧全体が 26px 上下に動く</li>
+  </ul>
+</section>
+
+<section><h2>案C 頭の間と余白を詰める<small>印も語も1行に残す</small></h2>
+  <div class="row">
+    <figure><img src="c-240-1.png" alt="案C の 240px。印・「● 答え待ち 1」・格子｜一覧・＋・↻ が間 2px で並ぶ" /><figcaption>240px・1件</figcaption></figure>
+    <figure><img src="c-240-12.png" alt="案C の 240px で12件。ボタンどうしがほぼ接する" /><figcaption>240px・12件</figcaption></figure>
+    <figure><img src="c-270-1.png" alt="案C の 270px" /><figcaption>270px・1件</figcaption></figure>
+  </div>
+  <ul>
+    <li>何も消さず、頭も1行のまま。左右の余白を 10px・8px から 6px・4px に、ボタンどうしの間を 6px から 2px に、格子｜一覧の左右の余白を詰めた</li>
+    <li>弱み: 間がトークンの段（4px 以上）を割り、ボタンどうしがほぼ接する。押し違えやすく、件数の桁や Astryx の版で幅が変わると収まらなくなる</li>
+  </ul>
+</section>
+
+<section><h2>比較</h2>
+  <table>
+    <thead><tr><th scope="col">観点</th><th scope="col">今</th><th scope="col">案A</th><th scope="col">案B</th><th scope="col">案C</th></tr></thead>
+    <tbody>
+      <tr><th scope="row">「答え待ち」の語</th><td class="ng">出ない</td><td class="ok">出る</td><td class="ok">出る</td><td class="ok">出る</td></tr>
+      <tr><th scope="row">頭の高さ（240px・答え待ちあり）</th><td>39px</td><td class="ok">39px</td><td class="warn">65px</td><td class="ok">39px</td></tr>
+      <tr><th scope="row">答え待ちの出入りで一覧が動く</th><td>動かない</td><td class="ok">動かない</td><td class="ng">26px 動く</td><td class="ok">動かない</td></tr>
+      <tr><th scope="row">印</th><td>出る</td><td class="warn">270px 以下で出ない</td><td class="ok">出る</td><td class="ok">出る</td></tr>
+      <tr><th scope="row">ボタンどうしの間</th><td>6px</td><td class="ok">6px</td><td class="ok">6px</td><td class="ng">2px</td></tr>
+      <tr><th scope="row">2桁の件数（240px）</th><td>—</td><td class="warn">収まる（余り約 2px）</td><td class="ok">収まる</td><td class="warn">収まる（間 2px）</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<section><h2>推奨</h2>
+  <p>推奨は案A。頭を1行・同じ高さに保てるので、答え待ちが出入りしても一覧が動かず、ボタンどうしの間も今のまま。消えるのは押せない飾りの印だけで、ハブの名前はタブの題に残る。印を残すことを優先し、答え待ちの出入りで一覧が動いてもよいなら案B。</p>
+</section>
+
+<section><h2>差した CSS</h2>
+  <p>class 名は Vite の CSS Modules が付けた名前の一部（<code>_sidebar-head_</code> など）で当てた。どれも <code>@container hub-sidebar (max-width: 270px)</code> の中に置いた。</p>
+<pre>/* 案A */
+[class*="_sidebar-mark_"] { display: none; }
+[class*="_sidebar-head_"] { justify-content: flex-end; }
+[class*="_jump-label_"] { display: inline; }
+
+/* 案B */
+[class*="_sidebar-head_"] { flex-wrap: wrap; row-gap: 6px; }
+[class*="_head-actions_"] { display: contents; }
+[class*="_view-switch_"] { margin-left: auto; }
+[class*="_jump-awaiting_"] { order: 1; flex: 1 0 100%; justify-content: flex-start; }
+[class*="_jump-label_"] { display: inline; }
+
+/* 案C */
+[class*="_sidebar-head_"] { gap: 2px; padding-left: 6px; padding-right: 4px; }
+[class*="_head-actions_"] { gap: 2px; }
+[class*="_jump-awaiting_"] { padding-inline: 4px; }
+[class*="_view-switch_"] [role="radio"] { padding-inline: 5px; }
+[class*="_jump-label_"] { display: inline; }</pre>
+</section>
+</body>
+</html>
