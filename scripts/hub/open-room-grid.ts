@@ -26,7 +26,7 @@ import { readRememberedGearPreferences } from "../../src/server/session/adapter/
 import { readUiBundle, type UiBundle } from "../../src/server/view-server/adapter/build/bundle.ts"
 import { createStartupToken } from "../../src/server/view-server/adapter/server.ts"
 import { createHost } from "../../src/wiring/host.ts"
-import { formatRoomList, parseGridArguments, settleStarts } from "./grid-launch.ts"
+import { formatRoomList, parseHubArguments, settleStarts } from "./hub-launch.ts"
 import {
   defaultHubLocationPath,
   readHubLocation,
@@ -44,7 +44,7 @@ import { createGitWorktrees } from "./worktree-git.ts"
 await main()
 
 async function main(): Promise<void> {
-  const args = parseGridArguments(process.argv.slice(2))
+  const args = parseHubArguments(process.argv.slice(2))
   if (args.kind === "usage") {
     process.stderr.write(args.message)
     process.exit(2)

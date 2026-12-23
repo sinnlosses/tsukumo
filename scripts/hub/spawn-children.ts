@@ -6,22 +6,13 @@
 // 子の環境変数はハブのものを継ぐ（打ち直した側の環境は渡らない）。
 
 import { spawn } from "node:child_process"
-import {
-  appendFileSync,
-  closeSync,
-  mkdirSync,
-  openSync,
-  readdirSync,
-  rmSync,
-  writeSync,
-} from "node:fs"
+import { appendFileSync, closeSync, openSync, writeSync } from "node:fs"
 import { join } from "node:path"
 import process from "node:process"
 
 import { omit } from "remeda"
 
 import { errorMessage } from "../../src/browser/utils/error-message.ts"
-import { tsukumoHomePath } from "../../src/server/adapter/tsukumo-home.ts"
 import { ENV_NAMES } from "../../src/server/core/config.ts"
 import { defaultInstanceLocationDir } from "../../src/server/view-server/adapter/instance-location-file.ts"
 import { readLiveInstanceLocations } from "../shared/live-instance-location.ts"
@@ -31,9 +22,8 @@ import {
   type ChildStart,
   createLineMasker,
   decideChildStart,
-  expiredGridLogDirs,
-  gridLogDirName,
-} from "./grid-launch.ts"
+} from "./hub-launch.ts"
+import { prepareHubLogDir } from "./hub-log.ts"
 import {
   type ChildPlace,
   childPlaceOf,
@@ -49,8 +39,7 @@ import {
 const CHILD_STOP_GRACE_MS = 10_000
 
 /** ログには伏せても子の出力が入るので、利用者だけが読める権限にする。 */
-const GRID_LOG_DIR_MODE = 0o700
-const GRID_LOG_FILE_MODE = 0o600
+const HUB_LOG_FILE_MODE = 0o600
 
 /** `hub-stopping` はハブを止めている最中（止めたあと）で、起こさない。 */
 export type StartChildResult =
@@ -200,7 +189,7 @@ export function createHubChildren(): HubChildren {
     if (stopped !== undefined) {
       return undefined
     }
-    logDir ??= prepareGridLogDir()
+    logDir ??= prepareHubLogDir()
     const index = nextIndex
     nextIndex += 1
     return { index, cwd, logPath: join(logDir, `${String(index)}.log`) }
@@ -283,7 +272,7 @@ export function createHubChildren(): HubChildren {
         apply(slot.index, { kind: "stepped", step })
       },
       log: (text) => {
-        appendFileSync(slot.logPath, text, { mode: GRID_LOG_FILE_MODE })
+        appendFileSync(slot.logPath, text, { mode: HUB_LOG_FILE_MODE })
       },
       signal: abort.signal,
     })
@@ -387,19 +376,6 @@ export function createHubChildren(): HubChildren {
   }
 }
 
-/** 名前の日時から期限を過ぎた格子のログを消し、今回のディレクトリを作ってパスを返す。 */
-function prepareGridLogDir(): string {
-  const root = tsukumoHomePath("hubLog")
-  const now = Temporal.Now.plainDateTimeISO()
-  mkdirSync(root, { recursive: true, mode: GRID_LOG_DIR_MODE })
-  for (const name of expiredGridLogDirs(readdirSync(root), now)) {
-    rmSync(join(root, name), { recursive: true, force: true })
-  }
-  const dir = join(root, gridLogDirName(now, process.pid))
-  mkdirSync(dir, { mode: GRID_LOG_DIR_MODE })
-  return dir
-}
-
 /** 子を起こし、プロセスの終わり（`exited`）と起こせなかったこと（`start-failed`）を `onEvent` へ渡す。 */
 function startChild(
   entry: string,
@@ -408,7 +384,7 @@ function startChild(
   onEvent: (event: Extract<HubChildEvent, { readonly kind: "exited" | "start-failed" }>) => void,
 ): ChildProcessHandle {
   // 準備の出力が先に書かれていることがあるので追記で開く（子の番号は起こすたびに新しい）。
-  const log = openSync(slot.logPath, "a", GRID_LOG_FILE_MODE)
+  const log = openSync(slot.logPath, "a", HUB_LOG_FILE_MODE)
   const child = spawn(entry, [], { stdio: ["ignore", "pipe", "pipe"], env, cwd: slot.cwd })
   const maskers = [child.stdout, child.stderr].map((stream) => {
     const masker = createLineMasker()

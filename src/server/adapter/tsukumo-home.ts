@@ -56,6 +56,8 @@ export const TSUKUMO_HOME_PLACES = {
   tokenUsage: "token-usage",
   throwawayQuery: "throwaway-query",
   hubLog: "hub-log",
+  /** 旧名の置き場。掃除だけが読む。 */
+  legacyGridLog: "grid-log",
   hubLocation: "hub-location.json",
   fakeReportExport: "fake-report-export",
   userPlainWords: "user-plain-words.jsonl",

@@ -173,7 +173,7 @@ type HubAddRoomChoices = {
 
 - 鍵はページが自分の URL の `t` から読み、ログ・storage・組み立て物に出さない。起動トークン入りの `url` は snapshot の JSON とページのメモリにだけ載り、ディスクに書かない（ADR 0110 決まっていること 7 を保つ）
 - 口の表（パスとクエリの名前）はページも組むので、`scripts/hub/room-grid.ts` の `HUB_ROUTES` のパスと `PORT_QUERY_NAME`・`CHILD_QUERY_NAME` をハブの画面の `domain/` へ移し、`scripts/hub/room-grid.ts` がそれを読む（`src/browser/lib/grid-key.ts` と同じ向き）。鍵と送り手の照合はサーバに残す
-- 語の表（`STARTING_STEPS`・`FAILED_REASONS`）は端末の出力（`scripts/hub/grid-launch.ts`）も読むので `scripts/hub/` に残し、snapshot には語で載せる
+- 語の表（`STARTING_STEPS`・`FAILED_REASONS`）は端末の出力（`scripts/hub/` にあった `grid-launch.ts`）も読むので `scripts/hub/` に残し、snapshot には語で載せる
 - iframe は port を鍵に描くので、snapshot を差し替えても変わらない部屋は読み直されない（今は操作のたびに `location.replace` で全部の部屋を読み直す）
 - 作業ツリーの様子は今の `worktree-states` の口のまま、見えているあいだ30秒おき・見えるようになったとき・操作のあとに読む
 - ページだけが持つ状態は port を鍵にする。表示 `{ view, room }`（今の `nextView` の表を純粋な関数にしてハブの画面の `domain/` へ）・部屋から届いた状態の語と未読・様子（セリフ。メモリにだけ持つ）・キーの中継の有無・作業ツリーの様子・開いているダイアログ（判別合併型1つ）

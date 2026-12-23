@@ -4,12 +4,12 @@ import {
   type ChildStart,
   createLineMasker,
   decideChildStart,
-  expiredGridLogDirs,
+  expiredHubLogDirs,
   formatRoomList,
-  gridLogDirName,
-  parseGridArguments,
+  hubLogDirName,
+  parseHubArguments,
   settleStarts,
-} from "../../../scripts/hub/grid-launch.ts"
+} from "../../../scripts/hub/hub-launch.ts"
 import type { HubChild } from "../../../scripts/hub/room-slot.ts"
 import { roomName } from "../../../src/browser/components/frame/screen-nav/domain/room.ts"
 import type { InstanceLocation } from "../../../src/server/view-server/adapter/instance-location-file.ts"
@@ -45,22 +45,22 @@ function failed(index: number, reason: "spawn-error" | "exited" | "timeout"): Ch
   }
 }
 
-describe("parseGridArguments", () => {
+describe("parseHubArguments", () => {
   test("N を省くと running", () => {
-    expect(parseGridArguments([])).toEqual({ kind: "running" })
+    expect(parseHubArguments([])).toEqual({ kind: "running" })
   })
 
   test.each([
     ["1", 1],
     ["20", 20],
   ])("N = %s は起こす数として受ける", (raw, count) => {
-    expect(parseGridArguments([raw])).toEqual({ kind: "spawn", count })
+    expect(parseHubArguments([raw])).toEqual({ kind: "spawn", count })
   })
 
   test.each([["0"], ["21"], ["-1"], ["1.5"], ["1e1"], ["0x10"], ["abc"], ["--help"], [" 3"]])(
     "N = %j は使い方と範囲を返す",
     (raw) => {
-      const parsed = parseGridArguments([raw])
+      const parsed = parseHubArguments([raw])
 
       expect(parsed.kind).toBe("usage")
       expect(parsed).toMatchObject({ message: expect.stringContaining("1〜20") })
@@ -68,7 +68,7 @@ describe("parseGridArguments", () => {
   )
 
   test("位置引数が2つなら使い方を返す", () => {
-    expect(parseGridArguments(["2", "3"]).kind).toBe("usage")
+    expect(parseHubArguments(["2", "3"]).kind).toBe("usage")
   })
 })
 
@@ -264,19 +264,19 @@ describe("createLineMasker", () => {
   })
 })
 
-describe("expiredGridLogDirs", () => {
+describe("expiredHubLogDirs", () => {
   const now = Temporal.PlainDateTime.from("2026-12-05T12:00:00")
 
   test("名前の日時から 7 日を過ぎたものだけを返し、読めない名前は返さない", () => {
-    const expired = gridLogDirName(now.subtract({ days: 7, hours: 1 }), 41)
-    const kept = gridLogDirName(now.subtract({ days: 6, hours: 23 }), 42)
+    const expired = hubLogDirName(now.subtract({ days: 7, hours: 1 }), 41)
+    const kept = hubLogDirName(now.subtract({ days: 6, hours: 23 }), 42)
     const names = [expired, kept, "README", "2026-02-30-000000-1", "2026-11-01-000000"]
 
-    expect(expiredGridLogDirs(names, now)).toEqual([expired])
+    expect(expiredHubLogDirs(names, now)).toEqual([expired])
   })
 
   test("名前は <YYYY-MM-DD-HHmmss>-<pid>", () => {
-    expect(gridLogDirName(Temporal.PlainDateTime.from("2026-12-05T08:04:09"), 4321)).toBe(
+    expect(hubLogDirName(Temporal.PlainDateTime.from("2026-12-05T08:04:09"), 4321)).toBe(
       "2026-12-05-080409-4321",
     )
   })

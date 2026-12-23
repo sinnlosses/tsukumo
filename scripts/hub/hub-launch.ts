@@ -1,4 +1,4 @@
-// 格子が tsukumo を起こして並べるときの、外の世界に触らない判断を置く。
+// ハブが tsukumo を起こして並べるときの、外の世界に触らない判断を置く。
 // 子の process・所在の保存先・ログのファイルを実際に扱うのは `createHubChildren`。
 
 import { roomName } from "../../src/browser/components/frame/screen-nav/domain/room.ts"
@@ -19,16 +19,16 @@ export const CHILD_POLL_INTERVAL_MS = 250
 /** 子を起こしてから所在が出るまで待つ上限。過ぎた子は止めて `timeout` にする。 */
 const CHILD_START_TIMEOUT_MS = 60_000
 
-/** 格子のログのディレクトリを残す日数。名前の日時から数える。 */
-const GRID_LOG_RETENTION_DAYS = 7
+/** ハブのログのディレクトリを残す日数。名前の日時から数える。 */
+const HUB_LOG_RETENTION_DAYS = 7
 
 /** 起動トークン（`createStartupToken` の 48 桁の16進）を `t=` の後ろに持つ箇所。 */
 const STARTUP_TOKEN_PATTERN = /t=[0-9a-f]{48}(?![0-9a-f])/gu
 
 const MASKED_STARTUP_TOKEN = "t=<伏せ>"
 
-/** `<YYYY-MM-DD-HHmmss>-<格子の pid>`。 */
-const GRID_LOG_DIR_NAME_PATTERN = /^(\d{4})-(\d{2})-(\d{2})-(\d{2})(\d{2})(\d{2})-\d+$/u
+/** `<YYYY-MM-DD-HHmmss>-<ハブの pid>`。 */
+const HUB_LOG_DIR_NAME_PATTERN = /^(\d{4})-(\d{2})-(\d{2})-(\d{2})(\d{2})(\d{2})-\d+$/u
 
 const USAGE = `使い方: tsukumo-hub [N]
   N の有無にかかわらず、動いている tsukumo の部屋を全部並べる（ハブが起こしていない疑似セッションは並べない）
@@ -38,7 +38,7 @@ const USAGE = `使い方: tsukumo-hub [N]
 `
 
 /** `usage` の `message` は使い方と範囲で、呼ぶ側が終了コード 2 で終わる。 */
-export type GridArguments =
+export type HubArguments =
   | { readonly kind: "running" }
   | { readonly kind: "spawn"; readonly count: number }
   | { readonly kind: "usage"; readonly message: string }
@@ -57,7 +57,7 @@ export type LocatedStart = Extract<ChildStart, { readonly kind: "located" }>
 export type FailedStart = Extract<ChildStart, { readonly kind: "failed" }>
 
 /** 全部の子が決着したあとの行き先。`abort` は1つも起きなかったときで、格子を開かずに終わる。 */
-export type GridLaunchOutcome =
+export type HubLaunchOutcome =
   | {
       readonly kind: "open"
       readonly located: readonly LocatedStart[]
@@ -73,7 +73,7 @@ export type LineMasker = {
 }
 
 /** bin の位置引数を読む。N は 10 進の数字だけを受け、1〜`VIEW_PORT_FALLBACK_ATTEMPTS` に収まるものだけ。 */
-export function parseGridArguments(argv: readonly string[]): GridArguments {
+export function parseHubArguments(argv: readonly string[]): HubArguments {
   if (argv.length === 0) {
     return { kind: "running" }
   }
@@ -109,7 +109,7 @@ export function decideChildStart(progress: {
   return { kind: "waiting" }
 }
 
-export function settleStarts(starts: readonly ChildStart[]): GridLaunchOutcome {
+export function settleStarts(starts: readonly ChildStart[]): HubLaunchOutcome {
   const located = starts.filter((start): start is LocatedStart => start.kind === "located")
   const failed = starts.filter((start): start is FailedStart => start.kind === "failed")
   return located.length === 0 ? { kind: "abort", failed } : { kind: "open", located, failed }
@@ -121,7 +121,7 @@ export function settleStarts(starts: readonly ChildStart[]): GridLaunchOutcome {
  * 番号のある部屋のあとに `compareRoomOrder` の順で並べる。
  * 起きなかった子は格子に出ないので、番号を付けずに起こした順で後ろへ並べる。部屋の URL（起動トークン入り）は入れない。
  */
-export function formatRoomList(outcome: GridLaunchOutcome, gridPorts: readonly number[]): string {
+export function formatRoomList(outcome: HubLaunchOutcome, gridPorts: readonly number[]): string {
   const rooms = (outcome.kind === "open" ? outcome.located : [])
     .map((start) => {
       const position = gridPorts.indexOf(start.location.port)
@@ -155,15 +155,15 @@ export function createLineMasker(): LineMasker {
   }
 }
 
-/** 名前の日時から `GRID_LOG_RETENTION_DAYS` 日を過ぎたディレクトリの名前。日時の読めない名前は返さない。 */
-export function expiredGridLogDirs(
+/** 名前の日時から `HUB_LOG_RETENTION_DAYS` 日を過ぎたディレクトリの名前。日時の読めない名前は返さない。 */
+export function expiredHubLogDirs(
   names: readonly string[],
   now: Temporal.PlainDateTime,
 ): readonly string[] {
-  return names.filter((name) => isExpiredGridLogDir(name, now))
+  return names.filter((name) => isExpiredHubLogDir(name, now))
 }
 
-export function gridLogDirName(at: Temporal.PlainDateTime, pid: number): string {
+export function hubLogDirName(at: Temporal.PlainDateTime, pid: number): string {
   const date = `${String(at.year).padStart(4, "0")}-${two(at.month)}-${two(at.day)}`
   return `${date}-${two(at.hour)}${two(at.minute)}${two(at.second)}-${String(pid)}`
 }
@@ -186,19 +186,19 @@ function maskStartupToken(text: string): string {
   return text.replaceAll(STARTUP_TOKEN_PATTERN, MASKED_STARTUP_TOKEN)
 }
 
-function usage(argv: readonly string[]): GridArguments {
+function usage(argv: readonly string[]): HubArguments {
   return { kind: "usage", message: `受け取った引数: ${argv.join(" ")}\n${USAGE}` }
 }
 
-function isExpiredGridLogDir(name: string, now: Temporal.PlainDateTime): boolean {
-  if (!GRID_LOG_DIR_NAME_PATTERN.test(name)) {
+function isExpiredHubLogDir(name: string, now: Temporal.PlainDateTime): boolean {
+  if (!HUB_LOG_DIR_NAME_PATTERN.test(name)) {
     return false
   }
   try {
     const createdAt = Temporal.PlainDateTime.from(
-      name.replace(GRID_LOG_DIR_NAME_PATTERN, "$1-$2-$3T$4:$5:$6"),
+      name.replace(HUB_LOG_DIR_NAME_PATTERN, "$1-$2-$3T$4:$5:$6"),
     )
-    return Temporal.PlainDateTime.compare(createdAt.add({ days: GRID_LOG_RETENTION_DAYS }), now) < 0
+    return Temporal.PlainDateTime.compare(createdAt.add({ days: HUB_LOG_RETENTION_DAYS }), now) < 0
   } catch {
     return false
   }
