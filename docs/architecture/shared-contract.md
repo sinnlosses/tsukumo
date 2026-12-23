@@ -130,11 +130,16 @@
 `shared/session/command-suggestion.ts` に分けてある。状態を持つのはサーバ側の `session-manager` と
 ブラウザ側（`browser/stores/session.ts` の zustand の store）だけで、「イベント1件でどう変わるか」はすべてここのテストで守れる。
 
+**種類ごとの畳みの表は族ごとの `session-advance-*.ts` に分ける**（設定は `session-advance-setting.ts`、
+レーンは `session-advance-workflow.ts`、診断と拒否は `session-advance-diagnostic.ts`）。`session-advance.ts` は
+表を合わせて引き、ターン・記録・セリフ・API の不調の芯（`apiTrouble` を下ろす判断）を持つ。種類の欠けは、
+合わせた表を `SessionEventFolds`（`session-advance-fold-table.ts`）で受ける型検査が落とす。
+
 **1つの機能だけが動かす欄の畳み方は、その機能の `shared/<機能>/` に置く**（日記の `applyDiaryEvent` の形）。
 当てるのは、その機能のイベントだけで動き、値の置き換えより多い判断を持つ欄の組だけで、値を写すだけの
-イベントと、記録・ターン・セリフ・API の不調の芯は `session-advance.ts` に残す。記録から導く今のワークプランの
-畳み方（`nextWorkPlan`・`currentWorkPlan`）は `shared/session/work-plan-fold.ts` に1つだけ置き、`session-advance.ts` と
-サーバの差し戻し（`WorkPlanReview`）はその結果を読む。
+イベントは族の表に置く。記録から導く今のワークプランの畳み方（`nextWorkPlan`・`currentWorkPlan`）は
+`shared/session/work-plan-fold.ts` に1つだけ置き、`session-advance.ts` とサーバの差し戻し（`WorkPlanReview`）は
+その結果を読む。
 
 - **`SessionState` の形は平らなまま変えない。** 部分の reducer は自分の欄だけを受けて返し、`SessionState` を
   受け取らない（別の部分の状態が要るときは入口が値にして渡す）

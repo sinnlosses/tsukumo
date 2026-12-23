@@ -1,8 +1,15 @@
 import { describe, expect, it } from "vitest"
 
+import { BUILTIN_BACKGROUND_MODELS } from "../../../src/shared/session/background-model.ts"
 import { BUILTIN_GEAR_PREFERENCES } from "../../../src/shared/session/gear-preference.ts"
+import { BUILTIN_SESSION_DEFAULT } from "../../../src/shared/session/session-default.ts"
 import { applySessionEvent } from "../../../src/shared/session/session-fold.ts"
 import { INITIAL_SESSION_STATE } from "../../../src/shared/session/session-state.ts"
+import {
+  characterChangedEvent,
+  characterInfo,
+  characterPackEntry,
+} from "../../fixture/character.ts"
 import { sessionInfoEvent } from "../../fixture/session-event.ts"
 import { checkedSessionId } from "../../fixture/session-id.ts"
 import { apply, runningSession } from "../../fixture/session-state.ts"
@@ -192,5 +199,25 @@ describe("applySessionEvent", () => {
   it("project-settings-skipped が届くまでは立てず、届いたらプロジェクトの設定を読まなかった印を立てる", () => {
     expect(INITIAL_SESSION_STATE.projectSettingsSkipped).toBe(false)
     expect(apply({ kind: "project-settings-skipped" }).projectSettingsSkipped).toBe(true)
+  })
+
+  it("character-changed はパックの一覧を分けて持ち、残りをキャラクターの姿にする", () => {
+    const after = apply(characterChangedEvent({ tagline: "架空の一言" }))
+
+    expect(after.character).toEqual(characterInfo({ tagline: "架空の一言" }))
+    expect(after.characterPacks).toEqual([characterPackEntry("fictional", "架空の精霊")])
+  })
+
+  it("session-default-changed と background-models-changed は、それぞれの欄を丸ごと置き換える", () => {
+    const sessionDefault = { ...BUILTIN_SESSION_DEFAULT, model: "haiku" } as const
+    const backgroundModels = { ...BUILTIN_BACKGROUND_MODELS, recommendation: "sonnet" } as const
+
+    const after = apply(
+      { kind: "session-default-changed", sessionDefault },
+      { kind: "background-models-changed", backgroundModels },
+    )
+
+    expect(after.sessionDefault).toEqual(sessionDefault)
+    expect(after.backgroundModels).toEqual(backgroundModels)
   })
 })
