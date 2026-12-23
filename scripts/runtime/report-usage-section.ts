@@ -1,4 +1,4 @@
-// 使われ方の集計の表のうち、「割合の1行」だけで済む欄（2行以下の表・`keyFigures`・段1の図・前後図の無い modified）の組み立て。
+// 使われ方の集計の表のうち、「割合の1行」だけで済む欄（2行以下の表・`keyFigures`・段1の図・前後図の無い modified・画像の見落とし・確かめ方）の組み立て。
 
 import { hasComparisonOrImageOf, type KeyFiguresRow, type UsageRecord } from "./report-usage-row.ts"
 
@@ -83,6 +83,45 @@ export function keyFiguresSection(rows: readonly KeyFiguresRow[]): string {
       "結論に数3つ以上で無し",
       forTask,
       (record) => record.conclusionNumbersWithoutKeyFigures,
+    ),
+  ].join("\n")
+}
+
+/** メインが画像のファイルを Read したのに image の塊が無かったレポートの割合。 */
+export function imageOversightSection(
+  rows: readonly Pick<UsageRecord, "forTask" | "readImageWithoutImageBlock">[],
+): string {
+  if (rows.length === 0) {
+    return "画像を読んだのに image が無いレポート: 記録した行が無い"
+  }
+  return [
+    `画像のファイルを読んだのに image の塊が無いレポート（読んだかを記録した${String(rows.length)}件のうち。外す基準の対象ではない）:`,
+    shareLine("全レポート", "見落とし", rows, (record) => record.readImageWithoutImageBlock),
+    shareLine(
+      "task の最終レポート",
+      "見落とし",
+      rows.filter((record) => record.forTask),
+      (record) => record.readImageWithoutImageBlock,
+    ),
+  ].join("\n")
+}
+
+/** `checks` の unverified の行の全部に確かめ方があったレポートの割合。 */
+export function howToVerifySection(
+  rows: readonly Pick<UsageRecord, "forTask" | "hasUnverifiedCheck" | "hasHowToVerify">[],
+): string {
+  const unverified = rows.filter((record) => record.hasUnverifiedCheck)
+  if (unverified.length === 0) {
+    return "unverified のあるレポートのうち確かめ方のある割合: 記録した行が無い"
+  }
+  return [
+    `unverified のあるレポートのうち確かめ方のある割合（${String(rows.length)}件のうち unverified のある${String(unverified.length)}件が分母。外す基準の対象ではない）:`,
+    shareLine("全レポート", "確かめ方あり", unverified, (record) => record.hasHowToVerify),
+    shareLine(
+      "task の最終レポート",
+      "確かめ方あり",
+      unverified.filter((record) => record.forTask),
+      (record) => record.hasHowToVerify,
     ),
   ].join("\n")
 }
