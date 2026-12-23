@@ -40,4 +40,4 @@ block で入れた hook は、誤って拒む形が後から見つかる（`deny
 
 Bash の結果を数える log-only の hook は外した。
 22日分の記録で、切って減る量がやめる条件に届かない見込みと、全 Bash を PreToolUse で包み直す代償（auto mode の拒否・rtk の書き換えとの衝突）が大きいことから、block に上げない判断をしたため。
-過去の記録の `cutLines` は `hook-denial-replay.ts` が読み、規則のキーごとに切るはずだった行数の合計を添える。
+過去の記録の `cutLines` は読まない。

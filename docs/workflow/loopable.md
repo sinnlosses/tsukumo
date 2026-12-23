@@ -67,8 +67,8 @@ hook が拒むたびに、共有の git dir（`git rev-parse --git-common-dir`�
 時刻・hook の名前・規則のキー・呼び出し元（`main` / `subagent`）の1行を足す。
 コマンドの全文・パスは入れない。書き込みに失敗しても hook の判定は変わらない。
 `node scripts/hook/hook-denial-tally.ts [--days N]`（既定30）が、`.claude/settings.json` に
-登録された hook を全部（0件も）規則のキーごとの回数で出し、各行に `（main n / subagent n / 不明 n）`
-の内訳を添える（呼び手の欄が無い旧い行は `不明`。記録にあって登録に無い名前、たとえば tw の関門は
+登録された hook を全部（0件も）規則のキーごとの回数で出し、各行に `（main n / subagent n）`
+の内訳を添える（記録にあって登録に無い名前、たとえば tw の関門は
 `（未登録）` を付けて続ける）。log-only で走らせた hook の行は `mode` が `log-only` で、集計の回数には
 数えない。`node scripts/hook/hook-denial-replay.ts [--days N]`（既定7）が拒むはずだった形を一覧する
 （手順は `docs/coding-standards/hook-rollout.md`）。

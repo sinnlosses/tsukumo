@@ -26,14 +26,8 @@ export type HookDenial = {
   readonly host?: string
 }
 
-/** 呼び手の欄が無い旧い行の呼び手。 */
-export const UNKNOWN_ACTOR = "不明"
-
-export type RecordedHookDenial = Omit<HookDenial, "actor" | "mode"> & {
-  readonly actor: DenialActor | typeof UNKNOWN_ACTOR
+export type RecordedHookDenial = Omit<HookDenial, "mode"> & {
   readonly logOnly: boolean
-  /** 切ったであろう行数の欄が無い行は 0。 */
-  readonly cutLines: number
 }
 
 export function recordHookDenial(denial: Omit<HookDenial, "at">): void {
@@ -76,21 +70,17 @@ function parseDenial(line: string): readonly RecordedHookDenial[] {
       "at" in value &&
       "hook" in value &&
       "rule" in value &&
+      "actor" in value &&
       typeof value.at === "string" &&
       typeof value.hook === "string" &&
-      typeof value.rule === "string"
+      typeof value.rule === "string" &&
+      (value.actor === "main" || value.actor === "subagent")
     ) {
       Temporal.Instant.from(value.at)
-      const actor =
-        "actor" in value && (value.actor === "main" || value.actor === "subagent")
-          ? value.actor
-          : UNKNOWN_ACTOR
       const logOnly = "mode" in value && value.mode === "log-only"
-      const cutLines =
-        "cutLines" in value && typeof value.cutLines === "number" ? value.cutLines : 0
       const host = "host" in value && typeof value.host === "string" ? { host: value.host } : {}
       return [
-        { at: value.at, hook: value.hook, rule: value.rule, actor, logOnly, cutLines, ...host },
+        { at: value.at, hook: value.hook, rule: value.rule, actor: value.actor, logOnly, ...host },
       ]
     }
   } catch {

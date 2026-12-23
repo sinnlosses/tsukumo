@@ -135,10 +135,7 @@ describe("集計", () => {
     expect(result.exitCode).toBe(0)
     expect(tallyLines(result.stdout)).toEqual(
       expectedTally({
-        "deny-broad-kill": [
-          "deny-broad-kill: 1",
-          "  pkill-killall: 1（main 1 / subagent 0 / 不明 0）",
-        ],
+        "deny-broad-kill": ["deny-broad-kill: 1", "  pkill-killall: 1（main 1 / subagent 0）"],
       }),
     )
   })
@@ -150,7 +147,7 @@ describe("集計", () => {
     expect(tallyLines(result.stdout)).toEqual(["deny-broad-kill: 0"])
   })
 
-  test("規則のキーごとに main / subagent / 不明の件数を出し、actor の欄が無い旧い行は不明に数える", async () => {
+  test("規則のキーごとに main / subagent の件数を出し、actor の欄が無い行は数えない", async () => {
     writeRegistration()
     const at = Temporal.Now.instant().toString()
     writeDenialLines(at.slice(0, 7), [
@@ -162,10 +159,7 @@ describe("集計", () => {
     const result = await runHook(["scripts/hook/hook-denial-tally.ts"], "")
     expect(tallyLines(result.stdout)).toEqual(
       expectedTally({
-        "deny-broad-kill": [
-          "deny-broad-kill: 4",
-          "  pkill-killall: 4（main 1 / subagent 2 / 不明 1）",
-        ],
+        "deny-broad-kill": ["deny-broad-kill: 3", "  pkill-killall: 3（main 1 / subagent 2）"],
       }),
     )
   })
@@ -180,7 +174,7 @@ describe("集計", () => {
     expect(tallyLines(result.stdout)).toEqual([
       ...expectedTally({}),
       "tw-commit-guard（未登録）: 1",
-      "  shell-write: 1（main 0 / subagent 1 / 不明 0）",
+      "  shell-write: 1（main 0 / subagent 1）",
     ])
   })
 
