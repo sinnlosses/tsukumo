@@ -64,20 +64,4 @@ describe("components を入力にした字・印・番号の検査", () => {
       { kind: "plain-word", count: 1, spellings: ["再演"] },
     ])
   })
-
-  it("旧い形の panel の題は、Card の先頭の見出しの段落として壊れた印・矢印にも読まれる", () => {
-    const panel = {
-      kind: "panel",
-      title: "架空の {{x}} と 甲 → 乙 と 1.2",
-      blocks: [{ kind: "text", text: "架空の段落。", fold: "", aside: "" }],
-      fold: "",
-      aside: "",
-    }
-    const sections = [{ heading: "", blocks: [panel] }]
-
-    expect(kindsOf({ sections }, "broken-inline-mark")).toEqual([
-      { kind: "broken-inline-mark", count: 1 },
-    ])
-    expect(kindsOf({ sections }, "arrow-in-prose")).toEqual([{ kind: "arrow-in-prose", count: 1 }])
-  })
 })

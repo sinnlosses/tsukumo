@@ -3,13 +3,13 @@ import type { ReportDraft } from "../../src/server/report/core/rules/draft.ts"
 import { reportViolations } from "../../src/server/report/core/rules/report-violation.ts"
 import type { RecordedReportFigure } from "../../src/shared/report/a2ui-report-catalog.ts"
 import type { LeafComponent } from "../../src/shared/report/report-block.ts"
-import { type LegacySectionInput, reportDraft } from "./report-event.ts"
+import { reportDraft, type SectionInput } from "./report-event.ts"
 
 /** `conclusion` は文字列なら1要素、配列なら要素の並び。 */
 export const draft = (
   blocks: readonly LeafComponent[],
   conclusion: string | readonly string[] = "架空の結論。",
-  sections: readonly LegacySectionInput[] = [{ heading: "", blocks }],
+  sections: readonly SectionInput[] = [{ heading: "", blocks }],
   figure: RecordedReportFigure = { kind: "none", reason: "unrecorded" },
 ): ReportDraft =>
   reportDraft({

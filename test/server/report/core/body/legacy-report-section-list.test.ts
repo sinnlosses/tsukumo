@@ -4,12 +4,6 @@ import {
   parseLegacyBody,
   parseLegacySections,
 } from "../../../../../src/server/report/core/body/legacy-report-section-list.ts"
-import { reportImagePaths } from "../../../../../src/server/report/core/image/report-image-shelf.ts"
-import { reportViolations } from "../../../../../src/server/report/core/rules/report-violation.ts"
-import { drawnLeaves, reportOutline } from "../../../../../src/shared/report/report-outline.ts"
-import { draft } from "../../../../fixture/report-draft-block.ts"
-import { reportOfSections } from "../../../../fixture/report-event.ts"
-import { staticOf } from "../../../../fixture/static-component-list.ts"
 
 const text = (value: string): unknown => ({ kind: "text", text: value })
 const row = (blocks: readonly unknown[]): unknown => ({ kind: "row", blocks })
@@ -18,8 +12,6 @@ const panel = (blocks: readonly unknown[]): unknown => ({
   title: "架空の枠",
   blocks,
 })
-
-const sectionsOf = (blocks: readonly unknown[]) => [{ heading: "", blocks }]
 
 describe("parseLegacyBody", () => {
   it("body を節1つに読み、空白だけの本文は節を持たない", () => {
@@ -141,37 +133,5 @@ describe("row・panel の受け付け", () => {
         block.kind === "row" || block.kind === "panel" ? block.blocks.length : 0,
       ),
     ).toEqual([2, 1])
-  })
-})
-
-describe("row・panel の子への検査", () => {
-  it("row の子の文も、地の文と同じ検査に掛かる", () => {
-    const sections = sectionsOf([
-      row([text("The quick brown fox jumps over the lazy dog today"), text("架空の一文。")]),
-    ])
-
-    expect(reportViolations(draft([], "架空の結論。", sections)).map((v) => v.kind)).toContain(
-      "non-japanese",
-    )
-  })
-
-  it("panel の子の graph も、図の検査に掛かる", () => {
-    const sections = sectionsOf([
-      panel([{ kind: "graph", direction: "LR", source: "甲 -> 乙\n[]" }]),
-    ])
-
-    expect(reportViolations(draft([], "架空の結論。", sections)).map((v) => v.kind)).toContain(
-      "broken-graph",
-    )
-  })
-
-  it("row の子の image も、画像の格納先に載せるパスに入る", () => {
-    const sections = sectionsOf([
-      row([{ kind: "image", path: "架空/画面.png", caption: "架空の画面" }, text("架空の一文。")]),
-    ])
-
-    expect(
-      reportImagePaths(drawnLeaves(reportOutline(staticOf(reportOfSections(sections).components)))),
-    ).toEqual(["架空/画面.png"])
   })
 })

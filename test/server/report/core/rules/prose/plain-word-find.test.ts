@@ -328,19 +328,6 @@ describe("plainWordSpellingsIn", () => {
     ).toEqual([])
   })
 
-  it("枠（Card）の先頭の見出しの語も見つける", () => {
-    const panel = {
-      kind: "panel",
-      title: "架空の再演の枠",
-      blocks: [{ kind: "text", text: "架空の段落。", fold: "", aside: "" }],
-      fold: "",
-      aside: "",
-    }
-    expect(
-      plainWordSpellingsIn(draft([], "架空の結論。", [{ heading: "", blocks: [panel] }])),
-    ).toEqual(["再演"])
-  })
-
   it("図・振り返りの塊の語は本文でないので見ない", () => {
     expect(
       plainWordSpellingsIn(

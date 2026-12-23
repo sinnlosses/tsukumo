@@ -3,7 +3,7 @@ import {
   reportUsageEntryOf,
 } from "../../src/server/report/core/usage/report-usage.ts"
 import type { ReportCalledEvent } from "../../src/shared/session/session-event.ts"
-import { type LegacySectionInput, reportOfSections } from "./report-event.ts"
+import { reportOfSections, type SectionInput } from "./report-event.ts"
 
 /** 固定のセッションと時刻で `reportUsageEntryOf` を呼ぶ。 */
 export function usageEntryOf(
@@ -18,7 +18,7 @@ export function usageEntryOfBlocks(
   blocks: readonly unknown[],
   mainReadImageFile = false,
 ): ReportUsageEntry {
-  const sections: readonly LegacySectionInput[] = [{ heading: "", blocks }]
+  const sections: readonly SectionInput[] = [{ heading: "", blocks }]
   return usageEntryOf(reportOfSections(sections), mainReadImageFile)
 }
 

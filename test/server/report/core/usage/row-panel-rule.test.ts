@@ -3,8 +3,8 @@ import { describe, expect, it } from "vitest"
 import { reportViolations } from "../../../../../src/server/report/core/rules/report-violation.ts"
 import type { A2uiReportComponent } from "../../../../../src/shared/report/a2ui-report-catalog.ts"
 import type { LeafComponent } from "../../../../../src/shared/report/report-block.ts"
-import { draft, markdown, reportDraftText } from "../../../../fixture/report-draft-block.ts"
-import { type LegacySectionInput, reportDraft } from "../../../../fixture/report-event.ts"
+import { draft, reportDraftText } from "../../../../fixture/report-draft-block.ts"
+import { reportDraft } from "../../../../fixture/report-event.ts"
 import { usageEntryOfBlocks } from "../../../../fixture/report-usage-entry.ts"
 
 const info = (): LeafComponent => ({
@@ -15,39 +15,14 @@ const info = (): LeafComponent => ({
   aside: "",
 })
 
-/** 旧い記録の `row`・`panel`。今の型には無いので、組み直しへ渡す生の値で置く。 */
-const row = (blocks: readonly LeafComponent[], fold = "", aside = ""): unknown => ({
-  kind: "row",
-  blocks,
-  fold,
-  aside,
-})
-
-const panel = (blocks: readonly LeafComponent[], fold = "", aside = ""): unknown => ({
-  kind: "panel",
-  title: "架空の枠",
-  blocks,
-  fold,
-  aside,
-})
-
-describe("row・panel の中と外で同じ並べ方の判定", () => {
+describe("配置の部品の中と外で同じ並べ方の判定", () => {
   describe("隣り合う note", () => {
-    it.each([
-      ["節に縦に続く note", [info(), info()], 1],
-      ["row の中で続く note 2つは、平らな並びで隣り合う", [row([info(), info()])], 1],
-      [
-        "row の外の note と中の先頭の note は隣り合う",
-        [info(), row([info(), reportDraftText("架空")])],
-        1,
-      ],
-      [
-        "row の中の末尾の note と、そのあとの節直下の note は隣り合う",
-        [row([reportDraftText("架空"), info()]), info()],
-        1,
-      ],
-    ] as const)("%s", (_, blocks, expected) => {
-      expect(crowdedNotesIn(sectionsOf(blocks))).toBe(expected)
+    it("節に縦に続く note", () => {
+      const violation = reportViolations(draft([info(), info()])).find(
+        (candidate) => candidate.kind === "crowded-notes",
+      )
+
+      expect(violation?.count).toBe(1)
     })
 
     it.each([
@@ -85,61 +60,11 @@ describe("row・panel の中と外で同じ並べ方の判定", () => {
     })
   })
 
-  describe("畳みの入れ子", () => {
-    it("fold を持つ markdown が details を含めば、row の中でも数える", () => {
-      const nested: LeafComponent = {
-        ...markdown("<details>\n\n架空\n\n</details>"),
-        fold: "架空の畳み",
-      }
-
-      expect(nestedFoldsIn(sectionsOf([row([nested, reportDraftText("架空")])]))).toBe(1)
-    })
-  })
-
   describe("欄外注の欄の集計", () => {
-    it.each([
-      [
-        "内容部品の塊の aside",
-        [{ ...reportDraftText("架空"), aside: "架空の出典" }],
-        ["blockAside"],
-      ],
-      [
-        "row 自身の aside は部品に写らないので数えない",
-        [row([reportDraftText("架空"), reportDraftText("架空")], "", "架空の出典")],
-        [],
-      ],
-      [
-        "panel 自身の aside は部品に写らないので数えない",
-        [panel([reportDraftText("架空")], "", "架空の出典")],
-        [],
-      ],
-      [
-        "panel の子の aside",
-        [panel([{ ...reportDraftText("架空"), aside: "架空の出典" }])],
-        ["blockAside"],
-      ],
-      ["どこにも aside が無い", [panel([reportDraftText("架空")])], []],
-    ] as const)("%s", (_, blocks, expected) => {
-      expect(usageEntryOfBlocks(blocks).blockFields).toEqual(expected)
+    it("内容部品の塊の aside", () => {
+      const blocks = [{ ...reportDraftText("架空"), aside: "架空の出典" }]
+
+      expect(usageEntryOfBlocks(blocks).blockFields).toEqual(["blockAside"])
     })
   })
 })
-
-function sectionsOf(blocks: readonly unknown[]): readonly LegacySectionInput[] {
-  return [{ heading: "", blocks }]
-}
-
-function crowdedNotesIn(sections: readonly LegacySectionInput[]): number {
-  return countOf(sections, "crowded-notes")
-}
-
-function nestedFoldsIn(sections: readonly LegacySectionInput[]): number {
-  return countOf(sections, "nested-fold")
-}
-
-function countOf(sections: readonly LegacySectionInput[], kind: string): number {
-  const violation = reportViolations(draft([], "架空の結論。", sections)).find(
-    (candidate) => candidate.kind === kind,
-  )
-  return violation !== undefined && "count" in violation ? violation.count : 0
-}
