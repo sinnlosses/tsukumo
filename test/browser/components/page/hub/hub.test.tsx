@@ -137,9 +137,13 @@ describe("Hub", () => {
 
     fireEvent.click(within(cellOf("room-2")).getByRole("button", { name: "開く" }))
     expect(shownOf(cells)).toEqual(["behind", "list", "behind"])
+    expect(within(cellOf("room-2")).queryByRole("heading")).toBeNull()
+    expect(within(cellOf("room-2")).queryByText("alpha-2")).toBeNull()
 
     fireEvent.click(within(cellOf("room-2")).getByRole("button", { name: "全面に広げる" }))
     expect(shownOf(cells)).toEqual(["behind", "full", "behind"])
+    expect(within(cellOf("room-2")).queryByRole("heading")).toBeNull()
+    expect(within(cellOf("room-2")).queryByText("alpha-2")).toBeNull()
 
     fireEvent.click(within(cellOf("room-2")).getByRole("button", { name: "一覧に戻る" }))
     expect(shownOf(cells)).toEqual(["behind", "list", "behind"])

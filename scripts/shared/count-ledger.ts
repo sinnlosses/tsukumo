@@ -36,6 +36,11 @@ export const COUNT_LEDGERS = {
         reason:
           "スライドの枠の間（32px）。欄は margin を相殺して積む並びで、親の gap が無い（report-notation-slide.css。ADR 0159 論点6）",
       },
+      {
+        count: 1,
+        reason:
+          "ハブのマスの頭で、題を出さない表示でもボタンを右端へ寄せる auto の余白。部品の中の並びで、親の gap は片側だけの余りを作れない（room-cell.module.css の .room-number）",
+      },
     ],
   },
 } as const satisfies Record<string, CountLedger>

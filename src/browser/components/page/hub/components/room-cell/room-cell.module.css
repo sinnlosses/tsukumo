@@ -39,6 +39,7 @@
 .room-number {
   flex: none;
   min-width: 1.25rem;
+  margin-inline-end: auto;
   padding: 0 var(--inline-tight);
   border-radius: var(--radius-pill);
   background: var(--surface-raised);
