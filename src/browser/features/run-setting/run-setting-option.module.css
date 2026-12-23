@@ -7,12 +7,11 @@
   box-sizing: border-box;
   border: 1.5px solid currentColor;
   border-radius: 50%;
-  font-family: var(--font-serif);
   font-size: var(--font-label);
   font-weight: 700;
   line-height: 1;
 }
-/* 行の箱で中央に置くと、明朝の大文字は丸の中心より上に寄る。
+/* 行の箱で中央に置くと、大文字は丸の中心より上に寄る。
    字の箱を大文字の高さに切り詰めて、字形そのものを中央に置く。 */
 .run-setting-model-letter {
   text-box: trim-both cap alphabetic;

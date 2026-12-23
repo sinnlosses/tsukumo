@@ -42,14 +42,16 @@ export function ScreenNavSettingsLookFace(props: ScreenNavSettingsProps): ReactE
             <span
               className={styles["preset-sample"]}
               style={{ backgroundColor: theme.ground, color: theme.ink }}
-              aria-hidden="true"
             >
-              <i className={styles["preset-surface"]} style={{ backgroundColor: theme.surface }}>
+              <i
+                className={styles["preset-surface"]}
+                style={{ backgroundColor: theme.surface }}
+                aria-hidden="true"
+              >
                 領域
               </i>
-              {theme.name}
+              {theme.id === "night" ? `${theme.name}（既定）` : theme.name}
             </span>
-            {theme.id === "night" ? "夜（既定）" : theme.name}
           </button>
         ))}
       </div>

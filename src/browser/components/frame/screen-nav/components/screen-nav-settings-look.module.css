@@ -2,22 +2,18 @@
 
 .presets {
   display: grid;
-  /* 列の下限は、見本の1行（領域のチップ・間・2字の名前）に見本と札の左右の余白を足した幅より狭くしない。狭いと見本の字が地からはみ出す。 */
+  /* 列の下限は、見本のいちばん長い行（既定の印を添えた名前）に見本と札の左右の余白を足した幅より狭くしない。狭いと見本の字が地からはみ出す。 */
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 7.75rem), 1fr));
   gap: var(--inline-group);
   margin-bottom: var(--stack-tight);
 }
 .preset {
   display: grid;
-  gap: var(--stack-block);
-  padding: var(--inset-card);
+  padding: var(--inline-control);
   border: 1px solid var(--rule);
   border-radius: var(--radius-lg);
   background: none;
-  color: var(--ink);
   font: inherit;
-  font-size: var(--font-label);
-  text-align: left;
   cursor: pointer;
 }
 .preset[aria-pressed="true"] {
@@ -25,11 +21,10 @@
   box-shadow: 0 0 0 1px var(--accent);
 }
 .preset-sample {
-  display: flex;
-  align-items: center;
-  gap: var(--inline-control);
+  display: grid;
+  justify-items: start;
+  gap: var(--stack-block);
   min-width: 0;
-  min-height: 40px;
   padding: var(--inline-control);
   white-space: nowrap;
   border-radius: var(--radius-md);
