@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it, vi } from "vitest"
 import { saveSessionDraft } from "../../../../../../../src/browser/components/page/conversation/domain/composer-draft-storage.ts"
 import { FRAME_ERROR_REASON } from "../../../../../../../src/shared/frame-error-reason.ts"
 import { checkedSessionId } from "../../../../../../fixture/session-id.ts"
+import { checkedTaskId } from "../../../../../../fixture/task-id.ts"
 import { typedElement } from "../../../../../../typed-element.ts"
 import { renderComposer, resetComposerTest, textArea } from "../../../../../composer-harness.tsx"
 import { stubImageDecoding } from "../../../../../image-decoding.ts"
@@ -387,9 +388,16 @@ describe("Composer", () => {
     expect(calls).toEqual([{ procedure: "session.startNewSession" }])
   })
 
-  it("ターンの最中は「新規」を押せず、理由が title に付く", () => {
+  it("バックグラウンドタスクが残るあいだは「新規」を押せず、理由が title に付く", () => {
     const calls: unknown[] = []
-    renderComposer({ turn: { kind: "running", startedAt: 0 } }, (command) => calls.push(command))
+    renderComposer(
+      {
+        backgroundTasks: [
+          { taskId: checkedTaskId("task-1"), kind: "agent", description: "架空の委譲" },
+        ],
+      },
+      (command) => calls.push(command),
+    )
 
     const button = screen.getByRole("button", { name: "新しいセッションを始める" })
     expect(button.getAttribute("aria-disabled")).toBe("true")

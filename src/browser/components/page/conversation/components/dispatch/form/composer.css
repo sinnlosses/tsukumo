@@ -35,7 +35,7 @@
   padding-block-end: var(--stack-tight);
 }
 /* textarea の下の道具の行。
-   左に補完と画像の口、右端に経過時間と送信⇄中断（<TurnStatus> の .dispatch-row）。 */
+   左に補完と画像の口、右端に経過時間と席と円形のボタン（<TurnStatus> の .dispatch-row）。 */
 .dispatch-toolbar {
   display: flex;
   flex: 0 0 auto;
@@ -70,7 +70,8 @@
   background-color: transparent;
   opacity: 0.45;
 }
-/* 道具の行の右のかたまり。「＋ 新規」・<TurnStatus> を右端へ寄せる。 */
+/* 道具の行の右のかたまり。<TurnStatus> を右端へ寄せる。
+   `.dispatch-new-session` は「＋ 新規」の席の箱で、同じ席に出る「■ 中断」も使う。 */
 .dispatch-toolbar-end {
   display: flex;
   flex: 0 1 auto;
@@ -164,7 +165,7 @@
     padding: var(--stack-tight);
   }
 }
-/* ビューポートが狭いと入力欄の幅が道具の列・札・送信を1段に並べるには足りないので、「新規」の字を隠して絵だけにする（`title` と `aria-label` は残る）。 */
+/* ビューポートが狭いと入力欄の幅が道具の列・札・送信を1段に並べるには足りないので、「新規」・「中断」の字を隠して絵だけにする（`title` と `aria-label` は残る）。 */
 @media (max-width: 1000px) {
   .dispatch-new-session-label {
     display: none;

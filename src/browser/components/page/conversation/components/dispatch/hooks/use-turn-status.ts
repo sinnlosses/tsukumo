@@ -1,13 +1,14 @@
-// `<TurnStatus>` のロジック。経過時間の刻みと、送信⇄中断のどちらを出すかを畳んだ値にして返す。
+// `<TurnStatus>` のロジック。経過時間の刻みと、「新規」の席・円形のボタンに出すものを畳んだ値にして返す。
 //
 // 経過時間と再試行中の知らせを出すのは雑談モードのときだけ。
 // 1秒の刻みはローカルなタイマーで、`SessionState` に秒数は持たない。
 //
 // 押す先を決めるのもここ。
-// 進行中でなければ `type="submit"` で、押すと `<Composer>` の `onSubmit` がそのまま依頼を送る（この部品は `<form>` の中に置かれることを前提にする）。
-// 進行中は `interrupt` を dispatch する `type="button"` にして、送信と中断が同時に押せる状態を作らない。
-// React は中断と送信で同じ DOM の button を使い回すので、席が替わった直後（`SEND_HOLD_MS`）の押下は数えない（`holdingPress`）。
-// 中断に替わった直後は押しても中断せず、中断を押して送信に替わった直後は押しても送らない。
+// 円の送信は `type="submit"` で、押すと `<Composer>` の `onSubmit` がそのまま依頼を送る（この部品は `<form>` の中に置かれることを前提にする）。
+// ターンを止められるあいだ（進行中で、質問の答え待ちでない）の中断は、仕事では「新規」の席に出して円は送信のままにし、雑談では円に出す。
+// React は同じ位置の DOM の button を使い回すので、役が替わった直後（`SEND_HOLD_MS`）の押下は数えない（`holdingPress`）。
+// 中断に替わった直後は押しても中断せず、中断を押して元の役に戻った直後は押しても何もしない。
+// 保留が掛かるのは役が替わるボタンだけで、仕事では席、雑談では円。
 //
 // API の知らせもこの行に出す。出すのは1つだけで、強いほうを選ぶ（`turnStatusNotice`）。
 // 仕事のときは利用上限だけで、再試行中と失敗の理由も出すのは雑談モードのときだけ。
@@ -46,8 +47,27 @@ const CHAT_SEND_TITLE = "⌘⏎ で送る"
 const ANSWER_TITLE = "⌘⏎ で答える"
 const SEND_HOLD_MS = 800
 
+type TurnStatusInterrupt = {
+  readonly kind: "interrupt"
+  readonly label: string
+  /** サーバと切れている間は押せず、`onInterrupt` も送らない。 */
+  readonly disabled: boolean
+  readonly title: string
+  /** このボタンが中断に替わった直後で、押しても中断しない（`onInterrupt` そのものは止めない）。 */
+  readonly holdingPress: boolean
+  readonly onInterrupt: () => void
+}
+
 /**
- * ボタン。送信と中断は同時に出さないので、どちらか1つに畳んでから presenter へ渡す。
+ * 「新規」の席に出すもの。
+ * `new-session` の `holdingPress` は中断を押して「新規」に戻った直後で、押しても新しいセッションを始めない。
+ */
+type TurnStatusSeat =
+  | TurnStatusInterrupt
+  | { readonly kind: "new-session"; readonly holdingPress: boolean }
+
+/**
+ * 円形のボタン。
  * `send` の `emphasis` は塗るか（`solid`）枠だけか（`quiet`）。答え待ちの質問のあいだは、自由入力の字があるときだけ塗る。
  */
 type TurnStatusAction =
@@ -61,19 +81,10 @@ type TurnStatusAction =
        */
       readonly disabled: boolean
       readonly title: string
-      /** 中断を押してこの席が送信に替わった直後で、押しても送らない（キーボードの送信は止めない）。 */
+      /** 中断を押して円が送信に替わった直後で、押しても送らない（キーボードの送信は止めない）。 */
       readonly holdingPress: boolean
     }
-  | {
-      readonly kind: "interrupt"
-      readonly label: string
-      /** サーバと切れている間は押せず、`onInterrupt` も送らない。 */
-      readonly disabled: boolean
-      readonly title: string
-      /** この席が中断に替わった直後で、押しても中断しない（`onInterrupt` そのものは止めない）。 */
-      readonly holdingPress: boolean
-      readonly onInterrupt: () => void
-    }
+  | TurnStatusInterrupt
 
 /**
  * 経過時間の行に添える API の知らせ（再試行中・利用上限・失敗の理由）。
@@ -101,13 +112,14 @@ type TurnStatusElapsed =
 /** `<TurnStatus>` が画面に出す形。 */
 export type TurnStatusModel = {
   readonly elapsed: TurnStatusElapsed
+  readonly seat: TurnStatusSeat
   readonly action: TurnStatusAction
   readonly notice: TurnStatusNotice
 }
 
 /**
- * 送信⇄中断の席の覚え。
- * `interruptible` は前の描画の席の役、`interruptPressed` はいまの「中断」の間に中断を押したか。
+ * 保留の覚え。
+ * `interruptible` は前の描画でターンを止められたか、`interruptPressed` はいまの「中断」の間に中断を押したか。
  */
 type SeatMemory = {
   readonly interruptible: boolean
@@ -117,7 +129,7 @@ type SeatMemory = {
 
 export function useTurnStatus(): TurnStatusModel {
   const dispatch = useSession((session) => session.dispatch)
-  // 質問に答えている間は、ターンが進行中でも「中断」ではなく答えるボタンを出す（SDK は答えを待って止まっているので、押す先は中断ではなく送信）。
+  // 質問に答えている間は、ターンが進行中でも中断を出さず、円を答えるボタンにする（SDK は答えを待って止まっているので、押す先は中断ではなく送信）。
   const inquiry = useInquiryAnswer()
   const connected = useSession((session) => session.connection === "open")
   const offlineTitle = useSession((session) =>
@@ -134,6 +146,20 @@ export function useTurnStatus(): TurnStatusModel {
   const now = useNowWhile(chatMode && isTurnCounting(turn, backgroundTaskCount))
   const interruptible = turn.kind === "running" && inquiry.kind !== "question"
   const hold = useSeatHold(interruptible)
+  const interrupt = {
+    kind: "interrupt",
+    label: INTERRUPT_LABEL,
+    disabled: !connected,
+    title: connected ? INTERRUPT_LABEL : offlineTitle,
+    holdingPress: hold.holding,
+    onInterrupt: () => {
+      if (!connected) {
+        return
+      }
+      hold.markInterrupted()
+      void dispatch.session.interrupt()
+    },
+  } as const satisfies TurnStatusInterrupt
 
   return {
     elapsed:
@@ -144,36 +170,28 @@ export function useTurnStatus(): TurnStatusModel {
             text: turnElapsedText(turn, backgroundTaskCount, now),
           }
         : { kind: "none" },
-    action: interruptible
-      ? {
-          kind: "interrupt",
-          label: INTERRUPT_LABEL,
-          disabled: !connected,
-          title: connected ? INTERRUPT_LABEL : offlineTitle,
-          holdingPress: hold.holding,
-          onInterrupt: () => {
-            if (!connected) {
-              return
-            }
-            hold.markInterrupted()
-            void dispatch.session.interrupt()
+    seat:
+      !chatMode && interruptible
+        ? interrupt
+        : { kind: "new-session", holdingPress: !chatMode && hold.holding },
+    action:
+      chatMode && interruptible
+        ? interrupt
+        : {
+            kind: "send",
+            label: inquiry.kind === "question" ? questionSendLabel(inquiry.last) : SEND_LABEL,
+            emphasis: inquiry.kind === "question" && !drafted ? "quiet" : "solid",
+            disabled: !connected || ended || (inquiry.kind !== "question" && !drafted),
+            title: connected ? sendTitle(inquiry.kind === "question", chatMode) : offlineTitle,
+            holdingPress: chatMode && hold.holding,
           },
-        }
-      : {
-          kind: "send",
-          label: inquiry.kind === "question" ? questionSendLabel(inquiry.last) : SEND_LABEL,
-          emphasis: inquiry.kind === "question" && !drafted ? "quiet" : "solid",
-          disabled: !connected || ended || (inquiry.kind !== "question" && !drafted),
-          title: connected ? sendTitle(inquiry.kind === "question", chatMode) : offlineTitle,
-          holdingPress: hold.holding,
-        },
     notice: turnStatusNotice({ turn, apiTrouble, rateLimit, chatMode, now }),
   }
 }
 
 /**
- * 席の役が替わった描画から `SEND_HOLD_MS` のあいだ `holding` にする。
- * 中断へ替わったときは替わったわけを問わず、送信へ替わったときは今の「中断」の間に `markInterrupted` が呼ばれていたときだけ。
+ * ターンを止められるかが替わった描画から `SEND_HOLD_MS` のあいだ `holding` にする。
+ * 止められるようになったときは替わったわけを問わず、止められなくなったときは今の「中断」の間に `markInterrupted` が呼ばれていたときだけ。
  * マウントした描画の役は替わり目に数えない。
  * 替わり目は描画中に拾う（effect で拾うと保留の無い描画が1回コミットされ、その隙の押下が通る）。
  */

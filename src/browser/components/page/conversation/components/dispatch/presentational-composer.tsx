@@ -1,9 +1,9 @@
 // 入力欄本体の器。
-// 広い画面は殻（`<ComposerShell>`）の中に、添付の札・添えなかった分の知らせ・入力欄のサーフェス（`<textarea>` かマークダウンエディタ）と補完の候補一覧・道具（ファイル・`/`・`@`・面の切り替えのボタン）と、仕切りを挟んでモデル・effort・許可モードの札・「新規」と送信⇄中断の <TurnStatus> を並べる。
+// 広い画面は殻（`<ComposerShell>`）の中に、添付の札・添えなかった分の知らせ・入力欄のサーフェス（`<textarea>` かマークダウンエディタ）と補完の候補一覧・道具（ファイル・`/`・`@`・面の切り替えのボタン）と、仕切りを挟んでモデル・effort・許可モードの札と <TurnStatus>（「新規」か「中断」の席と円形のボタン）を並べる。
 // 狭い画面（760px 以下）は殻を使わず、欄の下の1行に ＋・同じ札・送る（止める）を置く。
 
 import clsx from "clsx"
-import { AtSign, Heading, Paperclip, Plus, Slash } from "lucide-react"
+import { AtSign, Heading, Paperclip, Slash } from "lucide-react"
 import type { ReactElement } from "react"
 
 import { MAX_PROMPT_ATTACHMENTS } from "../../../../../../shared/session-driver/prompt-attachment.ts"
@@ -19,7 +19,7 @@ import { ComposerBandRow } from "./composer-band-row.tsx"
 import { MarkdownSurface } from "./deferred-markdown-surface.tsx"
 import styles from "./dispatch.module.css"
 import { FileSuggestions } from "./file-suggestion-list.tsx"
-import { NEW_SESSION_LABEL, type ComposerModel } from "./hooks/use-composer.ts"
+import type { ComposerModel } from "./hooks/use-composer.ts"
 import { PhoneComposerBox } from "./phone-composer-box.tsx"
 import { TextAreaSurface } from "./text-area-surface.tsx"
 import { TurnStatus } from "./turn-status.tsx"
@@ -204,22 +204,7 @@ export function PresentationalComposer({
   const turnStatus = (
     <div className={styles["dispatch-toolbar-end"]}>
       <TurnStatus
-        betweenElapsedAndAction={
-          <Button
-            variant={answering && phone ? "warning" : "secondary"}
-            size="secondary"
-            pressed="none"
-            disabled={newSession.disabled}
-            ariaLabel={NEW_SESSION_LABEL}
-            disclosure={{ kind: "none" }}
-            title={newSession.title}
-            className={styles["dispatch-new-session"]}
-            onClick={newSession.onStart}
-          >
-            <Plus size={14} strokeWidth={2} aria-hidden="true" />
-            <span className={styles["dispatch-new-session-label"]}>新規</span>
-          </Button>
-        }
+        newSession={{ ...newSession, variant: answering && phone ? "warning" : "secondary" }}
       />
     </div>
   )

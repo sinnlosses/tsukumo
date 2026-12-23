@@ -292,9 +292,32 @@ describe("useComposer の送信", () => {
     },
   )
 
-  it("ターンの進行中はフォームの送信を送らない（既定の動作は止める）", () => {
+  it("仕事のターンの進行中のフォームの送信は、補足メッセージの送り方で送る", () => {
     const calls: unknown[] = []
     const { result } = renderUseComposer({ turn: RUNNING }, (command) => calls.push(command))
+    type(result, "架空の補足")
+
+    act(() => {
+      result.current.onSubmit({ preventDefault: () => {} })
+    })
+
+    expect(calls).toEqual([
+      {
+        procedure: "session.prompt",
+        text: "架空の補足",
+        images: [],
+        documents: [],
+        routing: "aside-while-working",
+      },
+    ])
+    expect(result.current.input.draft.text).toBe("")
+  })
+
+  it("雑談のターンの進行中はフォームの送信を送らない（既定の動作は止める）", () => {
+    const calls: unknown[] = []
+    const { result } = renderUseComposer({ turn: RUNNING, chatMode: true }, (command) =>
+      calls.push(command),
+    )
     type(result, "架空の依頼")
 
     let submitPrevented = false

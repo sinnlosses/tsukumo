@@ -1,22 +1,31 @@
-// 送信⇄中断のボタンと経過/所要の表示の器。
+// 中断・送信・「新規」のボタンと経過/所要の表示の器。
 //
 // `<Composer>` の `<form>` の中に置くことを前提にする。
 // 送るほう（`action.kind === "send"`）は `type="submit"` で、押すと Composer の `onSubmit` がそのまま依頼を送る。
-// `holdingPress` のあいだは見た目をそのまま、押しても何もしない `type="button"` にする（送信は form を送らず、中断は `onInterrupt` を呼ばない）。
+// `holdingPress` のあいだは見た目をそのまま、押しても何もしない `type="button"` にする（送信は form を送らず、中断は `onInterrupt` を呼ばず、「新規」は始めない）。
 
-import { ArrowUp, Square } from "lucide-react"
-import type { ReactElement, ReactNode } from "react"
+import { ArrowUp, Plus, Square } from "lucide-react"
+import type { ReactElement } from "react"
 
+import { Button } from "../../../../ui/button/button.tsx"
 import { HStack } from "../../../../ui/h-stack/h-stack.tsx"
 import { RoundButton, type RoundButtonProps } from "../../../../ui/round-button/round-button.tsx"
 import { Surface } from "../../../../ui/surface/surface.tsx"
 import { Text } from "../../../../ui/text/text.tsx"
 import styles from "./dispatch.module.css"
+import { NEW_SESSION_LABEL, type ComposerModel } from "./hooks/use-composer.ts"
 import type { PhoneTurnActionModel } from "./hooks/use-phone-turn-action.ts"
 import type { TurnStatusModel } from "./hooks/use-turn-status.ts"
 
 /** 送信と中断の円形のボタンの中の絵の一辺（px）。 */
 const ACTION_ICON_SIZE = 16
+/** 「新規」の席のボタンの中の絵の一辺（px）。 */
+const SEAT_ICON_SIZE = 14
+
+/** 「新規」の席が中断でないときのボタン。 */
+export type NewSessionButton = ComposerModel["newSession"] & {
+  readonly variant: "secondary" | "warning"
+}
 
 const PHONE_STOP_LABEL = "止める"
 const PHONE_KEEP_LABEL = "続ける"
@@ -111,8 +120,7 @@ export function PresentationalPhoneTurnAction(props: PhoneTurnActionModel): Reac
 }
 
 type PresentationalTurnStatusProps = TurnStatusModel & {
-  /** 経過の右、送信⇄中断の左に挟むもの（道具の行の「新規」）。 */
-  readonly betweenElapsedAndAction: ReactNode
+  readonly newSession: NewSessionButton
 }
 
 export function PresentationalTurnStatus(props: PresentationalTurnStatusProps): ReactElement {
@@ -163,7 +171,7 @@ export function PresentationalTurnStatus(props: PresentationalTurnStatusProps): 
           </Text>
         </Text>
       )}
-      {props.betweenElapsedAndAction}
+      <SeatButton seat={props.seat} newSession={props.newSession} />
       <div className={styles["dispatch-action"]}>
         {props.action.kind === "interrupt" ? (
           <RoundButton
@@ -201,3 +209,46 @@ export function PresentationalTurnStatus(props: PresentationalTurnStatusProps): 
     </HStack>
   )
 }
+
+/**
+ * 経過の右、円の左の席のボタン。
+ * 中断と「新規」で同じ位置の `Button` にして、DOM の button を使い回させる。
+ */
+function SeatButton({
+  seat,
+  newSession,
+}: Pick<PresentationalTurnStatusProps, "seat" | "newSession">): ReactElement {
+  return seat.kind === "interrupt" ? (
+    <Button
+      variant="secondary"
+      size="secondary"
+      pressed="none"
+      disabled={seat.disabled}
+      ariaLabel={seat.label}
+      disclosure={{ kind: "none" }}
+      title={seat.title}
+      className={styles["dispatch-new-session"]}
+      onClick={seat.holdingPress ? ignorePress : seat.onInterrupt}
+    >
+      <Square size={SEAT_ICON_SIZE} strokeWidth={2} fill="currentColor" aria-hidden="true" />
+      <span className={styles["dispatch-new-session-label"]}>{seat.label}</span>
+    </Button>
+  ) : (
+    <Button
+      variant={newSession.variant}
+      size="secondary"
+      pressed="none"
+      disabled={newSession.disabled}
+      ariaLabel={NEW_SESSION_LABEL}
+      disclosure={{ kind: "none" }}
+      title={newSession.title}
+      className={styles["dispatch-new-session"]}
+      onClick={seat.holdingPress ? ignorePress : newSession.onStart}
+    >
+      <Plus size={SEAT_ICON_SIZE} strokeWidth={2} aria-hidden="true" />
+      <span className={styles["dispatch-new-session-label"]}>新規</span>
+    </Button>
+  )
+}
+
+function ignorePress(): void {}

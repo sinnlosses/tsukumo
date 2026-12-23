@@ -1,4 +1,4 @@
-/* 経過時間と送信⇄中断（<TurnStatus>）。
+/* 経過時間と「新規」か「中断」の席、円形のボタン（<TurnStatus>）。
    右端へ寄せるのは道具の行の右のかたまり（composer の .dispatch-toolbar-end）が持つ。
    縮めてよいのは API の知らせだけなので、行ごと縮められるようにしておき（`min-width: 0`）、縮む役は .dispatch-notice に持たせる。 */
 .dispatch-row {

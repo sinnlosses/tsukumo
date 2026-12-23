@@ -5,7 +5,7 @@
 // - Enter は改行、Command+Enter で送信。IME の変換確定の Command+Enter は送らない（`isComposingKey`）
 // - Command+Enter と送信ボタンはメインのターンが走っているかバックグラウンドタスクが残っていれば補足メッセージになる送り方で、Command+Shift+Enter はいつも新しい依頼として送る
 //   （補足メッセージにするかを決めるのはサーバ。`docs/architecture/display.md`「補足メッセージ」）
-// - ターンの進行中（質問への答え待ちを除く）は、仕事の Command+Enter だけを送り、仕事の Command+Shift+Enter と雑談の送るキーは保留して理由を帯で知らせる
+// - ターンの進行中（質問への答え待ちを除く）は、仕事の Command+Enter と送信ボタンだけを送り、仕事の Command+Shift+Enter と雑談の送るキーは保留して理由を帯で知らせる
 // - 入力欄が空のときの ↑ は、待っているお伺い → 区画「次の一手」の先頭のカード → お願い の順に、最初にあるものの押せる所へフォーカスを移す（字があるときはカーソルの移動のまま。補完が開いているときは補完が先に受ける）
 // - 送信後は入力欄を空にし、触る狭い画面（仮想キーボードが出うる）ではフォーカスを外し、それ以外ではフォーカスを残す
 //   （`docs/architecture/screen-design/narrow-screen-stage-drawer-and-keyboard.md`「ソフトウェアキーボードが出たとき」）
@@ -418,7 +418,7 @@ export function useComposer(): ComposerModel {
     phone,
     onSubmit: (event) => {
       event.preventDefault()
-      if (runningOutsideAnswer) {
+      if (runningOutsideAnswer && chatMode) {
         return
       }
       submit("aside-while-working")

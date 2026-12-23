@@ -13,6 +13,7 @@ import {
 import { checkedTaskId } from "../../../../../../fixture/task-id.ts"
 import { typedElement } from "../../../../../../typed-element.ts"
 import { type CommandSpy, putSession } from "../../../../../session-store.ts"
+import { PERMISSION_PENDING } from "./composer-pending-harness.ts"
 
 afterEach(() => {
   cleanup()
@@ -50,20 +51,52 @@ function renderTurnStatus(
   dispatch: CommandSpy = () => {},
 ): void {
   putSession({ ...INITIAL_SESSION_STATE, ...stateOverrides }, dispatch)
-  render(<TurnStatus betweenElapsedAndAction={undefined} />)
+  render(
+    <TurnStatus
+      newSession={{
+        variant: "secondary",
+        disabled: false,
+        title: NEW_SESSION_NAME,
+        onStart: () => {},
+      }}
+    />,
+  )
 }
 
+const NEW_SESSION_NAME = "新しいセッションを始める"
+
 describe("TurnStatus", () => {
-  it("(4) ターンが進行中のときボタンが「中断」になり、押すと interrupt が dispatch される", () => {
+  it("(4) 仕事のターンが進行中のとき「新規」の席が「中断」になり、円は字が無ければ押せない「送信」のまま", () => {
     const calls: unknown[] = []
     renderTurnStatus({ turn: { kind: "running", startedAt: 0 } }, (command) => calls.push(command))
 
-    const button = screen.getByRole("button")
-    expect(button.getAttribute("aria-label")).toBe("中断")
+    expect(screen.queryByRole("button", { name: NEW_SESSION_NAME })).toBeNull()
+    expect(screen.getByRole("button", { name: "送信" }).getAttribute("aria-disabled")).toBe("true")
 
-    fireEvent.click(button)
+    fireEvent.click(screen.getByRole("button", { name: "中断" }))
 
     expect(calls).toEqual([{ procedure: "session.interrupt" }])
+  })
+
+  it("(4) 雑談のターンが進行中のときは円が「中断」になり、席は「新規」のまま", () => {
+    const calls: unknown[] = []
+    renderTurnStatus({ chatMode: true, turn: { kind: "running", startedAt: 0 } }, (command) =>
+      calls.push(command),
+    )
+
+    expect(screen.getByRole("button", { name: NEW_SESSION_NAME })).toBeDefined()
+    expect(screen.queryByRole("button", { name: "送信" })).toBeNull()
+
+    fireEvent.click(screen.getByRole("button", { name: "中断" }))
+
+    expect(calls).toEqual([{ procedure: "session.interrupt" }])
+  })
+
+  it("仕事の許可の答え待ちでも、席は「中断」になる", () => {
+    renderTurnStatus({ turn: { kind: "running", startedAt: 0 }, pending: [PERMISSION_PENDING] })
+
+    expect(screen.getByRole("button", { name: "中断" })).toBeDefined()
+    expect(screen.getByRole("button", { name: "送信" })).toBeDefined()
   })
 
   it("サーバと切れているあいだ「中断」は押せず、押しても送らない。繋ぎ直すと押せる", () => {
@@ -199,9 +232,13 @@ describe("TurnStatus", () => {
       (command) => calls.push(command),
     )
 
-    const button = typedElement(screen.getByRole("button"), HTMLButtonElement, "ボタン")
-    expect(button.getAttribute("aria-label")).toBe("答える")
+    const button = typedElement(
+      screen.getByRole("button", { name: "答える" }),
+      HTMLButtonElement,
+      "ボタン",
+    )
     expect(button.type).toBe("submit")
+    expect(screen.getByRole("button", { name: NEW_SESSION_NAME })).toBeDefined()
 
     fireEvent.click(button)
 
@@ -211,26 +248,27 @@ describe("TurnStatus", () => {
   it("質問に答えている間、自由入力の字が無ければ「答える」を塗らず、字を打つと塗る", () => {
     renderTurnStatus({ turn: { kind: "running", startedAt: 0 }, pending: [QUESTION_PENDING] })
 
-    expect(screen.getByRole("button").dataset["emphasis"]).toBe("quiet")
-    expect(screen.getByRole("button").getAttribute("aria-disabled")).not.toBe("true")
+    const answer = screen.getByRole("button", { name: "答える" })
+    expect(answer.dataset["emphasis"]).toBe("quiet")
+    expect(answer.getAttribute("aria-disabled")).not.toBe("true")
 
     act(() => {
       useComposerDraft.getState().replaceDraft({ text: "架空の自由な答え", caret: 8 })
     })
 
-    expect(screen.getByRole("button").dataset["emphasis"]).toBe("solid")
+    expect(answer.dataset["emphasis"]).toBe("solid")
   })
 
   it("答え待ちが無ければ「送信」は塗る。仕事の「送信」の title だけが、補足メッセージと ⌘⇧⏎ の新しい依頼を案内する", () => {
     renderTurnStatus({})
-    expect(screen.getByRole("button").dataset["emphasis"]).toBe("solid")
-    expect(screen.getByRole("button").title).toBe(
+    expect(screen.getByRole("button", { name: "送信" }).dataset["emphasis"]).toBe("solid")
+    expect(screen.getByRole("button", { name: "送信" }).title).toBe(
       "⌘⏎ で送る（委譲中は補足メッセージ）· ⌘⇧⏎ で新しい依頼として送る",
     )
     cleanup()
 
     renderTurnStatus({ chatMode: true })
-    expect(screen.getByRole("button").title).toBe("⌘⏎ で送る")
+    expect(screen.getByRole("button", { name: "送信" }).title).toBe("⌘⏎ で送る")
   })
 
   it("答え待ちが無ければ、打った字が無い（空白だけを含む）あいだ「送信」は押せず、打つと押せる", () => {

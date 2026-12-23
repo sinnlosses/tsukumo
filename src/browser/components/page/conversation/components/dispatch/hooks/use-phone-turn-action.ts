@@ -1,4 +1,4 @@
-// 狭い画面の右の丸ボタン（■ か ↑）のロジック。押す先は `useTurnStatus` の `action` と同じで、■ だけ確かめの札を挟む。
+// 狭い画面の右の丸ボタン（■ か ↑）のロジック。中断は `useTurnStatus` の `seat`（仕事）か `action`（雑談）と同じ先で、■ だけ確かめの札を挟む。
 
 import { useState } from "react"
 
@@ -30,31 +30,39 @@ export type PhoneTurnActionModel =
     }
 
 export function usePhoneTurnAction(): PhoneTurnActionModel {
-  const { action } = useTurnStatus()
+  const { seat, action } = useTurnStatus()
   const drafted = useComposerDraft((state) => sendableText(state.draft.text) !== undefined)
   const [confirming, setConfirming] = useState(false)
 
+  const askToStop = (stop: {
+    readonly disabled: boolean
+    readonly onInterrupt: () => void
+  }): PhoneTurnActionModel => ({
+    kind: "interrupt",
+    label: ASK_LABEL,
+    disabled: stop.disabled,
+    title: stop.disabled ? LINK_LOST_TITLE : ASK_LABEL,
+    confirming,
+    onAsk: () => {
+      setConfirming(true)
+    },
+    onStop: () => {
+      if (stop.disabled) {
+        return
+      }
+      setConfirming(false)
+      stop.onInterrupt()
+    },
+    onKeep: () => {
+      setConfirming(false)
+    },
+  })
+
+  if (seat.kind === "interrupt") {
+    return askToStop(seat)
+  }
   if (action.kind === "interrupt") {
-    return {
-      kind: "interrupt",
-      label: ASK_LABEL,
-      disabled: action.disabled,
-      title: action.disabled ? LINK_LOST_TITLE : ASK_LABEL,
-      confirming,
-      onAsk: () => {
-        setConfirming(true)
-      },
-      onStop: () => {
-        if (action.disabled) {
-          return
-        }
-        setConfirming(false)
-        action.onInterrupt()
-      },
-      onKeep: () => {
-        setConfirming(false)
-      },
-    }
+    return askToStop(action)
   }
   return {
     kind: "send",
