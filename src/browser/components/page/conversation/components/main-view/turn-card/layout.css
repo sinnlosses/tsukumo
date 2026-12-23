@@ -9,7 +9,7 @@
   /* 札が短くても、やり取りの列が領域の下端まで届くよう、領域の内寸を最低の高さにする（札は余白を打ち消して縁まで広がる）。 */
   min-height: 100%;
   position: relative;
-  /* ターンを替えたときの `scrollIntoView` で、領域の余白まで転がし切らない。
+  /* ターンを替えたときの `scrollWithinDocument` で、領域の余白まで転がし切らない。
      0 だと札の上端が領域の枠に貼り付き、枠が2本重なって見える。 */
   scroll-margin-top: var(--region-padding, 0px);
 }

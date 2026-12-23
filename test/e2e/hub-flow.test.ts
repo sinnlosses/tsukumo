@@ -17,8 +17,9 @@ export const WATCHED_REGIONS = "every"
 
 // 流れ: ハブ（`/room-grid`）を開くと格子に部屋2つのマスが並び、一覧で1つ選んで全面に広げて戻し、
 //   選ばなかった部屋を行のメニューで止めると、読み直した並びから行とマスが消え、選んだ部屋は一覧のまま残る
-// 場面: 名指し無し。ハブの入口（`tsukumo-hub 2`）を子プロセスで起こし（`TSUKUMO_DRIVER=fake`・ホストは none）、
-//   ハブが起こした疑似の部屋2つを並べる。期待値は撮らず DOM で判定する
+// 場面: `report`。ハブの入口（`tsukumo-hub 2`）を子プロセスで起こし（`TSUKUMO_DRIVER=fake`・ホストは none）、
+//   ハブが起こした疑似の部屋2つを並べる。部屋の本文の先頭への送りが、ハブの舞台とマスの器を動かさないことも確かめる。
+//   期待値は撮らず DOM で判定する
 // 残す理由: 流れ（ADR 0163 論点 6）。往復（ハブのサーバが子を止めて部屋を拾い直す）
 
 const HUB_ENTRY = path.join(REPOSITORY_ROOT, "scripts", "hub", "open-room-grid.ts")
@@ -76,6 +77,25 @@ test.describe("ハブのページ", () => {
 
     await expect(frames).toHaveCount(ROOM_COUNT)
     await expect(main).toHaveAttribute("data-view", "grid")
+    for (const frame of await frames.all()) {
+      await expect(
+        frame.contentFrame().getByRole("heading", { name: "疑似セッションのレポート" }),
+      ).toBeVisible()
+    }
+    // 舞台とマスの器を含む iframe の祖先は、どれも送られていない。
+    expect(
+      await frames.evaluateAll((elements) =>
+        elements.flatMap((element) => {
+          const scrolled: number[] = []
+          for (let node = element.parentElement; node !== null; node = node.parentElement) {
+            if (node.scrollTop !== 0) {
+              scrolled.push(node.scrollTop)
+            }
+          }
+          return scrolled
+        }),
+      ),
+    ).toEqual([])
     const [kept, stopped] = await frames.evaluateAll((elements) =>
       elements.map((element) => element.getAttribute("title") ?? ""),
     )
@@ -127,6 +147,7 @@ async function startHub(places: {
       ...omitBy(process.env, (_value, name) => name.startsWith("TSUKUMO_")),
       TSUKUMO_HOST: "none",
       TSUKUMO_DRIVER: "fake",
+      TSUKUMO_FAKE_SCENE: "report",
       TSUKUMO_VIEW_PORT_FALLBACK_BASE: String(portBase),
       TSUKUMO_HOME: places.home.real,
       HOME: places.userHome.real,

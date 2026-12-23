@@ -80,44 +80,36 @@ function card(): HTMLElement {
   return screen.getByRole("region", { name: "お伺い" })
 }
 
-describe("Inquiry（お伺いのカードへ連れてくるスクロール）", () => {
-  it("答え待ちが来たら、次の描画で札まで連れてくる（scrollIntoView）", async () => {
-    const scrollIntoView = vi
-      .spyOn(Element.prototype, "scrollIntoView")
-      .mockImplementation(() => {})
-    try {
-      renderInquiry()
-      expect(scrollIntoView).toHaveBeenCalledTimes(0)
+/** 札を見える範囲へ連れてくる送り（札の外に転がる入れ物が無いので、文書の根が1回送られる）。 */
+function stubScrollBy() {
+  return vi.spyOn(Element.prototype, "scrollBy").mockImplementation(() => {})
+}
 
-      await nextFrame()
-      expect(scrollIntoView).toHaveBeenCalledTimes(1)
-      expect(scrollIntoView.mock.calls[0]?.[0]).toEqual({ block: "nearest", behavior: "smooth" })
-    } finally {
-      scrollIntoView.mockRestore()
-    }
+describe("Inquiry（お伺いのカードへ連れてくるスクロール）", () => {
+  it("答え待ちが来たら、次の描画で札まで滑らかに連れてくる", async () => {
+    const scrollBy = stubScrollBy()
+    renderInquiry()
+    expect(scrollBy).toHaveBeenCalledTimes(0)
+
+    await nextFrame()
+    expect(scrollBy).toHaveBeenCalledTimes(1)
+    expect(scrollBy.mock.calls[0]?.[0]).toMatchObject({ behavior: "smooth" })
   })
 
-  it("フォーカスした選択肢が替わって詳細が伸びたら、札を見える範囲へ送り直す（scrollIntoView）", async () => {
-    const scrollIntoView = vi
-      .spyOn(Element.prototype, "scrollIntoView")
-      .mockImplementation(() => {})
-    try {
-      renderInquiry()
-      await nextFrame()
-      expect(scrollIntoView).toHaveBeenCalledTimes(1)
+  it("フォーカスした選択肢が替わって詳細が伸びたら、札を見える範囲へ送り直す", async () => {
+    const scrollBy = stubScrollBy()
+    renderInquiry()
+    await nextFrame()
+    expect(scrollBy).toHaveBeenCalledTimes(1)
 
-      fireEvent.focus(screen.getByRole("radio", { name: /A案/ }))
-      expect(scrollIntoView).toHaveBeenCalledTimes(2)
+    fireEvent.focus(screen.getByRole("radio", { name: /A案/ }))
+    expect(scrollBy).toHaveBeenCalledTimes(2)
 
-      fireEvent.focus(screen.getByRole("radio", { name: /B案/ }))
-      expect(scrollIntoView).toHaveBeenCalledTimes(3)
-      expect(scrollIntoView.mock.calls[2]?.[0]).toEqual({ block: "nearest", behavior: "smooth" })
+    fireEvent.focus(screen.getByRole("radio", { name: /B案/ }))
+    expect(scrollBy).toHaveBeenCalledTimes(3)
 
-      fireEvent.focus(screen.getByRole("radio", { name: /B案/ }))
-      expect(scrollIntoView).toHaveBeenCalledTimes(3)
-    } finally {
-      scrollIntoView.mockRestore()
-    }
+    fireEvent.focus(screen.getByRole("radio", { name: /B案/ }))
+    expect(scrollBy).toHaveBeenCalledTimes(3)
   })
 
   it.each([
@@ -131,27 +123,21 @@ describe("Inquiry（お伺いのカードへ連れてくるスクロール）", 
       top: -50,
       calls: 0,
     },
-  ])("$name（scrollIntoView）", async ({ top, calls }) => {
-    const scrollIntoView = vi
-      .spyOn(Element.prototype, "scrollIntoView")
-      .mockImplementation(() => {})
-    try {
-      renderInquiry()
-      await nextFrame()
-      scrollIntoView.mockClear()
-      vi.spyOn(card(), "getBoundingClientRect").mockReturnValue(
-        DOMRect.fromRect({ x: 0, y: top, width: 600, height: 700 }),
-      )
+  ])("$name", async ({ top, calls }) => {
+    const scrollBy = stubScrollBy()
+    renderInquiry()
+    await nextFrame()
+    scrollBy.mockClear()
+    vi.spyOn(card(), "getBoundingClientRect").mockReturnValue(
+      DOMRect.fromRect({ x: 0, y: top, width: 600, height: 700 }),
+    )
 
-      act(() => {
-        for (const observer of FakeResizeObserver.instances) {
-          observer.callback()
-        }
-      })
+    act(() => {
+      for (const observer of FakeResizeObserver.instances) {
+        observer.callback()
+      }
+    })
 
-      expect(scrollIntoView).toHaveBeenCalledTimes(calls)
-    } finally {
-      scrollIntoView.mockRestore()
-    }
+    expect(scrollBy).toHaveBeenCalledTimes(calls)
   })
 })

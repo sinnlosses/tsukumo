@@ -3,6 +3,7 @@
 import { useRef, useState, type ReactElement } from "react"
 
 import { useExternalSync } from "../../../../../hooks/use-external-sync.ts"
+import { scrollWithinDocument } from "../../../../../utils/scroller.ts"
 import { usePendingAskCardInquiry } from "../../hooks/use-pending-ask-card-inquiry.ts"
 import { pendingAskChips } from "./domain/pending-ask-chip-list.ts"
 import {
@@ -20,8 +21,9 @@ export function PendingAskCard(): ReactElement | undefined {
 
   // 背の低い窓では `#app` が転がり、送りの位置しだいでカードが画面の外に出る。転がる祖先が無ければ何も動かない。
   useExternalSync(() => {
-    if (inquiryId !== undefined) {
-      cardRef.current?.scrollIntoView({ block: "nearest" })
+    const card = cardRef.current
+    if (inquiryId !== undefined && card !== null) {
+      scrollWithinDocument(card, { block: "nearest", behavior: "instant", upTo: "document" })
     }
   }, [inquiryId])
 

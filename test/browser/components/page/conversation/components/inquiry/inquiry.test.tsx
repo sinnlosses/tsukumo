@@ -221,32 +221,18 @@ describe("Inquiry（メインビューのお伺いのカード）", () => {
   })
 
   it("フォーカスを移す合図が来たら、最初の選択肢へフォーカスを移す", () => {
-    const scrollIntoView = vi
-      .spyOn(Element.prototype, "scrollIntoView")
-      .mockImplementation(() => {})
-    try {
-      renderInquiry([PERMISSION_PENDING])
+    renderInquiry([PERMISSION_PENDING])
 
-      act(() => useInquiryJump.getState().requestJump({ focus: true }))
+    act(() => useInquiryJump.getState().requestJump({ focus: true }))
 
-      expect(document.activeElement).toBe(screen.getByRole("radio", { name: /許可/ }))
-    } finally {
-      scrollIntoView.mockRestore()
-    }
+    expect(document.activeElement).toBe(screen.getByRole("radio", { name: /許可/ }))
   })
 
   it("札が出る前に呼ばれた合図では、あとから出た札へフォーカスを移さない", () => {
-    const scrollIntoView = vi
-      .spyOn(Element.prototype, "scrollIntoView")
-      .mockImplementation(() => {})
-    try {
-      useInquiryJump.getState().requestJump({ focus: true })
-      renderInquiry([PERMISSION_PENDING])
+    useInquiryJump.getState().requestJump({ focus: true })
+    renderInquiry([PERMISSION_PENDING])
 
-      expect(document.activeElement).toBe(document.body)
-    } finally {
-      scrollIntoView.mockRestore()
-    }
+    expect(document.activeElement).toBe(document.body)
   })
 })
 

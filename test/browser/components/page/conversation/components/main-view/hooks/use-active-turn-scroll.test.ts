@@ -28,7 +28,9 @@ vi.mock(
 
 let scroller: HTMLElement
 let root: HTMLElement
-const scrollIntoView = vi.fn<() => void>()
+// 先頭へ戻す送りの量（`root` の上端を、上端が 0 の `scroller` に揃える）。
+const ROOT_TOP = 70
+const TO_START = { top: ROOT_TOP, behavior: "instant" }
 const scrollBy = vi.fn<() => void>()
 
 let pendingFrames: (() => void)[] = []
@@ -42,9 +44,8 @@ beforeEach(() => {
   scroller.append(root)
   document.body.append(scroller)
   scrollBy.mockClear()
-  scrollIntoView.mockClear()
   Object.defineProperty(scroller, "scrollBy", { value: scrollBy })
-  Object.defineProperty(root, "scrollIntoView", { value: scrollIntoView })
+  root.getBoundingClientRect = (): DOMRect => new DOMRect(0, ROOT_TOP, 0, 0)
   headingState.tops = []
 })
 
@@ -94,20 +95,18 @@ describe("useActiveTurnScroll", () => {
   it("初めて開くやり取りは先頭から見せる", () => {
     renderScroll(report(1))
 
-    expect(scrollIntoView).toHaveBeenCalledWith({ block: "start" })
-    expect(scrollBy).not.toHaveBeenCalled()
+    expect(scrollBy).toHaveBeenCalledExactlyOnceWith(TO_START)
   })
 
   it("別のやり取りへ移って戻ると、覚えた見出しが覚えたずれの位置に来るまで動かす", () => {
     const view = renderScroll(report(1))
     view.scrollTo([-300, -40, 200])
     view.move(report(2), [0, 500])
-    scrollIntoView.mockClear()
+    scrollBy.mockClear()
 
     view.move(report(1), [120, 900, 1500])
 
-    expect(scrollBy).toHaveBeenCalledWith({ top: 940, behavior: "instant" })
-    expect(scrollIntoView).not.toHaveBeenCalled()
+    expect(scrollBy).toHaveBeenCalledExactlyOnceWith({ top: 940, behavior: "instant" })
   })
 
   it("画面を隠して戻しても（世代が同じなら）覚えは残る", () => {
@@ -129,36 +128,33 @@ describe("useActiveTurnScroll", () => {
     act(() => {
       useSession.setState((current) => ({ generation: current.generation + 1 }))
     })
-    scrollIntoView.mockClear()
+    scrollBy.mockClear()
 
     view.move(report(1), [120, 900, 1500])
 
-    expect(scrollBy).not.toHaveBeenCalled()
-    expect(scrollIntoView).toHaveBeenCalledWith({ block: "start" })
+    expect(scrollBy).toHaveBeenCalledExactlyOnceWith(TO_START)
   })
 
   it("覚えた番号の見出しが無くなっていれば先頭から見せる", () => {
     const view = renderScroll(report(1))
     view.scrollTo([-300, -40, 200])
     view.move(report(2), [0])
-    scrollIntoView.mockClear()
+    scrollBy.mockClear()
 
     view.move(report(1), [120])
 
-    expect(scrollBy).not.toHaveBeenCalled()
-    expect(scrollIntoView).toHaveBeenCalledWith({ block: "start" })
+    expect(scrollBy).toHaveBeenCalledExactlyOnceWith(TO_START)
   })
 
   it("最初の見出しより上で離れたやり取りは覚えず、戻ったら先頭から見せる", () => {
     const view = renderScroll(report(1))
     view.scrollTo([100, 400])
     view.move(report(2), [0])
-    scrollIntoView.mockClear()
+    scrollBy.mockClear()
 
     view.move(report(1), [100, 400])
 
-    expect(scrollBy).not.toHaveBeenCalled()
-    expect(scrollIntoView).toHaveBeenCalledWith({ block: "start" })
+    expect(scrollBy).toHaveBeenCalledExactlyOnceWith(TO_START)
   })
 
   it("働くあいだのカードが閉じてレポートに替わるときは、覚えがあっても先頭から見せる", () => {
@@ -166,31 +162,28 @@ describe("useActiveTurnScroll", () => {
       .getState()
       .remember(useSession.getState().generation, 1, { headingIndex: 1, offsetPx: -40 })
     const view = renderScroll(work(1))
-    scrollIntoView.mockClear()
+    scrollBy.mockClear()
 
     view.move(report(1), [120, 900])
 
-    expect(scrollBy).not.toHaveBeenCalled()
-    expect(scrollIntoView).toHaveBeenCalledWith({ block: "start" })
+    expect(scrollBy).toHaveBeenCalledExactlyOnceWith(TO_START)
   })
 
   it("同じやり取りを指す別の値で描き直しても、先頭へ戻さず覚えも動かさない", () => {
     const view = renderScroll(report(1))
-    scrollIntoView.mockClear()
+    scrollBy.mockClear()
 
     view.move(report(1), [120])
 
-    expect(scrollIntoView).not.toHaveBeenCalled()
     expect(scrollBy).not.toHaveBeenCalled()
   })
 
   it("札が無い（none）ときは何も動かさない", () => {
     const view = renderScroll(report(1))
-    scrollIntoView.mockClear()
+    scrollBy.mockClear()
 
     view.move({ kind: "none" }, [])
 
-    expect(scrollIntoView).not.toHaveBeenCalled()
     expect(scrollBy).not.toHaveBeenCalled()
   })
 })

@@ -7,6 +7,7 @@ import { useRef, type RefObject } from "react"
 import { useExternalSync } from "../../../../../../hooks/use-external-sync.ts"
 import { smoothScrollBehavior } from "../../../../../../stores/gear-preference-seed.ts"
 import type { InquiryJump } from "../../../../../../stores/inquiry-jump.ts"
+import { scrollWithinDocument } from "../../../../../../utils/scroller.ts"
 import type { InquiryModel } from "../../../domain/inquiry-answer.ts"
 
 /** 札の中で最初にフォーカスを受ける選択肢。 */
@@ -38,7 +39,7 @@ export function useInquiryScroll(
       return undefined
     }
     const frame = requestAnimationFrame(() => {
-      cardRef.current?.scrollIntoView({ block: "nearest", behavior: smoothScrollBehavior() })
+      bringIntoView(cardRef.current)
     })
     return () => {
       cancelAnimationFrame(frame)
@@ -54,7 +55,7 @@ export function useInquiryScroll(
     const observer = new ResizeObserver(() => {
       // 利用者が札の頭を見ているときだけ送る。転がして札から離れていたら動かさない。
       if (isFootCutOff(card.getBoundingClientRect(), viewportOf(scroller))) {
-        card.scrollIntoView({ block: "nearest", behavior: smoothScrollBehavior() })
+        bringIntoView(card)
       }
     })
     observer.observe(card)
@@ -68,7 +69,7 @@ export function useInquiryScroll(
     if (focusedLabel === undefined) {
       return
     }
-    cardRef.current?.scrollIntoView({ block: "nearest", behavior: smoothScrollBehavior() })
+    bringIntoView(cardRef.current)
   }, [focusedLabel])
 
   useExternalSync(() => {
@@ -77,13 +78,24 @@ export function useInquiryScroll(
     }
     handledSignalRef.current = jump.signal
     const card = cardRef.current
-    card?.scrollIntoView({ block: "nearest", behavior: smoothScrollBehavior() })
+    bringIntoView(card)
     if (jump.focus) {
       card?.querySelector<HTMLElement>(FIRST_CHOICE_SELECTOR)?.focus({ preventScroll: true })
     }
   }, [jump])
 
   return cardRef
+}
+
+/** 札が見えるところまで、部屋の文書の中だけを送る。 */
+function bringIntoView(card: HTMLElement | null): void {
+  if (card !== null) {
+    scrollWithinDocument(card, {
+      block: "nearest",
+      behavior: smoothScrollBehavior(),
+      upTo: "document",
+    })
+  }
 }
 
 type VerticalSpan = { readonly top: number; readonly bottom: number }

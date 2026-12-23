@@ -225,7 +225,7 @@ describe("MainView（やり取りの移動）", () => {
 })
 
 describe("MainView（ターン切り替えでレポートの先頭へ戻す）", () => {
-  it("前後へ移ると、先頭へ戻す scrollIntoView が1回呼ばれる", () => {
+  it("前後へ移ると、先頭へ戻す送りが1回走る", () => {
     renderMainView([
       requestRecord({ text: "1つ目", turnId: 0 }),
       detailRecord("1つ目のレポート"),
@@ -233,27 +233,18 @@ describe("MainView（ターン切り替えでレポートの先頭へ戻す）",
       detailRecord("2つ目のレポート"),
     ])
 
-    const scrollIntoView = vi
-      .spyOn(Element.prototype, "scrollIntoView")
-      .mockImplementation(() => {})
+    const scrollBy = vi.spyOn(Element.prototype, "scrollBy").mockImplementation(() => {})
 
     stepTurn("[")
 
-    expect(scrollIntoView).toHaveBeenCalledTimes(1)
-    expect(scrollIntoView.mock.calls[0]?.[0]).toEqual({ block: "start" })
-
-    scrollIntoView.mockRestore()
+    expect(scrollBy).toHaveBeenCalledTimes(1)
   })
 
-  it("出ているターンが無いときは呼ばれない", () => {
-    const scrollIntoView = vi
-      .spyOn(Element.prototype, "scrollIntoView")
-      .mockImplementation(() => {})
+  it("出ているターンが無いときは送らない", () => {
+    const scrollBy = vi.spyOn(Element.prototype, "scrollBy").mockImplementation(() => {})
 
     renderMainView([])
 
-    expect(scrollIntoView).not.toHaveBeenCalled()
-
-    scrollIntoView.mockRestore()
+    expect(scrollBy).not.toHaveBeenCalled()
   })
 })

@@ -1,7 +1,7 @@
 // 出している中身が変わったら（自分で前後へ移った・新しいターンに連れていかれた・地図とレポートを入れ替えた）、その先頭から読ませるフック。
 // 過去のやり取りへ移って戻ったときは、そのやり取りで最後に読んでいた見出しの位置から見せる（ページを開いているあいだだけ覚える）。
 //
-// 先頭へ戻すのは `scrollTop` ではなく `scrollIntoView` で、どの祖先が転がっているかを呼ぶ側が知らなくても、転がる祖先を全部たどって動かす。
+// 先頭へ戻すのは `scrollTop` ではなく `scrollWithinDocument` で、どの祖先が転がっているかを呼ぶ側が知らなくても、文書の中の転がる祖先を全部たどって動かす。
 // 実際に転がる祖先は、広い画面も狭い画面（≤760px）も `main[data-region="main"]` で、ページ自身は転がらない。
 // 狭い画面の背の低い窓だけは `#app` も転がるので、ここでの送りが頭を画面の外へ送ることがある。
 // 答え待ちのあいだは `#app` を答え待ちのカードの送り（`PendingAskCard`）に任せ、最初に転がる祖先だけを先頭へ揃える。
@@ -15,7 +15,7 @@ import { useExternalSync } from "../../../../../../hooks/use-external-sync.ts"
 import { useMountEffect } from "../../../../../../hooks/use-mount-effect.ts"
 import { useSession } from "../../../../../../stores/session.ts"
 import { subscribeScrollFrame } from "../../../../../../utils/scroll-frame.ts"
-import { scrollerOf } from "../../../../../../utils/scroller.ts"
+import { scrollerOf, scrollWithinDocument } from "../../../../../../utils/scroller.ts"
 import { hasInquiry } from "../../../domain/inquiry-answer.ts"
 import { readableHeadings } from "../../../domain/report-heading.ts"
 import {
@@ -99,11 +99,11 @@ export function useActiveTurnScroll(
         return
       }
     }
-    if (hasInquiry(useSession.getState().state)) {
-      scrollNearestScrollerToStart(scroller)
-    } else {
-      scroller.scrollIntoView({ block: "start" })
-    }
+    scrollWithinDocument(scroller, {
+      block: "start",
+      behavior: "instant",
+      upTo: hasInquiry(useSession.getState().state) ? "first-scroller" : "document",
+    })
   }, [scrollerRef, stableTarget])
 }
 
@@ -140,18 +140,6 @@ function restore(
   }
   scroller.scrollBy({ top: delta, behavior: "instant" })
   return true
-}
-
-/** `root.scrollIntoView({ block: "start" })` と同じ位置へ、最初に転がる祖先だけを送る。 */
-function scrollNearestScrollerToStart(root: HTMLElement): void {
-  const scroller = scrollerOf(root)
-  const scrollportTop =
-    scroller === document.documentElement
-      ? 0
-      : scroller.getBoundingClientRect().top + scroller.clientTop
-  const margin = Number.parseFloat(getComputedStyle(root).scrollMarginTop)
-  const top = root.getBoundingClientRect().top - (Number.isFinite(margin) ? margin : 0)
-  scroller.scrollBy({ top: top - scrollportTop, behavior: "instant" })
 }
 
 function headingTopsOf(root: HTMLElement): readonly number[] {
