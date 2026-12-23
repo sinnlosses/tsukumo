@@ -24,7 +24,7 @@ export const CODE_MARKS_PROPERTY = "dataMarks"
 export const CODE_FILE_NAME_PROPERTY = "dataFilename"
 
 /**
- * `files` の塊の `code` が、表示するファイル名とは別に運ぶフルパスのプロパティ名（DOM の属性名は `data-file-path`）。
+ * ファイル名の `code` が、表示するファイル名とは別に運ぶフルパスのプロパティ名（DOM の属性名は `data-file-path`）。
  * 押せるボタンにするかの判定は、中身の文字ではなくこのフルパスで行う。
  */
 export const CODE_FILE_PATH_PROPERTY = "dataFilePath"

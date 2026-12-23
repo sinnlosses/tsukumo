@@ -1,16 +1,17 @@
 # `report` の内部の表現を `components` に一本化する（2026-10-28）
 
-ステータス: 一部置き換え（→ 0168）
+ステータス: 一部置き換え（→ 0168・0169）
 
 覆された決定:
 
 - 0168: 旧い変種（`sections`・`body` の引数）の transcript は復元のときに `components` へ組み直す（論点 3 の `body` の欄名・論点 4）
+- 0169: `a2ui` の版では `components` から数える現状を変えない（論点 3）
 
 **`report` を受けたあとの内部の表現は、部品の一覧 `components` だけを正にする。`ReportEvent.sections`・`SessionRecord` の `sections`・旧い塊の型は、検査・記録・描画が `components` から読む形に移したあとで外す。旧い変種（`sections`・`body` の引数）の transcript は、復元のときに `components` へ組み直して同じ経路に通す。** 一本化は利用者が決めた（2026-10-28）ので、この ADR は一本化しない案を比べない。決めるのは、読み先の置き換え方・旧い transcript の扱い・外す型と残す型・移す順の 4 つで、ADR 0039 の未決 2（検査を `components` から読む形へ進めるか）を閉じる。
 
 ## 何が困っていたか
 
-- `report` の受け口は `components` だけになった（ADR 0039 の段 6）が、受けたあとに `a2uiReportFields`（`src/shared/report/a2ui-report-input.ts`）が `components` を旧い引数の形（`sections` と塊）に組み直し、`reportEvents`（`src/server/session-driver/core/message/sdk-report-message.ts`）が `ReportEvent.sections` を作る。検査・使われ方の記録・Markdown 化・草稿は、この `sections` の塊から読む。
+- `report` の受け口は `components` だけになった（ADR 0039 の段 6）が、受けたあとに `a2uiReportFields`（`src/shared/report/` の `a2ui-report-input.ts`）が `components` を旧い引数の形（`sections` と塊）に組み直し、`reportEvents`（`src/server/session-driver/core/message/sdk-report-message.ts`）が `ReportEvent.sections` を作る。検査・使われ方の記録・Markdown 化・草稿は、この `sections` の塊から読む。
 - カタログに部品を足すたびに、旧い塊の型にも対応を足すことになる。旧い塊の型（`src/shared/report/report-block.ts`）を import するファイルは `src/` に 39 個ある。
 - `components` はすでに `ReportEvent.components` と `SessionRecord` の `report` に載っていて、ブラウザの面（`a2uiReportView`）は `components` と `sections` の両方を読む。両方を読むせいで、`components` から作った節と内容部品の数が `sections` と合わないと面ごと作れなくなる（`src/shared/session/a2ui-report-view.ts`）。
 

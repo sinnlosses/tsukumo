@@ -69,27 +69,8 @@ export const noteBlockSchema = z.object({
   aside,
 })
 
-const REPORT_FILE_CHANGES = ["added", "modified", "deleted", "read"] as const
-
-export const filesBlockSchema = z
-  .object({
-    kind: z.literal("files"),
-    items: z
-      .array(
-        z.object({
-          path: z.string(),
-          change: z.enum(REPORT_FILE_CHANGES),
-          note: omittable(inlineText, ""),
-        }),
-      )
-      .min(1),
-    title: omittable(inlineText, "").describe(
-      "何のファイルの一覧か（パスは写さない）。空なら題も番号も出ない",
-    ),
-    fold,
-    aside,
-  })
-  .describe("旧い記録の読み戻し用。書き手には伝達しない")
+/** 変更したファイルの一覧の、ファイルの変更の種別。 */
+export const REPORT_FILE_CHANGES = ["added", "modified", "deleted", "read"] as const
 
 export const codeBlockSchema = z
   .object({

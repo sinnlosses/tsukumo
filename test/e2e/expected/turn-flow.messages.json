@@ -108,7 +108,7 @@
         "total": 495,
         "fields": {
           "conclusion": 36,
-          "sections": 177,
+          "sections": 256,
           "favor": 2,
           "closing": 43
         }
@@ -263,7 +263,7 @@
         "total": 1495,
         "fields": {
           "conclusion": 37,
-          "sections": 676,
+          "sections": 831,
           "favor": 37,
           "checks": 385,
           "closing": 37

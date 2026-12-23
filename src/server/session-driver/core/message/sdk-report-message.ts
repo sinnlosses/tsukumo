@@ -37,8 +37,8 @@ import { speechEvents } from "./sdk-speech-message.ts"
  * `conclusion` の「無い」は空の文字列に畳む（差し戻しのあとの出し直しで省いた欄は `ReportInheritance` が埋める）。
  * `conclusion` が文字列の配列でも省略でもなければ捨てる（引数の検査に落ちた呼び出しで、モデルには Claude Code がエラーを返す）。
  * `inheritedFields` はここでは空で、引き継ぎは `ReportInheritance` がする。
- * 空でない `components`（`a2ui` の版の部品の一覧）を持つ呼び出しは、一覧を旧い版の引数の形に組み直してから同じに取り出す（{@link a2uiReportInput}）。
- * そのときの `argumentChars` は、全体を生の引数で、欄ごとを組み直した引数で数える（引き継ぎが渡した欄を見分けられるように）。
+ * 空でない `components`（`a2ui` の版の部品の一覧）を持つ呼び出しは、根の props から同じに取り出す（{@link a2uiReportInput}）。
+ * そのときの `argumentChars` は、全体を生の引数で、欄ごとを根の props と部品で数える（引き継ぎが渡した欄を見分けられるように）。
  */
 export function reportEvents(
   toolUseId: ToolUseId,
@@ -52,7 +52,7 @@ export function reportEvents(
     ? input.components
     : []
   const a2ui = givenComponents.length > 0 ? a2uiReportInput(givenComponents) : undefined
-  const fields = a2ui?.input ?? input
+  const fields = a2ui?.rootProps ?? input
   const conclusion = parseConclusion(fields.conclusion)
   if (conclusion === undefined) {
     return []
@@ -67,10 +67,7 @@ export function reportEvents(
       argumentChars:
         a2ui === undefined
           ? reportArgumentCharsOf(input)
-          : {
-              total: reportArgumentCharsOf(input).total,
-              fields: reportArgumentCharsOf(a2ui.input).fields,
-            },
+          : { total: reportArgumentCharsOf(input).total, fields: a2ui.argumentCharFields },
       inheritedFields: [],
       conclusion: conclusion.conclusion,
       conclusionSentenceChars: conclusion.conclusionSentenceChars,

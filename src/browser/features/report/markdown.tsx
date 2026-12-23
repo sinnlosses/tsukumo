@@ -269,7 +269,7 @@ export function workRecordClassName(
   return notationStyles[`report-${name}`]
 }
 
-/** 変更したファイルの部品が付ける class 名（`files` の HTML の塊と同じ見た目）。 */
+/** 変更したファイルの部品が付ける class 名。 */
 export function filesClassName(name: ReportFileMarkName): string | undefined {
   return notationStyles[`report-${name}`]
 }

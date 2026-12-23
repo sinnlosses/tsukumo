@@ -201,18 +201,6 @@ const ROWS: readonly (readonly [
     ["drawn"],
   ],
   [
-    "files",
-    [
-      {
-        kind: "files",
-        title: "",
-        items: [{ path: "a.ts", change: "added", note: "" }],
-        ...PLAIN,
-      },
-    ],
-    ["drawn"],
-  ],
-  [
     "timeline",
     [
       {

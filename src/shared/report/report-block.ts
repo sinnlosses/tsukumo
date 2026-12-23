@@ -6,7 +6,7 @@ import { LEAF_COMPONENTS } from "./leaf-component-table.ts"
 import { pointsCompareBlockSchema, tableBlockSchema } from "./report-block-comparison.ts"
 import { graphBlockSchema, imageBlockSchema, mermaidBlockSchema } from "./report-block-diagram.ts"
 import type { DeepReadonly } from "./report-block-field.ts"
-import { codeBlockSchema, filesBlockSchema, listBlockSchema } from "./report-block-prose.ts"
+import { codeBlockSchema, listBlockSchema } from "./report-block-prose.ts"
 
 const [firstWriterBlock, ...restWriterBlocks] = Object.values(LEAF_COMPONENTS).map((row) =>
   row.definitionId === undefined ? row.blockSchema : row.blockSchema.meta({ id: row.definitionId }),
@@ -17,14 +17,7 @@ if (firstWriterBlock === undefined) {
 
 const writerBlockSchema = z.discriminatedUnion("kind", [firstWriterBlock, ...restWriterBlocks])
 
-// 読み戻し用。書き手には渡さない `files` の部品（旧い記録に残る）も通す
-const leafComponentSchema = z.discriminatedUnion("kind", [
-  filesBlockSchema,
-  firstWriterBlock,
-  ...restWriterBlocks,
-])
-
-export type LeafComponent = DeepReadonly<z.infer<typeof leafComponentSchema>>
+export type LeafComponent = DeepReadonly<z.infer<typeof writerBlockSchema>>
 
 // `retrospective.blocks` の要素になる、書き手向けの部品の合併
 export const namedWriterBlockSchema = writerBlockSchema.meta({ id: "LeafComponent" })
@@ -40,7 +33,7 @@ export function parseLeafComponents(value: unknown): readonly LeafComponent[] {
   const candidates = z.array(z.unknown()).safeParse(value)
   return candidates.success
     ? candidates.data.flatMap((block) => {
-        const parsedBlock = leafComponentSchema.safeParse(block)
+        const parsedBlock = writerBlockSchema.safeParse(block)
         return parsedBlock.success ? [parsedBlock.data] : []
       })
     : []

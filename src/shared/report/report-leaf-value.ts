@@ -119,13 +119,10 @@ const CAPTION_KINDS: ReadonlyMap<string, CaptionKind> = new Map(
   ),
 )
 
-/** 題に番号を振る塊の分類。`plot` は描く形に合わせ（表に落ちたものは表）、表に無い `files` は題があるときだけ図。 */
+/** 題に番号を振る塊の分類。`plot` は描く形に合わせる（表に落ちたものは表）。 */
 function captionKindOf(block: LeafComponent): CaptionKind | undefined {
   if (block.kind === "plot" && plotDrawingOf(block).kind === "table") {
     return "table"
-  }
-  if (block.kind === "files") {
-    return block.title.trim() === "" ? undefined : "figure"
   }
   return CAPTION_KINDS.get(block.kind)
 }

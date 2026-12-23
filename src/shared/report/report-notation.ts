@@ -212,7 +212,7 @@ const LEAF_COMPONENT_MARK_NAMES = [
   "gutter-note-label",
 ] as const satisfies readonly string[]
 
-/** `files` の塊（ファイルの樹形図と種別の札）の印の名前。 */
+/** 変更したファイルの一覧（ファイルの樹形図と種別の札）の印の名前。 */
 export type ReportFileMarkName = Extract<
   (typeof LEAF_COMPONENT_MARK_NAMES)[number],
   `file${string}` | "path-glue"

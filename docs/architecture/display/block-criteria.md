@@ -70,6 +70,7 @@
 - 版38: 部品の欄に `decisionsReasonOmitted`（`Decisions` の項目に `reason` を省いたものがある）を足す
 - 版39: `kind: "gate-refused"` の行を足す。差し戻し・拒否・1ターン1回の上限で通した回を、時刻・セッションID・関所（`source`）・理由の名前・呼び手（`role`）・種類（`mode`: `reject`・`pass-by-cap`）だけで1行にする。本文・コマンド・セリフの文面は持たない
 - 版40: `kind: "report"` の行から `brokenFenceCount` を外し、引数の欄の字数と引き継ぎの欄の名前から `body` を外す（ADR 0168）
+- 版41: `a2ui` の版の `sections`・`figure`・`retrospective` の字数を、旧い引数の形でなく部品の JSON の長さで数える。版40以前の行のこの3欄とは比べない（ADR 0169）
 - 版は上げずに任意の欄 `toolErrorFields`: 理由が `tool-error` の差し戻しの行に、形の検査で落ちた欄を `{ field, code }` の並びで持たせる。
   `field` は zod の `issues[].path` を `.` でつなぎ配列の添字を `n` に畳んだもの、`code` は `issues[].code`。結果の本文から取れたときだけ持ち、`message` と値は残さない。
   `a2ui` の版の部品の一覧が構造の規約に外れた差し戻しは、理由が `a2ui-structure` だけ（版39から。以前は `tool-error` も付けて二重に数えていた）で、`field` は違反の JSON Pointer を同じ形に畳んだもの、`code` は違反の種類

@@ -141,22 +141,19 @@ describe("parseLeafComponents", () => {
     })
   })
 
-  it("compare の塊は側がちょうど2つで箇条があるときだけ受け、kind の無い旧い側は対等な2つの箇条として読む", () => {
-    const side = { heading: "案A", points: ["架空の1行"] }
+  it("compare の塊は側がちょうど2つで箇条があるときだけ受け、relation を省くと対等な2つとして読む", () => {
+    const side = { heading: "案A", kind: "points", points: ["架空の1行"] }
     const compare = { kind: "compare", title: "", sides: [side, side], fold: "", aside: "" }
 
     expect(firstOf(compare)).toEqual({
       ...compare,
       relation: "versus",
-      sides: [
-        { kind: "points", ...side },
-        { kind: "points", ...side },
-      ],
+      sides: [side, side],
     })
     for (const broken of [
       { ...compare, sides: [side] },
       { ...compare, sides: [side, side, side] },
-      { ...compare, sides: [side, { heading: "案B", points: [] }] },
+      { ...compare, sides: [side, { heading: "案B", kind: "points", points: [] }] },
     ]) {
       expect(firstOf(broken)).toBeUndefined()
     }

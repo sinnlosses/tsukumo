@@ -219,6 +219,40 @@ describe("reportOutline", () => {
     expect(idsOf(outline.sections[0]?.leaves ?? [])).toEqual(["p1", "n1", "n2", "p2"])
   })
 
+  it("入れ子の Section の内容部品は、外側の節へ入り、根の子の内容部品は見出しの無いセクションになる", () => {
+    const outline = reportOutline([
+      report({}, ["s", "lone"]),
+      { id: "s", component: "Section", heading: "架空の節", children: ["inner", "missing"] },
+      { id: "inner", component: "Section", heading: "架空の内側", children: ["p"] },
+      paragraph("p"),
+      paragraph("lone"),
+    ])
+
+    expect(outline.sections.map((section) => section.kind)).toEqual(["section", "loose"])
+    expect(idsOf(outline.sections[0]?.leaves ?? [])).toEqual(["p"])
+    expect(idsOf(outline.sections[1]?.leaves ?? [])).toEqual(["lone"])
+  })
+
+  it("Slide は見出しつきの節になり、内容部品は visual → text → details の順に並ぶ", () => {
+    const outline = reportOutline([
+      report({}, ["sl"]),
+      {
+        id: "sl",
+        component: "Slide",
+        heading: "架空の1枚目の結論",
+        details: ["d"],
+        text: "t",
+        visual: "v",
+      },
+      paragraph("d"),
+      paragraph("t"),
+      note("v"),
+    ])
+
+    expect(outline.sections.map((section) => section.kind)).toEqual(["section"])
+    expect(idsOf(outline.sections[0]?.leaves ?? [])).toEqual(["v", "t", "d"])
+  })
+
   it("Section でない根の子は、内容部品が残るときだけ見出しの無いセクションになる", () => {
     const outline = reportOutline([
       report({}, ["row", "empty"]),

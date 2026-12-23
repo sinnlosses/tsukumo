@@ -56,8 +56,6 @@
     `unordered-options` に数え、tsukumo が同じ判定の中の順を保って並べ替えて描く**（採る候補が必ず先頭〔上〕に来る）。判定の語は「採る」が `state-ok`、「検討」が
     `state-warn`、「採らない」は行全体の文字を `ink-quiet` に沈める。左罫は持たず、キャラクターの色は
     入れない（`docs/architecture/screen-design.md` 13.2 の3本のまま）
-  - `files`（旧い記録の読み戻し専用）: 書き手の `sections` と `retrospective` は受けず、旧い記録の `files` は読み戻しでだけ描く。
-    パスの樹形図と種別のバッジの見た目は `docs/architecture/screen-design/report-head.md`「ファイルの部品」が正典
   - 表・箇条書きとの取り違えは差し戻さない（表・箇条書きで描かれるだけで、語や
     パスの形での判定はヒューリスティックになる）。代わりに `list` の `bullet` と `table` の説明が
     `options` を指す。取り違えの程度は使われ方の記録の「塊の種類 × レポート数」で `options` と `table` の比を見る

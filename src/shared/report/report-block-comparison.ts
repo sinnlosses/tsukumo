@@ -1,6 +1,5 @@
 // 表・対応表・見比べ・数・候補の採否・選択肢の比較・決定の一覧の塊の形。
 
-import { isPlainObject } from "remeda"
 import { z } from "zod"
 
 import { partCardNote } from "./part-card-note.ts"
@@ -163,10 +162,8 @@ export const matrixBlockSchema = z
 
 const COMPARE_RELATIONS = ["versus", "before-after"] as const
 
-// kind の無い側（旧い形）は points として読む
-const headedCompareSideSchema = z.preprocess(
-  (side) => (isPlainObject(side) && side.kind === undefined ? { ...side, kind: "points" } : side),
-  compareSideSchema.and(z.object({ heading: omittable(inlineText, "") })),
+const headedCompareSideSchema = compareSideSchema.and(
+  z.object({ heading: omittable(inlineText, "") }),
 )
 
 export const compareBlockSchema = z
