@@ -26,8 +26,24 @@ const TITLED_TURN = {
   onSelectTurn: () => undefined,
 } as const satisfies ReportOutlineProps
 
-function ReportRowProbe(): ReactElement {
-  const { reportRow, onSelectReport, navRef, contentRef, rows } = useReportOutline(TITLED_TURN)
+/** 題が先頭の見出し「節0」と同じ字のやり取り。 */
+const HEADING_TITLED_TURN = {
+  ...TITLED_TURN,
+  turns: [
+    {
+      ...TITLED_TURN.turns[0],
+      report: { kind: "report", label: "final", title: "節0" },
+    },
+  ],
+} as const satisfies ReportOutlineProps
+
+function ReportRowProbe({
+  outline = TITLED_TURN,
+}: {
+  readonly outline?: ReportOutlineProps
+}): ReactElement {
+  const { reportRow, onSelectReport, onSelect, navRef, contentRef, rows } =
+    useReportOutline(outline)
   return (
     <div>
       <nav ref={navRef}>
@@ -41,6 +57,17 @@ function ReportRowProbe(): ReactElement {
             {reportRow.title}
           </button>
         )}
+        {rows.map((row) => (
+          <button
+            key={row.headingIndex}
+            data-testid="heading-row"
+            onClick={() => {
+              onSelect(row.headingIndex)
+            }}
+          >
+            {row.text}
+          </button>
+        ))}
         <span data-testid="heading-count">{String(rows.length)}</span>
         <span data-testid="active-heading-count">
           {String(rows.filter((entry) => entry.isActive).length)}
@@ -174,6 +201,35 @@ describe("useReportOutline（レポートの行）", () => {
 
     expect(scrollIntoView).toHaveBeenCalledWith({ block: "start" })
     expect(screen.getByTestId("report-row").getAttribute("aria-current")).toBe("location")
+  })
+
+  it("題が先頭の見出しと同じ字なら、その見出しの行を出さず、残りの行は自分の見出しへ移る", () => {
+    render(<ReportRowProbe outline={HEADING_TITLED_TURN} />)
+    const [, second] = headings()
+    if (second === undefined) {
+      throw new Error("見出しが見つからない")
+    }
+    second.scrollIntoView = vi.fn<Element["scrollIntoView"]>()
+
+    expect(screen.getAllByTestId("heading-row").map((row) => row.textContent)).toEqual(["節1"])
+
+    fireEvent.click(screen.getByTestId("heading-row"))
+
+    expect(second.scrollIntoView).toHaveBeenCalledTimes(1)
+  })
+
+  it("畳んだ先頭の見出しを読んでいるあいだは、印がレポートの行に付く", () => {
+    render(<ReportRowProbe outline={HEADING_TITLED_TURN} />)
+
+    placeHeadings([-10, 600])
+
+    expect(screen.getByTestId("report-row").getAttribute("aria-current")).toBe("location")
+    expect(screen.getByTestId("active-heading-count").textContent).toBe("0")
+
+    placeHeadings([-600, -10])
+
+    expect(screen.getByTestId("report-row").getAttribute("aria-current")).toBeNull()
+    expect(screen.getByTestId("active-heading-count").textContent).toBe("1")
   })
 
   it("見出しの前後へ移る口は、レポートの行に行かず見出しだけを辿る", () => {

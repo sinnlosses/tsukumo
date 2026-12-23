@@ -19,7 +19,7 @@ import {
 import { subscribeScrollFrame } from "../../../../../../utils/scroll-frame.ts"
 import { MAIN_VIEW_ATTRIBUTE } from "../../../domain/main-view-focus.ts"
 import { outlineReportHeadOf } from "../../../domain/outline-report-head.ts"
-import type { OutlineReport } from "../../../domain/outline-report-row.ts"
+import { isReportTitleHeading, type OutlineReport } from "../../../domain/outline-report-row.ts"
 import { readableOutlineItems, type OutlineItem } from "../../../domain/report-heading.ts"
 import type { TurnResult } from "../../../domain/turn-result.ts"
 import {
@@ -62,6 +62,8 @@ export type ReportOutlineTurnRow = ReportOutlineTurn & {
 
 /** 一覧の1行ぶん。 */
 export type ReportOutlineRow = ReportOutlineEntry & {
+  /** 本文の見出しの並びでの番号。行を押したときの移り先。 */
+  readonly headingIndex: number
   /** いま読んでいる見出しか。 */
   readonly isActive: boolean
   /** いま読んでいる見出しと同じ節（`section` の見出しとその下の `sub`）か。 */
@@ -75,7 +77,7 @@ export type ReportOutlineReportRow =
       readonly kind: "shown"
       readonly label: "final" | "interim"
       readonly title: string
-      /** 最初の見出しより上を読んでいるとき、いま読んでいる印が付く。 */
+      /** 最初の見出しより上（先頭の見出しの行を兼ねるときは、その見出しも）を読んでいるとき、いま読んでいる印が付く。 */
       readonly isActive: boolean
     }
 
@@ -298,6 +300,14 @@ export function useReportOutline(props: ReportOutlineProps): ReportOutlineModel 
     props.turns.find((turn) => turn.id === props.activeTurnId)?.report ??
     ({ kind: "none" } as const)
 
+  // 題が先頭の見出しと同じ字なら、レポートの行がその見出しの行を兼ねる。
+  const firstHeading = entries[0]
+  const titleIsFirstHeading =
+    activeReport.kind !== "none" &&
+    firstHeading !== undefined &&
+    isReportTitleHeading(activeReport.title, firstHeading.text)
+  const headingRows = outlineRows(entries, activeIndex, reached)
+
   function selectReport(): void {
     const content = contentRef.current
     if (content === null || activeReport.kind === "none") {
@@ -360,10 +370,10 @@ export function useReportOutline(props: ReportOutlineProps): ReportOutlineModel 
             kind: "shown",
             label: activeReport.label,
             title: activeReport.title,
-            isActive: !reached,
+            isActive: !reached || (titleIsFirstHeading && activeIndex === 0),
           },
     onSelectReport: selectReport,
-    rows: outlineRows(entries, activeIndex, reached),
+    rows: titleIsFirstHeading ? headingRows.slice(1) : headingRows,
     contentRef,
     navRef,
     listRef,
@@ -400,6 +410,7 @@ function outlineRows(
   const activeSection = sectionOf(activeIndex)
   return entries.map((entry, index) => ({
     ...entry,
+    headingIndex: index,
     isActive: reached && index === activeIndex,
     inActiveSection:
       reached &&

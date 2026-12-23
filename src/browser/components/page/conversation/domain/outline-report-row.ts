@@ -1,6 +1,8 @@
 // やり取りの列のレポートの行（見ているやり取りの行の下、節の行の上）に出すラベルと題。
 
 import type { MainViewTurn } from "../../../../../shared/session/main-view-shape.ts"
+import { clipWithEllipsis } from "../../../../../shared/utils/clip-text.ts"
+import { MAX_STEP_SUMMARY_LENGTH } from "../../../../domain/main-view/main-view-step.ts"
 import { shownTextStepOf } from "./headed-section.ts"
 
 /**
@@ -19,9 +21,9 @@ export function outlineReportOf(turn: MainViewTurn): OutlineReport {
   if (shown?.body.kind !== "text") {
     return NO_REPORT
   }
-  const text = (shown.body.task.kind === "task" ? shown.body.task.name : shown.body.firstLine)
-    .replace(/\s+/g, " ")
-    .trim()
+  const text = collapseSpaces(
+    shown.body.task.kind === "task" ? shown.body.task.name : shown.body.firstLine,
+  )
   if (text === "") {
     return NO_REPORT
   }
@@ -34,4 +36,14 @@ export function outlineReportOf(turn: MainViewTurn): OutlineReport {
     label,
     title: laneTaskId === undefined ? text : `${laneTaskId} · ${text}`,
   }
+}
+
+/** レポートの行の題が見出しと同じ字か。先頭行の長さの上限で切れた題も、その見出しから切った字なら同じとみなす。 */
+export function isReportTitleHeading(title: string, heading: string): boolean {
+  const text = collapseSpaces(heading)
+  return title === text || title === clipWithEllipsis(text, MAX_STEP_SUMMARY_LENGTH)
+}
+
+function collapseSpaces(text: string): string {
+  return text.replace(/\s+/g, " ").trim()
 }

@@ -250,7 +250,7 @@ function phaseShiftStep(
 }
 
 // 畳んだ `<summary>` に出す先頭行の長さの上限。「中間レポート」のラベルと並べる短い添え書きなので短く抑える。
-const MAX_STEP_SUMMARY_LENGTH = 40
+export const MAX_STEP_SUMMARY_LENGTH = 40
 
 /**
  * 畳んだときの先頭行を取り出す元の文。

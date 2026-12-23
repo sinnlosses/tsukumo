@@ -306,7 +306,7 @@ function HeadingRows(props: {
         </button>
       )}
       {withOccurrenceKeys(props.rows, (row) => `${row.level}:${row.text}`).map(
-        ({ key, item: row, index }) => (
+        ({ key, item: row }) => (
           <button
             type="button"
             key={key}
@@ -315,7 +315,7 @@ function HeadingRows(props: {
             aria-current={row.isActive ? "location" : undefined}
             title={row.text}
             onClick={() => {
-              props.onSelect(index)
+              props.onSelect(row.headingIndex)
             }}
           >
             <span className={styles["outline-row-mark"]} aria-hidden="true" />

@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest"
 
-import { outlineReportOf } from "../../../../../../src/browser/components/page/conversation/domain/outline-report-row.ts"
+import {
+  isReportTitleHeading,
+  outlineReportOf,
+} from "../../../../../../src/browser/components/page/conversation/domain/outline-report-row.ts"
 import type { ReportTask } from "../../../../../../src/shared/report/report-task.ts"
 import {
   isInterimStep,
@@ -139,5 +142,24 @@ describe("outlineReportOf", () => {
     expect(
       outlineReportOf(turnOf([textStep(0, "中間の先頭行", NO_TASK, false)], [draftOf()])),
     ).toEqual({ kind: "report", label: "interim", title: "中間の先頭行" })
+  })
+})
+
+describe("isReportTitleHeading", () => {
+  it("題と見出しの字が同じなら真、違えば偽", () => {
+    expect(isReportTitleHeading("架空の見出し", "架空の見出し")).toBe(true)
+    expect(isReportTitleHeading("架空のタスクの名前", "架空の見出し")).toBe(false)
+    expect(isReportTitleHeading("T-q1 · 架空の見出し", "架空の見出し")).toBe(false)
+  })
+
+  it("見出しの空白の並びは、題と同じように1つに詰めて比べる", () => {
+    expect(isReportTitleHeading("あ い", "あ \t い")).toBe(true)
+  })
+
+  it("先頭行の長さで切れた題は、同じ見出しから切った字とみなす", () => {
+    const heading = "あ".repeat(50)
+
+    expect(isReportTitleHeading(`${"あ".repeat(40)}…`, heading)).toBe(true)
+    expect(isReportTitleHeading(`${"あ".repeat(20)}…`, heading)).toBe(false)
   })
 })
