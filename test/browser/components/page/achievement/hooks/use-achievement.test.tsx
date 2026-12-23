@@ -299,7 +299,7 @@ describe("useAchievement（日記の区画）", () => {
 
     expect(result.current.diarySection).toEqual({
       kind: "shown",
-      reviewedLabel: { kind: "shown", label: "振り返り [21:40]" },
+      reviewedLabel: { kind: "shown", label: "振り返り 21:40" },
       canOpenBook: true,
       bubble: {
         kind: "written",

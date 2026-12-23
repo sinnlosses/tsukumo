@@ -42,7 +42,7 @@ const LOADING = {
 
 const READY_WITH_DIARY = {
   kind: "shown",
-  reviewedLabel: { kind: "shown", label: "振り返り [21:40]" },
+  reviewedLabel: { kind: "shown", label: "振り返り 21:40" },
   canOpenBook: true,
   bubble: {
     kind: "written",
@@ -155,7 +155,7 @@ describe("DiarySection", () => {
     renderSection({ diary: READY_WITH_DIARY })
 
     expect(screen.getByText("架空の日記の本文。")).toBeDefined()
-    expect(screen.getByText("振り返り [21:40]")).toBeDefined()
+    expect(screen.getByText("振り返り 21:40")).toBeDefined()
     expect(document.querySelector(".achievement-diary-bubble")).not.toBeNull()
   })
 

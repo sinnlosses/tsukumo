@@ -124,7 +124,7 @@ export type DiarySectionModel =
   | { readonly kind: "failed" }
   | {
       readonly kind: "shown"
-      /** 見出しの「振り返り [21:40]」。最後の段落が無ければ `none`。 */
+      /** 見出しの「振り返り 21:40」。最後の段落が無ければ `none`。 */
       readonly reviewedLabel:
         | { readonly kind: "none" }
         | { readonly kind: "shown"; readonly label: string }
@@ -302,7 +302,7 @@ type LatestParagraph =
 
 function reviewLabelOf(writtenAt: string): string {
   const time = writtenTimeOf(writtenAt)
-  return time === undefined ? "振り返り" : `振り返り [${time}]`
+  return time === undefined ? "振り返り" : `振り返り ${time}`
 }
 
 function latestParagraphOf(view: AchievementView): LatestParagraph {

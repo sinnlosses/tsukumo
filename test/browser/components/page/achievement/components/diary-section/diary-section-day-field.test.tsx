@@ -14,7 +14,7 @@ const NOOP = (): void => {}
 
 const FIELDS = {
   kind: "shown",
-  reviewedLabel: { kind: "shown", label: "振り返り [21:40]" },
+  reviewedLabel: { kind: "shown", label: "振り返り 21:40" },
   canOpenBook: true,
   bubble: {
     kind: "written",

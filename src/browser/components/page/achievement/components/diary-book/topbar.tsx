@@ -29,7 +29,7 @@ export function Topbar(props: {
       align="center"
       justify="start"
       wrap="wrap"
-      className=""
+      className={styles["diary-book-topbar"]}
     >
       <Text
         element="span"
@@ -43,36 +43,45 @@ export function Topbar(props: {
       <Text element="span" size="label" tone="ink-quiet" weight="inherit" className="">
         {props.openNote}
       </Text>
-      <div className={styles["diary-book-topbar-spacer"]} />
-      <NavButton
-        label={props.previous?.label}
-        fallback={PREVIOUS_LABEL}
-        onClick={props.onPrevious}
-        reverse={false}
-      />
-      <NavButton label={props.next?.label} fallback={NEXT_LABEL} onClick={props.onNext} reverse />
-      <Button
-        variant="secondary"
-        size="secondary"
-        pressed="none"
-        disabled={false}
-        disclosure={{ kind: "none" }}
-        className={styles["diary-book-topbar-button"]}
-        onClick={props.onToggleToc}
+      <HStack
+        element="div"
+        name={{ kind: "none" }}
+        gap="md"
+        align="center"
+        justify="end"
+        wrap="wrap"
+        className={styles["diary-book-topbar-actions"]}
       >
-        {TOC_LABEL}
-      </Button>
-      <Button
-        variant="secondary"
-        size="secondary"
-        pressed="none"
-        disabled={false}
-        disclosure={{ kind: "none" }}
-        className={styles["diary-book-topbar-button"]}
-        onClick={props.onClose}
-      >
-        {CLOSE_LABEL}
-      </Button>
+        <NavButton
+          label={props.previous?.label}
+          fallback={PREVIOUS_LABEL}
+          onClick={props.onPrevious}
+          reverse={false}
+        />
+        <NavButton label={props.next?.label} fallback={NEXT_LABEL} onClick={props.onNext} reverse />
+        <Button
+          variant="secondary"
+          size="secondary"
+          pressed="none"
+          disabled={false}
+          disclosure={{ kind: "none" }}
+          className={styles["diary-book-topbar-button"]}
+          onClick={props.onToggleToc}
+        >
+          {TOC_LABEL}
+        </Button>
+        <Button
+          variant="secondary"
+          size="secondary"
+          pressed="none"
+          disabled={false}
+          disclosure={{ kind: "none" }}
+          className={styles["diary-book-topbar-button"]}
+          onClick={props.onClose}
+        >
+          {CLOSE_LABEL}
+        </Button>
+      </HStack>
     </HStack>
   )
 }
