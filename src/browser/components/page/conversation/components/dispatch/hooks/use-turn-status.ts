@@ -119,7 +119,7 @@ export type TurnStatusModel = {
 
 /**
  * 保留の覚え。
- * `interruptible` は前の描画でターンを止められたか、`interruptPressed` はいまの「中断」の間に中断を押したか。
+ * `interruptible` は前の描画で中断のボタンを出したか、`interruptPressed` はいまの「中断」の間に中断を押したか。
  */
 type SeatMemory = {
   readonly interruptible: boolean
@@ -190,12 +190,12 @@ export function useTurnStatus(): TurnStatusModel {
 }
 
 /**
- * ターンを止められるかが替わった描画から `SEND_HOLD_MS` のあいだ `holding` にする。
- * 止められるようになったときは替わったわけを問わず、止められなくなったときは今の「中断」の間に `markInterrupted` が呼ばれていたときだけ。
+ * 中断のボタンを出すか（`interruptible`）が替わった描画から `SEND_HOLD_MS` のあいだ `holding` にする。
+ * 出すようになったときは替わったわけを問わず、出さなくなったときは今の「中断」の間に `markInterrupted` が呼ばれていたときだけ。
  * マウントした描画の役は替わり目に数えない。
  * 替わり目は描画中に拾う（effect で拾うと保留の無い描画が1回コミットされ、その隙の押下が通る）。
  */
-function useSeatHold(interruptible: boolean): {
+export function useSeatHold(interruptible: boolean): {
   readonly holding: boolean
   readonly markInterrupted: () => void
 } {

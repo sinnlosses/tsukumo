@@ -15,6 +15,7 @@ const MAX_SIZE = 44.05
 const KEYBOARD_HEIGHT = 450
 const SLIM_TAG_HEIGHT = 30
 const HALF_TOUCH_REACH = 19.5
+const SEAT_HOLD_MS = 800
 
 /** 下の1行の札は見た目が 30px で、押す範囲は透明の余白で上下に足して 40px 以上ある。 */
 async function expectSlimTagWithTouchReach(locator: Locator): Promise<void> {
@@ -82,6 +83,8 @@ test.describe("狭い画面の入力欄", () => {
     await chooser
     await expect(page.getByRole("textbox")).toBeFocused()
 
+    // ■ に替わった直後の押下は数えないので、凍らせた時計を保留の分だけ進めてから押す。
+    await page.clock.runFor(SEAT_HOLD_MS)
     await stop.click()
     await expectTouchSize(page.getByRole("button", { name: "止める", exact: true }))
     await expectTouchSize(page.getByRole("button", { name: "続ける", exact: true }))

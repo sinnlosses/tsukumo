@@ -1,9 +1,11 @@
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
-import { afterEach, describe, expect, it } from "vitest"
+import { afterEach, describe, expect, it, vi } from "vitest"
 
 import { PhoneTurnAction } from "../../../../../../../src/browser/components/page/conversation/components/dispatch/turn-status.tsx"
 import { useComposerDraft } from "../../../../../../../src/browser/components/page/conversation/stores/composer-draft.ts"
+import { useInquiryDraft } from "../../../../../../../src/browser/components/page/conversation/stores/inquiry-draft.ts"
 import { useSession } from "../../../../../../../src/browser/stores/session.ts"
+import type { StampedPendingAsk } from "../../../../../../../src/shared/session-driver/pending-ask.ts"
 import {
   INITIAL_SESSION_STATE,
   type SessionState,
@@ -14,6 +16,7 @@ import { type CommandSpy, putSession } from "../../../../../session-store.ts"
 
 afterEach(() => {
   cleanup()
+  useInquiryDraft.setState(useInquiryDraft.getInitialState(), true)
   useComposerDraft.setState(useComposerDraft.getInitialState(), true)
 })
 
@@ -26,6 +29,30 @@ function renderAction(
 }
 
 const RUNNING = { turn: { kind: "running", startedAt: 0 } } satisfies Partial<SessionState>
+
+/** 架空の質問（答え待ち）。 */
+const QUESTION_PENDING = {
+  kind: "question",
+  id: "ask-question",
+  questions: [
+    {
+      header: "架空の選択",
+      text: "架空の質問",
+      multiSelect: false,
+      options: [{ label: "A案", description: "架空の説明A", preview: undefined }],
+    },
+  ],
+  briefs: [],
+  imageSizes: [],
+  unshelvedImages: [],
+  askedAt: 0,
+} satisfies StampedPendingAsk
+
+function typeDraft(text: string): void {
+  act(() => {
+    useComposerDraft.getState().replaceDraft({ text, caret: text.length })
+  })
+}
 
 describe("PhoneTurnAction", () => {
   it("進行中は ■ で、押すと札が開き、「止める」で interrupt を1回送る", () => {
@@ -127,5 +154,74 @@ describe("PhoneTurnAction", () => {
 
     expect(screen.getByRole("button", { name: "送信" })).toBeDefined()
     expect(screen.queryByRole("button", { name: "中断する" })).toBeNull()
+  })
+
+  it("仕事の進行中に字があると ↑ で送信でき、字を消すと ■ に戻る", () => {
+    renderAction(RUNNING)
+
+    typeDraft("架空の依頼")
+
+    const send = typedElement(
+      screen.getByRole("button", { name: "送信" }),
+      HTMLButtonElement,
+      "送信ボタン",
+    )
+    expect(send.type).toBe("submit")
+    expect(send.getAttribute("aria-disabled")).not.toBe("true")
+    expect(screen.queryByRole("button", { name: "中断する" })).toBeNull()
+
+    typeDraft("")
+
+    expect(screen.getByRole("button", { name: "中断する" })).toBeDefined()
+    expect(screen.queryByRole("button", { name: "送信" })).toBeNull()
+  })
+
+  it("雑談の進行中は字があっても ■", () => {
+    renderAction({ ...RUNNING, chatMode: true })
+
+    typeDraft("架空の依頼")
+
+    expect(screen.getByRole("button", { name: "中断する" })).toBeDefined()
+    expect(screen.queryByRole("button", { name: "送信" })).toBeNull()
+  })
+
+  it("進行中でも質問の答え待ちは「答える」の ↑ で、■ は出ない", () => {
+    renderAction({ ...RUNNING, pending: [QUESTION_PENDING] })
+
+    expect(screen.getByRole("button", { name: "答える" })).toBeDefined()
+    expect(screen.queryByRole("button", { name: "中断する" })).toBeNull()
+  })
+
+  it("札を開いたまま字を入れると札が閉じ、字を消しても開き直らない", () => {
+    renderAction(RUNNING)
+    fireEvent.click(screen.getByRole("button", { name: "中断する" }))
+
+    typeDraft("架空の依頼")
+
+    expect(screen.queryByRole("button", { name: "止める" })).toBeNull()
+
+    typeDraft("")
+
+    expect(screen.queryByRole("button", { name: "止める" })).toBeNull()
+  })
+
+  it("↑ から ■ に替わって 800ms は押しても札を開かない", () => {
+    vi.useFakeTimers()
+    try {
+      renderAction(RUNNING)
+      typeDraft("架空の依頼")
+      typeDraft("")
+
+      fireEvent.click(screen.getByRole("button", { name: "中断する" }))
+      expect(screen.queryByRole("button", { name: "止める" })).toBeNull()
+
+      act(() => {
+        vi.advanceTimersByTime(800)
+      })
+      fireEvent.click(screen.getByRole("button", { name: "中断する" }))
+      expect(screen.getByRole("button", { name: "止める" })).toBeDefined()
+    } finally {
+      vi.useRealTimers()
+    }
   })
 })
