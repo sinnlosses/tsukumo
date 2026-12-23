@@ -11,6 +11,7 @@ import type {
   MapViewLane,
 } from "../../../../shared/architecture-map/map-view.ts"
 import type { BoxChangeCount } from "../../../../shared/report/report-map.ts"
+import { clipText, clipWithEllipsis } from "../../../../shared/utils/clip-text.ts"
 import type { MapLayer } from "../architecture-map-selection.ts"
 import {
   edgeEndsOf,
@@ -523,7 +524,7 @@ function BoxNode(props: {
           fontSize={miniTitle.fontSize}
           clipPath={`url(#${clipId})`}
         >
-          {truncated(box.title, miniTitle.limit)}
+          {clippedTitle(box.title, miniTitle.limit)}
         </text>
       )}
       {laneTitle !== undefined && (
@@ -592,6 +593,7 @@ function BoxNode(props: {
   )
 }
 
-function truncated(text: string, limit: number): string {
-  return text.length > limit ? `${text.slice(0, limit - 1)}…` : text
+// 「…」も上限の字数に数える。
+function clippedTitle(title: string, limit: number): string {
+  return clipText(title, limit).omittedLength === 0 ? title : clipWithEllipsis(title, limit - 1)
 }

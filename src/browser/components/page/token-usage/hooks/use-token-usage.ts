@@ -18,8 +18,9 @@ import {
 import type { ToolUsageCount } from "../../../../../shared/usage/token-usage.ts"
 import { rpc } from "../../../../stores/rpc.ts"
 import { useSession } from "../../../../stores/session.ts"
+import { formatBytes } from "../../../../utils/format-byte-size.ts"
 import { formatCount } from "../../../../utils/format-count.ts"
-import { formatBytes, totalUsage } from "../domain/usage-format.ts"
+import { totalUsage } from "../domain/usage-format.ts"
 
 /**
  * ツール別に並べる件数。

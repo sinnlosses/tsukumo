@@ -61,6 +61,22 @@ describe("ArchitectureMapDiagram", () => {
     expect(screen.queryByText("7")).toBeNull()
   })
 
+  it.each([
+    { name: "上限ちょうどの名前は切らない", title: "あ".repeat(11), shown: "あ".repeat(11) },
+    {
+      name: "上限を超える名前は「…」を含めて上限の字数にする",
+      title: "あ".repeat(12),
+      shown: `${"あ".repeat(10)}…`,
+    },
+  ])("小さく描く形は、$name", ({ title, shown }) => {
+    const view = { ...VIEW, boxes: VIEW.boxes.map((entry) => ({ ...entry, title })).slice(0, 1) }
+    const { container } = render(
+      <ArchitectureMapDiagram view={view} form="mini" onSelect={() => undefined} />,
+    )
+
+    expect(container.querySelector("[data-box='a'] text")?.textContent).toBe(shown)
+  })
+
   it("changes を渡すと、箱に data-change と件数の字が付き、入っていない箱は none になる", () => {
     const changes = new Map([["a", { added: 2, other: 0 }]])
     const { container } = render(

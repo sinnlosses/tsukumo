@@ -1,14 +1,13 @@
-// トークン消費の画面に出す期間の合計と、バイト数の書き方。
+// トークン消費の画面に出す期間の合計。
 //
 // 数のほかは扱わない。
-// ここに来るのはトークン数・バイト数・モデルの名前だけで、会話の文面は集計にそもそも入っていない（`TokenUsageSummary`）。
+// ここに来るのはトークン数とモデルの名前だけで、会話の文面は集計にそもそも入っていない（`TokenUsageSummary`）。
 // `costUsd`（USD建てのコスト）は画面に出さないので、ここでは書き方を持たない。
 
 import type {
   ModelUsageTotal,
   TokenUsageTotals,
 } from "../../../../../shared/usage/token-usage-summary.ts"
-import { round } from "../../../../utils/format-count.ts"
 
 /** 合計する対象が無いときの値。 */
 const EMPTY_TOTALS = {
@@ -34,15 +33,4 @@ export function totalUsage(byModel: readonly ModelUsageTotal[]): TokenUsageTotal
     }),
     EMPTY_TOTALS,
   )
-}
-
-/** 結果の長さ（バイト数）。単位は KB / MB（1024 刻み）。 */
-export function formatBytes(value: number): string {
-  if (value >= 1024 * 1024) {
-    return `${round(value / (1024 * 1024))} MB`
-  }
-  if (value >= 1024) {
-    return `${round(value / 1024)} KB`
-  }
-  return `${value} B`
 }
