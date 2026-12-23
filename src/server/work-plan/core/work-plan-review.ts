@@ -9,6 +9,7 @@
 // 委譲先の返却（`delegate-handed-back`）は本文を読まず、委譲ゲートと注記（`phase-result-called` を受けた委譲先かどうかで文が変わる）だけを立て、イベントは捨てる。
 // ワークフロースクリプト（`Workflow`）の完了の知らせ（`workflow-started` で覚えた `taskId` の `task-notified`）も、返却と同じく委譲ゲートと注記を立てて捨てる。
 // 覚えるワークプランは `nextWorkPlan` で畳んだ結果だけで、忘れる区切りも返却と `report` での進め方もここでは決めない。
+// 覚えの欄は `WorkPlanReviewState` で、イベントごとにどれが戻るかはその遷移の関数が決める。
 //
 // 差し戻したあと同じターンで受け付けた呼び出しが無いことも覚え、`report` の差し戻し（`ReportReview`）が `standing` で読む。
 // ターンの区切りは `session-info`（ターンの頭に毎回届く）と `turn-finished`。
@@ -16,14 +17,8 @@
 // `WorkPlanReview.pass` が `work-plan-called` を同じ呼び出しの `tool-finished` まで預かり、`isError`（差し戻したら true）に従って描くか捨てるかを決める。
 // transcript から組み直すときも結果は残っているので、`pass` だけを通せば同じ並びになる。
 
-import type { TaskId } from "../../../shared/session-driver/task-id.ts"
 import type { SessionEvent } from "../../../shared/session/session-event.ts"
 import type { ToolUseId } from "../../../shared/session/tool-use-id.ts"
-import {
-  isOutOfOrderReturn,
-  nextWorkPlan,
-  phaseFinishedByReturn,
-} from "../../../shared/session/work-plan-fold.ts"
 import {
   type DelegatedRange,
   finishedPhaseCount,
@@ -32,36 +27,41 @@ import {
   NO_DELEGATED_RANGE,
   parseWorkPlanCall,
   phaseCount,
-  finishedPhaseNames,
-  type WorkPlan,
   type WorkPlanStanding,
   settleDelegatedRange,
   type WorkPlanCall,
 } from "../../../shared/session/work-plan.ts"
-import { hookedAgents } from "../../../shared/session/workflow-step.ts"
-import {
-  bandPositionText,
-  carriedLaneFinishedHandbackLine,
-  delegatedRangeFromAnswer,
-  handbackNoteText,
-  laneFinishedHandbackLine,
-  PHASE_RESULT_MISSING_HANDBACK_LINE,
-  RESULT_CALLED_HANDBACK_LINE,
-  WORKFLOW_FINISHED_HANDBACK_LINE,
-} from "./band-position.ts"
+import { bandPositionText, handbackNoteText } from "./band-position.ts"
 import type { IsolatedLaunch } from "./lane-launch.ts"
 import { createLaneTable, type PhaseResultRoute, type PhaseResultVerdict } from "./lane-table.ts"
-import { delegateReturnOf, parsePhaseResult } from "./phase-result.ts"
+import { parsePhaseResult } from "./phase-result.ts"
 import { skipsPhase, writesReturnedSummary } from "./work-plan-advance-rule.ts"
+import {
+  acceptPlan,
+  closeByReport,
+  copyWorkflowProgress,
+  declareStopped,
+  dropHandbackLines,
+  finishTurn,
+  finishWorkflow,
+  handBack,
+  holdCall,
+  INITIAL_WORK_PLAN_REVIEW_STATE,
+  markResultCaller,
+  marksSkipLate,
+  returnPhaseResult,
+  seeSessionInfo,
+  settleCall,
+  settleJudgement,
+  startRequest,
+  startTurn,
+  startWorkflow,
+  withPreviousMarks,
+  type WorkPlanReviewState,
+  type WorkPlanVerdict,
+} from "./work-plan-review-state.ts"
 
-export type WorkPlanVerdict =
-  | { readonly kind: "accepted"; readonly plan: WorkPlan }
-  | { readonly kind: "malformed" }
-  | { readonly kind: "summary-missing" }
-  | { readonly kind: "skipped-phase" }
-  | { readonly kind: "closed-by-plan" }
-  | { readonly kind: "skip-mark-late" }
-  | { readonly kind: "carried-lane"; readonly taskIds: readonly string[] }
+export type { WorkPlanVerdict }
 
 export type WorkPlanReview = {
   /** `work_plan` の handler から、届いた引数のままで呼ぶ。 */
@@ -123,85 +123,14 @@ export type WorkPlanReview = {
   readonly pass: (event: SessionEvent) => readonly SessionEvent[]
 }
 
-type WorkPlanCalled = Extract<SessionEvent, { readonly kind: "work-plan-called" }>
-
-const MAIN_DESTINATION = { kind: "main" } as const
-
 /** {@link WorkPlanReview} を1つ作る。セッション1つに1つ。 */
 export function createWorkPlanReview(): WorkPlanReview {
-  let accepted: LatestWorkPlan = { kind: "none" }
-  let unansweredRejection = false
-  // 直近の `judge` が差し戻した理由の名前。差し戻した呼び出しの `tool-finished` が取り出す。
-  let refusalReason: WorkPlanVerdict["kind"] | undefined = undefined
-  let held: readonly WorkPlanCalled[] = []
-  // 同じ依頼で最後に受けた `phase_result` のフェーズの数。
-  let returnedCount: number | undefined = undefined
-  // 直近の受け付けで `returnedCount` から確定した範囲。`judge` を通らない組み直しでは立たない。
-  let confirmedRange: DelegatedRange | undefined = undefined
-  let gateRaised = false
-  // 印を立てたレーンの返却のタスクの ID（印が下りるまで）。
-  let gateLaneTaskIds: readonly string[] = []
-  // 直近の受け付けのあとに、まとめ（`summary`）つきの `phase_result` が帯を動かしたか。
-  let summaryReturned = false
-  let handbackLines: readonly string[] = []
-  // `phase_result` の `skipped` で付いた飛ばしたフェーズの名前と、`phase_result` を呼んで次の返却をまだ返していない委譲先。
-  let resultMarks: readonly string[] = []
-  let resultCallers: ReadonlySet<string> = new Set()
-  // 走り出して、完了の知らせがまだ届いていないワークフロースクリプト（`Workflow`）の `task_id`。
-  let workflowTasks: ReadonlySet<TaskId> = new Set()
-  // ワークフロースクリプトの写しで見えた agent の id と、その実行・いるフェーズの題。
-  const workflowAgents = new Map<string, { readonly run: TaskId; readonly phaseTitle: string }>()
+  let state: WorkPlanReviewState = INITIAL_WORK_PLAN_REVIEW_STATE
   const laneTable = createLaneTable()
-  // `phase_result` で `stopped` を申告した agent の id。
-  const stoppedAgents = new Set<string>()
 
-  /** `plan` の飛ばしたフェーズに、`phase_result` で付いた印のうち `plan` で済んでいるフェーズを足す。 */
-  const withResultMarks = (plan: WorkPlan): WorkPlan => {
-    const finished = finishedPhaseNames(plan)
-    const kept = resultMarks.filter(
-      (name) => finished.has(name) && !plan.skippedPhases.includes(name),
-    )
-    return kept.length === 0 ? plan : { ...plan, skippedPhases: [...plan.skippedPhases, ...kept] }
-  }
-
-  /** `plan` の飛ばしたフェーズに、前に受け付けた飛ばしたフェーズのうち `plan` で済んでいるものを足す。 */
-  const withPreviousMarks = (plan: WorkPlan): WorkPlan => {
-    if (accepted.kind !== "planned") {
-      return plan
-    }
-    const finished = finishedPhaseNames(plan)
-    const kept = accepted.skippedPhases.filter(
-      (name) => finished.has(name) && !plan.skippedPhases.includes(name),
-    )
-    return kept.length === 0 ? plan : { ...plan, skippedPhases: [...plan.skippedPhases, ...kept] }
-  }
-
-  /**
-   * 呼び出しの範囲を、受け付けたときに確定した範囲に置き換える。
-   * `judge` を通らない組み直しでは、返した文（{@link delegatedRangeFromAnswer}）から読む。どちらも無ければそのまま。
-   */
-  const withConfirmedRange = (plan: WorkPlan, answer: string): WorkPlan => {
-    const range = confirmedRange ?? delegatedRangeFromAnswer(answer)
-    return range === undefined ? plan : { ...plan, delegatedRange: range }
-  }
-
-  const judgeSkipMarks = (plan: WorkPlan): WorkPlanVerdict | undefined => {
-    if (accepted.kind !== "planned") {
-      return undefined
-    }
-    const previous = accepted
-    const finishedBefore = finishedPhaseNames(previous)
-    if (
-      plan.skippedPhases.some(
-        (name) => finishedBefore.has(name) && !previous.skippedPhases.includes(name),
-      )
-    ) {
-      return { kind: "skip-mark-late" }
-    }
-    return undefined
-  }
-
+  /** 覚えを変えずに判定する。`accepted` の `plan` は前の飛ばした印を合算したもの。 */
   const judgeWellFormed = (call: WorkPlanCall): WorkPlanVerdict => {
+    const { accepted, returnedCount, workflowTasks, gate } = state
     if (call.plan.current === call.plan.phases.length) {
       return { kind: "closed-by-plan" }
     }
@@ -216,16 +145,15 @@ export function createWorkPlanReview(): WorkPlanReview {
     if (
       isMidWay(plan) &&
       plan.phaseSummary === "" &&
-      !writesReturnedSummary(accepted, plan, summaryReturned)
+      !writesReturnedSummary(accepted, plan, gate.summaryReturned)
     ) {
       return { kind: "summary-missing" }
     }
     if (accepted.kind === "planned" && skipsPhase(accepted, plan)) {
       return { kind: "skipped-phase" }
     }
-    const skipMarkVerdict = judgeSkipMarks(plan)
-    if (skipMarkVerdict !== undefined) {
-      return skipMarkVerdict
+    if (marksSkipLate(state, plan)) {
+      return { kind: "skip-mark-late" }
     }
     const carried = laneTable
       .carriedUnsettledTaskIds(workflowTasks)
@@ -233,28 +161,19 @@ export function createWorkPlanReview(): WorkPlanReview {
     if (carried.length > 0) {
       return { kind: "carried-lane", taskIds: carried }
     }
-    const merged = withPreviousMarks(plan)
-    const finishedNow = finishedPhaseNames(merged)
-    resultMarks = resultMarks.filter((name) => finishedNow.has(name))
-    confirmedRange = merged.delegatedRange
-    accepted = nextWorkPlan(accepted, { kind: "work-plan", ...withResultMarks(merged) })
-    gateRaised = false
-    gateLaneTaskIds = []
-    summaryReturned = false
-    handbackLines = []
-    return { kind: "accepted", plan: merged }
-  }
-
-  const settle = (verdict: WorkPlanVerdict): WorkPlanVerdict => {
-    unansweredRejection = verdict.kind !== "accepted"
-    refusalReason = verdict.kind === "accepted" ? undefined : verdict.kind
-    return verdict
+    return { kind: "accepted", plan: withPreviousMarks(state, plan) }
   }
 
   return {
     judge: (input) => {
       const call = parseWorkPlanCall(input)
-      return settle(call === undefined ? { kind: "malformed" } : judgeWellFormed(call))
+      const verdict: WorkPlanVerdict =
+        call === undefined ? { kind: "malformed" } : judgeWellFormed(call)
+      state =
+        verdict.kind === "accepted"
+          ? settleJudgement(acceptPlan(state, verdict.plan))
+          : settleJudgement(state, verdict.kind)
+      return verdict
     },
     judgeResult: (input, toolUseId) => {
       const result = parsePhaseResult(input)
@@ -265,59 +184,26 @@ export function createWorkPlanReview(): WorkPlanReview {
       if (result === undefined) {
         return { kind: "malformed" }
       }
-      const { position } = result
-      if (
-        position.kind === "step" &&
-        accepted.kind === "planned" &&
-        !accepted.phaseIds.includes(position.step)
-      ) {
-        return { kind: "unknown-step" }
-      }
-      const handback = delegateReturnOf(result)
-      if (accepted.kind === "planned" && isOutOfOrderReturn(accepted, handback)) {
-        return { kind: "out-of-order" }
-      }
-      if (position.kind === "numbered") {
-        returnedCount = position.count
-      }
-      const returned =
-        accepted.kind === "planned" ? phaseFinishedByReturn(accepted, handback) : undefined
-      if (returned?.kind !== "finished") {
-        return {
-          kind: "accepted",
-          moved: false,
-          handback,
-          plan: accepted,
-          destination: MAIN_DESTINATION,
-        }
-      }
-      accepted = nextWorkPlan(accepted, { kind: "delegate-returned", handback })
-      summaryReturned = handback.kind === "phase-done" && handback.summary !== ""
-      if (handback.kind === "phase-skipped" && !resultMarks.includes(returned.phase.name)) {
-        resultMarks = [...resultMarks, returned.phase.name]
-      }
-      return {
-        kind: "accepted",
-        moved: true,
-        handback,
-        plan: accepted,
-        destination: MAIN_DESTINATION,
-      }
+      const returned = returnPhaseResult(state, result)
+      state = returned.state
+      return returned.verdict
     },
     holdLaunch: laneTable.holdLaunch,
-    runningLaneTaskIds: () => laneTable.runningTaskIds(workflowTasks),
+    runningLaneTaskIds: () => laneTable.runningTaskIds(state.workflowTasks),
     routePhaseResult: (call) => {
       if (call.agentId !== undefined && parsePhaseResult(call.toolInput)?.outcome === "stopped") {
-        stoppedAgents.add(call.agentId)
+        state = declareStopped(state, call.agentId)
       }
+      const { accepted, workflowAgents, workflowTasks } = state
       return laneTable.route(call, {
         agentRun: call.agentId === undefined ? undefined : workflowAgents.get(call.agentId)?.run,
         runningRuns: workflowTasks,
         mainPhaseIds: accepted.kind === "planned" ? accepted.phaseIds : [],
       })
     },
-    declaredStopped: (agentId) => stoppedAgents.has(agentId),
+    declaredStopped: (agentId) => state.stoppedAgents.has(agentId),
     standing: () => {
+      const { accepted, unansweredRejection, workflowTasks } = state
       if (unansweredRejection) {
         return { kind: "rejected" }
       }
@@ -330,147 +216,74 @@ export function createWorkPlanReview(): WorkPlanReview {
         ? { kind: "planned", remaining }
         : { kind: "planned", remaining, lanes }
     },
-    gateRaised: () => gateRaised,
-    gateLaneTaskIds: () => gateLaneTaskIds,
-    planMissing: () => accepted.kind === "none",
+    gateRaised: () => state.gate.raised,
+    gateLaneTaskIds: () => state.gate.laneTaskIds,
+    planMissing: () => state.accepted.kind === "none",
     latestPlan: (agentId) => {
-      const run = agentId === undefined ? undefined : workflowAgents.get(agentId)?.run
+      const run = agentId === undefined ? undefined : state.workflowAgents.get(agentId)?.run
       const owner = run === undefined ? undefined : laneTable.ofRun(run)
-      return owner?.kind === "lane" ? owner.plan : accepted
+      return owner?.kind === "lane" ? owner.plan : state.accepted
     },
-    workflowAgentPhase: (agentId) => workflowAgents.get(agentId)?.phaseTitle,
+    workflowAgentPhase: (agentId) => state.workflowAgents.get(agentId)?.phaseTitle,
     delegatedRange: () =>
-      accepted.kind === "planned" ? accepted.delegatedRange : NO_DELEGATED_RANGE,
-    bandPosition: () => bandPositionText(accepted),
+      state.accepted.kind === "planned" ? state.accepted.delegatedRange : NO_DELEGATED_RANGE,
+    bandPosition: () => bandPositionText(state.accepted),
     takeHandbackNote: () => {
-      const note = handbackNoteText(handbackLines, accepted)
-      handbackLines = []
+      const note = handbackNoteText(state.gate.handbackLines, state.accepted)
+      state = dropHandbackLines(state)
       return note
     },
-    handbackNotePending: () => handbackLines.length > 0,
+    handbackNotePending: () => state.gate.handbackLines.length > 0,
     pass: (event) => {
       switch (event.kind) {
         case "work-plan-called":
-          held = [...held, event]
+          state = holdCall(state, event)
           return []
         case "tool-finished": {
-          const called = held.find((candidate) => candidate.toolUseId === event.toolUseId)
-          if (called === undefined) {
-            return [event]
-          }
-          held = held.filter((candidate) => candidate !== called)
-          if (event.isError) {
-            const reason = refusalReason
-            refusalReason = undefined
-            return reason === undefined
-              ? [event]
-              : [
-                  event,
-                  {
-                    kind: "gate-refused",
-                    source: "work-plan",
-                    reason,
-                    role: "main",
-                    mode: "reject",
-                  },
-                ]
-          }
-          // `judge` を通らない組み直しでも、受け付けた plan を覚えて standing を同じにする。
-          const planEvent = {
-            kind: "work-plan",
-            ...withConfirmedRange(withResultMarks(withPreviousMarks(called.plan)), event.content),
-          } as const
-          accepted = nextWorkPlan(accepted, planEvent)
-          return [planEvent, event]
+          const settled = settleCall(state, event)
+          state = settled.state
+          return settled.events
         }
         case "workflow-progress": {
-          const run = event.progress.taskId
-          hookedAgents(event.progress).forEach((agent) => {
-            workflowAgents.set(agent.agentId, { run, phaseTitle: agent.phaseTitle })
-          })
-          if (laneTable.ownsRun(run)) {
+          const ownedByLane = laneTable.ownsRun(event.progress.taskId)
+          state = copyWorkflowProgress(state, event, ownedByLane)
+          if (ownedByLane) {
             laneTable.progress(event)
-          } else {
-            accepted = nextWorkPlan(accepted, event)
           }
           return [event]
         }
         case "report":
-          accepted = nextWorkPlan(accepted, event)
+          state = closeByReport(state, event)
           return [event]
         case "phase-result-called":
-          resultCallers = new Set([...resultCallers, event.delegate])
+          state = markResultCaller(state, event.delegate)
           return []
-        case "delegate-handed-back": {
-          const resultCalled = resultCallers.has(event.delegate)
-          resultCallers = new Set([...resultCallers].filter((caller) => caller !== event.delegate))
-          if (accepted.kind === "planned") {
-            gateRaised = true
-            handbackLines = [
-              ...handbackLines,
-              resultCalled ? RESULT_CALLED_HANDBACK_LINE : PHASE_RESULT_MISSING_HANDBACK_LINE,
-            ]
-          }
+        case "delegate-handed-back":
+          state = handBack(state, event.delegate)
           return []
-        }
-        case "workflow-started": {
-          workflowTasks = new Set([...workflowTasks, event.taskId])
+        case "workflow-started":
+          state = startWorkflow(state, event.taskId)
           return laneTable.start(event)
-        }
-        case "task-notified": {
-          if (!workflowTasks.has(event.taskId)) {
-            return []
-          }
-          workflowTasks = new Set([...workflowTasks].filter((taskId) => taskId !== event.taskId))
-          const carried = laneTable.carriedTaskIdOfRun(event.taskId)
-          if (carried.kind === "carried") {
-            handbackLines = [...handbackLines, carriedLaneFinishedHandbackLine(carried.taskId)]
-            return []
-          }
-          if (accepted.kind === "planned") {
-            const owner = laneTable.ofRun(event.taskId)
-            gateRaised = true
-            if (owner.kind === "lane") {
-              gateLaneTaskIds = [...gateLaneTaskIds, owner.lane.taskId]
-            }
-            handbackLines = [
-              ...handbackLines,
-              owner.kind === "lane"
-                ? laneFinishedHandbackLine(owner.lane.taskId)
-                : WORKFLOW_FINISHED_HANDBACK_LINE,
-            ]
-          }
+        case "task-notified":
+          state = finishWorkflow(state, event.taskId, {
+            carried: laneTable.carriedTaskIdOfRun(event.taskId),
+            owner: laneTable.ofRun(event.taskId),
+          })
           return []
-        }
         case "request":
-          laneTable.reset(workflowTasks, accepted)
-          accepted = nextWorkPlan(accepted, event)
-          workflowTasks = new Set([...workflowTasks].filter((run) => laneTable.ownsRun(run)))
-          returnedCount = undefined
-          gateRaised = false
-          gateLaneTaskIds = []
-          summaryReturned = false
-          handbackLines = []
-          unansweredRejection = false
-          resultMarks = []
-          resultCallers = new Set()
+          laneTable.reset(state.workflowTasks, state.accepted)
+          state = startRequest(state, event, laneTable.ownsRun)
           return [event]
         case "turn-started":
-          returnedCount = undefined
-          gateRaised = false
-          gateLaneTaskIds = []
-          summaryReturned = false
-          handbackLines = []
-          unansweredRejection = false
+          state = startTurn(state)
           return [event]
         case "session-info":
-          unansweredRejection = false
+          state = seeSessionInfo(state)
           return [event]
         case "turn-finished": {
-          unansweredRejection = false
-          const unsettled = held.map(({ plan }): SessionEvent => ({ kind: "work-plan", ...plan }))
-          held = []
-          return [...unsettled, event]
+          const finished = finishTurn(state)
+          state = finished.state
+          return [...finished.events, event]
         }
         default:
           return [event]
