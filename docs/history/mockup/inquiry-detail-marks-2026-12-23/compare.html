@@ -1,0 +1,209 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8" />
+<title>お伺いのカードの右の列の空きと行頭の二重の印 — 案の見本（2026-12-23）</title>
+<style>
+  :root { color-scheme: dark; }
+  body { margin: 0; padding: 24px; background: #141318; color: #ece9ef; font: 14px/1.7 system-ui, "Hiragino Sans", sans-serif; }
+  h1 { font-size: 24px; line-height: 1.35; margin: 0 0 10px; }
+  p { margin: 0 0 14px; color: #b9b4bf; max-width: 1180px; }
+  section { margin-bottom: 44px; }
+  h2 { font-size: 20px; margin: 36px 0 8px; padding-top: 12px; border-top: 1px solid #2c2a33; }
+  h3 { font-size: 17px; margin: 0 0 8px; }
+  h3 small { font-weight: 400; color: #9a95a0; margin-left: 8px; font-size: 13px; }
+  ul { margin: 0 0 14px; padding-left: 20px; color: #b9b4bf; max-width: 1180px; }
+  .row { display: grid; grid-template-columns: 393px 393px 420px 195px; gap: 16px; align-items: start; margin-bottom: 14px; }
+  .row.marks { grid-template-columns: 275px 380px 195px; }
+  .row.crops { grid-template-columns: 275px 380px; }
+  figure { margin: 0; }
+  figcaption { font-size: 12.5px; color: #9a95a0; margin-top: 4px; }
+  img { display: block; width: 100%; border-radius: 10px; border: 1px solid #2c2a33; }
+  code, pre { font-size: 12.5px; }
+  pre { background: #1d1b22; border: 1px solid #2c2a33; border-radius: 8px; padding: 10px 14px; color: #cfcad5; max-width: 1180px; overflow-x: auto; }
+  table { border-collapse: collapse; margin: 0 0 14px; font-size: 13px; color: #b9b4bf; }
+  th, td { padding: 6px 18px 6px 0; text-align: left; border-bottom: 1px solid #2c2a33; vertical-align: top; }
+  th { color: #ece9ef; font-weight: 600; }
+  .ok { color: #9fd5a8; } .warn { color: #f0c58a; } .ng { color: #f08a8a; }
+  .rec { display: inline-block; margin-left: 8px; padding: 0 8px; border-radius: 999px; background: rgb(240 197 138 / 0.18); color: #f0c58a; font-size: 12.5px; font-weight: 600; line-height: 22px; vertical-align: 2px; }
+</style>
+</head>
+<body>
+<h1>お伺いのカードの右の列の空きと行頭の二重の印 — 案の見本</h1>
+<p>比べる問いは2つ。(1) 選択肢のどれかに図か <code>preview</code> がある質問は、カードが左 16rem・右が残りの2列になる。触る前の右の列には「選択肢を押すと詳細が出ます」の1行だけが出て、右半分が空く（広げた板では右の約 1060px が空く）。触る前の右の列に何を出すか。(2) 選択肢の行頭に、破線の枠の番号（数字キーの印）と選択の印（丸・四角）の2つが並び、どちらも「選ぶ」ことを示す。1つに畳めるか。</p>
+<p>前提: 会話はすべて架空。いまの main の作業ツリーに案ごとの手直しを当ててビルドし、fake driver の疑似セッションの場面 <code>question-brief</code>（添え書きあり・単一選択・A に図、B に表、C は図なしで戻せない）と <code>question-multi</code>（複数選択・図なし）を <code>scripts/capture/capture-view.ts</code> で撮った。広い画面は 1400x900 で撮ってカードのまわりを切り出し、広げた板は 1400x900、狭い画面の板は 390x844 で「詳しく」を開いて中を 260px 送った。触った後は2番目の選択肢（B に置く）を押した画。</p>
+<p>(1) と (2) は別の部品の別の決まりなので、組み合わせは自由（(1) の画は今の印、(2) の画は今の右の列で撮った）。</p>
+
+<h2>1. 触る前の右の列</h2>
+
+<section><h3>今の形<small>触る前は案内の1行だけ</small></h3>
+  <div class="row">
+    <figure><img src="detail-now-wide-before.png" alt="今の広い画面のカードの触る前。右の列は「選択肢を押すと詳細が出ます」の1行だけで、下は空いている" /><figcaption>広い画面のカード・触る前</figcaption></figure>
+    <figure><img src="detail-now-wide-after.png" alt="今の広い画面のカードで B を押した後。右の列に「B に置く の詳細」と表が出る" /><figcaption>広い画面のカード・触った後</figcaption></figure>
+    <figure><img src="detail-now-board.png" alt="今の広げた板の触る前。左に選択肢、右の広い欄に案内の1行だけ" /><figcaption>広げた板・触る前</figcaption></figure>
+    <figure><img src="detail-now-narrow-board.png" alt="今の狭い画面の板。選択肢の下に案内の1行" /><figcaption>狭い画面の板・触る前</figcaption></figure>
+  </div>
+</section>
+
+<section><h3>案A おすすめの選択肢の詳細を初めから出す<span class="rec">推奨</span><small>おすすめが無ければ、詳細のある最初の選択肢</small></h3>
+  <div class="row">
+    <figure><img src="detail-a-wide-before.png" alt="案A の触る前。右の列に「A に置く の詳細」と図が出て、A の行の枠が灰色になる。印はどれも空" /><figcaption>広い画面のカード・触る前</figcaption></figure>
+    <figure><img src="detail-a-wide-after.png" alt="案A で B を押した後。今と同じく B の詳細" /><figcaption>広い画面のカード・触った後（今と同じ）</figcaption></figure>
+    <figure><img src="detail-a-board.png" alt="案A の広げた板の触る前。右の欄に A の図" /><figcaption>広げた板・触る前</figcaption></figure>
+    <figure><img src="detail-a-narrow-board.png" alt="案A の狭い画面の板。選択肢の下に「A に置く の詳細」と図" /><figcaption>狭い画面の板・触る前</figcaption></figure>
+  </div>
+  <ul>
+    <li>触る前から、おすすめの案の図が読める。詳細を出している行は枠を灰色（<code>--ink-quiet</code>。キーボードで触れた行と同じ）にし、どの行の詳細かを示す。選んではいないので、印は空・枠は答え待ちの色にならず、選ばずに ⏎ を押すと今どおり理由の1行が出る</li>
+    <li>4つの面で形が変わらない（右の列の中身と、狭い画面の板の選択肢の下の中身が替わるだけ）。触っても2列のまま、詳細が入れ替わるだけ</li>
+    <li>弱み: 選んだように見えるおそれ。印が空で、詳細の題が「A に置く の詳細」なので見分けられるが、「詳細を出しているだけ」の字は無い</li>
+  </ul>
+</section>
+
+<section><h3>案B 触るまで1列で出し、触ったら2列に開く</h3>
+  <div class="row">
+    <figure><img src="detail-b-wide-before.png" alt="案B の触る前。選択肢がカードの全幅に並び、右の列は無い" /><figcaption>広い画面のカード・触る前</figcaption></figure>
+    <figure><img src="detail-b-wide-after.png" alt="案B で B を押した後。2列に開き、選択肢の幅が 256px に縮む" /><figcaption>広い画面のカード・触った後</figcaption></figure>
+    <figure><img src="detail-b-board.png" alt="案B の広げた板の触る前。選択肢が板の全幅 1334px に並び、下に案内の1行" /><figcaption>広げた板・触る前</figcaption></figure>
+    <figure><img src="detail-b-narrow-board.png" alt="案B の狭い画面の板。今と同じ" /><figcaption>狭い画面の板・触る前（今と同じ）</figcaption></figure>
+  </div>
+  <ul>
+    <li>触る前は空きが無い。案内の1行は選択肢の下（狭い画面の板と同じ位置）に回る</li>
+    <li>弱み: 初めて触った瞬間に、選択肢の幅が 737px から 256px に縮み、行の字の折り返しと高さが変わる。押した行が手元から動く。広げた板では行が 1334px に伸び、ラベルと「おすすめ」の印が左端に寄って右が空く</li>
+  </ul>
+</section>
+
+<section><h3>案C 右の列に添え書きを移す<small>右の列の上に添え書き、下に詳細</small></h3>
+  <div class="row">
+    <figure><img src="detail-c-wide-before.png" alt="案C の触る前。左に選択肢、右に聞く理由・事実・おすすめの理由と案内の1行" /><figcaption>広い画面のカード・触る前</figcaption></figure>
+    <figure><img src="detail-c-wide-after.png" alt="案C で B を押した後。右の列の添え書きの下に B の詳細が出て、表の下が切れる" /><figcaption>広い画面のカード・触った後</figcaption></figure>
+    <figure><img src="detail-c-board.png" alt="案C の広げた板の触る前。右の上に添え書き、その下は空く" /><figcaption>広げた板・触る前</figcaption></figure>
+    <figure><img src="detail-c-narrow-board.png" alt="案C の狭い画面の板。今と同じく上から積む" /><figcaption>狭い画面の板・触る前（今と同じ）</figcaption></figure>
+  </div>
+  <ul>
+    <li>本文が短くなり、選択肢が上に来る（本文の上端から選択肢の先頭まで 206px → 36px。触る前の本文の高さ 482px → 343px）</li>
+    <li>弱み: 決まっている並び（問いの文 → 添え書き → 選択肢 → 詳細）が、広い画面でだけ「選択肢の横に添え書き」になり、狭い画面の板・答えた質問の記録の畳み（上から積む）と見た目の並びが変わる。触った後は詳細が添え書きの下に回り、本文が 550px → 590px に伸びて表の下が切れる。広げた板では添え書きの下がまた空く。添え書きの無い質問では今と同じ空きが残る</li>
+  </ul>
+</section>
+
+<section><h3>比較</h3>
+  <table>
+    <thead><tr><th scope="col">観点</th><th scope="col">今</th><th scope="col">案A</th><th scope="col">案B</th><th scope="col">案C</th></tr></thead>
+    <tbody>
+      <tr><th scope="row">触る前の右の列</th><td class="ng">案内の1行</td><td class="ok">おすすめの案の図</td><td class="ok">列が無い（選択肢が全幅）</td><td class="warn">添え書きと案内の1行</td></tr>
+      <tr><th scope="row">広げた板の触る前</th><td class="ng">右の約 1060px に案内の1行</td><td class="ok">おすすめの案の図</td><td class="warn">選択肢が 1334px に伸びる</td><td class="warn">添え書きの下が空く</td></tr>
+      <tr><th scope="row">初めて触ったときの形の変化</th><td>無し</td><td class="ok">無し（詳細が入れ替わるだけ）</td><td class="ng">選択肢の幅 737 → 256px</td><td class="ok">無し</td></tr>
+      <tr><th scope="row">本文の高さ（触る前 → 触った後）</th><td>482 → 550px</td><td>517 → 550px</td><td>530 → 550px</td><td>343 → 590px</td></tr>
+      <tr><th scope="row">決まっている並び（問いの文 → 添え書き → 選択肢 → 詳細）</th><td>保つ</td><td class="ok">保つ</td><td class="ok">保つ</td><td class="ng">広い画面だけ添え書きが選択肢の横</td></tr>
+      <tr><th scope="row">狭い画面の板</th><td>案内の1行</td><td class="ok">選択肢の下におすすめの詳細</td><td>今と同じ</td><td>今と同じ</td></tr>
+      <tr><th scope="row">答えた質問の記録の畳み</th><td>全部の詳細を並べる</td><td class="ok">変わらない</td><td class="ok">変わらない</td><td class="warn">変わらないが、カードと見た目の並びが食い違う</td></tr>
+      <tr><th scope="row">添え書きの無い質問</th><td>空く</td><td class="ok">図が出る</td><td class="ok">空かない</td><td class="ng">今と同じく空く</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<h2>2. 行頭の印</h2>
+
+<section><h3>今の形<small>破線の枠の番号と、radio・checkbox の2つ</small></h3>
+  <div class="row crops">
+    <figure><img src="mark-now-crop-single.png" alt="今の単一選択。行頭に破線の枠の番号と丸が並び、B を選ぶと丸が塗られる" /><figcaption>単一選択（B を選んだ）</figcaption></figure>
+    <figure><img src="mark-now-crop-multi.png" alt="今の複数選択。行頭に番号と四角のチェックボックスが並ぶ" /><figcaption>複数選択（A と C を選んだ）</figcaption></figure>
+  </div>
+  <div class="row marks">
+    <figure><img src="mark-now-wide-after.png" alt="今の広い画面のカード（B を選んだ）" /><figcaption>広い画面のカード</figcaption></figure>
+    <figure><img src="mark-now-multi.png" alt="今の複数選択のカード" /><figcaption>複数選択のカード</figcaption></figure>
+    <figure><img src="mark-now-narrow-pick.png" alt="今の狭い画面の板で B を選んだ画" /><figcaption>狭い画面の板（B を選んだ）</figcaption></figure>
+  </div>
+</section>
+
+<section><h3>案D 番号の枠を選んだ印にする<span class="rec">推奨</span><small>単一選択は丸、複数選択は角丸の四角</small></h3>
+  <div class="row crops">
+    <figure><img src="mark-d-crop-single.png" alt="案D の単一選択。行頭は丸の中の番号1つで、B を選ぶと丸が塗られて番号が太字になる" /><figcaption>単一選択（B を選んだ）</figcaption></figure>
+    <figure><img src="mark-d-crop-multi.png" alt="案D の複数選択。行頭は四角の中の番号で、A と C の四角が塗られる" /><figcaption>複数選択（A と C を選んだ）</figcaption></figure>
+  </div>
+  <div class="row marks">
+    <figure><img src="mark-d-wide-after.png" alt="案D の広い画面のカード（B を選んだ）" /><figcaption>広い画面のカード</figcaption></figure>
+    <figure><img src="mark-d-multi.png" alt="案D の複数選択のカード" /><figcaption>複数選択のカード</figcaption></figure>
+    <figure><img src="mark-d-narrow-pick.png" alt="案D の狭い画面の板で B を選んだ画" /><figcaption>狭い画面の板（B を選んだ）</figcaption></figure>
+  </div>
+  <ul>
+    <li>行頭の印が1つになり、押すと押した数字がそのまま塗られる（数字キーと選んだ印が同じ場所）。単一と複数は丸と四角の形で分かれる（radio と checkbox の慣習と同じ）</li>
+    <li>選んだ印は塗りと線の明度差・番号の太字・行の枠の太さで示し、色だけに頼らない（13.1 原則5）。札の外にフォーカスがあるあいだ、選んでいない枠は今どおり破線</li>
+    <li>ラベルの書き出しが行の左端から約 61px → 約 44px に寄る</li>
+    <li>弱み: <code>&lt;input&gt;</code> は見えなくして残すので、Tab で入ったときのフォーカスの輪を番号の枠に付け直す手当てが要る（見本では付けていない）。見慣れた radio・checkbox の見た目ではなくなる</li>
+  </ul>
+</section>
+
+<section><h3>案E 番号を行の右端のキーの字にする<small>行頭は radio・checkbox だけ</small></h3>
+  <div class="row crops">
+    <figure><img src="mark-e-crop-single.png" alt="案E の単一選択。行頭は丸だけで、番号は行の右端の枠に移る" /><figcaption>単一選択（B を選んだ）</figcaption></figure>
+    <figure><img src="mark-e-crop-multi.png" alt="案E の複数選択。行頭はチェックボックスだけで、番号は右端" /><figcaption>複数選択（A と C を選んだ）</figcaption></figure>
+  </div>
+  <div class="row marks">
+    <figure><img src="mark-e-wide-after.png" alt="案E の広い画面のカード（B を選んだ）" /><figcaption>広い画面のカード</figcaption></figure>
+    <figure><img src="mark-e-multi.png" alt="案E の複数選択のカード" /><figcaption>複数選択のカード</figcaption></figure>
+    <figure><img src="mark-e-narrow-pick.png" alt="案E の狭い画面の板で B を選んだ画" /><figcaption>狭い画面の板（B を選んだ）</figcaption></figure>
+  </div>
+  <ul>
+    <li>行頭は見慣れた radio・checkbox のまま、番号はメニューのショートカットのように右端に置く。ラベルの書き出しが約 33px に寄る</li>
+    <li>弱み: 番号と選ぶ印が離れ、数字キーで選ぶときに番号から行頭の印へ目を移す。広い画面のカードでは右端が「おすすめ」の印や「⚠ 戻せない」と近く、全幅の行（複数選択のカード）では番号がラベルから約 680px 離れる</li>
+  </ul>
+</section>
+
+<section><h3>比較</h3>
+  <table>
+    <thead><tr><th scope="col">観点</th><th scope="col">今</th><th scope="col">案D</th><th scope="col">案E</th></tr></thead>
+    <tbody>
+      <tr><th scope="row">行頭の印の数</th><td class="ng">2つ（番号と選ぶ印）</td><td class="ok">1つ</td><td class="ok">1つ</td></tr>
+      <tr><th scope="row">単一と複数の区別</th><td>radio と checkbox</td><td class="ok">丸と四角</td><td class="ok">radio と checkbox</td></tr>
+      <tr><th scope="row">選んだ印（色のほか）</th><td>印の中の塗り・行の枠</td><td class="ok">枠の塗り・番号の太字・行の枠</td><td>印の中の塗り・行の枠</td></tr>
+      <tr><th scope="row">番号と選ぶ印の距離</th><td>隣り合う</td><td class="ok">同じもの</td><td class="warn">行の両端（複数選択のカードで約 680px）</td></tr>
+      <tr><th scope="row">ラベルの書き出し（行の左端から）</th><td>約 61px</td><td>約 44px</td><td>約 33px</td></tr>
+      <tr><th scope="row">支援技術とキーボード</th><td>素の input</td><td class="warn">input を見えなくして残す。フォーカスの輪を付け直す</td><td class="ok">素の input のまま</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<h2>推奨</h2>
+<section>
+  <p>右の列は案A。触る前の空きに、いちばん読まれるべきおすすめの案の図が入り、どの面でも形が動かない（ADR 0054 が目指した「触る前から選択肢ごとの結果を見せる」にも沿う）。案B は空きを消せるが初めて触った瞬間に選択肢の幅が約3分の1に縮み、案C は決まっている並びを広い画面でだけ崩したうえ、広げた板と添え書きの無い質問の空きが残る。</p>
+  <p>行頭の印は案D。番号と選んだ印が1つになり、数字キーで押した数字がそのまま塗られる。単一と複数の形の違いと、色だけに頼らないことも保てる。input を見えなくする分のフォーカスの輪の手当ては実装に含める。見慣れた radio・checkbox を残すことを優先するなら案E。</p>
+</section>
+
+<h2>決定</h2>
+<section>
+  <p>2026-12-23 に利用者が選んだ。触る前の右の列は「今の形のまま」（案A・案B・案C は採らない）。行頭の印は案D「番号の枠を選んだ印にする」。形の正典は <code>docs/architecture/screen-design/inquiry.md</code>「お伺い」と <code>docs/architecture/display/permission-and-question.md</code>。</p>
+</section>
+
+<h2>当てた手直し</h2>
+<section>
+  <p>どれも見本を撮るための仮の手直しで、撮ったあとは元に戻した。ファイルはどれも <code>src/browser/components/page/conversation/components/inquiry/</code> の下。</p>
+<pre>// 案A: hooks/use-inquiry.ts の detailOf（触る前）
+const initial = detailed
+  ? (inquiry.options.find((o) => o.recommended &amp;&amp; hasDetail(o)) ?? inquiry.options.find(hasDetail))
+  : undefined
+return initial !== undefined
+  ? { kind: "focused", option: initial, imageSource: imageSourceOf(inquiry) }
+  : { kind: "none" }
+/* 案A: inquiry.module.css。詳細を出している行（InquiryOption に shown を渡して is-shown）の枠 */
+.inquiry-option.is-shown:not(.is-selected) .inquiry-option-face { border-color: var(--ink-quiet); }
+
+// 案B: inquiry-face.tsx。2列にする条件を「詳細のある選択肢がある」から「詳細を出している」へ
+face.detail.kind === "focused" &amp;&amp; styles["is-detailed"]
+
+/* 案C: inquiry-face.tsx で InquiryBrief を .inquiry-choose の中（選択肢の前）へ移し、inquiry.module.css の 44rem 以上で */
+.inquiry-choose.is-detailed { grid-template-rows: auto 1fr; grid-template-areas: "options brief" "options detail"; }
+.inquiry-choose.is-detailed &gt; .inquiry-options { grid-area: options; }
+.inquiry-choose.is-detailed &gt; .inquiry-brief { grid-area: brief; margin: 0; }
+.inquiry-choose.is-detailed &gt; .inquiry-detail, .inquiry-choose.is-detailed &gt; .inquiry-detail-hint { grid-area: detail; }
+
+/* 案D: inquiry.module.css（InquiryOption の li に複数選択なら is-multi） */
+.inquiry-option-mark { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.inquiry-option-number { display: inline-grid; place-items: center; box-sizing: border-box; width: 1.5rem; height: 1.5rem; padding: 0; border-radius: 50%; line-height: 1; }
+.inquiry-option.is-multi .inquiry-option-number { border-radius: var(--radius-sm); }
+.inquiry-option.is-selected .inquiry-option-number { border: 1px solid var(--state-warn); background: var(--state-warn); color: var(--color-on-warning); font-weight: bold; }
+
+/* 案E: inquiry.module.css */
+.inquiry-option-number { order: 1; margin-left: auto; }</pre>
+</section>
+</body>
+</html>
