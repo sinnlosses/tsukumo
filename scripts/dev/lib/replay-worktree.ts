@@ -14,6 +14,8 @@ import { tmpdir } from "node:os"
 import { join } from "node:path"
 import process from "node:process"
 
+import { parseWorktreePorcelain } from "../../shared/worktree-porcelain.ts"
+
 const OWNER_FILE = "owner.pid"
 const BRANCH_PREFIX = "harness-replay/"
 
@@ -106,19 +108,9 @@ export function removeReplayWorktree(repositoryRoot: string, worktree: ReplayWor
 function listWorktrees(
   repositoryRoot: string,
 ): readonly { readonly path: string; readonly branch?: string }[] {
-  return gitOutput(repositoryRoot, ["worktree", "list", "--porcelain"])
-    .split("\n\n")
-    .flatMap((block) => {
-      const lines = block.split("\n")
-      const path = lines.find((line) => line.startsWith("worktree "))?.slice("worktree ".length)
-      const ref = lines.find((line) => line.startsWith("branch "))?.slice("branch ".length)
-      if (path === undefined) return []
-      return [
-        ref?.startsWith("refs/heads/")
-          ? { path, branch: ref.slice("refs/heads/".length) }
-          : { path },
-      ]
-    })
+  return parseWorktreePorcelain(
+    gitOutput(repositoryRoot, ["worktree", "list", "--porcelain", "-z"]),
+  )
 }
 
 function listReplayBranches(repositoryRoot: string): readonly string[] {

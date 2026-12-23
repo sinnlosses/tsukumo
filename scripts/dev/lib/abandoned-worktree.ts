@@ -5,6 +5,8 @@ import { existsSync, readFileSync, realpathSync, statSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join, resolve, sep } from "node:path"
 
+import { parseWorktreePorcelain } from "../../shared/worktree-porcelain.ts"
+
 /** これより長く触られていない木を、放っておかれたとみなす。撮り比べの最中の木を消さないための猶予。 */
 const ABANDONED_AFTER_MS = 3 * 60 * 60 * 1000
 
@@ -78,24 +80,13 @@ function gitdirFilesOf(path: string): readonly string[] {
 }
 
 function listWorktrees(repositoryRoot: string): readonly WorktreeEntry[] {
-  return execFileSync("git", ["worktree", "list", "--porcelain"], {
-    cwd: repositoryRoot,
-    encoding: "utf8",
-    stdio: ["ignore", "pipe", "pipe"],
-  })
-    .split("\n\n")
-    .flatMap((block) => {
-      const lines = block.split("\n")
-      const path = lines.find((line) => line.startsWith("worktree "))?.slice("worktree ".length)
-      if (path === undefined) return []
-      return [
-        {
-          path,
-          detached: lines.includes("detached"),
-          locked: lines.some((line) => line === "locked" || line.startsWith("locked ")),
-        },
-      ]
-    })
+  return parseWorktreePorcelain(
+    execFileSync("git", ["worktree", "list", "--porcelain", "-z"], {
+      cwd: repositoryRoot,
+      encoding: "utf8",
+      stdio: ["ignore", "pipe", "pipe"],
+    }),
+  )
 }
 
 function git(cwd: string, args: readonly string[]): void {

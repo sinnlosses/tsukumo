@@ -6,22 +6,20 @@ import { existsSync } from "node:fs"
 import path from "node:path"
 import process from "node:process"
 
+import { parseWorktreePorcelain } from "../../shared/worktree-porcelain.ts"
+
 /**
  * `root` から見た `worktree list --porcelain` の中から、`branch` を出している作業ツリーの
  * パスを返す。見つからなければ例外を投げる。 */
 export function resolveWorktreePathOfBranch(root: string, branch: string): string {
-  const output = execFileSync("git", ["-C", root, "worktree", "list", "--porcelain"], {
+  const output = execFileSync("git", ["-C", root, "worktree", "list", "--porcelain", "-z"], {
     encoding: "utf8",
   })
-  const targetBranch = `refs/heads/${branch}`
-  for (const block of output.split("\n\n")) {
-    const worktreeLine = block.split("\n").find((line) => line.startsWith("worktree "))
-    const branchLine = block.split("\n").find((line) => line === `branch ${targetBranch}`)
-    if (worktreeLine !== undefined && branchLine !== undefined) {
-      return worktreeLine.slice("worktree ".length)
-    }
+  const found = parseWorktreePorcelain(output).find((worktree) => worktree.branch === branch)
+  if (found === undefined) {
+    throw new Error(`${branch} を出している作業ツリーが見つからない`)
   }
-  throw new Error(`${branch} を出している作業ツリーが見つからない`)
+  return found.path
 }
 
 /**
