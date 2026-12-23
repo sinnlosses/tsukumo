@@ -112,8 +112,6 @@ export type ReportUsageEntry = ReportVerifyUsage &
     /** その回の `Markdown` の部品の中身に出た記法の種類（重複無し）。 */
     readonly markdownNotationKinds: readonly string[]
     readonly unknownBlockCount: number
-    /** `body` の型つきフェンスのうち、読めずに素のコードブロックへ落としたものの数。 */
-    readonly brokenFenceCount: number
     /** その回に出た `list` の `style`（重複無し）。 */
     readonly listStyles: readonly ReportListStyle[]
     /** その回に出た `mermaid` の図の種類（ソースの最初の語。重複無し。`figure` の図を含む）。 */
@@ -339,7 +337,6 @@ export function reportUsageEntryOf(
       event.components.flatMap((part) => (part.component === "Markdown" ? [part.markdown] : [])),
     ),
     unknownBlockCount: event.droppedCount,
-    brokenFenceCount: event.brokenFenceCount,
     listStyles: unique(
       drawn.flatMap((leaf) => (leaf.component === "ItemList" ? [leaf.style] : [])),
     ),

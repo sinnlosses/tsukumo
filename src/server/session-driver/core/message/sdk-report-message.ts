@@ -19,7 +19,6 @@ import { nonBlankString } from "../../../../shared/utils/non-blank-string.ts"
 import { optionalString } from "../../../../shared/utils/optional-string.ts"
 import { a2uiReportInput } from "../../../report/core/body/a2ui-report-message.ts"
 import { parseConclusion } from "../../../report/core/body/conclusion-sentence.ts"
-import { legacyReportComponents } from "../../../report/core/body/legacy-report-component-list.ts"
 import { speechEvents } from "./sdk-speech-message.ts"
 
 /**
@@ -40,8 +39,6 @@ import { speechEvents } from "./sdk-speech-message.ts"
  * `inheritedFields` はここでは空で、引き継ぎは `ReportInheritance` がする。
  * 空でない `components`（`a2ui` の版の部品の一覧）を持つ呼び出しは、一覧を旧い版の引数の形に組み直してから同じに取り出す（{@link a2uiReportInput}）。
  * そのときの `argumentChars` は、全体を生の引数で、欄ごとを組み直した引数で数える（引き継ぎが渡した欄を見分けられるように）。
- * 旧い変種の呼び出し（`sections`・`body`）は、先に `components` へ組み直してから同じに通す（{@link legacyReportComponents}）。
- * そのときの `argumentChars` は生の引数で数え、組み直せない引数（節が残らない）は組み直さずに取り出す。
  */
 export function reportEvents(
   toolUseId: ToolUseId,
@@ -54,13 +51,7 @@ export function reportEvents(
   const givenComponents: readonly unknown[] = Array.isArray(input.components)
     ? input.components
     : []
-  const legacy = givenComponents.length > 0 ? undefined : legacyReportComponents(input)
-  const a2ui =
-    givenComponents.length > 0
-      ? a2uiReportInput(givenComponents)
-      : legacy === undefined
-        ? undefined
-        : a2uiReportInput(legacy.components)
+  const a2ui = givenComponents.length > 0 ? a2uiReportInput(givenComponents) : undefined
   const fields = a2ui?.input ?? input
   const conclusion = parseConclusion(fields.conclusion)
   if (conclusion === undefined) {
@@ -74,7 +65,7 @@ export function reportEvents(
       kind: "report",
       toolUseId,
       argumentChars:
-        a2ui === undefined || legacy !== undefined
+        a2ui === undefined
           ? reportArgumentCharsOf(input)
           : {
               total: reportArgumentCharsOf(input).total,
@@ -93,8 +84,7 @@ export function reportEvents(
       waitingLine: speechEvents(fields.waitingLine, expressions).find(
         (speech) => speech.text.trim() !== "",
       ) ?? { kind: "none" },
-      droppedCount: (a2ui?.droppedCount ?? 0) + (legacy?.unknownBlockCount ?? 0),
-      brokenFenceCount: legacy?.brokenFenceCount ?? 0,
+      droppedCount: a2ui?.droppedCount ?? 0,
       title: optionalString(fields.title),
       sessionSummary: nonBlankString(fields.sessionSummary),
       sessionRemaining: sessionRemainingOf(fields.sessionRemaining, fields.continueRequest, task),

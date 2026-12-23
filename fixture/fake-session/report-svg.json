@@ -22,155 +22,191 @@
       "afterMs": 1000,
       "event": {
         "kind": "report",
-        "task": {
-          "kind": "none"
-        },
-        "closing": {
-          "kind": "speech",
-          "text": "書けたよ！",
-          "expression": "proud"
-        },
         "toolUseId": "fake-report-svg-1",
-        "conclusion": "架空の結論: 座標つきの図の見え方を確かめた。",
-        "sections": [
+        "components": [
           {
+            "id": "root",
+            "component": "Report",
+            "conclusion": ["架空の結論: 座標つきの図の見え方を確かめた。"],
+            "favor": "",
+            "closing": {
+              "text": "書けたよ！",
+              "expression": "proud"
+            },
+            "children": ["section-1"]
+          },
+          {
+            "id": "section-1",
+            "component": "Section",
             "heading": "架空の領域の配置",
-            "blocks": [
+            "children": ["section-1-1", "section-1-2"]
+          },
+          {
+            "id": "section-1-1",
+            "component": "Svg",
+            "title": "架空の画面の領域",
+            "width": 320,
+            "height": 176,
+            "shapes": [
+              {
+                "kind": "rect",
+                "x": 10,
+                "y": 10,
+                "width": 300,
+                "height": 36,
+                "label": "架空の頭",
+                "sub": "",
+                "emphasis": false,
+                "labelAt": "center",
+                "tone": "none"
+              },
+              {
+                "kind": "rect",
+                "x": 10,
+                "y": 60,
+                "width": 90,
+                "height": 90,
+                "label": "架空の柱",
+                "sub": "",
+                "emphasis": false,
+                "labelAt": "center",
+                "tone": "none"
+              },
+              {
+                "kind": "rect",
+                "x": 120,
+                "y": 60,
+                "width": 190,
+                "height": 90,
+                "label": "架空の本文",
+                "sub": "",
+                "emphasis": true,
+                "labelAt": "top-left",
+                "tone": "none"
+              },
+              {
+                "kind": "rect",
+                "x": 135,
+                "y": 90,
+                "width": 160,
+                "height": 48,
+                "label": "架空の子の枠",
+                "sub": "",
+                "emphasis": false,
+                "labelAt": "center",
+                "tone": "none"
+              },
+              {
+                "kind": "line",
+                "x1": 100,
+                "y1": 105,
+                "x2": 120,
+                "y2": 105,
+                "arrow": true,
+                "label": "",
+                "dashed": false,
+                "tone": "none"
+              },
+              {
+                "kind": "text",
+                "x": 14,
+                "y": 170,
+                "text": "架空の注記",
+                "anchor": "start"
+              }
+            ],
+            "legend": [],
+            "fold": "",
+            "aside": ""
+          },
+          {
+            "id": "section-1-2",
+            "component": "Compare",
+            "title": "架空の配置の前後",
+            "relation": "before-after",
+            "sides": [
               {
                 "kind": "svg",
-                "title": "架空の画面の領域",
-                "width": 320,
-                "height": 176,
+                "width": 160,
+                "height": 100,
                 "shapes": [
                   {
                     "kind": "rect",
                     "x": 10,
                     "y": 10,
-                    "width": 300,
-                    "height": 36,
-                    "label": "架空の頭",
-                    "emphasis": false
+                    "width": 60,
+                    "height": 80,
+                    "label": "架空の柱",
+                    "sub": "",
+                    "emphasis": false,
+                    "labelAt": "center",
+                    "tone": "none"
+                  },
+                  {
+                    "kind": "rect",
+                    "x": 80,
+                    "y": 10,
+                    "width": 70,
+                    "height": 80,
+                    "label": "架空の本文",
+                    "sub": "",
+                    "emphasis": false,
+                    "labelAt": "center",
+                    "tone": "none"
+                  }
+                ],
+                "legend": [],
+                "heading": ""
+              },
+              {
+                "kind": "svg",
+                "width": 160,
+                "height": 100,
+                "shapes": [
+                  {
+                    "kind": "rect",
+                    "x": 10,
+                    "y": 10,
+                    "width": 140,
+                    "height": 30,
+                    "label": "架空の柱",
+                    "sub": "",
+                    "emphasis": false,
+                    "labelAt": "center",
+                    "tone": "none"
                   },
                   {
                     "kind": "rect",
                     "x": 10,
-                    "y": 60,
-                    "width": 90,
-                    "height": 90,
-                    "label": "架空の柱",
-                    "emphasis": false
-                  },
-                  {
-                    "kind": "rect",
-                    "x": 120,
-                    "y": 60,
-                    "width": 190,
-                    "height": 90,
+                    "y": 50,
+                    "width": 140,
+                    "height": 40,
                     "label": "架空の本文",
+                    "sub": "",
                     "emphasis": true,
-                    "labelAt": "top-left"
-                  },
-                  {
-                    "kind": "rect",
-                    "x": 135,
-                    "y": 90,
-                    "width": 160,
-                    "height": 48,
-                    "label": "架空の子の枠",
-                    "emphasis": false
+                    "labelAt": "center",
+                    "tone": "none"
                   },
                   {
                     "kind": "line",
-                    "x1": 100,
-                    "y1": 105,
-                    "x2": 120,
-                    "y2": 105,
+                    "x1": 80,
+                    "y1": 40,
+                    "x2": 80,
+                    "y2": 50,
                     "arrow": true,
-                    "label": ""
-                  },
-                  {
-                    "kind": "text",
-                    "x": 14,
-                    "y": 170,
-                    "text": "架空の注記"
+                    "label": "",
+                    "dashed": false,
+                    "tone": "none"
                   }
                 ],
-                "fold": "",
-                "aside": ""
-              },
-              {
-                "kind": "compare",
-                "relation": "before-after",
-                "title": "架空の配置の前後",
-                "sides": [
-                  {
-                    "kind": "svg",
-                    "width": 160,
-                    "height": 100,
-                    "shapes": [
-                      {
-                        "kind": "rect",
-                        "x": 10,
-                        "y": 10,
-                        "width": 60,
-                        "height": 80,
-                        "label": "架空の柱",
-                        "emphasis": false
-                      },
-                      {
-                        "kind": "rect",
-                        "x": 80,
-                        "y": 10,
-                        "width": 70,
-                        "height": 80,
-                        "label": "架空の本文",
-                        "emphasis": false
-                      }
-                    ]
-                  },
-                  {
-                    "kind": "svg",
-                    "width": 160,
-                    "height": 100,
-                    "shapes": [
-                      {
-                        "kind": "rect",
-                        "x": 10,
-                        "y": 10,
-                        "width": 140,
-                        "height": 30,
-                        "label": "架空の柱",
-                        "emphasis": false
-                      },
-                      {
-                        "kind": "rect",
-                        "x": 10,
-                        "y": 50,
-                        "width": 140,
-                        "height": 40,
-                        "label": "架空の本文",
-                        "emphasis": true
-                      },
-                      {
-                        "kind": "line",
-                        "x1": 80,
-                        "y1": 40,
-                        "x2": 80,
-                        "y2": 50,
-                        "arrow": true,
-                        "label": ""
-                      }
-                    ]
-                  }
-                ],
-                "fold": "",
-                "aside": ""
+                "legend": [],
+                "heading": ""
               }
-            ]
+            ],
+            "fold": "",
+            "aside": ""
           }
-        ],
-        "favor": "",
-        "checks": []
+        ]
       }
     },
     {

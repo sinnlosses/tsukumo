@@ -162,45 +162,52 @@
       "afterMs": 63200,
       "event": {
         "kind": "report",
-        "task": {
-          "kind": "none"
-        },
-        "workPlanClosing": "finished",
-        "closing": {
-          "kind": "speech",
-          "text": "5つの段を終えたよ。",
-          "expression": "proud"
-        },
         "toolUseId": "fake-phone-phases-report",
-        "conclusion": "架空の結論: 置き場の張り替えが済んだ。",
-        "sections": [
+        "components": [
           {
-            "heading": "",
-            "blocks": [
+            "id": "root",
+            "component": "Report",
+            "conclusion": ["架空の結論: 置き場の張り替えが済んだ。"],
+            "workPlanClosing": "finished",
+            "favor": "",
+            "closing": {
+              "text": "5つの段を終えたよ。",
+              "expression": "proud"
+            },
+            "checks": [
               {
-                "kind": "list",
-                "style": "bullet",
-                "items": [
-                  {
-                    "label": "",
-                    "text": "架空の置き場 11 件を張り替えた",
-                    "done": false
-                  }
-                ],
-                "fold": "",
-                "aside": ""
+                "status": "ok",
+                "label": "pnpm run test",
+                "figure": "12 / 12",
+                "command": "pnpm run test",
+                "detail": "",
+                "howToVerify": ""
               }
-            ]
-          }
-        ],
-        "favor": "",
-        "checks": [
+            ],
+            "children": ["section-1"]
+          },
           {
-            "status": "ok",
-            "label": "pnpm run test",
-            "figure": "12 / 12",
-            "command": "pnpm run test",
-            "detail": ""
+            "id": "section-1",
+            "component": "Section",
+            "heading": "",
+            "children": ["section-1-1"]
+          },
+          {
+            "id": "section-1-1",
+            "component": "ItemList",
+            "style": "bullet",
+            "items": [
+              {
+                "label": "",
+                "text": "架空の置き場 11 件を張り替えた",
+                "done": false,
+                "source": "",
+                "branch": "",
+                "branchTone": "warn"
+              }
+            ],
+            "fold": "",
+            "aside": ""
           }
         ]
       }

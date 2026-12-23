@@ -1,6 +1,10 @@
 # 見比べの部品を `Compare` 1つにまとめ、側の中身と `relation` で対等と前後を描き分ける（2026-11-03）
 
-ステータス: 採用
+ステータス: 一部置き換え（→ 0168）
+
+覆された決定:
+
+- 0168: 旧い `BeforeAfter` は受け口で `Compare` の `before-after` に写す（冒頭の決定・「4. 写す場所: 受け口」・「後始末」）
 
 **`Compare` の側は今の `BeforeAfter` の側と同じ中身（`image`・`code`・`points`・`mermaid`・`svg`）を、`kind` を側に平らに置く形で持つ。前後の関係は `relation`（`versus` が既定、`before-after`）で選ぶ。旧い `BeforeAfter`（a2ui の部品と、`components` 以前の `beforeAfter` の塊）は受け口で `Compare` の `before-after` に写し、受け口より後ろの検査・画像の棚・使われ方の記録・描画は `Compare` だけを見る。**
 部品を `Compare` 1つにまとめることと、`relation` の2値、`versus` の見た目（見出しが札・矢印なし・両側画像の口は並べる・切り替えだけ）は 2026-11-03 の会話で利用者が決めた。この ADR が決めるのは、側の形・`before-after` の見出しの扱い・図の部品に入れるか・写す場所の4つ。
@@ -38,7 +42,7 @@
 
 - `a2uiReportInput`（a2ui の部品の一覧）と `legacyReportComponents`（`sections`・`body` の旧い引数）で写す。続きから復元した再生と疑似セッションも `reportEvents` を通るので、同じ所で写る
 - 部品が閉じるたびの草稿（`draftComponentIntake`）も同じ写しを通す
-- 写しは `src/server/report/core/body/legacy-before-after.ts` に置く。ブラウザの内容部品は写さない（後始末で外した。下の「後始末」）
+- 写しは `src/server/report/core/body/` の `legacy-before-after.ts` に置く。ブラウザの内容部品は写さない（後始末で外した。下の「後始末」）
 - 描く側だけで写す案は採らない。サーバの検査（図の規則・`region` の規則）・画像の棚・使われ方の記録が `BeforeAfter` と `Compare` の両方を見続けることになる
 - 構造の検査（`a2uiStructureFaults`）は写す前の生の一覧を見る。`BeforeAfter` は図の部品のままなので、写す前と同じに通る
 

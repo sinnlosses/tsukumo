@@ -22,71 +22,125 @@
       "afterMs": 1000,
       "event": {
         "kind": "report",
-        "task": { "kind": "none" },
-        "closing": { "kind": "speech", "text": "書けたよ！", "expression": "proud" },
         "toolUseId": "fake-report-plot-target-1",
-        "conclusion": "架空の結論: 目標や上限に対する値の見え方を確かめた。",
-        "sections": [
+        "components": [
           {
+            "id": "root",
+            "component": "Report",
+            "conclusion": ["架空の結論: 目標や上限に対する値の見え方を確かめた。"],
+            "favor": "",
+            "closing": {
+              "text": "書けたよ！",
+              "expression": "proud"
+            },
+            "children": ["section-1"]
+          },
+          {
+            "id": "section-1",
+            "component": "Section",
             "heading": "架空の値と上限",
-            "shapeTag": "quantity",
-            "blocks": [
+            "children": ["section-1-1", "section-1-2", "section-1-3", "section-1-4"]
+          },
+          {
+            "id": "section-1-1",
+            "component": "Plot",
+            "question": "架空の印刷は 1 台の上限 100 枚に対しピークが 90 枚で収まるか",
+            "data": [
               {
-                "kind": "plot",
-                "question": "架空の印刷は 1 台の上限 100 枚に対しピークが 90 枚で収まるか",
-                "relation": "compare",
-                "data": [
-                  { "name": "架空の項目", "type": "N", "values": ["ピークの枚数"] },
-                  { "name": "枚", "type": "Q", "values": [90] },
-                  { "name": "上限", "type": "Q", "values": [100] }
-                ],
-                "fold": "",
-                "aside": ""
+                "name": "架空の項目",
+                "type": "N",
+                "values": ["ピークの枚数"]
               },
               {
-                "kind": "plot",
-                "question": "架空の 2 案のうち残り 9 営業日に収まるのはどちらか",
-                "relation": "compare",
-                "data": [
-                  {
-                    "name": "架空の案",
-                    "type": "N",
-                    "values": ["案A（並行なし）", "案B（並行あり）"]
-                  },
-                  { "name": "日", "type": "Q", "values": [5.3, 3.7] },
-                  { "name": "残りの営業日", "type": "Q", "values": [9, 9] }
-                ],
-                "fold": "",
-                "aside": ""
+                "name": "枚",
+                "type": "Q",
+                "values": [90]
               },
               {
-                "kind": "plot",
-                "question": "架空の接続は読み取り 60 本と書き込み 40 本で上限 100 本に当たるか",
-                "relation": "compare",
-                "data": [
-                  { "name": "架空の接続", "type": "N", "values": ["読み取り", "書き込み"] },
-                  { "name": "本", "type": "Q", "values": [60, 40] },
-                  { "name": "上限", "type": "Q", "values": [100, 100] }
-                ],
-                "fold": "",
-                "aside": ""
-              },
-              {
-                "kind": "plot",
-                "question": "架空の接続は合計 100 本が上限 100 本に当たるか",
-                "relation": "part",
-                "data": [
-                  { "name": "架空の接続", "type": "N", "values": ["読み取り", "書き込み"] },
-                  { "name": "本", "type": "Q", "values": [60, 40] }
-                ],
-                "fold": "",
-                "aside": ""
+                "name": "上限",
+                "type": "Q",
+                "values": [100]
               }
-            ]
+            ],
+            "relation": "compare",
+            "form": "auto",
+            "fold": "",
+            "aside": ""
+          },
+          {
+            "id": "section-1-2",
+            "component": "Plot",
+            "question": "架空の 2 案のうち残り 9 営業日に収まるのはどちらか",
+            "data": [
+              {
+                "name": "架空の案",
+                "type": "N",
+                "values": ["案A（並行なし）", "案B（並行あり）"]
+              },
+              {
+                "name": "日",
+                "type": "Q",
+                "values": [5.3, 3.7]
+              },
+              {
+                "name": "残りの営業日",
+                "type": "Q",
+                "values": [9, 9]
+              }
+            ],
+            "relation": "compare",
+            "form": "auto",
+            "fold": "",
+            "aside": ""
+          },
+          {
+            "id": "section-1-3",
+            "component": "Plot",
+            "question": "架空の接続は読み取り 60 本と書き込み 40 本で上限 100 本に当たるか",
+            "data": [
+              {
+                "name": "架空の接続",
+                "type": "N",
+                "values": ["読み取り", "書き込み"]
+              },
+              {
+                "name": "本",
+                "type": "Q",
+                "values": [60, 40]
+              },
+              {
+                "name": "上限",
+                "type": "Q",
+                "values": [100, 100]
+              }
+            ],
+            "relation": "compare",
+            "form": "auto",
+            "fold": "",
+            "aside": ""
+          },
+          {
+            "id": "section-1-4",
+            "component": "Plot",
+            "question": "架空の接続は合計 100 本が上限 100 本に当たるか",
+            "data": [
+              {
+                "name": "架空の接続",
+                "type": "N",
+                "values": ["読み取り", "書き込み"]
+              },
+              {
+                "name": "本",
+                "type": "Q",
+                "values": [60, 40]
+              }
+            ],
+            "relation": "part",
+            "form": "auto",
+            "fold": "",
+            "aside": ""
           }
-        ],
-        "favor": "",
-        "checks": []
+        ]
       }
     },
     {
@@ -102,7 +156,9 @@
       "afterMs": 2300,
       "event": {
         "kind": "turn-finished",
-        "outcome": { "kind": "completed" }
+        "outcome": {
+          "kind": "completed"
+        }
       }
     }
   ]

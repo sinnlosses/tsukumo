@@ -86,7 +86,7 @@
 ### 主役の部品
 
 - **英語識別子**: `FIGURE_COMPONENTS`（`Report.figure` に置ける内容部品名の一覧。`src/shared/report/a2ui-report-catalog.ts`）/
-  `PLACED_FIGURE_KINDS`（主役の欄に配置できる部品の `kind` の一覧）/ `NON_DIAGRAM_PLACED_KINDS`（そのうち旧い引数の図の部品の一覧〔`reportFigureSchema`〕に入れず、部品名で主役に指す部品）/
+  `PLACED_FIGURE_KINDS`（主役の欄に配置できる部品の `kind` の一覧）/ `NON_DIAGRAM_PLACED_KINDS`（そのうち図の部品の形の一覧〔`DIAGRAM_FIGURE_SCHEMAS`〕に入れず、部品名で主役に指す部品）/
   `PlacedFigureKind`（型）
 - **定義**: **主役の欄に置ける内容部品**。置ける種類は識別子の一覧が正典で、図の部品に、部品名で指す部品（選択肢の比較・決定の一覧・確認済みの場面・計測値の分布・原因の連鎖・停止の状況・タスクの依存図・レビューの指摘・問いを持つ確度つきの主張など）を
   足していく（決定は ADR 0112 論点 3・6）。1 つのレポートに 1 つ

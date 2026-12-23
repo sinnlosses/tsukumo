@@ -14,37 +14,42 @@
       "afterMs": 500,
       "event": {
         "kind": "report",
-        "closing": {
-          "kind": "none"
-        },
         "toolUseId": "fake-turn-headings-1",
-        "conclusion": "架空の調べが済んだ。",
-        "sections": [
+        "components": [
           {
-            "heading": "調べたこと（架空）",
-            "blocks": [
-              {
-                "kind": "markdown",
-                "markdown": "### 読み込みの順\n\n架空の部品は設定を先に読む。\n\n### 設定の置き場\n\n架空の設定は1か所にまとまっている。",
-                "fold": "",
-                "aside": ""
-              }
-            ]
+            "id": "root",
+            "component": "Report",
+            "conclusion": ["架空の調べが済んだ。"],
+            "favor": "",
+            "children": ["section-1", "section-2"]
           },
           {
+            "id": "section-1",
+            "component": "Section",
+            "heading": "調べたこと（架空）",
+            "children": ["section-1-1"]
+          },
+          {
+            "id": "section-1-1",
+            "component": "Markdown",
+            "markdown": "### 読み込みの順\n\n架空の部品は設定を先に読む。\n\n### 設定の置き場\n\n架空の設定は1か所にまとまっている。",
+            "fold": "",
+            "aside": ""
+          },
+          {
+            "id": "section-2",
+            "component": "Section",
             "heading": "",
-            "blocks": [
-              {
-                "kind": "markdown",
-                "markdown": "## 次にやること（架空）\n\n### 手順\n\n架空の読み込みの順を揃える。\n\n### 確かめ方\n\n架空の部品を起こして順を見る。",
-                "fold": "",
-                "aside": ""
-              }
-            ]
+            "children": ["section-2-1"]
+          },
+          {
+            "id": "section-2-1",
+            "component": "Markdown",
+            "markdown": "## 次にやること（架空）\n\n### 手順\n\n架空の読み込みの順を揃える。\n\n### 確かめ方\n\n架空の部品を起こして順を見る。",
+            "fold": "",
+            "aside": ""
           }
-        ],
-        "favor": "",
-        "checks": []
+        ]
       }
     },
     {

@@ -93,50 +93,60 @@
       "afterMs": 5200,
       "event": {
         "kind": "report",
-        "task": {
-          "kind": "none"
-        },
-        "workPlanClosing": "finished",
-        "closing": {
-          "kind": "speech",
-          "text": "同時に走らせた2つの段も終えたよ。",
-          "expression": "proud"
-        },
         "toolUseId": "fake-work-plan-parallel-report",
-        "conclusion": "架空の結論: サーバと画面の両方が新しい口に揃った。",
-        "sections": [
+        "components": [
           {
-            "heading": "",
-            "blocks": [
+            "id": "root",
+            "component": "Report",
+            "conclusion": ["架空の結論: サーバと画面の両方が新しい口に揃った。"],
+            "workPlanClosing": "finished",
+            "favor": "",
+            "closing": {
+              "text": "同時に走らせた2つの段も終えたよ。",
+              "expression": "proud"
+            },
+            "checks": [
               {
-                "kind": "list",
-                "style": "bullet",
-                "items": [
-                  {
-                    "label": "",
-                    "text": "サーバの口が新旧2つの形を返す（架空）",
-                    "done": false
-                  },
-                  {
-                    "label": "",
-                    "text": "画面が新しい口を読む（架空）",
-                    "done": false
-                  }
-                ],
-                "fold": "",
-                "aside": ""
+                "status": "ok",
+                "label": "pnpm run test",
+                "figure": "12 / 12",
+                "command": "pnpm run test",
+                "detail": "",
+                "howToVerify": ""
               }
-            ]
-          }
-        ],
-        "favor": "",
-        "checks": [
+            ],
+            "children": ["section-1"]
+          },
           {
-            "status": "ok",
-            "label": "pnpm run test",
-            "figure": "12 / 12",
-            "command": "pnpm run test",
-            "detail": ""
+            "id": "section-1",
+            "component": "Section",
+            "heading": "",
+            "children": ["section-1-1"]
+          },
+          {
+            "id": "section-1-1",
+            "component": "ItemList",
+            "style": "bullet",
+            "items": [
+              {
+                "label": "",
+                "text": "サーバの口が新旧2つの形を返す（架空）",
+                "done": false,
+                "source": "",
+                "branch": "",
+                "branchTone": "warn"
+              },
+              {
+                "label": "",
+                "text": "画面が新しい口を読む（架空）",
+                "done": false,
+                "source": "",
+                "branch": "",
+                "branchTone": "warn"
+              }
+            ],
+            "fold": "",
+            "aside": ""
           }
         ]
       }

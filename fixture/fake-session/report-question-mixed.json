@@ -14,28 +14,33 @@
       "afterMs": 500,
       "event": {
         "kind": "report",
-        "closing": {
-          "kind": "speech",
-          "text": "途中まで見たよ。",
-          "expression": "default"
-        },
         "toolUseId": "fake-report-question-mixed-1",
-        "conclusion": "架空の調べが半分済んだ。方針を1つ選んでほしい。",
-        "sections": [
+        "components": [
           {
+            "id": "root",
+            "component": "Report",
+            "conclusion": ["架空の調べが半分済んだ。方針を1つ選んでほしい。"],
+            "favor": "",
+            "closing": {
+              "text": "途中まで見たよ。",
+              "expression": "default"
+            },
+            "children": ["section-1"]
+          },
+          {
+            "id": "section-1",
+            "component": "Section",
             "heading": "ここまでの様子（架空）",
-            "blocks": [
-              {
-                "kind": "text",
-                "text": "架空の部品の読み込みを確かめた。続きの進め方が分かれる。",
-                "fold": "",
-                "aside": ""
-              }
-            ]
+            "children": ["section-1-1"]
+          },
+          {
+            "id": "section-1-1",
+            "component": "Paragraph",
+            "text": "架空の部品の読み込みを確かめた。続きの進め方が分かれる。",
+            "fold": "",
+            "aside": ""
           }
-        ],
-        "favor": "",
-        "checks": []
+        ]
       }
     },
     {
@@ -86,35 +91,39 @@
       "waitForAnswer": true,
       "event": {
         "kind": "report",
-        "task": {
-          "kind": "task",
-          "id": "t-9",
-          "name": "架空の部品の読み込みを直す",
-          "outcome": "finished",
-          "genre": "work"
-        },
-        "closing": {
-          "kind": "speech",
-          "text": "選んだ案で仕上げたよ。",
-          "expression": "proud"
-        },
         "toolUseId": "fake-report-question-mixed-2",
-        "conclusion": "選んでもらった案で、架空の部品の読み込みを直した。",
-        "sections": [
+        "components": [
           {
+            "id": "root",
+            "component": "Report",
+            "conclusion": ["選んでもらった案で、架空の部品の読み込みを直した。"],
+            "task": {
+              "id": "t-9",
+              "name": "架空の部品の読み込みを直す",
+              "outcome": "finished",
+              "genre": "work"
+            },
+            "favor": "",
+            "closing": {
+              "text": "選んだ案で仕上げたよ。",
+              "expression": "proud"
+            },
+            "children": ["section-1"]
+          },
+          {
+            "id": "section-1",
+            "component": "Section",
             "heading": "変えたところ（架空）",
-            "blocks": [
-              {
-                "kind": "text",
-                "text": "架空の読み込みの順を1箇所に揃えた。",
-                "fold": "",
-                "aside": ""
-              }
-            ]
+            "children": ["section-1-1"]
+          },
+          {
+            "id": "section-1-1",
+            "component": "Paragraph",
+            "text": "架空の読み込みの順を1箇所に揃えた。",
+            "fold": "",
+            "aside": ""
           }
-        ],
-        "favor": "",
-        "checks": []
+        ]
       }
     },
     {

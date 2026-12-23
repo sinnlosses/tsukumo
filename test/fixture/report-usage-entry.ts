@@ -49,7 +49,6 @@ export function reportUsageEntry(
     expressionPropCount: 0,
     markdownNotationKinds: ["quote"],
     unknownBlockCount: 0,
-    brokenFenceCount: 0,
     listStyles: ["bullet"],
     mermaidKinds: [],
     hasModifiedFiles: true,

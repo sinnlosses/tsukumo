@@ -108,7 +108,7 @@ const DIAGRAM_FIGURE_SCHEMAS = [
   plotBlockSchema,
 ] as const
 
-/** 主役の欄に置ける内容部品のうち、旧い引数の図の部品の一覧（{@link reportFigureSchema}）に入れず、部品名で主役に指すものの `kind`。 */
+/** 主役の欄に置ける内容部品のうち、図の部品の一覧に入れず、部品名で主役に指すものの `kind`。 */
 export const NON_DIAGRAM_PLACED_KINDS = [
   optionCompareBlockSchema.shape.kind.value,
   decisionsBlockSchema.shape.kind.value,
@@ -121,7 +121,7 @@ export const NON_DIAGRAM_PLACED_KINDS = [
   reviewFindingsBlockSchema.shape.kind.value,
 ] as const
 
-/** 主役の欄（`Report.figure`）に置ける内容部品の `kind`。旧い引数の図の部品のあとに、部品名で指す主役の部品が続く。 */
+/** 主役の欄（`Report.figure`）に置ける内容部品の `kind`。図の部品のあとに、部品名で指す主役の部品が続く。 */
 export const PLACED_FIGURE_KINDS = [
   ...DIAGRAM_FIGURE_SCHEMAS.map((schema) => schema.shape.kind.value),
   ...NON_DIAGRAM_PLACED_KINDS,
@@ -129,27 +129,18 @@ export const PLACED_FIGURE_KINDS = [
 
 export type PlacedFigureKind = (typeof PLACED_FIGURE_KINDS)[number]
 
-/** 旧い引数の `figure`（図の部品1つか、置かない理由）。図の部品は節の同じ種類の内容部品と同じ形。 */
-const reportFigureSchema = z.discriminatedUnion("kind", [
-  ...DIAGRAM_FIGURE_SCHEMAS,
-  z.object({ kind: z.literal("none"), reason: z.enum(REPORT_FIGURE_NONE_REASONS) }),
-])
-
-type ReportFigure = DeepReadonly<z.infer<typeof reportFigureSchema>>
+/** 図の部品1つか、置かない理由。図の部品は節の同じ種類の内容部品と同じ形。 */
+type ReportFigure =
+  | DeepReadonly<z.infer<(typeof DIAGRAM_FIGURE_SCHEMAS)[number]>>
+  | { readonly kind: "none"; readonly reason: (typeof REPORT_FIGURE_NONE_REASONS)[number] }
 
 /**
- * 読み戻した図。`unrecorded` は図を省いた呼び出し・欄が無かったころの呼び出し・形の崩れで、
- * 書き手には出さない（{@link reportFigureSchema} の理由には入れない）。
+ * 読み戻した図。`unrecorded` は図を省いた呼び出しで、
+ * 書き手には出さない（`Report.figureNone` の理由には入れない）。
  */
 export type RecordedReportFigure =
   | ReportFigure
   | { readonly kind: "none"; readonly reason: "unrecorded" }
-
-/** 旧い引数の `figure` を取り出す。省いた・崩れたものは `unrecorded` の `none`（図なし）に畳む。 */
-export function parseReportFigure(value: unknown): RecordedReportFigure {
-  const figure = reportFigureSchema.safeParse(value)
-  return figure.success ? figure.data : { kind: "none", reason: "unrecorded" }
-}
 
 const PLACED_FIGURE_KIND_SET: ReadonlySet<string> = new Set(PLACED_FIGURE_KINDS)
 

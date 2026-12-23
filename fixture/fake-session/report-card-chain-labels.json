@@ -22,33 +22,36 @@
       "afterMs": 1000,
       "event": {
         "kind": "report",
-        "task": {
-          "kind": "none"
-        },
-        "closing": {
-          "kind": "speech",
-          "text": "書けたよ！",
-          "expression": "proud"
-        },
         "toolUseId": "fake-report-card-chain-labels-1",
-        "conclusion": "架空の結論: 一本道の4段がラベルつきでつながって見える。",
-        "sections": [
+        "components": [
           {
+            "id": "root",
+            "component": "Report",
+            "conclusion": ["架空の結論: 一本道の4段がラベルつきでつながって見える。"],
+            "favor": "",
+            "closing": {
+              "text": "書けたよ！",
+              "expression": "proud"
+            },
+            "children": ["section-1"]
+          },
+          {
+            "id": "section-1",
+            "component": "Section",
             "heading": "架空の一本道の図",
-            "blocks": [
-              {
-                "kind": "graph",
-                "title": "架空の4段の流れ",
-                "direction": "LR",
-                "source": "架空の設計 -> 架空の実装: 案A を選んでやることを書き直す\n架空の実装 -> 架空の検証: PASS+NOTES で返す\n架空の検証 -> 架空のマージ: VERIFIED",
-                "fold": "",
-                "aside": ""
-              }
-            ]
+            "children": ["section-1-1"]
+          },
+          {
+            "id": "section-1-1",
+            "component": "Graph",
+            "title": "架空の4段の流れ",
+            "direction": "LR",
+            "source": "架空の設計 -> 架空の実装: 案A を選んでやることを書き直す\n架空の実装 -> 架空の検証: PASS+NOTES で返す\n架空の検証 -> 架空のマージ: VERIFIED",
+            "legend": [],
+            "fold": "",
+            "aside": ""
           }
-        ],
-        "favor": "",
-        "checks": []
+        ]
       }
     },
     {

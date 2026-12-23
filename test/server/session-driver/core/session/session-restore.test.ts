@@ -294,7 +294,7 @@ describe("toRestoredEvents", () => {
     expect(shown).toEqual(["架空の二", "架空の締め"])
   })
 
-  it("組み直した report も、動いているときと同じく整形してから描く", () => {
+  it("復元した report も、動いているときと同じ欄を持って描く", () => {
     const messages = [
       userMessage("架空の依頼"),
       assistantMessage([
@@ -302,7 +302,12 @@ describe("toRestoredEvents", () => {
           type: "tool_use",
           id: "r-1",
           name: REPORT_TOOL_FULL_NAME,
-          input: { conclusion: "架空の結論。", body: "架空の結論。\n\n架空の根拠。\n\n以上です。" },
+          input: {
+            components: [
+              { id: "root", component: "Report", conclusion: ["架空の結論。"], children: ["p1"] },
+              { id: "p1", component: "Paragraph", text: "架空の根拠。" },
+            ],
+          },
         },
       ]),
       userMessage([{ type: "tool_result", tool_use_id: "r-1", content: "ok" }]),
@@ -329,7 +334,7 @@ describe("toRestoredEvents", () => {
     ])
   })
 
-  it("部品の一覧で呼んだ report も、同じ中身の節で呼んだときと同じ欄に組み直し、面で描く値を持つ", () => {
+  it("部品の一覧で呼んだ report は、面で描く値を持つ", () => {
     const restoredRegions = (input: Readonly<Record<string, unknown>>) => {
       const messages = [
         userMessage("架空の依頼"),
@@ -351,12 +356,7 @@ describe("toRestoredEvents", () => {
         { id: "p1", component: "Paragraph", text: "架空の根拠。" },
       ],
     })
-    const fromSections = restoredRegions({
-      conclusion: ["架空の結論。"],
-      sections: [{ heading: "架空の節", blocks: [{ kind: "text", text: "架空の根拠。" }] }],
-    })
 
-    expect({ ...fromComponents, a2ui: fromSections.a2ui }).toEqual(fromSections)
     expect(fromComponents.a2ui).toMatchObject({
       kind: "surface",
       sections: { s1: { regionId: 0, heading: "## 架空の節" } },

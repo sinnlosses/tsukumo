@@ -15,9 +15,8 @@
 - **定義**: **レポートの本文を区切る1段**。見出し（`heading`）と、その下に並ぶ部品の並び（`LeafComponent`）を持つ。
   配置は `components` の `Row`・`Grid`・`Card` が持つ。見出しが空のセクションは見出しを描かない
 - **注記**: `report` の引数 `components` の `Section` がこの形に写り、セクションが2つ以上なら全部に見出しを付けさせる（無ければ
-  差し戻す）。旧い引数 `sections` や、文字列の `body` だったころの記録は、呼び出しをイベントに変える境目
-  （`sdk-report-message.ts` の `reportEvents`）で見出しの無いセクション1つ・逃げ道の部品1つに畳むので、描く側は文字列の
-  本文を見ない。形の案は `docs/research/report-block.md`、決定は `docs/architecture/display.md` 4.2。
+  差し戻す）。呼び出しをイベントに変える境目（`sdk-report-message.ts` の `reportEvents`）は本文を `components` から
+  だけ読み、旧い変種の引数は読まない（`docs/architecture/adr/0168-drop-legacy-report-argument-restore.md`）。形の案は `docs/research/report-block.md`、決定は `docs/architecture/display.md` 4.2。
   本文の組み方が `slides` のセッションでは `Report.children` は `Slide` の ID で、`Section` は書き手の合併に無い
 - **避ける言い方**: 節（レポートの区切りを指すとき。文書の見出しを指す「節」は直さない）、章
 
@@ -44,10 +43,9 @@
 ### 部品
 
 - **英語識別子**: `LeafComponent`（`src/shared/report/report-block.ts`）/ `kind`（`text` / `list` /
-  `table` / `matrix` / `compare`（`relation` で対等と前後を選ぶ）/ `note` / `stats` / `code` / `mermaid` / `graph`（`source` の1行1エッジの記法で受ける flowchart。行頭の `+ ` / `- ` / `~ ` が足した・消した・変えたの印。ノードだけの行は `名前 | 説明` で説明の1行を足せ、分岐・合流・囲み・点線の無い5ノード以下の一本道はカードの連鎖で、主経路が6ノード以上の図は段の帯と結合子で描く）/ `chart` / `timeline`（時刻の軸に行ごとの帯・延びた分・出来事を並べる図。延び・出来事・一点の無い区間の長さの比べは `chart` の `span`）/ `svg`（座標つきの図形で書く図）/ `plot`（図の申告。`question`〔読者がその図で決めること。全角60字以内の1文〕・`data`〔列の並び。各列は `name`・`type`〔`N` 名義 / `O` 順序 / `T` 時間 / `Q` 量〕・`values`〕・`relation`〔`compare`・`rank`・`part`・`trend`・`change`・`distribution`・`correlate`・`range` の8語〕と任意の `form`〔形の上書き〕を受け、色・座標は書かせない。形は下の「図の決定表」が決め、形ごとの描き方が入るまでは `data` を表として描く）/ `options` / `optionCompare`（下の「選択肢の比較」）/ `decisions`（下の「決定の一覧」）/ `shots`（下の「確認済みの場面」）/ `samples`（下の「計測値の分布」）/ `causeChain`（下の「原因の連鎖」）/ `haltPoint`（下の「停止の状況」）/ `taskGraph`（下の「タスクの依存図」）/ `reviewFindings`（下の「レビューの指摘」）/ `claims`（確度つきの主張）/ `image`（画面の画像）/ `markdown`。旧い記録にだけ `row`〔2〜4 個の部品を横に並べる〕と `panel`〔`title` つきの枠〕があり、復元が `Row`・`Card` に組み直す）/ `fold`（畳むときの見出し）/ `aside`（部品の欄外注。下の「欄外注の列」）/
+  `table` / `matrix` / `compare`（`relation` で対等と前後を選ぶ）/ `note` / `stats` / `code` / `mermaid` / `graph`（`source` の1行1エッジの記法で受ける flowchart。行頭の `+ ` / `- ` / `~ ` が足した・消した・変えたの印。ノードだけの行は `名前 | 説明` で説明の1行を足せ、分岐・合流・囲み・点線の無い5ノード以下の一本道はカードの連鎖で、主経路が6ノード以上の図は段の帯と結合子で描く）/ `chart` / `timeline`（時刻の軸に行ごとの帯・延びた分・出来事を並べる図。延び・出来事・一点の無い区間の長さの比べは `chart` の `span`）/ `svg`（座標つきの図形で書く図）/ `plot`（図の申告。`question`〔読者がその図で決めること。全角60字以内の1文〕・`data`〔列の並び。各列は `name`・`type`〔`N` 名義 / `O` 順序 / `T` 時間 / `Q` 量〕・`values`〕・`relation`〔`compare`・`rank`・`part`・`trend`・`change`・`distribution`・`correlate`・`range` の8語〕と任意の `form`〔形の上書き〕を受け、色・座標は書かせない。形は下の「図の決定表」が決め、形ごとの描き方が入るまでは `data` を表として描く）/ `options` / `optionCompare`（下の「選択肢の比較」）/ `decisions`（下の「決定の一覧」）/ `shots`（下の「確認済みの場面」）/ `samples`（下の「計測値の分布」）/ `causeChain`（下の「原因の連鎖」）/ `haltPoint`（下の「停止の状況」）/ `taskGraph`（下の「タスクの依存図」）/ `reviewFindings`（下の「レビューの指摘」）/ `claims`（確度つきの主張）/ `image`（画面の画像）/ `markdown`）/ `fold`（畳むときの見出し）/ `aside`（部品の欄外注。下の「欄外注の列」）/
   欄の `from` / `to`（表のセルの前後）・`tag`（表のセルの列挙型のバッジ。色は `tone` が表の `legend` にあるときだけ付き、無ければ1色）・`tone`（`tag` のセルの色の字。`a`〜`e`。`graph` の ` @a`〜` @e` と同じ系列色で、状態は言わない）・`legend`（表の色の凡例。`tone` と語の並びで、`graph` の `legend` と同じ形。表で使った色だけを題の下に描く。凡例に無い `tone` は差し戻し）・`emphasis`（表の行の強調。`{ cells, emphasis: true }`で3行まで。超えれば差し戻し）・`detail`（表の行の詳しい中身。`{ cells, detail }` で書き、行を押して開いて読む）・`depth`（表の行の字下げの段。`{ cells, depth }` で 1〜3 を書き、子を親の直下に1段深く置く）・`best`（表の行の最良のセルの列。`{ cells, best }` で 0 始まりの位置を書き、◆の印が付く。範囲外は差し戻し）・`before`（`stats` の前の値）・`total`（`stats` の全体の数）・`change`（`stats` の前との差の字）・`keyFigures`（`report` の欄。結論の直下に並べる 3〜4 個の数のカードで、項目の形は `stats` の `items` と同じ。部品の欄ではない）・`label`（`list` の項目の名前）・
-  `flow`（`list` の `style` の一本道の流れ）・`cards`（`list` の `style` の並列の区画。2〜4項目を横に並べる）・`sides`（`compare` の2つの側。`heading` と `points`）・
-  `before` / `after`（旧い `beforeAfter` の前の側と後の側。受け口が `compare` の `sides` に書き換える。`kind` が `image`〔`path`と任意の `region`（変わった場所の枠。% の `left`・`top`・`width`・`height`）〕/ `code`〔`language`・`source`〕/ `points` / `mermaid`〔`source`〕/ `graph`〔`direction`・`source`・`legend`〕/ `svg`〔`width`・`height`・`shapes`〕の合併型）・
+  `flow`（`list` の `style` の一本道の流れ）・`cards`（`list` の `style` の並列の区画。2〜4項目を横に並べる）・`sides`（`compare` の2つの側。`heading` と、`kind` で選ぶ中身。`kind` を省いた側は `points`。`kind` が `image`〔`path`と任意の `region`（変わった場所の枠。% の `left`・`top`・`width`・`height`）〕/ `code`〔`language`・`source`〕/ `points` / `mermaid`〔`source`〕/ `graph`〔`direction`・`source`・`legend`〕/ `svg`〔`width`・`height`・`shapes`〕の合併型）・
   `width` / `height`（`svg` の viewBox の大きさ）・`shapes`（`svg` の図形の並び。`kind` が `rect`〔`x`・`y`・`width`・`height`・`label`・`emphasis`〕/ `line`〔`x1`・`y1`・`x2`・`y2`・`arrow`・`label`〕/ `text`〔`x`・`y`・`text`〕の合併型）・`emphasis`（`rect` の枠を強調する真偽値）・`arrow`（`line` の終点に矢じりを付ける真偽値）・
   `verdict`（`options` の候補の判定）・`claim` / `certainty` / `basis` / `howToVerify` / `question` / `source`（`claims` の項目。下の「確度つきの主張」）・`descriptionList`（名前と値の対の並びの `kind`）の項目の `term`（名前）/ `description`（値。質問の選択肢の `description` とは別）・
   `trace`（作業でした手の並びの `kind`）の行の `title`（した手の1行）/ `status`（`ok` 済み / `ng` 落ちた / `notStarted` 未着手）/ `supplement`（題の下に添える所要・差分の行数・場所）/ `output`（開いて見るコマンドの出力やコードの字）・
@@ -80,7 +78,7 @@
   選択 `choice`・属性の並び `attribute`・対応 `mapping`・見比べ `comparison`・境界 `boundary`・並列 `parallel`・一言 `single`
 - **定義**: **セクションが表す内容の形。** 書き手がセクションごとに1つ言い、形の名前ごとに第一候補・許す代替・許さない部品が決まる。
   許さないのは下の段（`table`・`list`・`text`）だけ
-- **注記**: 旧い `sections` のセクションの欄の仕組みで、`components` の `Section` と旧い `body` は形の名前を持たない（ADR 0038）。前後・確度・所在は形の名前にせず、どの形にも掛かる添え物として扱う（確度は `claims` の部品が受ける）。`svg` の部品の欄 `shapes` と紛れるので、
+- **注記**: 旧い `sections` のセクションの欄の仕組みで、`components` の `Section` は形の名前を持たない（ADR 0038）。前後・確度・所在は形の名前にせず、どの形にも掛かる添え物として扱う（確度は `claims` の部品が受ける）。`svg` の部品の欄 `shapes` と紛れるので、
   識別子に `shape` を単独で使わない
 - **避ける言い方**: 形の札（以前の呼び名）、タグ、型（`task` の `genre`〔報告の種類〕と紛れる）
 

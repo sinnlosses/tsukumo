@@ -22,10 +22,9 @@
   同じことを両方に書くと毎ターンの文脈に2回載る。
 - 本文を A2UI のカタログと部品の平らな一覧（`components`）で受けて描くことは、`docs/architecture/adr/0039-report-via-a2ui-catalog.md` が決める。
   部品の切り方（`Report` の props と内容部品 29 種、基本カタログから取る 6 部品）は同「論点 2」、変換と `ReportEvent` の形は「論点 3」、ブラウザの描き方は「論点 4」が正典。
-  `report` が受け付けるのはこの `components` だけで、旧い変種（`json-schema`・`short-type`・`body-fence`）の受け付けは外した。旧い `sections`・`body` で書かれた過去のセッションの `report` は、復元が読む。
-- セクションは `heading` と並んで、省ける欄 `shapeTag`（`docs/glossary.md`「形の名前」）を持つ。省いたセクションは `unspecified` に畳む。
+  `report` が受け付けるのはこの `components` だけで、旧い型の渡し方の引数（`sections`・`body` の形）は、受け付けも過去のセッションの読み戻しもしない（`docs/architecture/adr/0168-drop-legacy-report-argument-restore.md`）。
+- `components` の `Section` は形の名前（`docs/glossary.md`「形の名前」）を持たず、使われ方の記録のセクションの欄 `shapeTag` は常に `unspecified` になる。
   形の名前と部品の照合は外した。過去の行の扱いは「部品を足す・外す基準」の「形の名前の照合」。
-  形の名前は旧い `sections` のセクションの欄で、`components` の `Section` は形の名前を持たず、旧い `body`（下の項）も持たない（どちらも常に `unspecified`）。
   条8は表を持たず、原則 5 つ・条 9 本の並びで、部品は条 9 の目安で材料の形から引き、部品ごとの書き方は定義の `describe` と `report_part_card` が引かせる（ADR 0038）。
   効いたかは図の欄の `none`（省いた回を含む）と、旧い記録に残る `no-shape` の割合で見る
   （省いた回は旧い記録・形の崩れと同じ `unrecorded` に畳まれ、記録から区別できない。ADR 0036）
@@ -46,8 +45,7 @@
   書き手は子の ID を2つ以上渡すだけで、列の数は描く側が格子の幅から決める（子の最小幅 14em と間で入る数を出し、段の数を変えずに列を均す。
   `src/browser/features/report/domain/grid-column-count.ts` の `gridColumnCount`）。セルは `Row` のセルと同じく器になる。
   子の番号と欄外注は `Row` と同じく平らに並べた順で付く。使い方は `report_part_card` の `Grid` のカードが持ち、決定は ADR 0065。
-  旧い `sections` の `row`・`panel` は書き手が書く欄が無く、旧い transcript の復元だけが読む（`src/server/report/core/body/legacy-report-section-list.ts`。ADR 0039「追記（2026-10-28）」）。
-  読んだ `row` は `Row`、`panel` は題を先頭の段落にした `Card` に組み直す。画面に描くセクションの型 `ReportSection` は内容部品だけを持つ
+  画面に描くセクションの型 `ReportSection` は内容部品だけを持つ
 - **数の推移・割合は `chart`、同じ物差しの小さな図の並びは `ChartGrid` の部品で見せる**。種類・欄・描き方・差し戻しは `chart-block.md` が持つ
 - **案を観点ごとに比べ、推奨か採否の印を付けるときは `OptionCompare`（選択肢の比較）の部品で見せる**（ADR 0112 論点 6）。
   書き手は題 `title`、案の並び `options`（2〜4 件。案ごとに名前 `name`・要旨 `summary`・見本の画像のパス `picture`〔省ける〕・印 `verdict`〔省ける〕）、
@@ -221,10 +219,6 @@
   形は決定表（`src/shared/report/figure-decision.ts` の `plotFormOf`。行と境は `docs/architecture/display/block-criteria.md`「図の決定表」）が申告から決める。
   書き手は任意の欄 `form` で形を上書きでき、置いてはならない形は採らずに決定表の形で描き、図派・文派のどちらの既定で決めた形とも違う形は通す（どちらも差し戻さず、数えもしない）。
   形ごとの描き方はまだ無く、どの形も `data` を `table` と同じ表として描く（題は `question`）。
-- **`body` は旧い試しの版（`body-fence`）の本文の欄で、いまは受け付けない。復元が旧い transcript の `body` を読むだけ。** Markdown に型つきフェンスを混ぜて書かれていて、フェンスの種類は `graph`・`mermaid`・`table`・`code`・`callout`・`claims`・`image`（`READER_FENCE_KINDS`）と `figure`。
-  読んだ結果は見出し空のセクション1つで、セクションの形の名前は持たない。型つきでない言語名のフェンスは散文の一部のまま残す。
-  読めない型つきフェンスは差し戻さず素のコードブロックに落とし、数を記録の `brokenFenceCount` に残す（`src/server/report/core/body/body-fence.ts` の `parseReportBody`）。
-  `body` は `row`・`panel` を扱わない。フェンスの中にフェンスは入れ子にできず、並べる容れ物には新しい記法が要るため。
 - **座標で見せる図は `svg` の部品で書く**（`docs/architecture/adr/0028-report-block-priority.md`「SVG（論点3）」）。
   書き手は題・viewBox の大きさ・図形（`rect`・`line`・`text`）を渡し、SVG の文字列は書かず、描く側が図形から組む。
   `rect` の題は既定で枠の中心、`labelAt: "top-left"` で左上の内側に左寄せで置く（入れ子の外側の枠は `top-left` にして、子の枠・矢印の題と重ねない）。

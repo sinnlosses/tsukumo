@@ -22,86 +22,99 @@
       "afterMs": 1000,
       "event": {
         "kind": "report",
-        "task": {
-          "kind": "none"
-        },
-        "closing": {
-          "kind": "speech",
-          "text": "書けたよ！",
-          "expression": "proud"
-        },
         "toolUseId": "fake-report-meter-1",
-        "conclusion": "架空の結論: 架空の検査 48 件のうち 36 件が通った。",
-        "sections": [
+        "components": [
           {
-            "heading": "架空の割合の帯（stat-meter）",
-            "blocks": [
-              {
-                "kind": "stats",
-                "items": [
-                  {
-                    "before": "28",
-                    "value": "36",
-                    "total": "48",
-                    "label": "架空の通った件数",
-                    "series": [20, 28, 31, 36],
-                    "better": "up",
-                    "target": "40",
-                    "targetGap": "−4",
-                    "change": "+8（+28.6%）"
-                  },
-                  {
-                    "before": "12",
-                    "value": "9",
-                    "total": "48",
-                    "label": "架空の落ちた件数",
-                    "series": [14, 12, 13, 9],
-                    "better": "down",
-                    "target": "10",
-                    "targetGap": "−1",
-                    "change": "−3（−25%）"
-                  },
-                  {
-                    "before": "5",
-                    "value": "8",
-                    "total": "",
-                    "label": "架空の待ち件数",
-                    "better": "down",
-                    "change": "+3（+60%）"
-                  },
-                  {
-                    "before": "",
-                    "value": "3",
-                    "total": "",
-                    "label": "架空の帯の無い数",
-                    "change": "比較なし"
-                  }
-                ],
-                "fold": "",
-                "aside": ""
-              }
-            ]
+            "id": "root",
+            "component": "Report",
+            "conclusion": ["架空の結論: 架空の検査 48 件のうち 36 件が通った。"],
+            "favor": "",
+            "closing": {
+              "text": "書けたよ！",
+              "expression": "proud"
+            },
+            "children": ["section-1", "section-2"]
           },
           {
-            "heading": "架空の数の棒（cell-bar）",
-            "blocks": [
+            "id": "section-1",
+            "component": "Section",
+            "heading": "架空の割合の帯（stat-meter）",
+            "children": ["section-1-1"]
+          },
+          {
+            "id": "section-1-1",
+            "component": "Stats",
+            "items": [
               {
-                "kind": "table",
-                "title": "架空の領域ごとの件数",
-                "columns": ["領域", "件数", "割合"],
-                "rows": [
-                  ["架空の表示", "24", "50%"],
-                  ["架空の配信", "16", "33%"],
-                  ["架空の設定", "8", "17%"]
-                ],
-                "fold": "",
-                "aside": ""
+                "before": "28",
+                "value": "36",
+                "total": "48",
+                "label": "架空の通った件数",
+                "series": [20, 28, 31, 36],
+                "better": "up",
+                "target": "40",
+                "targetGap": "−4",
+                "change": "+8（+28.6%）"
+              },
+              {
+                "before": "12",
+                "value": "9",
+                "total": "48",
+                "label": "架空の落ちた件数",
+                "series": [14, 12, 13, 9],
+                "better": "down",
+                "target": "10",
+                "targetGap": "−1",
+                "change": "−3（−25%）"
+              },
+              {
+                "before": "5",
+                "value": "8",
+                "total": "",
+                "label": "架空の待ち件数",
+                "series": [],
+                "better": "down",
+                "target": "",
+                "targetGap": "",
+                "change": "+3（+60%）"
+              },
+              {
+                "before": "",
+                "value": "3",
+                "total": "",
+                "label": "架空の帯の無い数",
+                "series": [],
+                "better": "",
+                "target": "",
+                "targetGap": "",
+                "change": "比較なし"
               }
-            ]
+            ],
+            "fold": "",
+            "aside": ""
+          },
+          {
+            "id": "section-2",
+            "component": "Section",
+            "heading": "架空の数の棒（cell-bar）",
+            "children": ["section-2-1"]
+          },
+          {
+            "id": "section-2-1",
+            "component": "Table",
+            "title": "架空の領域ごとの件数",
+            "columns": ["領域", "件数", "割合"],
+            "rows": [
+              ["架空の表示", "24", "50%"],
+              ["架空の配信", "16", "33%"],
+              ["架空の設定", "8", "17%"]
+            ],
+            "rest": "",
+            "legend": [],
+            "fold": "",
+            "aside": ""
           }
-        ],
-        "favor": "",
-        "checks": []
+        ]
       }
     },
     {

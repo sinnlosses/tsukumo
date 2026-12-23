@@ -22,64 +22,125 @@
       "afterMs": 1000,
       "event": {
         "kind": "report",
-        "task": { "kind": "none" },
         "toolUseId": "fake-row-panel-status",
-        "conclusion": "架空の結論: いまループに乗るのは 8 件で、保留の 2 件は手で戻せば乗る。",
-        "sections": [
+        "components": [
           {
-            "heading": "架空の件数",
-            "shapeTag": "attribute",
-            "blocks": [
-              {
-                "kind": "row",
-                "blocks": [
-                  {
-                    "kind": "stats",
-                    "items": [
-                      { "value": "8", "label": "ループに乗る" },
-                      { "before": "13", "value": "11", "label": "保留", "better": "down" },
-                      { "value": "1", "label": "着手中" }
-                    ]
-                  },
-                  {
-                    "kind": "code",
-                    "language": "sh",
-                    "source": "tw edit FAKE-101 --status todo\ntw edit FAKE-102 --status todo"
-                  }
-                ]
-              }
-            ]
+            "id": "root",
+            "component": "Report",
+            "conclusion": [
+              "架空の結論: いまループに乗るのは 8 件で、保留の 2 件は手で戻せば乗る。"
+            ],
+            "favor": "",
+            "closing": {
+              "text": "まとめたよ！",
+              "expression": "proud"
+            },
+            "children": ["section-1", "section-2"]
           },
           {
-            "heading": "架空の一覧",
-            "shapeTag": "attribute",
-            "blocks": [
+            "id": "section-1",
+            "component": "Section",
+            "heading": "架空の件数",
+            "children": ["section-1-1"]
+          },
+          {
+            "id": "section-1-1",
+            "component": "Row",
+            "children": ["section-1-1-1", "section-1-1-2"]
+          },
+          {
+            "id": "section-1-1-1",
+            "component": "Stats",
+            "items": [
               {
-                "kind": "panel",
-                "title": "いまループに乗る 8 件",
-                "blocks": [
-                  {
-                    "kind": "table",
-                    "title": "架空の着手前のタスク",
-                    "columns": ["ID", "題", "難しさ"],
-                    "rows": [
-                      ["FAKE-201", "架空の一覧の行を詰める", "low"],
-                      ["FAKE-202", "架空の帯の色を直す", "low"],
-                      ["FAKE-203", "架空の検査を足す", "medium"],
-                      ["FAKE-204", "架空の文書を直す", "low"],
-                      ["FAKE-205", "架空の画を撮り直す", "low"],
-                      ["FAKE-206", "架空の型を分ける", "medium"],
-                      ["FAKE-207", "架空の名前を揃える", "low"],
-                      ["FAKE-208", "架空の古い枝を外す", "high"]
-                    ]
-                  }
-                ]
+                "before": "",
+                "value": "8",
+                "total": "",
+                "label": "ループに乗る",
+                "series": [],
+                "better": "",
+                "target": "",
+                "targetGap": "",
+                "change": ""
+              },
+              {
+                "before": "13",
+                "value": "11",
+                "total": "",
+                "label": "保留",
+                "series": [],
+                "better": "down",
+                "target": "",
+                "targetGap": "",
+                "change": ""
+              },
+              {
+                "before": "",
+                "value": "1",
+                "total": "",
+                "label": "着手中",
+                "series": [],
+                "better": "",
+                "target": "",
+                "targetGap": "",
+                "change": ""
               }
-            ]
+            ],
+            "fold": "",
+            "aside": ""
+          },
+          {
+            "id": "section-1-1-2",
+            "component": "Code",
+            "language": "sh",
+            "path": "",
+            "source": "tw edit FAKE-101 --status todo\ntw edit FAKE-102 --status todo",
+            "marks": [],
+            "fold": "",
+            "aside": ""
+          },
+          {
+            "id": "section-2",
+            "component": "Section",
+            "heading": "架空の一覧",
+            "children": ["section-2-1"]
+          },
+          {
+            "id": "section-2-1",
+            "component": "Card",
+            "child": "section-2-1-body"
+          },
+          {
+            "id": "section-2-1-body",
+            "component": "Column",
+            "children": ["section-2-1-title", "section-2-1-1"]
+          },
+          {
+            "id": "section-2-1-title",
+            "component": "Paragraph",
+            "text": "いまループに乗る 8 件"
+          },
+          {
+            "id": "section-2-1-1",
+            "component": "Table",
+            "title": "架空の着手前のタスク",
+            "columns": ["ID", "題", "難しさ"],
+            "rows": [
+              ["FAKE-201", "架空の一覧の行を詰める", "low"],
+              ["FAKE-202", "架空の帯の色を直す", "low"],
+              ["FAKE-203", "架空の検査を足す", "medium"],
+              ["FAKE-204", "架空の文書を直す", "low"],
+              ["FAKE-205", "架空の画を撮り直す", "low"],
+              ["FAKE-206", "架空の型を分ける", "medium"],
+              ["FAKE-207", "架空の名前を揃える", "low"],
+              ["FAKE-208", "架空の古い枝を外す", "high"]
+            ],
+            "rest": "",
+            "legend": [],
+            "fold": "",
+            "aside": ""
           }
-        ],
-        "favor": "",
-        "closing": { "kind": "speech", "text": "まとめたよ！", "expression": "proud" }
+        ]
       }
     },
     {
@@ -93,7 +154,12 @@
     },
     {
       "afterMs": 1800,
-      "event": { "kind": "turn-finished", "outcome": { "kind": "completed" } }
+      "event": {
+        "kind": "turn-finished",
+        "outcome": {
+          "kind": "completed"
+        }
+      }
     }
   ]
 }

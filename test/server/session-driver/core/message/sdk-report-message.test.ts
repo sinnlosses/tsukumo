@@ -2,17 +2,15 @@ import { describe, expect, it } from "vitest"
 
 import { toSessionEvents } from "../../../../../src/server/session-driver/core/message/sdk-message.ts"
 import { reportArgumentCharsOf } from "../../../../../src/shared/report/report-argument-size.ts"
-import { reportOutline, reportFigureOf } from "../../../../../src/shared/report/report-outline.ts"
 import { reportEvent, reportOfDrawn } from "../../../../fixture/report-event.ts"
 import {
   assistantMessageWithoutUuid,
   EXPRESSIONS,
 } from "../../../../fixture/sdk-assistant-message.ts"
 import { REPORT_TOOL_FULL_NAME } from "../../../../fixture/sdk-message.ts"
-import { staticOf } from "../../../../fixture/static-component-list.ts"
 
 describe("toSessionEvents（report ツール）", () => {
-  it("メインの report の呼び出しはレポートにする（ツールの開始にはしない。文字列の body は逃げ道の部品1つのセクションに畳む）", () => {
+  it("メインの report の呼び出しはレポートにする（ツールの開始にはしない）", () => {
     const message = assistantMessageWithoutUuid([
       {
         type: "tool_use",
@@ -20,7 +18,6 @@ describe("toSessionEvents（report ツール）", () => {
         name: REPORT_TOOL_FULL_NAME,
         input: {
           conclusion: "架空の結論。",
-          body: "## 架空の見出し",
           favor: "架空のお願い",
           checks: [{ status: "ok", label: "架空の検査", detail: "架空の件数" }], // figure・command・howToVerify の無い前の形
           closing: { text: "架空の締め", expression: "proud" },
@@ -49,14 +46,11 @@ describe("toSessionEvents（report ツール）", () => {
         closing: { kind: "speech", text: "架空の締め", expression: "proud" },
         waitingLine: { kind: "speech", text: "架空の待ちの一言", expression: "thinking" },
         sessionSummary: "架空の要約",
-        components: expect.arrayContaining([
-          expect.objectContaining({ component: "Markdown", markdown: "## 架空の見出し" }),
-        ]),
       }),
     ])
   })
 
-  it("旧い版の引数の report も、components に組み直した部品の一覧を持つ", () => {
+  it("sections・body だけの旧い引数は読まず、部品の無いレポートにする", () => {
     const [event] = toSessionEvents(
       assistantMessageWithoutUuid([
         {
@@ -66,20 +60,14 @@ describe("toSessionEvents（report ツール）", () => {
           input: {
             conclusion: ["架空の結論。"],
             sections: [{ blocks: [{ kind: "text", text: "架空。" }] }],
+            body: "架空の本文",
           },
         },
       ]),
       EXPRESSIONS,
     )
 
-    expect(event).toMatchObject({
-      kind: "report",
-      components: [
-        { id: "root", component: "Report", children: ["section-1"] },
-        { id: "section-1", component: "Section", children: ["section-1-1"] },
-        { id: "section-1-1", component: "Paragraph", text: "架空。" },
-      ],
-    })
+    expect(event).toMatchObject({ kind: "report", components: [], droppedCount: 0 })
   })
 
   it("components に形に合わない部品を混ぜると、落とした数が droppedCount に出て、残りは components に入る", () => {
@@ -148,49 +136,6 @@ describe("toSessionEvents（report ツール）", () => {
     )
 
     expect(waitingLines).toEqual([{ kind: "none" }, { kind: "none" }])
-  })
-
-  it("report の figure は図の部品と none の理由を運び、無い（古い transcript）・崩れたものは unrecorded に畳む", () => {
-    const figures = [
-      {
-        kind: "stats",
-        items: [
-          { value: "1", label: "架空の数" },
-          { value: "2", label: "架空の数" },
-          { value: "3", label: "架空の数" },
-        ],
-      },
-      { kind: "none", reason: "single-value" },
-      undefined,
-      { kind: "none", reason: "架空の理由" },
-      { kind: "table", title: "架空の表", columns: ["a", "b"], rows: [["1", "2"]] },
-    ].map((figure) => {
-      const [event] = toSessionEvents(
-        assistantMessageWithoutUuid([
-          {
-            type: "tool_use",
-            id: "toolu_r1",
-            name: REPORT_TOOL_FULL_NAME,
-            input: {
-              conclusion: "架空の結論。",
-              sections: [{ blocks: [{ kind: "text", text: "架空の根拠。" }] }],
-              ...(figure === undefined ? {} : { figure }),
-            },
-          },
-        ]),
-        EXPRESSIONS,
-      )
-      return event?.kind === "report" ? reportFigureOf(staticOf(event.components)) : undefined
-    })
-
-    const unrecorded = { kind: "none", reason: "unrecorded" }
-    expect(figures).toEqual([
-      { kind: "stats" },
-      { kind: "none", reason: "single-value" },
-      unrecorded,
-      unrecorded,
-      unrecorded,
-    ])
   })
 
   it("report の sessionSummary が文字列でない・空白だけなら無いものとして畳む", () => {
@@ -288,76 +233,7 @@ describe("toSessionEvents（report ツール）", () => {
     expect(remainings).toEqual([{ kind: "none" }, { kind: "unrecorded" }])
   })
 
-  it("sections は塊ごとに検証し、崩れた塊・知らない種類の塊と、塊の残らない節を落とす（省いた欄は既定で埋める）", () => {
-    const message = assistantMessageWithoutUuid([
-      {
-        type: "tool_use",
-        id: "toolu_r1",
-        name: REPORT_TOOL_FULL_NAME,
-        input: {
-          conclusion: "架空の結論。",
-          sections: [
-            {
-              heading: "架空の節",
-              blocks: [
-                { kind: "text", text: "架空の根拠。" },
-                { kind: "架空の種類", source: "{}" },
-                { kind: "list", style: "bullet", items: [] },
-                { kind: "code", language: "diff", source: "-a" },
-              ],
-            },
-            { heading: "架空の空の節", blocks: [{ kind: "note", tone: "架空の種別", text: "x" }] },
-            "架空の崩れた節",
-          ],
-          body: "架空の読まれない本文",
-        },
-      },
-    ])
-
-    expect(toSessionEvents(message, EXPRESSIONS)).toMatchObject([
-      {
-        kind: "report",
-        // 知らない種類（"架空の種類"）だけを数える。既知の種類の値が崩れた「list」「note」は数えない。
-        droppedCount: 1,
-      },
-    ])
-    const [event] = toSessionEvents(message, EXPRESSIONS)
-    expect(
-      event?.kind === "report" &&
-        reportOutline(staticOf(event.components)).sections.map((section) =>
-          section.leaves.map((leaf) => leaf.component),
-        ),
-    ).toEqual([["Paragraph", "Code"]])
-  })
-
-  it("body の型つきフェンスを塊に読み、読めないものは素のコードブロックに落として brokenFenceCount で数える", () => {
-    const message = assistantMessageWithoutUuid([
-      {
-        type: "tool_use",
-        id: "toolu_r1",
-        name: REPORT_TOOL_FULL_NAME,
-        input: {
-          conclusion: "架空の結論。",
-          body: "架空の文\n```graph\nA -> B: 渡す\n```\n```code\nx\n```",
-        },
-      },
-    ])
-
-    const [event] = toSessionEvents(message, EXPRESSIONS)
-
-    expect(event).toMatchObject({
-      kind: "report",
-      brokenFenceCount: 1,
-      droppedCount: 0,
-      argumentChars: { fields: { body: expect.any(Number) } },
-    })
-    expect(
-      event?.kind === "report" &&
-        reportOutline(staticOf(event.components)).sections[0]?.leaves.map((leaf) => leaf.component),
-    ).toEqual(["Markdown", "Graph", "Code"])
-  })
-
-  it("sections も body も無いときは節を空に、favor が無いときは空の文字列に、checks が無いときは空の配列に、closing と task が無いときは none に畳む", () => {
+  it("components が無いときは部品を空に、favor が無いときは空の文字列に、checks が無いときは空の配列に、closing と task が無いときは none に畳む", () => {
     const message = assistantMessageWithoutUuid([
       {
         type: "tool_use",

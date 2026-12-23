@@ -22,142 +22,164 @@
       "afterMs": 1500,
       "event": {
         "kind": "report",
-        "task": {
-          "kind": "none"
-        },
-        "closing": {
-          "kind": "speech",
-          "text": "並べたよ！",
-          "expression": "proud"
-        },
         "toolUseId": "fake-report-caption-1",
-        "conclusion": "架空の結論: 図は題を下に、表は題を上に、番号つきで並べた。",
-        "sections": [
+        "components": [
           {
+            "id": "root",
+            "component": "Report",
+            "conclusion": ["架空の結論: 図は題を下に、表は題を上に、番号つきで並べた。"],
+            "favor": "",
+            "closing": {
+              "text": "並べたよ！",
+              "expression": "proud"
+            },
+            "children": ["section-1", "section-2", "section-3"]
+          },
+          {
+            "id": "section-1",
+            "component": "Section",
             "heading": "架空の表",
-            "blocks": [
-              {
-                "kind": "table",
-                "title": "架空の短い表だが題はとても長く、表の幅を超えずに折り返して読めるかどうかを確かめるための文",
-                "columns": ["項目", "件数"],
-                "rows": [
-                  ["架空の a", "12"],
-                  ["架空の b", "8"]
-                ],
-                "fold": "",
-                "aside": ""
-              },
-              {
-                "kind": "matrix",
-                "title": "架空の対応",
-                "columns": ["架空の条件その一", "架空の条件その二"],
-                "rows": [
-                  {
-                    "name": "架空の機能A",
-                    "cells": ["ok", "ng"]
-                  },
-                  {
-                    "name": "架空の機能B",
-                    "cells": ["warn", "na"]
-                  }
-                ],
-                "fold": "",
-                "aside": ""
-              },
-              {
-                "kind": "table",
-                "title": "架空の畳んだ中の表",
-                "columns": ["項目", "件数"],
-                "rows": [["架空の c", "3"]],
-                "fold": "架空の畳んだ表",
-                "aside": ""
-              }
-            ]
+            "children": ["section-1-1", "section-1-2", "section-1-3"]
           },
           {
+            "id": "section-1-1",
+            "component": "Table",
+            "title": "架空の短い表だが題はとても長く、表の幅を超えずに折り返して読めるかどうかを確かめるための文",
+            "columns": ["項目", "件数"],
+            "rows": [
+              ["架空の a", "12"],
+              ["架空の b", "8"]
+            ],
+            "rest": "",
+            "legend": [],
+            "fold": "",
+            "aside": ""
+          },
+          {
+            "id": "section-1-2",
+            "component": "Matrix",
+            "title": "架空の対応",
+            "columns": ["架空の条件その一", "架空の条件その二"],
+            "rows": [
+              {
+                "name": "架空の機能A",
+                "cells": ["ok", "ng"]
+              },
+              {
+                "name": "架空の機能B",
+                "cells": ["warn", "na"]
+              }
+            ],
+            "fold": "",
+            "aside": ""
+          },
+          {
+            "id": "section-1-3",
+            "component": "Table",
+            "title": "架空の畳んだ中の表",
+            "columns": ["項目", "件数"],
+            "rows": [["架空の c", "3"]],
+            "rest": "",
+            "legend": [],
+            "fold": "架空の畳んだ表",
+            "aside": ""
+          },
+          {
+            "id": "section-2",
+            "component": "Section",
             "heading": "架空の図",
-            "blocks": [
-              {
-                "kind": "graph",
-                "title": "架空の流れ図で題がとても長く、図の幅を超えずに折り返して読めるかどうかを確かめるための文",
-                "direction": "LR",
-                "source": "(@架空の入口 (開始)) -> 架空の \"処理\" `end`\n架空の \"処理\" `end` -> {架空の分岐?}: a|b",
-                "fold": "",
-                "aside": ""
-              },
-              {
-                "kind": "mermaid",
-                "title": "",
-                "source": "sequenceDiagram\n  A->>B: 架空の呼び出し",
-                "fold": "",
-                "aside": ""
-              },
-              {
-                "kind": "chart",
-                "title": "架空の件数の推移",
-                "chartKind": "bar",
-                "labels": ["架空1月", "架空2月", "架空3月"],
-                "series": [
-                  {
-                    "name": "架空系列A",
-                    "values": [12, 18, 9]
-                  }
-                ],
-                "horizontal": false,
-                "fold": "",
-                "aside": ""
-              },
-              {
-                "kind": "compare",
-                "title": "",
-                "sides": [
-                  {
-                    "heading": "変更前",
-                    "points": ["架空の一行目"]
-                  },
-                  {
-                    "heading": "変更後",
-                    "points": ["架空の一行目"]
-                  }
-                ],
-                "fold": "",
-                "aside": ""
-              },
-              {
-                "kind": "image",
-                "path": "report-image-fixture/after.png",
-                "caption": "架空の画面で題がとても長く、画像の幅を超えずに折り返して読めるかどうかを確かめるための文",
-                "fold": "",
-                "aside": ""
-              }
-            ]
+            "children": ["section-2-1", "section-2-2", "section-2-3", "section-2-4", "section-2-5"]
           },
           {
-            "heading": "架空の候補",
-            "blocks": [
+            "id": "section-2-1",
+            "component": "Graph",
+            "title": "架空の流れ図で題がとても長く、図の幅を超えずに折り返して読めるかどうかを確かめるための文",
+            "direction": "LR",
+            "source": "(@架空の入口 (開始)) -> 架空の \"処理\" `end`\n架空の \"処理\" `end` -> {架空の分岐?}: a|b",
+            "legend": [],
+            "fold": "",
+            "aside": ""
+          },
+          {
+            "id": "section-2-2",
+            "component": "Mermaid",
+            "title": "",
+            "source": "sequenceDiagram\n  A->>B: 架空の呼び出し",
+            "fold": "",
+            "aside": ""
+          },
+          {
+            "id": "section-2-3",
+            "component": "Chart",
+            "title": "架空の件数の推移",
+            "chartKind": "bar",
+            "labels": ["架空1月", "架空2月", "架空3月"],
+            "series": [
               {
-                "kind": "options",
-                "title": "架空の候補の比較（番号は付かない）",
-                "items": [
-                  {
-                    "name": "架空の案A",
-                    "verdict": "adopt",
-                    "reason": "架空の理由"
-                  },
-                  {
-                    "name": "架空の案B",
-                    "verdict": "reject",
-                    "reason": "架空の理由"
-                  }
-                ],
-                "fold": "",
-                "aside": ""
+                "name": "架空系列A",
+                "values": [12, 18, 9]
               }
-            ]
+            ],
+            "horizontal": false,
+            "emphasis": [],
+            "fold": "",
+            "aside": ""
+          },
+          {
+            "id": "section-2-4",
+            "component": "Compare",
+            "title": "",
+            "relation": "versus",
+            "sides": [
+              {
+                "kind": "points",
+                "points": ["架空の一行目"],
+                "heading": "変更前"
+              },
+              {
+                "kind": "points",
+                "points": ["架空の一行目"],
+                "heading": "変更後"
+              }
+            ],
+            "fold": "",
+            "aside": ""
+          },
+          {
+            "id": "section-2-5",
+            "component": "Picture",
+            "path": "report-image-fixture/after.png",
+            "caption": "架空の画面で題がとても長く、画像の幅を超えずに折り返して読めるかどうかを確かめるための文",
+            "notes": [],
+            "fold": "",
+            "aside": ""
+          },
+          {
+            "id": "section-3",
+            "component": "Section",
+            "heading": "架空の候補",
+            "children": ["section-3-1"]
+          },
+          {
+            "id": "section-3-1",
+            "component": "Options",
+            "title": "架空の候補の比較（番号は付かない）",
+            "items": [
+              {
+                "name": "架空の案A",
+                "verdict": "adopt",
+                "reason": "架空の理由"
+              },
+              {
+                "name": "架空の案B",
+                "verdict": "reject",
+                "reason": "架空の理由"
+              }
+            ],
+            "fold": "",
+            "aside": ""
           }
-        ],
-        "favor": "",
-        "checks": []
+        ]
       }
     },
     {

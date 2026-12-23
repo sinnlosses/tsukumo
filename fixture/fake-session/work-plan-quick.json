@@ -191,50 +191,60 @@
       "afterMs": 1600,
       "event": {
         "kind": "report",
-        "task": {
-          "kind": "none"
-        },
-        "workPlanClosing": "finished",
-        "closing": {
-          "kind": "speech",
-          "text": "3つの段を終えたよ。",
-          "expression": "proud"
-        },
         "toolUseId": "fake-work-plan-report",
-        "conclusion": "架空の結論: ID の変換が新旧どちらの形も受け付けるようになった。",
-        "sections": [
+        "components": [
           {
-            "heading": "",
-            "blocks": [
+            "id": "root",
+            "component": "Report",
+            "conclusion": ["架空の結論: ID の変換が新旧どちらの形も受け付けるようになった。"],
+            "workPlanClosing": "finished",
+            "favor": "",
+            "closing": {
+              "text": "3つの段を終えたよ。",
+              "expression": "proud"
+            },
+            "checks": [
               {
-                "kind": "list",
-                "style": "bullet",
-                "items": [
-                  {
-                    "label": "",
-                    "text": "`toId` が新旧2つの形を読み分ける（架空）",
-                    "done": false
-                  },
-                  {
-                    "label": "",
-                    "text": "メモに2つの形の例を足した（架空）",
-                    "done": false
-                  }
-                ],
-                "fold": "",
-                "aside": ""
+                "status": "ok",
+                "label": "pnpm run test",
+                "figure": "12 / 12",
+                "command": "pnpm run test",
+                "detail": "",
+                "howToVerify": ""
               }
-            ]
-          }
-        ],
-        "favor": "",
-        "checks": [
+            ],
+            "children": ["section-1"]
+          },
           {
-            "status": "ok",
-            "label": "pnpm run test",
-            "figure": "12 / 12",
-            "command": "pnpm run test",
-            "detail": ""
+            "id": "section-1",
+            "component": "Section",
+            "heading": "",
+            "children": ["section-1-1"]
+          },
+          {
+            "id": "section-1-1",
+            "component": "ItemList",
+            "style": "bullet",
+            "items": [
+              {
+                "label": "",
+                "text": "`toId` が新旧2つの形を読み分ける（架空）",
+                "done": false,
+                "source": "",
+                "branch": "",
+                "branchTone": "warn"
+              },
+              {
+                "label": "",
+                "text": "メモに2つの形の例を足した（架空）",
+                "done": false,
+                "source": "",
+                "branch": "",
+                "branchTone": "warn"
+              }
+            ],
+            "fold": "",
+            "aside": ""
           }
         ]
       }

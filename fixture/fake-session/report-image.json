@@ -22,101 +22,116 @@
       "afterMs": 1500,
       "event": {
         "kind": "report",
-        "task": {
-          "kind": "none"
-        },
-        "closing": {
-          "kind": "speech",
-          "text": "載せたよ！",
-          "expression": "proud"
-        },
         "toolUseId": "fake-report-image-1",
-        "conclusion": "架空の結論: 見出しの字を一段大きくした画面を撮った。",
-        "sections": [
+        "components": [
           {
+            "id": "root",
+            "component": "Report",
+            "conclusion": ["架空の結論: 見出しの字を一段大きくした画面を撮った。"],
+            "favor": "",
+            "closing": {
+              "text": "載せたよ！",
+              "expression": "proud"
+            },
+            "children": ["section-1", "section-2", "section-3", "section-4"]
+          },
+          {
+            "id": "section-1",
+            "component": "Section",
             "heading": "架空の撮った画面",
-            "blocks": [
-              {
-                "kind": "image",
-                "path": "report-image-fixture/after.png",
-                "caption": "架空の札の見出しが 21px になった画面",
-                "fold": "",
-                "aside": ""
-              },
-              {
-                "kind": "image",
-                "path": "report-image-fixture/missing.png",
-                "caption": "架空の置いていない画像",
-                "fold": "",
-                "aside": ""
-              }
-            ]
+            "children": ["section-1-1", "section-1-2"]
           },
           {
+            "id": "section-1-1",
+            "component": "Picture",
+            "path": "report-image-fixture/after.png",
+            "caption": "架空の札の見出しが 21px になった画面",
+            "notes": [],
+            "fold": "",
+            "aside": ""
+          },
+          {
+            "id": "section-1-2",
+            "component": "Picture",
+            "path": "report-image-fixture/missing.png",
+            "caption": "架空の置いていない画像",
+            "notes": [],
+            "fold": "",
+            "aside": ""
+          },
+          {
+            "id": "section-2",
+            "component": "Section",
             "heading": "架空の見る場所を添えた画面",
-            "blocks": [
+            "children": ["section-2-1", "section-2-2"]
+          },
+          {
+            "id": "section-2-1",
+            "component": "Picture",
+            "path": "report-image-fixture/after.png",
+            "caption": "架空の札の見出しと余白を直した画面",
+            "notes": [
+              "左上の札の見出しが 18px から 21px になり、本文との差がはっきりした",
+              "見出しと本文の間の余白は 28px から 26px に詰まった",
+              "右下の `保存` のボタンは位置も色も変わっていない"
+            ],
+            "fold": "",
+            "aside": ""
+          },
+          {
+            "id": "section-2-2",
+            "component": "Picture",
+            "path": "report-image-fixture/missing.png",
+            "caption": "架空の置いていない画像に添えた説明",
+            "notes": ["上の帯の高さが 52px のまま揃っている", "2行目の札の印が緑の ✓ に変わった"],
+            "fold": "",
+            "aside": ""
+          },
+          {
+            "id": "section-3",
+            "component": "Section",
+            "heading": "架空の外を指す画像",
+            "children": ["section-3-1"]
+          },
+          {
+            "id": "section-3-1",
+            "component": "Markdown",
+            "markdown": "![外の画像](https://example.invalid/a.png)\n\n<img src=\"https://example.invalid/b.png\" alt=\"外\">",
+            "fold": "",
+            "aside": ""
+          },
+          {
+            "id": "section-4",
+            "component": "Section",
+            "heading": "架空の同じ内容を文で",
+            "children": ["section-4-1"]
+          },
+          {
+            "id": "section-4-1",
+            "component": "ItemList",
+            "style": "bullet",
+            "items": [
               {
-                "kind": "image",
-                "path": "report-image-fixture/after.png",
-                "caption": "架空の札の見出しと余白を直した画面",
-                "notes": [
-                  "左上の札の見出しが 18px から 21px になり、本文との差がはっきりした",
-                  "見出しと本文の間の余白は 28px から 26px に詰まった",
-                  "右下の `保存` のボタンは位置も色も変わっていない"
-                ],
-                "fold": "",
-                "aside": ""
+                "label": "見出し",
+                "text": "札の見出しの字が 18px から 21px になり、本文との差がはっきりした",
+                "done": false,
+                "source": "",
+                "branch": "",
+                "branchTone": "warn"
               },
               {
-                "kind": "image",
-                "path": "report-image-fixture/missing.png",
-                "caption": "架空の置いていない画像に添えた説明",
-                "notes": [
-                  "上の帯の高さが 52px のまま揃っている",
-                  "2行目の札の印が緑の ✓ に変わった"
-                ],
-                "fold": "",
-                "aside": ""
+                "label": "余白",
+                "text": "見出しと本文の間は 28px から 26px に詰まった",
+                "done": false,
+                "source": "",
+                "branch": "",
+                "branchTone": "warn"
               }
-            ]
-          },
-          {
-            "heading": "架空の外を指す画像",
-            "blocks": [
-              {
-                "kind": "markdown",
-                "markdown": "![外の画像](https://example.invalid/a.png)\n\n<img src=\"https://example.invalid/b.png\" alt=\"外\">",
-                "fold": "",
-                "aside": ""
-              }
-            ]
-          },
-          {
-            "heading": "架空の同じ内容を文で",
-            "blocks": [
-              {
-                "kind": "list",
-                "style": "bullet",
-                "items": [
-                  {
-                    "label": "見出し",
-                    "text": "札の見出しの字が 18px から 21px になり、本文との差がはっきりした",
-                    "done": false
-                  },
-                  {
-                    "label": "余白",
-                    "text": "見出しと本文の間は 28px から 26px に詰まった",
-                    "done": false
-                  }
-                ],
-                "fold": "",
-                "aside": ""
-              }
-            ]
+            ],
+            "fold": "",
+            "aside": ""
           }
-        ],
-        "favor": "",
-        "checks": []
+        ]
       }
     },
     {

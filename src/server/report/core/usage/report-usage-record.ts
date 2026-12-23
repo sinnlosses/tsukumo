@@ -23,7 +23,7 @@ import { REPORT_PATTERNS } from "./report-pattern.ts"
  * 欄を足したら版を上げ、集計は `MIN_FORMAT_VERSION` より古い行を読まない。
  * 集計は版で分母を切らず、欄を記録した行を分母にする。
  */
-export const REPORT_USAGE_FORMAT_VERSION = 39 satisfies number
+export const REPORT_USAGE_FORMAT_VERSION = 40 satisfies number
 
 /** どの駆動で起こしたプロセスの行か（版19から）。`fake` は疑似セッションで、集計は既定で除く。 */
 const reportUsageDriverSchema = z.enum(["sdk", "fake"])
@@ -150,8 +150,6 @@ const acceptedFields = reportShapeTagUsageSchema.unwrap().extend({
   driver: reportUsageDriverSchema,
   /** 知らない種類で境界で落とした塊と、式を評価できず静的な一覧から外した部品の数。 */
   unknownBlockCount: z.number(),
-  /** `body` の型つきフェンスのうち、読めずに素のコードブロックへ落としたものの数（版23から）。 */
-  brokenFenceCount: z.number(),
   /** 旧い記録では `files` の塊に `modified` の項目があるか。新規は常に false（版4から）。 */
   hasModifiedFiles: z.boolean(),
   /** `compare` か `image` の塊が1つでもあるか（版4から。版24までは前後の塊だけを数えた別の名前の欄）。 */

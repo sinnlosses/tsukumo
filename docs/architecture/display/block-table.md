@@ -71,7 +71,7 @@
   両側の値を揃えるなら `table`（セルの `from` / `to` は1つの値の前後。前の字と矢印は `ink-quiet` の灰、後の字は `ink-bright` で、`from` と `to` が数どうしのセルだけ後を太くする）、3つ以上は `table`、**向きのある変化（前 → 後）は
   `compare` の `relation: before-after`**（`relation` が `versus`〔既定〕なら向きの無い2つ〔案A と案B〕で、側の見出しは書き手が付けるまま）。
   取り違えは差し戻さず、同じ記録で見る
-- **変更の前と後は `compare` の `relation: before-after` で左右に並べる**（`title`・`sides`〔左が前・右が後〕を受ける。旧い `beforeAfter`〔`before`・`after`〕は受け口で `compare` に書き換えて読む。`docs/architecture/adr/0047-compare-relation.md`。
+- **変更の前と後は `compare` の `relation: before-after` で左右に並べる**（`title`・`sides`〔左が前・右が後〕を受ける。旧い `beforeAfter` は読まない。`docs/architecture/adr/0168-drop-legacy-report-argument-restore.md`。
   側はちょうど2つ。3つ以上の並びは `table`）。側は `kind` で判別する合併型で、`image`〔`path`と任意の `region`〕/ `code`〔`language`・
   `source`。`diff` にせずその側の中身をそのまま書く〕/ `points`〔短い1行の並び〕/ `mermaid`〔`source` だけ。
   `sequenceDiagram`・`stateDiagram-v2` で、時間の順の前後に使う。種類の外なら差し戻し、位置は `mermaid` のソースの出現順で言う〕/

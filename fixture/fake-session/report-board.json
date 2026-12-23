@@ -14,93 +14,130 @@
       "afterMs": 1000,
       "event": {
         "kind": "report",
-        "task": {
-          "kind": "none"
-        },
-        "closing": {
-          "kind": "speech",
-          "text": "書けたよ！",
-          "expression": "proud"
-        },
         "toolUseId": "fake-report-board-1",
-        "conclusion": "架空の結論: 毎朝の収集結果を4つの区画にまとめた。公開テストだけが CLI の制約で止まっている。",
-        "keyFigures": [
+        "components": [
           {
-            "before": "",
-            "value": "14",
-            "total": "",
-            "label": "架空の区画",
-            "series": [],
-            "better": ""
-          },
-          {
-            "before": "20",
-            "value": "9",
-            "total": "",
-            "label": "架空の未了",
-            "series": [],
-            "better": "down"
-          },
-          {
-            "before": "",
-            "value": "21",
-            "total": "24",
-            "label": "架空の済み",
-            "series": [],
-            "better": ""
-          },
-          {
-            "before": "",
-            "value": "3",
-            "total": "",
-            "label": "架空の保留",
-            "series": [4, 3, 3, 3],
-            "better": ""
-          }
-        ],
-        "sections": [
-          {
-            "heading": "",
-            "shapeTag": "quantity",
-            "blocks": [
+            "id": "root",
+            "component": "Report",
+            "conclusion": [
+              "架空の結論: 毎朝の収集結果を4つの区画にまとめた。公開テストだけが CLI の制約で止まっている。"
+            ],
+            "closing": {
+              "text": "書けたよ！",
+              "expression": "proud"
+            },
+            "keyFigures": [
               {
-                "kind": "stats",
-                "items": [
-                  {
-                    "before": "",
-                    "value": "2.1.173",
-                    "total": "",
-                    "label": "Claude Code"
-                  },
-                  {
-                    "before": "",
-                    "value": "92 KB",
-                    "total": "",
-                    "label": "Input files"
-                  },
-                  {
-                    "before": "",
-                    "value": "5",
-                    "total": "",
-                    "label": "Drafts"
-                  },
-                  {
-                    "before": "",
-                    "value": "blocked",
-                    "total": "",
-                    "label": "Publish test"
-                  }
-                ],
-                "fold": "",
-                "aside": ""
+                "before": "",
+                "value": "14",
+                "total": "",
+                "label": "架空の区画",
+                "series": [],
+                "better": "",
+                "target": "",
+                "targetGap": "",
+                "change": ""
               },
               {
-                "kind": "markdown",
-                "markdown": "<div class=\"cols\">\n<div class=\"card\">\n\n**今日の入力** <span class=\"badge badge-warn\">鮮度メモあり</span>\n\n| 項目 | 取得経路 |\n| --- | --- |\n| ウォッチ対象の X | ログイン済み Chrome |\n| tech accounts | X guest API |\n| Zenn/HN trend | `fetch_trends.py` |\n\n</div>\n<div class=\"card\">\n\n**公式ソースで言えること** <span class=\"badge badge-ok\">source checked</span>\n\n- **共有範囲**: 同じ組織のログインが要る\n- **ページ制約**: 外部リクエスト不可・16MiB 以下\n\n</div>\n<div class=\"card\">\n\n**下書き候補** <span class=\"badge\">5 drafts</span>\n\n1. 毎朝の実行結果を板にする\n2. Record & Replay を skill にする\n\n</div>\n<div class=\"card\">\n\n**公開前チェック** <span class=\"badge badge-ng\">do not overclaim</span>\n\n公開テストは非対話の CLI で止まっている。\n\n</div>\n</div>",
-                "fold": "",
-                "aside": ""
+                "before": "20",
+                "value": "9",
+                "total": "",
+                "label": "架空の未了",
+                "series": [],
+                "better": "down",
+                "target": "",
+                "targetGap": "",
+                "change": ""
+              },
+              {
+                "before": "",
+                "value": "21",
+                "total": "24",
+                "label": "架空の済み",
+                "series": [],
+                "better": "",
+                "target": "",
+                "targetGap": "",
+                "change": ""
+              },
+              {
+                "before": "",
+                "value": "3",
+                "total": "",
+                "label": "架空の保留",
+                "series": [4, 3, 3, 3],
+                "better": "",
+                "target": "",
+                "targetGap": "",
+                "change": ""
               }
-            ]
+            ],
+            "children": ["section-1"]
+          },
+          {
+            "id": "section-1",
+            "component": "Section",
+            "heading": "",
+            "children": ["section-1-1", "section-1-2"]
+          },
+          {
+            "id": "section-1-1",
+            "component": "Stats",
+            "items": [
+              {
+                "before": "",
+                "value": "2.1.173",
+                "total": "",
+                "label": "Claude Code",
+                "series": [],
+                "better": "",
+                "target": "",
+                "targetGap": "",
+                "change": ""
+              },
+              {
+                "before": "",
+                "value": "92 KB",
+                "total": "",
+                "label": "Input files",
+                "series": [],
+                "better": "",
+                "target": "",
+                "targetGap": "",
+                "change": ""
+              },
+              {
+                "before": "",
+                "value": "5",
+                "total": "",
+                "label": "Drafts",
+                "series": [],
+                "better": "",
+                "target": "",
+                "targetGap": "",
+                "change": ""
+              },
+              {
+                "before": "",
+                "value": "blocked",
+                "total": "",
+                "label": "Publish test",
+                "series": [],
+                "better": "",
+                "target": "",
+                "targetGap": "",
+                "change": ""
+              }
+            ],
+            "fold": "",
+            "aside": ""
+          },
+          {
+            "id": "section-1-2",
+            "component": "Markdown",
+            "markdown": "<div class=\"cols\">\n<div class=\"card\">\n\n**今日の入力** <span class=\"badge badge-warn\">鮮度メモあり</span>\n\n| 項目 | 取得経路 |\n| --- | --- |\n| ウォッチ対象の X | ログイン済み Chrome |\n| tech accounts | X guest API |\n| Zenn/HN trend | `fetch_trends.py` |\n\n</div>\n<div class=\"card\">\n\n**公式ソースで言えること** <span class=\"badge badge-ok\">source checked</span>\n\n- **共有範囲**: 同じ組織のログインが要る\n- **ページ制約**: 外部リクエスト不可・16MiB 以下\n\n</div>\n<div class=\"card\">\n\n**下書き候補** <span class=\"badge\">5 drafts</span>\n\n1. 毎朝の実行結果を板にする\n2. Record & Replay を skill にする\n\n</div>\n<div class=\"card\">\n\n**公開前チェック** <span class=\"badge badge-ng\">do not overclaim</span>\n\n公開テストは非対話の CLI で止まっている。\n\n</div>\n</div>",
+            "fold": "",
+            "aside": ""
           }
         ]
       }

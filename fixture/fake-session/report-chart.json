@@ -22,386 +22,510 @@
       "afterMs": 1000,
       "event": {
         "kind": "report",
-        "task": {
-          "kind": "none"
-        },
-        "closing": {
-          "kind": "speech",
-          "text": "書けたよ！",
-          "expression": "proud"
-        },
         "toolUseId": "fake-report-chart-1",
-        "conclusion": "架空の結論: 7種のグラフの見え方を確かめた。",
-        "sections": [
+        "components": [
           {
+            "id": "root",
+            "component": "Report",
+            "conclusion": ["架空の結論: 7種のグラフの見え方を確かめた。"],
+            "favor": "",
+            "closing": {
+              "text": "書けたよ！",
+              "expression": "proud"
+            },
+            "children": ["section-1", "section-2"]
+          },
+          {
+            "id": "section-1",
+            "component": "Section",
             "heading": "架空の件数の推移",
-            "shapeTag": "quantity",
-            "blocks": [
-              {
-                "kind": "chart",
-                "chartKind": "bar",
-                "labels": ["架空1月", "架空2月", "架空3月"],
-                "series": [
-                  {
-                    "name": "架空系列A",
-                    "values": [12, 18, 9]
-                  }
-                ],
-                "horizontal": false,
-                "fold": "",
-                "aside": ""
-              },
-              {
-                "kind": "chart",
-                "chartKind": "bar",
-                "labels": ["架空案A", "架空案B", "架空案C"],
-                "series": [
-                  {
-                    "name": "架空の横棒",
-                    "values": [30, 55, 15]
-                  }
-                ],
-                "horizontal": true,
-                "fold": "",
-                "aside": ""
-              },
-              {
-                "kind": "chart",
-                "chartKind": "bar",
-                "labels": ["架空の通常時", "架空の月末", "架空の対処後"],
-                "series": [
-                  {
-                    "name": "架空の所要分",
-                    "values": [18, 74, 21]
-                  }
-                ],
-                "horizontal": true,
-                "tones": ["info", "ng", "ok"],
-                "fold": "",
-                "aside": ""
-              },
-              {
-                "kind": "chart",
-                "chartKind": "bar",
-                "labels": ["架空1月", "架空2月", "架空3月"],
-                "series": [
-                  {
-                    "name": "架空の保管日数",
-                    "values": [42, 75, 58]
-                  }
-                ],
-                "horizontal": false,
-                "references": [{ "value": 60, "label": "架空の要件 60 日" }],
-                "fold": "",
-                "aside": ""
-              },
-              {
-                "kind": "chart",
-                "chartKind": "bar",
-                "labels": ["架空案A", "架空案B", "架空案C"],
-                "series": [
-                  {
-                    "name": "架空の容量KB",
-                    "values": [2.4, 5.1, 3.8]
-                  }
-                ],
-                "horizontal": true,
-                "references": [{ "value": 4, "label": "架空の上限 4KB" }],
-                "fold": "",
-                "aside": ""
-              },
-              {
-                "kind": "chart",
-                "chartKind": "line",
-                "labels": ["架空1週", "架空2週", "架空3週", "架空4週"],
-                "series": [
-                  {
-                    "name": "架空系列A",
-                    "values": [4, 7, 5, 9]
-                  },
-                  {
-                    "name": "架空系列B",
-                    "values": [2, 3, 6, 4]
-                  }
-                ],
-                "horizontal": false,
-                "fold": "",
-                "aside": ""
-              },
-              {
-                "kind": "chart",
-                "chartKind": "line",
-                "labels": [
-                  "架空5か月前",
-                  "架空4か月前",
-                  "架空3か月前",
-                  "架空2か月前",
-                  "架空先月",
-                  "架空今月"
-                ],
-                "series": [
-                  {
-                    "name": "架空稼働率",
-                    "values": [99.95, 99.94, 99.88, 99.98, 99.92, 99.82]
-                  }
-                ],
-                "references": [{ "value": 99.9, "label": "架空目標 99.9" }],
-                "annotations": [
-                  { "label": "架空稼働率", "index": 2, "text": "99.88 一度目の割れ込み" },
-                  { "label": "架空稼働率", "index": 5, "text": "今月 99.82（−0.08）" }
-                ],
-                "horizontal": false,
-                "fold": "",
-                "aside": ""
-              },
-              {
-                "kind": "chart",
-                "chartKind": "pie",
-                "labels": ["架空内訳A", "架空内訳B", "架空内訳C"],
-                "series": [
-                  {
-                    "name": "架空系列A",
-                    "values": [50, 30, 20]
-                  }
-                ],
-                "horizontal": false,
-                "fold": "",
-                "aside": ""
-              },
-              {
-                "kind": "chart",
-                "chartKind": "arrow",
-                "labels": [
-                  "架空項目A",
-                  "架空の長い項目名B",
-                  "架空C",
-                  "架空項目D",
-                  "架空E",
-                  "架空項目F"
-                ],
-                "series": [
-                  {
-                    "name": "架空の前",
-                    "values": [9594, 9783, 1057, 35532, 7494, 30046]
-                  },
-                  {
-                    "name": "架空の後",
-                    "values": [1415, 817, 375, 22129, 4552, 22643]
-                  }
-                ],
-                "horizontal": false,
-                "fold": "",
-                "aside": ""
-              },
-              {
-                "kind": "chart",
-                "chartKind": "slope",
-                "labels": ["架空店A", "架空店B", "架空店C", "架空店D"],
-                "series": [
-                  {
-                    "name": "架空の前期",
-                    "values": [40, 42, 25, 10]
-                  },
-                  {
-                    "name": "架空の後期",
-                    "values": [55, 41, 20, 18]
-                  }
-                ],
-                "horizontal": false,
-                "fold": "",
-                "aside": ""
-              },
-              {
-                "kind": "chart",
-                "chartKind": "span",
-                "labels": [
-                  "架空の取得",
-                  "架空の長い名前の変換処理",
-                  "架空の確認",
-                  "架空の書き出し"
-                ],
-                "series": [
-                  {
-                    "name": "架空の始まり",
-                    "values": [0, 12, 14, 95]
-                  },
-                  {
-                    "name": "架空の終わり",
-                    "values": [30, 80, 15, 120]
-                  }
-                ],
-                "horizontal": false,
-                "fold": "",
-                "aside": ""
-              },
-              {
-                "kind": "chart",
-                "chartKind": "share",
-                "labels": ["架空A", "架空の長い部分名B", "架空C", "架空D", "架空E"],
-                "series": [
-                  {
-                    "name": "架空の件数",
-                    "values": [62, 25, 6, 4, 3]
-                  }
-                ],
-                "horizontal": false,
-                "fold": "",
-                "aside": ""
-              },
-              {
-                "kind": "chart",
-                "chartKind": "bar",
-                "title": "架空の振り返りが最も多い",
-                "labels": [
-                  "架空の振り返り",
-                  "架空の実装",
-                  "架空の受け入れ",
-                  "架空の計画",
-                  "架空のマージ",
-                  "架空の検証",
-                  "架空のレビュー",
-                  "架空の文書",
-                  "架空の調査",
-                  "架空の整理",
-                  "架空の相談"
-                ],
-                "series": [
-                  {
-                    "name": "架空の件数",
-                    "values": [35, 28, 22, 20, 18, 15, 12, 10, 8, 6, 3]
-                  }
-                ],
-                "horizontal": true,
-                "emphasis": ["架空の振り返り"],
-                "fold": "",
-                "aside": ""
-              },
-              {
-                "kind": "chart",
-                "chartKind": "share",
-                "title": "架空の内訳は振り返りが 35%",
-                "labels": [
-                  "架空の振り返り",
-                  "架空の実装",
-                  "架空の受け入れ",
-                  "架空の計画",
-                  "架空の相談"
-                ],
-                "series": [
-                  {
-                    "name": "架空の件数",
-                    "values": [35, 28, 22, 10, 5]
-                  }
-                ],
-                "horizontal": false,
-                "emphasis": ["架空の振り返り"],
-                "fold": "",
-                "aside": ""
-              },
-              {
-                "kind": "chart",
-                "chartKind": "share",
-                "title": "架空の 11 件のうち完了は 2 件",
-                "labels": ["未着手", "進行中", "レビュー待ち", "完了"],
-                "series": [
-                  {
-                    "name": "架空の件数",
-                    "values": [3, 4, 2, 2]
-                  }
-                ],
-                "horizontal": false,
-                "tones": ["none", "info", "warn", "ok"],
-                "fold": "",
-                "aside": ""
-              },
-              {
-                "kind": "chart",
-                "chartKind": "bar",
-                "title": "架空の3月が最も多い",
-                "labels": ["架空1月", "架空2月", "架空3月", "架空4月"],
-                "series": [
-                  {
-                    "name": "架空の件数",
-                    "values": [12, 18, 24, 9]
-                  }
-                ],
-                "horizontal": false,
-                "emphasis": ["架空3月"],
-                "fold": "",
-                "aside": ""
-              }
+            "children": [
+              "section-1-1",
+              "section-1-2",
+              "section-1-3",
+              "section-1-4",
+              "section-1-5",
+              "section-1-6",
+              "section-1-7",
+              "section-1-8",
+              "section-1-9",
+              "section-1-10",
+              "section-1-11",
+              "section-1-12",
+              "section-1-13",
+              "section-1-14",
+              "section-1-15",
+              "section-1-16"
             ]
           },
           {
-            "heading": "架空の系列が複数の棒",
-            "shapeTag": "quantity",
-            "blocks": [
+            "id": "section-1-1",
+            "component": "Chart",
+            "title": "",
+            "chartKind": "bar",
+            "labels": ["架空1月", "架空2月", "架空3月"],
+            "series": [
               {
-                "kind": "chart",
-                "chartKind": "bar",
-                "labels": ["架空1月", "架空2月", "架空3月", "架空4月"],
-                "series": [
-                  { "name": "架空の売上", "values": [98, 40, 50, 30] },
-                  { "name": "架空の費用", "values": [97, 30, 20, 25] },
-                  { "name": "架空の利益", "values": [99, 35, 25, 45] }
-                ],
-                "horizontal": false,
-                "fold": "",
-                "aside": ""
-              },
-              {
-                "kind": "chart",
-                "chartKind": "bar",
-                "labels": ["架空1月", "架空2月", "架空3月", "架空4月"],
-                "series": [
-                  { "name": "架空の増減", "values": [-50, 10, 20, 5] },
-                  { "name": "架空の予測", "values": [-48, 15, 5, 12] }
-                ],
-                "horizontal": false,
-                "fold": "",
-                "aside": ""
-              },
-              {
-                "kind": "chart",
-                "chartKind": "bar",
-                "labels": ["架空1月", "架空2月", "架空3月", "架空4月"],
-                "series": [
-                  { "name": "架空の増減", "values": [-40, 10, 20, 5] },
-                  { "name": "架空の予測", "values": [-38, 15, 5, 12] },
-                  { "name": "架空の目標", "values": [-39, 25, 18, 30] },
-                  { "name": "架空の前年", "values": [30, 12, 8, 20] }
-                ],
-                "horizontal": false,
-                "fold": "",
-                "aside": ""
-              },
-              {
-                "kind": "chart",
-                "chartKind": "bar",
-                "labels": [
-                  "架空案A",
-                  "架空案B",
-                  "架空案C",
-                  "架空案D",
-                  "架空案E",
-                  "架空案F",
-                  "架空案G",
-                  "架空案H"
-                ],
-                "series": [
-                  { "name": "架空の増減", "values": [-12, 10, 20, 5, 8, 9, 3, 4] },
-                  { "name": "架空の予測", "values": [-11, 15, 5, 12, 6, 7, 2, 9] },
-                  { "name": "架空の目標", "values": [-10, 25, 18, 30, 11, 4, 6, 8] }
-                ],
-                "horizontal": true,
-                "fold": "",
-                "aside": ""
+                "name": "架空系列A",
+                "values": [12, 18, 9]
               }
-            ]
+            ],
+            "horizontal": false,
+            "emphasis": [],
+            "fold": "",
+            "aside": ""
+          },
+          {
+            "id": "section-1-2",
+            "component": "Chart",
+            "title": "",
+            "chartKind": "bar",
+            "labels": ["架空案A", "架空案B", "架空案C"],
+            "series": [
+              {
+                "name": "架空の横棒",
+                "values": [30, 55, 15]
+              }
+            ],
+            "horizontal": true,
+            "emphasis": [],
+            "fold": "",
+            "aside": ""
+          },
+          {
+            "id": "section-1-3",
+            "component": "Chart",
+            "title": "",
+            "chartKind": "bar",
+            "labels": ["架空の通常時", "架空の月末", "架空の対処後"],
+            "series": [
+              {
+                "name": "架空の所要分",
+                "values": [18, 74, 21]
+              }
+            ],
+            "horizontal": true,
+            "emphasis": [],
+            "tones": ["info", "ng", "ok"],
+            "fold": "",
+            "aside": ""
+          },
+          {
+            "id": "section-1-4",
+            "component": "Chart",
+            "title": "",
+            "chartKind": "bar",
+            "labels": ["架空1月", "架空2月", "架空3月"],
+            "series": [
+              {
+                "name": "架空の保管日数",
+                "values": [42, 75, 58]
+              }
+            ],
+            "horizontal": false,
+            "emphasis": [],
+            "references": [
+              {
+                "value": 60,
+                "label": "架空の要件 60 日"
+              }
+            ],
+            "fold": "",
+            "aside": ""
+          },
+          {
+            "id": "section-1-5",
+            "component": "Chart",
+            "title": "",
+            "chartKind": "bar",
+            "labels": ["架空案A", "架空案B", "架空案C"],
+            "series": [
+              {
+                "name": "架空の容量KB",
+                "values": [2.4, 5.1, 3.8]
+              }
+            ],
+            "horizontal": true,
+            "emphasis": [],
+            "references": [
+              {
+                "value": 4,
+                "label": "架空の上限 4KB"
+              }
+            ],
+            "fold": "",
+            "aside": ""
+          },
+          {
+            "id": "section-1-6",
+            "component": "Chart",
+            "title": "",
+            "chartKind": "line",
+            "labels": ["架空1週", "架空2週", "架空3週", "架空4週"],
+            "series": [
+              {
+                "name": "架空系列A",
+                "values": [4, 7, 5, 9]
+              },
+              {
+                "name": "架空系列B",
+                "values": [2, 3, 6, 4]
+              }
+            ],
+            "horizontal": false,
+            "emphasis": [],
+            "fold": "",
+            "aside": ""
+          },
+          {
+            "id": "section-1-7",
+            "component": "Chart",
+            "title": "",
+            "chartKind": "line",
+            "labels": [
+              "架空5か月前",
+              "架空4か月前",
+              "架空3か月前",
+              "架空2か月前",
+              "架空先月",
+              "架空今月"
+            ],
+            "series": [
+              {
+                "name": "架空稼働率",
+                "values": [99.95, 99.94, 99.88, 99.98, 99.92, 99.82]
+              }
+            ],
+            "horizontal": false,
+            "emphasis": [],
+            "references": [
+              {
+                "value": 99.9,
+                "label": "架空目標 99.9"
+              }
+            ],
+            "annotations": [
+              {
+                "label": "架空稼働率",
+                "index": 2,
+                "text": "99.88 一度目の割れ込み"
+              },
+              {
+                "label": "架空稼働率",
+                "index": 5,
+                "text": "今月 99.82（−0.08）"
+              }
+            ],
+            "fold": "",
+            "aside": ""
+          },
+          {
+            "id": "section-1-8",
+            "component": "Chart",
+            "title": "",
+            "chartKind": "pie",
+            "labels": ["架空内訳A", "架空内訳B", "架空内訳C"],
+            "series": [
+              {
+                "name": "架空系列A",
+                "values": [50, 30, 20]
+              }
+            ],
+            "horizontal": false,
+            "emphasis": [],
+            "fold": "",
+            "aside": ""
+          },
+          {
+            "id": "section-1-9",
+            "component": "Chart",
+            "title": "",
+            "chartKind": "arrow",
+            "labels": [
+              "架空項目A",
+              "架空の長い項目名B",
+              "架空C",
+              "架空項目D",
+              "架空E",
+              "架空項目F"
+            ],
+            "series": [
+              {
+                "name": "架空の前",
+                "values": [9594, 9783, 1057, 35532, 7494, 30046]
+              },
+              {
+                "name": "架空の後",
+                "values": [1415, 817, 375, 22129, 4552, 22643]
+              }
+            ],
+            "horizontal": false,
+            "emphasis": [],
+            "fold": "",
+            "aside": ""
+          },
+          {
+            "id": "section-1-10",
+            "component": "Chart",
+            "title": "",
+            "chartKind": "slope",
+            "labels": ["架空店A", "架空店B", "架空店C", "架空店D"],
+            "series": [
+              {
+                "name": "架空の前期",
+                "values": [40, 42, 25, 10]
+              },
+              {
+                "name": "架空の後期",
+                "values": [55, 41, 20, 18]
+              }
+            ],
+            "horizontal": false,
+            "emphasis": [],
+            "fold": "",
+            "aside": ""
+          },
+          {
+            "id": "section-1-11",
+            "component": "Chart",
+            "title": "",
+            "chartKind": "span",
+            "labels": ["架空の取得", "架空の長い名前の変換処理", "架空の確認", "架空の書き出し"],
+            "series": [
+              {
+                "name": "架空の始まり",
+                "values": [0, 12, 14, 95]
+              },
+              {
+                "name": "架空の終わり",
+                "values": [30, 80, 15, 120]
+              }
+            ],
+            "horizontal": false,
+            "emphasis": [],
+            "fold": "",
+            "aside": ""
+          },
+          {
+            "id": "section-1-12",
+            "component": "Chart",
+            "title": "",
+            "chartKind": "share",
+            "labels": ["架空A", "架空の長い部分名B", "架空C", "架空D", "架空E"],
+            "series": [
+              {
+                "name": "架空の件数",
+                "values": [62, 25, 6, 4, 3]
+              }
+            ],
+            "horizontal": false,
+            "emphasis": [],
+            "fold": "",
+            "aside": ""
+          },
+          {
+            "id": "section-1-13",
+            "component": "Chart",
+            "title": "架空の振り返りが最も多い",
+            "chartKind": "bar",
+            "labels": [
+              "架空の振り返り",
+              "架空の実装",
+              "架空の受け入れ",
+              "架空の計画",
+              "架空のマージ",
+              "架空の検証",
+              "架空のレビュー",
+              "架空の文書",
+              "架空の調査",
+              "架空の整理",
+              "架空の相談"
+            ],
+            "series": [
+              {
+                "name": "架空の件数",
+                "values": [35, 28, 22, 20, 18, 15, 12, 10, 8, 6, 3]
+              }
+            ],
+            "horizontal": true,
+            "emphasis": ["架空の振り返り"],
+            "fold": "",
+            "aside": ""
+          },
+          {
+            "id": "section-1-14",
+            "component": "Chart",
+            "title": "架空の内訳は振り返りが 35%",
+            "chartKind": "share",
+            "labels": [
+              "架空の振り返り",
+              "架空の実装",
+              "架空の受け入れ",
+              "架空の計画",
+              "架空の相談"
+            ],
+            "series": [
+              {
+                "name": "架空の件数",
+                "values": [35, 28, 22, 10, 5]
+              }
+            ],
+            "horizontal": false,
+            "emphasis": ["架空の振り返り"],
+            "fold": "",
+            "aside": ""
+          },
+          {
+            "id": "section-1-15",
+            "component": "Chart",
+            "title": "架空の 11 件のうち完了は 2 件",
+            "chartKind": "share",
+            "labels": ["未着手", "進行中", "レビュー待ち", "完了"],
+            "series": [
+              {
+                "name": "架空の件数",
+                "values": [3, 4, 2, 2]
+              }
+            ],
+            "horizontal": false,
+            "emphasis": [],
+            "tones": ["none", "info", "warn", "ok"],
+            "fold": "",
+            "aside": ""
+          },
+          {
+            "id": "section-1-16",
+            "component": "Chart",
+            "title": "架空の3月が最も多い",
+            "chartKind": "bar",
+            "labels": ["架空1月", "架空2月", "架空3月", "架空4月"],
+            "series": [
+              {
+                "name": "架空の件数",
+                "values": [12, 18, 24, 9]
+              }
+            ],
+            "horizontal": false,
+            "emphasis": ["架空3月"],
+            "fold": "",
+            "aside": ""
+          },
+          {
+            "id": "section-2",
+            "component": "Section",
+            "heading": "架空の系列が複数の棒",
+            "children": ["section-2-1", "section-2-2", "section-2-3", "section-2-4"]
+          },
+          {
+            "id": "section-2-1",
+            "component": "Chart",
+            "title": "",
+            "chartKind": "bar",
+            "labels": ["架空1月", "架空2月", "架空3月", "架空4月"],
+            "series": [
+              {
+                "name": "架空の売上",
+                "values": [98, 40, 50, 30]
+              },
+              {
+                "name": "架空の費用",
+                "values": [97, 30, 20, 25]
+              },
+              {
+                "name": "架空の利益",
+                "values": [99, 35, 25, 45]
+              }
+            ],
+            "horizontal": false,
+            "emphasis": [],
+            "fold": "",
+            "aside": ""
+          },
+          {
+            "id": "section-2-2",
+            "component": "Chart",
+            "title": "",
+            "chartKind": "bar",
+            "labels": ["架空1月", "架空2月", "架空3月", "架空4月"],
+            "series": [
+              {
+                "name": "架空の増減",
+                "values": [-50, 10, 20, 5]
+              },
+              {
+                "name": "架空の予測",
+                "values": [-48, 15, 5, 12]
+              }
+            ],
+            "horizontal": false,
+            "emphasis": [],
+            "fold": "",
+            "aside": ""
+          },
+          {
+            "id": "section-2-3",
+            "component": "Chart",
+            "title": "",
+            "chartKind": "bar",
+            "labels": ["架空1月", "架空2月", "架空3月", "架空4月"],
+            "series": [
+              {
+                "name": "架空の増減",
+                "values": [-40, 10, 20, 5]
+              },
+              {
+                "name": "架空の予測",
+                "values": [-38, 15, 5, 12]
+              },
+              {
+                "name": "架空の目標",
+                "values": [-39, 25, 18, 30]
+              },
+              {
+                "name": "架空の前年",
+                "values": [30, 12, 8, 20]
+              }
+            ],
+            "horizontal": false,
+            "emphasis": [],
+            "fold": "",
+            "aside": ""
+          },
+          {
+            "id": "section-2-4",
+            "component": "Chart",
+            "title": "",
+            "chartKind": "bar",
+            "labels": [
+              "架空案A",
+              "架空案B",
+              "架空案C",
+              "架空案D",
+              "架空案E",
+              "架空案F",
+              "架空案G",
+              "架空案H"
+            ],
+            "series": [
+              {
+                "name": "架空の増減",
+                "values": [-12, 10, 20, 5, 8, 9, 3, 4]
+              },
+              {
+                "name": "架空の予測",
+                "values": [-11, 15, 5, 12, 6, 7, 2, 9]
+              },
+              {
+                "name": "架空の目標",
+                "values": [-10, 25, 18, 30, 11, 4, 6, 8]
+              }
+            ],
+            "horizontal": true,
+            "emphasis": [],
+            "fold": "",
+            "aside": ""
           }
-        ],
-        "favor": "",
-        "checks": []
+        ]
       }
     },
     {

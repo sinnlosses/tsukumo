@@ -483,12 +483,6 @@ describe("reportUsageEntryOf", () => {
     })
   })
 
-  it("body の読めない型つきフェンスの数を運ぶ", () => {
-    const event = reportEvent({ brokenFenceCount: 3 })
-
-    expect(reportUsageEntryOf(event, "claude-session-9", 12_345, false).brokenFenceCount).toBe(3)
-  })
-
   it("知らない種類で境界で落とした塊の数と、渡した時刻・セッションIDをそのまま運ぶ", () => {
     const event = reportOfSections([], 2)
 
@@ -515,7 +509,6 @@ describe("reportUsageEntryOf", () => {
       expressionPropCount: 0,
       markdownNotationKinds: [],
       unknownBlockCount: 2,
-      brokenFenceCount: 0,
       listStyles: [],
       mermaidKinds: [],
       hasModifiedFiles: false,

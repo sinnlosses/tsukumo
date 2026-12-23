@@ -105,14 +105,12 @@
       "kind": "report",
       "toolUseId": "fake-report-call-1",
       "argumentChars": {
-        "total": 403,
+        "total": 495,
         "fields": {
-          "task": 15,
-          "conclusion": 34,
+          "conclusion": 36,
           "sections": 177,
           "favor": 2,
-          "checks": 2,
-          "closing": 59
+          "closing": 43
         }
       },
       "inheritedFields": [],
@@ -137,7 +135,6 @@
         "kind": "none"
       },
       "droppedCount": 0,
-      "brokenFenceCount": 0,
       "sessionRemaining": {
         "kind": "unrecorded"
       },
@@ -263,14 +260,13 @@
       "kind": "report",
       "toolUseId": "fake-report-call-2",
       "argumentChars": {
-        "total": 1247,
+        "total": 1495,
         "fields": {
-          "task": 15,
-          "conclusion": 35,
-          "sections": 642,
+          "conclusion": 37,
+          "sections": 676,
           "favor": 37,
-          "checks": 351,
-          "closing": 53
+          "checks": 385,
+          "closing": 37
         }
       },
       "inheritedFields": [],
@@ -320,7 +316,6 @@
         "kind": "none"
       },
       "droppedCount": 0,
-      "brokenFenceCount": 0,
       "sessionRemaining": {
         "kind": "unrecorded"
       },

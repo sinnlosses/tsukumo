@@ -73,7 +73,6 @@
     "report-favor-steps",
     "report-table-tree",
     "report-blocks",
-    "body-fence-view",
     "report-chart",
     "report-plot-target",
     "report-board",
@@ -319,8 +318,27 @@
                 "id": "past-report-1",
                 "name": "mcp__tsukumo__report",
                 "input": {
-                  "conclusion": "前のセッションの架空の結論",
-                  "body": "前のセッションの架空の本文。"
+                  "components": [
+                    {
+                      "id": "root",
+                      "component": "Report",
+                      "conclusion": ["前のセッションの架空の結論"],
+                      "children": ["section-1"]
+                    },
+                    {
+                      "id": "section-1",
+                      "component": "Section",
+                      "heading": "",
+                      "children": ["section-1-1"]
+                    },
+                    {
+                      "id": "section-1-1",
+                      "component": "Markdown",
+                      "markdown": "前のセッションの架空の本文。",
+                      "fold": "",
+                      "aside": ""
+                    }
+                  ]
                 }
               }
             ]

@@ -3,14 +3,14 @@
 //
 // 会話の内容がここを通る。
 // 断片と切り出した JSON はこのファイルのメモリだけに置き、ログにもファイルにも書かない。
-// 出すのは `a2uiWrittenComponentSchema`（書き手が書いたままの形）を通った部品だけで、旧い `BeforeAfter` は `Compare` の前後に書き換えてから通す。
+// 出すのは `a2uiWrittenComponentSchema`（書き手が書いたままの形）を通った部品だけで、旧い `Decisions` は書き換えてから通す。
 
 import { isPlainObject } from "remeda"
 
 import type { SessionEvent } from "../../../../shared/session/session-event.ts"
 import { REPORT_TOOL_NAME, tsukumoToolFullName } from "../../../core/tsukumo-tool-name.ts"
 import { INITIAL_SPLIT_STATE, splitComponents, type SplitState } from "./a2ui-component-splitter.ts"
-import { readWrittenComponent } from "./legacy-before-after.ts"
+import { readWrittenComponent } from "./legacy-decision.ts"
 
 /** 開いている `report` の塊 1 つ分（`index` は塊の位置）。 */
 type OpenBlock = { readonly toolUseId: string; readonly split: SplitState }

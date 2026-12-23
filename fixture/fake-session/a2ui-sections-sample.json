@@ -14,157 +14,172 @@
       "afterMs": 1500,
       "event": {
         "kind": "report",
-        "task": {
-          "kind": "none"
-        },
-        "closing": {
-          "kind": "speech",
-          "text": "並べたよ！",
-          "expression": "proud"
-        },
         "toolUseId": "fake-a2ui-sample-1",
-        "conclusion": "架空の結論: 同じ中身の本文を、節と図と表の番号つきで並べた。",
-        "checks": [
+        "components": [
           {
-            "status": "ok",
-            "label": "架空の単体テスト",
-            "figure": "12 件",
-            "command": "",
-            "detail": "",
-            "howToVerify": ""
+            "id": "root",
+            "component": "Report",
+            "conclusion": ["架空の結論: 同じ中身の本文を、節と図と表の番号つきで並べた。"],
+            "favor": "",
+            "closing": {
+              "text": "並べたよ！",
+              "expression": "proud"
+            },
+            "checks": [
+              {
+                "status": "ok",
+                "label": "架空の単体テスト",
+                "figure": "12 件",
+                "command": "",
+                "detail": "",
+                "howToVerify": ""
+              },
+              {
+                "status": "ng",
+                "label": "架空の目視",
+                "figure": "1 件",
+                "command": "",
+                "detail": "架空の画面で 1 か所ずれた",
+                "howToVerify": ""
+              }
+            ],
+            "figure": "figure",
+            "children": ["section-1", "section-2", "section-3"]
           },
           {
-            "status": "ng",
-            "label": "架空の目視",
-            "figure": "1 件",
-            "command": "",
-            "detail": "架空の画面で 1 か所ずれた",
-            "howToVerify": ""
-          }
-        ],
-        "figure": {
-          "kind": "graph",
-          "title": "架空の流れの図",
-          "direction": "LR",
-          "legend": [],
-          "source": "架空の受付 | 架空の依頼を読む\n架空の受付 -> {架空の判定?}: 渡す\n{架空の判定?} -> 架空の処理: yes\n{架空の判定?} -> 架空の断り: no",
-          "fold": "",
-          "aside": ""
-        },
-        "sections": [
-          {
+            "id": "section-1",
+            "component": "Section",
             "heading": "架空の表",
-            "blocks": [
-              {
-                "kind": "table",
-                "title": "架空の件数の表",
-                "columns": ["架空の項目", "架空の件数"],
-                "rows": [
-                  ["架空の a", "12"],
-                  ["架空の b", "8"]
-                ],
-                "rest": "",
-                "fold": "",
-                "aside": "出どころ: 架空の集計"
-              },
-              {
-                "kind": "matrix",
-                "title": "架空の対応",
-                "columns": ["架空の条件その一", "架空の条件その二"],
-                "rows": [
-                  {
-                    "name": "架空の機能A",
-                    "cells": ["ok", "ng"]
-                  },
-                  {
-                    "name": "架空の機能B",
-                    "cells": ["warn", "na"]
-                  }
-                ],
-                "fold": "",
-                "aside": ""
-              },
-              {
-                "kind": "text",
-                "text": "架空の表の読み方の一文。",
-                "fold": "",
-                "aside": ""
-              },
-              {
-                "kind": "note",
-                "tone": "memo",
-                "text": "架空の覚え書き。",
-                "fold": "",
-                "aside": ""
-              }
-            ]
+            "children": ["section-1-1", "section-1-2", "section-1-3", "section-1-4"]
           },
           {
+            "id": "section-1-1",
+            "component": "Table",
+            "title": "架空の件数の表",
+            "columns": ["架空の項目", "架空の件数"],
+            "rows": [
+              ["架空の a", "12"],
+              ["架空の b", "8"]
+            ],
+            "rest": "",
+            "legend": [],
+            "fold": "",
+            "aside": "出どころ: 架空の集計"
+          },
+          {
+            "id": "section-1-2",
+            "component": "Matrix",
+            "title": "架空の対応",
+            "columns": ["架空の条件その一", "架空の条件その二"],
+            "rows": [
+              {
+                "name": "架空の機能A",
+                "cells": ["ok", "ng"]
+              },
+              {
+                "name": "架空の機能B",
+                "cells": ["warn", "na"]
+              }
+            ],
+            "fold": "",
+            "aside": ""
+          },
+          {
+            "id": "section-1-3",
+            "component": "Paragraph",
+            "text": "架空の表の読み方の一文。",
+            "fold": "",
+            "aside": ""
+          },
+          {
+            "id": "section-1-4",
+            "component": "Note",
+            "tone": "memo",
+            "text": "架空の覚え書き。",
+            "fold": "",
+            "aside": ""
+          },
+          {
+            "id": "section-2",
+            "component": "Section",
             "heading": "架空の図",
-            "blocks": [
-              {
-                "kind": "text",
-                "text": "架空の図の前置きの一文。",
-                "fold": "",
-                "aside": ""
-              },
-              {
-                "kind": "mermaid",
-                "title": "架空の呼び出しの図",
-                "source": "sequenceDiagram\n  A->>B: 架空の呼び出し",
-                "fold": "",
-                "aside": ""
-              },
-              {
-                "kind": "chart",
-                "title": "架空の件数の推移",
-                "chartKind": "bar",
-                "labels": ["架空1月", "架空2月", "架空3月"],
-                "series": [
-                  {
-                    "name": "架空系列A",
-                    "values": [12, 18, 9]
-                  }
-                ],
-                "horizontal": false,
-                "emphasis": [],
-                "fold": "",
-                "aside": ""
-              }
-            ]
+            "children": ["section-2-1", "section-2-2", "section-2-3"]
           },
           {
-            "heading": "架空の並び",
-            "blocks": [
+            "id": "section-2-1",
+            "component": "Paragraph",
+            "text": "架空の図の前置きの一文。",
+            "fold": "",
+            "aside": ""
+          },
+          {
+            "id": "section-2-2",
+            "component": "Mermaid",
+            "title": "架空の呼び出しの図",
+            "source": "sequenceDiagram\n  A->>B: 架空の呼び出し",
+            "fold": "",
+            "aside": ""
+          },
+          {
+            "id": "section-2-3",
+            "component": "Chart",
+            "title": "架空の件数の推移",
+            "chartKind": "bar",
+            "labels": ["架空1月", "架空2月", "架空3月"],
+            "series": [
               {
-                "kind": "text",
-                "text": "架空の並びの前置きの一文。",
-                "fold": "",
-                "aside": ""
-              },
-              {
-                "kind": "row",
-                "blocks": [
-                  {
-                    "kind": "text",
-                    "text": "架空の左の区画の一文。",
-                    "fold": "",
-                    "aside": ""
-                  },
-                  {
-                    "kind": "text",
-                    "text": "架空の右の区画の一文。",
-                    "fold": "",
-                    "aside": ""
-                  }
-                ],
-                "fold": "",
-                "aside": ""
+                "name": "架空系列A",
+                "values": [12, 18, 9]
               }
-            ]
+            ],
+            "horizontal": false,
+            "emphasis": [],
+            "fold": "",
+            "aside": ""
+          },
+          {
+            "id": "section-3",
+            "component": "Section",
+            "heading": "架空の並び",
+            "children": ["section-3-1", "section-3-2"]
+          },
+          {
+            "id": "section-3-1",
+            "component": "Paragraph",
+            "text": "架空の並びの前置きの一文。",
+            "fold": "",
+            "aside": ""
+          },
+          {
+            "id": "section-3-2",
+            "component": "Row",
+            "children": ["section-3-2-1", "section-3-2-2"]
+          },
+          {
+            "id": "section-3-2-1",
+            "component": "Paragraph",
+            "text": "架空の左の区画の一文。",
+            "fold": "",
+            "aside": ""
+          },
+          {
+            "id": "section-3-2-2",
+            "component": "Paragraph",
+            "text": "架空の右の区画の一文。",
+            "fold": "",
+            "aside": ""
+          },
+          {
+            "id": "figure",
+            "component": "Graph",
+            "title": "架空の流れの図",
+            "direction": "LR",
+            "source": "架空の受付 | 架空の依頼を読む\n架空の受付 -> {架空の判定?}: 渡す\n{架空の判定?} -> 架空の処理: yes\n{架空の判定?} -> 架空の断り: no",
+            "legend": [],
+            "fold": "",
+            "aside": ""
           }
-        ],
-        "favor": ""
+        ]
       }
     },
     {

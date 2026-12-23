@@ -22,81 +22,106 @@
       "afterMs": 1000,
       "event": {
         "kind": "report",
-        "task": {
-          "kind": "none"
-        },
-        "closing": {
-          "kind": "speech",
-          "text": "書けたよ！",
-          "expression": "proud"
-        },
         "toolUseId": "fake-report-flow-row-1",
-        "conclusion": "架空の結論: 流れの塊の見え方を確かめた。",
-        "sections": [
+        "components": [
           {
-            "heading": "架空の短い4段",
-            "blocks": [
-              {
-                "kind": "list",
-                "style": "flow",
-                "items": [
-                  {
-                    "label": "読む",
-                    "text": "架空の対象を確かめる",
-                    "done": false
-                  },
-                  {
-                    "label": "直す",
-                    "text": "架空の1か所を直す",
-                    "done": false
-                  },
-                  {
-                    "label": "試す",
-                    "text": "架空のテストを回す",
-                    "done": false
-                  },
-                  {
-                    "label": "送る",
-                    "text": "架空の結果を渡す",
-                    "done": false
-                  }
-                ],
-                "fold": "",
-                "aside": ""
-              }
-            ]
+            "id": "root",
+            "component": "Report",
+            "conclusion": ["架空の結論: 流れの塊の見え方を確かめた。"],
+            "favor": "",
+            "closing": {
+              "text": "書けたよ！",
+              "expression": "proud"
+            },
+            "children": ["section-1", "section-2"]
           },
           {
-            "heading": "架空の長い3段",
-            "blocks": [
+            "id": "section-1",
+            "component": "Section",
+            "heading": "架空の短い4段",
+            "children": ["section-1-1"]
+          },
+          {
+            "id": "section-1-1",
+            "component": "ItemList",
+            "style": "flow",
+            "items": [
               {
-                "kind": "list",
-                "style": "flow",
-                "items": [
-                  {
-                    "label": "受ける",
-                    "text": "架空の依頼を受けて、架空の置き場から対象のファイルを全部読み、関係する箇所を洗い出して、それぞれの現状を一覧にまとめる",
-                    "done": false
-                  },
-                  {
-                    "label": "組む",
-                    "text": "洗い出した箇所ごとに、架空の部品へ渡す値を決めて、架空の組み立ての関数を書き直す",
-                    "done": false
-                  },
-                  {
-                    "label": "確かめる",
-                    "text": "架空の検証を全段回して、落ちた箇所があれば最初の段へ戻って直す",
-                    "done": false
-                  }
-                ],
-                "fold": "",
-                "aside": ""
+                "label": "読む",
+                "text": "架空の対象を確かめる",
+                "done": false,
+                "source": "",
+                "branch": "",
+                "branchTone": "warn"
+              },
+              {
+                "label": "直す",
+                "text": "架空の1か所を直す",
+                "done": false,
+                "source": "",
+                "branch": "",
+                "branchTone": "warn"
+              },
+              {
+                "label": "試す",
+                "text": "架空のテストを回す",
+                "done": false,
+                "source": "",
+                "branch": "",
+                "branchTone": "warn"
+              },
+              {
+                "label": "送る",
+                "text": "架空の結果を渡す",
+                "done": false,
+                "source": "",
+                "branch": "",
+                "branchTone": "warn"
               }
-            ]
+            ],
+            "fold": "",
+            "aside": ""
+          },
+          {
+            "id": "section-2",
+            "component": "Section",
+            "heading": "架空の長い3段",
+            "children": ["section-2-1"]
+          },
+          {
+            "id": "section-2-1",
+            "component": "ItemList",
+            "style": "flow",
+            "items": [
+              {
+                "label": "受ける",
+                "text": "架空の依頼を受けて、架空の置き場から対象のファイルを全部読み、関係する箇所を洗い出して、それぞれの現状を一覧にまとめる",
+                "done": false,
+                "source": "",
+                "branch": "",
+                "branchTone": "warn"
+              },
+              {
+                "label": "組む",
+                "text": "洗い出した箇所ごとに、架空の部品へ渡す値を決めて、架空の組み立ての関数を書き直す",
+                "done": false,
+                "source": "",
+                "branch": "",
+                "branchTone": "warn"
+              },
+              {
+                "label": "確かめる",
+                "text": "架空の検証を全段回して、落ちた箇所があれば最初の段へ戻って直す",
+                "done": false,
+                "source": "",
+                "branch": "",
+                "branchTone": "warn"
+              }
+            ],
+            "fold": "",
+            "aside": ""
           }
-        ],
-        "favor": "",
-        "checks": []
+        ]
       }
     },
     {

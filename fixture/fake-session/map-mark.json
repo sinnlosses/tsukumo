@@ -22,34 +22,44 @@
       "afterMs": 1000,
       "event": {
         "kind": "report",
-        "task": {
-          "kind": "none"
-        },
-        "closing": {
-          "kind": "speech",
-          "text": "見つけたよ。{{map: src/server/core/query}} が入口だった。",
-          "expression": "proud"
-        },
         "toolUseId": "fake-report-map-mark-1",
-        "conclusion": "架空の結論: 手続きの側の入口は {{map: src/server/core/query}} で、画面の側は {{map: browser/main-view}} が受ける。",
-        "sections": [
+        "components": [
           {
+            "id": "root",
+            "component": "Report",
+            "conclusion": [
+              "架空の結論: 手続きの側の入口は {{map: src/server/core/query}} で、画面の側は {{map: browser/main-view}} が受ける。"
+            ],
+            "closing": {
+              "text": "見つけたよ。{{map: src/server/core/query}} が入口だった。",
+              "expression": "proud"
+            },
+            "children": ["section-1"]
+          },
+          {
+            "id": "section-1",
+            "component": "Section",
             "heading": "架空の指し示し",
-            "blocks": [
-              {
-                "kind": "markdown",
-                "markdown": "手続きは {{map: server}} の中で完結し、知らない箱 {{map: nowhere/box}} と、ほかの印 {{3 / 5}} は字のまま残る（架空）。",
-                "fold": "",
-                "aside": ""
-              }
-            ]
+            "children": ["section-1-1"]
+          },
+          {
+            "id": "section-1-1",
+            "component": "Markdown",
+            "markdown": "手続きは {{map: server}} の中で完結し、知らない箱 {{map: nowhere/box}} と、ほかの印 {{3 / 5}} は字のまま残る（架空）。",
+            "fold": "",
+            "aside": ""
           }
         ]
       }
     },
     {
       "afterMs": 1500,
-      "event": { "kind": "turn-finished", "outcome": { "kind": "completed" } }
+      "event": {
+        "kind": "turn-finished",
+        "outcome": {
+          "kind": "completed"
+        }
+      }
     }
   ]
 }

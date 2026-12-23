@@ -13,10 +13,6 @@ import { listSourceFiles, parseSourceProgram, readSourceFile, SRC_ROOT } from ".
 // 呼び出しを囲む関数（直近か外側のどれか）に型注釈 `unknown` の引数があれば数えない。
 // キーは src からの相対パス、値は数える呼び出しの件数。
 const ALLOWED: Readonly<Record<string, { readonly count: number; readonly reason: string }>> = {
-  "server/report/core/body/body-figure-fence.ts": {
-    count: 1,
-    reason: "plot の塊の superRefine と question の refine を読み手に写すことになる",
-  },
   "server/item/core/items-file.ts": {
     count: 1,
     reason: "parseJson の直後（JSON の中身は unknown）",
@@ -26,10 +22,6 @@ const ALLOWED: Readonly<Record<string, { readonly count: number; readonly reason
   "server/report/core/review/tool-error-field.ts": {
     count: 2,
     reason: "JSON.parse した unknown の変数と、その配列の要素を読む",
-  },
-  "server/report/core/body/legacy-report-component-list.ts": {
-    count: 1,
-    reason: "Record<string, unknown> の欄の値を読む",
   },
 }
 

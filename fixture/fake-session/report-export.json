@@ -14,90 +14,103 @@
       "afterMs": 1000,
       "event": {
         "kind": "report",
-        "task": {
-          "kind": "task",
-          "id": "T-003",
-          "name": "架空の札の見出しの字を一段大きくする",
-          "outcome": "finished",
-          "genre": "work"
-        },
-        "closing": {
-          "kind": "speech",
-          "text": "終わったよ！",
-          "expression": "proud"
-        },
         "toolUseId": "fake-report-export",
-        "conclusion": "架空の結論: 見出しの字を一段大きくした画面を撮った。",
-        "sections": [
+        "components": [
           {
+            "id": "root",
+            "component": "Report",
+            "conclusion": ["架空の結論: 見出しの字を一段大きくした画面を撮った。"],
+            "task": {
+              "id": "T-003",
+              "name": "架空の札の見出しの字を一段大きくする",
+              "outcome": "finished",
+              "genre": "work"
+            },
+            "favor": "",
+            "closing": {
+              "text": "終わったよ！",
+              "expression": "proud"
+            },
+            "children": ["section-1", "section-2", "section-3", "section-4"]
+          },
+          {
+            "id": "section-1",
+            "component": "Section",
             "heading": "架空の撮った画面",
-            "blocks": [
-              {
-                "kind": "image",
-                "path": "report-image-fixture/after.png",
-                "caption": "架空の札の見出しが 21px になった画面",
-                "fold": "",
-                "aside": ""
-              }
-            ]
+            "children": ["section-1-1"]
           },
           {
+            "id": "section-1-1",
+            "component": "Picture",
+            "path": "report-image-fixture/after.png",
+            "caption": "架空の札の見出しが 21px になった画面",
+            "notes": [],
+            "fold": "",
+            "aside": ""
+          },
+          {
+            "id": "section-2",
+            "component": "Section",
             "heading": "架空の見出しの段の比較",
-            "blocks": [
-              {
-                "kind": "options",
-                "title": "見出しの字をどこまで大きくするか（架空の比較）",
-                "items": [
-                  {
-                    "name": "一段大きく",
-                    "verdict": "adopt",
-                    "reason": "札の幅に収まり、本文の段と見分けられる（架空）。"
-                  },
-                  {
-                    "name": "二段大きく",
-                    "verdict": "reject",
-                    "reason": "札の幅から溢れて2行に折れる（架空）。"
-                  }
-                ],
-                "fold": "",
-                "aside": ""
-              }
-            ]
+            "children": ["section-2-1"]
           },
           {
+            "id": "section-2-1",
+            "component": "Options",
+            "title": "見出しの字をどこまで大きくするか（架空の比較）",
+            "items": [
+              {
+                "name": "一段大きく",
+                "verdict": "adopt",
+                "reason": "札の幅に収まり、本文の段と見分けられる（架空）。"
+              },
+              {
+                "name": "二段大きく",
+                "verdict": "reject",
+                "reason": "札の幅から溢れて2行に折れる（架空）。"
+              }
+            ],
+            "fold": "",
+            "aside": ""
+          },
+          {
+            "id": "section-3",
+            "component": "Section",
             "heading": "架空の件数の推移",
-            "blocks": [
-              {
-                "kind": "chart",
-                "chartKind": "bar",
-                "labels": ["架空1月", "架空2月", "架空3月"],
-                "series": [
-                  {
-                    "name": "架空系列A",
-                    "values": [12, 18, 9]
-                  }
-                ],
-                "horizontal": false,
-                "fold": "",
-                "aside": ""
-              }
-            ]
+            "children": ["section-3-1"]
           },
           {
-            "heading": "架空の呼び出しの流れ",
-            "blocks": [
+            "id": "section-3-1",
+            "component": "Chart",
+            "title": "",
+            "chartKind": "bar",
+            "labels": ["架空1月", "架空2月", "架空3月"],
+            "series": [
               {
-                "kind": "mermaid",
-                "title": "",
-                "source": "sequenceDiagram\n  A->>B: 架空の呼び出し",
-                "fold": "",
-                "aside": ""
+                "name": "架空系列A",
+                "values": [12, 18, 9]
               }
-            ]
+            ],
+            "horizontal": false,
+            "emphasis": [],
+            "fold": "",
+            "aside": ""
+          },
+          {
+            "id": "section-4",
+            "component": "Section",
+            "heading": "架空の呼び出しの流れ",
+            "children": ["section-4-1"]
+          },
+          {
+            "id": "section-4-1",
+            "component": "Mermaid",
+            "title": "",
+            "source": "sequenceDiagram\n  A->>B: 架空の呼び出し",
+            "fold": "",
+            "aside": ""
           }
-        ],
-        "favor": "",
-        "checks": []
+        ]
       }
     },
     {

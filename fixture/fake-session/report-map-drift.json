@@ -14,35 +14,39 @@
       "afterMs": 1000,
       "event": {
         "kind": "report",
-        "task": {
-          "kind": "task",
-          "id": "T-004",
-          "name": "架空の画面から保管庫を直に読む",
-          "outcome": "finished",
-          "genre": "work"
-        },
-        "closing": {
-          "kind": "speech",
-          "text": "終わったよ！",
-          "expression": "proud"
-        },
         "toolUseId": "fake-report-map-drift",
-        "conclusion": "架空の画面が保管庫を直に読むようにしました。",
-        "sections": [
+        "components": [
           {
+            "id": "root",
+            "component": "Report",
+            "conclusion": ["架空の画面が保管庫を直に読むようにしました。"],
+            "task": {
+              "id": "T-004",
+              "name": "架空の画面から保管庫を直に読む",
+              "outcome": "finished",
+              "genre": "work"
+            },
+            "favor": "",
+            "closing": {
+              "text": "終わったよ！",
+              "expression": "proud"
+            },
+            "children": ["section-1"]
+          },
+          {
+            "id": "section-1",
+            "component": "Section",
             "heading": "変えたところ（架空）",
-            "blocks": [
-              {
-                "kind": "text",
-                "text": "架空の画面から保管庫の読み出しを呼んだ。",
-                "fold": "",
-                "aside": ""
-              }
-            ]
+            "children": ["section-1-1"]
+          },
+          {
+            "id": "section-1-1",
+            "component": "Paragraph",
+            "text": "架空の画面から保管庫の読み出しを呼んだ。",
+            "fold": "",
+            "aside": ""
           }
-        ],
-        "favor": "",
-        "checks": []
+        ]
       }
     },
     {
@@ -60,8 +64,14 @@
         "kind": "report-change-summary",
         "toolUseId": "fake-report-map-drift",
         "changed": [
-          { "path": "src/ui/card.ts", "change": "modified" },
-          { "path": "src/vault/index.ts", "change": "modified" }
+          {
+            "path": "src/ui/card.ts",
+            "change": "modified"
+          },
+          {
+            "path": "src/vault/index.ts",
+            "change": "modified"
+          }
         ],
         "files": 2,
         "added": 8,
@@ -86,7 +96,10 @@
                 "external": false,
                 "hasChildren": true,
                 "paths": ["src/ui/**"],
-                "place": { "column": 0, "row": 0 },
+                "place": {
+                  "column": 0,
+                  "row": 0
+                },
                 "problems": ["undeclared-edge"]
               },
               {
@@ -97,7 +110,10 @@
                 "external": false,
                 "hasChildren": true,
                 "paths": ["src/server/**"],
-                "place": { "column": 1, "row": 0 },
+                "place": {
+                  "column": 1,
+                  "row": 0
+                },
                 "problems": []
               },
               {
@@ -108,29 +124,61 @@
                 "external": false,
                 "hasChildren": true,
                 "paths": ["src/vault/**"],
-                "place": { "column": 2, "row": 0 },
+                "place": {
+                  "column": 2,
+                  "row": 0
+                },
                 "problems": ["undeclared-edge"]
               }
             ],
             "edges": [
-              { "from": "app", "to": "server", "count": 4, "undeclared": false },
-              { "from": "server", "to": "vault", "count": 2, "undeclared": false },
-              { "from": "app", "to": "vault", "count": 1, "undeclared": true }
+              {
+                "from": "app",
+                "to": "server",
+                "count": 4,
+                "undeclared": false
+              },
+              {
+                "from": "server",
+                "to": "vault",
+                "count": 2,
+                "undeclared": false
+              },
+              {
+                "from": "app",
+                "to": "vault",
+                "count": 1,
+                "undeclared": true
+              }
             ],
             "intendedEdges": [],
             "closedCount": 3,
             "findings": []
           },
           "files": [
-            { "path": "src/ui/card.ts", "boxes": ["app", "app/ui"] },
-            { "path": "src/vault/index.ts", "boxes": ["vault"] }
+            {
+              "path": "src/ui/card.ts",
+              "boxes": ["app", "app/ui"]
+            },
+            {
+              "path": "src/vault/index.ts",
+              "boxes": ["vault"]
+            }
           ],
-          "middles": [{ "id": "app/ui", "title": "app/ui" }],
+          "middles": [
+            {
+              "id": "app/ui",
+              "title": "app/ui"
+            }
+          ],
           "drift": [
             {
               "from": "app",
               "to": "vault",
-              "sample": { "from": "src/ui/card.ts", "to": "src/vault/index.ts" }
+              "sample": {
+                "from": "src/ui/card.ts",
+                "to": "src/vault/index.ts"
+              }
             }
           ]
         }
@@ -142,9 +190,28 @@
         "kind": "report-verification",
         "toolUseId": "fake-report-map-drift",
         "stages": [
-          { "name": "typecheck", "result": "passed", "count": { "kind": "none" } },
-          { "name": "test", "result": "passed", "count": { "kind": "counted", "tests": 3152 } },
-          { "name": "architecture-map", "result": "failed", "count": { "kind": "none" } }
+          {
+            "name": "typecheck",
+            "result": "passed",
+            "count": {
+              "kind": "none"
+            }
+          },
+          {
+            "name": "test",
+            "result": "passed",
+            "count": {
+              "kind": "counted",
+              "tests": 3152
+            }
+          },
+          {
+            "name": "architecture-map",
+            "result": "failed",
+            "count": {
+              "kind": "none"
+            }
+          }
         ]
       }
     },

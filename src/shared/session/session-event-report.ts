@@ -47,8 +47,7 @@ export type ReportEvent =
    * `toolUseId` は呼び出しの id で、差し戻しが同じ呼び出しの `tool-finished` と突き合わせるのに使う。
    * `closing`（締めのセリフ）は描いたあとに差し戻しが `speech` として出すもので、画面の状態はこの欄を読まない。
    * `waitingLine`（待ちの一言）は記録に写り、依頼を待つ間に `shownReaction` が出す。
-   * `droppedCount` は部品の形に合わず境界で落とした部品と、式を評価できず静的な一覧から外した部品（`components` には書いたまま残る）の数（旧い版の呼び出しでは知らない種類で落とした塊の数）で、画面の状態は読まない。
-   * `brokenFenceCount` は `body` の型つきフェンスのうち読めずに素のコードブロックへ落とした数で、画面の状態は読まない。
+   * `droppedCount` は部品の形に合わず境界で落とした部品と、式を評価できず静的な一覧から外した部品（`components` には書いたまま残る）の数で、画面の状態は読まない。
    * `sessionSummary` はセッション全体の要約で、書かれていなければ undefined。レポートには描かず、切り替え画面が transcript から読み戻す。
    * `sessionRemaining`（残っていること）も本文に描かず、入力欄の頭の次の一手の並びの元にする。切り替え画面と始め方の一覧の「前回の続き」は transcript から読み戻す。
    * `argumentChars` は渡した引数だけの字数で、使われ方の記録だけが読む。
@@ -57,7 +56,7 @@ export type ReportEvent =
    * `conclusionSentenceChars` は `conclusion` の要素ごとの字数で、記法の検査だけが読む。
    * `conclusionFirstSentence` は `conclusion` の1要素目で、通った `report` のツール結果の文になる。
    * `title`（セッション一覧の見出し）は書かれていなければ undefined。画面の状態は読まず、差し戻しのあとの出し直しで引き継ぐためだけに持つ（書き込むのは handler）。
-   * `components` は `a2ui` の版で受け付けた部品の一覧で、旧い版の呼び出しでは空。本文の節・図・振り返りの部品は、この一覧の内容部品から導く。
+   * `components` は `a2ui` の版で受け付けた部品の一覧で、部品を渡さない呼び出しでは空。本文の節・図・振り返りの部品は、この一覧の内容部品から導く。
    * `imageSizes` と `unshelvedImages` は `report` の引数ではなく、サーバが画像を格納先に置いたときに測った寸法と、格納先に置けなかった・寸法を測れなかったパス。駆動は空で渡し、セッションの管理が畳む前に埋める。
    */
   | {
@@ -76,7 +75,6 @@ export type ReportEvent =
       readonly closing: ReportClosing
       readonly waitingLine: ReportWaitingLine
       readonly droppedCount: number
-      readonly brokenFenceCount: number
       readonly title?: string
       readonly sessionSummary?: string
       readonly sessionRemaining: SessionRemaining

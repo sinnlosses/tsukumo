@@ -55,12 +55,6 @@ export const listBlockSchema = z.object({
 
 const REPORT_NOTE_TONES = ["info", "warn", "ng", "ask", "memo"] as const
 
-type ReportNoteTone = (typeof REPORT_NOTE_TONES)[number]
-
-export function isReportNoteTone(value: string): value is ReportNoteTone {
-  return REPORT_NOTE_TONES.some((tone) => tone === value)
-}
-
 export const noteBlockSchema = z.object({
   kind: z.literal("note"),
   tone: partCardNote(
@@ -120,11 +114,7 @@ const REPORT_CLAIM_CERTAINTIES = ["confirmed", "inferred", "unverified"] as cons
 
 type ReportClaimCertainty = (typeof REPORT_CLAIM_CERTAINTIES)[number]
 
-export function isReportClaimCertainty(value: string): value is ReportClaimCertainty {
-  return REPORT_CLAIM_CERTAINTIES.some((certainty) => certainty === value)
-}
-
-export const MIN_CLAIM_ITEMS = 1
+const MIN_CLAIM_ITEMS = 1
 
 export function hasClaimQuestion(item: { readonly question: string }): boolean {
   return item.question.trim() !== ""

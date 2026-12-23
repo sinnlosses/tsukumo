@@ -22,32 +22,34 @@
       "afterMs": 1500,
       "event": {
         "kind": "report",
-        "task": {
-          "kind": "none"
-        },
-        "closing": {
-          "kind": "speech",
-          "text": "描けた？",
-          "expression": "default"
-        },
         "toolUseId": "fake-report-mermaid-1",
-        "conclusion": "架空の結論: 呼び出しの流れを図にした。",
-        "sections": [
+        "components": [
           {
+            "id": "root",
+            "component": "Report",
+            "conclusion": ["架空の結論: 呼び出しの流れを図にした。"],
+            "favor": "",
+            "closing": {
+              "text": "描けた？",
+              "expression": "default"
+            },
+            "children": ["section-1"]
+          },
+          {
+            "id": "section-1",
+            "component": "Section",
             "heading": "架空の呼び出しの流れ",
-            "blocks": [
-              {
-                "kind": "mermaid",
-                "title": "",
-                "source": "sequenceDiagram\n  A->>B 架空の呼び出し\n  B-->>A: 架空の返事",
-                "fold": "",
-                "aside": ""
-              }
-            ]
+            "children": ["section-1-1"]
+          },
+          {
+            "id": "section-1-1",
+            "component": "Mermaid",
+            "title": "",
+            "source": "sequenceDiagram\n  A->>B 架空の呼び出し\n  B-->>A: 架空の返事",
+            "fold": "",
+            "aside": ""
           }
-        ],
-        "favor": "",
-        "checks": []
+        ]
       }
     },
     {
@@ -71,32 +73,34 @@
       "afterMs": 3800,
       "event": {
         "kind": "report",
-        "task": {
-          "kind": "none"
-        },
-        "closing": {
-          "kind": "speech",
-          "text": "今度は描けたよ！",
-          "expression": "proud"
-        },
         "toolUseId": "fake-report-mermaid-2",
-        "conclusion": "架空の結論: 呼び出しの流れを図にした（構文を直して出し直した）。",
-        "sections": [
+        "components": [
           {
+            "id": "root",
+            "component": "Report",
+            "conclusion": ["架空の結論: 呼び出しの流れを図にした（構文を直して出し直した）。"],
+            "favor": "",
+            "closing": {
+              "text": "今度は描けたよ！",
+              "expression": "proud"
+            },
+            "children": ["section-1"]
+          },
+          {
+            "id": "section-1",
+            "component": "Section",
             "heading": "架空の呼び出しの流れ",
-            "blocks": [
-              {
-                "kind": "mermaid",
-                "title": "",
-                "source": "sequenceDiagram\n  A->>B: 架空の呼び出し\n  B-->>A: 架空の返事",
-                "fold": "",
-                "aside": ""
-              }
-            ]
+            "children": ["section-1-1"]
+          },
+          {
+            "id": "section-1-1",
+            "component": "Mermaid",
+            "title": "",
+            "source": "sequenceDiagram\n  A->>B: 架空の呼び出し\n  B-->>A: 架空の返事",
+            "fold": "",
+            "aside": ""
           }
-        ],
-        "favor": "",
-        "checks": []
+        ]
       }
     },
     {

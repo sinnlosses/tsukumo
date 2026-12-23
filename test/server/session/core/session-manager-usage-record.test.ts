@@ -123,7 +123,6 @@ describe("createSessionManager", () => {
           expressionPropCount: 0,
           markdownNotationKinds: [],
           unknownBlockCount: 0,
-          brokenFenceCount: 0,
           listStyles: [],
           mermaidKinds: [],
           hasModifiedFiles: false,

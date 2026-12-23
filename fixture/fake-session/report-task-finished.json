@@ -14,35 +14,39 @@
       "afterMs": 1000,
       "event": {
         "kind": "report",
-        "task": {
-          "kind": "task",
-          "id": "T-002",
-          "name": "架空の札に段が1つでも `1/1` のように位置を出す",
-          "outcome": "finished",
-          "genre": "work"
-        },
-        "closing": {
-          "kind": "speech",
-          "text": "終わったよ！",
-          "expression": "proud"
-        },
         "toolUseId": "fake-report-task-finished",
-        "conclusion": "次に起こす架空の画面から、段が1つでも札に `1/1` と位置が出ます。",
-        "sections": [
+        "components": [
           {
+            "id": "root",
+            "component": "Report",
+            "conclusion": ["次に起こす架空の画面から、段が1つでも札に `1/1` と位置が出ます。"],
+            "task": {
+              "id": "T-002",
+              "name": "架空の札に段が1つでも `1/1` のように位置を出す",
+              "outcome": "finished",
+              "genre": "work"
+            },
+            "favor": "",
+            "closing": {
+              "text": "終わったよ！",
+              "expression": "proud"
+            },
+            "children": ["section-1"]
+          },
+          {
+            "id": "section-1",
+            "component": "Section",
             "heading": "変えたところ（架空）",
-            "blocks": [
-              {
-                "kind": "text",
-                "text": "架空の札の組み立てを1箇所にまとめた。",
-                "fold": "",
-                "aside": ""
-              }
-            ]
+            "children": ["section-1-1"]
+          },
+          {
+            "id": "section-1-1",
+            "component": "Paragraph",
+            "text": "架空の札の組み立てを1箇所にまとめた。",
+            "fold": "",
+            "aside": ""
           }
-        ],
-        "favor": "",
-        "checks": []
+        ]
       }
     },
     {
@@ -60,9 +64,18 @@
         "kind": "report-change-summary",
         "toolUseId": "fake-report-task-finished",
         "changed": [
-          { "path": "src/example/a.ts", "change": "modified" },
-          { "path": "src/example/b.ts", "change": "added" },
-          { "path": "src/example/c.ts", "change": "deleted" }
+          {
+            "path": "src/example/a.ts",
+            "change": "modified"
+          },
+          {
+            "path": "src/example/b.ts",
+            "change": "added"
+          },
+          {
+            "path": "src/example/c.ts",
+            "change": "deleted"
+          }
         ],
         "files": 3,
         "added": 42,
@@ -76,12 +89,50 @@
         "kind": "report-verification",
         "toolUseId": "fake-report-task-finished",
         "stages": [
-          { "name": "typecheck", "result": "passed", "count": { "kind": "none" } },
-          { "name": "lint", "result": "passed", "count": { "kind": "none" } },
-          { "name": "format:check", "result": "passed", "count": { "kind": "none" } },
-          { "name": "token-limit", "result": "passed", "count": { "kind": "none" } },
-          { "name": "test", "result": "passed", "count": { "kind": "counted", "tests": 3152 } },
-          { "name": "test:e2e", "result": "passed", "count": { "kind": "counted", "tests": 71 } }
+          {
+            "name": "typecheck",
+            "result": "passed",
+            "count": {
+              "kind": "none"
+            }
+          },
+          {
+            "name": "lint",
+            "result": "passed",
+            "count": {
+              "kind": "none"
+            }
+          },
+          {
+            "name": "format:check",
+            "result": "passed",
+            "count": {
+              "kind": "none"
+            }
+          },
+          {
+            "name": "token-limit",
+            "result": "passed",
+            "count": {
+              "kind": "none"
+            }
+          },
+          {
+            "name": "test",
+            "result": "passed",
+            "count": {
+              "kind": "counted",
+              "tests": 3152
+            }
+          },
+          {
+            "name": "test:e2e",
+            "result": "passed",
+            "count": {
+              "kind": "counted",
+              "tests": 71
+            }
+          }
         ]
       }
     },

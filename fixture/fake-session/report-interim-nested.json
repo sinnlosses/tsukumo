@@ -14,88 +14,109 @@
       "afterMs": 600,
       "event": {
         "kind": "report",
-        "task": {
-          "kind": "none"
-        },
-        "closing": {
-          "kind": "none"
-        },
         "toolUseId": "fake-report-interim-nested-1",
-        "conclusion": "架空の結論: 中間レポートの中の塊が箱の中で二重の枠にならない。",
-        "sections": [
+        "components": [
           {
+            "id": "root",
+            "component": "Report",
+            "conclusion": ["架空の結論: 中間レポートの中の塊が箱の中で二重の枠にならない。"],
+            "favor": "",
+            "children": ["section-1"]
+          },
+          {
+            "id": "section-1",
+            "component": "Section",
             "heading": "架空の数と候補と見比べ",
-            "blocks": [
+            "children": ["section-1-1", "section-1-2", "section-1-3", "section-1-4"]
+          },
+          {
+            "id": "section-1-1",
+            "component": "Stats",
+            "items": [
               {
-                "kind": "stats",
-                "items": [
-                  {
-                    "before": "",
-                    "value": "36",
-                    "total": "48",
-                    "label": "架空の通った件数"
-                  },
-                  {
-                    "before": "12",
-                    "value": "9",
-                    "total": "",
-                    "label": "架空の落ちた件数"
-                  },
-                  {
-                    "before": "",
-                    "value": "3",
-                    "total": "",
-                    "label": "架空の帯の無い数"
-                  }
-                ],
-                "fold": "",
-                "aside": ""
+                "before": "",
+                "value": "36",
+                "total": "48",
+                "label": "架空の通った件数",
+                "series": [],
+                "better": "",
+                "target": "",
+                "targetGap": "",
+                "change": ""
               },
               {
-                "kind": "options",
-                "title": "架空の候補の比較",
-                "items": [
-                  {
-                    "name": "架空の案A",
-                    "verdict": "adopt",
-                    "reason": "架空の理由"
-                  },
-                  {
-                    "name": "架空の案B",
-                    "verdict": "reject",
-                    "reason": "架空の理由"
-                  }
-                ],
-                "fold": "",
-                "aside": ""
+                "before": "12",
+                "value": "9",
+                "total": "",
+                "label": "架空の落ちた件数",
+                "series": [],
+                "better": "",
+                "target": "",
+                "targetGap": "",
+                "change": ""
               },
               {
-                "kind": "compare",
-                "title": "",
-                "sides": [
-                  {
-                    "heading": "変更前",
-                    "points": ["架空の一行目", "架空の二行目"]
-                  },
-                  {
-                    "heading": "変更後",
-                    "points": ["架空の一行目", "架空の二行目"]
-                  }
-                ],
-                "fold": "",
-                "aside": ""
-              },
-              {
-                "kind": "text",
-                "text": "架空の畳んだ補足。",
-                "fold": "架空の畳み",
-                "aside": ""
+                "before": "",
+                "value": "3",
+                "total": "",
+                "label": "架空の帯の無い数",
+                "series": [],
+                "better": "",
+                "target": "",
+                "targetGap": "",
+                "change": ""
               }
-            ]
+            ],
+            "fold": "",
+            "aside": ""
+          },
+          {
+            "id": "section-1-2",
+            "component": "Options",
+            "title": "架空の候補の比較",
+            "items": [
+              {
+                "name": "架空の案A",
+                "verdict": "adopt",
+                "reason": "架空の理由"
+              },
+              {
+                "name": "架空の案B",
+                "verdict": "reject",
+                "reason": "架空の理由"
+              }
+            ],
+            "fold": "",
+            "aside": ""
+          },
+          {
+            "id": "section-1-3",
+            "component": "Compare",
+            "title": "",
+            "relation": "versus",
+            "sides": [
+              {
+                "kind": "points",
+                "points": ["架空の一行目", "架空の二行目"],
+                "heading": "変更前"
+              },
+              {
+                "kind": "points",
+                "points": ["架空の一行目", "架空の二行目"],
+                "heading": "変更後"
+              }
+            ],
+            "fold": "",
+            "aside": ""
+          },
+          {
+            "id": "section-1-4",
+            "component": "Paragraph",
+            "text": "架空の畳んだ補足。",
+            "fold": "架空の畳み",
+            "aside": ""
           }
-        ],
-        "favor": "",
-        "checks": []
+        ]
       }
     },
     {
@@ -121,7 +142,6 @@
         },
         "toolUseId": "fake-report-interim-nested-2",
         "conclusion": "架空の結論: 最後の本文。",
-        "sections": [],
         "favor": "",
         "checks": []
       }

@@ -1,7 +1,6 @@
 import { omit } from "remeda"
 import { describe, expect, it } from "vitest"
 
-import { parseReportFigure } from "../../../src/shared/report/a2ui-report-catalog.ts"
 import {
   figureBlockSchema,
   namedWriterBlockSchema,
@@ -587,13 +586,6 @@ describe("parseLeafComponents", () => {
       ["見送りの理由の欠け", reviewWith([item], { dismissed: [{ title: "架空の疑い" }] })],
     ])("%s は落とす", (_, block) => {
       expect(blocksOf(block)).toEqual([])
-    })
-  })
-
-  it("外した種類の figure の旧い記録は unrecorded に畳む", () => {
-    expect(parseReportFigure({ kind: "dimension", title: "", parts: [] })).toEqual({
-      kind: "none",
-      reason: "unrecorded",
     })
   })
 })

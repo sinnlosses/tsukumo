@@ -14,50 +14,52 @@
       "afterMs": 1500,
       "event": {
         "kind": "report",
-        "task": {
-          "kind": "none"
-        },
-        "closing": {
-          "kind": "speech",
-          "text": "図は置かなかったよ。",
-          "expression": "default"
-        },
         "toolUseId": "fake-report-figure-none-1",
-        "conclusion": "架空の結論: 図を置かない回は検証結果のすぐ下に節が続く。",
-        "checks": [
+        "components": [
           {
-            "status": "ok",
-            "label": "架空の単体テスト",
-            "figure": "12 件",
-            "command": "",
-            "detail": ""
-          }
-        ],
-        "figure": {
-          "kind": "none",
-          "reason": "single-value"
-        },
-        "sections": [
-          {
-            "heading": "架空の節",
-            "blocks": [
+            "id": "root",
+            "component": "Report",
+            "conclusion": ["架空の結論: 図を置かない回は検証結果のすぐ下に節が続く。"],
+            "favor": "",
+            "closing": {
+              "text": "図は置かなかったよ。",
+              "expression": "default"
+            },
+            "checks": [
               {
-                "kind": "text",
-                "text": "架空の根拠の一文。",
-                "fold": "",
-                "aside": ""
-              },
-              {
-                "kind": "mermaid",
-                "title": "架空の節の図",
-                "source": "sequenceDiagram\n  A->>B: 架空の呼び出し",
-                "fold": "",
-                "aside": ""
+                "status": "ok",
+                "label": "架空の単体テスト",
+                "figure": "12 件",
+                "command": "",
+                "detail": "",
+                "howToVerify": ""
               }
-            ]
+            ],
+            "figureNone": "single-value",
+            "children": ["section-1"]
+          },
+          {
+            "id": "section-1",
+            "component": "Section",
+            "heading": "架空の節",
+            "children": ["section-1-1", "section-1-2"]
+          },
+          {
+            "id": "section-1-1",
+            "component": "Paragraph",
+            "text": "架空の根拠の一文。",
+            "fold": "",
+            "aside": ""
+          },
+          {
+            "id": "section-1-2",
+            "component": "Mermaid",
+            "title": "架空の節の図",
+            "source": "sequenceDiagram\n  A->>B: 架空の呼び出し",
+            "fold": "",
+            "aside": ""
           }
-        ],
-        "favor": ""
+        ]
       }
     },
     {

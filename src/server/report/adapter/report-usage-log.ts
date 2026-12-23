@@ -200,7 +200,6 @@ function toRecord(entry: ReportUsageEntry): ReportUsageRecord {
     expressionPropCount: entry.expressionPropCount,
     markdownNotationKinds: entry.markdownNotationKinds,
     unknownBlockCount: entry.unknownBlockCount,
-    brokenFenceCount: entry.brokenFenceCount,
     listStyles: entry.listStyles,
     mermaidKinds: entry.mermaidKinds,
     hasModifiedFiles: entry.hasModifiedFiles,

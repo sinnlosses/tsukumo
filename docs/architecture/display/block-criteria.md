@@ -69,6 +69,7 @@
 - 版37: 部品の欄に `haltPointSteps`（`HaltPoint` に `steps` を書いた）を足す
 - 版38: 部品の欄に `decisionsReasonOmitted`（`Decisions` の項目に `reason` を省いたものがある）を足す
 - 版39: `kind: "gate-refused"` の行を足す。差し戻し・拒否・1ターン1回の上限で通した回を、時刻・セッションID・関所（`source`）・理由の名前・呼び手（`role`）・種類（`mode`: `reject`・`pass-by-cap`）だけで1行にする。本文・コマンド・セリフの文面は持たない
+- 版40: `kind: "report"` の行から `brokenFenceCount` を外し、引数の欄の字数と引き継ぎの欄の名前から `body` を外す（ADR 0168）
 - 版は上げずに任意の欄 `toolErrorFields`: 理由が `tool-error` の差し戻しの行に、形の検査で落ちた欄を `{ field, code }` の並びで持たせる。
   `field` は zod の `issues[].path` を `.` でつなぎ配列の添字を `n` に畳んだもの、`code` は `issues[].code`。結果の本文から取れたときだけ持ち、`message` と値は残さない。
   `a2ui` の版の部品の一覧が構造の規約に外れた差し戻しは、理由が `a2ui-structure` だけ（版39から。以前は `tool-error` も付けて二重に数えていた）で、`field` は違反の JSON Pointer を同じ形に畳んだもの、`code` は違反の種類
@@ -164,7 +165,7 @@
   保存先の状態とずれるため部品に上げた（梯子の 4。ADR 0112 論点 6・10）。欄と入力の検査は `section-and-block.md` の `TaskGraph` の項、描き方は `block-field.md` の `taskGraph` の項。
   `Section.children` と `Report.figure` の両方に置ける。図の部品なので、読みやすさの指標の図の部品（内容部品の表 `LEAF_COMPONENTS` の `diagram`）に数える。
   見え方は疑似セッションの場面 `a2ui-task-graph`（依存のある 5 件を主役の欄）と `a2ui-task-graph-unlisted`（保存先に無い ID を含む 3 件をセクション）で撮る
-- 旧い引数の図の部品の一覧（`reportFigureSchema`）に入れず、部品名で主役の欄に指す部品を足すときは、`NON_DIAGRAM_PLACED_KINDS` に `kind` を足し、報告のパターンの導出（`reportPatternOf` の対応表か分岐）、
+- 図の部品の形の一覧（`DIAGRAM_FIGURE_SCHEMAS`）に入れず、部品名で主役の欄に指す部品を足すときは、`NON_DIAGRAM_PLACED_KINDS` に `kind` を足し、報告のパターンの導出（`reportPatternOf` の対応表か分岐）、
   主役の欄の説明の句の対応表（`LEAD_PART_USES`）、対応する種類の `REQUEST_TEMPLATES` の第一候補をそろえる（対応する種類が無い部品は、第一候補に足さず `templateMissesOf` の外れの条件で除く。ADR 0112 論点 9）
 
 ## 部品を並べる配置の部品
@@ -201,7 +202,7 @@ HTML の字として埋める部品（`htmlInline`）と、結論を 1 行の平
 
 （以前の見出しは「形の札の照合」。ADR 0038 がこの句で引く）
 
-形の名前は旧い `sections` のセクションの欄の仕組みで、`components` の `Section` と旧い `body` は形の名前を持たない（常に `unspecified`。ADR 0038）。
+形の名前は旧い `sections` のセクションの欄の仕組みで、`components` の `Section` は形の名前を持たない（常に `unspecified`。ADR 0038）。
 使われ方の記録は新しい行の形の名前を `unspecified` 固定で書き、形の名前が許さない部品は数えない（`forbiddenShapeSectionCount` は 0、`forbiddenShapeBlocks` は空。ADR 0043 論点 3）。
 
 過去の行（版13から）の列は残してあり、集計は読み戻せる。セクションの `shapeTag`（`docs/glossary.md`「形の名前」）ごとに許さない部品を照合する表と関数は外した。

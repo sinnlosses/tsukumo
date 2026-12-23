@@ -22,42 +22,46 @@
       "afterMs": 1500,
       "event": {
         "kind": "report",
-        "task": {
-          "kind": "none"
-        },
-        "closing": {
-          "kind": "speech",
-          "text": "書けたよ！",
-          "expression": "proud"
-        },
         "toolUseId": "fake-report-before-after-overlay-1",
-        "conclusion": "架空の結論: 同じ大きさの前後の画を並べた。",
-        "sections": [
+        "components": [
           {
+            "id": "root",
+            "component": "Report",
+            "conclusion": ["架空の結論: 同じ大きさの前後の画を並べた。"],
+            "favor": "",
+            "closing": {
+              "text": "書けたよ！",
+              "expression": "proud"
+            },
+            "children": ["section-1"]
+          },
+          {
+            "id": "section-1",
+            "component": "Section",
             "heading": "架空の同じ大きさの前後",
-            "blocks": [
+            "children": ["section-1-1"]
+          },
+          {
+            "id": "section-1-1",
+            "component": "Compare",
+            "title": "架空の色の違う同じ大きさの画面",
+            "relation": "before-after",
+            "sides": [
               {
-                "kind": "compare",
-                "relation": "before-after",
-                "title": "架空の色の違う同じ大きさの画面",
-                "sides": [
-                  {
-                    "kind": "image",
-                    "path": "report-image-fixture/same-before.png"
-                  },
-                  {
-                    "kind": "image",
-                    "path": "report-image-fixture/same-after.png"
-                  }
-                ],
-                "fold": "",
-                "aside": ""
+                "kind": "image",
+                "path": "report-image-fixture/same-before.png",
+                "heading": ""
+              },
+              {
+                "kind": "image",
+                "path": "report-image-fixture/same-after.png",
+                "heading": ""
               }
-            ]
+            ],
+            "fold": "",
+            "aside": ""
           }
-        ],
-        "favor": "",
-        "checks": []
+        ]
       }
     },
     {

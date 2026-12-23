@@ -93,7 +93,7 @@ const REPORT_INHERITANCE_BOUNDARIES: ReadonlySet<SessionEvent["kind"]> = new Set
  * 本文を渡す欄。図も本文と一緒に `components` に載るので、どれか1つを渡したら、ほかは引き継がない。
  * 本文を渡した出し直しの根の欄は、{@link ROOT_INHERITANCE} の扱いで根の鍵ごとに埋める。
  */
-const BODY_FIELDS = ["sections", "body", "figure"] as const satisfies readonly ReportArgumentField[]
+const BODY_FIELDS = ["sections", "figure"] as const satisfies readonly ReportArgumentField[]
 
 type ReportRoot = Extract<ReportCalledEvent["components"][number], { readonly component: "Report" }>
 
@@ -155,7 +155,6 @@ const INHERITED_EVENT_KEYS = {
   workDone: [],
   figure: [],
   sections: [],
-  body: [],
   retrospective: [],
   nextSteps: [],
 } as const satisfies Record<ReportArgumentField, readonly (keyof ReportCalledEvent)[]>
@@ -198,7 +197,6 @@ function inherited(event: ReportCalledEvent, base: ReportCalledEvent): ReportCal
     ),
     inheritedFields: keepsFigure ? [...fields, "figure"] : [...fields],
     droppedCount: fromBody.droppedCount,
-    brokenFenceCount: fromBody.brokenFenceCount,
     components,
   }
 }

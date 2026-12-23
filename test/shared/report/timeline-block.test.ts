@@ -4,7 +4,6 @@ import {
   reportRejectionText,
   reportViolations,
 } from "../../../src/server/report/core/rules/report-violation.ts"
-import { parseReportFigure } from "../../../src/shared/report/a2ui-report-catalog.ts"
 import { parseLeafComponents, type LeafComponent } from "../../../src/shared/report/report-block.ts"
 import { draft } from "../../fixture/report-draft-block.ts"
 
@@ -31,10 +30,9 @@ describe("timeline の受け付け", () => {
     ["HH:MM", "14:00", "14:30"],
     ["ISO", "2026-01-02T10:00:00", "2026-01-02T11:30:00"],
     ["分の数", 0, 45],
-  ])("sections と figure の両方が %s の時刻を受け付ける", (_name, start, end) => {
+  ])("%s の時刻を受け付ける", (_name, start, end) => {
     const value = timeline([{ name: "架空の工程", start, end }])
     expect(blockOf(value).kind).toBe("timeline")
-    expect(parseReportFigure(value).kind).toBe("timeline")
   })
 
   it("行の tone は書いても省いても受け付け、省くと none になる", () => {
@@ -52,7 +50,6 @@ describe("timeline の受け付け", () => {
     const value = timeline([{ name: "架空の工程", start: "14:00", end: "14:30", tone: "red" }])
 
     expect(parseLeafComponents([value])).toEqual([])
-    expect(parseReportFigure(value).kind).toBe("none")
   })
 })
 

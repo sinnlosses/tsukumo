@@ -51,31 +51,33 @@
       "afterMs": 1800,
       "event": {
         "kind": "report",
-        "task": {
-          "kind": "none"
-        },
-        "closing": {
-          "kind": "speech",
-          "text": "いったんまとめたよ。",
-          "expression": "default"
-        },
         "toolUseId": "fake-report-call-resume-1",
-        "conclusion": "中間の結論（架空）：ここまでで分かったことをいったんまとめた。",
-        "sections": [
+        "components": [
           {
+            "id": "root",
+            "component": "Report",
+            "conclusion": ["中間の結論（架空）：ここまでで分かったことをいったんまとめた。"],
+            "favor": "",
+            "closing": {
+              "text": "いったんまとめたよ。",
+              "expression": "default"
+            },
+            "children": ["section-1"]
+          },
+          {
+            "id": "section-1",
+            "component": "Section",
             "heading": "",
-            "blocks": [
-              {
-                "kind": "markdown",
-                "markdown": "- 下調べは終わった（架空の結果）\n- 続きは合図を待って進める",
-                "fold": "",
-                "aside": ""
-              }
-            ]
+            "children": ["section-1-1"]
+          },
+          {
+            "id": "section-1-1",
+            "component": "Markdown",
+            "markdown": "- 下調べは終わった（架空の結果）\n- 続きは合図を待って進める",
+            "fold": "",
+            "aside": ""
           }
-        ],
-        "favor": "",
-        "checks": []
+        ]
       }
     },
     {
@@ -167,31 +169,33 @@
       "afterMs": 8200,
       "event": {
         "kind": "report",
-        "task": {
-          "kind": "none"
-        },
-        "closing": {
-          "kind": "speech",
-          "text": "まとめたよ。",
-          "expression": "default"
-        },
         "toolUseId": "fake-report-call-resume-2",
-        "conclusion": "最終の結論（架空）：合図をまたいでも報告は消えなかった。",
-        "sections": [
+        "components": [
           {
+            "id": "root",
+            "component": "Report",
+            "conclusion": ["最終の結論（架空）：合図をまたいでも報告は消えなかった。"],
+            "favor": "",
+            "closing": {
+              "text": "まとめたよ。",
+              "expression": "default"
+            },
+            "children": ["section-1"]
+          },
+          {
+            "id": "section-1",
+            "component": "Section",
             "heading": "",
-            "blocks": [
-              {
-                "kind": "markdown",
-                "markdown": "- 中間の報告は合図のあいだも出したまま\n- 吹き出しも前のセリフを保った\n- 最後にこの最終報告へ差し替わる",
-                "fold": "",
-                "aside": ""
-              }
-            ]
+            "children": ["section-1-1"]
+          },
+          {
+            "id": "section-1-1",
+            "component": "Markdown",
+            "markdown": "- 中間の報告は合図のあいだも出したまま\n- 吹き出しも前のセリフを保った\n- 最後にこの最終報告へ差し替わる",
+            "fold": "",
+            "aside": ""
           }
-        ],
-        "favor": "",
-        "checks": []
+        ]
       }
     },
     {

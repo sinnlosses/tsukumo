@@ -227,12 +227,12 @@ describe("ReportInheritance", () => {
     )
   })
 
-  describe("本文の欄（sections・body・figure）", () => {
+  describe("本文の欄（sections・figure）", () => {
     const COMPONENTS = [
       { id: "p", component: "Paragraph", text: "架空の文。", fold: "", aside: "" },
     ] as const satisfies ReportCalledEvent["components"]
     const rejectedWith = (
-      field: "sections" | "body" | "figure",
+      field: "sections" | "figure",
       values: Partial<Omit<ReportCalledEvent, "kind">>,
     ): ReturnType<typeof createReportInheritance> => {
       const inheritance = createReportInheritance()
@@ -248,34 +248,6 @@ describe("ReportInheritance", () => {
         components: COMPONENTS,
         droppedCount: 2,
         inheritedFields: ["sections"],
-      })
-    })
-
-    it("body を渡した土台は、本文を渡さない呼び出しに壊れたフェンスの数ごと引き継ぐ", () => {
-      const inheritance = rejectedWith("body", { components: COMPONENTS, brokenFenceCount: 1 })
-
-      expect(inheritance.pass(called("toolu_r2", []))).toMatchObject({
-        components: COMPONENTS,
-        brokenFenceCount: 1,
-        inheritedFields: ["body"],
-      })
-    })
-
-    it("土台が sections でも、body を渡したら sections を引き継がない", () => {
-      const inheritance = rejectedWith("sections", { components: COMPONENTS, droppedCount: 2 })
-
-      expect(inheritance.pass(called("toolu_r2", ["body"], { brokenFenceCount: 1 }))).toMatchObject(
-        { components: [], droppedCount: 0, brokenFenceCount: 1, inheritedFields: [] },
-      )
-    })
-
-    it("土台が body でも、sections を渡したら body を引き継がない", () => {
-      const inheritance = rejectedWith("body", { components: COMPONENTS, brokenFenceCount: 1 })
-
-      expect(inheritance.pass(called("toolu_r2", ["sections"]))).toMatchObject({
-        components: [],
-        brokenFenceCount: 0,
-        inheritedFields: [],
       })
     })
 

@@ -22,534 +22,702 @@
       "afterMs": 1000,
       "event": {
         "kind": "report",
-        "task": {
-          "kind": "none"
-        },
-        "closing": {
-          "kind": "speech",
-          "text": "書けたよ！",
-          "expression": "proud"
-        },
         "toolUseId": "fake-report-svg-tone-1",
-        "conclusion": "架空の結論: 層の色が凡例とそろって見える。",
-        "sections": [
+        "components": [
           {
+            "id": "root",
+            "component": "Report",
+            "conclusion": ["架空の結論: 層の色が凡例とそろって見える。"],
+            "favor": "",
+            "closing": {
+              "text": "書けたよ！",
+              "expression": "proud"
+            },
+            "children": ["section-1"]
+          },
+          {
+            "id": "section-1",
+            "component": "Section",
             "heading": "架空の層の図",
-            "blocks": [
+            "children": ["section-1-1", "section-1-2"]
+          },
+          {
+            "id": "section-1-1",
+            "component": "Svg",
+            "title": "架空の3層と外の世界",
+            "width": 560,
+            "height": 230,
+            "shapes": [
               {
-                "kind": "svg",
-                "title": "架空の3層と外の世界",
-                "width": 560,
-                "height": 230,
-                "shapes": [
-                  {
-                    "kind": "rect",
-                    "x": 10,
-                    "y": 10,
-                    "width": 540,
-                    "height": 210,
-                    "label": "架空のアプリ",
-                    "labelAt": "top-left",
-                    "emphasis": false
-                  },
-                  {
-                    "kind": "rect",
-                    "x": 30,
-                    "y": 50,
-                    "width": 150,
-                    "height": 70,
-                    "label": "架空の画面",
-                    "sub": "状態 = 架空の表示の組",
-                    "tone": "a",
-                    "emphasis": false
-                  },
-                  {
-                    "kind": "rect",
-                    "x": 205,
-                    "y": 50,
-                    "width": 150,
-                    "height": 70,
-                    "label": "架空のサーバ",
-                    "sub": "依存・割り込み",
-                    "tone": "b",
-                    "emphasis": true
-                  },
-                  {
-                    "kind": "rect",
-                    "x": 380,
-                    "y": 50,
-                    "width": 150,
-                    "height": 70,
-                    "label": "架空の共有",
-                    "tone": "c",
-                    "emphasis": false
-                  },
-                  {
-                    "kind": "rect",
-                    "x": 205,
-                    "y": 170,
-                    "width": 150,
-                    "height": 42,
-                    "label": "架空の外の世界",
-                    "tone": "d",
-                    "emphasis": false
-                  },
-                  {
-                    "kind": "line",
-                    "x1": 180,
-                    "y1": 85,
-                    "x2": 205,
-                    "y2": 85,
-                    "arrow": true,
-                    "label": ""
-                  },
-                  {
-                    "kind": "line",
-                    "x1": 355,
-                    "y1": 85,
-                    "x2": 380,
-                    "y2": 85,
-                    "arrow": true,
-                    "label": "",
-                    "tone": "e"
-                  },
-                  {
-                    "kind": "line",
-                    "x1": 280,
-                    "y1": 120,
-                    "x2": 280,
-                    "y2": 170,
-                    "arrow": true,
-                    "label": "",
-                    "dashed": true
-                  }
-                ],
-                "legend": [
-                  {
-                    "tone": "a",
-                    "label": "画面の層"
-                  },
-                  {
-                    "tone": "b",
-                    "label": "サーバの層"
-                  },
-                  {
-                    "tone": "c",
-                    "label": "共有の層"
-                  },
-                  {
-                    "tone": "d",
-                    "label": "外の世界"
-                  },
-                  {
-                    "tone": "e",
-                    "label": "架空の異常の経路"
-                  }
-                ],
-                "fold": "",
-                "aside": ""
+                "kind": "rect",
+                "x": 10,
+                "y": 10,
+                "width": 540,
+                "height": 210,
+                "label": "架空のアプリ",
+                "sub": "",
+                "emphasis": false,
+                "labelAt": "top-left",
+                "tone": "none"
               },
               {
-                "kind": "svg",
-                "title": "架空の14日の稼働は、3部品の42マスのうち停止1・遅延1",
-                "width": 570,
-                "height": 140,
-                "shapes": [
-                  { "kind": "text", "x": 10, "y": 62, "text": "架空の画面" },
-                  {
-                    "kind": "rect",
-                    "x": 110,
-                    "y": 44,
-                    "width": 28,
-                    "height": 24,
-                    "tone": "ok",
-                    "emphasis": false
-                  },
-                  {
-                    "kind": "rect",
-                    "x": 142,
-                    "y": 44,
-                    "width": 28,
-                    "height": 24,
-                    "tone": "ok",
-                    "emphasis": false
-                  },
-                  {
-                    "kind": "rect",
-                    "x": 174,
-                    "y": 44,
-                    "width": 28,
-                    "height": 24,
-                    "tone": "ok",
-                    "emphasis": false
-                  },
-                  {
-                    "kind": "rect",
-                    "x": 206,
-                    "y": 44,
-                    "width": 28,
-                    "height": 24,
-                    "tone": "ok",
-                    "emphasis": false
-                  },
-                  {
-                    "kind": "rect",
-                    "x": 238,
-                    "y": 44,
-                    "width": 28,
-                    "height": 24,
-                    "tone": "ok",
-                    "emphasis": false
-                  },
-                  {
-                    "kind": "rect",
-                    "x": 270,
-                    "y": 44,
-                    "width": 28,
-                    "height": 24,
-                    "tone": "ok",
-                    "emphasis": false
-                  },
-                  {
-                    "kind": "rect",
-                    "x": 302,
-                    "y": 44,
-                    "width": 28,
-                    "height": 24,
-                    "tone": "ok",
-                    "emphasis": false
-                  },
-                  {
-                    "kind": "rect",
-                    "x": 334,
-                    "y": 44,
-                    "width": 28,
-                    "height": 24,
-                    "tone": "ok",
-                    "emphasis": false
-                  },
-                  {
-                    "kind": "rect",
-                    "x": 366,
-                    "y": 44,
-                    "width": 28,
-                    "height": 24,
-                    "tone": "ok",
-                    "emphasis": false
-                  },
-                  {
-                    "kind": "rect",
-                    "x": 398,
-                    "y": 44,
-                    "width": 28,
-                    "height": 24,
-                    "tone": "ok",
-                    "emphasis": false
-                  },
-                  {
-                    "kind": "rect",
-                    "x": 430,
-                    "y": 44,
-                    "width": 28,
-                    "height": 24,
-                    "tone": "ok",
-                    "emphasis": false
-                  },
-                  {
-                    "kind": "rect",
-                    "x": 462,
-                    "y": 44,
-                    "width": 28,
-                    "height": 24,
-                    "tone": "ok",
-                    "emphasis": false
-                  },
-                  {
-                    "kind": "rect",
-                    "x": 494,
-                    "y": 44,
-                    "width": 28,
-                    "height": 24,
-                    "tone": "ok",
-                    "emphasis": false
-                  },
-                  {
-                    "kind": "rect",
-                    "x": 526,
-                    "y": 44,
-                    "width": 28,
-                    "height": 24,
-                    "tone": "ok",
-                    "emphasis": false
-                  },
-                  { "kind": "text", "x": 10, "y": 92, "text": "架空のサーバ" },
-                  {
-                    "kind": "rect",
-                    "x": 110,
-                    "y": 74,
-                    "width": 28,
-                    "height": 24,
-                    "tone": "ok",
-                    "emphasis": false
-                  },
-                  {
-                    "kind": "rect",
-                    "x": 142,
-                    "y": 74,
-                    "width": 28,
-                    "height": 24,
-                    "tone": "ok",
-                    "emphasis": false
-                  },
-                  {
-                    "kind": "rect",
-                    "x": 174,
-                    "y": 74,
-                    "width": 28,
-                    "height": 24,
-                    "tone": "ok",
-                    "emphasis": false
-                  },
-                  {
-                    "kind": "rect",
-                    "x": 206,
-                    "y": 74,
-                    "width": 28,
-                    "height": 24,
-                    "tone": "ok",
-                    "emphasis": false
-                  },
-                  {
-                    "kind": "rect",
-                    "x": 238,
-                    "y": 74,
-                    "width": 28,
-                    "height": 24,
-                    "tone": "ok",
-                    "emphasis": false
-                  },
-                  {
-                    "kind": "rect",
-                    "x": 270,
-                    "y": 74,
-                    "width": 28,
-                    "height": 24,
-                    "tone": "ok",
-                    "emphasis": false
-                  },
-                  {
-                    "kind": "rect",
-                    "x": 302,
-                    "y": 74,
-                    "width": 28,
-                    "height": 24,
-                    "tone": "ok",
-                    "emphasis": false
-                  },
-                  {
-                    "kind": "rect",
-                    "x": 334,
-                    "y": 74,
-                    "width": 28,
-                    "height": 24,
-                    "tone": "ok",
-                    "emphasis": false
-                  },
-                  {
-                    "kind": "rect",
-                    "x": 366,
-                    "y": 74,
-                    "width": 28,
-                    "height": 24,
-                    "tone": "ok",
-                    "emphasis": false
-                  },
-                  {
-                    "kind": "rect",
-                    "x": 398,
-                    "y": 74,
-                    "width": 28,
-                    "height": 24,
-                    "tone": "ng",
-                    "emphasis": false
-                  },
-                  {
-                    "kind": "rect",
-                    "x": 430,
-                    "y": 74,
-                    "width": 28,
-                    "height": 24,
-                    "tone": "ok",
-                    "emphasis": false
-                  },
-                  {
-                    "kind": "rect",
-                    "x": 462,
-                    "y": 74,
-                    "width": 28,
-                    "height": 24,
-                    "tone": "ok",
-                    "emphasis": false
-                  },
-                  {
-                    "kind": "rect",
-                    "x": 494,
-                    "y": 74,
-                    "width": 28,
-                    "height": 24,
-                    "tone": "ok",
-                    "emphasis": false
-                  },
-                  {
-                    "kind": "rect",
-                    "x": 526,
-                    "y": 74,
-                    "width": 28,
-                    "height": 24,
-                    "tone": "ok",
-                    "emphasis": false
-                  },
-                  { "kind": "text", "x": 10, "y": 122, "text": "架空の共有" },
-                  {
-                    "kind": "rect",
-                    "x": 110,
-                    "y": 104,
-                    "width": 28,
-                    "height": 24,
-                    "tone": "ok",
-                    "emphasis": false
-                  },
-                  {
-                    "kind": "rect",
-                    "x": 142,
-                    "y": 104,
-                    "width": 28,
-                    "height": 24,
-                    "tone": "ok",
-                    "emphasis": false
-                  },
-                  {
-                    "kind": "rect",
-                    "x": 174,
-                    "y": 104,
-                    "width": 28,
-                    "height": 24,
-                    "tone": "ok",
-                    "emphasis": false
-                  },
-                  {
-                    "kind": "rect",
-                    "x": 206,
-                    "y": 104,
-                    "width": 28,
-                    "height": 24,
-                    "tone": "ok",
-                    "emphasis": false
-                  },
-                  {
-                    "kind": "rect",
-                    "x": 238,
-                    "y": 104,
-                    "width": 28,
-                    "height": 24,
-                    "tone": "warn",
-                    "emphasis": false
-                  },
-                  {
-                    "kind": "rect",
-                    "x": 270,
-                    "y": 104,
-                    "width": 28,
-                    "height": 24,
-                    "tone": "ok",
-                    "emphasis": false
-                  },
-                  {
-                    "kind": "rect",
-                    "x": 302,
-                    "y": 104,
-                    "width": 28,
-                    "height": 24,
-                    "tone": "ok",
-                    "emphasis": false
-                  },
-                  {
-                    "kind": "rect",
-                    "x": 334,
-                    "y": 104,
-                    "width": 28,
-                    "height": 24,
-                    "tone": "ok",
-                    "emphasis": false
-                  },
-                  {
-                    "kind": "rect",
-                    "x": 366,
-                    "y": 104,
-                    "width": 28,
-                    "height": 24,
-                    "tone": "ok",
-                    "emphasis": false
-                  },
-                  {
-                    "kind": "rect",
-                    "x": 398,
-                    "y": 104,
-                    "width": 28,
-                    "height": 24,
-                    "tone": "ok",
-                    "emphasis": false
-                  },
-                  {
-                    "kind": "rect",
-                    "x": 430,
-                    "y": 104,
-                    "width": 28,
-                    "height": 24,
-                    "tone": "ok",
-                    "emphasis": false
-                  },
-                  {
-                    "kind": "rect",
-                    "x": 462,
-                    "y": 104,
-                    "width": 28,
-                    "height": 24,
-                    "tone": "ok",
-                    "emphasis": false
-                  },
-                  {
-                    "kind": "rect",
-                    "x": 494,
-                    "y": 104,
-                    "width": 28,
-                    "height": 24,
-                    "tone": "ok",
-                    "emphasis": false
-                  },
-                  {
-                    "kind": "rect",
-                    "x": 526,
-                    "y": 104,
-                    "width": 28,
-                    "height": 24,
-                    "tone": "ok",
-                    "emphasis": false
-                  }
-                ],
-                "legend": [
-                  { "tone": "ok", "label": "正常" },
-                  { "tone": "warn", "label": "遅延" },
-                  { "tone": "ng", "label": "停止" }
-                ],
-                "fold": "",
-                "aside": ""
+                "kind": "rect",
+                "x": 30,
+                "y": 50,
+                "width": 150,
+                "height": 70,
+                "label": "架空の画面",
+                "sub": "状態 = 架空の表示の組",
+                "emphasis": false,
+                "labelAt": "center",
+                "tone": "a"
+              },
+              {
+                "kind": "rect",
+                "x": 205,
+                "y": 50,
+                "width": 150,
+                "height": 70,
+                "label": "架空のサーバ",
+                "sub": "依存・割り込み",
+                "emphasis": true,
+                "labelAt": "center",
+                "tone": "b"
+              },
+              {
+                "kind": "rect",
+                "x": 380,
+                "y": 50,
+                "width": 150,
+                "height": 70,
+                "label": "架空の共有",
+                "sub": "",
+                "emphasis": false,
+                "labelAt": "center",
+                "tone": "c"
+              },
+              {
+                "kind": "rect",
+                "x": 205,
+                "y": 170,
+                "width": 150,
+                "height": 42,
+                "label": "架空の外の世界",
+                "sub": "",
+                "emphasis": false,
+                "labelAt": "center",
+                "tone": "d"
+              },
+              {
+                "kind": "line",
+                "x1": 180,
+                "y1": 85,
+                "x2": 205,
+                "y2": 85,
+                "arrow": true,
+                "label": "",
+                "dashed": false,
+                "tone": "none"
+              },
+              {
+                "kind": "line",
+                "x1": 355,
+                "y1": 85,
+                "x2": 380,
+                "y2": 85,
+                "arrow": true,
+                "label": "",
+                "dashed": false,
+                "tone": "e"
+              },
+              {
+                "kind": "line",
+                "x1": 280,
+                "y1": 120,
+                "x2": 280,
+                "y2": 170,
+                "arrow": true,
+                "label": "",
+                "dashed": true,
+                "tone": "none"
               }
-            ]
+            ],
+            "legend": [
+              {
+                "tone": "a",
+                "label": "画面の層"
+              },
+              {
+                "tone": "b",
+                "label": "サーバの層"
+              },
+              {
+                "tone": "c",
+                "label": "共有の層"
+              },
+              {
+                "tone": "d",
+                "label": "外の世界"
+              },
+              {
+                "tone": "e",
+                "label": "架空の異常の経路"
+              }
+            ],
+            "fold": "",
+            "aside": ""
+          },
+          {
+            "id": "section-1-2",
+            "component": "Svg",
+            "title": "架空の14日の稼働は、3部品の42マスのうち停止1・遅延1",
+            "width": 570,
+            "height": 140,
+            "shapes": [
+              {
+                "kind": "text",
+                "x": 10,
+                "y": 62,
+                "text": "架空の画面",
+                "anchor": "start"
+              },
+              {
+                "kind": "rect",
+                "x": 110,
+                "y": 44,
+                "width": 28,
+                "height": 24,
+                "label": "",
+                "sub": "",
+                "emphasis": false,
+                "labelAt": "center",
+                "tone": "ok"
+              },
+              {
+                "kind": "rect",
+                "x": 142,
+                "y": 44,
+                "width": 28,
+                "height": 24,
+                "label": "",
+                "sub": "",
+                "emphasis": false,
+                "labelAt": "center",
+                "tone": "ok"
+              },
+              {
+                "kind": "rect",
+                "x": 174,
+                "y": 44,
+                "width": 28,
+                "height": 24,
+                "label": "",
+                "sub": "",
+                "emphasis": false,
+                "labelAt": "center",
+                "tone": "ok"
+              },
+              {
+                "kind": "rect",
+                "x": 206,
+                "y": 44,
+                "width": 28,
+                "height": 24,
+                "label": "",
+                "sub": "",
+                "emphasis": false,
+                "labelAt": "center",
+                "tone": "ok"
+              },
+              {
+                "kind": "rect",
+                "x": 238,
+                "y": 44,
+                "width": 28,
+                "height": 24,
+                "label": "",
+                "sub": "",
+                "emphasis": false,
+                "labelAt": "center",
+                "tone": "ok"
+              },
+              {
+                "kind": "rect",
+                "x": 270,
+                "y": 44,
+                "width": 28,
+                "height": 24,
+                "label": "",
+                "sub": "",
+                "emphasis": false,
+                "labelAt": "center",
+                "tone": "ok"
+              },
+              {
+                "kind": "rect",
+                "x": 302,
+                "y": 44,
+                "width": 28,
+                "height": 24,
+                "label": "",
+                "sub": "",
+                "emphasis": false,
+                "labelAt": "center",
+                "tone": "ok"
+              },
+              {
+                "kind": "rect",
+                "x": 334,
+                "y": 44,
+                "width": 28,
+                "height": 24,
+                "label": "",
+                "sub": "",
+                "emphasis": false,
+                "labelAt": "center",
+                "tone": "ok"
+              },
+              {
+                "kind": "rect",
+                "x": 366,
+                "y": 44,
+                "width": 28,
+                "height": 24,
+                "label": "",
+                "sub": "",
+                "emphasis": false,
+                "labelAt": "center",
+                "tone": "ok"
+              },
+              {
+                "kind": "rect",
+                "x": 398,
+                "y": 44,
+                "width": 28,
+                "height": 24,
+                "label": "",
+                "sub": "",
+                "emphasis": false,
+                "labelAt": "center",
+                "tone": "ok"
+              },
+              {
+                "kind": "rect",
+                "x": 430,
+                "y": 44,
+                "width": 28,
+                "height": 24,
+                "label": "",
+                "sub": "",
+                "emphasis": false,
+                "labelAt": "center",
+                "tone": "ok"
+              },
+              {
+                "kind": "rect",
+                "x": 462,
+                "y": 44,
+                "width": 28,
+                "height": 24,
+                "label": "",
+                "sub": "",
+                "emphasis": false,
+                "labelAt": "center",
+                "tone": "ok"
+              },
+              {
+                "kind": "rect",
+                "x": 494,
+                "y": 44,
+                "width": 28,
+                "height": 24,
+                "label": "",
+                "sub": "",
+                "emphasis": false,
+                "labelAt": "center",
+                "tone": "ok"
+              },
+              {
+                "kind": "rect",
+                "x": 526,
+                "y": 44,
+                "width": 28,
+                "height": 24,
+                "label": "",
+                "sub": "",
+                "emphasis": false,
+                "labelAt": "center",
+                "tone": "ok"
+              },
+              {
+                "kind": "text",
+                "x": 10,
+                "y": 92,
+                "text": "架空のサーバ",
+                "anchor": "start"
+              },
+              {
+                "kind": "rect",
+                "x": 110,
+                "y": 74,
+                "width": 28,
+                "height": 24,
+                "label": "",
+                "sub": "",
+                "emphasis": false,
+                "labelAt": "center",
+                "tone": "ok"
+              },
+              {
+                "kind": "rect",
+                "x": 142,
+                "y": 74,
+                "width": 28,
+                "height": 24,
+                "label": "",
+                "sub": "",
+                "emphasis": false,
+                "labelAt": "center",
+                "tone": "ok"
+              },
+              {
+                "kind": "rect",
+                "x": 174,
+                "y": 74,
+                "width": 28,
+                "height": 24,
+                "label": "",
+                "sub": "",
+                "emphasis": false,
+                "labelAt": "center",
+                "tone": "ok"
+              },
+              {
+                "kind": "rect",
+                "x": 206,
+                "y": 74,
+                "width": 28,
+                "height": 24,
+                "label": "",
+                "sub": "",
+                "emphasis": false,
+                "labelAt": "center",
+                "tone": "ok"
+              },
+              {
+                "kind": "rect",
+                "x": 238,
+                "y": 74,
+                "width": 28,
+                "height": 24,
+                "label": "",
+                "sub": "",
+                "emphasis": false,
+                "labelAt": "center",
+                "tone": "ok"
+              },
+              {
+                "kind": "rect",
+                "x": 270,
+                "y": 74,
+                "width": 28,
+                "height": 24,
+                "label": "",
+                "sub": "",
+                "emphasis": false,
+                "labelAt": "center",
+                "tone": "ok"
+              },
+              {
+                "kind": "rect",
+                "x": 302,
+                "y": 74,
+                "width": 28,
+                "height": 24,
+                "label": "",
+                "sub": "",
+                "emphasis": false,
+                "labelAt": "center",
+                "tone": "ok"
+              },
+              {
+                "kind": "rect",
+                "x": 334,
+                "y": 74,
+                "width": 28,
+                "height": 24,
+                "label": "",
+                "sub": "",
+                "emphasis": false,
+                "labelAt": "center",
+                "tone": "ok"
+              },
+              {
+                "kind": "rect",
+                "x": 366,
+                "y": 74,
+                "width": 28,
+                "height": 24,
+                "label": "",
+                "sub": "",
+                "emphasis": false,
+                "labelAt": "center",
+                "tone": "ok"
+              },
+              {
+                "kind": "rect",
+                "x": 398,
+                "y": 74,
+                "width": 28,
+                "height": 24,
+                "label": "",
+                "sub": "",
+                "emphasis": false,
+                "labelAt": "center",
+                "tone": "ng"
+              },
+              {
+                "kind": "rect",
+                "x": 430,
+                "y": 74,
+                "width": 28,
+                "height": 24,
+                "label": "",
+                "sub": "",
+                "emphasis": false,
+                "labelAt": "center",
+                "tone": "ok"
+              },
+              {
+                "kind": "rect",
+                "x": 462,
+                "y": 74,
+                "width": 28,
+                "height": 24,
+                "label": "",
+                "sub": "",
+                "emphasis": false,
+                "labelAt": "center",
+                "tone": "ok"
+              },
+              {
+                "kind": "rect",
+                "x": 494,
+                "y": 74,
+                "width": 28,
+                "height": 24,
+                "label": "",
+                "sub": "",
+                "emphasis": false,
+                "labelAt": "center",
+                "tone": "ok"
+              },
+              {
+                "kind": "rect",
+                "x": 526,
+                "y": 74,
+                "width": 28,
+                "height": 24,
+                "label": "",
+                "sub": "",
+                "emphasis": false,
+                "labelAt": "center",
+                "tone": "ok"
+              },
+              {
+                "kind": "text",
+                "x": 10,
+                "y": 122,
+                "text": "架空の共有",
+                "anchor": "start"
+              },
+              {
+                "kind": "rect",
+                "x": 110,
+                "y": 104,
+                "width": 28,
+                "height": 24,
+                "label": "",
+                "sub": "",
+                "emphasis": false,
+                "labelAt": "center",
+                "tone": "ok"
+              },
+              {
+                "kind": "rect",
+                "x": 142,
+                "y": 104,
+                "width": 28,
+                "height": 24,
+                "label": "",
+                "sub": "",
+                "emphasis": false,
+                "labelAt": "center",
+                "tone": "ok"
+              },
+              {
+                "kind": "rect",
+                "x": 174,
+                "y": 104,
+                "width": 28,
+                "height": 24,
+                "label": "",
+                "sub": "",
+                "emphasis": false,
+                "labelAt": "center",
+                "tone": "ok"
+              },
+              {
+                "kind": "rect",
+                "x": 206,
+                "y": 104,
+                "width": 28,
+                "height": 24,
+                "label": "",
+                "sub": "",
+                "emphasis": false,
+                "labelAt": "center",
+                "tone": "ok"
+              },
+              {
+                "kind": "rect",
+                "x": 238,
+                "y": 104,
+                "width": 28,
+                "height": 24,
+                "label": "",
+                "sub": "",
+                "emphasis": false,
+                "labelAt": "center",
+                "tone": "warn"
+              },
+              {
+                "kind": "rect",
+                "x": 270,
+                "y": 104,
+                "width": 28,
+                "height": 24,
+                "label": "",
+                "sub": "",
+                "emphasis": false,
+                "labelAt": "center",
+                "tone": "ok"
+              },
+              {
+                "kind": "rect",
+                "x": 302,
+                "y": 104,
+                "width": 28,
+                "height": 24,
+                "label": "",
+                "sub": "",
+                "emphasis": false,
+                "labelAt": "center",
+                "tone": "ok"
+              },
+              {
+                "kind": "rect",
+                "x": 334,
+                "y": 104,
+                "width": 28,
+                "height": 24,
+                "label": "",
+                "sub": "",
+                "emphasis": false,
+                "labelAt": "center",
+                "tone": "ok"
+              },
+              {
+                "kind": "rect",
+                "x": 366,
+                "y": 104,
+                "width": 28,
+                "height": 24,
+                "label": "",
+                "sub": "",
+                "emphasis": false,
+                "labelAt": "center",
+                "tone": "ok"
+              },
+              {
+                "kind": "rect",
+                "x": 398,
+                "y": 104,
+                "width": 28,
+                "height": 24,
+                "label": "",
+                "sub": "",
+                "emphasis": false,
+                "labelAt": "center",
+                "tone": "ok"
+              },
+              {
+                "kind": "rect",
+                "x": 430,
+                "y": 104,
+                "width": 28,
+                "height": 24,
+                "label": "",
+                "sub": "",
+                "emphasis": false,
+                "labelAt": "center",
+                "tone": "ok"
+              },
+              {
+                "kind": "rect",
+                "x": 462,
+                "y": 104,
+                "width": 28,
+                "height": 24,
+                "label": "",
+                "sub": "",
+                "emphasis": false,
+                "labelAt": "center",
+                "tone": "ok"
+              },
+              {
+                "kind": "rect",
+                "x": 494,
+                "y": 104,
+                "width": 28,
+                "height": 24,
+                "label": "",
+                "sub": "",
+                "emphasis": false,
+                "labelAt": "center",
+                "tone": "ok"
+              },
+              {
+                "kind": "rect",
+                "x": 526,
+                "y": 104,
+                "width": 28,
+                "height": 24,
+                "label": "",
+                "sub": "",
+                "emphasis": false,
+                "labelAt": "center",
+                "tone": "ok"
+              }
+            ],
+            "legend": [
+              {
+                "tone": "ok",
+                "label": "正常"
+              },
+              {
+                "tone": "warn",
+                "label": "遅延"
+              },
+              {
+                "tone": "ng",
+                "label": "停止"
+              }
+            ],
+            "fold": "",
+            "aside": ""
           }
-        ],
-        "favor": "",
-        "checks": []
+        ]
       }
     },
     {

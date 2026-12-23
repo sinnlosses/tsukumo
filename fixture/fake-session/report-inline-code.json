@@ -22,53 +22,33 @@
       "afterMs": 1000,
       "event": {
         "kind": "report",
-        "task": {
-          "kind": "none"
-        },
-        "closing": {
-          "kind": "speech",
-          "text": "書けたよ！",
-          "expression": "proud"
-        },
         "toolUseId": "fake-report-inline-code-1",
-        "conclusion": "架空の結論: キーと出力とコードとパスを同じ文に並べた。",
-        "sections": [
+        "components": [
           {
-            "heading": "架空の機械の側の文字",
-            "blocks": [
-              {
-                "kind": "markdown",
-                "markdown": "保存は <kbd>Ctrl</kbd> + <kbd>S</kbd>、検証は `pnpm run check` を打つと <samp>checked 1234 files, no errors</samp> と返る（架空）。\n\n押せる長いパスは `src/browser/components/page/conversation/components/markdown/renderer/report-notation.module.css` で、`/` の後で折れる。",
-                "fold": "",
-                "aside": ""
-              }
-            ]
+            "id": "root",
+            "component": "Report",
+            "conclusion": ["架空の結論: キーと出力とコードとパスを同じ文に並べた。"],
+            "favor": "",
+            "closing": {
+              "text": "書けたよ！",
+              "expression": "proud"
+            },
+            "children": ["section-1"]
           },
           {
-            "heading": "架空のファイルの部品",
-            "blocks": [
-              {
-                "kind": "files",
-                "items": [
-                  {
-                    "path": "src/browser/components/page/conversation/components/markdown/renderer/report-notation.module.css",
-                    "change": "modified",
-                    "note": "架空の変更"
-                  },
-                  {
-                    "path": "src/browser/components/page/conversation/components/repository-link/repository-link.tsx",
-                    "change": "modified",
-                    "note": "架空の変更"
-                  }
-                ],
-                "fold": "",
-                "aside": ""
-              }
-            ]
+            "id": "section-1",
+            "component": "Section",
+            "heading": "架空の機械の側の文字",
+            "children": ["section-1-1"]
+          },
+          {
+            "id": "section-1-1",
+            "component": "Markdown",
+            "markdown": "保存は <kbd>Ctrl</kbd> + <kbd>S</kbd>、検証は `pnpm run check` を打つと <samp>checked 1234 files, no errors</samp> と返る（架空）。\n\n押せる長いパスは `src/browser/components/page/conversation/components/markdown/renderer/report-notation.module.css` で、`/` の後で折れる。",
+            "fold": "",
+            "aside": ""
           }
-        ],
-        "favor": "",
-        "checks": []
+        ]
       }
     },
     {

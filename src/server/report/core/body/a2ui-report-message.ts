@@ -8,7 +8,7 @@ import type { A2uiWrittenComponent } from "../../../../shared/report/a2ui-report
 import { a2uiReportFields } from "../../../../shared/report/a2ui-report-input.ts"
 import { A2UI_ROOT_ID, a2uiPartsById } from "../../../../shared/report/a2ui-report-outline.ts"
 import { staticReportComponents } from "../../../../shared/report/report-static-component-list.ts"
-import { readWrittenComponent } from "./legacy-before-after.ts"
+import { readWrittenComponent } from "./legacy-decision.ts"
 
 /** 組み直した結果。`input` は旧い版の引数の形、`droppedCount` は部品の形に合わず落とした要素と、式を評価できず静的な一覧から外した部品（`components` には書いたまま残る）の数。 */
 export type A2uiReportInput = {
@@ -19,7 +19,7 @@ export type A2uiReportInput = {
 }
 
 /**
- * 部品の一覧を組み直す。部品の形に合わない要素は落として数える。旧い `BeforeAfter` と旧い `Decisions` は書き換えてから読む（{@link readWrittenComponent}）。
+ * 部品の一覧を組み直す。部品の形に合わない要素は落として数える。旧い `Decisions` は書き換えてから読む（{@link readWrittenComponent}）。
  * 欄への写し方は {@link a2uiReportFields}。構造の規約に外れた一覧も落ちずに写す。根が無ければ欄の無い引数になる。
  */
 export function a2uiReportInput(components: readonly unknown[]): A2uiReportInput {

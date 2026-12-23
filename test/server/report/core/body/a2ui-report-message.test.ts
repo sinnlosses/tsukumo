@@ -1,10 +1,9 @@
 import { describe, expect, it } from "vitest"
+import { z } from "zod"
 
 import { a2uiReportInput } from "../../../../../src/server/report/core/body/a2ui-report-message.ts"
-import { parseLegacySections } from "../../../../../src/server/report/core/body/legacy-report-section-list.ts"
 import { reportEvents } from "../../../../../src/server/session-driver/core/message/sdk-report-message.ts"
-import { parseReportFigure } from "../../../../../src/shared/report/a2ui-report-catalog.ts"
-import { parseReportRetrospective } from "../../../../../src/shared/report/report-retrospective.ts"
+import { parseLeafComponents } from "../../../../../src/shared/report/report-block.ts"
 import type { ReportCalledEvent } from "../../../../../src/shared/session/session-event.ts"
 import { checkedToolUseId } from "../../../../fixture/tool-use-id.ts"
 
@@ -222,7 +221,7 @@ describe("写しの自己テスト", () => {
 
   it("出力から塊を 1 つ落とすと、落とした内容部品を欠けとして拾う", () => {
     const { input } = a2uiReportInput(COMPONENTS)
-    const [first, ...rest] = parseLegacySections(input.sections).sections
+    const [first, ...rest] = rebuiltFieldsSchema.parse(input).sections
     const dropped = [
       ...(first === undefined
         ? []
@@ -250,7 +249,7 @@ describe("reportEvents の a2ui の版", () => {
     expect(report.argumentChars.total).toBe(JSON.stringify({ components: COMPONENTS }).length)
   })
 
-  it("components が空の配列なら旧い版の引数として読む", () => {
+  it("components が空の配列なら、部品の無いレポートとして読む", () => {
     const [report] = reportEvents(
       checkedToolUseId("toolu_a2ui"),
       { conclusion: ["架空の結論。"], components: [] },
@@ -271,17 +270,20 @@ function reportOf(components: readonly unknown[]): ReportCalledEvent {
   return report
 }
 
+const rebuiltFieldsSchema = z.object({
+  sections: z.array(z.object({ blocks: z.array(z.unknown()) })),
+  figure: z.unknown(),
+  retrospective: z.object({ blocks: z.array(z.unknown()) }).optional(),
+})
+
 /** 組み直した引数の節・図・振り返りの部品の kind。 */
 function outputKindsOf(fields: Readonly<Record<string, unknown>>): readonly string[] {
-  const figure = parseReportFigure(fields.figure)
-  const retrospective = parseReportRetrospective(fields.retrospective)
-  return [
-    ...parseLegacySections(fields.sections).sections.flatMap((section) =>
-      section.blocks.map((block) => block.kind),
-    ),
-    ...(figure.kind === "none" ? [] : [figure.kind]),
-    ...(retrospective.kind === "none" ? [] : retrospective.blocks.map((block) => block.kind)),
-  ]
+  const { sections, figure, retrospective } = rebuiltFieldsSchema.parse(fields)
+  return parseLeafComponents([
+    ...sections.flatMap((section) => section.blocks),
+    figure,
+    ...(retrospective?.blocks ?? []),
+  ]).map((block) => block.kind)
 }
 
 /** 入力の `root` から参照を辿って集めた内容部品の kind のうち、出力の塊に無いもの（数で突き合わせる）。 */

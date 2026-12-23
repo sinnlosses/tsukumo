@@ -1,6 +1,10 @@
 # `report` の差し戻しのあとの継承は根の props の併合に一本化し、最上位の欄は引き継いだ欄の分だけ土台から写す（2026-12-07）
 
-ステータス: 採用
+ステータス: 一部置き換え（→ 0168）
+
+覆された決定:
+
+- 0168: `REPORT_ARGUMENT_FIELDS` は19欄に固定し、版は上げない（論点 3。一覧を固定で持つ方針は残る）
 
 **根の props から `ReportCalledEvent` の最上位の欄への取り出しは、呼び出しごとに `reportEvents` の1回だけにする。差し戻しのあとの継承（`report-inheritance.ts` の `inherited`）は取り出しをやり直さず、根は全26鍵を `ROOT_INHERITANCE` の表で併合し、最上位の欄は「引き継いだ欄」と同じ判定で、表 `INHERITED_EVENT_KEYS`（引数の欄 → 最上位の鍵）の分だけ土台のイベントから写す。handler（`sdk-report-tool.ts`）が構造の検査の前に取り出しと継承をやり直して根を補う経路は外し、継承で併合した根を届いた一覧の根に当てて検査する。最上位の欄は読み手が多いので残す。`REPORT_ARGUMENT_FIELDS` は今の19欄に固定し、`REPORT_USAGE_FORMAT_VERSION` は上げない。`a2uiReportFields` が根を旧い引数の形へ組み直す往復は、この ADR では外さず、後段の2つの案に回す。**
 

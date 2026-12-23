@@ -14,26 +14,29 @@
       "afterMs": 500,
       "event": {
         "kind": "report",
-        "closing": {
-          "kind": "none"
-        },
         "toolUseId": "fake-turn-running-report-1",
-        "conclusion": "架空の調べが半分済んだ。",
-        "sections": [
+        "components": [
           {
+            "id": "root",
+            "component": "Report",
+            "conclusion": ["架空の調べが半分済んだ。"],
+            "favor": "",
+            "children": ["section-1"]
+          },
+          {
+            "id": "section-1",
+            "component": "Section",
             "heading": "ここまで（架空）",
-            "blocks": [
-              {
-                "kind": "text",
-                "text": "架空の部品の読み込みを確かめた。",
-                "fold": "",
-                "aside": ""
-              }
-            ]
+            "children": ["section-1-1"]
+          },
+          {
+            "id": "section-1-1",
+            "component": "Paragraph",
+            "text": "架空の部品の読み込みを確かめた。",
+            "fold": "",
+            "aside": ""
           }
-        ],
-        "favor": "",
-        "checks": []
+        ]
       }
     },
     {
@@ -69,26 +72,29 @@
       "afterMs": 1000,
       "event": {
         "kind": "report",
-        "closing": {
-          "kind": "none"
-        },
         "toolUseId": "fake-turn-running-report-2",
-        "conclusion": "架空の続きも済んだ。",
-        "sections": [
+        "components": [
           {
+            "id": "root",
+            "component": "Report",
+            "conclusion": ["架空の続きも済んだ。"],
+            "favor": "",
+            "children": ["section-1"]
+          },
+          {
+            "id": "section-1",
+            "component": "Section",
             "heading": "続き（架空）",
-            "blocks": [
-              {
-                "kind": "text",
-                "text": "架空の部品の続きを確かめた。",
-                "fold": "",
-                "aside": ""
-              }
-            ]
+            "children": ["section-1-1"]
+          },
+          {
+            "id": "section-1-1",
+            "component": "Paragraph",
+            "text": "架空の部品の続きを確かめた。",
+            "fold": "",
+            "aside": ""
           }
-        ],
-        "favor": "",
-        "checks": []
+        ]
       }
     },
     {

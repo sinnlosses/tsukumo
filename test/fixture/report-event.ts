@@ -13,9 +13,19 @@ import {
   type RecordedReportFigure,
 } from "../../src/shared/report/a2ui-report-catalog.ts"
 import { A2UI_ROOT_ID } from "../../src/shared/report/a2ui-report-outline.ts"
-import type { ReportRetrospective } from "../../src/shared/report/report-retrospective.ts"
+import type { LeafComponent } from "../../src/shared/report/report-block.ts"
 import type { ReportCalledEvent } from "../../src/shared/session/session-event.ts"
 import { checkedToolUseId } from "./tool-use-id.ts"
+
+/** 組み立てに渡す振り返り。 */
+type ReportRetrospective =
+  | { readonly kind: "none" }
+  | {
+      readonly kind: "recorded"
+      readonly summary: string
+      readonly drafts: readonly string[]
+      readonly blocks: readonly LeafComponent[]
+    }
 
 const COMPONENT_OF_KIND: ReadonlyMap<string, string> = new Map(
   Object.entries(LEAF_COMPONENT_KINDS).map(([component, kind]) => [kind, component]),
@@ -52,7 +62,6 @@ export function reportEvent(input: ReportEventInput = {}): ReportCalledEvent {
     closing: { kind: "none" },
     waitingLine: { kind: "none" },
     droppedCount: 0,
-    brokenFenceCount: 0,
     title: undefined,
     sessionSummary: undefined,
     sessionRemaining: { kind: "unrecorded" },

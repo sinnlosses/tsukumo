@@ -22,53 +22,57 @@
       "afterMs": 1500,
       "event": {
         "kind": "report",
-        "task": {
-          "kind": "none"
-        },
-        "closing": {
-          "kind": "speech",
-          "text": "書けたよ！",
-          "expression": "proud"
-        },
         "toolUseId": "fake-report-compare-graph-1",
-        "conclusion": "架空の結論: 呼び手3つから送り先3つへの直の依存9本を、窓口1つを通す6本にし、循環が消えた。",
-        "sections": [
+        "components": [
           {
+            "id": "root",
+            "component": "Report",
+            "conclusion": [
+              "架空の結論: 呼び手3つから送り先3つへの直の依存9本を、窓口1つを通す6本にし、循環が消えた。"
+            ],
+            "favor": "",
+            "closing": {
+              "text": "書けたよ！",
+              "expression": "proud"
+            },
+            "children": ["section-1"]
+          },
+          {
+            "id": "section-1",
+            "component": "Section",
             "heading": "架空の依存の前後",
-            "blocks": [
+            "children": ["section-1-1"]
+          },
+          {
+            "id": "section-1-1",
+            "component": "Compare",
+            "title": "架空の通知まわりの依存は9本から6本になり、循環が消えた",
+            "relation": "before-after",
+            "sides": [
               {
-                "kind": "compare",
-                "title": "架空の通知まわりの依存は9本から6本になり、循環が消えた",
-                "relation": "before-after",
-                "sides": [
+                "kind": "graph",
+                "direction": "TD",
+                "source": "api -> mailer: 送る\napi -> push: 送る\nbatch -> mailer: 送る\nbatch -> push: 送る\nadmin -> mailer: 送る\nadmin -> template: 組む\nmailer -> template: 組む\npush -> template: 組む\ntemplate -.> api: 宛先を引く @a",
+                "legend": [
                   {
-                    "heading": "直に依存",
-                    "kind": "graph",
-                    "direction": "TD",
-                    "source": "api -> mailer: 送る\napi -> push: 送る\nbatch -> mailer: 送る\nbatch -> push: 送る\nadmin -> mailer: 送る\nadmin -> template: 組む\nmailer -> template: 組む\npush -> template: 組む\ntemplate -.> api: 宛先を引く @a",
-                    "legend": [
-                      {
-                        "tone": "a",
-                        "label": "循環"
-                      }
-                    ]
-                  },
-                  {
-                    "heading": "窓口を通す",
-                    "kind": "graph",
-                    "direction": "TD",
-                    "source": "api -> notify: 頼む\nbatch -> notify: 頼む\nadmin -> notify: 頼む\nnotify -> mailer: 送る\nnotify -> push: 送る\nnotify -> template: 組む",
-                    "legend": []
+                    "tone": "a",
+                    "label": "循環"
                   }
                 ],
-                "fold": "",
-                "aside": ""
+                "heading": "直に依存"
+              },
+              {
+                "kind": "graph",
+                "direction": "TD",
+                "source": "api -> notify: 頼む\nbatch -> notify: 頼む\nadmin -> notify: 頼む\nnotify -> mailer: 送る\nnotify -> push: 送る\nnotify -> template: 組む",
+                "legend": [],
+                "heading": "窓口を通す"
               }
-            ]
+            ],
+            "fold": "",
+            "aside": ""
           }
-        ],
-        "favor": "",
-        "checks": []
+        ]
       }
     },
     {

@@ -86,9 +86,9 @@ export function tableRowBest(row: TableRow) {
   return "best" in row ? row.best : undefined
 }
 
-export const MIN_TABLE_COLUMNS = 2
+const MIN_TABLE_COLUMNS = 2
 
-export const MIN_TABLE_ROWS = 1
+const MIN_TABLE_ROWS = 1
 
 export const tableBlockSchema = z
   .object({

@@ -1,6 +1,10 @@
 # `report` の内部の表現を `components` に一本化する（2026-10-28）
 
-ステータス: 採用
+ステータス: 一部置き換え（→ 0168）
+
+覆された決定:
+
+- 0168: 旧い変種（`sections`・`body` の引数）の transcript は復元のときに `components` へ組み直す（論点 3 の `body` の欄名・論点 4）
 
 **`report` を受けたあとの内部の表現は、部品の一覧 `components` だけを正にする。`ReportEvent.sections`・`SessionRecord` の `sections`・旧い塊の型は、検査・記録・描画が `components` から読む形に移したあとで外す。旧い変種（`sections`・`body` の引数）の transcript は、復元のときに `components` へ組み直して同じ経路に通す。** 一本化は利用者が決めた（2026-10-28）ので、この ADR は一本化しない案を比べない。決めるのは、読み先の置き換え方・旧い transcript の扱い・外す型と残す型・移す順の 4 つで、ADR 0039 の未決 2（検査を `components` から読む形へ進めるか）を閉じる。
 

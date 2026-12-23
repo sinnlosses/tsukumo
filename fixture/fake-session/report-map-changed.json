@@ -14,35 +14,39 @@
       "afterMs": 1000,
       "event": {
         "kind": "report",
-        "task": {
-          "kind": "task",
-          "id": "T-003",
-          "name": "架空の画面と手続きに、新しい札を足す",
-          "outcome": "finished",
-          "genre": "work"
-        },
-        "closing": {
-          "kind": "speech",
-          "text": "終わったよ！",
-          "expression": "proud"
-        },
         "toolUseId": "fake-report-map-changed",
-        "conclusion": "架空の画面と手続きに札を足しました。",
-        "sections": [
+        "components": [
           {
+            "id": "root",
+            "component": "Report",
+            "conclusion": ["架空の画面と手続きに札を足しました。"],
+            "task": {
+              "id": "T-003",
+              "name": "架空の画面と手続きに、新しい札を足す",
+              "outcome": "finished",
+              "genre": "work"
+            },
+            "favor": "",
+            "closing": {
+              "text": "終わったよ！",
+              "expression": "proud"
+            },
+            "children": ["section-1"]
+          },
+          {
+            "id": "section-1",
+            "component": "Section",
             "heading": "変えたところ（架空）",
-            "blocks": [
-              {
-                "kind": "text",
-                "text": "架空の札の組み立てを1箇所にまとめた。",
-                "fold": "",
-                "aside": ""
-              }
-            ]
+            "children": ["section-1-1"]
+          },
+          {
+            "id": "section-1-1",
+            "component": "Paragraph",
+            "text": "架空の札の組み立てを1箇所にまとめた。",
+            "fold": "",
+            "aside": ""
           }
-        ],
-        "favor": "",
-        "checks": []
+        ]
       }
     },
     {
@@ -60,17 +64,50 @@
         "kind": "report-change-summary",
         "toolUseId": "fake-report-map-changed",
         "changed": [
-          { "path": "src/ui/card.ts", "change": "modified" },
-          { "path": "src/ui/badge.ts", "change": "added" },
-          { "path": "src/ui/chip.ts", "change": "modified" },
-          { "path": "src/view/page.ts", "change": "modified" },
-          { "path": "src/view/list.ts", "change": "modified" },
-          { "path": "src/form/field.ts", "change": "added" },
-          { "path": "src/nav/menu.ts", "change": "modified" },
-          { "path": "src/hook/focus.ts", "change": "modified" },
-          { "path": "src/server/store/db.ts", "change": "modified" },
-          { "path": "src/vault/seed.ts", "change": "added" },
-          { "path": "src/vault/index.ts", "change": "added" }
+          {
+            "path": "src/ui/card.ts",
+            "change": "modified"
+          },
+          {
+            "path": "src/ui/badge.ts",
+            "change": "added"
+          },
+          {
+            "path": "src/ui/chip.ts",
+            "change": "modified"
+          },
+          {
+            "path": "src/view/page.ts",
+            "change": "modified"
+          },
+          {
+            "path": "src/view/list.ts",
+            "change": "modified"
+          },
+          {
+            "path": "src/form/field.ts",
+            "change": "added"
+          },
+          {
+            "path": "src/nav/menu.ts",
+            "change": "modified"
+          },
+          {
+            "path": "src/hook/focus.ts",
+            "change": "modified"
+          },
+          {
+            "path": "src/server/store/db.ts",
+            "change": "modified"
+          },
+          {
+            "path": "src/vault/seed.ts",
+            "change": "added"
+          },
+          {
+            "path": "src/vault/index.ts",
+            "change": "added"
+          }
         ],
         "files": 11,
         "added": 120,
@@ -87,10 +124,26 @@
           "view": {
             "level": 1,
             "lanes": [
-              { "id": "app", "title": "アプリ", "kind": "runtime" },
-              { "id": "server", "title": "手続き", "kind": "runtime" },
-              { "id": "vault", "title": "保管庫", "kind": "runtime" },
-              { "id": "docs", "title": "文書", "kind": "crosscut" }
+              {
+                "id": "app",
+                "title": "アプリ",
+                "kind": "runtime"
+              },
+              {
+                "id": "server",
+                "title": "手続き",
+                "kind": "runtime"
+              },
+              {
+                "id": "vault",
+                "title": "保管庫",
+                "kind": "runtime"
+              },
+              {
+                "id": "docs",
+                "title": "文書",
+                "kind": "crosscut"
+              }
             ],
             "boxes": [
               {
@@ -139,33 +192,94 @@
               }
             ],
             "edges": [
-              { "from": "app", "to": "server", "count": 4, "undeclared": false },
-              { "from": "server", "to": "vault", "count": 2, "undeclared": false }
+              {
+                "from": "app",
+                "to": "server",
+                "count": 4,
+                "undeclared": false
+              },
+              {
+                "from": "server",
+                "to": "vault",
+                "count": 2,
+                "undeclared": false
+              }
             ],
             "intendedEdges": [],
             "closedCount": 5,
             "findings": []
           },
           "files": [
-            { "path": "src/ui/card.ts", "boxes": ["app", "app/ui"] },
-            { "path": "src/ui/badge.ts", "boxes": ["app", "app/ui"] },
-            { "path": "src/ui/chip.ts", "boxes": ["app", "app/ui"] },
-            { "path": "src/view/page.ts", "boxes": ["app", "app/view"] },
-            { "path": "src/view/list.ts", "boxes": ["app", "app/view"] },
-            { "path": "src/form/field.ts", "boxes": ["app", "app/form"] },
-            { "path": "src/nav/menu.ts", "boxes": ["app", "app/nav"] },
-            { "path": "src/hook/focus.ts", "boxes": ["app", "app/hook"] },
-            { "path": "src/server/store/db.ts", "boxes": ["server", "server/store"] },
-            { "path": "src/vault/seed.ts", "boxes": ["vault"] },
-            { "path": "src/vault/index.ts", "boxes": ["vault"] }
+            {
+              "path": "src/ui/card.ts",
+              "boxes": ["app", "app/ui"]
+            },
+            {
+              "path": "src/ui/badge.ts",
+              "boxes": ["app", "app/ui"]
+            },
+            {
+              "path": "src/ui/chip.ts",
+              "boxes": ["app", "app/ui"]
+            },
+            {
+              "path": "src/view/page.ts",
+              "boxes": ["app", "app/view"]
+            },
+            {
+              "path": "src/view/list.ts",
+              "boxes": ["app", "app/view"]
+            },
+            {
+              "path": "src/form/field.ts",
+              "boxes": ["app", "app/form"]
+            },
+            {
+              "path": "src/nav/menu.ts",
+              "boxes": ["app", "app/nav"]
+            },
+            {
+              "path": "src/hook/focus.ts",
+              "boxes": ["app", "app/hook"]
+            },
+            {
+              "path": "src/server/store/db.ts",
+              "boxes": ["server", "server/store"]
+            },
+            {
+              "path": "src/vault/seed.ts",
+              "boxes": ["vault"]
+            },
+            {
+              "path": "src/vault/index.ts",
+              "boxes": ["vault"]
+            }
           ],
           "middles": [
-            { "id": "app/ui", "title": "部品" },
-            { "id": "app/view", "title": "画面" },
-            { "id": "app/form", "title": "入力" },
-            { "id": "app/nav", "title": "移動" },
-            { "id": "app/hook", "title": "フック" },
-            { "id": "server/store", "title": "保管" }
+            {
+              "id": "app/ui",
+              "title": "部品"
+            },
+            {
+              "id": "app/view",
+              "title": "画面"
+            },
+            {
+              "id": "app/form",
+              "title": "入力"
+            },
+            {
+              "id": "app/nav",
+              "title": "移動"
+            },
+            {
+              "id": "app/hook",
+              "title": "フック"
+            },
+            {
+              "id": "server/store",
+              "title": "保管"
+            }
           ],
           "drift": []
         }
@@ -177,9 +291,28 @@
         "kind": "report-verification",
         "toolUseId": "fake-report-map-changed",
         "stages": [
-          { "name": "typecheck", "result": "passed", "count": { "kind": "none" } },
-          { "name": "test", "result": "passed", "count": { "kind": "counted", "tests": 3152 } },
-          { "name": "architecture-map", "result": "passed", "count": { "kind": "none" } }
+          {
+            "name": "typecheck",
+            "result": "passed",
+            "count": {
+              "kind": "none"
+            }
+          },
+          {
+            "name": "test",
+            "result": "passed",
+            "count": {
+              "kind": "counted",
+              "tests": 3152
+            }
+          },
+          {
+            "name": "architecture-map",
+            "result": "passed",
+            "count": {
+              "kind": "none"
+            }
+          }
         ]
       }
     },

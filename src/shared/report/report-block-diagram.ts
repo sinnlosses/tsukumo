@@ -3,7 +3,6 @@
 import { isPlainObject } from "remeda"
 import { z } from "zod"
 
-import { readGraphSource } from "./graph-source.ts"
 import { partCardNote } from "./part-card-note.ts"
 import {
   aside,
@@ -24,10 +23,6 @@ const SVG_STATE_TONES = ["ok", "warn", "ng"] as const
 const svgToneLegendSchema = z
   .array(z.object({ tone: z.enum([...REPORT_TONES, ...SVG_STATE_TONES]), label: inlineText }))
   .meta({ id: "SvgToneLegend" })
-
-export function hasGraphNode(source: string): boolean {
-  return readGraphSource(source).nodes.length > 0
-}
 
 const graphFields = {
   direction: z.enum(["TD", "LR"]),

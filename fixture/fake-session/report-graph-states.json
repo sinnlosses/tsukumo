@@ -22,31 +22,54 @@
       "afterMs": 1000,
       "event": {
         "kind": "report",
-        "task": { "kind": "none" },
         "toolUseId": "fake-graph-states",
-        "conclusion": "架空の件数。保留は依存が片付いても手で戻すまで動かない。",
-        "figure": {
-          "kind": "graph",
-          "title": "架空の状態の流れ",
-          "direction": "LR",
-          "source": "保留 | 11 件\\n（外せる 2 件）\n着手前 | 8 件\\n（ループ可 8 件）\n着手中 | 1 件\n完了 | 120 件\n保留 -> 着手前: 手で戻す\n着手前 -> 着手中: 着手\n着手中 -> 完了: 完了\n着手前 <- 着手中: 手放す",
-          "legend": []
-        },
-        "sections": [
+        "components": [
           {
+            "id": "root",
+            "component": "Report",
+            "conclusion": ["架空の件数。保留は依存が片付いても手で戻すまで動かない。"],
+            "favor": "",
+            "closing": {
+              "text": "書けたよ！",
+              "expression": "proud"
+            },
+            "figure": "figure",
+            "children": ["section-1"]
+          },
+          {
+            "id": "section-1",
+            "component": "Section",
             "heading": "架空の節",
-            "shapeTag": "attribute",
-            "blocks": [
+            "children": ["section-1-1"]
+          },
+          {
+            "id": "section-1-1",
+            "component": "ItemList",
+            "style": "bullet",
+            "items": [
               {
-                "kind": "list",
-                "style": "bullet",
-                "items": [{ "label": "架空", "text": "状態の流れが横1行に収まるかを確かめる場面" }]
+                "label": "架空",
+                "text": "状態の流れが横1行に収まるかを確かめる場面",
+                "done": false,
+                "source": "",
+                "branch": "",
+                "branchTone": "warn"
               }
-            ]
+            ],
+            "fold": "",
+            "aside": ""
+          },
+          {
+            "id": "figure",
+            "component": "Graph",
+            "title": "架空の状態の流れ",
+            "direction": "LR",
+            "source": "保留 | 11 件\\n（外せる 2 件）\n着手前 | 8 件\\n（ループ可 8 件）\n着手中 | 1 件\n完了 | 120 件\n保留 -> 着手前: 手で戻す\n着手前 -> 着手中: 着手\n着手中 -> 完了: 完了\n着手前 <- 着手中: 手放す",
+            "legend": [],
+            "fold": "",
+            "aside": ""
           }
-        ],
-        "favor": "",
-        "closing": { "kind": "speech", "text": "書けたよ！", "expression": "proud" }
+        ]
       }
     },
     {
@@ -60,7 +83,12 @@
     },
     {
       "afterMs": 1800,
-      "event": { "kind": "turn-finished", "outcome": { "kind": "completed" } }
+      "event": {
+        "kind": "turn-finished",
+        "outcome": {
+          "kind": "completed"
+        }
+      }
     }
   ]
 }

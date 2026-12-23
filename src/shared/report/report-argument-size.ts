@@ -12,7 +12,6 @@ export const REPORT_ARGUMENT_FIELDS = [
   "workDone",
   "figure",
   "sections",
-  "body",
   "retrospective",
   "favor",
   "checks",

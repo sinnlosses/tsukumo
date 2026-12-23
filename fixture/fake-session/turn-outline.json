@@ -72,7 +72,6 @@
         },
         "toolUseId": "fake-turn-outline-report-1",
         "conclusion": "どちらに置くかの判断を待っている（架空）。",
-        "sections": [],
         "favor": "",
         "checks": []
       }
@@ -111,7 +110,6 @@
         },
         "toolUseId": "fake-turn-outline-report-2",
         "conclusion": "前提が崩れていたので止めた（架空）。",
-        "sections": [],
         "favor": "",
         "checks": []
       }

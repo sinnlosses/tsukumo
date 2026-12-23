@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest"
 
 import { reportUsageEntryOf } from "../../../src/server/report/core/usage/report-usage.ts"
-import { parseReportFigure } from "../../../src/shared/report/a2ui-report-catalog.ts"
 import { plotRows } from "../../../src/shared/report/figure-grammar.ts"
 import { plotDrawingOf } from "../../../src/shared/report/plot-drawing.ts"
 import { parseLeafComponents, type LeafComponent } from "../../../src/shared/report/report-block.ts"
@@ -49,9 +48,8 @@ function missingLeaves(input: unknown, output: unknown): readonly (string | numb
 }
 
 describe("plot の受け付け", () => {
-  it("sections と figure の両方が申告を受け付ける", () => {
+  it("申告を受け付ける", () => {
     expect(firstBlock(plot())).toMatchObject({ kind: "plot", relation: "rank" })
-    expect(parseReportFigure(plot()).kind).toBe("plot")
   })
 
   it("申告の要素は、保持した値に全部残る", () => {
