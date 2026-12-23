@@ -157,7 +157,7 @@ const CLEAR_DROPPED_BAND_TEXT =
   "/clear のあとの文は捨てられるので、送っていません。/clear だけを送り、続きを書き直してください"
 
 const SEND_DURING_TURN_BAND_TEXT = {
-  "new-request": "進行中は新しい依頼を送れません（⌘⏎ なら補足として届きます）",
+  "new-request": "進行中は新しい依頼を送れません（⌘⏎ なら作業を止めずに届きます）",
   chat: "進行中は送れません（中断してから送ってください）",
 } as const satisfies Record<SendHoldReason, string>
 

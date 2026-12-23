@@ -396,7 +396,7 @@ describe("MainView（会話の流れ）", () => {
     expect(speakers).toEqual([
       ["user", "あなた依頼架空の依頼"],
       ["character", "キャラクター架空の一言目"],
-      ["user", "あなた架空の補足"],
+      ["user", "あなた作業中に送信架空の補足"],
       ["character", "キャラクター架空の答え"],
     ])
   })

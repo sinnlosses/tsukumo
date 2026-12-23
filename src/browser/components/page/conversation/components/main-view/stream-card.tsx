@@ -1,5 +1,5 @@
 // 会話の流れの中の、投稿（右寄せ）・セリフ（左寄せ）・フェーズの札。
-// 依頼は依頼の塊（札と地の文）、補足は文面と添えた画像を投稿にする。
+// 依頼は依頼の塊（札と地の文）、補足は小見出し「作業中に送信」の下に文面と添えた画像を置いて投稿にする。
 
 import type { ReactElement, ReactNode } from "react"
 
@@ -52,6 +52,15 @@ export function PostRow(props: PostRowProps): ReactElement {
     >
       {row.record.kind === "aside" ? (
         <>
+          <Text
+            element="p"
+            size="label"
+            tone="ink-quiet"
+            weight="inherit"
+            className={styles["stream-post-heading"] ?? ""}
+          >
+            作業中に送信
+          </Text>
           {asideBadge !== undefined && <MapBoxBadge badge={asideBadge} />}
           {asideText}
           <PromptImageThumbnails images={row.record.images} />

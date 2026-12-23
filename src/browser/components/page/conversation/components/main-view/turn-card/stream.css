@@ -1,5 +1,5 @@
 /* 仕事のメインビューの会話の流れ。
-   行（セリフ・投稿・時刻）の見た目は `stream-row/stream-row.module.css` と共用で、ここは流れの縦の並びと、フェーズの札・投稿の幅だけを持つ。 */
+   行（セリフ・投稿・時刻）の見た目は `stream-row/stream-row.module.css` と共用で、ここは流れの縦の並びと、フェーズの札・投稿の幅と小見出しだけを持つ。 */
 /* 狭い画面の行の間は、組を入れる前と同じ 12px のまま。 */
 .conversation-stream {
   display: flex;
@@ -36,6 +36,9 @@
    下限は max-width にも flex の縮みにも勝つので、行の幅から脇（`--stream-row-side`）を残す。 */
 .stream-post {
   min-width: min(28rem, 100% - var(--stream-row-side));
+}
+.stream-post-heading {
+  margin: 0;
 }
 /* 答えた質問の投稿の札・本文の行・「答え直す」。 */
 .answer-post {

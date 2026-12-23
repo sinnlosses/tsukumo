@@ -8,6 +8,7 @@
         { "tag": "li", "children": [{ "tag": "button", "attributes": { "data-segment-state": "upcoming" } }] }
       ] },
       { "tag": "div", "attributes": { "data-speaker": "user" }, "children": [
+        "作業中に送信",
         "いまどこ？（架空の補足メッセージ）"
       ] }
     ] }

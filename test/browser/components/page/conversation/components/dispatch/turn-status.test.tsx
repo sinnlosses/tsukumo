@@ -263,7 +263,7 @@ describe("TurnStatus", () => {
     renderTurnStatus({})
     expect(screen.getByRole("button", { name: "送信" }).dataset["emphasis"]).toBe("solid")
     expect(screen.getByRole("button", { name: "送信" }).title).toBe(
-      "⌘⏎ で送る（委譲中は補足メッセージ）· ⌘⇧⏎ で新しい依頼として送る",
+      "⌘⏎ で送る（作業中は止めずに届く）· ⌘⇧⏎ で新しい依頼として送る",
     )
     cleanup()
 

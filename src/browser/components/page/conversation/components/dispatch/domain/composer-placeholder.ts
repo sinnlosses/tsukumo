@@ -18,7 +18,7 @@ export function composerLabel(answering: boolean, chatMode: boolean): string {
   return chatMode ? CHAT_LABEL : REQUEST_LABEL
 }
 
-const ASIDE_PLACEHOLDER = "補足を書く（作業は止めずに届く）"
+const ASIDE_PLACEHOLDER = "メッセージを書く（作業は止めずに届く）"
 
 /**
  * キャラクターがまだ届いていない・名前が無いときは、名前を使わずに操作だけを伝える（`"claude"` へ戻さない）。
