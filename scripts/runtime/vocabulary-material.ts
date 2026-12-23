@@ -27,7 +27,7 @@ import { tsukumoHomePath } from "../../src/server/adapter/tsukumo-home.ts"
 import { reportUsageDir } from "../../src/server/report/adapter/report-usage-log.ts"
 import { readUserPlainWords } from "../../src/server/report/adapter/user-plain-word-file.ts"
 import { PLAIN_WORDS } from "../../src/server/report/core/rules/plain-word.ts"
-import { parseDaysOption } from "./lib/days-option.ts"
+import { parseDaysOption } from "../shared/days-option.ts"
 import { readRecentRecords } from "./read-recent-usage.ts"
 import { vocabularyMaterialLines } from "./vocabulary-material-section.ts"
 
@@ -38,9 +38,14 @@ const USAGE = `使い方:
 
 const INCLUDE_FAKE_FLAG = "--include-fake"
 
+const DEFAULT_DAYS = 28
+
 const argv = process.argv.slice(2)
 const includeFake = argv.includes(INCLUDE_FAKE_FLAG)
-const days = parseDaysOption(argv.filter((argument) => argument !== INCLUDE_FAKE_FLAG))
+const days = parseDaysOption(
+  argv.filter((argument) => argument !== INCLUDE_FAKE_FLAG),
+  DEFAULT_DAYS,
+)
 if (days === "invalid") {
   process.stderr.write(`${USAGE}\n`)
   process.exit(2)

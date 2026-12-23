@@ -34,10 +34,10 @@ import {
 import { REPORT_MERMAID_KINDS } from "../../src/shared/report/report-block-diagram.ts"
 import { listBlockSchema } from "../../src/shared/report/report-block-prose.ts"
 import { REPORT_GENRES } from "../../src/shared/report/report-task.ts"
+import { parseDaysOption } from "../shared/days-option.ts"
 import { argumentCharsSection } from "./argument-chars-section.ts"
 import { table } from "./count-table.ts"
 import { countedSection } from "./counted-section.ts"
-import { parseDaysOption } from "./lib/days-option.ts"
 import { patternSection } from "./pattern-section.ts"
 import { readRecentRecords } from "./read-recent-usage.ts"
 import { rejectionResolutionSection } from "./rejection-resolution-section.ts"
@@ -68,6 +68,8 @@ const USAGE = `使い方:
 
 const INCLUDE_FAKE_FLAG = "--include-fake"
 
+const DEFAULT_DAYS = 28
+
 /** `figure` の表に出す種類。0件でも出す。 */
 const FIGURE_KINDS: readonly string[] = [...PLACED_FIGURE_KINDS, "none"]
 
@@ -76,7 +78,10 @@ const UNRECORDED_REASON = "unrecorded"
 
 const argv = process.argv.slice(2)
 const includeFake = argv.includes(INCLUDE_FAKE_FLAG)
-const days = parseDaysOption(argv.filter((argument) => argument !== INCLUDE_FAKE_FLAG))
+const days = parseDaysOption(
+  argv.filter((argument) => argument !== INCLUDE_FAKE_FLAG),
+  DEFAULT_DAYS,
+)
 if (days === "invalid") {
   process.stderr.write(`${USAGE}\n`)
   process.exit(2)

@@ -34,7 +34,7 @@ import {
   SPLIT_DIVIDERS,
   type SplitDivider,
 } from "../../src/shared/usage/experience-metric-record.ts"
-import { positiveIntegerArgument } from "../shared/positive-integer-argument.ts"
+import { daysOptionField } from "../shared/days-option.ts"
 
 const USAGE = `使い方:
   node scripts/runtime/experience-metric.ts [--days <日数>] [--split <YYYY-MM-DD>]`
@@ -45,7 +45,7 @@ const DEFAULT_DAYS = 28
 const FAKE_SESSION_ID = "fake-session"
 
 const optionsSchema = z.object({
-  days: positiveIntegerArgument.default(DEFAULT_DAYS),
+  days: daysOptionField(DEFAULT_DAYS),
   split: dateKeySchema.optional(),
 })
 
