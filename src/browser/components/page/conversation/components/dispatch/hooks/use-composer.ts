@@ -1,5 +1,5 @@
 // `<Composer>` のロジック。
-// 下書き・質問の帯を持ち、送信とキーの読み替え（補完へ回すか・送信するか）を持つ（送信の Enter と補完のキーが同じ `keydown` を共有するため）。
+// 送信・下書き・帯・↑ のフックを組み立て、キーの読み替え（補完へ回すか・送信するか）を持つ（送信の Enter と補完のキーが同じ `keydown` を共有するため）。
 //
 // 入力欄の規則:
 // - Enter は改行、Command+Enter で送信。IME の変換確定の Command+Enter は送らない（`isComposingKey`）
@@ -21,55 +21,19 @@
 
 import { useRef, useState, type RefObject } from "react"
 
-import {
-  MAX_PROMPT_TEXT_LENGTH,
-  type PromptRouting,
-} from "../../../../../../../shared/contract/session.ts"
 import { FRAME_ERROR_REASON } from "../../../../../../../shared/frame-error-reason.ts"
-import type { SessionId } from "../../../../../../../shared/session/session-id.ts"
 import { useArchitectureMapSelection } from "../../../../../../features/architecture-map/architecture-map-selection.ts"
-import {
-  withMapBoxMention,
-  type MapBoxBadgeValue,
-} from "../../../../../../features/architecture-map/map-box-mention.ts"
-import { useSessionSwitch } from "../../../../../../features/session-switcher/use-session-switch.ts"
-import { useDebouncedCallback } from "../../../../../../hooks/use-debounced-callback.ts"
+import type { MapBoxBadgeValue } from "../../../../../../features/architecture-map/map-box-mention.ts"
 import { usePhoneWidth } from "../../../../../../hooks/use-phone-width.ts"
-import { useInquiryJump } from "../../../../../../stores/inquiry-jump.ts"
-import {
-  startNewSession,
-  useNewSessionReturn,
-  useNewSessionReturnBand,
-} from "../../../../../../stores/new-session-return.ts"
+import { startNewSession } from "../../../../../../stores/new-session-return.ts"
 import { useRestartRefused, useSession, useTurnRunning } from "../../../../../../stores/session.ts"
 import { markBidiControls } from "../../../../../../utils/bidi-control.ts"
 import { isComposingKey } from "../../../../../../utils/composing-key.ts"
-import { clearSessionDraft, saveSessionDraft } from "../../../domain/composer-draft-storage.ts"
-import { sendableText } from "../../../domain/sendable-text.ts"
-import { isClearWithArgs } from "../../../domain/slash-clear.ts"
 import "../../../stores/composer-draft-session.ts"
 import "../../../stores/composer-sign-ask.ts"
-import { useAwaySeam } from "../../../stores/away-seam.ts"
-import { EMPTY_DRAFT, useComposerDraft, type Draft } from "../../../stores/composer-draft.ts"
-import {
-  favorBandShown,
-  favorWaiting,
-  useFavorVisibility,
-} from "../../../stores/favor-visibility.ts"
-import {
-  NEXT_STEP_CARD_BUTTON_SELECTOR,
-  NEXT_STEP_CARDS_ID,
-  nextStepCardsShown,
-  useNextStepCards,
-} from "../../../stores/next-step-card-list.ts"
+import { useComposerDraft, type Draft } from "../../../stores/composer-draft.ts"
 import { useInquiryAnswer } from "../../hooks/use-inquiry-answer.ts"
-import {
-  composerBand,
-  upwardTarget,
-  type ComposerBand,
-  type ComposerBandState,
-  type SendHoldReason,
-} from "../domain/composer-band.ts"
+import type { ComposerBand } from "../domain/composer-band.ts"
 import { loadComposerMode, saveComposerMode, type ComposerMode } from "../domain/composer-mode.ts"
 import {
   answerPlaceholder,
@@ -77,19 +41,13 @@ import {
   composerPlaceholder,
 } from "../domain/composer-placeholder.ts"
 import type { ComposerKey, ComposerSurface } from "../domain/composer-surface.ts"
-import {
-  focusMainViewOnEscape,
-  isTouchPhone,
-  useComposerFocusTiming,
-} from "./use-composer-focus.ts"
-import { useFavorJump } from "./use-favor-jump.ts"
+import { useComposerBand } from "./use-composer-band.ts"
+import { useComposerDraftEditing } from "./use-composer-draft.ts"
+import { focusMainViewOnEscape, useComposerFocusTiming } from "./use-composer-focus.ts"
+import { useComposerSend } from "./use-composer-send.ts"
+import { useComposerUpward } from "./use-composer-upward.ts"
 import { usePromptAttachment, type PromptAttachmentModel } from "./use-prompt-attachment.ts"
-import {
-  insertedTrigger,
-  useSuggestion,
-  type ActiveSuggestions,
-  type CompletionTrigger,
-} from "./use-suggestion.ts"
+import { useSuggestion, type ActiveSuggestions, type CompletionTrigger } from "./use-suggestion.ts"
 
 /**
  * `<Composer>` が画面に出す形。
@@ -142,61 +100,27 @@ export type ComposerModel = {
 }
 
 export function useComposer(): ComposerModel {
-  const dispatchAwaited = useSession((session) => session.dispatchAwaited)
   const characterName = useSession((session) => session.state.character?.name)
   const markedName = characterName === undefined ? undefined : markBidiControls(characterName)
-  const askerSubject = markedName === undefined ? "" : `${markedName}が`
   const pendingActive = useSession((session) => session.state.pending.length > 0)
   const turnInProgress = useTurnRunning()
-  const finishedTurnCount = useSession((session) => session.state.finishedTurnCount)
   const restartRefused = useRestartRefused()
-  const connected = useSession((session) => session.connection === "open")
-  const linkLost = useSession((session) => session.linkLost)
-  const refused = useSession((session) => session.connection === "refused")
-  const endedReason = useSession((session) => session.state.endedReason)
-  const projectSettingsSkipped = useSession((session) => session.state.projectSettingsSkipped)
   const chatMode = useSession((session) => session.state.chatMode)
   // 答え待ちの質問があるあいだ、入力欄は「依頼を書く場所」ではなく選択肢以外の答えを書く場所になる。
   const inquiry = useInquiryAnswer()
   // 質問に答えている間はターンが進行中でも答えとして送れる（答えを待っているのは SDK のほう）。
   const runningOutsideAnswer = turnInProgress && inquiry.kind !== "question"
-  const requestInquiryJump = useInquiryJump((state) => state.requestJump)
   const phone = usePhoneWidth()
   const slashCommands = useSession((session) => session.state.slashCommands)
   const commandDescriptions = useSession((session) => session.state.commandDescriptions)
   const draft = useComposerDraft((state) => state.draft)
   const typeDraft = useComposerDraft((state) => state.typeDraft)
   const replaceDraft = useComposerDraft((state) => state.replaceDraft)
-  const resetDraft = useComposerDraft((state) => state.resetDraft)
-  const appendToDraft = useComposerDraft((state) => state.appendToDraft)
-  // `/clear` の続きがあって送らなかった文。下書きがこの文のままのあいだだけ帯を出す。
-  const [blockedClearText, setBlockedClearText] = useState<string | undefined>(undefined)
-  const [sendDuringTurn, setSendDuringTurn] = useState<SendDuringTurn | undefined>(undefined)
-  const [overLimitPrompt, setOverLimitPrompt] = useState<OverLimitPrompt>()
-  const jumpToFavor = useFavorJump()
-  const favorShown = useFavorVisibility(favorBandShown)
-  const favorIsWaiting = useFavorVisibility(favorWaiting)
-  const dismissFavor = useFavorVisibility((state) => state.dismiss)
-  const dismissNextSteps = useNextStepCards((state) => state.dismiss)
-  const nextStepsShown = useNextStepCards(nextStepCardsShown)
-  const dismissAwaySeam = useAwaySeam((state) => state.dismiss)
-  const returnBand = useNewSessionReturnBand()
-  const dismissReturnBand = useNewSessionReturn((state) => state.dismiss)
-  const takeReturnBandFocus = useNewSessionReturn((state) => state.focusTaken)
-  const sessionSwitch = useSessionSwitch([])
   const mapBadge = useArchitectureMapSelection((state) => state.badge)
   const detachMapBadge = useArchitectureMapSelection((state) => state.detachBadge)
-  const restoreMapBadge = useArchitectureMapSelection((state) => state.restoreBadge)
   const surfaceRef = useRef<ComposerSurface | null>(null)
   const [mode, setMode] = useState<ComposerMode>(loadComposerMode)
   useComposerFocusTiming(surfaceRef)
-
-  const sessionId = useSession((session) =>
-    session.state.session.kind === "starting" ? undefined : session.state.session.sessionId,
-  )
-  const saveDraftLater = useDebouncedCallback((id: SessionId, stopped: Draft) => {
-    saveSessionDraft(id, stopped)
-  }, DRAFT_SAVE_DELAY_MS)
 
   const suggestion = useSuggestion({
     draft,
@@ -219,109 +143,34 @@ export function useComposer(): ComposerModel {
     },
   })
 
-  const submit = (routing: PromptRouting): void => {
-    if (!connected || endedReason !== undefined) {
-      return
-    }
-    const sendable = sendableText(draft.text)
-    if (sendable === undefined) {
-      return
-    }
-    if (inquiry.kind === "question") {
-      // 質問に答えている間は依頼として送らない（打った字はいま見ている1問の答えになる）。
-      inquiry.onAnswerWithText(sendable)
-    } else if (isClearWithArgs(sendable)) {
-      setBlockedClearText(draft.text)
-      return
-    } else {
-      const text = mapBadge === undefined ? sendable : withMapBoxMention(sendable, mapBadge)
-      if (text.length > MAX_PROMPT_TEXT_LENGTH) {
-        setOverLimitPrompt({ draft, overBy: text.length - MAX_PROMPT_TEXT_LENGTH })
-        return
-      }
-      dismissFavor()
-      dismissNextSteps()
-      dismissAwaySeam()
-      dismissReturnBand()
-      void sendPrompt(text, routing)
-      detachMapBadge()
-      resetPromptAttachment()
-    }
-    clearAfterSend()
-  }
+  const editing = useComposerDraftEditing({
+    surfaceRef,
+    resetSuggestion: suggestion.reset,
+    dismissDropNotice,
+  })
+  const send = useComposerSend({
+    draft,
+    inquiry,
+    chatMode,
+    runningOutsideAnswer,
+    mapBadge,
+    images: promptAttachment.images,
+    documents: promptAttachment.documents,
+    restorePromptAttachment,
+    resetPromptAttachment,
+    resetSuggestion: suggestion.reset,
+    surfaceRef,
+    keepDraft: editing.keepDraft,
+    discardDraft: editing.discardDraft,
+  })
 
-  /** 依頼を送り、届かなかったら送った分を入力欄に戻す。 */
-  const sendPrompt = async (text: string, routing: PromptRouting): Promise<void> => {
-    const unsent = {
-      draft,
-      images: promptAttachment.images,
-      documents: promptAttachment.documents,
-      badge: mapBadge,
-    }
-    const result = await dispatchAwaited((client) =>
-      client.session.prompt({ text, images: unsent.images, documents: unsent.documents, routing }),
-    )
-    if (result.kind === "ok") {
-      return
-    }
-    appendToDraft(unsent.draft.text)
-    if (sessionId !== undefined) {
-      saveDraftLater(sessionId, useComposerDraft.getState().draft)
-    }
-    restorePromptAttachment(unsent.images, unsent.documents)
-    if (unsent.badge !== undefined) {
-      restoreMapBadge(unsent.badge)
-    }
-    surfaceRef.current?.focus()
-  }
-
-  const clearAfterSend = (): void => {
-    resetDraft(EMPTY_DRAFT)
-    if (sessionId !== undefined) {
-      saveDraftLater(sessionId, EMPTY_DRAFT)
-      clearSessionDraft(sessionId)
-    }
-    suggestion.reset()
-    if (isTouchPhone()) {
-      surfaceRef.current?.blur()
-    } else {
-      surfaceRef.current?.focus()
-    }
-  }
-
-  const insertTrigger = (trigger: CompletionTrigger): void => {
-    // ボタンを押した時点で入力欄のフォーカスは外れているが、選択の位置は残っている。
-    // 打っていない間にキャレットを動かしただけでは下書きの `caret` は追いつかないので、入力欄から読めるならそちらを使う。
-    replaceDraft(insertedTrigger(draft, surfaceRef.current?.caret() ?? draft.caret, trigger))
-    suggestion.reset()
-    surfaceRef.current?.focus()
-  }
-
-  const bandState: ComposerBandState = {
-    linkLost,
-    refused,
-    pageHostname: window.location.hostname,
-    endedReason,
-    newSessionReturn:
-      returnBand.kind === "shown"
-        ? { exchangeCount: returnBand.exchangeCount, focus: returnBand.focus }
-        : undefined,
-    clearDropped: blockedClearText === draft.text,
-    promptOverBy: overLimitPrompt?.draft === draft ? overLimitPrompt.overBy : undefined,
-    sendDuringTurn:
-      runningOutsideAnswer &&
-      sendDuringTurn?.draft === draft &&
-      sendDuringTurn.finishedTurnCount === finishedTurnCount
-        ? sendDuringTurn.reason
-        : undefined,
-    phone,
+  const { band, bandState } = useComposerBand({
+    held: send.held,
     inquiry: inquiry.kind,
-    askerSubject,
-    favorShown,
-    favorWaiting: favorIsWaiting,
-    nextStepsShown,
-    projectSettingsSkipped,
-  }
+    phone,
+    characterName: markedName,
+  })
+  const onArrowUp = useComposerUpward({ draftText: draft.text, bandState })
 
   return {
     input: {
@@ -332,14 +181,7 @@ export function useComposer(): ComposerModel {
           : composerPlaceholder(markedName, chatMode, runningOutsideAnswer),
       label: composerLabel(inquiry.kind === "question", chatMode),
       draft,
-      onChange: (changed) => {
-        typeDraft(changed)
-        if (sessionId !== undefined) {
-          saveDraftLater(sessionId, changed)
-        }
-        suggestion.reset()
-        dismissDropNotice()
-      },
+      onChange: editing.onChange,
       onKeyDown: (event) => {
         const composing = isComposingKey(event)
 
@@ -351,31 +193,15 @@ export function useComposer(): ComposerModel {
           return true
         }
 
-        if (isPlainArrowUp(event, composing) && draft.text === "") {
-          const target = upwardTarget(bandState)
-          if (target !== "none") {
-            event.preventDefault()
-            if (target === "inquiry") {
-              requestInquiryJump({ focus: true })
-            } else if (target === "next-steps") {
-              focusNextStepCards()
-            } else {
-              jumpToFavor()
-            }
-            return true
-          }
+        if (onArrowUp(event, composing)) {
+          return true
         }
 
         if (event.key !== "Enter" || composing || !event.metaKey) {
           return false
         }
         event.preventDefault()
-        const holdReason = sendHoldReasonOf(runningOutsideAnswer, chatMode, event.shiftKey)
-        if (holdReason === undefined) {
-          submit(event.shiftKey ? "new-request" : "aside-while-working")
-        } else if (sendableText(draft.text) !== undefined) {
-          setSendDuringTurn({ draft, finishedTurnCount, reason: holdReason })
-        }
+        send.onSendKey(event.shiftKey)
         return true
       },
     },
@@ -401,29 +227,14 @@ export function useComposer(): ComposerModel {
       promptAttachment.images.length + promptAttachment.documents.length > 0
         ? ATTACHMENT_HELD_NOTICE
         : undefined,
-    band: composerBand(bandState, {
-      onRestart: () => {
-        startNewSession({ focusBand: false })
-      },
-      onNewSessionReturn: () => {
-        if (returnBand.kind === "shown") {
-          sessionSwitch.switchSession(returnBand.from, dismissReturnBand)
-        }
-      },
-      onNewSessionReturnFocused: takeReturnBandFocus,
-      onInquiryJump: () => requestInquiryJump({ focus: true }),
-      onFavorJump: jumpToFavor,
-    }),
+    band,
     answering: inquiry.kind === "question",
     phone,
     onSubmit: (event) => {
       event.preventDefault()
-      if (runningOutsideAnswer && chatMode) {
-        return
-      }
-      submit("aside-while-working")
+      send.onSubmitButton()
     },
-    onInsertTrigger: insertTrigger,
+    onInsertTrigger: editing.onInsertTrigger,
     newSession: {
       disabled: restartRefused,
       title: restartRefused ? FRAME_ERROR_REASON.sessionSwitchDuringTurn : NEW_SESSION_LABEL,
@@ -434,58 +245,6 @@ export function useComposer(): ComposerModel {
   }
 }
 
-/**
- * 進行中に送るキーで送らなかったときの下書きと、そのときのターンの終わった数と、保留した理由。
- * 下書きは参照で比べる（打ち直して同じ字に戻しても帯を戻さない）。
- */
-type SendDuringTurn = {
-  readonly draft: Draft
-  readonly finishedTurnCount: number
-  readonly reason: SendHoldReason
-}
-
-/**
- * 送るキーを保留する理由。保留しないなら undefined。
- * 保留するのはターンの進行中（質問への答え待ちを除く）の、雑談の送るキーと仕事の Command+Shift+Enter。
- */
-function sendHoldReasonOf(
-  runningOutsideAnswer: boolean,
-  chatMode: boolean,
-  newRequest: boolean,
-): SendHoldReason | undefined {
-  if (!runningOutsideAnswer) {
-    return undefined
-  }
-  if (chatMode) {
-    return "chat"
-  }
-  return newRequest ? "new-request" : undefined
-}
-
-/** 上限を超えて送らなかったときの下書き（参照で比べる）と、上限を超えた字数。 */
-type OverLimitPrompt = { readonly draft: Draft; readonly overBy: number }
-
-const DRAFT_SAVE_DELAY_MS = 1000
-
 export const NEW_SESSION_LABEL = "新しいセッションを始める"
 
 const ATTACHMENT_HELD_NOTICE = "添付は答えと一緒に渡せません（次の依頼に添えて送ります）"
-
-function isPlainArrowUp(event: ComposerKey, composing: boolean): boolean {
-  return (
-    event.key === "ArrowUp" && !composing && !event.metaKey && !event.ctrlKey && !event.shiftKey
-  )
-}
-
-/**
- * 流れの末尾の区画「次の一手」を見える範囲へ寄せ、先頭のカードのボタンへフォーカスを移す。
- * 区画が描かれていなければ何もしない。既に見えていればスクロールしない。
- */
-function focusNextStepCards(): void {
-  const section = document.getElementById(NEXT_STEP_CARDS_ID)
-  if (section === null) {
-    return
-  }
-  section.scrollIntoView({ block: "nearest" })
-  section.querySelector<HTMLElement>(NEXT_STEP_CARD_BUTTON_SELECTOR)?.focus({ preventScroll: true })
-}
