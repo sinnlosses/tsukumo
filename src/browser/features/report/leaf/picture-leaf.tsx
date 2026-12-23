@@ -9,7 +9,7 @@ import {
   pictureAltOf,
   type ReportImageSource,
   reportImageProps,
-} from "../../../domain/report/report-image-markdown.ts"
+} from "../../../domain/report/report-image-source.ts"
 import type { LeafValue } from "../../../domain/report/report-leaf-value.ts"
 import { figureClassName, InlineCodeText, ReportImage } from "../markdown.tsx"
 import { FoldedLeafFrame } from "./report-leaf-frame.tsx"

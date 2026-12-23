@@ -19,7 +19,7 @@ import { parseReportTask, type ReportTask } from "../../../shared/report/report-
 import { tidyKeyFigures } from "../../../shared/report/report-tidy.ts"
 import { isBlankText } from "../../../shared/utils/blank-text.ts"
 import { sectionDrawsAnything } from "../report/drawn-entry-markdown.ts"
-import type { ReportImageSource } from "../report/report-image-markdown.ts"
+import type { ReportImageSource } from "../report/report-image-source.ts"
 import { reportLeafLayoutOf } from "../report/report-leaf-value.ts"
 import { draftPendingOf, NO_DRAFT_PENDING } from "./a2ui-draft-pending.ts"
 import { a2uiReportView } from "./a2ui-report-view.ts"

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest"
 
 import { mainViewEntries } from "../../../src/browser/domain/main-view/main-view-entry.ts"
-import { reportDrawnPieces } from "../../../src/browser/domain/main-view/report-drawn-markdown.ts"
+import { reportDrawnPieces } from "../../../src/browser/domain/main-view/report-drawn-piece-set.ts"
 import { reportUsageEntryOf } from "../../../src/server/report/core/usage/report-usage.ts"
 import { reportEvents } from "../../../src/server/session-driver/core/message/sdk-report-message.ts"
 import { applyRestoredEvents } from "../../../src/server/session/core/event/restored-event.ts"

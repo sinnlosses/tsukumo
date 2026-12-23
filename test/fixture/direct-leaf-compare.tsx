@@ -3,7 +3,7 @@
 
 import { cleanup, render, type RenderResult } from "@testing-library/react"
 
-import type { ReportImageSource } from "../../src/browser/domain/report/report-image-markdown.ts"
+import type { ReportImageSource } from "../../src/browser/domain/report/report-image-source.ts"
 import {
   type LeafValue,
   reportLeafLayoutOf,

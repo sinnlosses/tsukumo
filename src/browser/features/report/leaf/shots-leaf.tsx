@@ -12,7 +12,7 @@ import { Text } from "../../../components/ui/text/text.tsx"
 import {
   type ReportImageSource,
   reportImageProps,
-} from "../../../domain/report/report-image-markdown.ts"
+} from "../../../domain/report/report-image-source.ts"
 import type { LeafValue } from "../../../domain/report/report-leaf-value.ts"
 import { CELL_STATUS_MARKS } from "../domain/table-layout.ts"
 import { ImageGalleryContext, InlineCodeText, zoomableImageSrc } from "../markdown.tsx"

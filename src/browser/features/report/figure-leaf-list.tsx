@@ -9,7 +9,7 @@ import {
   type LeafComponentKinds,
 } from "../../../shared/report/a2ui-report-catalog.ts"
 import type { FigureBlock } from "../../../shared/report/report-block.ts"
-import type { ReportImageSource } from "../../domain/report/report-image-markdown.ts"
+import type { ReportImageSource } from "../../domain/report/report-image-source.ts"
 import { reportLeafLayoutOf } from "../../domain/report/report-leaf-value.ts"
 import { directLeafElement } from "./leaf/direct-leaf-view.tsx"
 

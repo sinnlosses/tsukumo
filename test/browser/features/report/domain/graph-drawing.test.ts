@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest"
 
-import { reportImageProps } from "../../../../../src/browser/domain/report/report-image-markdown.ts"
+import { reportImageProps } from "../../../../../src/browser/domain/report/report-image-source.ts"
 import { graphDrawingOf } from "../../../../../src/browser/features/report/domain/graph-drawing.ts"
 import { graphFoldDrawingOf } from "../../../../../src/browser/features/report/domain/graph-fold-html.ts"
 import { graphFoldFigure } from "../../../../../src/browser/features/report/domain/graph-fold.ts"
-import { graphLegendItemsOf } from "../../../../../src/browser/features/report/domain/report-graph-markdown.ts"
+import { graphLegendItemsOf } from "../../../../../src/browser/features/report/domain/graph-mermaid-source.ts"
 
 const graphOf = (source: string) => ({
   kind: "graph" as const,

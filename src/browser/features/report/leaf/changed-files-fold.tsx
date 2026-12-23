@@ -8,7 +8,7 @@ import { plainInline } from "../../../../shared/report/report-inline-markdown.ts
 import { filesInBox, type ReportMap } from "../../../../shared/report/report-map.ts"
 import { Collapsible } from "../../../components/ui/collapsible/collapsible.tsx"
 import type { ChangedFilesView } from "../../../domain/report/changed-file-section.ts"
-import { FILE_CHANGE_BADGES } from "../../../domain/report/report-file-markdown.ts"
+import { FILE_CHANGE_BADGES } from "../../../domain/report/file-change-badge.ts"
 import { type FileTreeRow, fileTreeRows } from "../../../domain/report/report-file-tree.ts"
 import { CodeSpan, filesClassName, workRecordClassName } from "../markdown.tsx"
 import { useRenderMinimap } from "../minimap-slot.tsx"

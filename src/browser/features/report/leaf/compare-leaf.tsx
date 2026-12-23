@@ -10,10 +10,10 @@ import type { A2uiReportComponent } from "../../../../shared/report/a2ui-report-
 import type { A2uiReportPart } from "../../../../shared/report/a2ui-report-outline.ts"
 import { formatImageRegion } from "../../../../shared/report/report-image.ts"
 import { fencedMarkdown } from "../../../../shared/report/report-inline-markdown.ts"
-import type { ReportImageSource } from "../../../domain/report/report-image-markdown.ts"
+import type { ReportImageSource } from "../../../domain/report/report-image-source.ts"
 import type { LeafValue } from "../../../domain/report/report-leaf-value.ts"
+import { comparisonImageAltOf } from "../domain/comparison-image-alt.ts"
 import { graphDrawingOf } from "../domain/graph-drawing.ts"
-import { comparisonImageAltOf } from "../domain/report-comparison-markdown.ts"
 import {
   CodeFence,
   compareLeafClassNames,

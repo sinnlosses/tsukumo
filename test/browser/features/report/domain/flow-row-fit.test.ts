@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 
-import { flowFitsRow } from "../../../../../src/browser/features/report/domain/report-list-markdown.ts"
+import { flowFitsRow } from "../../../../../src/browser/features/report/domain/flow-row-fit.ts"
 
 const NO_DETAIL = { done: false, source: "", branch: "", branchTone: "warn" } as const
 

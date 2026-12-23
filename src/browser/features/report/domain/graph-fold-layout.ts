@@ -21,7 +21,7 @@ import {
 } from "./graph-fold-figure.ts"
 import { withLabelRoom } from "./graph-fold-label-room.ts"
 import { textWidth, wrapped } from "./graph-fold-text.ts"
-import { groupGrounds } from "./report-graph-markdown.ts"
+import { groupGrounds } from "./graph-mermaid-source.ts"
 
 /** 主経路の位置ごとの列。先頭が主経路の段、その下に主経路に無いノードを書いた順に積む（ノードの添字）。 */
 export type FoldColumn = readonly [number, ...number[]]

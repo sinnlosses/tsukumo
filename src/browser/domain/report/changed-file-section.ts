@@ -4,7 +4,7 @@ import { countBy } from "remeda"
 
 import type { ChangedFile } from "../../../shared/report/changed-file.ts"
 import type { ReportChangeSummary } from "../../../shared/report/report-change-summary.ts"
-import { FILE_CHANGE_ORDER } from "./report-file-markdown.ts"
+import { FILE_CHANGE_ORDER } from "./file-change-badge.ts"
 import { type FileTreeRow, fileTreeRows } from "./report-file-tree.ts"
 
 /**

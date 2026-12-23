@@ -9,7 +9,7 @@ import { CircleCheckIcon, CircleIcon } from "../../../components/ui/icon/icon.ts
 import { List, ListItem } from "../../../components/ui/list/list.tsx"
 import { Step, Stepper } from "../../../components/ui/stepper/stepper.tsx"
 import type { LeafValue } from "../../../domain/report/report-leaf-value.ts"
-import { flowFitsRow } from "../domain/report-list-markdown.ts"
+import { flowFitsRow } from "../domain/flow-row-fit.ts"
 import { FoldedList, InlineCodeText, InlineMarkdown, textLeafClassNames } from "../markdown.tsx"
 import styles from "./leaf.module.css"
 import { LeafFold, ReportLeafFrame } from "./report-leaf-frame.tsx"

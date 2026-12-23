@@ -2,7 +2,7 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react"
 import { type ReactElement, useState } from "react"
 import { afterEach, beforeAll, describe, expect, it } from "vitest"
 
-import type { ReportImageSource } from "../../../../../src/browser/domain/report/report-image-markdown.ts"
+import type { ReportImageSource } from "../../../../../src/browser/domain/report/report-image-source.ts"
 import type { LeafValue } from "../../../../../src/browser/domain/report/report-leaf-value.ts"
 import type { PairView } from "../../../../../src/browser/features/report/domain/pair-view.ts"
 import { directLeafElement } from "../../../../../src/browser/features/report/leaf/direct-leaf-view.tsx"

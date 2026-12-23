@@ -26,7 +26,7 @@ import { phaseTimesView } from "../report/report-phase-time.ts"
 import { phaseShiftOf } from "../work-plan-shift.ts"
 import { a2uiReportView } from "./a2ui-report-view.ts"
 import type { MainViewEntry, MainViewReportRegions } from "./main-view-shape.ts"
-import { reportDrawnPieces } from "./report-drawn-markdown.ts"
+import { reportDrawnPieces } from "./report-drawn-piece-set.ts"
 import {
   advanceTurnContext,
   bashCommandDuration,

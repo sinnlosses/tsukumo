@@ -8,7 +8,7 @@ import type {
   QuestionBriefFactBasis,
 } from "../../../../../../shared/session-driver/question-brief.ts"
 import { FIRST_NOTE_TEXT } from "../../../../../domain/first-note.ts"
-import type { ReportImageSource } from "../../../../../domain/report/report-image-markdown.ts"
+import type { ReportImageSource } from "../../../../../domain/report/report-image-source.ts"
 import { FigureLeaves } from "../../../../../features/report/figure-leaf-list.tsx"
 import {
   detailBlockClassName,

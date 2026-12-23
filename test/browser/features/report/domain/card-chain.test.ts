@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 
-import { cardChainOf } from "../../../../../src/browser/features/report/domain/card-chain-markdown.ts"
+import { cardChainOf } from "../../../../../src/browser/features/report/domain/card-chain.ts"
 
 const chain = (names: readonly string[]): string =>
   names

@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest"
 import {
   graphLegendItemsOf,
   graphSource,
-} from "../../../../../src/browser/features/report/domain/report-graph-markdown.ts"
+} from "../../../../../src/browser/features/report/domain/graph-mermaid-source.ts"
 import type { ReportGraph } from "../../../../../src/shared/report/report-block-diagram.ts"
 
 const graphOf = (source: string, legend: ReportGraph["legend"] = []): ReportGraph => ({

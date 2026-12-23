@@ -7,14 +7,14 @@ import type { A2uiReportPart } from "../../../../shared/report/a2ui-report-outli
 import type { ReportGraph } from "../../../../shared/report/report-block-diagram.ts"
 import { plainInline } from "../../../../shared/report/report-inline-markdown.ts"
 import type { LeafValue } from "../../../domain/report/report-leaf-value.ts"
-import type { CardChainItem } from "../domain/card-chain-markdown.ts"
+import type { CardChainItem } from "../domain/card-chain.ts"
 import { type GraphDrawing, graphDrawingOf } from "../domain/graph-drawing.ts"
 import {
   type FoldText,
   type GraphFoldDrawing,
   graphFoldDrawingOf,
 } from "../domain/graph-fold-html.ts"
-import { graphLegendItemsOf } from "../domain/report-graph-markdown.ts"
+import { graphLegendItemsOf } from "../domain/graph-mermaid-source.ts"
 import { figureClassName, MermaidFigure, ZoomableSvgFigure } from "../markdown.tsx"
 import { FoldedLeafFrame } from "./report-leaf-frame.tsx"
 
