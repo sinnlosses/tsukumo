@@ -49,7 +49,7 @@ export const COMMAND_GROUP_LABEL = {
 const SCREEN_COMMAND_LABEL = {
   conversation: "会話",
   character: "キャラクター",
-  "token-usage": "トークンの使用量",
+  "token-usage": "トークン消費",
   achievement: "成果",
 } satisfies Record<NavScreen, string>
 
