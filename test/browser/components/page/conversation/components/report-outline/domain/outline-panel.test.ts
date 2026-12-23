@@ -51,12 +51,10 @@ describe("loadOutlinePanel", () => {
     expect(loadOutlinePanel()).toEqual({ widthPx: undefined, collapse: "collapsed" })
   })
 
-  it("旧い形の collapsed: true は畳む、false は選んでいないに読む", () => {
+  it("旧い形（collapsed だけを持つ保存）は読めず既定に落ちる", () => {
     localStorage.setItem(STORAGE_KEY, JSON.stringify({ widthPx: 200, collapsed: true }))
-    expect(loadOutlinePanel()).toEqual({ widthPx: 200, collapse: "collapsed" })
 
-    localStorage.setItem(STORAGE_KEY, JSON.stringify({ widthPx: 200, collapsed: false }))
-    expect(loadOutlinePanel()).toEqual({ widthPx: 200, collapse: "unset" })
+    expect(loadOutlinePanel()).toEqual(DEFAULT_OUTLINE_PANEL)
   })
 })
 

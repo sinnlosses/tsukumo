@@ -1,7 +1,6 @@
 // やり取りの列の幅と、利用者が選んだ畳み。`localStorage` にこの2つだけ保存する（会話は保存しない）。
 // 読み書きに失敗しても既定へ落ちるだけで、例外は投げない。
 
-import { isPlainObject } from "remeda"
 import { z } from "zod"
 
 import { localPreference } from "../../../../../../utils/local-preference.ts"
@@ -39,40 +38,13 @@ export function isOutlineCollapsed(choice: OutlineCollapseChoice): boolean {
 // 幅か畳みのどちらかが不正なら全体を既定に落とす。
 const preference = localPreference(
   "tsukumo-outline-panel:v1",
-  z.preprocess(
-    (stored) =>
-      isPlainObject(stored)
-        ? {
-            widthPx: stored["widthPx"],
-            collapse: collapseChoiceOf(stored["collapse"], stored["collapsed"]),
-          }
-        : stored,
-    z.object({
-      widthPx: z.number().min(OUTLINE_WIDTH_MIN_PX).max(OUTLINE_WIDTH_MAX_PX).optional(),
-      collapse: z.enum(COLLAPSE_CHOICES),
-    }),
-  ),
+  z.object({
+    widthPx: z.number().min(OUTLINE_WIDTH_MIN_PX).max(OUTLINE_WIDTH_MAX_PX).optional(),
+    collapse: z.enum(COLLAPSE_CHOICES),
+  }),
   DEFAULT_OUTLINE_PANEL,
 )
 
 export const loadOutlinePanel: () => OutlinePanel = preference.load
 
 export const saveOutlinePanel: (value: OutlinePanel) => void = preference.save
-
-/**
- * 保存値の畳みを読む。旧い形（`collapsed: boolean`）も読み、`true` は畳む、`false` は選んでいないに読む。
- * 旧い形では幅をドラッグしただけでも `false` が書かれていたので、開くを選んだ印にはならない。
- */
-function collapseChoiceOf(
-  collapse: unknown,
-  legacyCollapsed: unknown,
-): OutlineCollapseChoice | undefined {
-  const found = COLLAPSE_CHOICES.find((choice) => choice === collapse)
-  if (found !== undefined) {
-    return found
-  }
-  if (typeof legacyCollapsed === "boolean") {
-    return legacyCollapsed ? "collapsed" : "unset"
-  }
-  return undefined
-}
