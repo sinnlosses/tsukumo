@@ -19,7 +19,9 @@ function press(key: string, rest: Partial<ShortcutKeyEvent> = {}): ShortcutKeyEv
 }
 
 describe("画面全体のショートカット", () => {
-  it("⌘ と英字・⌘, で操作を引く", () => {
+  it("⌘ と英字・⌘,・⌘. で操作を引く", () => {
+    const field = document.createElement("textarea")
+    expect(shortcutOf(press(".", { metaKey: true, target: field }))).toBe("interrupt")
     expect(shortcutOf(press("k", { metaKey: true }))).toBe("command-palette")
     expect(shortcutOf(press("J", { metaKey: true }))).toBe("session-switcher")
     expect(shortcutOf(press("e", { metaKey: true }))).toBe("task-board")
@@ -31,11 +33,15 @@ describe("画面全体のショートカット", () => {
     expect(shortcutOf(press("k", { metaKey: true, ctrlKey: true }))).toBe("none")
     expect(shortcutOf(press("k", { metaKey: true, altKey: true }))).toBe("none")
     expect(shortcutOf(press("k", { metaKey: true, shiftKey: true }))).toBe("none")
+    expect(shortcutOf(press(".", { metaKey: true, ctrlKey: true }))).toBe("none")
+    expect(shortcutOf(press(".", { metaKey: true, altKey: true }))).toBe("none")
+    expect(shortcutOf(press(".", { metaKey: true, shiftKey: true }))).toBe("none")
   })
 
   it("割り当てていない ⌘ のキーと変換中は読まない", () => {
     expect(shortcutOf(press("c", { metaKey: true }))).toBe("none")
     expect(shortcutOf(press("k", { metaKey: true, isComposing: true }))).toBe("none")
+    expect(shortcutOf(press(".", { metaKey: true, isComposing: true }))).toBe("none")
   })
 
   it("/ は打っていないときだけ入力欄へ移る", () => {

@@ -3,6 +3,7 @@
 import { useRef, useState } from "react"
 
 import { SETTING_ENTRIES, SETTING_FACE_LABEL } from "../../../../domain/setting-entry.ts"
+import { isTurnInterruptible } from "../../../../domain/turn-interrupt.ts"
 import { useEventListener } from "../../../../hooks/use-event-listener.ts"
 import { isOverlayOpen } from "../../../../lib/open-overlay.ts"
 import { useComposerFocus } from "../../../../stores/composer-focus.ts"
@@ -66,6 +67,11 @@ export function useCommandPaletteModel(): CommandPaletteModel {
   const restartRefused = useRestartRefused()
   const requestSplitReset = useLayoutSplitReset((state) => state.requestReset)
   const openSettings = useSettingsRequest((state) => state.openSettings)
+  const interruptible = useSession(
+    (session) =>
+      session.connection === "open" &&
+      isTurnInterruptible(session.state.turn, session.state.pending[0]),
+  )
 
   useEventListener(document, "keydown", (event) => {
     const shortcut = shortcutOf({
@@ -78,6 +84,15 @@ export function useCommandPaletteModel(): CommandPaletteModel {
       target: event.target ?? undefined,
     })
     if (shortcut === "none" || (isOverlayOpen() && !open)) {
+      return
+    }
+    // 中断できないあいだは何もしない（パレットも閉じず、既定の動作も止めない）。
+    if (shortcut === "interrupt") {
+      if (interruptible) {
+        event.preventDefault()
+        close()
+        void dispatch.session.interrupt()
+      }
       return
     }
     event.preventDefault()
@@ -164,7 +179,7 @@ export function useCommandPaletteModel(): CommandPaletteModel {
 
 /** ショートカットを持つ操作の実体。会話の画面にしか無い面（入力欄・タスクのモーダル）は、会話の画面へ移ってから開く。 */
 function useShortcutActions(): Record<
-  Exclude<Shortcut, "command-palette">,
+  Exclude<Shortcut, "command-palette" | "interrupt">,
   (opener?: HTMLElement) => void
 > {
   const requestFocus = useComposerFocus((state) => state.requestFocus)
@@ -193,7 +208,7 @@ function useShortcutActions(): Record<
 }
 
 function actionCommand(
-  shortcut: Exclude<Shortcut, "command-palette">,
+  shortcut: Exclude<Shortcut, "command-palette" | "interrupt">,
   label: string,
   run: (opener?: HTMLElement) => void,
 ): PaletteCommand {

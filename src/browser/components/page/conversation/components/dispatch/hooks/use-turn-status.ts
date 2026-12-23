@@ -23,6 +23,7 @@ import {
   turnElapsedLabel,
   turnElapsedText,
 } from "../../../../../../domain/turn-elapsed.ts"
+import { isTurnInterruptible } from "../../../../../../domain/turn-interrupt.ts"
 import { useExternalSync } from "../../../../../../hooks/use-external-sync.ts"
 import { useNowWhile } from "../../../../../../stores/clock.ts"
 import { useSession } from "../../../../../../stores/session.ts"
@@ -42,6 +43,7 @@ const SEND_LABEL = "送信"
 const ANSWER_LABEL = "答える"
 const NEXT_LABEL = "次へ"
 const INTERRUPT_LABEL = "中断"
+const INTERRUPT_TITLE = "中断（⌘.）"
 const WORK_SEND_TITLE = "⌘⏎ で送る（作業中は止めずに届く）· ⌘⇧⏎ で新しい依頼として送る"
 const CHAT_SEND_TITLE = "⌘⏎ で送る"
 const ANSWER_TITLE = "⌘⏎ で答える"
@@ -144,13 +146,14 @@ export function useTurnStatus(): TurnStatusModel {
   const chatMode = useSession((session) => session.state.chatMode)
   const backgroundTaskCount = useSession((session) => session.state.backgroundTasks.length)
   const now = useNowWhile(chatMode && isTurnCounting(turn, backgroundTaskCount))
-  const interruptible = turn.kind === "running" && inquiry.kind !== "question"
+  const firstPending = useSession((session) => session.state.pending[0])
+  const interruptible = isTurnInterruptible(turn, firstPending)
   const hold = useSeatHold(interruptible)
   const interrupt = {
     kind: "interrupt",
     label: INTERRUPT_LABEL,
     disabled: !connected,
-    title: connected ? INTERRUPT_LABEL : offlineTitle,
+    title: connected ? INTERRUPT_TITLE : offlineTitle,
     holdingPress: hold.holding,
     onInterrupt: () => {
       if (!connected) {

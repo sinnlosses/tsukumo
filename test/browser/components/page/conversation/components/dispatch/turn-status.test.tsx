@@ -116,7 +116,7 @@ describe("TurnStatus", () => {
       useSession.getState().setConnection("open")
     })
     expect(button.getAttribute("aria-disabled")).not.toBe("true")
-    expect(button.title).toBe("中断")
+    expect(button.title).toBe("中断（⌘.）")
     fireEvent.click(button)
     expect(calls).toEqual([{ procedure: "session.interrupt" }])
   })

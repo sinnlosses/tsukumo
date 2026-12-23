@@ -6,6 +6,7 @@ export type Shortcut =
   | "session-switcher"
   | "task-board"
   | "settings"
+  | "interrupt"
 
 export type ShortcutKeyEvent = {
   readonly key: string
@@ -23,6 +24,7 @@ export const SHORTCUT_KEYS = {
   "session-switcher": "mod+j",
   "task-board": "mod+e",
   settings: "mod+,",
+  interrupt: "mod+.",
 } satisfies Record<Shortcut, string>
 
 const COMMAND_KEY: ReadonlyMap<string, Shortcut> = new Map([
@@ -30,6 +32,7 @@ const COMMAND_KEY: ReadonlyMap<string, Shortcut> = new Map([
   ["j", "session-switcher"],
   ["e", "task-board"],
   [",", "settings"],
+  [".", "interrupt"],
 ])
 
 const EDITABLE = "input, textarea, select, [contenteditable]"
