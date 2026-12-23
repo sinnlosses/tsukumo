@@ -15,7 +15,7 @@
 
 行は版を持ち、版ごとに次の数と真偽値を足した（欄の名前と形は `src/server/report/core/usage/report-usage.ts` が持つ）:
 
-- 版4: `files` に `modified` の項目があるか（`hasModifiedFiles`。書き手が `files` を渡せなくなったため、新規は常に false で、型と欄だけ残す）・
+- 版4: `files` に `modified` の項目があるか（`hasModifiedFiles`。版42で書くのをやめた。集計は持つ行を読む）・
   `beforeAfter` か `image` の部品があるか（版25から `compare` か `image`。欄の名前は `hasComparisonOrImage`）・`task` を渡した最終レポートか
 - 版5: 段1の図（`image`・`mermaid`・`graph`・`svg`。`beforeAfter` の側を含む。版25から `compare` の側）があるか、
   このターンにメインが画像のファイルを `Read` したのに `image` の部品が無かったか（サブエージェントの `Read` は数えない）
@@ -33,7 +33,7 @@
 - 版15: `beforeAfter` の画像の側に `region` が付いた回を、部品の欄 `beforeAfterRegion` で数える（行の形は版14と同じ。版25から `compare` の画像の側を `compareRegion` で数える）
 - 版16: 差し戻しのあとの出し直しで、渡さずに直前の差し戻しから引き継いだ欄の名前（`inheritedFields`）。受け付けと差し戻しの両方の行に入る。
   引数の字数は渡した欄だけを数え、引き継いだ欄の字数は持たない（直前の差し戻しの行の欄ごとの字数から出せる）
-- 版17: どの型の渡し方で `report` を受けたか（`reportSchema`。いまは `a2ui` だけ。旧い行には `json-schema`・`short-type`・`body-fence` が残り、読めたままにする）。受け付けと差し戻しの両方の行に入る
+- 版17: 版17〜41の行は型の渡し方 `reportSchema` を持つ。版42で欄ごと消した
 - 版18: 逃げ道の記法を構文木（mdast）で数える（行の形は版17と同じ。版17以前の行とは数え方が違う。
   インラインコードの中の `<div>` で容れ物の深さが狂わず、ブラウザが記法として描かない形は数えない）
 - 版19: セクションごとに出た部品の種類（`sectionBlockKinds`。`sectionShapeTags` と同じ並び）、`list` の style の集合（`listStyles`）、
@@ -71,6 +71,7 @@
 - 版39: `kind: "gate-refused"` の行を足す。差し戻し・拒否・1ターン1回の上限で通した回を、時刻・セッションID・関所（`source`）・理由の名前・呼び手（`role`）・種類（`mode`: `reject`・`pass-by-cap`）だけで1行にする。本文・コマンド・セリフの文面は持たない
 - 版40: `kind: "report"` の行から `brokenFenceCount` を外し、引数の欄の字数と引き継ぎの欄の名前から `body` を外す（ADR 0168）
 - 版41: `a2ui` の版の `sections`・`figure`・`retrospective` の字数を、旧い引数の形でなく部品の JSON の長さで数える。版40以前の行のこの3欄とは比べない（ADR 0169）
+- 版42: `hasModifiedFiles` と `reportSchema` の欄を書かなくする
 - 版は上げずに任意の欄 `toolErrorFields`: 理由が `tool-error` の差し戻しの行に、形の検査で落ちた欄を `{ field, code }` の並びで持たせる。
   `field` は zod の `issues[].path` を `.` でつなぎ配列の添字を `n` に畳んだもの、`code` は `issues[].code`。結果の本文から取れたときだけ持ち、`message` と値は残さない。
   `a2ui` の版の部品の一覧が構造の規約に外れた差し戻しは、理由が `a2ui-structure` だけ（版39から。以前は `tool-error` も付けて二重に数えていた）で、`field` は違反の JSON Pointer を同じ形に畳んだもの、`code` は違反の種類

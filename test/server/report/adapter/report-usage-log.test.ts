@@ -2,7 +2,6 @@ import { readdirSync } from "node:fs"
 import { join } from "node:path"
 
 import { describe, expect, it } from "vitest"
-import { z } from "zod"
 
 import { createReportUsageLog } from "../../../../src/server/report/adapter/report-usage-log.ts"
 import {
@@ -121,7 +120,6 @@ describe("createReportUsageLog", () => {
       "unknownBlockCount",
       "listStyles",
       "mermaidKinds",
-      "hasModifiedFiles",
       "hasComparisonOrImage",
       "forTask",
       "hasFigure",
@@ -142,7 +140,6 @@ describe("createReportUsageLog", () => {
       "conclusionNumbersWithoutKeyFigures",
       "argumentChars",
       "inheritedFields",
-      "reportSchema",
       "predicateCounts",
       "measuredWordSpellings",
     ])
@@ -166,7 +163,6 @@ describe("createReportUsageLog", () => {
       componentNames: ["Table", "Markdown"],
       markdownNotationKinds: ["quote"],
       unknownBlockCount: 0,
-      hasModifiedFiles: true,
       hasComparisonOrImage: false,
       forTask: true,
       hasFigure: true,
@@ -179,7 +175,6 @@ describe("createReportUsageLog", () => {
       shortTable: true,
       argumentChars: { total: 1200, fields: { conclusion: 40, sections: 900 } },
       inheritedFields: ["favor", "closing"],
-      reportSchema: "a2ui",
     })
     // オフセットはそのマシンのローカル時刻で決まるので、頭だけを見る。
     expect(JSON.stringify(record)).toMatch(/"at":"2026-09-22T09:00:00[+-]\d{2}:\d{2}"/)
@@ -321,7 +316,6 @@ describe("createReportUsageLog", () => {
         "reasons",
         "argumentChars",
         "inheritedFields",
-        "reportSchema",
         "plainWordSpellings",
       ])
       expect(record).toMatchObject({ plainWordSpellings: ["再演", "有界な自律"] })
@@ -510,7 +504,7 @@ describe("createReportUsageLog", () => {
     },
   )
 
-  it("差し戻しの行は同じ日付ファイルに入り、鍵は版・種類・日時・セッションID・差し戻しの名前・引数の字数・引き継いだ欄の名前・型の渡し方だけ", async () => {
+  it("差し戻しの行は同じ日付ファイルに入り、鍵は版・種類・日時・セッションID・差し戻しの名前・引数の字数・引き継いだ欄の名前だけ", async () => {
     const log = createReportUsageLog(root())
 
     log.appendRejection({
@@ -535,7 +529,6 @@ describe("createReportUsageLog", () => {
       "reasons",
       "argumentChars",
       "inheritedFields",
-      "reportSchema",
     ])
     expect(record).toMatchObject({
       v: REPORT_USAGE_FORMAT_VERSION,
@@ -544,7 +537,6 @@ describe("createReportUsageLog", () => {
       reasons: ["resend", "long-paragraph"],
       argumentChars: { total: 800, fields: { conclusion: 50 } },
       inheritedFields: ["sections"],
-      reportSchema: "a2ui",
     })
   })
 
@@ -568,19 +560,4 @@ describe("createReportUsageLog", () => {
       toolErrorFields: [{ field: "sections.n.blocks.n.kind", code: "invalid_union" }],
     })
   })
-
-  it.each(["json-schema", "short-type", "body-fence"])(
-    "旧い型の渡し方（%s）で書かれた記録の行も読める",
-    async (past) => {
-      const log = createReportUsageLog(root())
-      log.append(entry(at(9, 0)))
-      await log.flush()
-      const [line] = readLines("2026-09-22.jsonl")
-
-      expect(
-        reportUsageRecordSchema.safeParse({ ...z.looseObject({}).parse(line), reportSchema: past })
-          .success,
-      ).toBe(true)
-    },
-  )
 })

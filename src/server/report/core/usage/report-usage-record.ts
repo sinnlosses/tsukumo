@@ -23,7 +23,7 @@ import { REPORT_PATTERNS } from "./report-pattern.ts"
  * 欄を足したら版を上げ、集計は `MIN_FORMAT_VERSION` より古い行を読まない。
  * 集計は版で分母を切らず、欄を記録した行を分母にする。
  */
-export const REPORT_USAGE_FORMAT_VERSION = 41 satisfies number
+export const REPORT_USAGE_FORMAT_VERSION = 42 satisfies number
 
 /** どの駆動で起こしたプロセスの行か（版19から）。`fake` は疑似セッションで、集計は既定で除く。 */
 const reportUsageDriverSchema = z.enum(["sdk", "fake"])
@@ -40,14 +40,6 @@ const argumentCharsSchema = z
 
 /** 引き継いだ欄の名前（版16から）。 */
 const inheritedFieldsSchema = z.array(z.enum(REPORT_ARGUMENT_FIELDS)).readonly()
-
-/** どの型の渡し方で受けたか（版17から）。旧い渡し方の記録も読めたまま残す。書くのは `a2ui` だけ。 */
-const PAST_REPORT_SCHEMA_VARIANTS = ["json-schema", "short-type", "body-fence", "a2ui"] as const
-
-/** 使用量の記録の行へ書く、いまの渡し方。 */
-export const REPORT_SCHEMA = "a2ui" as const satisfies (typeof PAST_REPORT_SCHEMA_VARIANTS)[number]
-
-const reportSchemaVariantSchema = z.enum(PAST_REPORT_SCHEMA_VARIANTS)
 
 /** 形の名前（節が表す内容の形）。過去の行が持つ形の名前を読み戻すために残す。 */
 export const REPORT_SHAPE_TAGS = [
@@ -138,7 +130,7 @@ const acceptedFields = reportShapeTagUsageSchema.unwrap().extend({
   listStyles: z.array(z.string()).readonly(),
   /** その回に出た `mermaid` の図の種類（ソースの最初の語。重複無し。`figure` の図を含む。版19から）。 */
   mermaidKinds: z.array(z.string()).readonly(),
-  /** その回に使った `a2ui` の部品の名前（重複無し。`a2ui` 以外の渡し方では空。版24から）。 */
+  /** その回に使った `a2ui` の部品の名前（重複無し。版24から）。 */
   componentNames: z.array(z.string()).readonly(),
   /** その回に置いたつまみの数（版27から。欄の無い行は 0 と読む）。 */
   parameterCount: z.number(),
@@ -150,8 +142,6 @@ const acceptedFields = reportShapeTagUsageSchema.unwrap().extend({
   driver: reportUsageDriverSchema,
   /** 知らない種類で境界で落とした塊と、式を評価できず静的な一覧から外した部品の数。 */
   unknownBlockCount: z.number(),
-  /** 旧い記録では `files` の塊に `modified` の項目があるか。新規は常に false（版4から）。 */
-  hasModifiedFiles: z.boolean(),
   /** `compare` か `image` の塊が1つでもあるか（版4から。版24までは前後の塊だけを数えた別の名前の欄）。 */
   hasComparisonOrImage: z.boolean(),
   /** `task` を渡した最終レポートか（版4から）。 */
@@ -192,8 +182,6 @@ const acceptedFields = reportShapeTagUsageSchema.unwrap().extend({
   argumentChars: argumentCharsSchema,
   /** 渡さずに、直前に差し戻した呼び出しから引き継いだ欄の名前（版16から）。 */
   inheritedFields: inheritedFieldsSchema,
-  /** どの型の渡し方で受けたか（版17から）。 */
-  reportSchema: reportSchemaVariantSchema,
   /** 地の文の和語の動詞とサ変の数（版31から）。 */
   predicateCounts: predicateCountsSchema,
   /** 地の文で見つけた語彙表（`PLAIN_WORDS`）の計測の段階の項目名。空でも持つ（版33から）。 */
@@ -210,7 +198,7 @@ export type ReportUsageRecord = z.infer<typeof reportUsageRecordSchema>
 
 /**
  * 差し戻した `report` 1回の記録の行。受け付けの行と同じファイルに入り、`kind` の有無で見分ける（受け付けの行に `kind` は無い）。
- * 書いてよいのは時刻・セッションID・差し戻しの種類の名前・引数の字数・引き継いだ欄の名前・型の渡し方・言い換え表の綴りだけ。
+ * 書いてよいのは時刻・セッションID・差し戻しの種類の名前・引数の字数・引き継いだ欄の名前・言い換え表の綴りだけ。
  * `kind` が `counted` の行は、通した `report` が当たった数えるだけの条の名前を同じ形で持つ（版21から）。差し戻しの集計に混ぜない。
  * 辿れない部品だけが違反で、その部品を捨てて通した `report` の `counted` の行は、`reasons` に `a2ui-unreferenced-dropped` を持つ（版26から。部品の中身・`id` は持たない）。
  * 節の先頭の `memo` の `Note`・`favor` の無い `favorOptions` を補正して通した `report` の `counted` の行は、`reasons` に `memo-without-owner`・`favor-options-without-favor` を持つ。
@@ -230,8 +218,6 @@ export const reportRejectionRecordSchema = z
     argumentChars: argumentCharsSchema,
     /** 差し戻した呼び出しが引き継いだ欄の名前（版16から）。 */
     inheritedFields: inheritedFieldsSchema,
-    /** どの型の渡し方で受けたか（版17から）。 */
-    reportSchema: reportSchemaVariantSchema,
     /**
      * 同じセッションの次の `report` の呼び出し。`reasons` はその呼び出しが差し戻された理由で、受け付けなら空。
      * `chars` はその引数の字数の合計。

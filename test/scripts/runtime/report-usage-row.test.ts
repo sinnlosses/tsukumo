@@ -10,6 +10,7 @@ import {
   speechCountSchema,
   speechRejectionSchema,
 } from "../../../scripts/runtime/report-usage-row.ts"
+import { modifiedWithoutVisualSection } from "../../../scripts/runtime/report-usage-section.ts"
 import { REPORT_USAGE_FORMAT_VERSION } from "../../../src/server/report/core/usage/report-usage-record.ts"
 
 describe("集計が読む記録の形", () => {
@@ -52,6 +53,16 @@ describe("集計が読む記録の形", () => {
     argumentChars: { total: 0, fields: {} },
     inheritedFields: [],
   }
+
+  it("hasModifiedFiles の欄が無い現行の版の行を読め、modified ありには数えない", () => {
+    const { hasModifiedFiles: _dropped, ...rest } = acceptedRow
+    const current = recordSchema.safeParse({ v: REPORT_USAGE_FORMAT_VERSION, ...rest })
+
+    expect(current.success).toBe(true)
+    expect(current.success && modifiedWithoutVisualSection([current.data])).toMatch(
+      /modified あり\s+0 /,
+    )
+  })
 
   it("版24の行(部品の名前の欄がある)は読め、版23の行は読まない", () => {
     const current = recordSchema.safeParse({ v: REPORT_USAGE_FORMAT_VERSION, ...acceptedRow })

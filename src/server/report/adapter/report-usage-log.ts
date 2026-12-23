@@ -8,7 +8,6 @@ import {
 import { isoWithOffset, localDateKey } from "../../adapter/local-time.ts"
 import { tsukumoHomePath } from "../../adapter/tsukumo-home.ts"
 import {
-  REPORT_SCHEMA,
   REPORT_USAGE_FORMAT_VERSION,
   gateRefusalRecordSchema,
   reportFollowUpRecordSchema,
@@ -159,7 +158,6 @@ function toRejectionRecord(
     reasons: entry.reasons,
     argumentChars: entry.argumentChars,
     inheritedFields: entry.inheritedFields,
-    reportSchema: REPORT_SCHEMA,
     ...(nextCall === undefined ? {} : { nextCall }),
     ...(entry.toolErrorFields.length === 0 ? {} : { toolErrorFields: entry.toolErrorFields }),
     ...(entry.plainWordSpellings.length === 0
@@ -202,7 +200,6 @@ function toRecord(entry: ReportUsageEntry): ReportUsageRecord {
     unknownBlockCount: entry.unknownBlockCount,
     listStyles: entry.listStyles,
     mermaidKinds: entry.mermaidKinds,
-    hasModifiedFiles: entry.hasModifiedFiles,
     hasComparisonOrImage: entry.hasComparisonOrImage,
     forTask: entry.forTask,
     hasFigure: entry.hasFigure,
@@ -223,7 +220,6 @@ function toRecord(entry: ReportUsageEntry): ReportUsageRecord {
     conclusionNumbersWithoutKeyFigures: entry.conclusionNumbersWithoutKeyFigures,
     argumentChars: entry.argumentChars,
     inheritedFields: entry.inheritedFields,
-    reportSchema: REPORT_SCHEMA,
     predicateCounts: entry.predicateCounts,
     measuredWordSpellings: entry.measuredWordSpellings,
   }

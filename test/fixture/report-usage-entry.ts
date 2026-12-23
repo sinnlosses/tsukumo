@@ -51,7 +51,6 @@ export function reportUsageEntry(
     unknownBlockCount: 0,
     listStyles: ["bullet"],
     mermaidKinds: [],
-    hasModifiedFiles: true,
     hasComparisonOrImage: false,
     forTask: true,
     hasFigure: true,

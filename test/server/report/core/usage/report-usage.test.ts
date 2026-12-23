@@ -511,7 +511,6 @@ describe("reportUsageEntryOf", () => {
       unknownBlockCount: 2,
       listStyles: [],
       mermaidKinds: [],
-      hasModifiedFiles: false,
       hasComparisonOrImage: false,
       forTask: false,
       hasFigure: false,

@@ -116,8 +116,6 @@ export type ReportUsageEntry = ReportVerifyUsage &
     readonly listStyles: readonly ReportListStyle[]
     /** その回に出た `mermaid` の図の種類（ソースの最初の語。重複無し。`figure` の図を含む）。 */
     readonly mermaidKinds: readonly string[]
-    /** 常に false。旧い記録との互換のために欄を残す。 */
-    readonly hasModifiedFiles: boolean
     /** `compare`・`image`・`shots` の塊が1つでもあるか（`figure` を含む）。 */
     readonly hasComparisonOrImage: boolean
     /** 段1の図（`image`・`mermaid`・`graph`・`svg`。`compare` の側と `figure` を含む）が1つでもあるか。 */
@@ -341,7 +339,6 @@ export function reportUsageEntryOf(
       drawn.flatMap((leaf) => (leaf.component === "ItemList" ? [leaf.style] : [])),
     ),
     mermaidKinds: unique(mermaidSourcesOfLeaves(drawn).map(mermaidKind)),
-    hasModifiedFiles: false,
     hasComparisonOrImage: drawn.some(
       (leaf) =>
         leaf.component === "Compare" || leaf.component === "Picture" || leaf.component === "Shots",

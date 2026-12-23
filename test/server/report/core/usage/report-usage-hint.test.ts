@@ -11,7 +11,7 @@ import { usageEntryOf, usageEntryOfBlocks } from "../../../../fixture/report-usa
 import { checkedOptionalToolUseId, checkedToolUseId } from "../../../../fixture/tool-use-id.ts"
 
 describe("reportUsageEntryOf", () => {
-  it("hasModifiedFiles は常に false で、前後図か画像の有無・task の有無を塊の欄とは別の真偽値で持つ", () => {
+  it("前後図か画像の有無・task の有無を塊の欄とは別の真偽値で持つ", () => {
     const text: LeafComponent = { kind: "text", text: "架空の根拠。", fold: "", aside: "" }
     const compareFigure: LeafComponent = {
       kind: "compare",
@@ -42,12 +42,12 @@ describe("reportUsageEntryOf", () => {
     const table: readonly {
       readonly blocks: readonly LeafComponent[]
       readonly task: boolean
-      readonly expected: readonly [boolean, boolean, boolean]
+      readonly expected: readonly [boolean, boolean]
     }[] = [
-      { blocks: [text], task: false, expected: [false, false, false] },
-      { blocks: [text], task: true, expected: [false, false, true] },
-      { blocks: [compareFigure], task: false, expected: [false, true, false] },
-      { blocks: [image], task: true, expected: [false, true, true] },
+      { blocks: [text], task: false, expected: [false, false] },
+      { blocks: [text], task: true, expected: [false, true] },
+      { blocks: [compareFigure], task: false, expected: [true, false] },
+      { blocks: [image], task: true, expected: [true, true] },
     ]
 
     for (const row of table) {
@@ -57,9 +57,7 @@ describe("reportUsageEntryOf", () => {
       })
       const entry = usageEntryOf(event)
 
-      expect([entry.hasModifiedFiles, entry.hasComparisonOrImage, entry.forTask]).toEqual(
-        row.expected,
-      )
+      expect([entry.hasComparisonOrImage, entry.forTask]).toEqual(row.expected)
     }
   })
 

@@ -30,7 +30,7 @@ export function shortTableSection(rows: readonly UsageRecord[]): string {
   ].join("\n")
 }
 
-/** modified のファイルがあるレポートのうち、前後図も画像も無かった数。`hasModifiedFiles` が常に false になる前の記録だけが数に入る。 */
+/** modified のファイルがあるレポートのうち、前後図も画像も無かった数。`hasModifiedFiles` を持つ古い記録だけが数に入る。 */
 export function modifiedWithoutVisualSection(reports: readonly UsageRecord[]): string {
   if (reports.length === 0) {
     return "modified のファイルがあるのに前後図も画像も無いレポート: 記録した行が無い"
@@ -127,7 +127,7 @@ export function howToVerifySection(
 }
 
 function modifiedWithoutVisualLine(label: string, rows: readonly UsageRecord[]): string {
-  const modified = rows.filter((record) => record.hasModifiedFiles)
+  const modified = rows.filter((record) => record.hasModifiedFiles === true)
   const missing = modified.filter((record) => !hasComparisonOrImageOf(record)).length
   const percent = (modified.length === 0 ? 0 : (missing / modified.length) * 100).toFixed(1)
   return `  ${label.padEnd(16)} modified あり ${String(modified.length).padStart(5)}  うち前後図も画像も無し ${String(missing).padStart(5)}  ${percent.padStart(5)}%`

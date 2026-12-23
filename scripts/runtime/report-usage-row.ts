@@ -26,7 +26,8 @@ const recordShape = {
   escapeNotations: z.array(z.string()),
   unknownBlockCount: z.number(),
   blockFields: z.array(z.string()),
-  hasModifiedFiles: z.boolean(),
+  /** 書くのをやめた欄で、古い行だけが持つ。 */
+  hasModifiedFiles: z.boolean().optional(),
   hasBeforeAfterOrImage: z.boolean().optional(),
   hasComparisonOrImage: z.boolean().optional(),
   forTask: z.boolean(),

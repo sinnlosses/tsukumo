@@ -125,7 +125,6 @@ describe("createSessionManager", () => {
           unknownBlockCount: 0,
           listStyles: [],
           mermaidKinds: [],
-          hasModifiedFiles: false,
           hasComparisonOrImage: false,
           forTask: false,
           hasFigure: false,
