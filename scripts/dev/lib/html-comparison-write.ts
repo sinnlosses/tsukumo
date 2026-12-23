@@ -25,8 +25,8 @@ import { EXPRESSIONS } from "../../../src/shared/character-pack/expression.ts"
 import { staticReportComponents } from "../../../src/shared/report/report-static-component-list.ts"
 import { type ReportTaskOutcome, reportTaskSchema } from "../../../src/shared/report/report-task.ts"
 import { isToolUseId, type ToolUseId } from "../../../src/shared/session/tool-use-id.ts"
+import { extractComponents, judgeOutput } from "./a2ui-output-judge.ts"
 import { A2UI_STRUCTURE_RULES } from "./a2ui-structure-rule.ts"
-import { extractComponents, judgeOutput } from "./a2ui-write-trial.ts"
 
 /** 題材。`task` はタスクの作業の題材だけが持ち、無ければタスクの作業ではない。 */
 export type ComparisonTopic = {

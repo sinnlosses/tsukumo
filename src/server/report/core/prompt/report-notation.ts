@@ -8,7 +8,7 @@
  * 部品を材料の構造から選択する条の本文（番号は付けない）。
  * `report` の外に書いた文は画面に出ないので、材料の構造は書き出させず、決めてから選ぶ手順として書く。
  */
-export const REPORT_PART_CHOICE_GUIDE =
+const REPORT_PART_CHOICE_GUIDE =
   "**部品は材料の構造から選択する。** 記述の前に、読み手が判断する事項と材料の構造を決定する。" +
   "変更前後は `Compare`（`relation: before-after`）、案の比較と採否は `OptionCompare`、名前が連結するフロー・分岐・状態遷移は `Graph`（原因の分類・階層は囲み）、" +
   "主体間のやり取りの順序だけ `Mermaid`、" +

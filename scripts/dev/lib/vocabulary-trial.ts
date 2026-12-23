@@ -25,7 +25,7 @@ import { MAX_FIRST_SENTENCE, MAX_HEADING } from "../../../src/shared/report/repo
 import { reportOutline } from "../../../src/shared/report/report-outline.ts"
 import { staticReportComponents } from "../../../src/shared/report/report-static-component-list.ts"
 import { isToolUseId, type ToolUseId } from "../../../src/shared/session/tool-use-id.ts"
-import { extractComponents } from "./a2ui-write-trial.ts"
+import { extractComponents } from "./a2ui-output-judge.ts"
 import { judgeReport, type ReportJudgement, reportSystemPrompt } from "./html-comparison-write.ts"
 
 export const TRIAL_TARGETS = ["report", "speech"] as const
