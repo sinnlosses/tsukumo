@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8" />
+<title>ハブの一覧・全面で部屋の名前が2回出る — 案の見本（2026-12-23）</title>
+<style>
+  :root { color-scheme: dark; }
+  body { margin: 0; padding: 24px; background: #141318; color: #ece9ef; font: 14px/1.7 system-ui, "Hiragino Sans", sans-serif; }
+  h1 { font-size: 24px; line-height: 1.35; margin: 0 0 10px; }
+  p { margin: 0 0 14px; color: #b9b4bf; max-width: 1080px; }
+  section { margin-bottom: 44px; }
+  h2 { font-size: 18px; margin: 0 0 8px; }
+  h2 small { font-weight: 400; color: #9a95a0; margin-left: 8px; font-size: 13px; }
+  h3 { font-size: 14px; margin: 18px 0 6px; color: #ece9ef; }
+  ul { margin: 0 0 14px; padding-left: 20px; color: #b9b4bf; max-width: 1080px; }
+  figure { margin: 0 0 12px; }
+  figcaption { font-size: 12.5px; color: #9a95a0; margin-top: 4px; }
+  img { display: block; width: 100%; border-radius: 10px; border: 1px solid #2c2a33; }
+  /* 頭と帯の切り出しは 2 倍の解像度で撮ったので、撮った幅（CSS の px）で並べて見かけの大きさをそろえる。 */
+  img.top-wide { max-width: 1512px; }
+  img.top-narrow { max-width: 1100px; }
+  img.top-cell { max-width: 912px; }
+  /* 全体の画は 1 倍。3 枚を横に並べ、押すと原寸で開く。 */
+  .row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; align-items: start; max-width: 1512px; margin-bottom: 14px; }
+  .grid-row { max-width: 1512px; }
+  code, pre { font-size: 12.5px; }
+  pre { background: #1d1b22; border: 1px solid #2c2a33; border-radius: 8px; padding: 10px 14px; color: #cfcad5; max-width: 1080px; overflow-x: auto; }
+  details { max-width: 1080px; margin: 0 0 14px; color: #b9b4bf; }
+  summary { cursor: pointer; color: #ece9ef; }
+  table { border-collapse: collapse; margin: 0 0 14px; font-size: 13px; color: #b9b4bf; }
+  th, td { padding: 6px 18px 6px 0; text-align: left; border-bottom: 1px solid #2c2a33; vertical-align: top; }
+  th { color: #ece9ef; font-weight: 600; }
+  .ok { color: #9fd5a8; } .warn { color: #f0c58a; } .ng { color: #f08a8a; }
+</style>
+</head>
+<body>
+<h1>ハブの一覧・全面で部屋の名前が2回出る — 案の見本</h1>
+<p>決定: 2026-12-23 に利用者が案B「区画の頭を番号とボタンだけにする」を選んだ。正典は <code>docs/architecture/screen-design/hub-page.md</code>「マスの頭」。</p>
+<p>比べる問い: ハブ（<code>/room-grid</code>）の一覧の右の区画と全面では、ハブが描く区画の頭（番号・部屋の名前・作業ツリー名・ボタン）と、iframe の中の部屋が描く帯の名乗り（プロジェクト名・部屋の名前・短縮ID）に、同じ名前が上下に並ぶ。一覧では左のサイドバーの選んだ行も入れて3回出る。一覧と全面で、名乗りをどちらに1つだけ出すか。</p>
+<p>前提: 部屋・作業ツリー・会話はすべて架空。いまの main（<code>eccf92d0c</code>）の <code>dist/</code> で、<code>scripts/hub/open-room-grid.ts</code> を <code>TSUKUMO_DRIVER=fake</code>・ホスト none で起こし、作業ツリー tsukumo-3・tsukumo-5・tsukumo-7 に疑似の部屋を1つずつ並べた（部屋の名前は 若草の間・海の間・桜の間、短縮IDは FA）。各部屋に架空の依頼を1つ送ってから撮った。帯のプロジェクト名と区画の頭の作業ツリー名はどちらも <code>basename(cwd)</code> なので同じ字になる。案A〜C は実装せず、ハブのページと部屋の iframe に CSS・DOM を差して作った（中身は末尾）。</p>
+<p>場面: 一覧（1512×900、サイドバーは既定の 320px）・全面（1512×900）・狭い窓の一覧（1100×800。サイドバーは可動域の上限の 317px に詰まり、部屋の iframe は下限の 761px）。各場面の上に、サイドバーの頭から区画の頭・帯までを 2 倍で切り出した画を置き、下に画面全体の画（1 倍。押すと原寸）を並べた。選んでいる部屋は若草の間。</p>
+<p>撮っていない場面: 外の部屋（ハブが起こしていない部屋）で区画の頭に出る「元のタブへ」と、前に出せなかった理由。ホストが orca か cmux のときだけ出るので、ホスト none の架空のハブでは出ない。どの案でも、この2つは「全面に広げる」／「一覧に戻る」と同じ場所に並ぶ。</p>
+
+<section><h2>格子<small>どの案でも同じ（今の形だけ撮った）</small></h2>
+  <figure><img class="top-cell" src="now-grid-top.png" alt="格子のマスの頭（1 若草の間 tsukumo-3・開く）と、その下に縮んだ部屋の帯。帯の字は 2 倍の画面でもごく小さい" /><figcaption>マスの頭と縮んだ帯（2 倍で切り出し）</figcaption></figure>
+  <figure class="grid-row"><a href="now-grid.png"><img src="now-grid.png" alt="格子。サイドバーに部屋3つの行、舞台に 2 列でマスが3つ" /></a><figcaption>格子の全体（1512×900）</figcaption></figure>
+  <ul>
+    <li>格子ではマスの頭が名乗る（決まっていること）。部屋は 1600×900 で描いて約 0.36 倍に縮むので、帯のプロジェクト名は約 6.5px、部屋の名前は約 4.7px になる。どの案もマスの頭は変えない</li>
+    <li>案A で「埋め込まれた部屋は帯の名乗りを出さない」とすると、格子の縮んだ帯からも名乗りが消える（読めない大きさの字が消えるだけで、マスの見た目はほぼ変わらない）</li>
+    <li>今からある崩れ（どの案とも別）: 会話のある部屋を格子に並べると、ハブ側のマスの器（<code>.room-frame</code>、<code>overflow: hidden</code>）が 25px 転がり、縮んだ帯がマスの上へ隠れて下に 25px の空きが出る。3 つのマスすべてで <code>scrollTop</code> が 25 だった。上の画は、撮る前に <code>scrollTop</code> を 0 に戻してから撮った</li>
+  </ul>
+</section>
+
+<section><h2>今の形<small>区画の頭と帯の両方が名乗る</small></h2>
+  <figure><img class="top-wide" src="now-list-top.png" alt="一覧の上端。サイドバーの行「1 若草の間 tsukumo-3」、区画の頭「1 若草の間 tsukumo-3 … 全面に広げる」、帯「tsukumo-3 若草の間 - FA」が並ぶ" /><figcaption>一覧の上端（2 倍）</figcaption></figure>
+  <figure><img class="top-wide" src="now-full-top.png" alt="全面の上端。頭「1 若草の間 tsukumo-3 … 一覧に戻る」と帯「tsukumo-3 若草の間 - FA」" /><figcaption>全面の上端（2 倍）</figcaption></figure>
+  <figure><img class="top-narrow" src="now-narrow-top.png" alt="狭い窓の一覧の上端。帯のプロジェクト名が「tsuku…」に切れ、区画の頭は「若草の間 tsukumo-3」を全部出す" /><figcaption>狭い窓の一覧の上端（2 倍）</figcaption></figure>
+  <div class="row">
+    <figure><a href="now-list.png"><img src="now-list.png" alt="今の形の一覧の全体" /></a><figcaption>一覧 1512×900</figcaption></figure>
+    <figure><a href="now-full.png"><img src="now-full.png" alt="今の形の全面の全体" /></a><figcaption>全面 1512×900</figcaption></figure>
+    <figure><a href="now-narrow.png"><img src="now-narrow.png" alt="今の形の狭い窓の一覧の全体" /></a><figcaption>狭い窓の一覧 1100×800</figcaption></figure>
+  </div>
+  <ul>
+    <li>名前の回数: 一覧は部屋の名前・作業ツリー名とも 3 回（サイドバーの行・区画の頭・帯）、全面は 2 回（頭・帯）</li>
+    <li>区画の頭は高さ 45px、帯は 40px。頭の名前はボタンで（格子では「開く」と同じ口。一覧・全面では遷移の表で何も起きない）、乗せると title に「部屋の名前・作業ツリー名・ブランチ・ポート」が出る</li>
+    <li>狭い窓: iframe が 761px になり、帯の名乗りの幅が 248px から 223px に縮んで、プロジェクト名が「tsuku…」に切れる。区画の頭は全部出す</li>
+  </ul>
+</section>
+
+<section><h2>案A 部屋の帯の名乗りを落とす<small>ハブに埋め込まれた部屋は、帯に顔と短縮IDだけを出す</small></h2>
+  <figure><img class="top-wide" src="a-list-top.png" alt="案A の一覧の上端。区画の頭は今のまま、帯は顔・FA・門・歯車" /><figcaption>一覧の上端（2 倍）</figcaption></figure>
+  <figure><img class="top-wide" src="a-full-top.png" alt="案A の全面の上端。頭「1 若草の間 tsukumo-3 … 一覧に戻る」、帯は顔と FA から始まる" /><figcaption>全面の上端（2 倍）</figcaption></figure>
+  <figure><img class="top-narrow" src="a-narrow-top.png" alt="案A の狭い窓の一覧の上端。帯は顔・FA・門・歯車で、切れる字が無い" /><figcaption>狭い窓の一覧の上端（2 倍）</figcaption></figure>
+  <div class="row">
+    <figure><a href="a-list.png"><img src="a-list.png" alt="案A の一覧の全体" /></a><figcaption>一覧 1512×900</figcaption></figure>
+    <figure><a href="a-full.png"><img src="a-full.png" alt="案A の全面の全体" /></a><figcaption>全面 1512×900</figcaption></figure>
+    <figure><a href="a-narrow.png"><img src="a-narrow.png" alt="案A の狭い窓の一覧の全体" /></a><figcaption>狭い窓の一覧 1100×800</figcaption></figure>
+  </div>
+  <ul>
+    <li>何が変わるか: 帯の左端のプロジェクト名・部屋の名前と区切りの「-」を出さない。顔（キャラクターの選択メニュー）と短縮IDのボタン（切り替え画面を開く口）は帯の左端に残す。区画の頭は今のまま</li>
+    <li>名前の回数: 一覧 2 回（行・頭）、全面 1 回（頭）。名乗りはどの表示でもハブの側にそろう（格子・一覧・全面とも頭）</li>
+    <li>変える場所: 部屋の側（帯）。部屋が「ハブに埋め込まれている」と知る判定が要る。ハブの側は変えない。<code>nav-room-and-switch.md</code> の「出すのは帯の左端1箇所だけ」に、埋め込まれたときの例外を足すことになる</li>
+    <li>狭い窓: 名乗りの幅が 223px から 69px になり、帯に切れる字が無くなる。名前は区画の頭が全部出す</li>
+    <li>気になる点: 帯の左端が顔と「FA」だけになり、短縮IDが何の ID かを字で示すものが帯から消える（読み上げの名前「セッション FA。押すと…」とホバーの一行は残る）。帯の title「tsukumo-3 · 若草の間」も消える。判定を持たない古い版の部屋は今のまま2回出る</li>
+  </ul>
+</section>
+
+<section><h2>案B 区画の頭を番号とボタンだけにする<small>一覧・全面のあいだ、頭から部屋の名前と作業ツリー名を落とす</small></h2>
+  <figure><img class="top-wide" src="b-list-top.png" alt="案B の一覧の上端。区画の頭は「1」と「全面に広げる」だけ、帯は今のまま「tsukumo-3 若草の間 - FA」" /><figcaption>一覧の上端（2 倍）</figcaption></figure>
+  <figure><img class="top-wide" src="b-full-top.png" alt="案B の全面の上端。頭は「1」と「一覧に戻る」だけ、帯が名乗る" /><figcaption>全面の上端（2 倍）</figcaption></figure>
+  <figure><img class="top-narrow" src="b-narrow-top.png" alt="案B の狭い窓の一覧の上端。頭は「1」と「全面に広げる」、帯のプロジェクト名は「tsuku…」に切れる" /><figcaption>狭い窓の一覧の上端（2 倍）</figcaption></figure>
+  <div class="row">
+    <figure><a href="b-list.png"><img src="b-list.png" alt="案B の一覧の全体" /></a><figcaption>一覧 1512×900</figcaption></figure>
+    <figure><a href="b-full.png"><img src="b-full.png" alt="案B の全面の全体" /></a><figcaption>全面 1512×900</figcaption></figure>
+    <figure><a href="b-narrow.png"><img src="b-narrow.png" alt="案B の狭い窓の一覧の全体" /></a><figcaption>狭い窓の一覧 1100×800</figcaption></figure>
+  </div>
+  <ul>
+    <li>何が変わるか: 一覧と全面のあいだ、区画の頭に番号の札とボタン（外の部屋なら「元のタブへ」も）だけを残す。部屋の帯は今のまま名乗る。格子のマスの頭は今のまま</li>
+    <li>名前の回数: 一覧 2 回（行・帯）、全面 1 回（帯）。名乗りの場所は表示で入れ替わる（格子は頭、一覧・全面は帯）</li>
+    <li>変える場所: ハブの側だけ（区画の頭の描き分け）。部屋は変えない</li>
+    <li>狭い窓: 舞台で名乗るのは帯だけになり、その帯のプロジェクト名が「tsuku…」に切れる（今の形と同じ切れ方）。全文はサイドバーの行と、帯の title で読める</li>
+    <li>気になる点: 頭は高さ 45px のまま、左の「1」と右のボタンのあいだが空く。区画の頭の作業ツリー名は、ブランチが作業ツリー名と違うときにブランチを添えるが、帯はブランチを出さない。一覧ではサイドバーの行にブランチが残り、全面では画面から消える。頭の名前の title（名前・作業ツリー名・ブランチ・ポート）も一覧・全面では消える</li>
+  </ul>
+</section>
+
+<section><h2>案C 区画の頭を消し、ボタンを部屋の帯の右へ渡す<small>一覧・全面のあいだ、頭を出さない</small></h2>
+  <figure><img class="top-wide" src="c-list-top.png" alt="案C の一覧の上端。区画の頭が無く、帯の歯車の左に枠付きの「全面に広げる」" /><figcaption>一覧の上端（2 倍）</figcaption></figure>
+  <figure><img class="top-wide" src="c-full-top.png" alt="案C の全面の上端。帯が最上段で、歯車の左に「一覧に戻る」" /><figcaption>全面の上端（2 倍）</figcaption></figure>
+  <figure><img class="top-narrow" src="c-narrow-top.png" alt="案C の狭い窓の一覧の上端。帯の名乗りが縮み、プロジェクト名が消えて「若草の」が短縮ID「FA」に重なる" /><figcaption>狭い窓の一覧の上端（2 倍）</figcaption></figure>
+  <div class="row">
+    <figure><a href="c-list.png"><img src="c-list.png" alt="案C の一覧の全体" /></a><figcaption>一覧 1512×900</figcaption></figure>
+    <figure><a href="c-full.png"><img src="c-full.png" alt="案C の全面の全体" /></a><figcaption>全面 1512×900</figcaption></figure>
+    <figure><a href="c-narrow.png"><img src="c-narrow.png" alt="案C の狭い窓の一覧の全体" /></a><figcaption>狭い窓の一覧 1100×800</figcaption></figure>
+  </div>
+  <ul>
+    <li>何が変わるか: 一覧と全面のあいだ区画の頭を出さず、「全面に広げる」／「一覧に戻る」を部屋の帯の右端（歯車の左）に置く。見本のボタンは帯の門と同じ字の大きさに、枠を付けて部屋の門と見分けた。格子は今のまま</li>
+    <li>名前の回数: 一覧 2 回（行・帯）、全面 1 回（帯）。番号の札は舞台から消える（一覧ではサイドバーの行に残り、全面では画面に出ない）</li>
+    <li>変える場所: ハブの側（頭を出さない）と部屋の側（帯にボタンを描く）の両方。部屋は今が一覧か全面かを知らないので、ハブから部屋への知らせと、ボタンを押したことを部屋からハブへ渡す頼みを足すことになる。外の部屋の「元のタブへ」と、出せなかった理由も帯へ渡す。知らせを読まない古い版の部屋ではボタンが出ないので、ハブがその部屋だけ頭を残す判定も要る</li>
+    <li>空く高さ: 頭の 45px が消え、部屋が縦に 45px 広くなる</li>
+    <li>1512px の一覧・全面では、ボタンと門のあいだに余白があり、ぶつからない（一覧で門の右端 706px・ボタン 990〜1090px・歯車 1110px）</li>
+    <li class="ng">狭い窓: 帯に幅 100px のボタンが入り、名乗りの幅が 223px から 103px に縮む。プロジェクト名が消え、部屋の名前「若草の」が短縮ID「FA」に重なって崩れる（門は縮めない決まりなので、縮むのは名乗りだけ）</li>
+  </ul>
+</section>
+
+<section><h2>比較</h2>
+  <table>
+    <thead><tr><th scope="col">観点</th><th scope="col">今</th><th scope="col">案A</th><th scope="col">案B</th><th scope="col">案C</th></tr></thead>
+    <tbody>
+      <tr><th scope="row">一覧で名前が出る回数</th><td>3 回</td><td>2 回（行・頭）</td><td>2 回（行・帯）</td><td>2 回（行・帯）</td></tr>
+      <tr><th scope="row">全面で名前が出る回数</th><td>2 回</td><td>1 回（頭）</td><td>1 回（帯）</td><td>1 回（帯）</td></tr>
+      <tr><th scope="row">格子・一覧・全面で名乗る場所</th><td>頭（一覧・全面は帯も）</td><td>どれも頭</td><td>格子は頭、一覧・全面は帯</td><td>格子は頭、一覧・全面は帯</td></tr>
+      <tr><th scope="row">区画の頭（一覧・全面）</th><td>45px</td><td>45px（今のまま）</td><td>45px（番号とボタンだけ）</td><td>無し</td></tr>
+      <tr><th scope="row">変える場所</th><td>—</td><td>部屋</td><td>ハブ</td><td>ハブと部屋、ハブ⇄部屋の知らせ</td></tr>
+      <tr><th scope="row">狭い窓の帯の名乗り</th><td class="warn">「tsuku…」に切れる</td><td class="ok">名乗らない（切れる字が無い）</td><td class="warn">「tsuku…」に切れる（舞台の名乗りはこれだけ）</td><td class="ng">プロジェクト名が消え、部屋の名前が短縮IDに重なる</td></tr>
+      <tr><th scope="row">全面のブランチ（作業ツリー名と違うとき）</th><td>頭に出る</td><td>頭に出る</td><td>出ない</td><td>出ない</td></tr>
+      <tr><th scope="row">古い版の部屋</th><td>—</td><td>今のまま2回出る</td><td>影響なし</td><td>ボタンが出ないので頭を残す判定が要る</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<section><h2>差し込んだ CSS と DOM</h2>
+  <p>class 名は Vite の CSS Modules が付けた名前の一部（<code>_room-head_</code> など）で当てた。</p>
+  <details><summary>案A（部屋の iframe 3 つすべてに <code>frame.addStyleTag</code>）</summary>
+<pre>[class*="_screen-nav-title_"],
+[class*="_screen-nav-room_"],
+[class*="_screen-nav-session-tag-dash_"] { display: none !important; }</pre>
+  </details>
+  <details><summary>案B（ハブのページに <code>page.addStyleTag</code>）</summary>
+<pre>/* h2 は余白として残し、ボタンを右端に置いたままにする */
+section:is([data-shown="list"], [data-shown="full"]) [class*="_room-open_"] { display: none !important; }</pre>
+  </details>
+  <details><summary>案C（ハブのページに <code>page.addStyleTag</code>、選んだ部屋の iframe に <code>frame.evaluate</code>）</summary>
+<pre>/* ハブのページ */
+section:is([data-shown="list"], [data-shown="full"]) > [class*="_room-head_"] { display: none !important; }
+
+// 部屋の iframe。帯の門（screen-nav-gate）の class を借りた見た目だけのボタンを、歯車の左に差す。
+// label は一覧なら「全面に広げる」、全面なら「一覧に戻る」。押しても何も起きない。
+const nav = document.querySelector('nav[aria-label="画面"]')
+const gear = nav.querySelector(':scope > [class*="_screen-nav-settings_"]')
+const gate = nav.querySelector('[class*="_screen-nav-gate_"]:not([class*="_is-active_"])')
+const button = document.createElement("button")
+button.type = "button"
+button.className = [...gate.classList].find((name) => /^_screen-nav-gate_/.test(name))
+button.textContent = label
+button.style.cssText = "margin-left: auto; border: 1px solid var(--rule); background: none; font: inherit; font-size: 0.8125rem; color: var(--ink-soft); cursor: pointer;"
+gear.style.marginLeft = "0"
+nav.insertBefore(button, gear)</pre>
+  </details>
+  <details><summary>格子の撮り方（今からある崩れを戻した手）</summary>
+<pre>// 撮る前に、ハブ側のマスの器の転がり（3 つとも 25px）を 0 に戻した
+for (const element of document.querySelectorAll('[class*="_room-frame_"]')) element.scrollTop = 0</pre>
+  </details>
+</section>
+</body>
+</html>
