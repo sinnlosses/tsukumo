@@ -17,6 +17,7 @@ import { useCitationScope } from "./leaf/citation-list.tsx"
 import { useTermNotesFor } from "./leaf/term-note-scope.tsx"
 import styles from "./markdown.module.css"
 import type { ChartTooltipControl } from "./renderer/chart-tooltip.ts"
+import { CompareSwap, type SwapSettings, SwapSideContext } from "./renderer/compare-swap.tsx"
 import type { FenceFigureLanguage } from "./renderer/fence-figure.tsx"
 import {
   CaptionedFigure,
@@ -41,14 +42,7 @@ import { MermaidBlock } from "./renderer/mermaid-block.tsx"
 import { NoteLabel as NoteLabelView } from "./renderer/note-label.tsx"
 import { CodeSpan } from "./renderer/report-code.tsx"
 import { ReportFold } from "./renderer/report-fold.tsx"
-import {
-  CompareSwap,
-  ImageGalleryContext,
-  ReportImage,
-  type SwapSettings,
-  SwapSideContext,
-  zoomableImageSrc,
-} from "./renderer/report-image.tsx"
+import { ImageGalleryContext, ReportImage, zoomableImageSrc } from "./renderer/report-image.tsx"
 import notationStyles from "./renderer/report-notation.module.css"
 
 const markdownRenderer = deferredModule(() => import("./renderer/markdown-renderer.tsx"))
