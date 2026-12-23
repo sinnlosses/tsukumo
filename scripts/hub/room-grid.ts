@@ -17,7 +17,7 @@ import type { InstanceLocation } from "../../src/server/view-server/adapter/inst
 import { SESSION_TOKEN_QUERY_NAME } from "../../src/shared/view-server/session-socket.ts"
 
 /** ハブが起こした子1つを宛先にする部屋の操作。宛先は子の番号だけなので、外の部屋を指せない。 */
-type ChildRouteKind = "stop-room" | "restart-room" | "open-room-log"
+export type ChildRouteKind = "stop-room" | "restart-room" | "open-room-log"
 
 /**
  * ハブのサーバへの要求の行き先。

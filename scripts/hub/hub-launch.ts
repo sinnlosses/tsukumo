@@ -1,5 +1,5 @@
 // ハブが tsukumo を起こして並べるときの、外の世界に触らない判断を置く。
-// 子の process・所在の保存先・ログのファイルを実際に扱うのは `createHubChildren`。
+// 子の process・所在の保存先・ログのファイルを実際に扱うのは `createHubChildren` と `startChild`。
 
 import { roomName } from "../../src/browser/components/frame/screen-nav/domain/room.ts"
 import type { InstanceLocation } from "../../src/server/view-server/adapter/instance-location-file.ts"

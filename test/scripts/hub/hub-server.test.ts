@@ -1,39 +1,37 @@
 // ハブのサーバを実際に待ち受けさせ、口ごとの答えと受け手の呼ばれ方を見る。
 
 import { mkdirSync, realpathSync, writeFileSync } from "node:fs"
-import type { Server } from "node:http"
 import { join } from "node:path"
 
-import { afterEach, describe, expect, test, vi } from "vitest"
+import { describe, expect, test, vi } from "vitest"
 
-import { createHubServer, listen } from "../../../scripts/hub/hub-server.ts"
 import { HUB_CONTENT_SECURITY_POLICY } from "../../../scripts/hub/hub-shell.ts"
-import type { ReopenRequest } from "../../../scripts/hub/reopen-hub.ts"
 import { hubRoutePath } from "../../../scripts/hub/room-grid.ts"
 import { readRoomRepository } from "../../../scripts/hub/room-repository.ts"
-import type { HubChildState, PreparationReport } from "../../../scripts/hub/room-slot.ts"
-import type { RestartChildResult } from "../../../scripts/hub/spawn-children.ts"
-import type { WorktreeCreation } from "../../../scripts/hub/worktree-create.ts"
+import type { HubChildState } from "../../../scripts/hub/room-slot.ts"
 import {
-  CHILD_QUERY_NAME,
   HUB_ASSET_PATH_PREFIX,
   HUB_ROUTE_PATHS,
+  PORT_QUERY_NAME,
 } from "../../../src/browser/components/page/hub/domain/hub-route.ts"
 import { hubSnapshotSchema } from "../../../src/browser/components/page/hub/domain/hub-snapshot.ts"
 import { userHomeDir } from "../../../src/server/adapter/tsukumo-home.ts"
 import type { Host } from "../../../src/server/host/core/host.ts"
-import type { UiBundle } from "../../../src/server/view-server/adapter/build/bundle.ts"
-import {
-  type AppearanceColorOverride,
-  hexColorSchema,
-} from "../../../src/shared/session/gear-preference.ts"
+import { hexColorSchema } from "../../../src/shared/session/gear-preference.ts"
 import { SESSION_TOKEN_QUERY_NAME } from "../../../src/shared/view-server/session-socket.ts"
 import { git, initGitRepository } from "../../fixture/git-repository.ts"
+import {
+  FAKE_GRID_KEY,
+  HOST,
+  HUB_BUNDLE,
+  HUB_CHUNK,
+  LOG_PATH,
+  postFromPage,
+  useHubServers,
+} from "../../fixture/hub-server.ts"
 import { useTempDir } from "../../fixture/temp-dir.ts"
 
-const FAKE_GRID_KEY = "fakegridkey0000111122223333444455"
 const ROOM_ORIGIN = "http://127.0.0.1:7327"
-const LOG_PATH = "/架空/hub-log/1.log"
 const FAILED_CHILD = {
   kind: "failed",
   index: 1,
@@ -42,146 +40,14 @@ const FAILED_CHILD = {
   reason: "exited",
 } satisfies HubChildState
 
-const HOST = {
-  showView: () => Promise.resolve({ kind: "failed", reason: "架空のホスト" }),
-  openFile: () => Promise.resolve({ kind: "failed", reason: "ホストが none なので開かない" }),
-} satisfies Host
-
-const HUB_CHUNK = Buffer.from("export const lazy = 1\n")
-
-const HUB_BUNDLE = {
-  uiScript: Buffer.from("import('./lazy.js')\n"),
-  styleSheet: Buffer.from("body { margin: 0 }\n"),
-  chunks: new Map([["lazy.js", HUB_CHUNK]]),
-  etag: `"fakeetag"`,
-} satisfies UiBundle
-
 const dir = useTempDir("hub-server")
-const servers: Server[] = []
-
-afterEach(async () => {
-  await Promise.all(
-    servers.splice(0).map(
-      (server) =>
-        new Promise((resolve) => {
-          server.closeAllConnections()
-          server.close(resolve)
-        }),
-    ),
-  )
-})
-
-/** 持ち主と受け手が呼ばれた引数。`prepared` は準備つきで起こした場所、`created` は作業ツリーの口に渡った中身。 */
-type HubCalls = {
-  readonly reopened: ReopenRequest[]
-  readonly started: string[]
-  readonly prepared: { readonly cwd: string; readonly repositoryCwd: string }[]
-  readonly created: WorktreeCreation[]
-  readonly stopped: number[]
-  readonly restarted: number[]
-  readonly stopAll: number[]
-}
-
-const PREPARATION_REPORT = {
-  step: () => {},
-  log: () => {},
-  signal: new AbortController().signal,
-} satisfies PreparationReport
-
-async function startHub(
-  options: {
-    readonly stopping?: boolean
-    readonly states?: readonly HubChildState[]
-    readonly restart?: RestartChildResult
-    readonly cwd?: string
-    readonly readAppearanceColor?: () => AppearanceColorOverride
-    readonly readListWidth?: () => number
-  } = {},
-): Promise<{ readonly origin: string; readonly calls: HubCalls }> {
-  const calls: HubCalls = {
-    reopened: [],
-    started: [],
-    prepared: [],
-    created: [],
-    stopped: [],
-    restarted: [],
-    stopAll: [],
-  }
-  const states = options.states ?? []
-  const server = createHubServer({
-    key: FAKE_GRID_KEY,
-    cwd: options.cwd ?? "/架空/ハブ",
-    host: HOST,
-    pageBundle: HUB_BUNDLE,
-    readAppearanceColor: options.readAppearanceColor ?? (() => ({})),
-    readListWidth: options.readListWidth ?? (() => 320),
-    worktrees: {
-      create: (creation) => {
-        calls.created.push(creation)
-        return Promise.resolve({ kind: "ready" })
-      },
-      inspect: () => Promise.reject(new Error("検査の口は呼ばれない")),
-      remove: () => Promise.reject(new Error("削除の口は呼ばれない")),
-    },
-    children: {
-      start: (cwd) => {
-        calls.started.push(cwd)
-        return { kind: "started", index: 9 }
-      },
-      startPrepared: (place, prepare) => {
-        calls.prepared.push(place)
-        void prepare(PREPARATION_REPORT)
-        return { kind: "started", index: 10 }
-      },
-      stopChild: (index) => {
-        calls.stopped.push(index)
-        const known = states.some((state) => state.kind === "failed" && state.index === index)
-        return Promise.resolve(known ? "dismissed" : "missing")
-      },
-      restartChild: (index) => {
-        calls.restarted.push(index)
-        return Promise.resolve(options.restart ?? { kind: "missing" })
-      },
-      states: () => states,
-      revision: () => 7,
-    },
-    isStopping: () => options.stopping ?? false,
-    onReopen: (request) => {
-      calls.reopened.push(request)
-      return Promise.resolve()
-    },
-    onStopAll: () => {
-      calls.stopAll.push(1)
-      return Promise.resolve()
-    },
-  })
-  servers.push(server)
-  const port = await listen(server)
-  return { origin: `http://127.0.0.1:${String(port)}`, calls }
-}
+const startHub = useHubServers()
 
 function postReopen(origin: string, body: unknown): Promise<Response> {
   return fetch(new URL(hubRoutePath("reopen", FAKE_GRID_KEY), origin), {
     method: "POST",
     headers: { "content-type": "application/json" },
     body: JSON.stringify(body),
-  })
-}
-
-/** ハブのページの `fetch` と同じく `Origin`（既定はハブ自身）を付けて POST する。 */
-function postFromPage(
-  hubOrigin: string,
-  path: string,
-  options: { readonly origin?: string; readonly child?: number; readonly body?: unknown } = {},
-): Promise<Response> {
-  const target = new URL(path, hubOrigin)
-  if (options.child !== undefined) {
-    target.searchParams.set(CHILD_QUERY_NAME, String(options.child))
-  }
-  return fetch(target, {
-    method: "POST",
-    headers: { origin: options.origin ?? hubOrigin, "content-type": "application/json" },
-    ...(options.body === undefined ? {} : { body: JSON.stringify(options.body) }),
   })
 }
 
@@ -617,6 +483,55 @@ describe.each(["inspect-worktree", "remove-worktree"] as const)("作業ツリー
 
     expect(response.status).toBe(400)
     expect(await response.text()).toContain("並べている作業ツリーでない")
+  })
+})
+
+describe("作業ツリーの様子の口", () => {
+  test("鍵つきの GET に、覚えさせない JSON で様子の並びを返す", async () => {
+    const hub = await startHub()
+
+    const response = await fetch(
+      new URL(hubRoutePath("worktree-states", FAKE_GRID_KEY), hub.origin),
+    )
+
+    expect(response.status).toBe(200)
+    expect(response.headers.get("content-type")).toBe("application/json; charset=utf-8")
+    expect(response.headers.get("cache-control")).toBe("no-store")
+    expect(await response.json()).toEqual({ states: [] })
+  })
+
+  test("鍵の無い GET は 403", async () => {
+    const hub = await startHub()
+
+    const response = await fetch(new URL(HUB_ROUTE_PATHS["worktree-states"], hub.origin))
+
+    expect(response.status).toBe(403)
+  })
+})
+
+describe("部屋のタブへ移る口", () => {
+  const path = `${hubRoutePath("bring-to-front", FAKE_GRID_KEY)}&${PORT_QUERY_NAME}=7403`
+
+  test("タブを前に出せないホストでは 404", async () => {
+    const hub = await startHub({ host: HOST })
+
+    const response = await postFromPage(hub.origin, path)
+
+    expect(response.status).toBe(404)
+    expect(await response.text()).toBe("not found\n")
+  })
+
+  test("所在に無い port は 404 で、ホストを呼ばない", async () => {
+    const bringViewToFront = vi.fn<NonNullable<Host["bringViewToFront"]>>(() =>
+      Promise.resolve({ kind: "ok" }),
+    )
+    const hub = await startHub({ host: { ...HOST, bringViewToFront } })
+
+    const response = await postFromPage(hub.origin, path)
+
+    expect(response.status).toBe(404)
+    expect(await response.text()).toBe("部屋が見つからない（再読み込みで並べ直す）")
+    expect(bringViewToFront).not.toHaveBeenCalled()
   })
 })
 
