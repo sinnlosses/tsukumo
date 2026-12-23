@@ -71,7 +71,9 @@
           "expression": "default"
         },
         "toolUseId": "fake-work-plan-resumed-stopped",
-        "conclusion": "架空の結論: 変換の対応方針が2通りあり、どちらにするか決められないので段2の途中で止めた。",
+        "conclusion": [
+          "架空の結論: 変換の対応方針が2通りあり、どちらにするか決められないので段2の途中で止めた。"
+        ],
         "favor": "",
         "checks": []
       }
@@ -164,7 +166,9 @@
           "expression": "proud"
         },
         "toolUseId": "fake-work-plan-resumed-finished",
-        "conclusion": "架空の結論: 止めた段2から再開して、変換を両方の形に対応させ、文書と検証を揃えた。",
+        "conclusion": [
+          "架空の結論: 止めた段2から再開して、変換を両方の形に対応させ、文書と検証を揃えた。"
+        ],
         "favor": "",
         "checks": []
       }

@@ -17,7 +17,7 @@ describe("toSessionEvents（report ツール）", () => {
         id: "toolu_r1",
         name: REPORT_TOOL_FULL_NAME,
         input: {
-          conclusion: "架空の結論。",
+          conclusion: ["架空の結論。"],
           favor: "架空のお願い",
           checks: [{ status: "ok", label: "架空の検査", detail: "架空の件数" }], // figure・command・howToVerify の無い前の形
           closing: { text: "架空の締め", expression: "proud" },
@@ -106,7 +106,7 @@ describe("toSessionEvents（report ツール）", () => {
             type: "tool_use",
             id: "toolu_r1",
             name: REPORT_TOOL_FULL_NAME,
-            input: { conclusion: "架空の結論。", workPlanClosing },
+            input: { conclusion: ["架空の結論。"], workPlanClosing },
           },
         ]),
         EXPRESSIONS,
@@ -126,7 +126,7 @@ describe("toSessionEvents（report ツール）", () => {
               type: "tool_use",
               id: "toolu_r1",
               name: REPORT_TOOL_FULL_NAME,
-              input: { conclusion: "架空の結論。", waitingLine },
+              input: { conclusion: ["架空の結論。"], waitingLine },
             },
           ]),
           EXPRESSIONS,
@@ -146,7 +146,7 @@ describe("toSessionEvents（report ツール）", () => {
             type: "tool_use",
             id: "toolu_r1",
             name: REPORT_TOOL_FULL_NAME,
-            input: { conclusion: "架空の結論。", sessionSummary },
+            input: { conclusion: ["架空の結論。"], sessionSummary },
           },
         ]),
         EXPRESSIONS,
@@ -166,7 +166,7 @@ describe("toSessionEvents（report ツール）", () => {
             id: "toolu_r1",
             name: REPORT_TOOL_FULL_NAME,
             input: {
-              conclusion: "架空の結論。",
+              conclusion: ["架空の結論。"],
               ...(sessionRemaining === undefined ? {} : { sessionRemaining }),
             },
           },
@@ -196,7 +196,7 @@ describe("toSessionEvents（report ツール）", () => {
             type: "tool_use",
             id: "toolu_r2",
             name: REPORT_TOOL_FULL_NAME,
-            input: { conclusion: "架空の結論。", ...fields },
+            input: { conclusion: ["架空の結論。"], ...fields },
           },
         ]),
         EXPRESSIONS,
@@ -220,7 +220,7 @@ describe("toSessionEvents（report ツール）", () => {
             id: "toolu_r1",
             name: REPORT_TOOL_FULL_NAME,
             input: {
-              conclusion: "架空の結論。",
+              conclusion: ["架空の結論。"],
               task: { id: "T-1", name: "架空の作業", outcome },
             },
           },
@@ -239,7 +239,7 @@ describe("toSessionEvents（report ツール）", () => {
         type: "tool_use",
         id: "toolu_r1",
         name: REPORT_TOOL_FULL_NAME,
-        input: { conclusion: "架空の結論。" },
+        input: { conclusion: ["架空の結論。"] },
       },
     ])
 
@@ -247,7 +247,7 @@ describe("toSessionEvents（report ツール）", () => {
       reportOfDrawn({
         toolUseId: "toolu_r1",
         conclusion: "架空の結論。",
-        argumentChars: { total: 23, fields: { conclusion: 8 } },
+        argumentChars: { total: 25, fields: { conclusion: 10 } },
       }),
     ])
   })
@@ -264,7 +264,7 @@ describe("toSessionEvents（report ツール）", () => {
             type: "tool_use",
             id: "toolu_r1",
             name: REPORT_TOOL_FULL_NAME,
-            input: { conclusion: "架空の結論。", task },
+            input: { conclusion: ["架空の結論。"], task },
           },
         ]),
         EXPRESSIONS,
@@ -286,7 +286,7 @@ describe("toSessionEvents（report ツール）", () => {
           type: "tool_use",
           id: "toolu_r1",
           name: REPORT_TOOL_FULL_NAME,
-          input: { conclusion: "架空の結論。" },
+          input: { conclusion: ["架空の結論。"] },
         },
       ],
       "toolu_agent",
@@ -295,8 +295,8 @@ describe("toSessionEvents（report ツール）", () => {
     expect(toSessionEvents(message, EXPRESSIONS)).toEqual([])
   })
 
-  it.each([[42], [["架空の1文目。", 42]]])(
-    "conclusion が文字列・文字列の配列・省略のどれでもない report（%j）はレポートにせず、字数だけの report-malformed にする",
+  it.each([[42], ["架空の結論。"], [["架空の1文目。", 42]]])(
+    "conclusion が文字列の配列・省略のどちらでもない report（%j）はレポートにせず、字数だけの report-malformed にする",
     (conclusion) => {
       const input = { conclusion, body: "架空の本文" }
       const message = assistantMessageWithoutUuid([
@@ -324,9 +324,8 @@ describe("toSessionEvents（report ツール）", () => {
       joined: "画面に「保存しました。」と出るようにした。Fixed the parser. Tests pass.",
       chars: [20, 29],
     },
-    { conclusion: "架空の1文目。架空の2文目。", joined: "架空の1文目。架空の2文目。", chars: [13] },
   ])(
-    "conclusion の配列は連結し、要素ごとの字数を持つ。文字列（古い transcript）は1要素として読む: $joined",
+    "conclusion の配列は連結し、要素ごとの字数を持つ: $joined",
     ({ conclusion, joined, chars }) => {
       const [event] = toSessionEvents(
         assistantMessageWithoutUuid([

@@ -33,9 +33,9 @@ import { speechEvents } from "./sdk-speech-message.ts"
  * `sessionSummary` の「無い」（空白だけも）は undefined。
  * `sessionRemaining` は空白だけなら `none`、文字列なら `remaining`、欄が無い・文字列でないなら `unrecorded` に畳む。
  * ただし作業を終えた（`task.outcome` が `finished`）呼び出しで欄が無いのは、省いたのと同じ残り無しの `none`。
- * `conclusion` は文字列の配列を連結し、文字列（引数が文字列だったころの transcript）は1要素として読む（{@link parseConclusion}）。
+ * `conclusion` は文字列の配列を連結する（{@link parseConclusion}）。
  * `conclusion` の「無い」は空の文字列に畳む（差し戻しのあとの出し直しで省いた欄は `ReportInheritance` が埋める）。
- * `conclusion` が文字列・文字列の配列・省略のどれでもなければ捨てる（引数の検査に落ちた呼び出しで、モデルには Claude Code がエラーを返す）。
+ * `conclusion` が文字列の配列でも省略でもなければ捨てる（引数の検査に落ちた呼び出しで、モデルには Claude Code がエラーを返す）。
  * `inheritedFields` はここでは空で、引き継ぎは `ReportInheritance` がする。
  * 空でない `components`（`a2ui` の版の部品の一覧）を持つ呼び出しは、一覧を旧い版の引数の形に組み直してから同じに取り出す（{@link a2uiReportInput}）。
  * そのときの `argumentChars` は、全体を生の引数で、欄ごとを組み直した引数で数える（引き継ぎが渡した欄を見分けられるように）。

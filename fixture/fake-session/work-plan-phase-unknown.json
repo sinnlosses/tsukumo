@@ -67,7 +67,7 @@
           "expression": "proud"
         },
         "toolUseId": "fake-work-plan-unknown-report",
-        "conclusion": "架空の結論: 変換は既に両方の形を受け付けていたので、文書だけ揃えた。",
+        "conclusion": ["架空の結論: 変換は既に両方の形を受け付けていたので、文書だけ揃えた。"],
         "favor": "",
         "checks": []
       }

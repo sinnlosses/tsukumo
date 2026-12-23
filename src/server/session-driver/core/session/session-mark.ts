@@ -12,11 +12,6 @@ const SESSION_TAG_CHAT_SUFFIX = "chat"
  * `tsukumo:<パック>:chat@7328` の最後の `@` から後ろが目印だと、区切りだけで分かる。
  */
 const SESSION_MARK_SEPARATOR = "@"
-/**
- * 昔の印が目印に使っていた文字（`A` / `B` / …）。transcript に残っているので、読むときだけ使う。
- * `A` が {@link DEFAULT_VIEW_PORT}、+1 ごとに次の文字なので、同じ式で元のポートへ戻せる（{@link readSessionMark}）。
- */
-const LEGACY_SESSION_MARK_LETTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ"
 /** ポート番号として読める目印の形（`@0`〜`@65535`）。 */
 const SESSION_MARK_PORT = /^[0-9]{1,5}$/
 
@@ -36,7 +31,7 @@ const SESSION_MARK_PORT = /^[0-9]{1,5}$/
  * 印は transcript に残るだけなので、落ちた tsukumo の印と動いている tsukumo の印は見分けられない（実測）。
  * ポートは OS が握っていて、既定のときは塞がっていれば +1 へずれ（`resolveViewPort`）、プロセスが落ちれば空くので、起こし直せば同じ番号＝同じセッションへ戻る。
  *
- * 昔の印（目印の無いもの・1文字の `@A`）も同じセッションを指す（{@link readSessionMark} がポートへ戻す）。
+ * 目印の無い印も同じ形のセッションを指す（{@link readSessionMark} がポートへ戻す）。
  *
  * 印は会話の内容ではないので、claude 自身の transcript に付けても `docs/coding-standards.md`「会話内容の扱い」には触れない。
  */
@@ -48,12 +43,12 @@ export function sessionTag(characterName: string, chat: boolean, viewPort: numbe
 export type SessionMark = {
   /**
    * 目印（印を付けた tsukumo のビューのポート番号）。
-   * 昔の印は既定のポートへ戻してある（目印が無いもの＝`DEFAULT_VIEW_PORT`、1文字の `A` / `B` / …＝そこから並び順に +1）。
+   * 目印の無い印は `DEFAULT_VIEW_PORT` へ戻してある。
    */
   readonly viewPort: number
   /**
    * 目印まで揃えた印。
-   * `tsukumo:<パック>` と `tsukumo:<パック>@A` と `tsukumo:<パック>@7327` は同じセッションを指す。
+   * `tsukumo:<パック>` と `tsukumo:<パック>@7327` は同じセッションを指す。
    */
   readonly tag: string
   /**
@@ -67,10 +62,9 @@ export type SessionMark = {
  * transcript に付いていた印を読み解く。
  * tsukumo の印でなければ undefined（同じディレクトリで使った素の `claude` のセッションはここで落ちる）。
  *
- * 読めた目印は必ずポート番号に戻し、印も `@<ポート>` の形へ揃えてから返すので、昔の印と今の印が同じセッションを指す:
+ * 目印は必ずポート番号にし、印も `@<ポート>` の形へ揃えてから返す:
  *
  * - `@7328` のような数字 → そのポート
- * - `@A` / `@B` … の1文字 → 並び順から戻したポート（`A` が `DEFAULT_VIEW_PORT`）
  * - それ以外（目印が無い・名前に `@` を含むパックの尻尾）→ `DEFAULT_VIEW_PORT`
  *
  * 最後の行のおかげで、`tsukumo:<パック>` は `tsukumo:<パック>@7327` と同じセッションを指す。
@@ -95,11 +89,9 @@ function sessionTagFamily(characterName: string, chat: boolean): string {
 
 /** 印の末尾を目印として読む。目印として読めなければ undefined（パック名に `@` が入っているときの尻尾がここで落ちる）。 */
 function markedViewPort(mark: string): number | undefined {
-  if (SESSION_MARK_PORT.test(mark)) {
-    const port = Number(mark)
-    return port <= MAX_PORT_NUMBER ? port : undefined
+  if (!SESSION_MARK_PORT.test(mark)) {
+    return undefined
   }
-
-  const legacyIndex = mark.length === 1 ? LEGACY_SESSION_MARK_LETTERS.indexOf(mark) : -1
-  return legacyIndex === -1 ? undefined : DEFAULT_VIEW_PORT + legacyIndex
+  const port = Number(mark)
+  return port <= MAX_PORT_NUMBER ? port : undefined
 }

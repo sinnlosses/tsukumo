@@ -420,9 +420,9 @@ describe("fakeLauncher", () => {
             name: "架空の差し戻し",
             resume: undefined,
             steps: [
-              { afterMs: 0, waitForAnswer: false, event: report("fake-r1") },
+              { afterMs: 0, waitForAnswer: false, event: reportStep(report("fake-r1")) },
               { afterMs: 1, waitForAnswer: false, event: finished("fake-r1", true) },
-              { afterMs: 2, waitForAnswer: false, event: report("fake-r2") },
+              { afterMs: 2, waitForAnswer: false, event: reportStep(report("fake-r2")) },
               { afterMs: 3, waitForAnswer: false, event: finished("fake-r2", false) },
             ],
           },
@@ -472,12 +472,8 @@ describe("fakeLauncher", () => {
                 {
                   afterMs: 0,
                   waitForAnswer: false,
-                  event: partial({
-                    ...pick(reportEvent({ toolUseId: "fake-r1" }), [
-                      "kind",
-                      "toolUseId",
-                      "conclusion",
-                    ]),
+                  event: reportStep({
+                    ...pick(reportEvent({ toolUseId: "fake-r1" }), ["kind", "toolUseId"]),
                     closing: { kind: "speech", text: "書けたよ", expression: "知らない表情" },
                   }),
                 },
@@ -523,6 +519,11 @@ describe("fakeLauncher", () => {
     ])
   })
 })
+
+/** 疑似セッションの `report` の手。`conclusion` は呼び出しの引数の形（配列）にする。 */
+function reportStep(event: object): SessionEvent {
+  return sessionEventSchema.parse({ ...event, conclusion: ["架空の結論"] })
+}
 
 const SETTINGS = pick(BUILTIN_SESSION_DEFAULT, ["model", "effort", "permissionMode"])
 

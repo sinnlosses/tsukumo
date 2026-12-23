@@ -73,21 +73,11 @@ describe("readSessionMark", () => {
     })
   })
 
-  it("1文字だった昔の目印は、並び順から元のポートへ戻す（互換）", () => {
+  it("1文字の尻尾は目印として読まない", () => {
     expect(readSessionMark("tsukumo:架空のパック@A")).toEqual({
       viewPort: DEFAULT_VIEW_PORT,
-      tag: sessionTag("架空のパック", false, DEFAULT_VIEW_PORT),
-      family: "tsukumo:架空のパック",
-    })
-    expect(readSessionMark("tsukumo:架空のパック:chat@B")).toEqual({
-      viewPort: DEFAULT_VIEW_PORT + 1,
-      tag: sessionTag("架空のパック", true, DEFAULT_VIEW_PORT + 1),
-      family: "tsukumo:架空のパック:chat",
-    })
-    expect(readSessionMark("tsukumo:架空のパック@Z")).toEqual({
-      viewPort: DEFAULT_VIEW_PORT + 25,
-      tag: sessionTag("架空のパック", false, DEFAULT_VIEW_PORT + 25),
-      family: "tsukumo:架空のパック",
+      tag: "tsukumo:架空のパック@A@7327",
+      family: "tsukumo:架空のパック@A",
     })
   })
 

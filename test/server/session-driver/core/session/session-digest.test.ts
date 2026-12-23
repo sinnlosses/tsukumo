@@ -34,7 +34,7 @@ describe("toSessionDigest", () => {
     const messages = [
       userMessage("架空の依頼その1"),
       reportCall("r-1", {
-        conclusion: "架空の一",
+        conclusion: ["架空の一"],
         sessionSummary: "架空の古い要約",
         closing: { text: "架空の締めその1", expression: "default" },
       }),
@@ -50,7 +50,7 @@ describe("toSessionDigest", () => {
       ]),
       toolResult("t-1", false),
       reportCall("r-2", {
-        conclusion: "架空の二",
+        conclusion: ["架空の二"],
         sessionSummary: "架空の新しい要約。",
         sessionRemaining: "架空の残り。",
         closing: { text: "架空の締めその2", expression: "proud" },
@@ -77,7 +77,7 @@ describe("toSessionDigest", () => {
     it("sessionRemaining の欄があれば、要約は読まずにそのまま残す", () => {
       expect(
         digestOf({
-          conclusion: "架空の結論",
+          conclusion: ["架空の結論"],
           sessionSummary: "架空の要約。\n\n残り：架空の要約の中の残り。",
           sessionRemaining: "架空の欄の残り。",
         }),
@@ -90,7 +90,7 @@ describe("toSessionDigest", () => {
     it("sessionRemaining が空白だけなら残りは無く、要約の「残り：」の段落も読まない", () => {
       expect(
         digestOf({
-          conclusion: "架空の結論",
+          conclusion: ["架空の結論"],
           sessionSummary: "架空の要約。\n\n残り：架空の要約の中の残り。",
           sessionRemaining: "  ",
         }),
@@ -100,43 +100,25 @@ describe("toSessionDigest", () => {
       })
     })
 
-    it("sessionRemaining の無かった頃の report は、段落の頭の「残り」の段落を残りへ移して要約から外す", () => {
-      expect(
-        digestOf({
-          conclusion: "架空の結論",
-          sessionSummary: "架空の一段落目。\n\n架空の二段落目。\n\n残り：架空の古い残り。",
-        }),
-      ).toMatchObject({
-        summary: "架空の一段落目。\n\n架空の二段落目。",
-        remaining: "架空の古い残り。",
-      })
-    })
-
-    it("sessionRemaining の無かった頃の report でも、段落の途中の「残り：」は拾わない", () => {
-      const summary = "架空の要約。残り：架空の途中の残り。"
-      expect(digestOf({ conclusion: "架空の結論", sessionSummary: summary })).toMatchObject({
+    it("sessionRemaining の欄が無ければ、要約の「残り：」の段落は要約に残り、残りは無い", () => {
+      const summary = "架空の要約。\n\n残り：架空の要約の中の残り。"
+      expect(digestOf({ conclusion: ["架空の結論"], sessionSummary: summary })).toMatchObject({
         summary,
         remaining: undefined,
       })
-    })
-
-    it("書き出しだけの「残り：」の段落は要約から外し、残りは無い", () => {
-      expect(
-        digestOf({ conclusion: "架空の結論", sessionSummary: "架空の要約。\n\n残り：" }),
-      ).toMatchObject({ summary: "架空の要約。", remaining: undefined })
     })
   })
 
   it("差し戻された report の要約は拾わず、要約の無い report はその前の要約を残す", () => {
     const messages = [
       userMessage("架空の依頼"),
-      reportCall("r-1", { conclusion: "架空の一", sessionSummary: "架空の通った要約" }),
+      reportCall("r-1", { conclusion: ["架空の一"], sessionSummary: "架空の通った要約" }),
       toolResult("r-1", false),
       userMessage("架空の依頼その2"),
-      reportCall("r-2", { conclusion: "架空の二", sessionSummary: "架空の差し戻された要約" }),
+      reportCall("r-2", { conclusion: ["架空の二"], sessionSummary: "架空の差し戻された要約" }),
       toolResult("r-2", true),
       userMessage("架空の依頼その3"),
-      reportCall("r-3", { conclusion: "架空の三" }),
+      reportCall("r-3", { conclusion: ["架空の三"] }),
       toolResult("r-3", false),
     ]
 
@@ -150,13 +132,13 @@ describe("toSessionDigest", () => {
     const messages = [
       userMessage("架空の依頼"),
       reportCall("r-1", {
-        conclusion: "架空の一",
+        conclusion: ["架空の一"],
         sessionSummary: "架空の差し戻した要約",
         sessionRemaining: "架空の差し戻した残り",
         closing: { text: "架空の差し戻した締め", expression: "default" },
       }),
       toolResult("r-1", true),
-      reportCall("r-2", { conclusion: "架空の直した結論" }),
+      reportCall("r-2", { conclusion: ["架空の直した結論"] }),
       toolResult("r-2", false),
     ]
 
@@ -185,7 +167,7 @@ describe("toSessionDigest", () => {
     const long = "架".repeat(MAX_SESSION_SUMMARY_LENGTH + 10)
     const withLong = [
       userMessage("架空の依頼"),
-      reportCall("r-1", { conclusion: "架空の一", sessionSummary: long }),
+      reportCall("r-1", { conclusion: ["架空の一"], sessionSummary: long }),
       toolResult("r-1", false),
     ]
 
@@ -239,11 +221,11 @@ describe("toSessionDigest", () => {
     it("finished で sessionRemaining を省いた report は、前の残りを消し、要約の「残り」段落も残りに移さない", () => {
       const messages = [
         userMessage("架空の依頼"),
-        reportCall("r-1", { conclusion: "架空の一", sessionRemaining: "架空の前の残り" }),
+        reportCall("r-1", { conclusion: ["架空の一"], sessionRemaining: "架空の前の残り" }),
         toolResult("r-1", false),
         userMessage("架空の依頼その2"),
         reportCall("r-2", {
-          conclusion: "架空の二",
+          conclusion: ["架空の二"],
           task: { id: "T-1", name: "架空の作業", outcome: "finished" },
           sessionSummary: "架空の要約。\n\n残りの作業は架空の話。",
         }),
@@ -303,7 +285,7 @@ function speakCall(id: string, text: string): unknown {
 }
 
 const withClosing = (n: string): Readonly<Record<string, unknown>> => ({
-  conclusion: `架空の結論${n}`,
+  conclusion: [`架空の結論${n}`],
   sessionSummary: `架空の要約${n}`,
   closing: { text: `架空の締め${n}`, expression: "proud" },
 })
@@ -329,7 +311,7 @@ describe("toSessionDigest と toRestoredEvents の一致", () => {
       userMessage("架空の依頼"),
       reportCall("r-1", withClosing("1")),
       toolResult("r-1", false),
-      reportCall("r-2", { conclusion: "架空の結論2" }),
+      reportCall("r-2", { conclusion: ["架空の結論2"] }),
       toolResult("r-2", false),
     ],
     "残りを書いた report と、そのあと差し戻された report": [
@@ -343,7 +325,7 @@ describe("toSessionDigest と toRestoredEvents の一致", () => {
       userMessage("架空の依頼"),
       reportCall("r-1", { ...withClosing("1"), sessionRemaining: "架空の残り1" }),
       toolResult("r-1", true),
-      reportCall("r-2", { conclusion: "架空の結論2" }),
+      reportCall("r-2", { conclusion: ["架空の結論2"] }),
       toolResult("r-2", false),
     ],
     "speak だけ": [userMessage("架空の依頼"), speakCall("s-1", "架空のセリフ")],

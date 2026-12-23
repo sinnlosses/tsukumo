@@ -125,7 +125,7 @@
           "expression": "default"
         },
         "toolUseId": "fake-work-plan-skipped-report",
-        "conclusion": "架空の結論: 変換はすでに対応済みで、メモだけ直した。",
+        "conclusion": ["架空の結論: 変換はすでに対応済みで、メモだけ直した。"],
         "favor": "",
         "checks": []
       }

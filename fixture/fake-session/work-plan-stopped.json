@@ -71,7 +71,9 @@
           "expression": "default"
         },
         "toolUseId": "fake-work-plan-stopped-report",
-        "conclusion": "架空の結論: 変換の対応方針が2通りあり、どちらにするか決められないので段2の途中で止めた。",
+        "conclusion": [
+          "架空の結論: 変換の対応方針が2通りあり、どちらにするか決められないので段2の途中で止めた。"
+        ],
         "favor": "",
         "checks": []
       }

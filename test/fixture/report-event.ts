@@ -42,6 +42,11 @@ export type ReportEventInput = Partial<Omit<ReportCalledEvent, "kind" | "toolUse
   readonly toolUseId?: string
 }
 
+/** 結論の文字列を1要素の並びとして畳む。空白だけなら要素なし。 */
+function parseSingleSentence(conclusion: string) {
+  return parseConclusion(conclusion.trim() === "" ? [] : [conclusion])
+}
+
 /** `report` ツールの呼び出し1件。 */
 export function reportEvent(input: ReportEventInput = {}): ReportCalledEvent {
   const { toolUseId, ...overrides } = input
@@ -52,8 +57,8 @@ export function reportEvent(input: ReportEventInput = {}): ReportCalledEvent {
     argumentChars: { total: 0, fields: {} },
     inheritedFields: [],
     conclusion,
-    conclusionSentenceChars: parseConclusion(conclusion)?.conclusionSentenceChars ?? [],
-    conclusionFirstSentence: parseConclusion(conclusion)?.conclusionFirstSentence ?? "",
+    conclusionSentenceChars: parseSingleSentence(conclusion)?.conclusionSentenceChars ?? [],
+    conclusionFirstSentence: parseSingleSentence(conclusion)?.conclusionFirstSentence ?? "",
     keyFigures: [],
     favor: "",
     checks: [],
@@ -128,7 +133,7 @@ export function reportDraft(input: ReportDraftInput = {}): ReportDraft {
     )
   return {
     conclusion,
-    conclusionSentenceChars: parseConclusion(conclusion)?.conclusionSentenceChars ?? [],
+    conclusionSentenceChars: parseSingleSentence(conclusion)?.conclusionSentenceChars ?? [],
     keyFigures: [],
     favor: "",
     checks: [],

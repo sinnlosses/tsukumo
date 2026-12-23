@@ -13,7 +13,7 @@ export const draft = (
   figure: RecordedReportFigure = { kind: "none", reason: "unrecorded" },
 ): ReportDraft =>
   reportDraft({
-    ...parseConclusion(conclusion),
+    ...parseConclusion(typeof conclusion === "string" ? [conclusion] : conclusion),
     figure,
     sections:
       blocks.length === 0 ? sections.filter((section) => section.blocks.length > 0) : sections,

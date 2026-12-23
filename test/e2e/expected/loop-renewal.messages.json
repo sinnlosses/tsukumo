@@ -82,10 +82,10 @@
       "kind": "report",
       "toolUseId": "fake-loop-renewal-report",
       "argumentChars": {
-        "total": 285,
+        "total": 287,
         "fields": {
           "task": 84,
-          "conclusion": 17,
+          "conclusion": 19,
           "favor": 16,
           "checks": 2,
           "closing": 58

@@ -123,7 +123,7 @@ describe("toRestoredEvents", () => {
           type: "tool_use",
           id: "r-1",
           name: REPORT_TOOL_FULL_NAME,
-          input: { conclusion: "架空の一" },
+          input: { conclusion: ["架空の一"] },
         },
       ]),
       userMessage([
@@ -134,7 +134,7 @@ describe("toRestoredEvents", () => {
           type: "tool_use",
           id: "r-2",
           name: REPORT_TOOL_FULL_NAME,
-          input: { conclusion: "架空の二" },
+          input: { conclusion: ["架空の二"] },
         },
       ]),
       userMessage([{ type: "tool_result", tool_use_id: "r-2", content: "ok" }]),
@@ -146,7 +146,7 @@ describe("toRestoredEvents", () => {
       reportEvent({
         toolUseId: "r-2",
         conclusion: "架空の二",
-        argumentChars: { total: 21, fields: { conclusion: 6 } },
+        argumentChars: { total: 23, fields: { conclusion: 8 } },
       }),
     ])
   })
@@ -159,7 +159,7 @@ describe("toRestoredEvents", () => {
           type: "tool_use",
           id: "r-1",
           name: REPORT_TOOL_FULL_NAME,
-          input: { conclusion: "架空の一", favor: "架空のお願い" },
+          input: { conclusion: ["架空の一"], favor: "架空のお願い" },
         },
       ]),
       userMessage([
@@ -170,7 +170,7 @@ describe("toRestoredEvents", () => {
           type: "tool_use",
           id: "r-2",
           name: REPORT_TOOL_FULL_NAME,
-          input: { conclusion: "架空の二" },
+          input: { conclusion: ["架空の二"] },
         },
       ]),
       userMessage([{ type: "tool_result", tool_use_id: "r-2", content: "ok" }]),
@@ -183,7 +183,7 @@ describe("toRestoredEvents", () => {
         toolUseId: "r-2",
         conclusion: "架空の二",
         favor: "架空のお願い",
-        argumentChars: { total: 21, fields: { conclusion: 6 } },
+        argumentChars: { total: 23, fields: { conclusion: 8 } },
         inheritedFields: ["favor"],
       }),
     ])
@@ -268,7 +268,7 @@ describe("toRestoredEvents", () => {
           id: "r-1",
           name: REPORT_TOOL_FULL_NAME,
           input: {
-            conclusion: "架空の一",
+            conclusion: ["架空の一"],
             closing: { text: "架空の出ない締め", expression: "default" },
           },
         },
@@ -281,7 +281,7 @@ describe("toRestoredEvents", () => {
           type: "tool_use",
           id: "r-2",
           name: REPORT_TOOL_FULL_NAME,
-          input: { conclusion: "架空の二", closing: { text: "架空の締め", expression: "proud" } },
+          input: { conclusion: ["架空の二"], closing: { text: "架空の締め", expression: "proud" } },
         },
       ]),
       userMessage([{ type: "tool_result", tool_use_id: "r-2", content: "ok" }]),

@@ -9,9 +9,8 @@ export type ParsedConclusion = {
 
 /**
  * `conclusion` の引数を読む。
- * 文字列は1要素とみなす（引数が文字列だったころの transcript）。
- * 欄が無い・空白だけの文字列・空の配列は要素なし。
- * 文字列でも文字列の配列でもなければ undefined。
+ * 欄が無い・空の配列は要素なし。
+ * 文字列の配列でなければ undefined。
  */
 export function parseConclusion(value: unknown): ParsedConclusion | undefined {
   const sentences = conclusionSentences(value)
@@ -28,9 +27,6 @@ export function parseConclusion(value: unknown): ParsedConclusion | undefined {
 function conclusionSentences(value: unknown): readonly string[] | undefined {
   if (value === undefined) {
     return []
-  }
-  if (typeof value === "string") {
-    return value.trim() === "" ? [] : [value]
   }
   if (!Array.isArray(value)) {
     return undefined

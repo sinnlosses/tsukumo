@@ -484,7 +484,7 @@
                 "id": "past-report-2",
                 "name": "mcp__tsukumo__report",
                 "input": {
-                  "conclusion": "前のセッションの架空の結論その3",
+                  "conclusion": ["前のセッションの架空の結論その3"],
                   "checks": [
                     {
                       "status": "ok",

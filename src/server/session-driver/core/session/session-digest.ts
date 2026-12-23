@@ -13,7 +13,6 @@ import {
   MAX_SESSION_SUMMARY_LENGTH,
   type SessionDigest,
   type SessionRemaining,
-  summaryParagraphs,
   UNAVAILABLE_SESSION_DIGEST,
 } from "../../../../shared/session/session-digest.ts"
 import type { SessionEvent } from "../../../../shared/session/session-event.ts"
@@ -40,15 +39,11 @@ export function toSessionDigest(
     INITIAL_FOLD,
   )
   const { summary, remaining, lastLine, conclusions } = folded.turnOpen ? adoptHeld(folded) : folded
-  const split =
-    remaining.kind === "unrecorded" && summary !== undefined
-      ? splitLegacyRemaining(summary)
-      : { summary, remaining: remaining.kind === "remaining" ? remaining.text : undefined }
   return {
     kind: "known",
     requestCount: folded.requestCount,
-    summary: clipped(split.summary) ?? clipped(conclusionBullets(conclusions)),
-    remaining: clipped(split.remaining),
+    summary: clipped(summary) ?? clipped(conclusionBullets(conclusions)),
+    remaining: clipped(remaining.kind === "remaining" ? remaining.text : undefined),
     lastLine,
   }
 }
@@ -60,32 +55,6 @@ function conclusionBullets(conclusions: readonly string[]): string | undefined {
   return conclusions.length === 0
     ? undefined
     : conclusions.map((conclusion) => `- ${conclusion}`).join("\n")
-}
-
-/** `sessionRemaining` の無かった頃の要約で、残りの段落の書き出し。 */
-const LEGACY_REMAINING_PREFIX = "残り"
-
-/**
- * `sessionRemaining` の無かった頃の要約から、段落の頭が「残り」の段落を残りとして取り出し、要約から外す。
- * 段落の途中の「残り：」は拾わない。書き出しを外して中身が空なら、残りは undefined（段落は外す）。
- */
-function splitLegacyRemaining(summary: string): {
-  readonly summary: string
-  readonly remaining?: string
-} {
-  const paragraphs = summaryParagraphs(summary)
-  const found = paragraphs.find((line) => line.startsWith(LEGACY_REMAINING_PREFIX))
-  if (found === undefined) {
-    return { summary, remaining: undefined }
-  }
-  const rest = found
-    .slice(LEGACY_REMAINING_PREFIX.length)
-    .replace(/^[:：]\s*/, "")
-    .trim()
-  return {
-    summary: paragraphs.filter((line) => line !== found).join("\n\n"),
-    remaining: rest === "" ? undefined : rest,
-  }
 }
 
 function clipped(text?: string): string | undefined {

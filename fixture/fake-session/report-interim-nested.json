@@ -141,7 +141,7 @@
           "expression": "proud"
         },
         "toolUseId": "fake-report-interim-nested-2",
-        "conclusion": "架空の結論: 最後の本文。",
+        "conclusion": ["架空の結論: 最後の本文。"],
         "favor": "",
         "checks": []
       }

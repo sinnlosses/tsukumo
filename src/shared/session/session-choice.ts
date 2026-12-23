@@ -26,7 +26,7 @@ const MAX_SESSION_PINS = 5
 export type SessionChoice = {
   /**
    * 目印（印を付けた tsukumo のビューのポート番号）。行の見分けには使わない（見分けるのは {@link SessionChoice.worktree} の側）。
-   * 昔の印（目印の無いもの・1文字の `A` / `B` …）はポートへ戻してある（`readSessionMark`）。
+   * 目印の無い印はポートへ戻してある（`readSessionMark`）。
    */
   readonly viewPort: number
   /** claude 側のセッションのID（続きから始めるときに `resume` へ渡す値）。 */

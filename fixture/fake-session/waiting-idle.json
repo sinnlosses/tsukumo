@@ -71,7 +71,7 @@
           "expression": "proud"
         },
         "toolUseId": "fake-report-waiting-idle",
-        "conclusion": "架空の結論で、実物の会話ではない。",
+        "conclusion": ["架空の結論で、実物の会話ではない。"],
         "favor": "",
         "checks": []
       }
