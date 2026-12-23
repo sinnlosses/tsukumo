@@ -35,6 +35,10 @@ characters/<name>/
   4.8「鍵」）。印の組み立ても読み取りも `session-driver/core/session/session-mark.ts` の `sessionTag` /
   `readSessionMark` 1箇所で、配線（`src/wiring/session-launch.ts`）はそれを一覧を出す側と付ける側の両方に渡す
 
+**パックを扱う adapter は `src/server/character-pack/adapter/` で概念ごとに分ける**: 読む（`character-pack.ts`）・
+素材を配る（`character-pack-asset.ts`）・変えてよいかと消すと何が起きるか（`character-pack-permission.ts`）・
+一覧と警告（`character-pack-list.ts`）。
+
 **探索先は3箇所で、同名は後ろが勝つ**（`listCharacterPacks`）:
 
 | 順  | 配置先                            | 中身                                                                                          |

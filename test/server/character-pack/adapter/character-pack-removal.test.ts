@@ -7,7 +7,7 @@ import {
   deleteCharacterPack,
   editCharacterPack,
 } from "../../../../src/server/character-pack/adapter/character-edit.ts"
-import { listCharacterPacks } from "../../../../src/server/character-pack/adapter/character-pack.ts"
+import { listCharacterPacks } from "../../../../src/server/character-pack/adapter/character-pack-list.ts"
 import type { CharacterDelete } from "../../../../src/shared/contract/character-pack.ts"
 import {
   PERSONA,

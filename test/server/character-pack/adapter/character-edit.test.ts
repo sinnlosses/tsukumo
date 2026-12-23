@@ -5,7 +5,7 @@ import { fromKeys } from "remeda"
 import { describe, expect, it } from "vitest"
 
 import { editCharacterPack } from "../../../../src/server/character-pack/adapter/character-edit.ts"
-import { listCharacterPacks } from "../../../../src/server/character-pack/adapter/character-pack.ts"
+import { listCharacterPacks } from "../../../../src/server/character-pack/adapter/character-pack-list.ts"
 import { EXPRESSIONS } from "../../../../src/shared/character-pack/expression.ts"
 import { REMEMBERED_SECTION_HEADING } from "../../../../src/shared/character-pack/persona-section.ts"
 import type { CharacterEdit } from "../../../../src/shared/contract/character-pack.ts"

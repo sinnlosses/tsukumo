@@ -5,9 +5,9 @@ import { describe, expect, it } from "vitest"
 
 import {
   characterChangedEvent,
-  isEditableCharacterPack,
   listCharacterPacks,
-} from "../../../../src/server/character-pack/adapter/character-pack.ts"
+} from "../../../../src/server/character-pack/adapter/character-pack-list.ts"
+import { isEditableCharacterPack } from "../../../../src/server/character-pack/adapter/character-pack-permission.ts"
 import { readPackAt } from "../../../fixture/character-pack-dir.ts"
 import {
   characterInfo,

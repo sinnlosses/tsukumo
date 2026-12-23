@@ -17,7 +17,7 @@ import {
   readDiaryDayMaterial,
 } from "../../src/server/achievement/adapter/closed-issue.ts"
 import { createServerClock, todayLocalDateKey } from "../../src/server/adapter/local-time.ts"
-import { listCharacterPacks } from "../../src/server/character-pack/adapter/character-pack.ts"
+import { listCharacterPacks } from "../../src/server/character-pack/adapter/character-pack-list.ts"
 import { readDiaryDayWithRecent } from "../../src/server/diary/adapter/diary.ts"
 import { queryDiary } from "../../src/server/diary/adapter/sdk-diary.ts"
 import { buildDiaryWriteRequest } from "../../src/server/diary/core/diary-request.ts"

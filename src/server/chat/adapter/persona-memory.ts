@@ -16,10 +16,10 @@ import { join } from "node:path"
 import { writeFileAtomic } from "../../adapter/lib/atomic-file.ts"
 import { readOptionalFile } from "../../adapter/lib/optional-file.ts"
 import { copyPackOnce } from "../../character-pack/adapter/character-edit.ts"
+import { isEditableCharacterPack } from "../../character-pack/adapter/character-pack-permission.ts"
 import {
   type CharacterPack,
   homeCharacterDir,
-  isEditableCharacterPack,
   PERSONA_FILE_NAME,
 } from "../../character-pack/adapter/character-pack.ts"
 import type { PersonaMemory } from "../../core/chat-memory.ts"

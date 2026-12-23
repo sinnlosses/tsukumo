@@ -6,10 +6,10 @@ import { describe, expect, it, vi } from "vitest"
 import { bundledFilePath } from "../../../../src/server/adapter/bundled-path.ts"
 import {
   characterChangedEvent,
-  isEditableCharacterPack,
   listCharacterPacks,
-  readStartupCharacterPack,
-} from "../../../../src/server/character-pack/adapter/character-pack.ts"
+} from "../../../../src/server/character-pack/adapter/character-pack-list.ts"
+import { isEditableCharacterPack } from "../../../../src/server/character-pack/adapter/character-pack-permission.ts"
+import { readStartupCharacterPack } from "../../../../src/server/character-pack/adapter/character-pack.ts"
 import { DEFINITION_JSON } from "../../../fixture/bundled-character-pack.ts"
 import { useTempDir } from "../../../fixture/temp-dir.ts"
 

@@ -3,7 +3,7 @@ import { join } from "node:path"
 
 import { describe, expect, it } from "vitest"
 
-import { readCharacterAsset } from "../../../../src/server/character-pack/adapter/character-pack.ts"
+import { readCharacterAsset } from "../../../../src/server/character-pack/adapter/character-pack-asset.ts"
 import { readPackAt } from "../../../fixture/character-pack-dir.ts"
 import { characterPackName } from "../../../fixture/character.ts"
 import { useTempDir } from "../../../fixture/temp-dir.ts"

@@ -4,7 +4,7 @@
 import {
   createSkippedPackWarner,
   listCharacterPacks,
-} from "../server/character-pack/adapter/character-pack.ts"
+} from "../server/character-pack/adapter/character-pack-list.ts"
 import {
   addItemToHome,
   clearSeatInHome,

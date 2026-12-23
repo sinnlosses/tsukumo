@@ -54,16 +54,15 @@ import {
   portraitClearEdit,
   portraitSetEdit,
 } from "../core/character-image-edit.ts"
+import { findCharacterPack } from "./character-pack-asset.ts"
+import { characterPackRemoval, isEditableCharacterPack } from "./character-pack-permission.ts"
 import {
   type CharacterPack,
   CHARACTER_DEFINITION_FILE_NAME,
   characterPackFileNames,
   type CharacterPackRoots,
-  characterPackRemoval,
   defaultCharacterPackRoots,
-  findCharacterPack,
   homeCharacterDir,
-  isEditableCharacterPack,
   PERSONA_FILE_NAME,
   readCharacterPack,
   readCharacterPackDefinition,

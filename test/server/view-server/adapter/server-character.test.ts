@@ -5,11 +5,11 @@ import { join } from "node:path"
 
 import { afterEach, describe, expect, it } from "vitest"
 
+import { readCharacterAsset } from "../../../../src/server/character-pack/adapter/character-pack-asset.ts"
 import {
   characterChangedEvent,
   listCharacterPacks,
-  readCharacterAsset,
-} from "../../../../src/server/character-pack/adapter/character-pack.ts"
+} from "../../../../src/server/character-pack/adapter/character-pack-list.ts"
 import type { ViewServer } from "../../../../src/server/view-server/adapter/server.ts"
 import type { CharacterAssetLocation } from "../../../../src/shared/character-pack/character-asset.ts"
 import { closeRunningView, startView, viewOrigin } from "../../../fixture/view-server.ts"

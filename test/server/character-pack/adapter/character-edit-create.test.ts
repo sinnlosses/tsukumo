@@ -4,7 +4,7 @@ import { join } from "node:path"
 import { describe, expect, it } from "vitest"
 
 import { createCharacterPack } from "../../../../src/server/character-pack/adapter/character-edit.ts"
-import { listCharacterPacks } from "../../../../src/server/character-pack/adapter/character-pack.ts"
+import { listCharacterPacks } from "../../../../src/server/character-pack/adapter/character-pack-list.ts"
 import { PLAUSIBLE_SVG } from "../../../fixture/bundled-character-pack.ts"
 import {
   createCharacter,
