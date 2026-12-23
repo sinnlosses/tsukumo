@@ -17,7 +17,7 @@
 
 ## 決めたこと
 
-- **形は申告から決定表が決める。** 書き手は図の問い（`question`）、データの列の型（`N`・`O`・`T`・`Q`）と値、関係（`relation`）を申告する。形は `src/shared/report/figure-decision.ts` の `FIGURE_DECISION_ROWS` が決め、書き手の上書きは数えるだけにする（正典は `docs/architecture/display/block-criteria.md`「図の決定表」）。
+- **形は申告から決定表が決める。** 書き手は図の問い（`question`）、データの列の型（`N`・`O`・`T`・`Q`）と値、関係（`relation`）を申告する。形は `src/browser/domain/report/figure-decision.ts` の `FIGURE_DECISION_ROWS` が決め、書き手の上書きは数えるだけにする（正典は `docs/architecture/display/block-criteria.md`「図の決定表」）。
 - **本文は `body`（Markdown）で受け、図・表・コードなど構造が要るものだけ型つきフェンスにする。** フェンスの種類は `READER_FENCE_KINDS`（`graph`・`mermaid`・`table`・`code`・`callout`・`claims`・`image`）と `figure`。読めないフェンスは素のコードブロックに落とし、差し戻さず `brokenFenceCount` で数える。`body` 版は節を1つに畳み、節の札を持たない。
 - **差し戻しの重心を、文法（読めない形・範囲外）と数の整合（図の値と本文の数、`graph` の辺）へ移す。** 体裁の条は `count` に置き、`reject` へ上げるのは数を見てからという 0028 の線は変えない。
 - **帳簿は書き手に書かせない方向にする。** 色・座標・触ったファイルの一覧は描く側が持つ（`files` を外した前例が 0028 の追記にある）。

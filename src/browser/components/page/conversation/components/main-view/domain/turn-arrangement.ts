@@ -2,13 +2,13 @@
 
 import { sum } from "remeda"
 
+import { formatMeasured, totalOf } from "../../../../../../../shared/utils/elapsed-time.ts"
 import type {
   MainViewAside,
   MainViewPhaseLabel,
   MainViewQuestion,
   MainViewStep,
-} from "../../../../../../../shared/session/main-view-shape.ts"
-import { formatMeasured, totalOf } from "../../../../../../../shared/utils/elapsed-time.ts"
+} from "../../../../../../domain/main-view/main-view-shape.ts"
 
 /** 経過の畳みの中の1件。中間レポートのステップか、セリフ1件か、質問の記録か、補足の投稿1件か、やり取り全体の補足メッセージ（末尾に1項だけ）。 */
 export type ProgressEntry =

@@ -4,8 +4,8 @@
 import type { ReactElement, ReactNode } from "react"
 
 import type { TaskSummaryResult } from "../../../../../../shared/repository/task-summary.ts"
-import type { MainViewTurn } from "../../../../../../shared/session/main-view-shape.ts"
 import { currentPhaseOf } from "../../../../../../shared/session/work-plan.ts"
+import type { MainViewTurn } from "../../../../../domain/main-view/main-view-shape.ts"
 import { MapBoxBadge } from "../../../../../features/architecture-map/map-box-badge.tsx"
 import { splitMapBoxMention } from "../../../../../features/architecture-map/map-box-mention.ts"
 import { usePhoneWidth } from "../../../../../hooks/use-phone-width.ts"

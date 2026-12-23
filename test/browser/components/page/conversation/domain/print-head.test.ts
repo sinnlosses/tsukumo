@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest"
 
 import { printHeadOf } from "../../../../../../src/browser/components/page/conversation/domain/print-head.ts"
-import type { MainViewRequest } from "../../../../../../src/shared/session/main-view-shape.ts"
+import type { MainViewRequest } from "../../../../../../src/browser/domain/main-view/main-view-shape.ts"
 
 const TIME_ZONE = "Asia/Tokyo"
 const AT = Temporal.ZonedDateTime.from(`2026-12-18T09:05:30+09:00[${TIME_ZONE}]`).epochMilliseconds

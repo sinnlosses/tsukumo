@@ -9,7 +9,7 @@ import type {
   PhaseListRowView,
   PhaseTimesView,
   PhaseWaterfallGroupItemView,
-} from "../../../../shared/report/report-phase-time.ts"
+} from "../../../domain/report/report-phase-time.ts"
 import { phaseTimesClassName } from "../markdown.tsx"
 
 type Times = Extract<PhaseTimesView, { readonly kind: "times" }>

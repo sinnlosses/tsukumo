@@ -4,9 +4,9 @@ import type { ReactElement } from "react"
 
 import type { A2uiReportComponent } from "../../../../shared/report/a2ui-report-catalog.ts"
 import type { A2uiReportPart } from "../../../../shared/report/a2ui-report-outline.ts"
-import type { LeafValue } from "../../../../shared/report/report-leaf-value.ts"
-import { REPORT_NOTE_KINDS } from "../../../../shared/report/report-notation.ts"
 import { Note } from "../../../components/ui/note/note.tsx"
+import type { LeafValue } from "../../../domain/report/report-leaf-value.ts"
+import { REPORT_NOTE_KINDS } from "../../../domain/report/report-notation.ts"
 import { InlineMarkdown } from "../markdown.tsx"
 import { LeafFold, ReportLeafFrame } from "./report-leaf-frame.tsx"
 

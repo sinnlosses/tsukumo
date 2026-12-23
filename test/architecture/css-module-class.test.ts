@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest"
 import {
   REPORT_DRAWN_MARK_NAMES,
   REPORT_NOTATION_NAMES,
-} from "../../src/shared/report/report-notation.ts"
+} from "../../src/browser/domain/report/report-notation.ts"
 import { cssClassNames } from "../css-class-name.ts"
 import { importedPartsOf } from "./css-imported-part.ts"
 import { listSourceFiles, resolveRelativeImport, SRC_ROOT } from "./source-file.ts"

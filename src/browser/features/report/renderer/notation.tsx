@@ -15,7 +15,7 @@ import {
   REPORT_DRAWN_MARK_NAMES,
   REPORT_NOTATION_NAMES,
   REPORT_NOTE_KINDS,
-} from "../../../../shared/report/report-notation.ts"
+} from "../../../domain/report/report-notation.ts"
 import { useRenderMapMark } from "../map-mark-slot.tsx"
 import { CaptionedFigure, useCaptionRow } from "./figure-caption.tsx"
 import { ZoomableSvgFigure } from "./figure-zoom.tsx"

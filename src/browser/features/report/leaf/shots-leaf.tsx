@@ -5,15 +5,15 @@ import type { ReactElement } from "react"
 
 import type { A2uiReportComponent } from "../../../../shared/report/a2ui-report-catalog.ts"
 import type { A2uiReportPart } from "../../../../shared/report/a2ui-report-outline.ts"
-import {
-  type ReportImageSource,
-  reportImageProps,
-} from "../../../../shared/report/report-image-markdown.ts"
 import { plainInline } from "../../../../shared/report/report-inline-markdown.ts"
-import type { LeafValue } from "../../../../shared/report/report-leaf-value.ts"
 import type { ImageZoomGallery } from "../../../components/ui/image-zoom/image-zoom.tsx"
 import { StatusIcon } from "../../../components/ui/status-icon/status-icon.tsx"
 import { Text } from "../../../components/ui/text/text.tsx"
+import {
+  type ReportImageSource,
+  reportImageProps,
+} from "../../../domain/report/report-image-markdown.ts"
+import type { LeafValue } from "../../../domain/report/report-leaf-value.ts"
 import { CELL_STATUS_MARKS } from "../domain/table-layout.ts"
 import { ImageGalleryContext, InlineCodeText, zoomableImageSrc } from "../markdown.tsx"
 import styles from "./leaf.module.css"

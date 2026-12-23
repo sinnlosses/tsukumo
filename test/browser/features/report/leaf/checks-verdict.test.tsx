@@ -1,9 +1,9 @@
 import { cleanup, fireEvent, render } from "@testing-library/react"
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest"
 
+import type { MainViewReportRegions } from "../../../../../src/browser/domain/main-view/main-view-shape.ts"
 import { loadMarkdown } from "../../../../../src/browser/features/report/markdown.tsx"
 import { Report } from "../../../../../src/browser/features/report/report.tsx"
-import type { MainViewReportRegions } from "../../../../../src/shared/session/main-view-shape.ts"
 import { normalized, textNodesOf } from "../../../../fixture/direct-leaf-compare.tsx"
 import { regionsOfParts } from "../../../../fixture/report-region.ts"
 

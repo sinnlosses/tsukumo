@@ -4,7 +4,7 @@ import {
   answerPostOf,
   redoDraftOf,
 } from "../../../../../../../../src/browser/components/page/conversation/components/main-view/domain/question-answer-post.ts"
-import type { MainViewQuestion } from "../../../../../../../../src/shared/session/main-view-shape.ts"
+import type { MainViewQuestion } from "../../../../../../../../src/browser/domain/main-view/main-view-shape.ts"
 
 function asked(
   headers: readonly string[],

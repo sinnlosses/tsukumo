@@ -19,7 +19,7 @@ import {
   type Question,
   type QuestionAnswer,
 } from "../../../../../../../shared/session-driver/question.ts"
-import type { MainViewQuestion } from "../../../../../../../shared/session/main-view-shape.ts"
+import type { MainViewQuestion } from "../../../../../../domain/main-view/main-view-shape.ts"
 import {
   inquiryBriefOf,
   optionRows,

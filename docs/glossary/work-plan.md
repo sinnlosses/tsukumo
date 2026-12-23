@@ -45,7 +45,7 @@
 - **英語識別子**: `awaitingSummary`（`work-plan` の記録の欄。`none` か、フェーズの `key` を持つ `awaiting`）
 - **定義**: 委譲の返却で済んだが、**フェーズのまとめ**が空のままのフェーズ。次に同じワークプランの `work_plan` が `phaseSummary` を持って届いたら、
   そのまとめをこのフェーズの中間レポートにする
-- **注記**: 返却がフェーズを済ませたときに tsukumo が付け、`work_plan` の記録では付けない（`src/shared/session/work-plan-shift.ts` の `shiftedPhaseOf`）
+- **注記**: 返却がフェーズを済ませたときに tsukumo が付け、`work_plan` の記録では付けない（`src/browser/domain/work-plan-shift.ts` の `shiftedPhaseOf`）
 - **避ける言い方**: 未報告のフェーズ、保留のフェーズ（`hold` と紛れる）
 
 ### 並列のフェーズ

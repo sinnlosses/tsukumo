@@ -3,7 +3,7 @@
 import { Fragment, type ReactElement } from "react"
 
 import type { TaskSummaryResult } from "../../../../../../shared/repository/task-summary.ts"
-import type { MainViewTurn } from "../../../../../../shared/session/main-view-shape.ts"
+import type { MainViewTurn } from "../../../../../domain/main-view/main-view-shape.ts"
 import { Disclosure } from "../../../../ui/disclosure/disclosure.tsx"
 import { VStack } from "../../../../ui/v-stack/v-stack.tsx"
 import { useViewedSpeech } from "../../stores/viewed-speech.ts"

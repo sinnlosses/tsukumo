@@ -5,8 +5,8 @@ import {
   pickWorkSource,
   type WorkActivitySource,
 } from "../../../../../../src/browser/components/page/conversation/domain/work-source-pick.ts"
+import type { TurnStep } from "../../../../../../src/browser/domain/turn-step.ts"
 import type { BackgroundTask } from "../../../../../../src/shared/session-driver/background-task.ts"
-import type { TurnStep } from "../../../../../../src/shared/session/turn-step.ts"
 import { EMPTY_WORK_PLAN_TRAIL } from "../../../../../../src/shared/session/work-plan-trail.ts"
 import type { WorkflowStep } from "../../../../../../src/shared/session/workflow-step.ts"
 import { checkedTaskId } from "../../../../../fixture/task-id.ts"

@@ -1,7 +1,7 @@
 // やり取りの列のレポートの行（見ているやり取りの行の下、節の行の上）に出すラベルと題。
 
-import type { MainViewTurn } from "../../../../../shared/session/main-view-shape.ts"
 import { clipWithEllipsis } from "../../../../../shared/utils/clip-text.ts"
+import type { MainViewTurn } from "../../../../domain/main-view/main-view-shape.ts"
 import { MAX_STEP_SUMMARY_LENGTH } from "../../../../domain/main-view/main-view-step.ts"
 import { shownTextStepOf } from "./headed-section.ts"
 

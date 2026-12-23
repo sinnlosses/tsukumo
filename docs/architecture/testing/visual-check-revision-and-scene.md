@@ -125,7 +125,7 @@ node scripts/capture/capture-view.ts --scene report --size 1400x900 --hash '#tok
 （`--only <名前>` で1件だけ撮れる）。`current-work-running` / `current-work-failed` は、
 名指しで直接起こしても状態が出るよう**自分の `request` を持つ場面**
 （`fixture/fake-session/` の同名の場面のファイル）を使う——`request` の無い場面は
-`src/shared/session/turn-step.ts` の `currentTurnSteps` が「依頼が一度も無い」に畳んで、途中の
+`src/browser/domain/turn-step.ts` の `currentTurnSteps` が「依頼が一度も無い」に畳んで、途中の
 `tool-started` があっても一覧に出ない。`current-work-background` は既存の `background-task`
 場面をそのまま使う。`portrait-clear-confirm` / `character-delete-confirm` /
 `diary-book` は**件専用の隔離ホーム**（`--out` の下の `home/`）を使う——`HomeSetup`

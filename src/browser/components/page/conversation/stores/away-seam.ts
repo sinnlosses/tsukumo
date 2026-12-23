@@ -4,7 +4,7 @@
 
 import { create } from "zustand"
 
-import { currentTurnSteps } from "../../../../../shared/session/turn-step.ts"
+import { currentTurnSteps } from "../../../../domain/turn-step.ts"
 import { conversationStreamRowCountOf, mainViewTurnsOf } from "../../../../stores/main-view-turn.ts"
 import { useSession } from "../../../../stores/session.ts"
 import { nowEpochMilliseconds } from "../../../../utils/clock.ts"

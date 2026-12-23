@@ -20,10 +20,10 @@ import {
   a2uiPartsById,
   a2uiSlideRuns,
 } from "../../../shared/report/a2ui-report-outline.ts"
-import type { MainViewSurfaceLeafRegion } from "../../../shared/session/main-view-surface-shape.ts"
 import { Divider } from "../../components/ui/divider/divider.tsx"
 import { FirstNoteList } from "../../components/ui/first-note-list/first-note-list.tsx"
 import { TabList } from "../../components/ui/tab-list/tab-list.tsx"
+import type { MainViewSurfaceLeafRegion } from "../../domain/main-view/main-view-surface-shape.ts"
 import { useExternalSync } from "../../hooks/use-external-sync.ts"
 import { useFirstNoteList } from "../../stores/first-note-seen.ts"
 import {

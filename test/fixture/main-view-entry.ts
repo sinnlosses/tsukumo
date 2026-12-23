@@ -1,14 +1,14 @@
-import type { PhaseListRowView } from "../../src/shared/report/report-phase-time.ts"
 import type {
   MainViewA2uiReport,
   MainViewEntry,
   MainViewReportBody,
   MainViewStep,
-} from "../../src/shared/session/main-view-shape.ts"
+} from "../../src/browser/domain/main-view/main-view-shape.ts"
 import type {
   MainViewSurfaceHead,
   MainViewSurfaceStatus,
-} from "../../src/shared/session/main-view-surface-shape.ts"
+} from "../../src/browser/domain/main-view/main-view-surface-shape.ts"
+import type { PhaseListRowView } from "../../src/browser/domain/report/report-phase-time.ts"
 import type { TurnBodies } from "../../src/shared/session/turn-progress.ts"
 import { isBlankText } from "../../src/shared/utils/blank-text.ts"
 

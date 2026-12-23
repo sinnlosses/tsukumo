@@ -1,15 +1,18 @@
 // `report` ツールのレポートの組み立て（結論・節・変更のラベル・図）と、締めの speak で終える並び。
 import { describe, expect, it } from "vitest"
 
+import { mainViewEntries } from "../../../../src/browser/domain/main-view/main-view-entry.ts"
 import { reportHeadedSections } from "../../../../src/browser/domain/main-view/main-view-report-body.ts"
+import {
+  isInterimStep,
+  type MainViewStep,
+} from "../../../../src/browser/domain/main-view/main-view-shape.ts"
 import { mainViewTurns } from "../../../../src/browser/domain/main-view/main-view.ts"
 import type { RecordedReportFigure } from "../../../../src/shared/report/a2ui-report-catalog.ts"
 import type { ChangedFile } from "../../../../src/shared/report/changed-file.ts"
 import type { ReportSection } from "../../../../src/shared/report/report-block.ts"
 import type { ReportCheck } from "../../../../src/shared/report/report-check.ts"
 import type { ReportTask } from "../../../../src/shared/report/report-task.ts"
-import { mainViewEntries } from "../../../../src/shared/session/main-view-entry.ts"
-import { isInterimStep, type MainViewStep } from "../../../../src/shared/session/main-view-shape.ts"
 import type { SessionEvent } from "../../../../src/shared/session/session-event.ts"
 import { applySessionEvent } from "../../../../src/shared/session/session-fold.ts"
 import { INITIAL_SESSION_STATE } from "../../../../src/shared/session/session-state.ts"

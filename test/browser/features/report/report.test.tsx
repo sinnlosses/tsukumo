@@ -1,9 +1,9 @@
 import { cleanup, render, screen } from "@testing-library/react"
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest"
 
+import type { MainViewReportBody } from "../../../../src/browser/domain/main-view/main-view-shape.ts"
 import { loadMarkdown } from "../../../../src/browser/features/report/markdown.tsx"
 import { Report } from "../../../../src/browser/features/report/report.tsx"
-import type { MainViewReportBody } from "../../../../src/shared/session/main-view-shape.ts"
 import { noRootA2ui } from "../../../fixture/main-view-entry.ts"
 
 beforeAll(async () => {

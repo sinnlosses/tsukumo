@@ -9,7 +9,7 @@
 
 ## 何が困っていたか
 
-`report` の引数は構造化されているのに、`src/shared/session/main-view-entry.ts` が
+`report` の引数は構造化されているのに、`src/browser/domain/main-view/main-view-entry.ts` が
 それを1本の文字列に連結していた（移行の段1で、欄に組む `reportRegionsOf` と、欄から文字列を導く
 関数に分け、段2で文字列を導く関数を消した）。
 

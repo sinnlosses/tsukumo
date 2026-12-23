@@ -43,7 +43,7 @@
 - **メインビューは枠と角丸と地を外し**、器の全面に敷いた背景（13.8）の上に直接立つ
 - **立ち絵は舞台の箱でも枠と地を持たない**（13.1 原則2。居る場所が変わっても原則は変わらない）
 - **立ち絵の素材が無いパックでは舞台の箱ごと出さず**、ログだけで成立させる
-- **会話のログは `speak` のセリフから作る。** `shared/session/main-view-entry.ts` の `mainViewEntries` は
+- **会話のログは `speak` のセリフから作る。** `browser/domain/main-view/main-view-entry.ts` の `mainViewEntries` は
   セリフの記録を落とし続け、**雑談のログは `browser/components/page/conversation/domain/chat-log.ts` の `chatLogEntries` が
   別に組む**（プロトタイプで確かめて決めた）。`mainViewEntries` は依頼を境目に
   やり取りへまとめてカードで遡る形を作っており、**素直な時系列で積む雑談とは並びの規則が違う**

@@ -318,7 +318,7 @@ describe("applySessionEvent", () => {
     expect(ended.finishedTurnCount).toBe(0)
   })
 
-  it("session-ended は理由を持ち、実行中のターンの終わった時刻を打つ（中断・異常終了でも経過時間表示が止まる。実行中のツールを一覧から落とすのは currentTurnSteps の仕事。test/shared/session/turn-step.test.ts）", () => {
+  it("session-ended は理由を持ち、実行中のターンの終わった時刻を打つ（中断・異常終了でも経過時間表示が止まる。実行中のツールを一覧から落とすのは currentTurnSteps の仕事。test/browser/domain/turn-step.test.ts）", () => {
     const started = applySessionEvent(INITIAL_SESSION_STATE, requestEvent("ダミーの依頼"), 100)
 
     const ended = applySessionEvent(

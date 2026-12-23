@@ -1,9 +1,7 @@
 // `<WorkStrip>` のロジック。いちばん新しい依頼のワークプラン・走っている手順・答え待ち・再試行を、帯に出す形へ畳む。
 // レーンのある依頼では、見出し・区間・目安の残りは出しているレーンのワークプランで、「手順」の詳細はレーンを並べて出しているレーンだけを開く。
 
-import type { PhaseTimesView } from "../../../../../../../shared/report/report-phase-time.ts"
 import type { LaneTaskId } from "../../../../../../../shared/session/lane.ts"
-import { phaseDurations } from "../../../../../../../shared/session/phase-duration.ts"
 import {
   currentPhaseOf,
   NO_DELEGATED_RANGE,
@@ -11,6 +9,8 @@ import {
 } from "../../../../../../../shared/session/work-plan.ts"
 import type { WorkflowRun } from "../../../../../../../shared/session/workflow-run.ts"
 import { finalPhaseTimesOf } from "../../../../../../domain/main-view/main-view-report-body.ts"
+import { phaseDurations } from "../../../../../../domain/phase-duration.ts"
+import type { PhaseTimesView } from "../../../../../../domain/report/report-phase-time.ts"
 import {
   FINISHED_LABEL,
   turnCountedUntil,

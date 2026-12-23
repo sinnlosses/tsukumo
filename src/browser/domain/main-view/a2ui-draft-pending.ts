@@ -2,7 +2,7 @@
 
 import type { A2uiReportComponent } from "../../../shared/report/a2ui-report-catalog.ts"
 import { A2UI_ROOT_ID, a2uiChildIds } from "../../../shared/report/a2ui-report-outline.ts"
-import type { MainViewDraftPending } from "../../../shared/session/main-view-draft-pending.ts"
+import type { MainViewDraftPending } from "./main-view-draft-pending.ts"
 
 /** 届いていない部品が1つも無い草稿。書いていない草稿もこの値になる。 */
 export const NO_DRAFT_PENDING = { openSections: [] } as const satisfies MainViewDraftPending

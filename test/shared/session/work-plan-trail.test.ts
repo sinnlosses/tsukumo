@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 
-import { phaseDurations } from "../../../src/shared/session/phase-duration.ts"
+import { phaseDurations } from "../../../src/browser/domain/phase-duration.ts"
 import type { SessionEvent } from "../../../src/shared/session/session-event.ts"
 import { applySessionEvent } from "../../../src/shared/session/session-fold.ts"
 import type { RecordTime } from "../../../src/shared/session/session-record.ts"

@@ -1,14 +1,14 @@
 // `report` ツールのレポート本文の組み方（合図の行・所要時間・task・ツールの外の本文の扱い）。
 import { describe, expect, it } from "vitest"
 
-import { mainViewTurns } from "../../../../src/browser/domain/main-view/main-view.ts"
-import type { ReportCheck } from "../../../../src/shared/report/report-check.ts"
-import { mainViewEntries } from "../../../../src/shared/session/main-view-entry.ts"
+import { mainViewEntries } from "../../../../src/browser/domain/main-view/main-view-entry.ts"
 import {
   isInterimStep,
   type MainViewReportRegions,
   type MainViewReportSection,
-} from "../../../../src/shared/session/main-view-shape.ts"
+} from "../../../../src/browser/domain/main-view/main-view-shape.ts"
+import { mainViewTurns } from "../../../../src/browser/domain/main-view/main-view.ts"
+import type { ReportCheck } from "../../../../src/shared/report/report-check.ts"
 import type { SessionEvent } from "../../../../src/shared/session/session-event.ts"
 import { applySessionEvent } from "../../../../src/shared/session/session-fold.ts"
 import { INITIAL_SESSION_STATE } from "../../../../src/shared/session/session-state.ts"

@@ -6,10 +6,10 @@ import { describe, expect, it } from "vitest"
 import {
   REPORT_DRAWN_MARK_NAMES,
   REPORT_NOTATION_NAMES,
-} from "../../src/shared/report/report-notation.ts"
+} from "../../src/browser/domain/report/report-notation.ts"
 import { listSourceFiles, SRC_ROOT } from "./source-file.ts"
 
-const SCANNED_DIRECTORIES = ["shared/report"] as const
+const SCANNED_DIRECTORIES = ["browser/domain/report"] as const
 
 // 読むのは `class="…"` の属性値に直に書いた語だけ。
 // 定数に置いて `${…}` で差し込む語や、`${…}` で組む名前は静的に決まらないので見ない。

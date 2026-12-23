@@ -2,12 +2,12 @@ import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/re
 import { afterEach, describe, expect, it } from "vitest"
 
 import { useComposerDraft } from "../../../../../src/browser/components/page/conversation/stores/composer-draft.ts"
+import type { MainViewSurfaceHead } from "../../../../../src/browser/domain/main-view/main-view-surface-shape.ts"
 import {
   FavorRegion,
   HeadRegion,
 } from "../../../../../src/browser/features/report/leaf/report-head-region.tsx"
 import { ReplyPortContext } from "../../../../../src/browser/features/report/reply-port.ts"
-import type { MainViewSurfaceHead } from "../../../../../src/shared/session/main-view-surface-shape.ts"
 
 afterEach(() => {
   cleanup()

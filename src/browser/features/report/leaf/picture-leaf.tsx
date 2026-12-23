@@ -4,13 +4,13 @@
 import type { ReactElement } from "react"
 
 import type { A2uiReportPart } from "../../../../shared/report/a2ui-report-outline.ts"
+import { plainInline } from "../../../../shared/report/report-inline-markdown.ts"
 import {
   pictureAltOf,
   type ReportImageSource,
   reportImageProps,
-} from "../../../../shared/report/report-image-markdown.ts"
-import { plainInline } from "../../../../shared/report/report-inline-markdown.ts"
-import type { LeafValue } from "../../../../shared/report/report-leaf-value.ts"
+} from "../../../domain/report/report-image-markdown.ts"
+import type { LeafValue } from "../../../domain/report/report-leaf-value.ts"
 import { figureClassName, InlineCodeText, ReportImage } from "../markdown.tsx"
 import { FoldedLeafFrame } from "./report-leaf-frame.tsx"
 

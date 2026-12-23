@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest"
 
+import { mainViewEntries } from "../../../src/browser/domain/main-view/main-view-entry.ts"
+import { reportDrawnPieces } from "../../../src/browser/domain/main-view/report-drawn-markdown.ts"
 import { reportUsageEntryOf } from "../../../src/server/report/core/usage/report-usage.ts"
 import { reportEvents } from "../../../src/server/session-driver/core/message/sdk-report-message.ts"
 import { applyRestoredEvents } from "../../../src/server/session/core/event/restored-event.ts"
-import { mainViewEntries } from "../../../src/shared/session/main-view-entry.ts"
-import { reportDrawnPieces } from "../../../src/shared/session/report-drawn-markdown.ts"
 import type { ReportCalledEvent } from "../../../src/shared/session/session-event.ts"
 import { applySessionEvent } from "../../../src/shared/session/session-fold.ts"
 import { INITIAL_SESSION_STATE } from "../../../src/shared/session/session-state.ts"

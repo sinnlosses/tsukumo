@@ -6,7 +6,6 @@ import type { StampedPendingAsk } from "../../../../../shared/session-driver/pen
 import type { TaskId } from "../../../../../shared/session-driver/task-id.ts"
 import { recordTimeAt, type SessionRecord } from "../../../../../shared/session/session-record.ts"
 import type { ReportDrafting, TurnProgress } from "../../../../../shared/session/turn-progress.ts"
-import type { TurnStep, TurnStepList } from "../../../../../shared/session/turn-step.ts"
 import { type LatestWorkPlan, plannedPhasesOf } from "../../../../../shared/session/work-plan.ts"
 import {
   hookedAgents,
@@ -14,6 +13,7 @@ import {
   type WorkflowProgress,
   type WorkflowStep,
 } from "../../../../../shared/session/workflow-step.ts"
+import type { TurnStep, TurnStepList } from "../../../../domain/turn-step.ts"
 import { workflowBoxStateOf } from "../../../../domain/workflow-box-state.ts"
 import { backgroundSummaryLabel } from "../../../../features/current-work/current-work-step.ts"
 import { isSlashClear } from "./slash-clear.ts"

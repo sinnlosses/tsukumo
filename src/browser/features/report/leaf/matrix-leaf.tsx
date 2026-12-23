@@ -5,8 +5,8 @@ import type { ReactElement, ReactNode } from "react"
 
 import type { A2uiReportComponent } from "../../../../shared/report/a2ui-report-catalog.ts"
 import type { A2uiReportPart } from "../../../../shared/report/a2ui-report-outline.ts"
-import type { LeafValue } from "../../../../shared/report/report-leaf-value.ts"
 import { Badge } from "../../../components/ui/badge/badge.tsx"
+import type { LeafValue } from "../../../domain/report/report-leaf-value.ts"
 import {
   MATRIX_MARKS,
   type MatrixStatus,

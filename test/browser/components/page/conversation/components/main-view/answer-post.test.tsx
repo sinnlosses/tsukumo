@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it } from "vitest"
 
 import { AnswerPost } from "../../../../../../../src/browser/components/page/conversation/components/main-view/answer-post.tsx"
 import { useComposerDraft } from "../../../../../../../src/browser/components/page/conversation/stores/composer-draft.ts"
-import type { MainViewQuestion } from "../../../../../../../src/shared/session/main-view-shape.ts"
+import type { MainViewQuestion } from "../../../../../../../src/browser/domain/main-view/main-view-shape.ts"
 
 afterEach(() => {
   cleanup()

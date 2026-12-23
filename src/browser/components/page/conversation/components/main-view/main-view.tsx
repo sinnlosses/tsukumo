@@ -17,8 +17,8 @@ import {
 } from "react"
 
 import { conversationMoment } from "../../../../../../shared/session/conversation-moment.ts"
-import type { MainViewTurn } from "../../../../../../shared/session/main-view-shape.ts"
 import { currentPhaseOf, type WorkPhase } from "../../../../../../shared/session/work-plan.ts"
+import type { MainViewTurn } from "../../../../../domain/main-view/main-view-shape.ts"
 import { DEFAULT_CHARACTER_NAME } from "../../../../../domain/portrait-appearance.ts"
 import {
   CONVERSATION_PRINT_CSS,

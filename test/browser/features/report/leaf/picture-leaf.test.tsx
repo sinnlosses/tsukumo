@@ -1,8 +1,8 @@
 import { cleanup } from "@testing-library/react"
 import { afterEach, beforeAll, describe, expect, it } from "vitest"
 
+import type { ReportImageSource } from "../../../../../src/browser/domain/report/report-image-markdown.ts"
 import { loadMarkdown } from "../../../../../src/browser/features/report/markdown.tsx"
-import type { ReportImageSource } from "../../../../../src/shared/report/report-image-markdown.ts"
 import {
   newLeafHtml,
   PLAIN_LEAF_VALUE,

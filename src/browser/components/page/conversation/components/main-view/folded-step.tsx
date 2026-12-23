@@ -3,14 +3,14 @@
 import { useState, type ReactElement } from "react"
 
 import type { ReportTask } from "../../../../../../shared/report/report-task.ts"
+import { formatMeasured } from "../../../../../../shared/utils/elapsed-time.ts"
+import { withoutPhaseTimes } from "../../../../../domain/main-view/main-view-report-body.ts"
 import {
   isInterimStep,
   type MainViewLaneMark,
   type MainViewStep,
   type MainViewStepBody,
-} from "../../../../../../shared/session/main-view-shape.ts"
-import { formatMeasured } from "../../../../../../shared/utils/elapsed-time.ts"
-import { withoutPhaseTimes } from "../../../../../domain/main-view/main-view-report-body.ts"
+} from "../../../../../domain/main-view/main-view-shape.ts"
 import { Report } from "../../../../../features/report/report.tsx"
 import { usePhoneWidth } from "../../../../../hooks/use-phone-width.ts"
 import { Disclosure } from "../../../../ui/disclosure/disclosure.tsx"

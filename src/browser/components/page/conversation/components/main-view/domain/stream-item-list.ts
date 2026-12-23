@@ -11,13 +11,13 @@
 // 依頼の投稿と、最終レポートより後ろの行は畳まない。
 
 import type { TurnFailure } from "../../../../../../../shared/session-driver/turn-failure.ts"
+import type { SessionRecord } from "../../../../../../../shared/session/session-record.ts"
+import type { ConversationStreamRow } from "../../../../../../domain/main-view/conversation-stream.ts"
 import type {
   MainViewQuestion,
   MainViewStep,
   MainViewTurn,
-} from "../../../../../../../shared/session/main-view-shape.ts"
-import type { SessionRecord } from "../../../../../../../shared/session/session-record.ts"
-import type { ConversationStreamRow } from "../../../../../../domain/main-view/conversation-stream.ts"
+} from "../../../../../../domain/main-view/main-view-shape.ts"
 import { progressFoldSummary, type ProgressEntry } from "./turn-arrangement.ts"
 
 type RecordOf<K extends SessionRecord["kind"]> = Extract<SessionRecord, { readonly kind: K }>

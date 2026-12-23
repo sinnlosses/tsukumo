@@ -2,7 +2,7 @@
 
 import { readyTasksInOrder } from "../../../shared/recommendation/recommendation-order.ts"
 import type { TaskSummaryResult } from "../../../shared/repository/task-summary.ts"
-import type { MainViewReportBody } from "../../../shared/session/main-view-shape.ts"
+import type { MainViewReportBody } from "../../domain/main-view/main-view-shape.ts"
 import {
   buildNextSteps,
   type NextStep,

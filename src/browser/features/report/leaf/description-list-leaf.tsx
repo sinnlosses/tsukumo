@@ -4,11 +4,11 @@ import type { ReactElement } from "react"
 
 import type { A2uiReportPart } from "../../../../shared/report/a2ui-report-outline.ts"
 import { plainInlineMarkdown } from "../../../../shared/report/report-inline-markdown.ts"
-import type { LeafValue } from "../../../../shared/report/report-leaf-value.ts"
 import {
   MetadataList,
   MetadataListItem,
 } from "../../../components/ui/metadata-list/metadata-list.tsx"
+import type { LeafValue } from "../../../domain/report/report-leaf-value.ts"
 import { InlineMarkdown } from "../markdown.tsx"
 import { LeafFold, ReportLeafFrame } from "./report-leaf-frame.tsx"
 

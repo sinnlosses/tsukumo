@@ -2,7 +2,6 @@
 
 import type { ModelEffortSupport } from "../../../../../../../shared/session/session-event-setting.ts"
 import { recordTimeAt } from "../../../../../../../shared/session/session-record.ts"
-import { type TurnStep, toolDuration } from "../../../../../../../shared/session/turn-step.ts"
 import type {
   WorkflowAgentStep,
   WorkflowRun,
@@ -10,6 +9,7 @@ import type {
 import { formatElapsed, formatMeasured } from "../../../../../../../shared/utils/elapsed-time.ts"
 import { handAgentOf } from "../../../../../../domain/lane-phase.ts"
 import { summarizeToolInput } from "../../../../../../domain/tool-summary.ts"
+import { type TurnStep, toolDuration } from "../../../../../../domain/turn-step.ts"
 import { workflowAgentNameOf } from "../../../../../../domain/workflow-agent-name.ts"
 import {
   type WorkflowDiagramBoxState,

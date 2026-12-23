@@ -4,7 +4,7 @@
 import { zip } from "remeda"
 
 import { conversationMoment } from "../../../../../../shared/session/conversation-moment.ts"
-import { turnAsides } from "../../../../../../shared/session/main-view-shape.ts"
+import { turnAsides } from "../../../../../domain/main-view/main-view-shape.ts"
 import { mainViewTurnsOf, useMainViewTurns } from "../../../../../stores/main-view-turn.ts"
 import { useSession } from "../../../../../stores/session.ts"
 import { headedSectionIdsOfTurn } from "../../domain/headed-section.ts"

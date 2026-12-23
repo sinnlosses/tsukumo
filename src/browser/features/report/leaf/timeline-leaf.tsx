@@ -5,14 +5,14 @@ import { type ReactElement, useState } from "react"
 
 import type { A2uiReportPart } from "../../../../shared/report/a2ui-report-outline.ts"
 import { plainInline } from "../../../../shared/report/report-inline-markdown.ts"
-import type { LeafValue } from "../../../../shared/report/report-leaf-value.ts"
+import type { LeafValue } from "../../../domain/report/report-leaf-value.ts"
 import {
   type TimelineArrowLayout,
   type TimelineRowLayout,
   TIMELINE_DEFAULT_AXIS_PX,
   type TimelineTrackLayout,
   timelineLayoutOf,
-} from "../../../../shared/report/timeline-layout.ts"
+} from "../../../domain/report/timeline-layout.ts"
 import { useResizeObservedRef } from "../../../hooks/use-observed-ref.ts"
 import { figureClassName } from "../markdown.tsx"
 import { FoldedLeafFrame } from "./report-leaf-frame.tsx"

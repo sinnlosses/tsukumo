@@ -2,8 +2,8 @@ import { describe, expect, it } from "vitest"
 
 import { workActivityOf } from "../../../../../../src/browser/components/page/conversation/domain/work-activity.ts"
 import type { WorkActivitySource } from "../../../../../../src/browser/components/page/conversation/domain/work-source-pick.ts"
+import type { TurnStep } from "../../../../../../src/browser/domain/turn-step.ts"
 import type { ApiTrouble } from "../../../../../../src/shared/session-driver/api-trouble.ts"
-import type { TurnStep } from "../../../../../../src/shared/session/turn-step.ts"
 import { EMPTY_WORK_PLAN_TRAIL } from "../../../../../../src/shared/session/work-plan-trail.ts"
 import { checkedTaskId } from "../../../../../fixture/task-id.ts"
 

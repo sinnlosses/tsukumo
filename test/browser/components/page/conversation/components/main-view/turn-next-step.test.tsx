@@ -6,7 +6,7 @@ import type {
   MainViewReportBody,
   MainViewStep,
   MainViewStepBody,
-} from "../../../../../../../src/shared/session/main-view-shape.ts"
+} from "../../../../../../../src/browser/domain/main-view/main-view-shape.ts"
 import { INITIAL_SESSION_STATE } from "../../../../../../../src/shared/session/session-state.ts"
 import { bodyTextOf, noRootA2ui } from "../../../../../../fixture/main-view-entry.ts"
 import {

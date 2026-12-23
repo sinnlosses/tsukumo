@@ -2,14 +2,14 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react"
 import { afterEach, describe, expect, it, vi } from "vitest"
 
 import { useComposerDraft } from "../../../../../../../src/browser/components/page/conversation/stores/composer-draft.ts"
-import { useTaskBoardRequest } from "../../../../../../../src/browser/stores/task-board-request.ts"
-import type { ReportChangeSummary } from "../../../../../../../src/shared/report/report-change-summary.ts"
 import type {
   MainViewQuestion,
   MainViewReportBody,
   MainViewStep,
   MainViewStepBody,
-} from "../../../../../../../src/shared/session/main-view-shape.ts"
+} from "../../../../../../../src/browser/domain/main-view/main-view-shape.ts"
+import { useTaskBoardRequest } from "../../../../../../../src/browser/stores/task-board-request.ts"
+import type { ReportChangeSummary } from "../../../../../../../src/shared/report/report-change-summary.ts"
 import { INITIAL_SESSION_STATE } from "../../../../../../../src/shared/session/session-state.ts"
 import { bodyTextOf } from "../../../../../../fixture/main-view-entry.ts"
 import {

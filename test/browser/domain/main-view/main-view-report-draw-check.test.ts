@@ -9,7 +9,7 @@ import type {
   MainViewA2uiReport,
   MainViewReportBody,
   MainViewReportRegions,
-} from "../../../../src/shared/session/main-view-shape.ts"
+} from "../../../../src/browser/domain/main-view/main-view-shape.ts"
 import { noRootA2ui } from "../../../fixture/main-view-entry.ts"
 
 /** 根の `Report` があり、頭もお願いも節も図も振り返りも無い面。 */

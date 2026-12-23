@@ -16,8 +16,8 @@ import type {
   VerificationStage,
   ReportVerification,
 } from "../../../../shared/report/report-verification.ts"
-import type { MainViewSurfaceHead } from "../../../../shared/session/main-view-surface-shape.ts"
 import { isBlankText } from "../../../../shared/utils/blank-text.ts"
+import type { MainViewSurfaceHead } from "../../../domain/main-view/main-view-surface-shape.ts"
 import type { ReportProofView } from "../domain/report-proof.ts"
 import { InlineMarkdown, workRecordClassName } from "../markdown.tsx"
 import { ChangedFilesFold } from "./changed-files-fold.tsx"

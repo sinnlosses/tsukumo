@@ -2,12 +2,12 @@ import { DataModel } from "@a2ui/web_core/v0_9"
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest"
 
+import type { MainViewReportRegions } from "../../../../../src/browser/domain/main-view/main-view-shape.ts"
 import { chartConfigOf } from "../../../../../src/browser/features/report/domain/chart-config.ts"
 import { loadMarkdown } from "../../../../../src/browser/features/report/markdown.tsx"
 import { Report } from "../../../../../src/browser/features/report/report.tsx"
 import { a2uiWrittenComponentSchema } from "../../../../../src/shared/report/a2ui-report-catalog.ts"
 import { staticReportComponents } from "../../../../../src/shared/report/report-static-component-list.ts"
-import type { MainViewReportRegions } from "../../../../../src/shared/session/main-view-shape.ts"
 import { partsDraftOf, SETTLED_DRAFT } from "../../../../fixture/a2ui-draft.ts"
 import { regionsOfParts } from "../../../../fixture/report-region.ts"
 

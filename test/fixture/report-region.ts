@@ -1,6 +1,6 @@
+import { mainViewEntries } from "../../src/browser/domain/main-view/main-view-entry.ts"
+import type { MainViewReportRegions } from "../../src/browser/domain/main-view/main-view-shape.ts"
 import { reportEvents } from "../../src/server/session-driver/core/message/sdk-report-message.ts"
-import { mainViewEntries } from "../../src/shared/session/main-view-entry.ts"
-import type { MainViewReportRegions } from "../../src/shared/session/main-view-shape.ts"
 import type { ReportCalledEvent } from "../../src/shared/session/session-event.ts"
 import { applySessionEvent } from "../../src/shared/session/session-fold.ts"
 import { INITIAL_SESSION_STATE } from "../../src/shared/session/session-state.ts"

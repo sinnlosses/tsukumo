@@ -84,7 +84,7 @@
 
 ### 図の決定表
 
-- **英語識別子**: `figureDecision`（`src/shared/report/figure-decision.ts`）/ 行の並び `FIGURE_DECISION_ROWS` /
+- **英語識別子**: `figureDecision`（`src/browser/domain/report/figure-decision.ts`）/ 行の並び `FIGURE_DECISION_ROWS` /
   形 `FigureForm`（列挙 `FIGURE_FORMS`。`src/shared/report/figure-grammar.ts` の `plot` の欄 `form` と共有）/ 必須の注記 `FigureNote`（列挙 `FIGURE_NOTES`）/ 基数の境 `CARDINALITY_BOUNDS` /
   置いてはならない形の規則 `FIGURE_HARD_RULES`・`forbiddenFormOf` / 書き手の上書きの解決 `plotFormOf`
 - **定義**: **`plot` の申告（列の型・基数・関係）と利用者の図の既定から、形と必須の注記を決める順序つきの行の並び。**

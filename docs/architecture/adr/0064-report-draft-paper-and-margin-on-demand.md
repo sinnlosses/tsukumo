@@ -66,7 +66,7 @@
 - 草稿には、返す層の初回の説明（ADR 0062 論点 12 の余白の案内）を出さない。案内を出すのは、指して聞ける本文（`report` の呼び出しの id を持つ本文）だけにする。
   > 余白の案内は、ADR 0067 論点 1 が聞く・頼むと一緒に取り下げた（2026-11-18）。
 - ADR 0040 論点 1 の「草稿と確定版は同じ要素として引き継がない」は変えない。入れ替わる1回の作り直しは残る（確定で検証結果・合図の行・所要時間が足される）。
-- 描くのは `src/browser/components/page/conversation/components/main-view/draft-report.tsx` の `DraftReport`。草稿の形は `src/shared/session/main-view-shape.ts` の `MainViewDraft`（白紙の `blank` と、部品のある `parts`）。
+- 描くのは `src/browser/components/page/conversation/components/main-view/draft-report.tsx` の `DraftReport`。草稿の形は `src/browser/domain/main-view/main-view-shape.ts` の `MainViewDraft`（白紙の `blank` と、部品のある `parts`）。
 
 | 案                                     | 種類   | 物差し                                                                 | 判定     |
 | -------------------------------------- | ------ | ---------------------------------------------------------------------- | -------- |

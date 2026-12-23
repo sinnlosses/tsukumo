@@ -1,8 +1,8 @@
 // メインビューの本文から、描くものがあるかと節の見出しの並びを導く。
 
-import type { PhaseTimesView } from "../../../shared/report/report-phase-time.ts"
-import type { MainViewReportBody, MainViewTurn } from "../../../shared/session/main-view-shape.ts"
 import { isBlankText } from "../../../shared/utils/blank-text.ts"
+import type { PhaseTimesView } from "../report/report-phase-time.ts"
+import type { MainViewReportBody, MainViewTurn } from "./main-view-shape.ts"
 
 /**
  * 本文に描くものが1つでもあるか。

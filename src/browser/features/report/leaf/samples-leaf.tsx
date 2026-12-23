@@ -4,8 +4,8 @@
 import type { ReactElement } from "react"
 
 import type { A2uiReportPart } from "../../../../shared/report/a2ui-report-outline.ts"
-import type { LeafValue } from "../../../../shared/report/report-leaf-value.ts"
 import { Text } from "../../../components/ui/text/text.tsx"
+import type { LeafValue } from "../../../domain/report/report-leaf-value.ts"
 import { percent } from "../renderer/gauge-layout.ts"
 import {
   LABEL_OFFSET,

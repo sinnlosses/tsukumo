@@ -3,7 +3,7 @@
 import clsx from "clsx"
 import type { ReactElement } from "react"
 
-import type { MainViewDraft } from "../../../../../../shared/session/main-view-shape.ts"
+import type { MainViewDraft } from "../../../../../domain/main-view/main-view-shape.ts"
 import { PendingPaper, Report } from "../../../../../features/report/report.tsx"
 import { REPORT_DRAFT_ATTRIBUTE } from "../../domain/report-heading.ts"
 import { useDraftPop } from "./hooks/use-draft-pop.ts"

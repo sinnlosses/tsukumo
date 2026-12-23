@@ -2,11 +2,11 @@ import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/re
 import { createElement } from "react"
 import { afterEach, describe, expect, it, vi } from "vitest"
 
-import type * as ReportExportCopy from "../../../../../../../src/browser/features/report/report-export-copy.ts"
 import type {
   MainViewReportBody,
   MainViewStepBody,
-} from "../../../../../../../src/shared/session/main-view-shape.ts"
+} from "../../../../../../../src/browser/domain/main-view/main-view-shape.ts"
+import type * as ReportExportCopy from "../../../../../../../src/browser/features/report/report-export-copy.ts"
 import { INITIAL_SESSION_STATE } from "../../../../../../../src/shared/session/session-state.ts"
 import { bodyTextOf } from "../../../../../../fixture/main-view-entry.ts"
 import { step, turn } from "../../../../../../fixture/turn.ts"

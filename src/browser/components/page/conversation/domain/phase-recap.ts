@@ -1,12 +1,12 @@
 // ワークプランの記録の並び（止めて再開した依頼をまたいでつないだもの）から、フェーズごとの所要とフェーズのまとめを引く決まり。
 
-import { phaseDurationOf } from "../../../../../shared/session/phase-duration.ts"
 import type { RecordTime } from "../../../../../shared/session/session-record.ts"
 import { workPlanOf } from "../../../../../shared/session/work-plan-fold.ts"
-import { shiftedPhaseOf } from "../../../../../shared/session/work-plan-shift.ts"
 import type { WorkPlanTrail } from "../../../../../shared/session/work-plan-trail.ts"
 import { type LatestWorkPlan, plannedPhasesOf } from "../../../../../shared/session/work-plan.ts"
 import type { MeasuredTime } from "../../../../../shared/utils/elapsed-time.ts"
+import { phaseDurationOf } from "../../../../domain/phase-duration.ts"
+import { shiftedPhaseOf } from "../../../../domain/work-plan-shift.ts"
 
 /** フェーズ1つの所要（{@link phaseDurationOf}）とフェーズのまとめ（無ければ空の文字列）。 */
 export type PhaseRecap = {

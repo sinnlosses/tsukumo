@@ -4,7 +4,7 @@ import type {
   MainViewStep,
   MainViewStepBody,
   MainViewTurn,
-} from "../../src/shared/session/main-view-shape.ts"
+} from "../../src/browser/domain/main-view/main-view-shape.ts"
 
 /** やり取りの番号。筆先に添えて配られるので、`<Report>` まで届いていることを見る。 */
 export const TURN_ID = 5

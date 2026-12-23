@@ -4,7 +4,7 @@ import type { ConversationMoment } from "../../../../../shared/session/conversat
 import type {
   MainViewStepBody,
   MainViewTurn,
-} from "../../../../../shared/session/main-view-shape.ts"
+} from "../../../../domain/main-view/main-view-shape.ts"
 
 type MainViewTextBody = Extract<MainViewStepBody, { readonly kind: "text" }>
 

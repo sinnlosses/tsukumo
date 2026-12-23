@@ -5,7 +5,7 @@ import {
   isInterimStep,
   type MainViewStep,
   type MainViewTurn,
-} from "../../../../../../src/shared/session/main-view-shape.ts"
+} from "../../../../../../src/browser/domain/main-view/main-view-shape.ts"
 import { noRootA2ui } from "../../../../../fixture/main-view-entry.ts"
 
 /** 見出しが空文字の節は、見出しの無いセクションの欄（ID は並びの位置のまま）。 */

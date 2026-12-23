@@ -2,8 +2,8 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react"
 import { afterEach, describe, expect, it } from "vitest"
 
 import { ReportHead } from "../../../../../../../src/browser/components/page/conversation/components/main-view/report-head.tsx"
+import type { MainViewPhaseLabel } from "../../../../../../../src/browser/domain/main-view/main-view-shape.ts"
 import { useTaskBoardRequest } from "../../../../../../../src/browser/stores/task-board-request.ts"
-import type { MainViewPhaseLabel } from "../../../../../../../src/shared/session/main-view-shape.ts"
 import { knownTaskSummary, taskStatusOfWord } from "../../../../../../fixture/session-state.ts"
 import { putSession, stateWith } from "../../../../../session-store.ts"
 

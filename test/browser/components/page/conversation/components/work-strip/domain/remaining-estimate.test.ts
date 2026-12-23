@@ -4,7 +4,7 @@ import {
   remainingEstimateOf,
   type RemainingEstimate,
 } from "../../../../../../../../src/browser/components/page/conversation/components/work-strip/domain/remaining-estimate.ts"
-import type { PhaseTimeRow } from "../../../../../../../../src/shared/report/report-phase-time.ts"
+import type { PhaseTimeRow } from "../../../../../../../../src/browser/domain/report/report-phase-time.ts"
 import type { MeasuredTime } from "../../../../../../../../src/shared/utils/elapsed-time.ts"
 
 const UNKNOWN = { kind: "unknown" } as const satisfies MeasuredTime

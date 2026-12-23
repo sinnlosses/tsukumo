@@ -6,8 +6,8 @@ import type { ReactElement } from "react"
 
 import type { A2uiReportPart } from "../../../../shared/report/a2ui-report-outline.ts"
 import { htmlInlineSegments } from "../../../../shared/report/report-inline-markdown.ts"
-import type { LeafValue } from "../../../../shared/report/report-leaf-value.ts"
-import type { MainViewKeyFigure } from "../../../../shared/session/main-view-surface-shape.ts"
+import type { MainViewKeyFigure } from "../../../domain/main-view/main-view-surface-shape.ts"
+import type { LeafValue } from "../../../domain/report/report-leaf-value.ts"
 import {
   STAT_SPARK_HEIGHT,
   STAT_SPARK_RADIUS,

@@ -4,7 +4,7 @@
 import clsx from "clsx"
 import type { KeyboardEvent, ReactElement, ReactNode } from "react"
 
-import type { PhaseTimesView } from "../../../../../../shared/report/report-phase-time.ts"
+import type { PhaseTimesView } from "../../../../../domain/report/report-phase-time.ts"
 import { CurrentWorkBackground } from "../../../../../features/current-work/current-work-background.tsx"
 import { CurrentWorkStepGroup } from "../../../../../features/current-work/current-work-step-group.tsx"
 import {

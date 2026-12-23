@@ -1,7 +1,7 @@
 import { cleanup, render } from "@testing-library/react"
 import { afterEach, describe, expect, it, vi } from "vitest"
 
-import type { MainViewReportBody } from "../../../../../../../src/shared/session/main-view-shape.ts"
+import type { MainViewReportBody } from "../../../../../../../src/browser/domain/main-view/main-view-shape.ts"
 import type { SessionEvent } from "../../../../../../../src/shared/session/session-event.ts"
 import { INITIAL_SESSION_STATE } from "../../../../../../../src/shared/session/session-state.ts"
 import { headOf, SETTLED } from "../../../../../../fixture/main-view-entry.ts"

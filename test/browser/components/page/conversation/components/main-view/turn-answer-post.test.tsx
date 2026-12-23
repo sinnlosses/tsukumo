@@ -5,7 +5,7 @@ import { useComposerDraft } from "../../../../../../../src/browser/components/pa
 import type {
   MainViewQuestion,
   MainViewReportBody,
-} from "../../../../../../../src/shared/session/main-view-shape.ts"
+} from "../../../../../../../src/browser/domain/main-view/main-view-shape.ts"
 import { INITIAL_SESSION_STATE } from "../../../../../../../src/shared/session/session-state.ts"
 import { bodyTextOf } from "../../../../../../fixture/main-view-entry.ts"
 import { step, turn, turnBodyText } from "../../../../../../fixture/turn.ts"

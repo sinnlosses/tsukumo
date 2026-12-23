@@ -5,11 +5,11 @@ import type { MessageProcessor, SurfaceModel } from "@a2ui/web_core/v0_9"
 import type { RefCallback } from "react"
 
 import type { A2uiReportComponent } from "../../../shared/report/a2ui-report-catalog.ts"
-import type { MainViewDraftPending } from "../../../shared/session/main-view-draft-pending.ts"
+import type { MainViewDraftPending } from "../../domain/main-view/main-view-draft-pending.ts"
 import type {
   MainViewA2uiReport,
   MainViewReportRegions,
-} from "../../../shared/session/main-view-shape.ts"
+} from "../../domain/main-view/main-view-shape.ts"
 
 export const SURFACE_ID = "report"
 

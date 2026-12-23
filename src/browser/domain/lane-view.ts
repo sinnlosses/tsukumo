@@ -11,10 +11,10 @@ import {
 } from "../../shared/session/lane-work-plan.ts"
 import type { LaneStatus } from "../../shared/session/lane.ts"
 import { type LaneOrigin, recordTimeAt } from "../../shared/session/session-record.ts"
-import type { CarriedTurnLane, TurnLane } from "../../shared/session/turn-step.ts"
 import type { LatestWorkPlan } from "../../shared/session/work-plan.ts"
 import type { WorkflowRun } from "../../shared/session/workflow-run.ts"
 import type { MeasuredTime } from "../../shared/utils/elapsed-time.ts"
+import type { CarriedTurnLane, TurnLane } from "./turn-step.ts"
 import type { WorkStripMark } from "./work-strip-mark.ts"
 import { workflowRunEndOf } from "./workflow-run-elapsed.ts"
 

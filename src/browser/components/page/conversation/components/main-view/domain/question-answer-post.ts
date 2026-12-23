@@ -2,7 +2,7 @@
 // `question` の記録は時刻を持たないので、時刻は扱わない。
 
 import type { QuestionAnswer } from "../../../../../../../shared/session-driver/question.ts"
-import type { MainViewQuestion } from "../../../../../../../shared/session/main-view-shape.ts"
+import type { MainViewQuestion } from "../../../../../../domain/main-view/main-view-shape.ts"
 import { markBidiControls } from "../../../../../../utils/bidi-control.ts"
 
 const ANSWER_STAMP = "答え"

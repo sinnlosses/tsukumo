@@ -3,8 +3,8 @@
 import type { ReactElement } from "react"
 
 import type { A2uiReportPart } from "../../../../shared/report/a2ui-report-outline.ts"
-import type { LeafValue } from "../../../../shared/report/report-leaf-value.ts"
 import { Quote } from "../../../components/ui/quote/quote.tsx"
+import type { LeafValue } from "../../../domain/report/report-leaf-value.ts"
 import { InlineMarkdown } from "../markdown.tsx"
 import styles from "./leaf.module.css"
 import { LeafFold, ReportLeafFrame } from "./report-leaf-frame.tsx"

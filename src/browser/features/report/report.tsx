@@ -4,7 +4,7 @@
 import type { ReactElement, RefCallback } from "react"
 
 import type { ReportTaskOutcome } from "../../../shared/report/report-task.ts"
-import type { MainViewReportBody } from "../../../shared/session/main-view-shape.ts"
+import type { MainViewReportBody } from "../../domain/main-view/main-view-shape.ts"
 import type { ReportPending } from "./a2ui-surface-model.ts"
 import { A2uiReport } from "./a2ui-surface.tsx"
 import { MarkdownReport, ReportFrame } from "./leaf/body-region.tsx"

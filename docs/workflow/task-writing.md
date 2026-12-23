@@ -58,7 +58,7 @@
 - **描き分けの条件を追加し、既存の描き方に届かなくなる場合ができる変更の計画は、フェーズに「届かなくなった描き方を
   書いた正典の文・コメント・テスト名・分岐・印と CSS を grep で洗って修正する」を置く。** 洗うには、届かなく
   なった描き方の語（表示名・関数名・印の名前・CSS の class）で `docs/` `src/` `test/` を引く。例は帯に
-  waterfall の分岐を追加した変更で、帯の斜線の箇条・2つの図・`src/shared/report/report-phase-time.ts` の
+  waterfall の分岐を追加した変更で、帯の斜線の箇条・2つの図・`src/browser/domain/report/report-phase-time.ts` の
   `bandSegmentMarkdown` の不明の枝が古くなり、フェーズが無かったので最後のレビューの差し戻しで初めて出た。
 - **spec の出典**は `docs/requirements.md` と各タスクの本文（`tw show GH-<n>`。GitHub の Issue は
   その写しで、正は Beads）。以前の保存先で閉じたタスクの本文は、git の履歴の `develop/task/` と、

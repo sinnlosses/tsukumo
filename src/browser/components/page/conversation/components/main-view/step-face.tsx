@@ -2,7 +2,7 @@
 
 import type { ReactElement, ReactNode } from "react"
 
-import type { MainViewLaneMark } from "../../../../../../shared/session/main-view-shape.ts"
+import type { MainViewLaneMark } from "../../../../../domain/main-view/main-view-shape.ts"
 import { Surface } from "../../../../ui/surface/surface.tsx"
 import styles from "./main-view.module.css"
 

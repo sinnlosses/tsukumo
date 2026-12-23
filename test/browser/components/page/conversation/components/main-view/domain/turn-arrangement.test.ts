@@ -9,7 +9,7 @@ import type {
   MainViewPhaseLabel,
   MainViewQuestion,
   MainViewStep,
-} from "../../../../../../../../src/shared/session/main-view-shape.ts"
+} from "../../../../../../../../src/browser/domain/main-view/main-view-shape.ts"
 import { checkedLaneTaskId } from "../../../../../../../fixture/lane.ts"
 
 type StepShape = {

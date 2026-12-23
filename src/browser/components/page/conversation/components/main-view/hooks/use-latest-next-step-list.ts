@@ -2,8 +2,8 @@
 // 区画が出ているあいだ、入力欄の側が読む store に区画の鍵を載せる。
 
 import type { TaskSummaryResult } from "../../../../../../../shared/repository/task-summary.ts"
-import type { MainViewStep } from "../../../../../../../shared/session/main-view-shape.ts"
 import { isRemainingVoiced } from "../../../../../../../shared/session/shown-reaction.ts"
+import type { MainViewStep } from "../../../../../../domain/main-view/main-view-shape.ts"
 import {
   nextStepsOfReport,
   nextTaskCandidatesOf,

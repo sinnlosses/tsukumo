@@ -2,7 +2,7 @@ import { cleanup, render } from "@testing-library/react"
 import { afterEach, describe, expect, it, vi } from "vitest"
 
 import { useDraftedReports } from "../../../../../../../src/browser/components/page/conversation/stores/drafted-report.ts"
-import type { MainViewReportBody } from "../../../../../../../src/shared/session/main-view-shape.ts"
+import type { MainViewReportBody } from "../../../../../../../src/browser/domain/main-view/main-view-shape.ts"
 import { STAGED_PARTS } from "../../../../../../fixture/a2ui-component.ts"
 import { partsDraftOf, WRITING_DRAFT } from "../../../../../../fixture/a2ui-draft.ts"
 import { bodyTextOf } from "../../../../../../fixture/main-view-entry.ts"

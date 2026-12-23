@@ -1,6 +1,6 @@
 // やり取りの中で、書き上げる演出を掛けるステップを選ぶ。
 
-import type { MainViewStep } from "../../../../../../../shared/session/main-view-shape.ts"
+import type { MainViewStep } from "../../../../../../domain/main-view/main-view-shape.ts"
 
 export type RevealSource = {
   /** 今回（いちばん新しい）のやり取りか。 */

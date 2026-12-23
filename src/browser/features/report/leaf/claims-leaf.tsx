@@ -8,8 +8,8 @@ import {
   claimsInCertaintyOrder,
   hasClaimQuestion,
 } from "../../../../shared/report/report-block-prose.ts"
-import type { LeafValue } from "../../../../shared/report/report-leaf-value.ts"
 import { Text } from "../../../components/ui/text/text.tsx"
+import type { LeafValue } from "../../../domain/report/report-leaf-value.ts"
 import { InlineMarkdown, textLeafClassNames } from "../markdown.tsx"
 import notationStyles from "../renderer/report-notation.module.css"
 import { CertaintyBadge } from "./certainty-badge.tsx"

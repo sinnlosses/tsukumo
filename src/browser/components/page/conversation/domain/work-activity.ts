@@ -2,9 +2,9 @@
 // 答え待ちは中身を持たない(狭い画面では答え待ちのカードが言う)。どの源を言うかは `pickWorkSource` が選ぶ。
 
 import { recordTimeAt } from "../../../../../shared/session/session-record.ts"
-import type { TurnStep } from "../../../../../shared/session/turn-step.ts"
 import { formatElapsed } from "../../../../../shared/utils/elapsed-time.ts"
 import { summarizeToolInput } from "../../../../domain/tool-summary.ts"
+import type { TurnStep } from "../../../../domain/turn-step.ts"
 import { apiRetryNotice } from "./api-error-label.ts"
 import {
   type PickedWorkSource,

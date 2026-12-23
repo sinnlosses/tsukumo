@@ -2,12 +2,12 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react"
 import { afterEach, describe, expect, it, vi } from "vitest"
 
 import { RequestBlock } from "../../../../../../../src/browser/components/page/conversation/components/main-view/request-block.tsx"
+import type { MainViewRequest } from "../../../../../../../src/browser/domain/main-view/main-view-shape.ts"
 import { useTaskBoardRequest } from "../../../../../../../src/browser/stores/task-board-request.ts"
 import type {
   TaskSummaryItem,
   TaskSummaryResult,
 } from "../../../../../../../src/shared/repository/task-summary.ts"
-import type { MainViewRequest } from "../../../../../../../src/shared/session/main-view-shape.ts"
 
 // 依頼とタスクはすべて手で書いた架空のもの（実物の会話は使わない）。
 

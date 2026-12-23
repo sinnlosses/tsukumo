@@ -4,7 +4,6 @@ import type { ReactElement } from "react"
 
 import type { A2uiReportComponent } from "../../../../shared/report/a2ui-report-catalog.ts"
 import type { A2uiReportPart } from "../../../../shared/report/a2ui-report-outline.ts"
-import type { LeafValue } from "../../../../shared/report/report-leaf-value.ts"
 import { Collapsible } from "../../../components/ui/collapsible/collapsible.tsx"
 import {
   CircleCheckIcon,
@@ -12,6 +11,7 @@ import {
   CircleXIcon,
 } from "../../../components/ui/icon/icon.tsx"
 import { List, ListItem } from "../../../components/ui/list/list.tsx"
+import type { LeafValue } from "../../../domain/report/report-leaf-value.ts"
 import { InlineMarkdown } from "../markdown.tsx"
 import { reportExportMark } from "../report-export-copy.ts"
 import styles from "./leaf.module.css"

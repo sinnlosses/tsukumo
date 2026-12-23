@@ -3,12 +3,12 @@
 import clsx from "clsx"
 import type { ReactElement, ReactNode } from "react"
 
-import type { ReportImageSource } from "../../../../../../shared/report/report-image-markdown.ts"
 import type {
   QuestionBriefCertainty,
   QuestionBriefFactBasis,
 } from "../../../../../../shared/session-driver/question-brief.ts"
 import { FIRST_NOTE_TEXT } from "../../../../../domain/first-note.ts"
+import type { ReportImageSource } from "../../../../../domain/report/report-image-markdown.ts"
 import { FigureLeaves } from "../../../../../features/report/figure-leaf-list.tsx"
 import {
   detailBlockClassName,

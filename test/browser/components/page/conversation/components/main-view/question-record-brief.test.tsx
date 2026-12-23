@@ -2,9 +2,9 @@ import { act, cleanup, render, screen } from "@testing-library/react"
 import { afterEach, beforeAll, describe, expect, it } from "vitest"
 
 import { QuestionRecord } from "../../../../../../../src/browser/components/page/conversation/components/main-view/question-record.tsx"
+import type { MainViewQuestion } from "../../../../../../../src/browser/domain/main-view/main-view-shape.ts"
 import { loadMarkdown } from "../../../../../../../src/browser/features/report/markdown.tsx"
 import type { QuestionBrief } from "../../../../../../../src/shared/session-driver/question-brief.ts"
-import type { MainViewQuestion } from "../../../../../../../src/shared/session/main-view-shape.ts"
 
 const BRIEF_SUMMARY = "質問のときの詳細"
 

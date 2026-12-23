@@ -1,8 +1,8 @@
 // `mainViewTurns` の集計期間・ステップへのまとめ・本文の選び方と最終レポートの印。
 import { describe, expect, it } from "vitest"
 
+import { isInterimStep } from "../../../../src/browser/domain/main-view/main-view-shape.ts"
 import { mainViewTurns } from "../../../../src/browser/domain/main-view/main-view.ts"
-import { isInterimStep } from "../../../../src/shared/session/main-view-shape.ts"
 import { MAX_SESSION_STATE_TURNS } from "../../../../src/shared/session/session-record.ts"
 import {
   detail,

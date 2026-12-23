@@ -14,7 +14,7 @@ import {
   isInterimStep,
   type MainViewStep,
   type MainViewTurn,
-} from "../../../../../../shared/session/main-view-shape.ts"
+} from "../../../../../domain/main-view/main-view-shape.ts"
 import { DEFAULT_CHARACTER_NAME } from "../../../../../domain/portrait-appearance.ts"
 import { printMark } from "../../../../../features/report/print-mark.ts"
 import { ReplyPortContext } from "../../../../../features/report/reply-port.ts"

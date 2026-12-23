@@ -6,14 +6,50 @@ import {
   isExchangeClosed,
   restartRefused,
 } from "../../../src/shared/session/conversation-moment.ts"
+import type { RecordTime, SessionRecord } from "../../../src/shared/session/session-record.ts"
 import {
   INITIAL_SESSION_STATE,
   type SessionState,
 } from "../../../src/shared/session/session-state.ts"
-import { detailRecord, requestRecord, speechRecord } from "../../fixture/session-record.ts"
+import { laneOf } from "../../fixture/lane.ts"
+import {
+  asideRecord,
+  compactBoundaryRecord,
+  detailRecord,
+  reactionRecord,
+  reportRecord,
+  requestRecord,
+  speechRecord,
+  toolRecord,
+  workPlanRecord,
+} from "../../fixture/session-record.ts"
 import { checkedTaskId } from "../../fixture/task-id.ts"
 
 const REQUESTED: SessionState = { ...INITIAL_SESSION_STATE, records: [requestRecord()] }
+
+const RESTORED = { kind: "restored" } as const satisfies RecordTime
+
+/** 同じレーンの、今のフェーズが `current` のワークプラン。 */
+function laneWorkPlanRecord(current: number): SessionRecord {
+  return {
+    kind: "lane-work-plan",
+    lane: laneOf("lane-a", "t1"),
+    phases: ["架空のフェーズA", "架空のフェーズB"],
+    phaseIds: [],
+    current,
+    finishedInGroup: [],
+    phaseSummary: "",
+    delegatedRange: { kind: "none" },
+    skippedPhases: [],
+    awaitingSummary: { kind: "none" },
+    time: RESTORED,
+  }
+}
+
+/** 依頼が無く、渡した記録だけがある状態。 */
+function withRecords(...records: readonly SessionRecord[]): SessionState {
+  return { ...INITIAL_SESSION_STATE, records }
+}
 
 const RUNNING = { kind: "running", startedAt: 0 } as const satisfies SessionState["turn"]
 
@@ -69,6 +105,60 @@ describe("conversationMoment", () => {
       { ...INITIAL_SESSION_STATE, records: [detailRecord()] },
       "deliver",
     ],
+    [
+      "脇の話への答えでないセリフだけがある",
+      withRecords(speechRecord({ answersAside: false })),
+      "greet",
+    ],
+    ["圧縮の区切りだけがある", withRecords(compactBoundaryRecord()), "greet"],
+    ["反応だけがある", withRecords(reactionRecord()), "greet"],
+    [
+      "持ち越したレーンだけがある",
+      withRecords({ kind: "lanes-carried", lanes: [], time: RESTORED }),
+      "greet",
+    ],
+    [
+      "会話の更新だけがある",
+      withRecords({ kind: "conversation-renewed", past: [], time: RESTORED }),
+      "greet",
+    ],
+    ["ワークプランが1件だけある", withRecords(workPlanRecord()), "greet"],
+    [
+      "ワークプランが2件あってフェーズが移る",
+      withRecords(workPlanRecord({ current: 0 }), workPlanRecord({ current: 1 })),
+      "greet",
+    ],
+    [
+      "同じレーンのワークプランが2件あってフェーズが移る",
+      withRecords(laneWorkPlanRecord(0), laneWorkPlanRecord(1)),
+      "greet",
+    ],
+    ["脇の話がある", withRecords(asideRecord()), "deliver"],
+    ["report がある", withRecords(reportRecord()), "deliver"],
+    ["本文がある", withRecords(detailRecord()), "deliver"],
+    [
+      "質問がある",
+      withRecords({
+        kind: "question",
+        toolUseId: "fictional-question",
+        questions: [],
+        answers: [],
+        briefs: [],
+        imageSizes: [],
+        unshelvedImages: [],
+      }),
+      "deliver",
+    ],
+    [
+      "失敗で終わった印がある",
+      withRecords({ kind: "turn-failure", failure: { kind: "max-turns" } }),
+      "deliver",
+    ],
+    ["止めた印がある", withRecords({ kind: "turn-interrupted" }), "deliver"],
+    ["ツールの実行がある", withRecords(toolRecord()), "deliver"],
+    ["脇の話への答えがある", withRecords(speechRecord({ answersAside: true })), "deliver"],
+    ["書きかけの本文がある", { ...INITIAL_SESSION_STATE, partialUtterance: "架空" }, "deliver"],
+    ["書きかけの本文が空白だけ", { ...INITIAL_SESSION_STATE, partialUtterance: " \n " }, "greet"],
   ])("%s", (_label, state, expected) => {
     expect(conversationMoment(state)).toBe(expected)
   })

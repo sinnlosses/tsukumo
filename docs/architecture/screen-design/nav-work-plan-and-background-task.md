@@ -68,7 +68,7 @@
 
 **範囲は依頼1つ**（いまの `finishedTools` の「直近50件」ではない）。**状態の畳み込み（reducer）も
 イベントも変えない** — セッションの記録（`records`）が、依頼ごとにツールの記録を結果つきで
-すでに持っている（`tool` の記録の `status`）。一覧は `src/shared/session/turn-step.ts` の
+すでに持っている（`tool` の記録の `status`）。一覧は `src/browser/domain/turn-step.ts` の
 `currentTurnSteps` が、**最後の `request` より後の `tool` の記録**を拾って導く（姿から導くだけの
 ものなので `session-state.ts` には置かない。`turn-speech.ts` と同じ置き方）:
 

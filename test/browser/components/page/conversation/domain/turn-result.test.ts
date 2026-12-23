@@ -2,13 +2,13 @@ import { describe, expect, it } from "vitest"
 
 import { turnResultsOf } from "../../../../../../src/browser/components/page/conversation/domain/turn-result.ts"
 import type {
+  MainViewStep,
+  MainViewTurn,
+} from "../../../../../../src/browser/domain/main-view/main-view-shape.ts"
+import type {
   ReportTask,
   ReportTaskOutcome,
 } from "../../../../../../src/shared/report/report-task.ts"
-import type {
-  MainViewStep,
-  MainViewTurn,
-} from "../../../../../../src/shared/session/main-view-shape.ts"
 
 // フィクスチャはすべて手で書いた架空の依頼とレポート（実物の会話は使わない）。
 

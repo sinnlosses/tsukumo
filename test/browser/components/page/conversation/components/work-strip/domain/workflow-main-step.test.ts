@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest"
 
 import { workflowMainStepsOf } from "../../../../../../../../src/browser/components/page/conversation/components/work-strip/domain/workflow-main-step.ts"
-import type { TurnStep } from "../../../../../../../../src/shared/session/turn-step.ts"
+import type { TurnStep } from "../../../../../../../../src/browser/domain/turn-step.ts"
 
 function step(id: string, startedAt: number, nested = false, phaseIndex?: number): TurnStep {
   return {

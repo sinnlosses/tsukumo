@@ -9,7 +9,7 @@ import type {
   WorkSegmentState,
   WorkStripSegment,
 } from "../../../../../../../../src/browser/components/page/conversation/domain/work-segment.ts"
-import type { TurnStep } from "../../../../../../../../src/shared/session/turn-step.ts"
+import type { TurnStep } from "../../../../../../../../src/browser/domain/turn-step.ts"
 import type { DelegatedRange } from "../../../../../../../../src/shared/session/work-plan.ts"
 import type {
   WorkflowRun,

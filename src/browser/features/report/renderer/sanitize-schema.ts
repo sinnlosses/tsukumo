@@ -21,7 +21,7 @@ import {
 import {
   REPORT_DRAWN_MARK_NAMES,
   REPORT_NOTATION_NAMES,
-} from "../../../../shared/report/report-notation.ts"
+} from "../../../domain/report/report-notation.ts"
 import {
   CODE_FILE_NAME_PROPERTY,
   CODE_FILE_PATH_PROPERTY,

@@ -1,6 +1,6 @@
 // ワークフロースクリプトの図に出すメインの手順を、依頼の手順から引く。
 
-import type { TurnStep } from "../../../../../../../shared/session/turn-step.ts"
+import type { TurnStep } from "../../../../../../domain/turn-step.ts"
 
 /** 始まったときのフェーズがどれも `phaseIndexes` に入るメインの手順（古い順）。サブエージェントの中の手順とワークプランの前の手順は入らない。 */
 export function workflowMainStepsOf(

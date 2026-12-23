@@ -5,7 +5,7 @@ import {
   CARDINALITY_BOUNDS,
   FIGURE_DECISION_ROWS,
   FIGURE_HARD_RULES,
-} from "../../src/shared/report/figure-decision.ts"
+} from "../../src/browser/domain/report/figure-decision.ts"
 import { type MarkedTable, rewriteMarkedTable } from "./marked-table.ts"
 
 /** 決定表の表。`rows` は見出しの行と区切りの行を含まない。 */

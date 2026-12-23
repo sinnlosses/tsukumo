@@ -1,8 +1,8 @@
 import { cleanup, within } from "@testing-library/react"
 import { afterEach, beforeAll, describe, expect, it } from "vitest"
 
+import type { LeafValue } from "../../../../../src/browser/domain/report/report-leaf-value.ts"
 import { loadMarkdown } from "../../../../../src/browser/features/report/markdown.tsx"
-import type { LeafValue } from "../../../../../src/shared/report/report-leaf-value.ts"
 import { renderDirectLeaf } from "../../../../fixture/direct-leaf-compare.tsx"
 import { stubIntersectionObserver } from "../../../../fixture/intersection.ts"
 

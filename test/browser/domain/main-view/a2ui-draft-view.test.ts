@@ -4,8 +4,8 @@ import {
   type DraftSource,
   mainViewDraftOf,
 } from "../../../../src/browser/domain/main-view/a2ui-draft-view.ts"
+import { mainViewEntries } from "../../../../src/browser/domain/main-view/main-view-entry.ts"
 import type { A2uiReportComponent } from "../../../../src/shared/report/a2ui-report-catalog.ts"
-import { mainViewEntries } from "../../../../src/shared/session/main-view-entry.ts"
 import { applySessionEvent } from "../../../../src/shared/session/session-fold.ts"
 import { INITIAL_SESSION_STATE } from "../../../../src/shared/session/session-state.ts"
 import { a2uiParts, STAGED_PARTS } from "../../../fixture/a2ui-component.ts"

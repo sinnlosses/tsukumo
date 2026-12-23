@@ -2,7 +2,7 @@
 
 import { type ReactElement, useRef, useState } from "react"
 
-import type { MainViewStepBody } from "../../../../../../shared/session/main-view-shape.ts"
+import type { MainViewStepBody } from "../../../../../domain/main-view/main-view-shape.ts"
 import { reportExportMark } from "../../../../../features/report/report-export-copy.ts"
 import { Report } from "../../../../../features/report/report.tsx"
 import { Button } from "../../../../ui/button/button.tsx"

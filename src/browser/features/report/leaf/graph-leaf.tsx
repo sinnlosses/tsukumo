@@ -6,7 +6,7 @@ import { Fragment, type ReactElement } from "react"
 import type { A2uiReportPart } from "../../../../shared/report/a2ui-report-outline.ts"
 import type { ReportGraph } from "../../../../shared/report/report-block-diagram.ts"
 import { plainInline } from "../../../../shared/report/report-inline-markdown.ts"
-import type { LeafValue } from "../../../../shared/report/report-leaf-value.ts"
+import type { LeafValue } from "../../../domain/report/report-leaf-value.ts"
 import type { CardChainItem } from "../domain/card-chain-markdown.ts"
 import { type GraphDrawing, graphDrawingOf } from "../domain/graph-drawing.ts"
 import {

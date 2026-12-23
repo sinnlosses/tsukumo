@@ -4,6 +4,9 @@
 import { foldInlineMarks } from "../../../shared/report/inline-mark.ts"
 import { NO_REPORT_CHANGE_SUMMARY } from "../../../shared/report/report-change-summary.ts"
 import { NO_REPORT_TASK } from "../../../shared/report/report-task.ts"
+import { splitIntoTurns, type TurnRest, turnIdOf } from "../../../shared/session/turn.ts"
+import { isBlankText } from "../../../shared/utils/blank-text.ts"
+import { clipWithEllipsis } from "../../../shared/utils/clip-text.ts"
 import {
   type MainViewAction,
   type MainViewAside,
@@ -15,10 +18,7 @@ import {
   type MainViewTurn,
   type MainViewTurnFailure,
   NO_BODY,
-} from "../../../shared/session/main-view-shape.ts"
-import { splitIntoTurns, type TurnRest, turnIdOf } from "../../../shared/session/turn.ts"
-import { isBlankText } from "../../../shared/utils/blank-text.ts"
-import { clipWithEllipsis } from "../../../shared/utils/clip-text.ts"
+} from "./main-view-shape.ts"
 
 const NO_PHASE_LABEL = { kind: "none" } as const satisfies MainViewPhaseLabel
 

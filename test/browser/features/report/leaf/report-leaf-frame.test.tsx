@@ -1,6 +1,7 @@
 import { cleanup, render } from "@testing-library/react"
 import { afterEach, beforeAll, describe, expect, it } from "vitest"
 
+import type { LeafValue } from "../../../../../src/browser/domain/report/report-leaf-value.ts"
 import {
   LeafFold,
   FoldedLeafFrame,
@@ -9,7 +10,6 @@ import {
   leafFrameClassNames,
   loadMarkdown,
 } from "../../../../../src/browser/features/report/markdown.tsx"
-import type { LeafValue } from "../../../../../src/shared/report/report-leaf-value.ts"
 import { firstFold } from "../../../../fixture/report-fold.ts"
 
 const CAPTION_SELECTOR = `.${leafFrameClassNames.caption}`

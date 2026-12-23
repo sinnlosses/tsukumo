@@ -2,8 +2,8 @@ import { describe, expect, it } from "vitest"
 
 import type { OneRowDiagram } from "../../../../../../../../src/browser/components/page/conversation/components/work-strip/domain/one-row-diagram.ts"
 import { workflowHandOf } from "../../../../../../../../src/browser/components/page/conversation/components/work-strip/domain/workflow-agent-hand.ts"
+import type { TurnStep } from "../../../../../../../../src/browser/domain/turn-step.ts"
 import type { ModelEffortSupport } from "../../../../../../../../src/shared/session/session-event-setting.ts"
-import type { TurnStep } from "../../../../../../../../src/shared/session/turn-step.ts"
 import type {
   WorkflowRun,
   WorkflowRunAgent,

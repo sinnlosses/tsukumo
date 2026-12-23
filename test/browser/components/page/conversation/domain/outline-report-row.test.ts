@@ -4,7 +4,6 @@ import {
   isReportTitleHeading,
   outlineReportOf,
 } from "../../../../../../src/browser/components/page/conversation/domain/outline-report-row.ts"
-import type { ReportTask } from "../../../../../../src/shared/report/report-task.ts"
 import {
   isInterimStep,
   type MainViewLaneMark,
@@ -12,7 +11,8 @@ import {
   type MainViewPhaseLabel,
   type MainViewStep,
   type MainViewTurn,
-} from "../../../../../../src/shared/session/main-view-shape.ts"
+} from "../../../../../../src/browser/domain/main-view/main-view-shape.ts"
+import type { ReportTask } from "../../../../../../src/shared/report/report-task.ts"
 import { STAGED_PARTS } from "../../../../../fixture/a2ui-component.ts"
 import { partsDraftOf, WRITING_DRAFT } from "../../../../../fixture/a2ui-draft.ts"
 import { checkedLaneTaskId } from "../../../../../fixture/lane.ts"

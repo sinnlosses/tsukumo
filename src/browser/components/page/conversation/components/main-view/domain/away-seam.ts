@@ -1,7 +1,7 @@
 // 離れていたあいだに流れへ足された行の手前に出す境目の線を、どこに・何と書いて出すか決める。
 
-import type { MainViewStep } from "../../../../../../../shared/session/main-view-shape.ts"
 import type { ConversationStreamRow } from "../../../../../../domain/main-view/conversation-stream.ts"
+import type { MainViewStep } from "../../../../../../domain/main-view/main-view-shape.ts"
 import type { Away } from "../../../domain/away-seam.ts"
 import type { ProgressItem, StreamItem } from "./stream-item-list.ts"
 

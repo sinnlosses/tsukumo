@@ -3,8 +3,8 @@
 import type { ReactElement } from "react"
 
 import type { A2uiReportPart } from "../../../../shared/report/a2ui-report-outline.ts"
-import type { LeafValue } from "../../../../shared/report/report-leaf-value.ts"
 import { FAILED_VALUE_TEXT } from "../../../../shared/report/report-static-component-list.ts"
+import type { LeafValue } from "../../../domain/report/report-leaf-value.ts"
 import { chartConfigOf } from "../domain/chart-config.ts"
 import { FigureFence } from "../markdown.tsx"
 import { useChartTermLink } from "./chart-term-link.tsx"

@@ -3,11 +3,11 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react"
 import { afterEach, describe, expect, it } from "vitest"
 
+import { mainViewEntries } from "../../../../src/browser/domain/main-view/main-view-entry.ts"
+import type { MainViewReportRegions } from "../../../../src/browser/domain/main-view/main-view-shape.ts"
 import { Report } from "../../../../src/browser/features/report/report.tsx"
 import { useFirstNoteSeen } from "../../../../src/browser/stores/first-note-seen.ts"
 import { reportEvents } from "../../../../src/server/session-driver/core/message/sdk-report-message.ts"
-import { mainViewEntries } from "../../../../src/shared/session/main-view-entry.ts"
-import type { MainViewReportRegions } from "../../../../src/shared/session/main-view-shape.ts"
 import { applySessionEvent } from "../../../../src/shared/session/session-fold.ts"
 import { INITIAL_SESSION_STATE } from "../../../../src/shared/session/session-state.ts"
 import { checkedToolUseId } from "../../../fixture/tool-use-id.ts"

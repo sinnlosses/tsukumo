@@ -1,14 +1,14 @@
 // 進み具合のプログレスバーの「手順」で開く全体の詳細の中身を組む。開いているときだけ、行と手順の群を組む。
 
-import type { PhaseTimesView } from "../../../../../../../shared/report/report-phase-time.ts"
 import type { BackgroundTask } from "../../../../../../../shared/session-driver/background-task.ts"
 import type { TaskId } from "../../../../../../../shared/session-driver/task-id.ts"
 import type { LaneTaskId } from "../../../../../../../shared/session/lane.ts"
 import type { ModelEffortSupport } from "../../../../../../../shared/session/session-event-setting.ts"
-import type { TurnStep } from "../../../../../../../shared/session/turn-step.ts"
 import type { DelegatedRange } from "../../../../../../../shared/session/work-plan.ts"
 import type { WorkflowRun } from "../../../../../../../shared/session/workflow-run.ts"
 import { LANE_STATUS_LOOK, type LaneView } from "../../../../../../domain/lane-view.ts"
+import type { PhaseTimesView } from "../../../../../../domain/report/report-phase-time.ts"
+import type { TurnStep } from "../../../../../../domain/turn-step.ts"
 import { workflowBoxStateOf } from "../../../../../../domain/workflow-box-state.ts"
 import {
   currentWorkStepGroups,

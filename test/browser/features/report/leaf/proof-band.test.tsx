@@ -2,6 +2,7 @@ import { cleanup, render, screen } from "@testing-library/react"
 import type { ReactElement } from "react"
 import { afterEach, describe, expect, it } from "vitest"
 
+import type { MainViewSurfaceHead } from "../../../../../src/browser/domain/main-view/main-view-surface-shape.ts"
 import { reportProofView } from "../../../../../src/browser/features/report/domain/report-proof.ts"
 import {
   ChecksTotalLine,
@@ -13,7 +14,6 @@ import type {
   ReportCheckProblemRow,
   ReportChecksView,
 } from "../../../../../src/shared/report/report-check-view.ts"
-import type { MainViewSurfaceHead } from "../../../../../src/shared/session/main-view-surface-shape.ts"
 
 afterEach(() => {
   cleanup()

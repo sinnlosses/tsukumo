@@ -6,7 +6,6 @@ import { type ReactElement, useSyncExternalStore } from "react"
 
 import type { A2uiWrittenComponent } from "../../../../shared/report/a2ui-report-catalog.ts"
 import type { ExprParams } from "../../../../shared/report/report-expression-evaluate.ts"
-import type { LeafValue } from "../../../../shared/report/report-leaf-value.ts"
 import {
   type ReevaluatedLeaf,
   reevaluatedReportLeaves,
@@ -14,6 +13,7 @@ import {
 } from "../../../../shared/report/report-static-component-list.ts"
 import { Slider } from "../../../components/ui/slider/slider.tsx"
 import { Switch } from "../../../components/ui/switch/switch.tsx"
+import type { LeafValue } from "../../../domain/report/report-leaf-value.ts"
 import { partViewPath } from "../domain/table-view.ts"
 import { reportExportMark } from "../report-export-copy.ts"
 import { type DataModel, useDataPath } from "./a2ui-interactive-view.tsx"

@@ -7,7 +7,6 @@ import type { DiaryWriting } from "../../../shared/diary/diary.ts"
 import type { BackgroundTask } from "../../../shared/session-driver/background-task.ts"
 import type { PendingAsk } from "../../../shared/session-driver/pending-ask.ts"
 import type { ReportDrafting } from "../../../shared/session/turn-progress.ts"
-import type { TurnStep, TurnStepList } from "../../../shared/session/turn-step.ts"
 import {
   phaseLabel,
   PHASE_SPAN_NAMES,
@@ -17,6 +16,7 @@ import { currentPhaseOf, plannedPhasesOf } from "../../../shared/session/work-pl
 import { monthDayLabel } from "../../../shared/utils/month-day-label.ts"
 import { phaseMarkOf } from "../../domain/phase-mark.ts"
 import { toolInputText } from "../../domain/tool-summary.ts"
+import type { TurnStep, TurnStepList } from "../../domain/turn-step.ts"
 import type { CurrentWorkLane } from "./current-work-lane.ts"
 import type { CurrentWorkState } from "./current-work-state.ts"
 import {

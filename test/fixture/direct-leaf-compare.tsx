@@ -3,11 +3,14 @@
 
 import { cleanup, render, type RenderResult } from "@testing-library/react"
 
+import type { ReportImageSource } from "../../src/browser/domain/report/report-image-markdown.ts"
+import {
+  type LeafValue,
+  reportLeafLayoutOf,
+} from "../../src/browser/domain/report/report-leaf-value.ts"
 import { directLeafElement } from "../../src/browser/features/report/leaf/direct-leaf-view.tsx"
 import type { A2uiReportComponent } from "../../src/shared/report/a2ui-report-catalog.ts"
 import type { LeafComponent } from "../../src/shared/report/report-block.ts"
-import type { ReportImageSource } from "../../src/shared/report/report-image-markdown.ts"
-import { type LeafValue, reportLeafLayoutOf } from "../../src/shared/report/report-leaf-value.ts"
 
 const NO_IMAGES = { kind: "none" } as const
 

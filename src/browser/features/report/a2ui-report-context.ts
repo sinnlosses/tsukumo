@@ -6,7 +6,7 @@ import { createContext, use } from "react"
 
 import type { A2uiReportComponent } from "../../../shared/report/a2ui-report-catalog.ts"
 import { A2UI_ROOT_ID } from "../../../shared/report/a2ui-report-outline.ts"
-import { sectionHeadingMarkdown } from "../../../shared/report/drawn-entry-markdown.ts"
+import { sectionHeadingMarkdown } from "../../domain/report/drawn-entry-markdown.ts"
 import type { A2uiReportProps } from "./a2ui-surface-model.ts"
 import type { useReevaluatedLeaves } from "./leaf/parameter-knob.tsx"
 

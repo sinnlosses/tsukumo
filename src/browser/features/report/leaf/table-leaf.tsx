@@ -14,9 +14,9 @@ import {
   tableRowDetail,
 } from "../../../../shared/report/report-block-comparison.ts"
 import { flatInline } from "../../../../shared/report/report-inline-markdown.ts"
-import type { LeafValue } from "../../../../shared/report/report-leaf-value.ts"
 import { Button } from "../../../components/ui/button/button.tsx"
 import { StatusIcon } from "../../../components/ui/status-icon/status-icon.tsx"
+import type { LeafValue } from "../../../domain/report/report-leaf-value.ts"
 import { type TableSort, visibleTableTotals } from "../domain/a2ui-table-view.ts"
 import {
   CELL_STATUS_MARKS,

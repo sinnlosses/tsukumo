@@ -5,14 +5,14 @@ import { cleanup, render } from "@testing-library/react"
 import { createElement } from "react"
 import { afterEach, describe, expect, expectTypeOf, it } from "vitest"
 
-import { NotationBlock } from "../../../../../src/browser/features/report/renderer/notation.tsx"
-import { REPORT_NOTATION_PROMPT } from "../../../../../src/server/report/core/prompt/report-notation.ts"
-import { REPORT_MERMAID_KINDS } from "../../../../../src/shared/report/report-block-diagram.ts"
 import {
   REPORT_DRAWN_MARK_NAMES,
   REPORT_NOTATION_NAMES,
   REPORT_NOTE_KINDS,
-} from "../../../../../src/shared/report/report-notation.ts"
+} from "../../../../../src/browser/domain/report/report-notation.ts"
+import { NotationBlock } from "../../../../../src/browser/features/report/renderer/notation.tsx"
+import { REPORT_NOTATION_PROMPT } from "../../../../../src/server/report/core/prompt/report-notation.ts"
+import { REPORT_MERMAID_KINDS } from "../../../../../src/shared/report/report-block-diagram.ts"
 
 afterEach(() => {
   cleanup()
@@ -61,7 +61,7 @@ describe("REPORT_NOTATION_PROMPT", () => {
     expect(namedClasses).toEqual([])
   })
 
-  it("語彙（src/shared/report/report-notation.ts）の印はどれも部品で解決され、CSS まで届く", () => {
+  it("語彙（src/browser/domain/report/report-notation.ts）の印はどれも部品で解決され、CSS まで届く", () => {
     // 塊から組む印も、塊にする前の記録ではモデルが書いていたので、描く側は同じに解決する。
     expect(REPORT_NOTATION_NAMES.length).toBeGreaterThan(0)
 

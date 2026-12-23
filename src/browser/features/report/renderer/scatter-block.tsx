@@ -3,8 +3,8 @@
 
 import type { ReactElement } from "react"
 
-import { type ScatterSpec, scatterSpecSchema } from "../../../../shared/report/plot-scatter.ts"
 import { parseJsonWith } from "../../../../shared/utils/parse-json.ts"
+import { type ScatterSpec, scatterSpecSchema } from "../../../domain/report/plot-scatter.ts"
 import { percent } from "./gauge-layout.ts"
 import styles from "./plot-figure.module.css"
 import { scatterLayoutOf } from "./scatter-layout.ts"

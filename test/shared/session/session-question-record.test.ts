@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest"
 
+import { mainViewEntries } from "../../../src/browser/domain/main-view/main-view-entry.ts"
 import type { QuestionBrief } from "../../../src/shared/session-driver/question-brief.ts"
-import { mainViewEntries } from "../../../src/shared/session/main-view-entry.ts"
 import type { SessionEvent } from "../../../src/shared/session/session-event.ts"
 import { requestEvent } from "../../fixture/session-event.ts"
 import { apply } from "../../fixture/session-state.ts"

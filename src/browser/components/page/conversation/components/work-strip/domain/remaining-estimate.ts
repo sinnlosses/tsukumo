@@ -1,7 +1,7 @@
 // プログレスバーの目安の残り。同じ依頼の中で済んだ区間の所要の最短と最長から、残りの幅を分で言う（ADR 0070 論点 6）。
 // 時計は受けない。今の区間の経過は、呼ぶ側が `phaseDurations` に渡す `closedAt` で決まる。
 
-import type { PhaseTimeRow } from "../../../../../../../shared/report/report-phase-time.ts"
+import type { PhaseTimeRow } from "../../../../../../domain/report/report-phase-time.ts"
 
 export type RemainingEstimate =
   | { readonly kind: "none" }

@@ -1,7 +1,7 @@
 // 会話の画面の紙の頭の1行（依頼の1行目と、依頼を送った日時）。書き出した文書の表紙の帯と同じ字の形にする。
 
 import { displayTime, firstLine } from "../../../../../shared/report/masthead-text.ts"
-import type { MainViewTurn } from "../../../../../shared/session/main-view-shape.ts"
+import type { MainViewTurn } from "../../../../domain/main-view/main-view-shape.ts"
 import { zonedDateTime } from "../../../../utils/clock.ts"
 
 /** 紙の頭の1行の字。依頼の無いやり取りは `none`。`at` は `YYYY-MM-DD HH:mm` で、時刻の無い依頼は持たない。 */

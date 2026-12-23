@@ -5,8 +5,8 @@ import type { SurfaceModel } from "@a2ui/web_core/v0_9"
 import { type ReactElement, useSyncExternalStore } from "react"
 
 import type { A2uiReportPart } from "../../../../shared/report/a2ui-report-outline.ts"
-import type { LeafValue } from "../../../../shared/report/report-leaf-value.ts"
 import { Button } from "../../../components/ui/button/button.tsx"
+import type { LeafValue } from "../../../domain/report/report-leaf-value.ts"
 import {
   type FilterBadge,
   filteredRowOrder,

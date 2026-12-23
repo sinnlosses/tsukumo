@@ -3,8 +3,8 @@
 import type { ReactElement } from "react"
 
 import type { A2uiReportComponent } from "../../../../shared/report/a2ui-report-catalog.ts"
-import type { ReportImageSource } from "../../../../shared/report/report-image-markdown.ts"
-import type { LeafValue } from "../../../../shared/report/report-leaf-value.ts"
+import type { ReportImageSource } from "../../../domain/report/report-image-markdown.ts"
+import type { LeafValue } from "../../../domain/report/report-leaf-value.ts"
 import { CauseChainLeaf } from "./cause-chain-leaf.tsx"
 import { ChartGridLeaf } from "./chart-grid-leaf.tsx"
 import { ChartLeaf } from "./chart-leaf.tsx"

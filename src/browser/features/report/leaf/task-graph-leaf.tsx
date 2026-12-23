@@ -5,10 +5,10 @@
 import type { CSSProperties, ReactElement } from "react"
 
 import type { A2uiReportPart } from "../../../../shared/report/a2ui-report-outline.ts"
-import type { LeafValue } from "../../../../shared/report/report-leaf-value.ts"
 import { ClickableCard } from "../../../components/ui/clickable-card/clickable-card.tsx"
 import { Surface } from "../../../components/ui/surface/surface.tsx"
 import { Text, type TextTone } from "../../../components/ui/text/text.tsx"
+import type { LeafValue } from "../../../domain/report/report-leaf-value.ts"
 import { useSession } from "../../../stores/session.ts"
 import { useTaskBoardRequest } from "../../../stores/task-board-request.ts"
 import {

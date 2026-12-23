@@ -1,19 +1,19 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react"
 import { afterEach, describe, expect, it } from "vitest"
 
+import { changedFilesView } from "../../../../../src/browser/domain/report/changed-file-section.ts"
+import {
+  type PhaseTimeRow,
+  phaseTimesView,
+} from "../../../../../src/browser/domain/report/report-phase-time.ts"
 import { ChangedFilesFold } from "../../../../../src/browser/features/report/leaf/changed-files-fold.tsx"
 import { PhaseTimes } from "../../../../../src/browser/features/report/leaf/phase-time-section.tsx"
 import {
   MinimapProvider,
   type RenderMinimap,
 } from "../../../../../src/browser/features/report/minimap-slot.tsx"
-import { changedFilesView } from "../../../../../src/shared/report/changed-file-section.ts"
 import type { ChangedFile } from "../../../../../src/shared/report/changed-file.ts"
 import type { ReportMap } from "../../../../../src/shared/report/report-map.ts"
-import {
-  type PhaseTimeRow,
-  phaseTimesView,
-} from "../../../../../src/shared/report/report-phase-time.ts"
 
 afterEach(() => {
   cleanup()

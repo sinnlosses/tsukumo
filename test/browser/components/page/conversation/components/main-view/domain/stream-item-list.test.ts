@@ -8,12 +8,12 @@ import {
   type StreamItem,
 } from "../../../../../../../../src/browser/components/page/conversation/components/main-view/domain/stream-item-list.ts"
 import { conversationStreamRows } from "../../../../../../../../src/browser/domain/main-view/conversation-stream.ts"
-import { mainViewTurns } from "../../../../../../../../src/browser/domain/main-view/main-view.ts"
-import { mainViewEntries } from "../../../../../../../../src/shared/session/main-view-entry.ts"
+import { mainViewEntries } from "../../../../../../../../src/browser/domain/main-view/main-view-entry.ts"
 import type {
   MainViewQuestion,
   MainViewToolRun,
-} from "../../../../../../../../src/shared/session/main-view-shape.ts"
+} from "../../../../../../../../src/browser/domain/main-view/main-view-shape.ts"
+import { mainViewTurns } from "../../../../../../../../src/browser/domain/main-view/main-view.ts"
 import type { SessionEvent } from "../../../../../../../../src/shared/session/session-event.ts"
 import type { SessionRecord } from "../../../../../../../../src/shared/session/session-record.ts"
 import { splitIntoTurns } from "../../../../../../../../src/shared/session/turn.ts"

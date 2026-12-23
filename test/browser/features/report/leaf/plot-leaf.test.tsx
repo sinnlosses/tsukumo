@@ -1,9 +1,9 @@
 import { cleanup } from "@testing-library/react"
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest"
 
+import { plotDrawingOf } from "../../../../../src/browser/domain/report/plot-drawing.ts"
 import { directLeafElement } from "../../../../../src/browser/features/report/leaf/direct-leaf-view.tsx"
 import { loadMarkdown } from "../../../../../src/browser/features/report/markdown.tsx"
-import { plotDrawingOf } from "../../../../../src/shared/report/plot-drawing.ts"
 import { newLeafHtml, PLAIN_LEAF_VALUE } from "../../../../fixture/direct-leaf-compare.tsx"
 import { stubIntersectionObserver } from "../../../../fixture/intersection.ts"
 

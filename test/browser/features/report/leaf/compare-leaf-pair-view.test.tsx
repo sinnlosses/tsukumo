@@ -2,13 +2,13 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react"
 import { type ReactElement, useState } from "react"
 import { afterEach, beforeAll, describe, expect, it } from "vitest"
 
+import type { ReportImageSource } from "../../../../../src/browser/domain/report/report-image-markdown.ts"
+import type { LeafValue } from "../../../../../src/browser/domain/report/report-leaf-value.ts"
 import type { PairView } from "../../../../../src/browser/features/report/domain/pair-view.ts"
 import { directLeafElement } from "../../../../../src/browser/features/report/leaf/direct-leaf-view.tsx"
 import { PairViewContext } from "../../../../../src/browser/features/report/leaf/pair-view-context.ts"
 import { loadMarkdown } from "../../../../../src/browser/features/report/markdown.tsx"
 import type { A2uiReportComponent } from "../../../../../src/shared/report/a2ui-report-catalog.ts"
-import type { ReportImageSource } from "../../../../../src/shared/report/report-image-markdown.ts"
-import type { LeafValue } from "../../../../../src/shared/report/report-leaf-value.ts"
 
 beforeAll(async () => {
   await loadMarkdown()

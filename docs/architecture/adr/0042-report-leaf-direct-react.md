@@ -138,7 +138,7 @@ CSS 宣言のうち、内容部品専用と言い切れるのは `report-notatio
 
 ## 影響
 
-- `src/shared/session/a2ui-report-view.ts` が持つ `leaves` が、内容部品ごとの値（図表番号・札の色・傍注）に置き換わる。`MainViewA2uiReport` の形が変わるので、`pnpm run test:e2e:update` が要る。
+- `src/browser/domain/main-view/a2ui-report-view.ts` が持つ `leaves` が、内容部品ごとの値（図表番号・札の色・傍注）に置き換わる。`MainViewA2uiReport` の形が変わるので、`pnpm run test:e2e:update` が要る。
 - 番号・札の色・傍注は、かつての Markdown 経路の畳み込みから取り出した（その経路は ADR 0117 で削除した）。
 - 内容部品の React の部品が `src/browser/components/` の下に増え、`ui/` の部品（`Surface`・`Badge`・`Divider`）とデザイントークンで組む。
 - `markdown/` の描画は、内容部品を移しても、頭・振り返り・お願い・質問の詳細・`Markdown` の内容部品・旧い記録・面が作れなかったときの代替から使われ続ける。CSS の削減は、未決 1 が決まるまで限られる（2026-12-07 の注: 未決 1 は決まり、経路だけが使う CSS は ADR 0117 の移行の段で消す）。

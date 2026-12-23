@@ -1,7 +1,6 @@
 // 「手順」の面の1段の図の形を組む。上段の段はピルの区間と同じ並びで、下段の帯の群は段の位置と幅を持つ。
 
 import type { ModelEffortSupport } from "../../../../../../../shared/session/session-event-setting.ts"
-import type { TurnStep } from "../../../../../../../shared/session/turn-step.ts"
 import type { DelegatedRange } from "../../../../../../../shared/session/work-plan.ts"
 import type { WorkflowRun } from "../../../../../../../shared/session/workflow-run.ts"
 import {
@@ -10,6 +9,7 @@ import {
   totalOf,
 } from "../../../../../../../shared/utils/elapsed-time.ts"
 import { phaseDurationTextOf } from "../../../../../../domain/phase-duration-text.ts"
+import type { TurnStep } from "../../../../../../domain/turn-step.ts"
 import type { PhaseRecap } from "../../../domain/phase-recap.ts"
 import type { WorkSegmentState, WorkStripSegment } from "../../../domain/work-segment.ts"
 import { type AgentBandGroup, bandGroupsOf } from "./band-group.ts"

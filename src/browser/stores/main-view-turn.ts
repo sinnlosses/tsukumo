@@ -8,8 +8,6 @@
 import { replaceEqualDeep } from "@tanstack/react-query"
 
 import { isExchangeClosed } from "../../shared/session/conversation-moment.ts"
-import { mainViewEntries } from "../../shared/session/main-view-entry.ts"
-import type { MainViewEntry, MainViewTurn } from "../../shared/session/main-view-shape.ts"
 import type { FinishedConversation, SessionRecord } from "../../shared/session/session-record.ts"
 import type { SessionState } from "../../shared/session/session-state.ts"
 import { bodiesOf, reportDraftingOf, type TurnBodies } from "../../shared/session/turn-progress.ts"
@@ -18,6 +16,8 @@ import {
   conversationStreamRows,
   type ConversationStreamRow,
 } from "../domain/main-view/conversation-stream.ts"
+import { mainViewEntries } from "../domain/main-view/main-view-entry.ts"
+import type { MainViewEntry, MainViewTurn } from "../domain/main-view/main-view-shape.ts"
 import {
   MAX_MAIN_VIEW_TURNS,
   mainViewTurns,

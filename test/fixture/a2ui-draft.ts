@@ -4,11 +4,11 @@ import {
   type DraftSource,
   mainViewDraftOf,
 } from "../../src/browser/domain/main-view/a2ui-draft-view.ts"
+import type { MainViewDraft } from "../../src/browser/domain/main-view/main-view-shape.ts"
 import type {
   A2uiReportComponent,
   A2uiWrittenComponent,
 } from "../../src/shared/report/a2ui-report-catalog.ts"
-import type { MainViewDraft } from "../../src/shared/session/main-view-shape.ts"
 
 /** 引数をいま書いている途中の草稿の出どころ。 */
 export const WRITING_DRAFT = {

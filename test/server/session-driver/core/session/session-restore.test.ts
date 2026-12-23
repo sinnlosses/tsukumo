@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest"
 
+import { mainViewEntries } from "../../../../../src/browser/domain/main-view/main-view-entry.ts"
 import { EMPTY_INPUT_LEDGER } from "../../../../../src/server/session-driver/core/session/input-ledger.ts"
 import { toRestoredEvents } from "../../../../../src/server/session-driver/core/session/session-restore.ts"
 import { applyRestoredEvents } from "../../../../../src/server/session/core/event/restored-event.ts"
-import { mainViewEntries } from "../../../../../src/shared/session/main-view-entry.ts"
 import { applySessionEvent } from "../../../../../src/shared/session/session-fold.ts"
 import { INITIAL_SESSION_STATE } from "../../../../../src/shared/session/session-state.ts"
 import { reportEvent } from "../../../../fixture/report-event.ts"

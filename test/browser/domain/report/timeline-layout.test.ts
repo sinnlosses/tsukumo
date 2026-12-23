@@ -1,0 +1,426 @@
+import { describe, expect, it } from "vitest"
+
+import { timelineLayoutOf } from "../../../../src/browser/domain/report/timeline-layout.ts"
+import { timelineBlockSchema } from "../../../../src/shared/report/timeline-block.ts"
+
+const levelsOf = (events: readonly { readonly at: string; readonly label: string }[]) =>
+  timelineLayoutOf(
+    timelineBlockSchema.parse({
+      kind: "timeline",
+      rows: [{ name: "架空の作業", start: "14:00", end: "16:30" }],
+      events,
+    }),
+  ).events.map((event) => event.level)
+
+describe("timelineLayoutOf の出来事の段", () => {
+  const at = (...rows: readonly (readonly [string, string])[]) =>
+    rows.map(([time, label]) => ({ at: time, label }))
+
+  it.each([
+    [
+      "近い時刻の 3 つは、3 つの段に分かれる",
+      at(
+        ["14:02", "架空の警報に気づく"],
+        ["14:05", "架空の連絡を送る"],
+        ["14:11", "架空の切り戻しを決める"],
+      ),
+      [0, 1, 2],
+    ],
+    [
+      "離れた出来事は、どれも 0 段のまま",
+      at(["14:00", "開始"], ["15:00", "中間"], ["16:30", "終了"]),
+      [0, 0, 0],
+    ],
+    [
+      "前のラベルが終わったあとの出来事は、空いた段へ戻る",
+      at(["14:00", "架空の長い出来事の名前"], ["14:05", "近い"], ["16:00", "遠い"]),
+      [0, 1, 0],
+    ],
+    [
+      "出てくる順が時刻の順でなくても、入力の順に段を返す",
+      at(["14:05", "架空の後の出来事"], ["14:02", "架空の先の出来事"]),
+      [1, 0],
+    ],
+    [
+      "段が全部埋まったら、重ねずに下へ段を足す",
+      at(
+        ...["14:00", "14:01", "14:02", "14:03", "14:04", "14:05"].map(
+          (time) => [time, "架空の長めの出来事"] as const,
+        ),
+      ),
+      [0, 1, 2, 3, 4, 5],
+    ],
+    [
+      "名前だけなら収まる近さでも、時刻の字を足した幅で重なるなら次の段へ送る",
+      at(["14:00", "ab"], ["14:05", "cd"]),
+      [0, 1],
+    ],
+  ])("%s", (_, events, levels) => {
+    expect(levelsOf(events)).toEqual(levels)
+  })
+})
+
+describe("timelineLayoutOf の出来事のラベルの幅と置き場", () => {
+  const layoutOf = (
+    events: readonly { readonly at: string; readonly label: string }[],
+    axisPx: number,
+  ) =>
+    timelineLayoutOf(
+      timelineBlockSchema.parse({
+        kind: "timeline",
+        rows: [{ name: "架空の作業", start: "10:00", end: "11:00" }],
+        events,
+      }),
+      axisPx,
+    ).events
+
+  it("軸 390px 相当の幅で 10 分おきの 4 件を置くと、重なるラベルは別の段に分かれる", () => {
+    const events = layoutOf(
+      [
+        { at: "10:05", label: "架空のビルド開始" },
+        { at: "10:15", label: "架空のテスト完了" },
+        { at: "10:25", label: "架空の修正を送った" },
+        { at: "10:35", label: "架空の確認完了" },
+      ],
+      390,
+    )
+
+    expect(events.map((event) => event.level)).toEqual([0, 1, 2, 0])
+  })
+
+  it("軸の右端に近い出来事は、線の左へ伸ばす", () => {
+    const [event] = layoutOf([{ at: "11:00", label: "架空の長めの出来事の名前" }], 390)
+
+    expect(event?.side).toBe("end")
+    expect(event?.maxWidthPx).toBeUndefined()
+  })
+
+  it("どちらへも収まらない長い名前は、広い側で器の幅に切る", () => {
+    const [event] = layoutOf(
+      [{ at: "10:30", label: "架空の非常に長い出来事の名前がとても長く続いてしまう場合" }],
+      300,
+    )
+
+    expect(event?.maxWidthPx).toBeLessThanOrEqual(150)
+    expect(event?.maxWidthPx).toBeGreaterThan(0)
+  })
+})
+
+describe("timelineLayoutOf の出来事の時刻の字", () => {
+  const timesOf = (
+    rows: readonly { start: string | number }[],
+    events: readonly (string | number)[],
+  ) =>
+    timelineLayoutOf(
+      timelineBlockSchema.parse({
+        kind: "timeline",
+        rows: rows.map((row) => ({ name: "架空の作業", ...row })),
+        events: events.map((at) => ({ at, label: "架空の出来事" })),
+      }),
+    ).events.map((event) => event.time)
+
+  it("分の尺度は n分、時刻は HH:MM で書く", () => {
+    expect(timesOf([{ start: 0 }], [5, 12.5])).toEqual(["5分", "12.5分"])
+    expect(timesOf([{ start: "09:00" }], ["09:05", "14:30"])).toEqual(["09:05", "14:30"])
+  })
+
+  it("ISO は同じ日なら時刻だけ、日をまたぐなら日付を添える", () => {
+    expect(
+      timesOf([{ start: "2026-01-02T09:00" }], ["2026-01-02T09:05", "2026-01-02T10:00"]),
+    ).toEqual(["09:05", "10:00"])
+    expect(
+      timesOf([{ start: "2026-01-02T22:00" }], ["2026-01-02T23:30", "2026-01-03T01:15"]),
+    ).toEqual(["1/2 23:30", "1/3 01:15"])
+  })
+})
+
+describe("timelineLayoutOf の待つ行の矢印と止まりうる区間", () => {
+  const plan = timelineLayoutOf(
+    timelineBlockSchema.parse({
+      kind: "timeline",
+      rows: [
+        { name: "架空の検索の改善", start: "2026-11-04", end: "2026-11-15" },
+        {
+          name: "架空の決済の更新",
+          start: "2026-11-08",
+          end: "2026-11-18",
+          uncertain: { until: "2026-11-22", label: "架空の承認待ち" },
+        },
+        {
+          name: "架空の負荷試験",
+          start: "2026-11-16",
+          end: "2026-11-22",
+          after: ["架空の検索の改善"],
+        },
+        {
+          name: "架空の公開の準備",
+          start: "2026-11-23",
+          end: "2026-11-30",
+          after: ["架空の負荷試験", "架空の決済の更新"],
+        },
+        {
+          name: "架空の公開",
+          start: "2026-12-01",
+          end: "2026-12-03",
+          after: ["架空の公開の準備"],
+        },
+      ],
+    }),
+  )
+  const rows = plan.lanes.flatMap((lane) => lane.rows)
+
+  it("矢印は待たれる行の終わり（止まりうる区間があればその終わり）からこの行の開始へ、間の行と一言の数を持つ", () => {
+    expect(rows.map((row) => row.arrows)).toEqual([
+      [],
+      [],
+      [{ from: 36.67, to: 40, rowSpan: 2, laneSpan: 0, labelSpan: 1 }],
+      [
+        { from: 60, to: 63.33, rowSpan: 1, laneSpan: 0, labelSpan: 0 },
+        { from: 60, to: 63.33, rowSpan: 2, laneSpan: 0, labelSpan: 1 },
+      ],
+      [{ from: 86.67, to: 90, rowSpan: 1, laneSpan: 0, labelSpan: 0 }],
+    ])
+  })
+
+  it("止まりうる区間は延びた分の後ろの幅と一言で出し、凡例に止まりうる分を足す", () => {
+    const uncertain = rows[1]?.track.kind === "bar" ? rows[1].track.uncertain : undefined
+
+    expect(uncertain?.kind === "shown" && uncertain.label).toBe("架空の承認待ち")
+    expect(uncertain?.kind === "shown" && uncertain.width).toBeCloseTo(13.33)
+    expect(plan.axis.at(-1)?.label).toBe("12/4")
+    expect(plan.legend).toEqual([
+      { swatch: "uncertain", label: "止まりうる分" },
+      { swatch: "wait", label: "待ち" },
+    ])
+  })
+
+  it("レーンを跨ぐ矢印は見出しの数を数え、待たれる行が下なら負の向きにする", () => {
+    const laned = timelineLayoutOf(
+      timelineBlockSchema.parse({
+        kind: "timeline",
+        rows: [
+          { name: "架空の甲", start: 0, end: 10, lane: "架空の役A", after: ["架空の乙"] },
+          { name: "架空の乙", start: 10, end: 20, lane: "架空の役B", after: ["架空の丙"] },
+          { name: "架空の丙", start: 5, end: 8, lane: "架空の役A" },
+        ],
+      }),
+    )
+
+    expect(laned.lanes.flatMap((lane) => lane.rows.map((row) => [row.name, row.arrows]))).toEqual([
+      ["架空の甲", [{ from: 100, to: 0, rowSpan: -2, laneSpan: -1, labelSpan: 0 }]],
+      ["架空の丙", []],
+      ["架空の乙", [{ from: 40, to: 50, rowSpan: 1, laneSpan: 1, labelSpan: 0 }]],
+    ])
+  })
+
+  it("描かない行・名前が1つに決まらない行からの矢印は出さない", () => {
+    const layout = timelineLayoutOf(
+      timelineBlockSchema.parse({
+        kind: "timeline",
+        rows: [
+          { name: "架空の甲", start: "14時", end: "14:10" },
+          { name: "架空の乙", start: "14:00", end: "14:10" },
+          { name: "架空の乙", start: "14:10", end: "14:20" },
+          { name: "架空の丙", start: "14:20", end: "14:30", after: ["架空の甲", "架空の乙"] },
+        ],
+      }),
+    )
+
+    expect(layout.lanes.flatMap((lane) => lane.rows.flatMap((row) => row.arrows))).toEqual([])
+  })
+})
+
+const tracksOf = (rows: readonly Record<string, unknown>[]) =>
+  timelineLayoutOf(timelineBlockSchema.parse({ kind: "timeline", rows })).lanes.flatMap((lane) =>
+    lane.rows.map((row) => [row.name, row.track] as const),
+  )
+
+const durationsOf = (rows: readonly Record<string, unknown>[]) =>
+  tracksOf(rows).map(([, track]) => (track.kind === "bar" ? track.duration : undefined))
+
+const waitsOf = (rows: readonly Record<string, unknown>[]) =>
+  tracksOf(rows).map(([name, track]) => [
+    name,
+    track.kind === "bar" && track.wait.kind === "shown" ? track.wait.label : undefined,
+  ])
+
+describe("timelineLayoutOf の行の状態の塗り", () => {
+  const incident = (emphasis: readonly string[]) =>
+    timelineLayoutOf(
+      timelineBlockSchema.parse({
+        kind: "timeline",
+        rows: [
+          { name: "架空の集計（停止）", start: "01:00", end: "03:00", tone: "ng" },
+          { name: "架空のバックアップ", start: "03:00", end: "03:30", tone: "warn" },
+          { name: "架空の気づき", start: "03:10", tone: "warn" },
+          { name: "架空の集計（再開）", start: "03:30", end: "04:00", tone: "ok" },
+          { name: "架空の通常の集計", start: "04:00", end: "04:30" },
+        ],
+        emphasis,
+      }),
+    )
+  const paintsOf = (layout: ReturnType<typeof timelineLayoutOf>) =>
+    layout.lanes.flatMap((lane) => lane.rows.map((row) => [row.name, row.track.paint]))
+
+  it("tone を書いた行は帯も一点もその語で塗り、省いた行は plain・emphasis の行は emphasis", () => {
+    expect(paintsOf(incident(["架空の通常の集計"]))).toEqual([
+      ["架空の集計（停止）", "ng"],
+      ["架空のバックアップ", "warn"],
+      ["架空の気づき", "warn"],
+      ["架空の集計（再開）", "ok"],
+      ["架空の通常の集計", "emphasis"],
+    ])
+    expect(paintsOf(incident([])).at(-1)).toEqual(["架空の通常の集計", "plain"])
+  })
+
+  it("emphasis と tone を同じ行に書くと、状態の語で塗り、凡例に注目を出さない", () => {
+    const layout = incident(["架空の集計（停止）"])
+
+    expect(paintsOf(layout)[0]).toEqual(["架空の集計（停止）", "ng"])
+    expect(layout.legend.map((item) => item.swatch)).not.toContain("emphasis")
+  })
+
+  it("凡例は使った状態の語だけを、注目・ほかの後ろに ok・warn・ng の順で出す", () => {
+    expect(incident(["架空の通常の集計"]).legend).toEqual([
+      { swatch: "emphasis", label: "注目" },
+      { swatch: "plain", label: "ほか" },
+      { swatch: "ok", label: "正常" },
+      { swatch: "warn", label: "注意" },
+      { swatch: "ng", label: "異常" },
+      { swatch: "point", label: "一点" },
+    ])
+    expect(
+      timelineLayoutOf(
+        timelineBlockSchema.parse({
+          kind: "timeline",
+          rows: [
+            { name: "架空の甲", start: 0, end: 10, tone: "ng" },
+            { name: "架空の乙", start: 10, end: 20 },
+          ],
+        }),
+      ).legend,
+    ).toEqual([{ swatch: "ng", label: "異常" }])
+  })
+})
+
+describe("timelineLayoutOf の所要の字", () => {
+  it("clock は時間と分、分の尺度は分、ISO は日と時間で書く", () => {
+    expect(durationsOf([{ name: "甲", start: "14:00", end: "15:05" }])).toEqual(["1時間5分"])
+    expect(durationsOf([{ name: "甲", start: "14:00", end: "14:25" }])).toEqual(["25分"])
+    expect(durationsOf([{ name: "甲", start: 10, end: 35 }])).toEqual(["25分"])
+    expect(durationsOf([{ name: "甲", start: "2026-11-20", end: "2026-11-22T03:00" }])).toEqual([
+      "2日3時間",
+    ])
+  })
+
+  it("延びた分があれば最後までの長さにし、一点の行には付けない", () => {
+    expect(
+      durationsOf([
+        { name: "甲", start: "14:00", end: "14:10", extra: ["14:30"] },
+        { name: "乙", start: "14:40" },
+      ]),
+    ).toEqual(["30分", undefined])
+  })
+})
+
+describe("timelineLayoutOf の待ちの区間", () => {
+  const parallel = [
+    { name: "型検査", start: "02:10", end: "03:00", lane: "検査" },
+    { name: "テスト", start: "02:10", end: "04:30", lane: "検査" },
+    { name: "ビルド", start: "04:30", end: "05:00", lane: "出荷", after: ["型検査", "テスト"] },
+  ]
+
+  it("並列の2行を待つ行があるとき、先に終わる側だけに出て、待つ相手の無い行には出ない", () => {
+    expect(waitsOf(parallel)).toEqual([
+      ["型検査", "1時間30分"],
+      ["テスト", undefined],
+      ["ビルド", undefined],
+    ])
+  })
+
+  it("延びた分があれば、その最後から測る", () => {
+    expect(
+      waitsOf([
+        { name: "甲", start: "14:00", end: "14:10", extra: ["14:20"] },
+        { name: "乙", start: "14:50", end: "15:00", after: ["甲"] },
+      ]),
+    ).toEqual([
+      ["甲", "30分"],
+      ["乙", undefined],
+    ])
+  })
+
+  it("止まりうる区間のある行には出さず、凡例の待ちも出ない", () => {
+    const rows = [
+      {
+        name: "甲",
+        start: "14:00",
+        end: "14:10",
+        uncertain: { until: "14:20", label: "承認待ち" },
+      },
+      { name: "乙", start: "14:50", end: "15:00", after: ["甲"] },
+    ]
+
+    expect(waitsOf(rows).map(([, wait]) => wait)).toEqual([undefined, undefined])
+    expect(
+      timelineLayoutOf(timelineBlockSchema.parse({ kind: "timeline", rows })).legend.map(
+        (item) => item.swatch,
+      ),
+    ).not.toContain("wait")
+  })
+
+  it("待ちがあれば凡例に待ちを足す", () => {
+    const { legend } = timelineLayoutOf(
+      timelineBlockSchema.parse({ kind: "timeline", rows: parallel }),
+    )
+
+    expect(legend).toContainEqual({ swatch: "wait", label: "待ち" })
+  })
+})
+
+describe("timelineLayoutOf", () => {
+  const block = timelineBlockSchema.parse({
+    kind: "timeline",
+    rows: [
+      { name: "架空の甲", start: "10:00", end: "10:10", extra: ["10:15"], lane: "架空の役" },
+      { name: "架空の乙", start: "10:10" },
+      { name: "架空の丙", start: "10:10", end: "10:20" },
+    ],
+    events: [{ at: "10:12", label: "架空の出来事" }],
+    emphasis: ["架空の甲"],
+  })
+
+  it("行・出来事の名前と時刻が全部、値に残る", () => {
+    const layout = timelineLayoutOf(block)
+
+    expect(layout.lanes.flatMap((lane) => lane.rows.map((row) => row.name)).toSorted()).toEqual(
+      ["架空の乙", "架空の丙", "架空の甲"].toSorted(),
+    )
+    expect(layout.events.map((event) => event.label)).toEqual(["架空の出来事"])
+    expect(layout.legend.map((item) => item.swatch)).toEqual([
+      "emphasis",
+      "plain",
+      "extra",
+      "point",
+      "event",
+    ])
+  })
+
+  it("状態の語が無ければ、凡例に状態の見本を出さない", () => {
+    expect(timelineLayoutOf(block).legend.map((item) => item.label)).toEqual([
+      "注目",
+      "ほか",
+      "延びた分",
+      "一点",
+      "出来事",
+    ])
+  })
+
+  it("行を 1 つ落とすと、残る名前の確かめが落ちる", () => {
+    const dropped = timelineLayoutOf({ ...block, rows: block.rows.slice(1) })
+
+    expect(dropped.lanes.flatMap((lane) => lane.rows.map((row) => row.name))).not.toContain(
+      "架空の甲",
+    )
+  })
+})

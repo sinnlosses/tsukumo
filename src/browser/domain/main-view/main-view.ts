@@ -4,14 +4,6 @@
 import { sum } from "remeda"
 
 import { NO_REPORT_CHANGE_SUMMARY } from "../../../shared/report/report-change-summary.ts"
-import {
-  isInterimStep,
-  type MainViewDraft,
-  type MainViewEntry,
-  type MainViewStep,
-  type MainViewTurn,
-  NO_BODY,
-} from "../../../shared/session/main-view-shape.ts"
 import { MAX_SESSION_STATE_TURNS } from "../../../shared/session/session-record.ts"
 import {
   draftComponentsOf,
@@ -21,6 +13,14 @@ import {
 } from "../../../shared/session/turn-progress.ts"
 import { mainViewDraftOf } from "./a2ui-draft-view.ts"
 import { finalReportBody, reportDrawsAnything } from "./main-view-report-body.ts"
+import {
+  isInterimStep,
+  type MainViewDraft,
+  type MainViewEntry,
+  type MainViewStep,
+  type MainViewTurn,
+  NO_BODY,
+} from "./main-view-shape.ts"
 import { groupIntoTurns } from "./main-view-step.ts"
 
 /**

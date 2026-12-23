@@ -13,21 +13,18 @@ import {
   type A2uiReportPart,
   a2uiReachableIds,
 } from "../../../shared/report/a2ui-report-outline.ts"
-import { sectionDrawsAnything } from "../../../shared/report/drawn-entry-markdown.ts"
 import { drawnReportOf } from "../../../shared/report/report-drawn-outline.ts"
-import type { ReportImageSource } from "../../../shared/report/report-image-markdown.ts"
-import { reportLeafLayoutOf } from "../../../shared/report/report-leaf-value.ts"
 import { writtenReportView } from "../../../shared/report/report-static-component-list.ts"
 import { parseReportTask, type ReportTask } from "../../../shared/report/report-task.ts"
 import { tidyKeyFigures } from "../../../shared/report/report-tidy.ts"
-import { a2uiReportView } from "../../../shared/session/a2ui-report-view.ts"
-import type {
-  MainViewDraft,
-  MainViewReportRegions,
-} from "../../../shared/session/main-view-shape.ts"
-import type { MainViewSurfaceStatus } from "../../../shared/session/main-view-surface-shape.ts"
 import { isBlankText } from "../../../shared/utils/blank-text.ts"
+import { sectionDrawsAnything } from "../report/drawn-entry-markdown.ts"
+import type { ReportImageSource } from "../report/report-image-markdown.ts"
+import { reportLeafLayoutOf } from "../report/report-leaf-value.ts"
 import { draftPendingOf, NO_DRAFT_PENDING } from "./a2ui-draft-pending.ts"
+import { a2uiReportView } from "./a2ui-report-view.ts"
+import type { MainViewDraft, MainViewReportRegions } from "./main-view-shape.ts"
+import type { MainViewSurfaceStatus } from "./main-view-surface-shape.ts"
 
 /**
  * 草稿の出どころ。

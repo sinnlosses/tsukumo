@@ -4,9 +4,7 @@ import type { BackgroundTask } from "../../../../../../../shared/session-driver/
 import type { StampedPendingAsk } from "../../../../../../../shared/session-driver/pending-ask.ts"
 import { conversationMoment } from "../../../../../../../shared/session/conversation-moment.ts"
 import type { LaneStatus } from "../../../../../../../shared/session/lane.ts"
-import type { MainViewTurn } from "../../../../../../../shared/session/main-view-shape.ts"
 import type { TurnProgress } from "../../../../../../../shared/session/turn-progress.ts"
-import type { TurnStep, TurnStepList } from "../../../../../../../shared/session/turn-step.ts"
 import type { WorkPlanTrail } from "../../../../../../../shared/session/work-plan-trail.ts"
 import {
   finishedPhaseCount,
@@ -14,7 +12,9 @@ import {
   phaseCount,
 } from "../../../../../../../shared/session/work-plan.ts"
 import type { LaneView } from "../../../../../../domain/lane-view.ts"
+import type { MainViewTurn } from "../../../../../../domain/main-view/main-view-shape.ts"
 import { isTurnCounting } from "../../../../../../domain/turn-elapsed.ts"
+import type { TurnStep, TurnStepList } from "../../../../../../domain/turn-step.ts"
 import { usePhoneWidth } from "../../../../../../hooks/use-phone-width.ts"
 import { useCurrentTurnSteps } from "../../../../../../stores/current-turn-step-list.ts"
 import { useMainViewTurns } from "../../../../../../stores/main-view-turn.ts"

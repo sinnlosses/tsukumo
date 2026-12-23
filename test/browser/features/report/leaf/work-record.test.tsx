@@ -1,14 +1,14 @@
 import { cleanup, render, screen } from "@testing-library/react"
 import { afterEach, describe, expect, it } from "vitest"
 
-import { HeadRegion } from "../../../../../src/browser/features/report/leaf/report-head-region.tsx"
-import { changedFilesView } from "../../../../../src/shared/report/changed-file-section.ts"
-import type { ReportChecksView } from "../../../../../src/shared/report/report-check-view.ts"
+import type { MainViewSurfaceHead } from "../../../../../src/browser/domain/main-view/main-view-surface-shape.ts"
+import { changedFilesView } from "../../../../../src/browser/domain/report/changed-file-section.ts"
 import {
   type PhaseTimeRow,
   phaseTimesView,
-} from "../../../../../src/shared/report/report-phase-time.ts"
-import type { MainViewSurfaceHead } from "../../../../../src/shared/session/main-view-surface-shape.ts"
+} from "../../../../../src/browser/domain/report/report-phase-time.ts"
+import { HeadRegion } from "../../../../../src/browser/features/report/leaf/report-head-region.tsx"
+import type { ReportChecksView } from "../../../../../src/shared/report/report-check-view.ts"
 
 afterEach(() => {
   cleanup()

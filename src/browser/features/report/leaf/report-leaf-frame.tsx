@@ -6,7 +6,7 @@ import clsx from "clsx"
 import type { ReactElement, ReactNode } from "react"
 
 import { foldInlineMarks } from "../../../../shared/report/inline-mark.ts"
-import type { LeafValue } from "../../../../shared/report/report-leaf-value.ts"
+import type { LeafValue } from "../../../domain/report/report-leaf-value.ts"
 import {
   CaptionedFigure,
   CompareSwap,

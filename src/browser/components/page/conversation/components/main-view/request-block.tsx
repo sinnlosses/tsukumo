@@ -8,7 +8,7 @@ import clsx from "clsx"
 import { Fragment, useState, type ReactElement } from "react"
 
 import type { TaskSummaryResult } from "../../../../../../shared/repository/task-summary.ts"
-import type { MainViewRequest } from "../../../../../../shared/session/main-view-shape.ts"
+import type { MainViewRequest } from "../../../../../domain/main-view/main-view-shape.ts"
 import { withOccurrenceKeys } from "../../../../../domain/occurrence-key.ts"
 import { MapBoxBadge } from "../../../../../features/architecture-map/map-box-badge.tsx"
 import { useTaskBoardRequest } from "../../../../../stores/task-board-request.ts"

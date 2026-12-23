@@ -4,15 +4,15 @@ import { afterEach, describe, expect, it, vi } from "vitest"
 import { REPORT_STEP_ATTRIBUTE } from "../../../../../../../src/browser/components/page/conversation/domain/outline-report-head.ts"
 import { REPORT_DRAFT_ATTRIBUTE } from "../../../../../../../src/browser/components/page/conversation/domain/report-heading.ts"
 import { useDraftedReports } from "../../../../../../../src/browser/components/page/conversation/stores/drafted-report.ts"
+import type {
+  MainViewDraft,
+  MainViewReportBody,
+} from "../../../../../../../src/browser/domain/main-view/main-view-shape.ts"
 import type { ReportPending } from "../../../../../../../src/browser/features/report/a2ui-surface-model.ts"
 import {
   BUILTIN_GEAR_PREFERENCES,
   type RevealSpeed,
 } from "../../../../../../../src/shared/session/gear-preference.ts"
-import type {
-  MainViewDraft,
-  MainViewReportBody,
-} from "../../../../../../../src/shared/session/main-view-shape.ts"
 import { INITIAL_SESSION_STATE } from "../../../../../../../src/shared/session/session-state.ts"
 import { a2uiParts, STAGED_PARTS } from "../../../../../../fixture/a2ui-component.ts"
 import { partsDraftOf, SETTLED_DRAFT, WRITING_DRAFT } from "../../../../../../fixture/a2ui-draft.ts"

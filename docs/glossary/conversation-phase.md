@@ -24,7 +24,7 @@
 
 ### 依頼の手順
 
-- **英語識別子**: `turnStep`（一覧を導く関数は `src/shared/session/turn-step.ts` の
+- **英語識別子**: `turnStep`（一覧を導く関数は `src/browser/domain/turn-step.ts` の
   `currentTurnSteps`）
 - **定義**: いちばん新しい依頼（ターン）の中で claude が呼んだツール1回ぶん。済み / 実行中 /
   失敗 のどれかで、ツール名と対象（`summarizeToolInput` の要約）を持つ

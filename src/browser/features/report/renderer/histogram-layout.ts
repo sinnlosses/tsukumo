@@ -1,6 +1,6 @@
 // ヒストグラムの入力から、階級の棒の位置（横は 0〜1 の割合、縦は画素）と、中央値と範囲の字を決める。
 
-import type { HistogramSpec } from "../../../../shared/report/plot-histogram.ts"
+import type { HistogramSpec } from "../../../domain/report/plot-histogram.ts"
 import { anchorOf, axisOf, positionOf, valueText, type GaugeAnchor } from "./gauge-layout.ts"
 
 const PLOT_TOP = 30
