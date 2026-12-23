@@ -13,7 +13,8 @@ import { CurrentWorkBackground } from "./current-work-background.tsx"
 import type { CurrentWorkLane, CurrentWorkLanePhase } from "./current-work-lane.ts"
 import styles from "./current-work-list.module.css"
 import { CurrentWorkStepGroup } from "./current-work-step-group.tsx"
-import type { CurrentWork, CurrentWorkPlanPhase, CurrentWorkPlanSpan } from "./use-current-work.ts"
+import type { CurrentWorkPlanPhase, CurrentWorkPlanSpan } from "./current-work-view.ts"
+import type { CurrentWork } from "./use-current-work.ts"
 
 type CurrentWorkListProps = {
   /** 開くボタンの `aria-controls` が指す id。 */

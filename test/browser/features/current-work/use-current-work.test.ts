@@ -288,6 +288,17 @@ describe("useCurrentWork のメインの手順の対象", () => {
   })
 })
 
+describe("useCurrentWork の手順の一覧の見出し", () => {
+  it.each([
+    ["作業中", RUNNING, "この依頼での手順"],
+    ["ターンが終わったあと", FINISHED, "前の依頼での手順"],
+  ])("%sの見出しは、指している依頼に合わせる", (_name, turn, headingLabel) => {
+    expect(renderCurrentWork({ turn, records: RUNNING_BASH }).stepList).toMatchObject({
+      headingLabel,
+    })
+  })
+})
+
 describe("useCurrentWork の chatIdle", () => {
   it("雑談中の依頼待ちだけが真になる", () => {
     expect(renderCurrentWork({ chatMode: true }).chatIdle).toBe(true)
