@@ -5,31 +5,24 @@
 // セッションは1プロセスに1つ。起こし直したときは新規から始める。画面で選ばれたときだけ前の続きから始める（`resume`）。
 //
 // 会話の内容（本文・ツールの入出力・セリフ）がここを通るが、ログにもファイルにも書かない。
-// stderr に出すのは SDK 自身のエラー文と、Claude Code の催促が届いたという事実の1行（`isVisibleOutputNudge`。中身は写さない）だけ。
 
 import { randomUUID, type UUID } from "node:crypto"
 
 import { type PermissionResult, query } from "@anthropic-ai/claude-agent-sdk"
 
-import { expressionNames as toExpressionNames } from "../../../../shared/character-pack/expression-choice.ts"
 import type { SessionEvent } from "../../../../shared/session/session-event.ts"
-import type { SessionId } from "../../../../shared/session/session-id.ts"
 import { TSUKUMO_MCP_SERVER_NAME } from "../../../core/tsukumo-tool-name.ts"
-import {
-  createReportDraftIntake,
-  type ReportDraftIntake,
-} from "../../../report/core/body/draft-component-intake.ts"
-import { createReportGate, type ReportGate } from "../../../report/core/prompt/report-tool.ts"
+import { createReportDraftIntake } from "../../../report/core/body/draft-component-intake.ts"
+import { createReportGate } from "../../../report/core/prompt/report-tool.ts"
 import { bandPositionText } from "../../../work-plan/core/band-position.ts"
 import { asidePromptText } from "../../core/aside-prompt.ts"
-import { type CallReview, createCallReview, passRelayedEvents } from "../../core/call-review.ts"
-import { createDenialGrants, type DenialGrants } from "../../core/denial-grant.ts"
+import { createCallReview } from "../../core/call-review.ts"
+import { createDenialGrants } from "../../core/denial-grant.ts"
 import { createExternalToolMark } from "../../core/external-tool-mark.ts"
-import { createInterruptMark, type InterruptMark } from "../../core/interrupt-mark.ts"
-import { isSubagentMessage, toSessionEvents } from "../../core/message/sdk-message.ts"
+import { createInterruptMark } from "../../core/interrupt-mark.ts"
 import { createPendingAnswerQueue, type PendingAnswerQueue } from "../../core/pending-answer.ts"
-import { progressNudgeSendText, stepLimitPromptText } from "../../core/progress-nudge.ts"
-import { createPromptDelayWatch, type PromptDelayWatch } from "../../core/prompt-delay.ts"
+import { progressNudgeSendText } from "../../core/progress-nudge.ts"
+import { createPromptDelayWatch } from "../../core/prompt-delay.ts"
 import { handOffPrompt } from "../../core/prompt-handoff.ts"
 import { promptOpeningEvent } from "../../core/prompt-opening-event.ts"
 import { withSelfStartedTurns } from "../../core/self-started-turn.ts"
@@ -38,33 +31,18 @@ import type {
   SessionDriverOptions,
   SessionFailurePlace,
 } from "../../core/session-driver.ts"
-import { effectsOfEvent } from "../../core/session/event-effect.ts"
-import {
-  consumedInputUuids,
-  createInputLedgerIntake,
-  type InputLedgerIntake,
-} from "../../core/session/input-ledger.ts"
+import { createInputLedgerIntake } from "../../core/session/input-ledger.ts"
 import { createSessionEnding } from "../../core/session/session-ending.ts"
-import {
-  createSessionTitleIntake,
-  type SessionTitleIntake,
-} from "../../core/session/session-title.ts"
+import { createSessionTitleIntake } from "../../core/session/session-title.ts"
 import { createStepWatch } from "../../core/step-watch.ts"
 import { createToolHookClock } from "../../core/tool-hook-clock.ts"
-import { isVisibleOutputNudge } from "../../core/visible-output-nudge.ts"
-import { runEventEffect } from "./event-effect-run.ts"
 import { watchProgressNudge } from "./progress-nudge-watch.ts"
-import { createRtkRewrite } from "./rtk-rewrite.ts"
-import { withAskAnswer } from "./sdk-ask-answer-hook.ts"
-import { askGuardHook, runAskGuard, withAskGuard } from "./sdk-ask-guard.ts"
 import { readContextUsage } from "./sdk-context-usage.ts"
-import { handbackNoteHooks, presentSceneKeeperOf } from "./sdk-handback-note-hook.ts"
-import { implementerStopHooks } from "./sdk-implementer-stop-hook.ts"
-import { runLapHook, withLapHook } from "./sdk-lap-hook.ts"
-import { permissionDeniedHooks } from "./sdk-permission-denied-hook.ts"
+import { driverHooks } from "./sdk-driver-hook.ts"
+import { createEventDelivery } from "./sdk-event-delivery.ts"
+import { presentSceneKeeperOf } from "./sdk-handback-note-hook.ts"
+import { relayMessages } from "./sdk-message-relay.ts"
 import { readPlanUsage } from "./sdk-plan-usage.ts"
-import { postToolUseHooks } from "./sdk-post-tool-use-hook.ts"
-import { preToolUseHooks } from "./sdk-pre-tool-use-hook.ts"
 import {
   attachmentBlocks,
   createPromptStream,
@@ -76,20 +54,8 @@ import {
   relayPlan,
   relaySupportedModels,
 } from "./sdk-session-metadata.ts"
-import {
-  createSessionTitleWriter,
-  createSessionDigestReader,
-  type SessionTitleWriter,
-} from "./sdk-session.ts"
-import { stopHooks } from "./sdk-stop-hook.ts"
+import { createSessionTitleWriter, createSessionDigestReader } from "./sdk-session.ts"
 import { tsukumoServer } from "./sdk-tool.ts"
-
-/**
- * Claude Code の催促が届いたときに stderr へ出す1行。固定の文面だけ（届いたメッセージの中身は写さない）。
- * 出たら `CLAUDE_CODE_TERMINAL_MCP_TOOLS` が Claude Code の更新で効かなくなっている（`isVisibleOutputNudge`）。
- */
-const VISIBLE_OUTPUT_NUDGE_NOTICE =
-  "tsukumo: Claude Code が「本文の無い応答」の催促を差し込んだ（CLAUDE_CODE_TERMINAL_MCP_TOOLS が効いていない）\n"
 
 /**
  * Agent SDK の駆動を1つ起こす。
@@ -117,20 +83,21 @@ export function startSdkDriver(given: SessionDriverOptions): AwakeDriver {
   const presentScene = presentSceneKeeperOf(given.mode, given.now, (kinds) => {
     diagnose({ flow: "present-scene", kinds })
   })
-  const deliver = (event: SessionEvent): void => {
-    presentScene.observe(event)
-    progressNudge.observe(event)
-    if (given.mode.kind === "work" && stepWatch.observe(event) === "exceeded") {
-      sendProgressNudge(stepLimitPromptText(given.turnStepLimit))
-    }
-    if (event.kind === "delegate-progress" || event.kind === "progress-nudged") {
-      return
-    }
-    if (event.kind === "turn-finished") {
+  const deliver = createEventDelivery({
+    mode: given.mode,
+    turnStepLimit: given.turnStepLimit,
+    presentScene,
+    progressNudge,
+    stepWatch,
+    // `queue` と `sendProgressNudge` は後で作るので、呼ばれた時点で引く。
+    dropBrief: () => {
       queue.dropBrief()
-    }
-    ending.deliver(event)
-  }
+    },
+    sendNudge: (prompt) => {
+      sendProgressNudge(prompt)
+    },
+    ending,
+  })
   const options: SessionDriverOptions = { ...given, onEvent: withSelfStartedTurns(deliver) }
   const delayWatch = createPromptDelayWatch(diagnose)
   const input = createPromptStream(delayWatch, given.now)
@@ -145,32 +112,7 @@ export function startSdkDriver(given: SessionDriverOptions): AwakeDriver {
     },
     unrequestedAtTurnEnd: given.mode.kind === "work" ? "drop" : "show",
   })
-  const queue = createPendingAnswerQueue({
-    granted: denials.takeArmed,
-    onChange: (pending) => {
-      options.onEvent({ kind: "pending-changed", pending })
-    },
-    onRefused: (reason) => {
-      options.onEvent({
-        kind: "gate-refused",
-        source: "question-brief",
-        reason,
-        role: "main",
-        mode: "reject",
-      })
-    },
-    onAnswered: (toolUseId, questions, answers, briefs) => {
-      options.onEvent({
-        kind: "question-answered",
-        toolUseId,
-        questions,
-        answers,
-        briefs,
-        imageSizes: [],
-        unshelvedImages: [],
-      })
-    },
-  })
+  const queue = createAnswerQueue(denials.takeArmed, options.onEvent)
 
   const callReview = createCallReview(options.userPlainWords)
   const externalToolMark = createExternalToolMark()
@@ -184,69 +126,17 @@ export function startSdkDriver(given: SessionDriverOptions): AwakeDriver {
     prompt: input.stream(),
     options: {
       ...buildQuerySeedOptions(options),
-      hooks: withLapHook(
-        withAskAnswer(
-          withAskGuard(
-            {
-              ...stopHooks({
-                mode: options.mode,
-                gate: reportGate,
-                onEvent: options.onEvent,
-                onGateBlock: () => {
-                  diagnose({ flow: "report-gate-block" })
-                },
-              }),
-              ...preToolUseHooks({
-                gateRaised: callReview.gateRaised,
-                bandPosition: callReview.bandPosition,
-                gateLaneTaskIds: callReview.gateLaneTaskIds,
-                externalToolMark,
-                rewriteBash: createRtkRewrite(),
-                ...(options.mode.kind === "work" ? { planMissing: callReview.planMissing } : {}),
-                hookClock: toolHookClock,
-                onEvent: options.onEvent,
-                latestPlan: callReview.latestPlan,
-                workflowAgentPhase: callReview.workflowAgentPhase,
-                routePhaseResult: callReview.routePhaseResult,
-                holdLaunch: callReview.holdLaunch,
-                runningLaneTaskIds: callReview.runningLaneTaskIds,
-                reviewByGrant: denials.review,
-              }),
-              ...postToolUseHooks({
-                onEvent: options.onEvent,
-                externalToolMark,
-                hookClock: toolHookClock,
-                diagnose,
-              }),
-              ...permissionDeniedHooks(denials.deny),
-              ...implementerStopHooks(
-                callReview,
-                () => {
-                  failedWithoutError("implementer-stop-unreported")
-                },
-                options.onEvent,
-              ),
-              ...handbackNoteHooks(
-                callReview,
-                () => {
-                  failedWithoutError("handback-head-mismatch")
-                },
-                presentScene.take,
-              ),
-            },
-            options.mountWorkflowPlugin,
-            (stdin) => runAskGuard(options.workflowTw, stdin),
-            failedWithoutError,
-          ),
-          options.mountWorkflowPlugin
-            ? [askGuardHook((stdin) => runAskGuard(options.workflowTw, stdin), failedWithoutError)]
-            : [],
-          queue.ask,
-        ),
-        options.mountWorkflowPlugin,
-        (stdin) => runLapHook(options.workflowTw, stdin),
+      hooks: driverHooks({
+        options,
+        reportGate,
+        callReview,
+        externalToolMark,
+        toolHookClock,
+        denials,
+        ask: queue.ask,
+        takePresentScene: presentScene.take,
         failedWithoutError,
-      ),
+      }),
       mcpServers: {
         [TSUKUMO_MCP_SERVER_NAME]: tsukumoServer({
           expressions: options.expressions,
@@ -384,101 +274,37 @@ export function startSdkDriver(given: SessionDriverOptions): AwakeDriver {
   }
 }
 
-type MessageRelayPorts = {
-  readonly session: AsyncIterable<unknown>
-  readonly options: SessionDriverOptions
-  readonly reportGate: ReportGate
-  readonly callReview: CallReview
-  readonly titleIntake: SessionTitleIntake
-  readonly titleWriter: SessionTitleWriter
-  readonly delayWatch: PromptDelayWatch
-  readonly interruptMark: InterruptMark
-  readonly ledgerIntake: InputLedgerIntake
-  readonly draftIntake: ReportDraftIntake
-  readonly denials: Pick<DenialGrants, "finishTurn">
-}
-
-/**
- * 届いたメッセージを内部イベントに変えて流し続ける。
- * 反復を包む `try`/`catch` はここだけで、反復が終わる・落ちるのどちらもセッションの終わりとして扱う。
- *
- * `report` の関所（`reportGate`）にはメインのメッセージから出たイベントだけを見せる。
- * サブエージェントの本文を数えない。関所を登録していないときも見せるが、判定されないだけ。
- *
- * メインのイベントと、委譲先のメッセージから出た返却は `CallReview` を通す（`passRelayedEvents`）。
- * 呼び出しは同じ呼び出しの結果まで預かり、差し戻した呼び出しを描かない。
- *
- * `titleIntake` が覚えている題（`report` の `title` 引数）もターンの終わりに取り出し、`titleWriter` で書く。
- * 入力の記録（`ledgerIntake`）もメインのメッセージを見て、ターンの終わりに書く。
- * 最後の補足メッセージを受け取ったターンの `turn-finished` には、差し戻しと関所へ渡す前に `asideConsumed` を立てる。
- * 書いている途中の `report` の部品（`draftIntake`）もメインの断片から切り出し、変換したイベントの後ろに並べる。
- * メインのターンが終わったら、そのターンが受け取った入力を `denials` に見せ、使われなかった一度だけの許可を捨てさせる。
- */
-async function relayMessages({
-  session,
-  options,
-  reportGate,
-  callReview,
-  titleIntake,
-  titleWriter,
-  delayWatch,
-  interruptMark,
-  ledgerIntake,
-  draftIntake,
-  denials,
-}: MessageRelayPorts): Promise<void> {
-  // セッションIDは `session-info`（ターンのたびに届く）から取り、ターンが終わるたびに印を付け直す（`markSession`）。
-  let sessionId: SessionId | undefined = undefined
-  try {
-    for await (const message of session) {
-      const fromMain = !isSubagentMessage(message)
-      if (fromMain) {
-        delayWatch.received(options.now())
-        ledgerIntake.observe(message)
-      }
-      // 環境変数が効かなくなったことに気づくための1行。届いた事実だけで、中身は写さない。
-      if (fromMain && isVisibleOutputNudge(message)) {
-        process.stderr.write(VISIBLE_OUTPUT_NUDGE_NOTICE)
-      }
-      const converted = withAsideConsumed(
-        toSessionEvents(message, toExpressionNames(options.expressions), interruptMark.sent()),
-        fromMain && ledgerIntake.lastAsideConsumed(message),
-      )
-      const drafted = fromMain ? draftIntake.observe(message) : []
-      const events = passRelayedEvents(callReview, [...converted, ...drafted], fromMain)
-      for (const event of events) {
-        if (fromMain) {
-          reportGate.observe(event)
-        }
-        if (event.kind === "session-info") {
-          sessionId = event.sessionId
-        }
-        if (fromMain && event.kind === "turn-finished") {
-          denials.finishTurn(consumedInputUuids(message))
-        }
-        interruptMark.observe(event)
-        for (const effect of effectsOfEvent(event, fromMain, options.mode, sessionId)) {
-          runEventEffect(effect, message, { options, ledgerIntake, titleIntake, titleWriter })
-        }
-        options.onEvent(event)
-      }
-    }
-    options.onEvent({ kind: "session-ended", reason: "セッションが終了した" })
-  } catch (error) {
-    options.onEvent({ kind: "session-ended", reason: describeError(error) })
-  }
-}
-
-/** ターンが最後の補足メッセージを受け取っていたなら、そのメッセージから出た `turn-finished` に印を立てる。 */
-function withAsideConsumed(
-  events: readonly SessionEvent[],
-  consumed: boolean,
-): readonly SessionEvent[] {
-  return consumed
-    ? events.map((event) =>
-        event.kind === "turn-finished" ? { ...event, asideConsumed: true } : event,
-      )
-    : events
+/** 答え待ちの列を作る。列の変化・問いの拒み・答えは、イベントにして `onEvent` へ流す。 */
+function createAnswerQueue(
+  granted: Parameters<typeof createPendingAnswerQueue>[0]["granted"],
+  onEvent: (event: SessionEvent) => void,
+): PendingAnswerQueue {
+  return createPendingAnswerQueue({
+    granted,
+    onChange: (pending) => {
+      onEvent({ kind: "pending-changed", pending })
+    },
+    onRefused: (reason) => {
+      onEvent({
+        kind: "gate-refused",
+        source: "question-brief",
+        reason,
+        role: "main",
+        mode: "reject",
+      })
+    },
+    onAnswered: (toolUseId, questions, answers, briefs) => {
+      onEvent({
+        kind: "question-answered",
+        toolUseId,
+        questions,
+        answers,
+        briefs,
+        imageSizes: [],
+        unshelvedImages: [],
+      })
+    },
+  })
 }
 
 /**
@@ -510,8 +336,4 @@ function askForAnswer(
   signal: AbortSignal,
 ): Promise<PermissionResult> {
   return queue.ask({ id, toolName, input, signal })
-}
-
-function describeError(error: unknown): string {
-  return error instanceof Error ? error.message : "原因不明"
 }

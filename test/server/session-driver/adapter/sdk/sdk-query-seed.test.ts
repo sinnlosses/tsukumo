@@ -3,38 +3,18 @@ import { describe, expect, it } from "vitest"
 import { tsukumoHomePath } from "../../../../../src/server/adapter/tsukumo-home.ts"
 import { buildQuerySeedOptions } from "../../../../../src/server/session-driver/adapter/sdk/sdk-query-seed.ts"
 import type { SessionDriverOptions } from "../../../../../src/server/session-driver/core/session-driver.ts"
-import { BUILTIN_SESSION_DEFAULT } from "../../../../../src/shared/session/session-default.ts"
-import { CHAT_MODE, WORK_MODE } from "../../../../fixture/sdk-tool.ts"
+import { CHAT_MODE } from "../../../../fixture/sdk-tool.ts"
+import { sessionDriverOptions } from "../../../../fixture/session-driver-option.ts"
 import { checkedSessionId } from "../../../../fixture/session-id.ts"
 
 // `startSdkDriver` 自体は本物の claude を子プロセスとして起こすので、ここでは呼ばない
 // （docs/requirements.md「起動と設定」 / AGENTS.md「よく使うコマンド」）。`query()` に渡る `options` の
 // うち、クロージャを含まない部分（`buildQuerySeedOptions`）だけを検査する。
-const BASE_OPTIONS: SessionDriverOptions = {
-  cwd: "/tmp/tsukumo-test",
-  folderTrusted: true,
-  expressions: [{ name: "default", role: "通常", label: "通常" }],
-  permissionMode: BUILTIN_SESSION_DEFAULT.permissionMode,
-  model: BUILTIN_SESSION_DEFAULT.model,
-  effort: BUILTIN_SESSION_DEFAULT.effort,
-  systemPromptAppend: "（テスト用の追記。会話の内容は含まない）",
-  start: { kind: "new" },
-  tag: "tsukumo-test",
-  onSessionMarked: () => {},
-  mode: WORK_MODE,
+const BASE_OPTIONS = sessionDriverOptions({
   disallowedTools: ["NotebookEdit", "Artifact"],
-  turnStepLimit: 200,
-  progressNudgeSilence: "5m",
   inheritedEnv: { PATH: "/usr/bin", HOME: "/tmp/tsukumo-home" },
-  claudeConfigDir: undefined,
   mountWorkflowPlugin: true,
-  mountFigurePlugin: false,
-  workflowTw: "tw",
-  userPlainWords: () => [],
-  onEvent: () => {},
-  now: () => 0,
-  diagnose: () => {},
-}
+})
 
 describe("buildQuerySeedOptions", () => {
   // 覚えた既定（`~/.tsukumo/state.json`）は配線層が読んで `SessionDriverOptions` に載せる
