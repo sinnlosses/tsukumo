@@ -15,6 +15,7 @@ import {
 } from "../../../../../src/server/view-server/adapter/rpc/session-socket.ts"
 import { createStartupToken } from "../../../../../src/server/view-server/adapter/server.ts"
 import type { CommandRefusalReason } from "../../../../../src/shared/command.ts"
+import { SOCKET_MESSAGE_LIMIT } from "../../../../../src/shared/contract/session.ts"
 import { FRAME_ERROR_REASON } from "../../../../../src/shared/frame-error-reason.ts"
 import { PROTOCOL_VERSION, type ServerFrame } from "../../../../../src/shared/frame.ts"
 import type { socketContract } from "../../../../../src/shared/rpc.ts"
@@ -29,9 +30,6 @@ const TOKEN = createStartupToken()
 
 /** ほかの持ち主が受ける upgrade の経路（この経路だけを譲る）。 */
 const YIELDED_UPGRADE_PATH = "/other-socket"
-
-/** 受け口が受け取るメッセージ1件の上限（`MAX_MESSAGE_BYTES`）。 */
-const MESSAGE_LIMIT_BYTES = 16 * 1024 * 1024
 
 /** WebSocket の close コード「Message Too Big」。 */
 const MESSAGE_TOO_BIG = 1009
@@ -356,7 +354,7 @@ describe("attachSessionSocket", () => {
       oversized.on("close", (code) => resolve(code))
     })
 
-    oversized.send("x".repeat(MESSAGE_LIMIT_BYTES + 1))
+    oversized.send("x".repeat(SOCKET_MESSAGE_LIMIT.maxBytes + 1))
 
     expect(await closeCode).toBe(MESSAGE_TOO_BIG)
     await clientOver(other).host.openFile({ path: "src/架空.ts" })

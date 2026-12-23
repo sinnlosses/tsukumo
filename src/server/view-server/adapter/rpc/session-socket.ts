@@ -16,6 +16,7 @@ import type { Router } from "@orpc/server"
 import { RPCHandler } from "@orpc/server/websocket"
 import { type RawData, WebSocketServer } from "ws"
 
+import { SOCKET_MESSAGE_LIMIT } from "../../../../shared/contract/session.ts"
 import type { socketContract } from "../../../../shared/rpc.ts"
 import { SESSION_SOCKET_PATH } from "../../../../shared/view-server/session-socket.ts"
 import type { CommandSession } from "../../../session/core/command-session-port.ts"
@@ -24,13 +25,11 @@ import type { SubscribeFrames } from "./frame-procedure.ts"
 import { rpcContextOf, type SocketRpcContext } from "./rpc-guard.ts"
 
 /**
- * 受け取るメッセージ1件の上限（バイト）。1件の依頼に添えられる画像（原寸 5 MiB × 2 枚）を data URL で運べる大きさにしてある。
- * 内訳: 原寸2枚の base64 ≒ 13.33 MiB ＋ コピー2枚 ≒ 0.67 MiB ＋ 文面 20,000 文字で約 14.1 MiB。
- * 画像の上限を変えるときはここも直す。
+ * 受け取るメッセージ1件の上限（バイト）。導き方は `SOCKET_MESSAGE_LIMIT` が持つ。
  *
  * 依頼の文面の上限はこれとは別に効いている（zod の `MAX_PROMPT_TEXT_LENGTH`）ので、ここを上げても送れる文面は長くならない。
  */
-const MAX_MESSAGE_BYTES = 16 * 1024 * 1024
+const MAX_MESSAGE_BYTES = SOCKET_MESSAGE_LIMIT.maxBytes
 
 export type SessionSocketOptions = {
   /** listen 済みの HTTP サーバ。 */

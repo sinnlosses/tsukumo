@@ -37,6 +37,26 @@ export type PromptRouting = (typeof PROMPT_ROUTINGS)[number]
 /** 依頼として送れる文面の上限。送信のための素朴な上限であって、秘匿・検閲のためではない。 */
 export const MAX_PROMPT_TEXT_LENGTH = 20_000
 
+/** JSON が文面の1字（UTF-16 のコード単位）に使う最大のバイト数（`\uXXXX`）。 */
+const MAX_JSON_BYTES_PER_CHARACTER = 6
+
+/** 添付を件数の上限まで画像にした依頼が最大になる（文書はコピーを持たないぶん画像より小さい）。data URL は1字が1バイト。 */
+const MAX_PROMPT_MESSAGE_BYTES =
+  (MAX_PROMPT_IMAGE_DATA_URL_LENGTH + MAX_PROMPT_IMAGE_THUMBNAIL_DATA_URL_LENGTH) *
+    MAX_PROMPT_ATTACHMENTS +
+  MAX_PROMPT_TEXT_LENGTH * MAX_JSON_BYTES_PER_CHARACTER
+
+const MEBIBYTE = 1024 * 1024
+
+/**
+ * WebSocket で受け取るメッセージ1件の大きさ（バイト）。依頼の上限から導く。
+ * `requiredBytes` は依頼1件の最大、`maxBytes` はそれを MiB 単位の2の冪へ切り上げた受信上限。
+ */
+export const SOCKET_MESSAGE_LIMIT = {
+  requiredBytes: MAX_PROMPT_MESSAGE_BYTES,
+  maxBytes: ceilToPowerOfTwoMebibytes(MAX_PROMPT_MESSAGE_BYTES),
+} as const
+
 /**
  * 依頼に添える画像1枚。原寸とコピーの対。
  * 上限が2つあるのは、2つの寿命が違うから（原寸は送った時点で手放し、記録に残るのはコピーだけ）。
@@ -189,4 +209,8 @@ export const sessionContract = {
    * 同じホームの別の tsukumo が書いた値を、表示と次に起こす値にそろえる。状態と違う組だけがイベントで戻る。
    */
   refreshRememberedDefaults: commandBase,
+}
+
+function ceilToPowerOfTwoMebibytes(bytes: number): number {
+  return 2 ** Math.ceil(Math.log2(bytes / MEBIBYTE)) * MEBIBYTE
 }
