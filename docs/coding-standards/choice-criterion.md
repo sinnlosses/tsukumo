@@ -40,7 +40,7 @@
 「仕組み」の実例:
 
 - `.dependency-cruiser.cjs`: 層・機能・箱をまたぐ `import` を許したエッジの宣言（dependency-cruiser。`pnpm run lint` で打つ）で検査し、許したエッジ以外を落とす。静的 import・`export … from`・動的 `import()`・`require()` を拾う
-- `src/server/report/core/review/report-review.ts`: 規約違反のある `report` 呼び出しを handler が差し戻す。
+- `src/server/report/core/review/report-decision.ts`: 規約違反のある `report` 呼び出しを handler が差し戻す。
   差し戻しの枠を足すときは、`REPORT_PROCEDURE_REJECTIONS` と `ReportReview.judge` の JSDoc（順と補足メッセージの扱い）を直し、
   `docs/architecture/display/work-plan-closing.md` の「枠の数え方」と補足メッセージの節の列挙を同じ順・同じ枠に合わせる
 - `src/server/report/core/prompt/report-tool.ts` の `Stop` フックの関所: ターンの最後に `report` を

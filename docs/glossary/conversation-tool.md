@@ -42,7 +42,7 @@
   `src/server/report/core/prompt/report-tool.ts` にあり、背景の仕事（シェル・サブエージェントなど）が
   走っていないのに `report` を呼ばずに本文を書いて止まろうとしたターンを差し戻し、`report` で渡し直させる。
   **呼び出しそのものも検査する**: 機械で判定できる記法の条に違反した呼び出しは描かずに、違反と
-  直し方を戻り値で返して呼び直させる（1ターンに1回まで。`src/server/report/core/review/report-review.ts`）。
+  直し方を戻り値で返して呼び直させる（1ターンに1回まで。`src/server/report/core/review/report-decision.ts`）。
   本文は描く前に部品ごとに整形して、意味の変わらないもの（`conclusion` の繰り返し・定型だけの部品と行・
   逃げ道の中の中身の無い見出し・部品の残らないセクション）を落とす（`src/shared/report/report-tidy.ts`）
 - **避ける言い方**: レポートツール、reply

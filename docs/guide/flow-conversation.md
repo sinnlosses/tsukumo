@@ -134,5 +134,5 @@ sequenceDiagram
 | --------------- | ---------------------------------------------------------------- | ----------------------------------------- |
 | Claude Code     | SDK が起こす子プロセス（実物のコードは無い）                     | `docs/architecture/overview-and-layer.md` |
 | report のツール | `src/server/session-driver/adapter/sdk/sdk-report-tool.ts`       | `docs/architecture/display/speak-tool.md` |
-| 検査            | `src/server/report/core/review/report-review.ts`                 | `docs/architecture/display/speak-tool.md` |
+| 検査            | `src/server/report/core/review/report-decision.ts`               | `docs/architecture/display/speak-tool.md` |
 | メインビュー    | `src/browser/components/page/conversation/components/main-view/` | `docs/architecture/display/main-view.md`  |
