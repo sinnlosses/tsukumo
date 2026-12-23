@@ -16,7 +16,7 @@ import { ENV_NAMES } from "../../../../src/server/core/config.ts"
 
 // サーバの外（scripts・vitest の設定）が読む名前。読む場所のソースに実在することも見る。
 const READ_OUTSIDE_SERVER = [
-  { name: "TSUKUMO_CHECK_WORKER_BUDGET", reader: "scripts/dev/check.ts" },
+  { name: "TSUKUMO_CHECK_WORKER_BUDGET", reader: "scripts/dev/lib/check-stage-run.ts" },
   { name: "TSUKUMO_HOOK_DENIAL_RECORD", reader: "scripts/hook/lib/hook-denial-record.ts" },
   { name: "TSUKUMO_HOOK_LOG_ONLY", reader: "scripts/hook/lib/hook-mode.ts" },
 ] as const
