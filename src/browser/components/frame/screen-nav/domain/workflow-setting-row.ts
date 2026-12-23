@@ -1,176 +1,40 @@
-// 設定のダイアログの「ワークフロー」の面の行・下書きの差分・保存の結果の判断。下書きと失敗は引数で受ける。
-
-import { isDeepEqual } from "remeda"
+// 設定のダイアログの「ワークフロー」の面の行の組み立て。下書きと失敗は引数で受ける。
 
 import type {
-  WorkflowSettingChange,
   WorkflowSettingChoiceField,
   WorkflowSettingCommandField,
   WorkflowSettingCondition,
   WorkflowSettingField,
   WorkflowSettingReadonlyField,
   WorkflowSettingSection,
-  WorkflowSettingSectionHeading,
   WorkflowSettingStepsField,
   WorkflowSettingView,
 } from "../../../../../shared/workflow-setting/workflow-setting.ts"
 import { reorderSteps } from "./step-reorder.ts"
+import { isWorkflowFieldDirty } from "./workflow-setting-dirty.ts"
 import {
   isWorkflowCommandSaveable,
   workflowSettingChoiceOptions,
   workflowSettingSteps,
-  type WorkflowSettingChoiceOption,
-  type WorkflowSettingOption,
 } from "./workflow-setting-option.ts"
-
-type ScreenNavWorkflowSettingNotice =
-  | { readonly kind: "none" }
-  | { readonly kind: "shown"; readonly text: string }
-
-export type ScreenNavWorkflowSettingStep = {
-  readonly value: string
-  readonly label: string
-  /** 日本語のフェーズの名前。候補に無い名前では `value`。 */
-  readonly title: string
-  readonly description: string
-  /** 候補に無い名前（過去に入れたスキルが消えた）。消さずに残す。 */
-  readonly known: boolean
-  readonly canMoveUp: boolean
-  readonly canMoveDown: boolean
-  /** 並びは1つ以上なので、最後の1つは外せない。 */
-  readonly canRemove: boolean
-  /** 今の値（保存前の並び）と位置が違う。下書きで足した行も含む。 */
-  readonly moved: boolean
-}
-
-type ScreenNavWorkflowSettingMove = "top" | "up" | "down" | "bottom"
-
-type ScreenNavWorkflowSettingRowBase = {
-  readonly key: string
-  readonly label: string
-  readonly description: string
-  /** ワークフローが値を断った・書けなかったときの理由。次に書けたときか、やめたときに消える。 */
-  readonly notice: ScreenNavWorkflowSettingNotice
-}
-
-/** 欄が全部読み取り専用の設定のセクションは `values` で、名前と値の一覧で描く。 */
-export type ScreenNavWorkflowSettingSection =
-  | {
-      readonly layout: "rows"
-      readonly heading: WorkflowSettingSectionHeading
-      readonly rows: readonly ScreenNavWorkflowSettingRow[]
-    }
-  | {
-      readonly layout: "values"
-      readonly heading: WorkflowSettingSectionHeading
-      readonly rows: readonly ScreenNavWorkflowSettingReadonlyRow[]
-    }
-
-export type ScreenNavWorkflowSettingRow =
-  | ScreenNavWorkflowSettingStepsRow
-  | ScreenNavWorkflowSettingChoiceRow
-  | ScreenNavWorkflowSettingCommandRow
-  | ScreenNavWorkflowSettingReadonlyRow
-  | ScreenNavWorkflowSettingFoldedRow
-
-/** 使う条件を満たさない欄。操作を持たず、下書きか今の値を1行で見せる。下書きは畳んでも残り、保存で書く。 */
-export type ScreenNavWorkflowSettingFoldedRow = ScreenNavWorkflowSettingRowBase & {
-  readonly kind: "folded"
-  /** 並びはフェーズの名前を「 → 」でつなぐ。 */
-  readonly summary: string
-  /** 「<条件の欄の名前>が「<選択肢の名前>」のときだけ使う」の1文。 */
-  readonly condition: string
-  /** 下書きが今の値と違う。 */
-  readonly changed: boolean
-}
-
-/** 画面から書けない欄。操作も下書きも断りの理由も持たず、`current` は1行の文字列。 */
-export type ScreenNavWorkflowSettingReadonlyRow = {
-  readonly kind: "readonly"
-  readonly key: string
-  readonly label: string
-  readonly description: string
-  readonly current: string
-}
-
-export type ScreenNavWorkflowSettingChoiceRow = ScreenNavWorkflowSettingRowBase & {
-  readonly kind: "choice"
-  readonly options: readonly WorkflowSettingChoiceOption[]
-  /** 下書き（無ければ今の値）が選択肢のどれにも一致しないときの、その値。 */
-  readonly unknown?: string
-  readonly onSelect: (value: string) => void
-}
-
-/** コマンドの下書きの見え方。`off` は打たない値と同じ（字を薄くする）、`empty` は空白だけで保存できない。 */
-export type ScreenNavWorkflowCommandDraftState =
-  | { readonly kind: "command" }
-  | { readonly kind: "off" }
-  | { readonly kind: "empty"; readonly hint: string }
-
-export type ScreenNavWorkflowSettingCommandRow = ScreenNavWorkflowSettingRowBase & {
-  readonly kind: "command"
-  readonly text: string
-  readonly draftState: ScreenNavWorkflowCommandDraftState
-  readonly onChange: (text: string) => void
-}
-
-/** スキルの並びの欄。`steps`・`addable` は下書きの並びから作る。 */
-export type ScreenNavWorkflowSettingStepsRow = ScreenNavWorkflowSettingRowBase & {
-  readonly kind: "steps"
-  readonly steps: readonly ScreenNavWorkflowSettingStep[]
-  readonly addable: readonly WorkflowSettingOption[]
-  /** 並びが2つ以上あり、つかんで動かせる。 */
-  readonly reorderable: boolean
-  readonly onMove: (index: number, to: ScreenNavWorkflowSettingMove) => void
-  /** `to` は動かしたあとにその行が占める位置。 */
-  readonly onReorder: (from: number, to: number) => void
-  readonly onRemove: (index: number) => void
-  readonly onAdd: (value: string) => void
-}
-
-/** 下書きが今の値と違うか。違うときの `text` は下の帯に「● 」を添えて出す1句。 */
-export type ScreenNavWorkflowSettingDraftChange =
-  | { readonly kind: "none" }
-  | { readonly kind: "changed"; readonly text: string }
-
-export type SetFailure =
-  | { readonly kind: "none" }
-  | {
-      readonly kind: "shown"
-      readonly notices: readonly { readonly key: string; readonly message: string }[]
-    }
-
-export type FieldWrite = { readonly key: string; readonly value: string }
-
-/** 並びなら値の並び、選択・コマンドなら文字列。 */
-export type FieldValue = string | readonly string[]
-
-/** 下書きを始めたあとに別の場所で値が変わっていた欄。`current` は読み直した今の値、`shown` はその見せ方。 */
-export type ConflictField = {
-  readonly key: string
-  readonly current: FieldValue
-  readonly shown: string
-}
-
-export type SaveOutcome =
-  | { readonly kind: "saved" }
-  | { readonly kind: "unsent" }
-  | { readonly kind: "conflict"; readonly fields: readonly ConflictField[] }
-  | Extract<WorkflowSettingChange, { kind: "failed" }>
-
-export type StepsDrafts = ReadonlyMap<string, readonly string[]>
-export type TextDrafts = ReadonlyMap<string, string>
-
-export type DraftSetters = {
-  readonly setSteps: (key: string, next: readonly string[]) => void
-  readonly setText: (key: string, next: string) => void
-}
+import type {
+  DraftSetters,
+  ScreenNavWorkflowCommandDraftState,
+  ScreenNavWorkflowSettingChoiceRow,
+  ScreenNavWorkflowSettingCommandRow,
+  ScreenNavWorkflowSettingFoldedRow,
+  ScreenNavWorkflowSettingMove,
+  ScreenNavWorkflowSettingNotice,
+  ScreenNavWorkflowSettingReadonlyRow,
+  ScreenNavWorkflowSettingRow,
+  ScreenNavWorkflowSettingSection,
+  ScreenNavWorkflowSettingStepsRow,
+  SetFailure,
+  StepsDrafts,
+  TextDrafts,
+} from "./workflow-setting-row-type.ts"
 
 export const UNREACHABLE_MESSAGE = "ワークフローの設定を読めなかった（サーバに届かない）。"
-const SEND_FAILED_MESSAGE = "書けなかった（サーバに届かない）。"
-const CONFLICT_MESSAGE = "別の場所で変わった"
-const REORDERED_TEXT = "並びを変えた"
-const SEVERAL_CHANGED_TEXT = "設定を変えた"
 const EMPTY_COMMAND_HINT = "空では保存できない"
 const UNKNOWN_VALUE_LABEL = "不明な値"
 
@@ -212,119 +76,6 @@ export function workflowSettingSections(
   })
 }
 
-export function dirtyWorkflowFields(
-  fields: readonly WorkflowSettingField[],
-  drafts: StepsDrafts,
-  textDrafts: TextDrafts,
-): readonly WorkflowSettingField[] {
-  return fields.filter((field) => isDirty(field, drafts, textDrafts))
-}
-
-/** 下書きのある欄ごとの書き込み。並びは全体を JSON にした文字列、選択とコマンドは下書きそのまま。 */
-export function workflowFieldWrites(
-  dirtyFields: readonly WorkflowSettingField[],
-  drafts: StepsDrafts,
-  textDrafts: TextDrafts,
-): readonly FieldWrite[] {
-  return dirtyFields.flatMap((field): FieldWrite[] => {
-    if (field.kind === "steps") {
-      const draft = drafts.get(field.key)
-      return draft === undefined ? [] : [{ key: field.key, value: JSON.stringify(draft) }]
-    }
-    const draft = textDrafts.get(field.key)
-    return draft === undefined ? [] : [{ key: field.key, value: draft }]
-  })
-}
-
-/** 空のコマンドが下書きにあるあいだは保存できない。 */
-export function canSaveWorkflowDrafts(
-  dirtyFields: readonly WorkflowSettingField[],
-  textDrafts: TextDrafts,
-): boolean {
-  return dirtyFields.every(
-    (field) =>
-      field.kind !== "command" ||
-      isWorkflowCommandSaveable(textDrafts.get(field.key) ?? field.current),
-  )
-}
-
-/**
- * 書く欄のうち、下書きを始めた時点の値（`baselines`）と読み直した今の値（`fields`）が違う欄。
- * 比べ方は `isDirty` と同じ（並びは中身、選択とコマンドは文字列の一致）。
- */
-export function conflictingWorkflowFields(
-  fields: readonly WorkflowSettingField[],
-  baselines: ReadonlyMap<string, FieldValue>,
-  writes: readonly FieldWrite[],
-): readonly ConflictField[] {
-  return writes.flatMap(({ key }): ConflictField[] => {
-    const field = fields.find((candidate) => candidate.key === key)
-    const baseline = baselines.get(key)
-    if (field === undefined || field.kind === "readonly" || baseline === undefined) {
-      return []
-    }
-    if (isDeepEqual(field.current, baseline)) {
-      return []
-    }
-    return [{ key, current: field.current, shown: shownValue(field) }]
-  })
-}
-
-/** 断られた欄・届かなかった最初の欄・別の場所で変わっていた欄に知らせを付ける。書けたときは知らせを消す。 */
-export function failureAfterSave(outcome: SaveOutcome, writes: readonly FieldWrite[]): SetFailure {
-  if (outcome.kind === "failed") {
-    return { kind: "shown", notices: [{ key: outcome.key, message: outcome.message }] }
-  }
-  if (outcome.kind === "conflict") {
-    return {
-      kind: "shown",
-      notices: outcome.fields.map(({ key, shown }) => ({
-        key,
-        message: `${CONFLICT_MESSAGE}（今は ${shown}）`,
-      })),
-    }
-  }
-  const key = writes[0]?.key
-  if (outcome.kind === "unsent" && key !== undefined) {
-    return { kind: "shown", notices: [{ key, message: SEND_FAILED_MESSAGE }] }
-  }
-  return { kind: "none" }
-}
-
-/**
- * 下書きのある欄が1つで、並びなら今の値から1つだけ外して順はそのままのとき「<名前>を外した」、
- * 選択・コマンドなら「<欄の名前>を変えた」。並びだけの複数は「並びを変えた」、並び以外を含む複数は「設定を変えた」。
- */
-export function workflowDraftChange(
-  dirtyFields: readonly WorkflowSettingField[],
-  drafts: StepsDrafts,
-): ScreenNavWorkflowSettingDraftChange {
-  const [field, ...others] = dirtyFields
-  if (field === undefined) {
-    return { kind: "none" }
-  }
-  if (others.length > 0) {
-    const onlySteps = dirtyFields.every((dirty) => dirty.kind === "steps")
-    return { kind: "changed", text: onlySteps ? REORDERED_TEXT : SEVERAL_CHANGED_TEXT }
-  }
-  if (field.kind !== "steps") {
-    return { kind: "changed", text: `${field.label}を変えた` }
-  }
-  const draft = drafts.get(field.key) ?? field.current
-  const removedValue = field.current.find((value) => !draft.includes(value))
-  const onlyRemoved =
-    draft.length === field.current.length - 1 &&
-    isDeepEqual(
-      field.current.filter((value) => draft.includes(value)),
-      draft,
-    )
-  if (!onlyRemoved || removedValue === undefined) {
-    return { kind: "changed", text: REORDERED_TEXT }
-  }
-  const title = field.values.find((choice) => choice.value === removedValue)?.title ?? removedValue
-  return { kind: "changed", text: `${title}を外した` }
-}
-
 export function workflowUnavailableMessage(
   view: Extract<WorkflowSettingView, { kind: "unavailable" }>,
 ): string {
@@ -346,37 +97,6 @@ export function workflowUnavailableMessage(
     case "config-unreadable":
       return `.tw/config.toml を読めない: ${view.detail}`
   }
-}
-
-function shownValue(
-  field: WorkflowSettingStepsField | WorkflowSettingChoiceField | WorkflowSettingCommandField,
-): string {
-  switch (field.kind) {
-    case "steps":
-      return field.current
-        .map((value) => field.values.find((option) => option.value === value)?.title ?? value)
-        .join(" → ")
-    case "choice":
-      return field.values.find((option) => option.value === field.current)?.label ?? field.current
-    case "command":
-      return field.current
-  }
-}
-
-function isDirty(
-  field: WorkflowSettingField,
-  drafts: StepsDrafts,
-  textDrafts: TextDrafts,
-): boolean {
-  if (field.kind === "readonly") {
-    return false
-  }
-  if (field.kind === "steps") {
-    const draft = drafts.get(field.key)
-    return draft !== undefined && !isDeepEqual(draft, field.current)
-  }
-  const draft = textDrafts.get(field.key)
-  return draft !== undefined && draft !== field.current
 }
 
 /** 条件の欄が選択の欄に無ければ、使う側に倒す。 */
@@ -417,7 +137,7 @@ function foldedRow(
     notice: noticeOf(field, failure),
     summary: foldedSummary(field, drafts, textDrafts),
     condition,
-    changed: isDirty(field, drafts, textDrafts),
+    changed: isWorkflowFieldDirty(field, drafts, textDrafts),
   }
 }
 

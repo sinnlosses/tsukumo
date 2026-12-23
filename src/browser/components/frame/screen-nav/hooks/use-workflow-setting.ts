@@ -11,23 +11,27 @@ import { useRef, useState } from "react"
 import { useEventListener } from "../../../../hooks/use-event-listener.ts"
 import { rpc } from "../../../../stores/rpc.ts"
 import { useSession } from "../../../../stores/session.ts"
+import type {
+  FieldValue,
+  FieldWrite,
+  SaveOutcome,
+  ScreenNavWorkflowSettingDraftChange,
+  ScreenNavWorkflowSettingSection,
+  SetFailure,
+} from "../domain/workflow-setting-row-type.ts"
 import {
   UNREACHABLE_MESSAGE,
+  workflowSettingSections,
+  workflowUnavailableMessage,
+} from "../domain/workflow-setting-row.ts"
+import {
   canSaveWorkflowDrafts,
   conflictingWorkflowFields,
   dirtyWorkflowFields,
   failureAfterSave,
   workflowDraftChange,
   workflowFieldWrites,
-  workflowSettingSections,
-  workflowUnavailableMessage,
-  type FieldValue,
-  type FieldWrite,
-  type SaveOutcome,
-  type ScreenNavWorkflowSettingDraftChange,
-  type ScreenNavWorkflowSettingSection,
-  type SetFailure,
-} from "../domain/workflow-setting-row.ts"
+} from "../domain/workflow-setting-save.ts"
 import type { WorkflowPendingSave } from "./workflow-draft-store.ts"
 
 export type {
@@ -40,7 +44,7 @@ export type {
   ScreenNavWorkflowSettingSection,
   ScreenNavWorkflowSettingStep,
   ScreenNavWorkflowSettingStepsRow,
-} from "../domain/workflow-setting-row.ts"
+} from "../domain/workflow-setting-row-type.ts"
 
 type ScreenNavWorkflowSetting =
   | { readonly kind: "loading" }
