@@ -24,10 +24,7 @@
 import { execFile } from "node:child_process"
 import { resolve as resolvePath } from "node:path"
 
-import { isObjectType } from "remeda"
-
 import { parseJson } from "../../../shared/utils/parse-json.ts"
-import { isMissingFileError } from "../../adapter/lib/missing-file-error.ts"
 import type {
   BringViewToFrontResult,
   Host,
@@ -42,6 +39,7 @@ import {
   parseCmuxSurfacePresence,
   parseCmuxWorkspaceBrowserSurfaces,
 } from "./cmux-surface.ts"
+import { describeCommandFailure } from "./command-failure.ts"
 
 const CMUX_COMMAND = "cmux"
 
@@ -246,22 +244,8 @@ function runCmux(args: readonly string[], label: string): Promise<CommandOutput>
           return
         }
 
-        resolve({ kind: "failed", reason: describeFailure(label, error) })
+        resolve({ kind: "failed", reason: describeCommandFailure(CMUX_COMMAND, label, error) })
       },
     )
   })
-}
-
-function describeFailure(label: string, error: unknown): string {
-  if (isMissingFileError(error)) {
-    return `${CMUX_COMMAND} コマンドが見つからない`
-  }
-
-  const exitCode =
-    isObjectType(error) && "code" in error && typeof error.code === "number"
-      ? error.code
-      : undefined
-  return exitCode === undefined
-    ? `${CMUX_COMMAND} ${label} が失敗した`
-    : `${CMUX_COMMAND} ${label} が失敗した（終了コード ${String(exitCode)}）`
 }

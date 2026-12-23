@@ -22,8 +22,6 @@
 
 import { execFile } from "node:child_process"
 
-import { isObjectType } from "remeda"
-
 import { parseJson } from "../../../shared/utils/parse-json.ts"
 import { isMissingFileError } from "../../adapter/lib/missing-file-error.ts"
 import type {
@@ -33,6 +31,7 @@ import type {
   ShowViewResult,
   ViewPresence,
 } from "../core/host.ts"
+import { describeCommandFailure } from "./command-failure.ts"
 import { readOrcaFailure } from "./orca-failure.ts"
 import { parseOrcaCreatedPageId, parseOrcaTabList, parseOrcaTabPresence } from "./orca-tab.ts"
 
@@ -196,7 +195,7 @@ type CommandOutput =
 
 /**
  * `orca` を1回呼ぶ。`label` は失敗したときの理由に使う、値を含まない固定の日本語。
- * `args` 自体は理由の組み立てに使わない（{@link describeFailure}）。
+ * `args` 自体は理由の組み立てに使わない（{@link describeCommandFailure}）。
  */
 function runOrca(args: readonly string[], label: string): Promise<CommandOutput> {
   return new Promise((resolve) => {
@@ -217,34 +216,22 @@ function runOrca(args: readonly string[], label: string): Promise<CommandOutput>
 }
 
 /**
- * 失敗の理由を、呼び出し側が渡した固定の `label` と、失敗した事実だけで組み立てる。
+ * {@link describeCommandFailure} の前に、{@link readOrcaFailure} が読むエラーコードを見る。
+ * orca 自身が返す固定のコードの形の語だけを読み、コマンドが無い失敗では読まない。
  *
- * `error.message` / `error.cmd`（Node の `execFile` が作る失敗メッセージ）は参照しない。
- * これらには実行したコマンドライン全体が引数の値ごとそのまま入っており、引数に載せた値（URL の起動トークン・パス・文面）が失敗の理由に紛れ込む。
- * 安全に使えるのは終了コード（数値）だけなので、取れるときだけ添える。
- *
- * 例外は {@link readOrcaFailure} が読むエラーコードで、orca 自身が返す固定のコードの形の語だけを読む。
  * 利用者が自力で直せる失敗（一覧が古い等）を「終了コード 1」とだけ伝えても手の打ちようがないため。
  * 表に載ったコードは日本語の説明になり、載っていないコードは検索の手掛かりとして語だけを添える。
  */
 function describeFailure(label: string, error: unknown, stdout: string, stderr: string): string {
-  if (isMissingFileError(error)) {
-    return `${ORCA_COMMAND} コマンドが見つからない`
+  if (!isMissingFileError(error)) {
+    const failure = readOrcaFailure(stdout, stderr)
+    if (failure.kind === "known") {
+      return failure.reason
+    }
+    if (failure.kind === "code") {
+      return `${ORCA_COMMAND} ${label} が失敗した（${failure.code}）`
+    }
   }
 
-  const failure = readOrcaFailure(stdout, stderr)
-  if (failure.kind === "known") {
-    return failure.reason
-  }
-  if (failure.kind === "code") {
-    return `${ORCA_COMMAND} ${label} が失敗した（${failure.code}）`
-  }
-
-  const exitCode =
-    isObjectType(error) && "code" in error && typeof error.code === "number"
-      ? error.code
-      : undefined
-  return exitCode === undefined
-    ? `${ORCA_COMMAND} ${label} が失敗した`
-    : `${ORCA_COMMAND} ${label} が失敗した（終了コード ${String(exitCode)}）`
+  return describeCommandFailure(ORCA_COMMAND, label, error)
 }

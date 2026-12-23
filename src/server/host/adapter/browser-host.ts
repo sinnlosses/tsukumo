@@ -8,10 +8,8 @@
 
 import { execFile } from "node:child_process"
 
-import { isObjectType } from "remeda"
-
-import { isMissingFileError } from "../../adapter/lib/missing-file-error.ts"
 import type { Host, HostResult, ShowViewResult } from "../core/host.ts"
+import { describeCommandFailure } from "./command-failure.ts"
 
 const OPEN_COMMAND = "open"
 
@@ -63,22 +61,11 @@ function openTarget(target: string, flags: readonly string[] = []): Promise<Host
           return
         }
 
-        resolve({ kind: "failed", reason: describeFailure(error) })
+        resolve({
+          kind: "failed",
+          reason: describeCommandFailure(OPEN_COMMAND, undefined, error),
+        })
       },
     )
   })
-}
-
-function describeFailure(error: unknown): string {
-  if (isMissingFileError(error)) {
-    return `${OPEN_COMMAND} コマンドが見つからない`
-  }
-
-  const exitCode =
-    isObjectType(error) && "code" in error && typeof error.code === "number"
-      ? error.code
-      : undefined
-  return exitCode === undefined
-    ? `${OPEN_COMMAND} が失敗した`
-    : `${OPEN_COMMAND} が失敗した（終了コード ${String(exitCode)}）`
 }

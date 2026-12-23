@@ -5,8 +5,7 @@
 import { mkdir, readdir, writeFile } from "node:fs/promises"
 import { join } from "node:path"
 
-import { isObjectType } from "remeda"
-
+import { hasErrorCode } from "../../core/utils/error-code.ts"
 import type { ReportExportFolder, ReportExportWrite } from "../core/export/report-export-command.ts"
 
 /** 書いたファイルを外で開く口。`browser` は既定のアプリで開く、`finder` は Finder で表示する。 */
@@ -89,6 +88,6 @@ async function writeExclusive(
     await writeFile(path, content, { flag: "wx" })
     return "written"
   } catch (error) {
-    return isObjectType(error) && "code" in error && error.code === "EEXIST" ? "exists" : "failed"
+    return hasErrorCode(error, "EEXIST") ? "exists" : "failed"
   }
 }

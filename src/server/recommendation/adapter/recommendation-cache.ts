@@ -72,16 +72,6 @@ export function clearRecommendationRunning(
   }
 }
 
-/** プロセスが生きているか。権限が無くて信号を送れないときも生きているとみなす。 */
-export function isProcessAlive(pid: number): boolean {
-  try {
-    process.kill(pid, 0)
-    return true
-  } catch (error) {
-    return error instanceof Error && "code" in error && error.code === "EPERM"
-  }
-}
-
 function recommendationRunningFile(path: string) {
   return versionedJsonFile({
     version: RECOMMENDATION_CACHE_FORMAT_VERSION,

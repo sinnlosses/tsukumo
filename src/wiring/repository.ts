@@ -5,7 +5,6 @@ import { homeShortenedPath, tsukumoHomePath } from "../server/adapter/tsukumo-ho
 import type { DiagnosticLog } from "../server/diagnostic/core/diagnostic.ts"
 import {
   clearRecommendationRunning,
-  isProcessAlive,
   markRecommendationRunning,
   readRecommendationCache,
   readRecommendationRunning,
@@ -35,6 +34,7 @@ import {
   type CheckRecordSource,
   IDLE_CHECK_RECORD_SOURCE,
 } from "../server/repository/core/check-record-source.ts"
+import { isProcessAlive } from "../server/session-driver/adapter/process-alive.ts"
 import { type NextTask, nextTaskOf } from "../server/session-driver/core/present-scene.ts"
 import { readRememberedBackgroundModels } from "../server/session/adapter/remembered-default.ts"
 import type { SessionManagerOptions } from "../server/session/core/session-manager-port.ts"
