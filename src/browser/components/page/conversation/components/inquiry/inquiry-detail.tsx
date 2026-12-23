@@ -116,19 +116,25 @@ export function hasDetail(option: InquiryOptionRow): boolean {
   return option.preview !== undefined || option.figures.length > 0
 }
 
-/** 選択肢の行の中身（番号・印・ラベル・バッジ）。操作できる行と読み専用の行が同じ見た目になるよう共用する。 */
+/**
+ * 選択肢の行の中身（番号の枠・ラベル・バッジ）。操作できる行と読み専用の行が同じ見た目になるよう共用する。
+ * 番号の枠は選択の印を兼ね、操作できる行は `mark` の `<input>` を枠に重ねる。
+ */
 export function InquiryOptionContent(props: {
   readonly option: InquiryOptionRow
+  readonly multiSelect: boolean
   readonly mark?: ReactElement
 }): ReactElement {
   const { option } = props
 
   return (
     <>
-      <span className={styles["inquiry-option-number"]} aria-hidden="true">
-        {option.number}
+      <span
+        className={clsx(styles["inquiry-option-number"], props.multiSelect && styles["is-multi"])}
+      >
+        {props.mark}
+        <span aria-hidden="true">{option.number}</span>
       </span>
-      {props.mark}
       <Text
         element="span"
         size="inherit"
@@ -172,6 +178,7 @@ export function InquiryOptionDescription(props: {
 
 export function InquiryOptionList(props: {
   readonly options: readonly InquiryOptionRow[]
+  readonly multiSelect: boolean
 }): ReactElement {
   return (
     <ul className={styles["inquiry-options"]}>
@@ -187,7 +194,7 @@ export function InquiryOptionList(props: {
               wrap="nowrap"
               className={styles["inquiry-option-choose-static"]}
             >
-              <InquiryOptionContent option={option} />
+              <InquiryOptionContent option={option} multiSelect={props.multiSelect} />
             </HStack>
             <InquiryOptionDescription option={option} />
           </OptionFace>

@@ -41,6 +41,7 @@ export function InquiryOption(props: {
         >
           <InquiryOptionContent
             option={option}
+            multiSelect={props.multiSelect}
             mark={
               <input
                 type={props.multiSelect ? "checkbox" : "radio"}

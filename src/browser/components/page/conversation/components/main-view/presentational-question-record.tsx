@@ -92,6 +92,7 @@ function QuestionBlock(props: {
         <BriefDetails
           toolUseId={props.toolUseId}
           brief={question.brief}
+          multiSelect={question.multiSelect}
           summary={CARD_BRIEF_SUMMARY}
         />
       )}
@@ -127,6 +128,7 @@ function AskedLine(props: {
         <BriefDetails
           toolUseId={props.toolUseId}
           brief={question.brief}
+          multiSelect={question.multiSelect}
           summary={ASKED_BRIEF_SUMMARY}
         />
       )}
@@ -172,6 +174,7 @@ function PreviewDetails(props: {
 function BriefDetails(props: {
   readonly toolUseId: string
   readonly brief: QuestionRecordBriefModel
+  readonly multiSelect: boolean
   readonly summary: string
 }): ReactElement {
   const { brief } = props
@@ -190,7 +193,7 @@ function BriefDetails(props: {
         {brief.opened && (
           <>
             <InquiryBrief brief={brief.brief} />
-            <InquiryOptionList options={brief.options} />
+            <InquiryOptionList options={brief.options} multiSelect={props.multiSelect} />
             {brief.options.filter(hasDetail).map((option) => (
               <InquiryDetail
                 askId={props.toolUseId}
