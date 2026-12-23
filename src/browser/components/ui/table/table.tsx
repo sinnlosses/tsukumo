@@ -28,6 +28,15 @@ const ALIGN_STYLE = {
   center: { ...CELL_STYLE, textAlign: "center" },
 } as const satisfies Record<TableAlign, object>
 
+/** 残りの列幅を取り、入りきらない字を末尾の「…」で切る（`max-width: 0` が無いと、折り返さない字の幅まで列が広がる）。 */
+const TRUNCATE_STYLE = {
+  width: "100%",
+  maxWidth: 0,
+  overflow: "hidden",
+  textOverflow: "ellipsis",
+  whiteSpace: "nowrap",
+} as const
+
 /** Astryx の Table は `width: 100%` で、内容の幅に縮む器の中では最小幅まで潰れるので、内容の幅にする。 */
 const FIT_CONTENT = { width: "auto" } as const
 
@@ -132,6 +141,11 @@ export type TableHeaderCellProps = {
   readonly hidden: boolean
   /** 列の見出しなら col、行の頭（tbody の先頭の名前）なら row。 */
   readonly scope: "col" | "row"
+  /**
+   * 渡すと中身を1行に収め、入りきらない分は「…」で切って、この全文を `title` で出す。
+   * この列が表の残りの幅を取るので、渡すのは表の幅が器で決まるときだけ。
+   */
+  readonly fullText?: string
   readonly children: ReactNode
 }
 
@@ -139,11 +153,21 @@ export function TableHeaderCell(props: TableHeaderCellProps): ReactElement {
   return (
     <AstryxTableHeaderCell
       scope={props.scope}
-      style={ALIGN_STYLE[props.align]}
+      style={
+        props.fullText === undefined
+          ? ALIGN_STYLE[props.align]
+          : { ...ALIGN_STYLE[props.align], ...TRUNCATE_STYLE }
+      }
+      className={props.scope === "row" ? styles["row-header"] : undefined}
       aria-sort={props.sort === "unspecified" ? undefined : props.sort}
       aria-hidden={props.hidden ? true : undefined}
     >
-      {props.children}
+      {props.fullText === undefined ? (
+        props.children
+      ) : (
+        // Astryx のセルは `title` を型で受けないので、中の字に付ける。
+        <span title={props.fullText}>{props.children}</span>
+      )}
     </AstryxTableHeaderCell>
   )
 }

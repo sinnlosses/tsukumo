@@ -46,7 +46,13 @@ export function ToolUsageCard(props: ToolUsageCardProps): ReactElement {
         <TableRows>
           {props.tools.rows.map((tool) => (
             <TableRow key={tool.name} className="" header={false}>
-              <TableHeaderCell align="left" sort="unspecified" hidden={false} scope="row">
+              <TableHeaderCell
+                align="left"
+                sort="unspecified"
+                hidden={false}
+                scope="row"
+                fullText={tool.name}
+              >
                 {tool.name}
               </TableHeaderCell>
               <TableCell

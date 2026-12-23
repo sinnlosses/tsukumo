@@ -48,7 +48,13 @@ export function ModelUsageCard(props: ModelUsageCardProps): ReactElement {
         <TableRows>
           {props.models.map((entry) => (
             <TableRow key={entry.model} className="" header={false}>
-              <TableHeaderCell align="left" sort="unspecified" hidden={false} scope="row">
+              <TableHeaderCell
+                align="left"
+                sort="unspecified"
+                hidden={false}
+                scope="row"
+                fullText={entry.model}
+              >
                 {entry.model}
               </TableHeaderCell>
               <TableCell
