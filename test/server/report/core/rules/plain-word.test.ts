@@ -79,17 +79,16 @@ test("差し戻しの段階には、単独の綴り・別の意味の語は登�
   }
 })
 
-test("1〜2字の12語は、単語分割で照合する計測の段階の語として登録する", () => {
+test("1〜2字の14語は、単語分割で照合する計測の段階の語として登録する", () => {
   expect(
     PLAIN_WORDS.filter((word: PlainWord) => word.match === "word").map((word) => [
       word.spelling,
       word.stage,
     ]),
   ).toEqual(
-    ["塊", "札", "帯", "面", "葉", "段", "棚", "柱", "包み", "口", "合図", "箱"].map((spelling) => [
-      spelling,
-      "count",
-    ]),
+    ["塊", "札", "帯", "面", "葉", "段", "棚", "柱", "包み", "口", "合図", "箱", "店", "枝"].map(
+      (spelling) => [spelling, "count"],
+    ),
   )
 })
 
