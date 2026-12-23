@@ -75,12 +75,11 @@
   flex: 1 1 auto;
   min-height: 0;
   overflow: auto;
-  /* スクロールバーが入力欄に被らないよう、右に余白を取って配置先を確保する。 */
+  /* 左右に余白を取り、負の margin で打ち消して、入力欄の両端を footer にそろえる。
+     余白はスクロールバーの配置先と、入力欄のフォーカスの輪が切れないための逃げ。 */
   scrollbar-gutter: stable;
-  padding-right: var(--space-md);
-  /* 入力欄のフォーカスの輪が左で切れないよう、左にも余白を取り、負の margin で字の位置は動かさない。 */
-  padding-left: var(--space-sm);
-  margin-left: calc(-1 * var(--space-sm));
+  padding-inline: var(--space-md);
+  margin-inline: calc(-1 * var(--space-md));
 }
 @media (max-width: 640px) {
   .character-create-grid {

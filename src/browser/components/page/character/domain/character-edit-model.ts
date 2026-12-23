@@ -27,7 +27,7 @@ export type CharacterProfileModel = {
       }
   /** 「名前と自己紹介文を設定する」（鉛筆のボタン）。変えられないパックでは出さない。 */
   readonly editProfile: CharacterProfileEditModel
-  /** 「プロフィールを設定する」（鉛筆のボタン）。変えられないパックでは出さない。 */
+  /** 「ペルソナを設定する」（鉛筆のボタン）。変えられないパックでは出さない。 */
   readonly editPersona: CharacterPersonaEditModel
 }
 

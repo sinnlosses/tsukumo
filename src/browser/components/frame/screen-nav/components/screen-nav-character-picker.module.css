@@ -90,13 +90,22 @@
   opacity: 0.5;
   cursor: not-allowed;
 }
-.screen-nav-character-picker-face {
+.screen-nav-character-picker-face,
+.screen-nav-character-picker-face-blank {
   flex: none;
   width: 1.5rem;
   height: 1.5rem;
   border-radius: 50%;
+}
+.screen-nav-character-picker-face {
   background: var(--surface-accent);
   object-fit: cover;
+}
+/* 顔を持たないパックは点線の丸（キャラクターの画面の一覧と同じ形）。 */
+.screen-nav-character-picker-face-blank {
+  box-sizing: border-box;
+  background: var(--surface);
+  border: 1px dashed var(--rule);
 }
 .screen-nav-character-picker-name {
   flex: 1 1 auto;

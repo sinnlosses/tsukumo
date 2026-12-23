@@ -50,7 +50,7 @@ export function CharacterPersonaEditDialog(props: CharacterPersonaEditDialogProp
   return (
     <Dialog
       open={true}
-      ariaLabel="プロフィールを設定する"
+      ariaLabel="ペルソナを設定する"
       backdrop="dim"
       placement={{ kind: "auto" }}
       onClose={props.onClose}
@@ -69,7 +69,7 @@ export function CharacterPersonaEditDialog(props: CharacterPersonaEditDialogProp
           weight="bold"
           className={styles["character-create-heading"]}
         >
-          プロフィールを設定する
+          ペルソナを設定する
         </Heading>
         <Field
           id="character-persona-edit-body"

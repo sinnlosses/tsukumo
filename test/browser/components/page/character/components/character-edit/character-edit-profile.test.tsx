@@ -141,19 +141,19 @@ describe("CharacterEdit の名前と人格", () => {
     })
   })
 
-  describe("プロフィールを設定する", () => {
+  describe("ペルソナを設定する", () => {
     const PACKS = [
       characterPackEntry("fictional", "架空の精霊", { inUse: true, personaBody: "# 人格\n\n本文" }),
     ]
 
     function personaDialog(): Element | null {
-      return document.querySelector('dialog[aria-label="プロフィールを設定する"]')
+      return document.querySelector('dialog[aria-label="ペルソナを設定する"]')
     }
 
     it("押すと、いまの本文を入れたダイアログを開く", () => {
       renderCharacterEdit(FIXTURE_CHARACTER, () => {}, PACKS)
 
-      fireEvent.click(screen.getByRole("button", { name: "プロフィールを設定する" }))
+      fireEvent.click(screen.getByRole("button", { name: "ペルソナを設定する" }))
 
       expect(personaDialog()?.hasAttribute("open")).toBe(true)
       expect(
@@ -175,7 +175,7 @@ describe("CharacterEdit の名前と人格", () => {
         PACKS,
       )
 
-      fireEvent.click(screen.getByRole("button", { name: "プロフィールを設定する" }))
+      fireEvent.click(screen.getByRole("button", { name: "ペルソナを設定する" }))
       fireEvent.change(screen.getByLabelText("本文"), { target: { value: "新しい人格" } })
       fireEvent.click(screen.getByRole("button", { name: "保存する" }))
 
@@ -202,7 +202,7 @@ describe("CharacterEdit の名前と人格", () => {
         PACKS,
       )
 
-      fireEvent.click(screen.getByRole("button", { name: "プロフィールを設定する" }))
+      fireEvent.click(screen.getByRole("button", { name: "ペルソナを設定する" }))
       fireEvent.click(screen.getByRole("button", { name: "保存する" }))
 
       await waitFor(() => {
@@ -215,7 +215,7 @@ describe("CharacterEdit の名前と人格", () => {
       const calls: unknown[] = []
       renderCharacterEdit(FIXTURE_CHARACTER, (command) => calls.push(command), PACKS)
 
-      fireEvent.click(screen.getByRole("button", { name: "プロフィールを設定する" }))
+      fireEvent.click(screen.getByRole("button", { name: "ペルソナを設定する" }))
       fireEvent.change(screen.getByLabelText("本文"), {
         target: { value: `口調の説明\n\n${REMEMBERED_SECTION_HEADING}\n\n続き` },
       })
@@ -232,7 +232,7 @@ describe("CharacterEdit の名前と人格", () => {
       const calls: unknown[] = []
       renderCharacterEdit(FIXTURE_CHARACTER, (command) => calls.push(command), PACKS)
 
-      fireEvent.click(screen.getByRole("button", { name: "プロフィールを設定する" }))
+      fireEvent.click(screen.getByRole("button", { name: "ペルソナを設定する" }))
       fireEvent.change(screen.getByLabelText("本文"), { target: { value: "触らない" } })
       fireEvent.click(screen.getByRole("button", { name: "キャンセル" }))
 
@@ -241,13 +241,13 @@ describe("CharacterEdit の名前と人格", () => {
     })
   })
 
-  it("画面から変えられないパックでは、名前・表情の名前・プロフィールの設定の口を出さない", () => {
+  it("画面から変えられないパックでは、名前・表情の名前・ペルソナの設定の口を出さない", () => {
     renderCharacterEdit({ ...FIXTURE_CHARACTER, editable: false })
 
     for (const name of [
       "名前と自己紹介文を設定する",
       "表情の名前を設定する",
-      "プロフィールを設定する",
+      "ペルソナを設定する",
     ]) {
       expect(screen.queryByRole("button", { name })).toBeNull()
     }

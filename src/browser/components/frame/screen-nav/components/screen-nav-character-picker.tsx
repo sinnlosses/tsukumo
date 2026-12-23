@@ -92,6 +92,7 @@ export function ScreenNavCharacterPicker(props: ScreenNavCharacterPickerProps): 
                     url={option.face.url}
                     alt=""
                     className={styles["screen-nav-character-picker-face"]}
+                    blank={<span className={styles["screen-nav-character-picker-face-blank"]} />}
                   />
                   <Text
                     element="span"
