@@ -1,0 +1,235 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8" />
+<title>押すボタンの見た目の4型 — 今・(i)・(ii) の見本（2026-12-24・GH-3449）</title>
+<style>
+  :root { color-scheme: dark; }
+  body { margin: 0; padding: 24px 28px 64px; background: #141318; color: #ece9ef; font: 14px/1.7 system-ui, "Hiragino Sans", sans-serif; }
+  h1 { font-size: 24px; line-height: 1.35; margin: 0 0 10px; }
+  h2 { font-size: 20px; margin: 44px 0 8px; padding-top: 14px; border-top: 1px solid #2c2a33; }
+  h3 { font-size: 16px; margin: 22px 0 6px; }
+  h3 small, h2 small { font-weight: 400; color: #9a95a0; margin-left: 8px; font-size: 13px; }
+  p, ul, ol { margin: 0 0 12px; color: #b9b4bf; max-width: 1180px; }
+  ul, ol { padding-left: 20px; }
+  code { font-size: 12.5px; color: #d9d3df; }
+  table { border-collapse: collapse; margin: 0 0 16px; font-size: 13px; color: #b9b4bf; }
+  th, td { padding: 6px 16px 6px 0; text-align: left; border-bottom: 1px solid #2c2a33; vertical-align: top; }
+  th { color: #ece9ef; font-weight: 600; }
+  .rec { display: inline-block; margin-left: 6px; padding: 0 8px; border-radius: 999px; background: rgb(240 197 138 / 0.18); color: #f0c58a; font-size: 12px; font-weight: 600; line-height: 21px; }
+  .ok { color: #9fd5a8; } .warn { color: #f0c58a; } .ng { color: #f08a8a; }
+  .grid { display: grid; grid-template-columns: 92px repeat(3, max-content); gap: 10px 18px; align-items: start; margin: 8px 0 18px; overflow-x: auto; }
+  .grid .head { font-size: 12.5px; color: #ece9ef; font-weight: 600; }
+  .grid .state { font-size: 12.5px; color: #9a95a0; padding-top: 4px; }
+  .grid img, .context img { display: block; border: 1px solid #2c2a33; border-radius: 6px; }
+  .zoom-toggle:has(input:checked) ~ * .grid img { zoom: 2; image-rendering: pixelated; }
+  .context { display: flex; gap: 18px; flex-wrap: wrap; margin: 6px 0 10px; }
+  .context figure { margin: 0; }
+  figcaption { font-size: 12px; color: #9a95a0; margin-top: 4px; }
+  .zoom-toggle { position: sticky; top: 0; z-index: 1; display: inline-flex; gap: 8px; align-items: center; padding: 6px 12px; margin: 4px 0 8px; border: 1px solid #2c2a33; border-radius: 8px; background: #1d1b22; font-size: 13px; color: #cfcad5; }
+  pre { background: #1d1b22; border: 1px solid #2c2a33; border-radius: 8px; padding: 10px 14px; color: #cfcad5; max-width: 1180px; overflow-x: auto; font-size: 12.5px; }
+</style>
+</head>
+<body>
+<h1>押すボタンの見た目の4型 — 今・(i)・(ii) の見本</h1>
+<p><code>components/ui/</code> の外の素の <code>&lt;button&gt;</code> のうち、属性は <code>ui/</code> の <code>Button</code> で出せるのに見た目が合わずに残った 26 箇所（分類 <code>docs/research/raw-button-classification.md</code> の4型）を、どちらの道で寄せるかを決めるための見本。型ごとに代表を選び、作業ツリーで一時的に置き換えて撮った（撮ったあと <code>git restore</code> で戻した）。会話はすべて fake driver の架空の疑似セッション。</p>
+<ul>
+  <li><b>今</b>: いまの素の <code>&lt;button&gt;</code> と CSS Modules の顔</li>
+  <li><b>(i) variant に寄せる</b>: いまの <code>Button</code> の variant（<code>ghost</code>・<code>secondary</code>。押された印を持つものは <code>Button</code> が描く <code>ToggleButton</code>）へ見た目を変えて寄せる。<code>className</code> は置き方と箱（高さ・余白・角丸）だけ</li>
+  <li><b>(ii) variant を足す</b>: <code>tsukumo-button-override.ts</code> の <code>variant:warning</code> と同じ足し方で、テーマに <code>quiet</code>・<code>outline</code>・<code>link</code>・<code>fold</code> を足して今の顔を保つ（名前は仮）。足した定義は下の「(ii) で足した顔」</li>
+</ul>
+<p>撮り方: 広い 1400x900 と狭い 390x844（狭い画面だけに出る口と、狭いナビが出る口は 720x900）。代表ごとに休み・hover・フォーカスの輪（キーボードで当てた <code>:focus-visible</code>。36 枚とも当たった）を、等倍（CSS の 1px が画像の 1px）で切り抜いた。</p>
+
+<label class="zoom-toggle"><input type="checkbox" /> 切り抜きを2倍に拡大して見る</label>
+
+<div>
+<h2>まとめ</h2>
+<table>
+  <tr><th>型</th><th>箇所</th><th>(i) に寄せたときの差</th><th>(ii) で保てたもの・保てないもの</th><th>推奨</th></tr>
+  <tr><td><code>C-outlined</code> 枠つきの押しボタン</td><td>12</td><td>枠が消える。押されていない札は地も無くなり、札の境目が見えない。押された札は ink 10% の地。字は medium・中央寄せ・1行で省略、選択肢の札は高さ 66→56px</td><td>枠・押された印の accent の線・2行の中身を保てた。選択肢の札は高さ 66→74px。押された印つき（3箇所）は <code>ToggleButton</code> に variant が届かず、<code>data-face</code> とテーマの <code>toggle-button</code> の上書きが要った。押すと中身の字が太くなる（<code>ToggleButton</code> が押された札の字を太くする）</td><td>(ii)<span class="rec">推奨</span></td></tr>
+  <tr><td><code>C-quiet-text</code> 静かな字のボタン</td><td>9</td><td>休みの字が <code>--ink-quiet</code> から <code>--ink</code> に明るくなり medium になる。触れると角丸の灰の地が乗る。絵だけの口は Astryx の閉じるボタンと同じ顔になる</td><td>休み・hover とも今と同じに保てた（字の大きさは箱の側で 12px を渡した）</td><td>(i)<span class="rec">推奨</span></td></tr>
+  <tr><td><code>C-text-link</code> 字のリンク</td><td>3</td><td>accent の字が <code>--ink</code> の medium の押しボタンになり、84x24→122x28px。触れると灰の地</td><td>84x24px・accent の字・折り返しを保てた。触れると下線が付く（今の「見本をもう一度」は触れても変わらない）</td><td>(ii)<span class="rec">推奨</span></td></tr>
+  <tr><td><code>C-fold-head</code> 折りたたみの見出し</td><td>2</td><td>600 が抜けて medium・<code>--ink</code> になり、件数が見出しから離れて右へ寄る。並ぶ見出し（「いま」「つぎ」の <code>h3</code>）と字の顔がそろわない。高さ 26→28px</td><td>600・字間・左寄せ・件数の位置・高さ 26px を保てた</td><td>(ii)<span class="rec">推奨</span></td></tr>
+</table>
+<p>推奨の理由: ADR 0053 は「tsukumo が意味で分けている区別に variant が無いときは足し、見た目だけの区別は落とす」と決めている。枠つき（選べる札の境目）・字のリンク（文の中の口）・畳みの見出し（並ぶ見出しの1つ）は、(i) にすると役の読み取りが崩れるので意味の区別とみて足す。静かな字は <code>ghost</code> との違いが字の濃さと hover の地だけで、絵だけの口（9箇所中 5箇所）は Astryx のダイアログの閉じるボタンとそろうので、見た目だけの区別とみて落とす。</p>
+<p>型の中で道を分けてもよい（例: 静かな字の絵だけの口は (i)、字の口は (ii)）。全型を素のまま残す選択もある。</p>
+
+<h2>C-outlined 枠つきの押しボタン <small>12 箇所・代表2つ</small></h2>
+<h3>押された印あり: レポートの選択肢 <small><code>features/report/leaf/report-head-region.tsx:165</code></small></h3>
+<div class="context">
+  <figure><img src="outlined-toggle-1400-context.png" alt="広い画面のお願いの選択肢" /><figcaption>今・1400（周り）</figcaption></figure>
+  <figure><img src="outlined-toggle-390-context.png" alt="狭い画面のお願いの選択肢" /><figcaption>今・390（周り）</figcaption></figure>
+</div>
+<p>(i) は <code>secondary</code>・<code>size="body"</code>・押された印あり（<code>Button</code> が <code>ToggleButton</code> を描き、variant は効かない）。(ii) は <code>outline</code> の顔を <code>ToggleButton</code> にも当てた形。(i)・(ii) とも、押すと <code>ToggleButton</code> が中身の字を太くする（今は太くならない。テーマの上書きで外せるかは確かめていない）。大きさ（1400）: 今 340.7x66.2・(i) 340.7x56・(ii) 340.7x73.7。390: 今 322x62.8・(i) 322x56・(ii) 322x71.3。</p>
+<div class="grid">
+  <span></span><span class="head">今</span><span class="head">(i) secondary → ToggleButton</span><span class="head">(ii) outline</span>
+  <span class="state">1400 休み</span><img src="outlined-toggle-1400-now-rest.png" alt="" /><img src="outlined-toggle-1400-i-rest.png" alt="" /><img src="outlined-toggle-1400-ii-rest.png" alt="" />
+  <span class="state">1400 hover</span><img src="outlined-toggle-1400-now-hover.png" alt="" /><img src="outlined-toggle-1400-i-hover.png" alt="" /><img src="outlined-toggle-1400-ii-hover.png" alt="" />
+  <span class="state">1400 フォーカス</span><img src="outlined-toggle-1400-now-focus.png" alt="" /><img src="outlined-toggle-1400-i-focus.png" alt="" /><img src="outlined-toggle-1400-ii-focus.png" alt="" />
+  <span class="state">1400 押した</span><img src="outlined-toggle-1400-now-pressed.png" alt="" /><img src="outlined-toggle-1400-i-pressed.png" alt="" /><img src="outlined-toggle-1400-ii-pressed.png" alt="" />
+  <span class="state">390 休み</span><img src="outlined-toggle-390-now-rest.png" alt="" /><img src="outlined-toggle-390-i-rest.png" alt="" /><img src="outlined-toggle-390-ii-rest.png" alt="" />
+  <span class="state">390 hover</span><img src="outlined-toggle-390-now-hover.png" alt="" /><img src="outlined-toggle-390-i-hover.png" alt="" /><img src="outlined-toggle-390-ii-hover.png" alt="" />
+  <span class="state">390 フォーカス</span><img src="outlined-toggle-390-now-focus.png" alt="" /><img src="outlined-toggle-390-i-focus.png" alt="" /><img src="outlined-toggle-390-ii-focus.png" alt="" />
+  <span class="state">390 押した</span><img src="outlined-toggle-390-now-pressed.png" alt="" /><img src="outlined-toggle-390-i-pressed.png" alt="" /><img src="outlined-toggle-390-ii-pressed.png" alt="" />
+</div>
+
+<h3>押された印なし: 引き出しの「＋ 新しいやり取り」 <small><code>components/frame/screen-nav/components/nav-drawer.tsx:106</code>・狭い画面だけ</small></h3>
+<div class="context">
+  <figure><img src="outlined-plain-390-context.png" alt="狭い画面の引き出しの足" /><figcaption>今・390（周り）</figcaption></figure>
+  <figure><img src="outlined-plain-720-context.png" alt="720 幅の引き出しの足" /><figcaption>今・720（周り）</figcaption></figure>
+</div>
+<p>(i) は <code>secondary</code>・<code>size="secondary"</code>。(ii) は <code>outline</code>。大きさは3形とも 297x44px。</p>
+<div class="grid">
+  <span></span><span class="head">今</span><span class="head">(i) secondary</span><span class="head">(ii) outline</span>
+  <span class="state">390 休み</span><img src="outlined-plain-390-now-rest.png" alt="" /><img src="outlined-plain-390-i-rest.png" alt="" /><img src="outlined-plain-390-ii-rest.png" alt="" />
+  <span class="state">390 hover</span><img src="outlined-plain-390-now-hover.png" alt="" /><img src="outlined-plain-390-i-hover.png" alt="" /><img src="outlined-plain-390-ii-hover.png" alt="" />
+  <span class="state">390 フォーカス</span><img src="outlined-plain-390-now-focus.png" alt="" /><img src="outlined-plain-390-i-focus.png" alt="" /><img src="outlined-plain-390-ii-focus.png" alt="" />
+  <span class="state">720 休み</span><img src="outlined-plain-720-now-rest.png" alt="" /><img src="outlined-plain-720-i-rest.png" alt="" /><img src="outlined-plain-720-ii-rest.png" alt="" />
+  <span class="state">720 hover</span><img src="outlined-plain-720-now-hover.png" alt="" /><img src="outlined-plain-720-i-hover.png" alt="" /><img src="outlined-plain-720-ii-hover.png" alt="" />
+  <span class="state">720 フォーカス</span><img src="outlined-plain-720-now-focus.png" alt="" /><img src="outlined-plain-720-i-focus.png" alt="" /><img src="outlined-plain-720-ii-focus.png" alt="" />
+</div>
+
+<h2>C-quiet-text 静かな字のボタン <small>9 箇所・代表2つ</small></h2>
+<h3>絵だけ: 設定の閉じる × <small><code>components/frame/screen-nav/components/screen-nav-settings-dialog.tsx:103</code></small></h3>
+<div class="context">
+  <figure><img src="quiet-icon-1400-context.png" alt="広い画面の設定の頭" /><figcaption>今・1400（周り）</figcaption></figure>
+  <figure><img src="quiet-icon-390-context.png" alt="狭い画面の設定の頭" /><figcaption>今・390（周り）</figcaption></figure>
+</div>
+<p>(i) は <code>ghost</code>、(ii) は <code>quiet</code>。大きさは3形とも 32x32px。</p>
+<div class="grid">
+  <span></span><span class="head">今</span><span class="head">(i) ghost</span><span class="head">(ii) quiet</span>
+  <span class="state">1400 休み</span><img src="quiet-icon-1400-now-rest.png" alt="" /><img src="quiet-icon-1400-i-rest.png" alt="" /><img src="quiet-icon-1400-ii-rest.png" alt="" />
+  <span class="state">1400 hover</span><img src="quiet-icon-1400-now-hover.png" alt="" /><img src="quiet-icon-1400-i-hover.png" alt="" /><img src="quiet-icon-1400-ii-hover.png" alt="" />
+  <span class="state">1400 フォーカス</span><img src="quiet-icon-1400-now-focus.png" alt="" /><img src="quiet-icon-1400-i-focus.png" alt="" /><img src="quiet-icon-1400-ii-focus.png" alt="" />
+  <span class="state">390 休み</span><img src="quiet-icon-390-now-rest.png" alt="" /><img src="quiet-icon-390-i-rest.png" alt="" /><img src="quiet-icon-390-ii-rest.png" alt="" />
+  <span class="state">390 hover</span><img src="quiet-icon-390-now-hover.png" alt="" /><img src="quiet-icon-390-i-hover.png" alt="" /><img src="quiet-icon-390-ii-hover.png" alt="" />
+  <span class="state">390 フォーカス</span><img src="quiet-icon-390-now-focus.png" alt="" /><img src="quiet-icon-390-i-focus.png" alt="" /><img src="quiet-icon-390-ii-focus.png" alt="" />
+</div>
+
+<h3>字: 設定のナビの「初回の説明をもう一度出す」 <small><code>components/frame/screen-nav/components/settings-face-list.tsx:66</code></small></h3>
+<div class="context">
+  <figure><img src="quiet-text-1400-context.png" alt="広い画面の設定のナビの足" /><figcaption>今・1400（周り）</figcaption></figure>
+  <figure><img src="quiet-text-720-context.png" alt="720 幅の設定のナビの一覧" /><figcaption>今・720（周り。狭いナビの一覧の中）</figcaption></figure>
+</div>
+<p>(i) は <code>ghost</code>、(ii) は <code>quiet</code>。大きさは3形とも 207x36px（720 は 302x36px）。(i) の字は 14px の medium で、並ぶナビの項目（<code>--ink-quiet</code> の 400）より強く見える。</p>
+<div class="grid">
+  <span></span><span class="head">今</span><span class="head">(i) ghost</span><span class="head">(ii) quiet</span>
+  <span class="state">1400 休み</span><img src="quiet-text-1400-now-rest.png" alt="" /><img src="quiet-text-1400-i-rest.png" alt="" /><img src="quiet-text-1400-ii-rest.png" alt="" />
+  <span class="state">1400 hover</span><img src="quiet-text-1400-now-hover.png" alt="" /><img src="quiet-text-1400-i-hover.png" alt="" /><img src="quiet-text-1400-ii-hover.png" alt="" />
+  <span class="state">1400 フォーカス</span><img src="quiet-text-1400-now-focus.png" alt="" /><img src="quiet-text-1400-i-focus.png" alt="" /><img src="quiet-text-1400-ii-focus.png" alt="" />
+  <span class="state">720 休み</span><img src="quiet-text-720-now-rest.png" alt="" /><img src="quiet-text-720-i-rest.png" alt="" /><img src="quiet-text-720-ii-rest.png" alt="" />
+  <span class="state">720 hover</span><img src="quiet-text-720-now-hover.png" alt="" /><img src="quiet-text-720-i-hover.png" alt="" /><img src="quiet-text-720-ii-hover.png" alt="" />
+  <span class="state">720 フォーカス</span><img src="quiet-text-720-now-focus.png" alt="" /><img src="quiet-text-720-i-focus.png" alt="" /><img src="quiet-text-720-ii-focus.png" alt="" />
+</div>
+
+<h2>C-text-link 字のリンク <small>3 箇所・代表1つ</small></h2>
+<h3>設定の演出の「見本をもう一度」 <small><code>components/frame/screen-nav/components/screen-nav-settings-reveal-sample.tsx:109</code></small></h3>
+<div class="context">
+  <figure><img src="text-link-1400-context.png" alt="広い画面の演出の見本" /><figcaption>今・1400（周り）</figcaption></figure>
+  <figure><img src="text-link-390-context.png" alt="狭い画面の演出の見本" /><figcaption>今・390（周り）</figcaption></figure>
+</div>
+<p>(i) は <code>ghost</code>、(ii) は <code>link</code>。大きさ（1400）: 今 84x24・(i) 122x28・(ii) 84x24。390: 今 77x24・(i) 115x28・(ii) 77x24。</p>
+<div class="grid">
+  <span></span><span class="head">今</span><span class="head">(i) ghost</span><span class="head">(ii) link</span>
+  <span class="state">1400 休み</span><img src="text-link-1400-now-rest.png" alt="" /><img src="text-link-1400-i-rest.png" alt="" /><img src="text-link-1400-ii-rest.png" alt="" />
+  <span class="state">1400 hover</span><img src="text-link-1400-now-hover.png" alt="" /><img src="text-link-1400-i-hover.png" alt="" /><img src="text-link-1400-ii-hover.png" alt="" />
+  <span class="state">1400 フォーカス</span><img src="text-link-1400-now-focus.png" alt="" /><img src="text-link-1400-i-focus.png" alt="" /><img src="text-link-1400-ii-focus.png" alt="" />
+  <span class="state">390 休み</span><img src="text-link-390-now-rest.png" alt="" /><img src="text-link-390-i-rest.png" alt="" /><img src="text-link-390-ii-rest.png" alt="" />
+  <span class="state">390 hover</span><img src="text-link-390-now-hover.png" alt="" /><img src="text-link-390-i-hover.png" alt="" /><img src="text-link-390-ii-hover.png" alt="" />
+  <span class="state">390 フォーカス</span><img src="text-link-390-now-focus.png" alt="" /><img src="text-link-390-i-focus.png" alt="" /><img src="text-link-390-ii-focus.png" alt="" />
+</div>
+
+<h2>C-fold-head 折りたたみの見出し <small>2 箇所・代表1つ</small></h2>
+<h3>タスクの「済み」 <small><code>features/task-board/task-list.tsx:108</code></small></h3>
+<div class="context">
+  <figure><img src="fold-head-1400-context.png" alt="広い画面のタスクの段の見出し" /><figcaption>今・1400（周り）</figcaption></figure>
+  <figure><img src="fold-head-390-context.png" alt="狭い画面の引き出しのタスク" /><figcaption>今・390（周り。引き出しのタスク）</figcaption></figure>
+</div>
+<p>(i) は <code>ghost</code>・<code>expander</code>、(ii) は <code>fold</code>・<code>expander</code>。高さ: 今 26・(i) 28・(ii) 26px。</p>
+<div class="grid">
+  <span></span><span class="head">今</span><span class="head">(i) ghost</span><span class="head">(ii) fold</span>
+  <span class="state">1400 休み</span><img src="fold-head-1400-now-rest.png" alt="" /><img src="fold-head-1400-i-rest.png" alt="" /><img src="fold-head-1400-ii-rest.png" alt="" />
+  <span class="state">1400 hover</span><img src="fold-head-1400-now-hover.png" alt="" /><img src="fold-head-1400-i-hover.png" alt="" /><img src="fold-head-1400-ii-hover.png" alt="" />
+  <span class="state">1400 フォーカス</span><img src="fold-head-1400-now-focus.png" alt="" /><img src="fold-head-1400-i-focus.png" alt="" /><img src="fold-head-1400-ii-focus.png" alt="" />
+  <span class="state">390 休み</span><img src="fold-head-390-now-rest.png" alt="" /><img src="fold-head-390-i-rest.png" alt="" /><img src="fold-head-390-ii-rest.png" alt="" />
+  <span class="state">390 hover</span><img src="fold-head-390-now-hover.png" alt="" /><img src="fold-head-390-i-hover.png" alt="" /><img src="fold-head-390-ii-hover.png" alt="" />
+  <span class="state">390 フォーカス</span><img src="fold-head-390-now-focus.png" alt="" /><img src="fold-head-390-i-focus.png" alt="" /><img src="fold-head-390-ii-focus.png" alt="" />
+</div>
+<p>注: <code>screen-design/design-token.md</code> 13.18 は、畳みの見出しは触れると行の地を <code>--surface-raised</code> に上げると決めている。今の「済み」は ink 7% の地で、(ii) もそれを写した。(ii) を採るなら、<code>fold</code> の hover は 13.18 の <code>--surface-raised</code> にそろえる。</p>
+</div>
+
+<h2>(ii) で足した顔 <small>撮った形の定義。名前は仮</small></h2>
+<p>どれも <code>tsukumo-button-override.ts</code> の <code>button</code> に足し、<code>pnpm run theme:build</code> で組み立てた（<code>.astryx-button[data-variant="…"]</code> の規則になる）。Astryx の hover と押したときの重ね塗り（<code>background-image</code>）は、variant の中で <code>none</code> にして打ち消した。</p>
+<pre>"variant:quiet":   地 transparent・字 --ink-quiet・太さ inherit。hover は字を --ink にするだけ
+"variant:outline": 地 transparent・1px solid --rule・字 --ink-soft・太さ inherit。hover は線を --accent に
+"variant:link":    地 transparent・字 --accent・太さ inherit・折り返す。hover で下線
+"variant:fold":    地 transparent・字 --ink-soft の 600・字間 0.02em・左寄せ。hover で ink 7% の地と --ink の字
+"toggle-button" の [data-face="outline"]: 1px solid --rule-control・字と大きさは inherit・左寄せ。押されたら --accent の線と inset 1px</pre>
+<p>撮って分かった実装の論点（ADR で決める）:</p>
+<ol>
+  <li><b>押された印つきに variant が届かない。</b> <code>Button</code> は <code>pressed</code> が <code>"none"</code> 以外だと <code>ToggleButton</code> を描き、<code>ToggleButton</code> は variant を受けずいつも <code>ghost</code> で描く。見本では <code>Button</code> が <code>ToggleButton</code> に <code>data-face={variant}</code> を渡し、テーマの <code>toggle-button</code> の <code>:is([data-face="outline"])</code> で顔を当てた。押された印を持つ枠つきは3箇所・静かな字は2箇所（作業先の絞り込みの札）。<code>ToggleButton</code> は押された札の字を太くするので、その太さを外すかも決める</li>
+  <li><b>字の大きさを持つ場所が無い。</b> <code>Button</code> の <code>size</code> は Astryx の高さ（sm・md・lg）にだけ写り、字はどの size でも Astryx の <code>--text-label-size</code>（14px。768px より狭いと 13px）になる。今の 4型は <code>--font-label</code>（12px）などで描いているので、(ii) の見本では字の大きさを <code>className</code> で渡した（<code>className</code> は置き方と箱だけという <code>ButtonProps</code> の決まりから外れる）。(ii) を採るなら、<code>size</code> を tsukumo の字の段へ写すか、variant が字の大きさを持つかを決める。(i) でも同じ差（12→14px）が出る</li>
+  <li><b>Astryx の高さの固定。</b> Astryx は size ごとに高さを固定する（sm は 28px）。字のリンクと畳みの見出しは <code>className</code> の <code>height: auto</code> で今の 24px・26px に戻した。選択肢の札は中身の高さで伸び、66→74px になった（内側の span の行の高さの分）</li>
+  <li><b>枠つきの線と字の色は箇所ごとにばらつく。</b> 12 箇所の線は <code>--rule</code>・<code>--rule-control</code>・<code>--rule-soft</code>・<code>--usage-rule</code>・<code>--state-ng</code>、字は <code>inherit</code>・<code>--ink</code>・<code>--ink-soft</code>・<code>--ink-quiet</code>・<code>--state-ng</code>・<code>--usage-ink-cell</code> の6通り。<code>className</code> で色を渡せないので、<code>outline</code> 1つにすると線と字の色が1つにそろう。中断（<code>presentational-turn-status.tsx:97</code>）の <code>--state-ng</code> の線を残すなら、警告の色の枠をもう1つ足す</li>
+</ol>
+
+<h2>型の中の箇所 <small>26 箇所。(ii) を採ったときの当て方</small></h2>
+<table>
+  <tr><th>箇所</th><th>型</th><th>今の顔（分類表から）</th><th>(ii) での当て方</th></tr>
+  <tr><td><code>report-head-region.tsx:165</code></td><td>C-outlined</td><td>格子の札・1px <code>--rule-control</code>・押すと accent の線</td><td>outline（押された印）</td></tr>
+  <tr><td><code>usage-review-card.tsx:163</code></td><td>C-outlined</td><td>1px <code>--usage-rule</code>・hover で accent の線</td><td>outline（線の色が <code>--rule</code> に）</td></tr>
+  <tr><td><code>usage-proposal-card.tsx:246</code></td><td>C-outlined</td><td>同上</td><td>outline（同上）</td></tr>
+  <tr><td><code>presentational-turn-status.tsx:97</code></td><td>C-outlined</td><td>44px・1px <code>--state-ng</code> の線と字</td><td>outline では赤が消える。警告の枠を足すか <code>destructive</code></td></tr>
+  <tr><td><code>report-head.tsx:116</code></td><td>C-outlined</td><td>1px <code>--rule-soft</code>・等幅の <code>--ink-soft</code>。押せない札と同じ顔</td><td>outline（等幅の字は中身の側）</td></tr>
+  <tr><td><code>presentational-pending-ask-card.tsx:126</code>・<code>:251</code></td><td>C-outlined</td><td><code>--state-warn</code> の塗り・<code>--ground</code> の 700</td><td>枠つきではなく塗り。<code>warning</code>（薄い塗り）に寄るか、濃い塗りの顔を足す</td></tr>
+  <tr><td><code>presentational-pending-ask-card.tsx:207</code></td><td>C-outlined</td><td>1px <code>--rule</code>・選ぶと warn の線（押された印）</td><td>outline（押された印の線は accent になる）</td></tr>
+  <tr><td><code>presentational-pending-ask-card.tsx:287</code>・<code>:308</code></td><td>C-outlined</td><td>1px <code>--rule</code>・<code>--ink-quiet</code>／<code>--ink</code></td><td>outline</td></tr>
+  <tr><td><code>nav-drawer.tsx:106</code></td><td>C-outlined</td><td>44px・1px <code>--rule</code>・<code>--ink-soft</code>・hover で accent の線</td><td>outline（見本の代表）</td></tr>
+  <tr><td><code>screen-nav-settings-look.tsx:33</code></td><td>C-outlined</td><td>見本の箱・1px <code>--rule</code>・選ぶと accent の線（押された印）</td><td>outline（押された印）</td></tr>
+  <tr><td><code>task-board-filter-bar.tsx:58</code>・<code>:67</code></td><td>C-quiet-text</td><td>28px・透明の枠・<code>--ink-quiet</code>、押されると線と <code>--surface-raised</code> の地（押された印）</td><td>quiet（押された印は <code>ToggleButton</code> に顔が要る）</td></tr>
+  <tr><td><code>map-box-badge.tsx:20</code></td><td>C-quiet-text</td><td>余白 0・12px の ×・hover なし</td><td>quiet（絵だけ）</td></tr>
+  <tr><td><code>usage-proposal-card.tsx:134</code></td><td>C-quiet-text</td><td><code>--usage-ink-faint</code>・hover で字だけ濃く</td><td>quiet（字の色が <code>--ink-quiet</code> に）</td></tr>
+  <tr><td><code>settings-head-search.tsx:27</code></td><td>C-quiet-text</td><td>32x32・<code>--ink-quiet</code> の絵・hover なし</td><td>quiet（絵だけ）</td></tr>
+  <tr><td><code>screen-nav-settings-row-frame.tsx:51</code></td><td>C-quiet-text</td><td>28x28・<code>--ink-quiet</code> の絵・hover で <code>--ink</code></td><td>quiet（絵だけ）</td></tr>
+  <tr><td><code>settings-face-list.tsx:66</code></td><td>C-quiet-text</td><td>36px・左寄せ・<code>--ink-quiet</code></td><td>quiet（見本の代表）</td></tr>
+  <tr><td><code>screen-nav-settings-dialog.tsx:47</code>・<code>:103</code></td><td>C-quiet-text</td><td>36x36・32x32・<code>--ink-quiet</code> の絵・hover で <code>--ink</code></td><td>quiet（絵だけ。:103 は見本の代表）</td></tr>
+  <tr><td><code>room-cell.tsx:64</code></td><td>C-text-link</td><td>余白も枠も地も無い <code>inherit</code> の字・<code>nowrap</code> で切る</td><td>link（字の色が accent に。ハブの部屋の名前）</td></tr>
+  <tr><td><code>persona-memory-section.tsx:57</code></td><td>C-text-link</td><td><code>--ink</code>・閉じると1行で省略・開くと折り返す・hover で下線</td><td>link（字の色が accent に）</td></tr>
+  <tr><td><code>screen-nav-settings-reveal-sample.tsx:109</code></td><td>C-text-link</td><td>accent の label</td><td>link（見本の代表）</td></tr>
+  <tr><td><code>auto-memory-overview.tsx:93</code></td><td>C-fold-head</td><td>26px 以上・幅いっぱい・<code>--ink-soft</code> の 600</td><td>fold</td></tr>
+  <tr><td><code>task-list.tsx:108</code></td><td>C-fold-head</td><td>同上</td><td>fold（見本の代表）</td></tr>
+</table>
+
+<h2>属性で落ちた型の箇所の顔 <small>論点 3・16 箇所</small></h2>
+<p>後段（GH-3452 disclosure・GH-3446 popover・GH-3445 受け口）で <code>Button</code> の受け口を広げたあと、今の見た目をどの顔で保てるか。どの顔にも当たらない箇所は、受け口を広げても素の <code>&lt;button&gt;</code> のまま残す。</p>
+<table>
+  <tr><th>箇所</th><th>型</th><th>今の顔</th><th>当たる顔</th><th>後段</th></tr>
+  <tr><td><code>task-list.tsx:127</code></td><td>C-expander-controls</td><td>透明・<code>--ink-soft</code> の 500、触れる・開くと ink 10% の地</td><td>ghost に近い（字が <code>--ink</code> に・地が 5%）</td><td>GH-3452</td></tr>
+  <tr><td><code>task-board-filter-bar.tsx:44</code></td><td>C-expander-controls</td><td>28px・同上</td><td>ghost に近い</td><td>GH-3452</td></tr>
+  <tr><td><code>room-row.tsx:123</code></td><td>C-expander-controls</td><td>高さ 14px・吹き出しへ溶ける帯の地・accent の小さな字</td><td class="warn">どれにも当たらない</td><td>GH-3452</td></tr>
+  <tr><td><code>nav-drawer.tsx:36</code></td><td>C-dialog-expanded</td><td>44x44・1px <code>--rule-control</code>・<code>--ink-soft</code> の絵・hover で accent の線</td><td>outline（絵だけ）</td><td>GH-3452</td></tr>
+  <tr><td><code>screen-nav-session-tag.tsx:63</code></td><td>C-dialog-expanded</td><td>休みは透明の枠と <code>--ink</code> の字、触れる・開くと accent の線と <code>--surface-accent</code> の地</td><td class="warn">どれにも当たらない（休みは quiet、触れると枠）</td><td>GH-3452</td></tr>
+  <tr><td><code>session-outline.tsx:90</code></td><td>C-event-opener</td><td>幅いっぱい・<code>--ink-quiet</code>・hover で <code>--surface-accent</code></td><td>行全体の口（<code>C-whole-row</code>）に近い</td><td>GH-3445</td></tr>
+  <tr><td><code>presentational-work-strip.tsx:433</code></td><td>C-popup-anchor</td><td>地なし・中の線を状態ごとの色で塗る</td><td class="warn">どれにも当たらない（進み具合の区間）</td><td>GH-3446</td></tr>
+  <tr><td><code>phone-composer-box.tsx:70</code></td><td>C-popup-anchor</td><td>34x30・1px <code>--rule</code>・<code>--ink-soft</code></td><td>outline（絵だけ）</td><td>GH-3446</td></tr>
+  <tr><td><code>settings-nav-chip.tsx:39</code></td><td>C-popup-anchor</td><td>36px・1px <code>--rule</code>・<code>--ink</code></td><td>outline</td><td>GH-3446</td></tr>
+  <tr><td><code>presentational-turn-status.tsx:106</code></td><td>C-autofocus</td><td>44px・1px <code>--rule</code>・<code>--ink</code></td><td>outline</td><td>GH-3445</td></tr>
+  <tr><td><code>phone-composer-box.tsx:109</code>・<code>:117</code></td><td>C-autofocus</td><td>44px・左寄せ・<code>--ink</code> の <code>--font-subheading</code></td><td>行全体の口（<code>C-whole-row</code>）</td><td>GH-3445</td></tr>
+  <tr><td><code>usage-card.tsx:19</code></td><td>C-usage-busy</td><td>44px・1px <code>--panel-edge</code>・<code>--panel-glass</code> の地の丸い札・hover で accent の線</td><td>outline に近い（地のガラスは保てない）</td><td>GH-3445</td></tr>
+  <tr><td><code>usage-meter.tsx:23</code></td><td>C-usage-busy</td><td>透明・<code>--ink</code>、開くと <code>--surface-raised</code> の地</td><td>ghost に近い</td><td>GH-3445</td></tr>
+  <tr><td><code>ability-list.tsx:25</code></td><td>C-data-attr</td><td>幅いっぱい・透明・hover で ink 6%・印つきは金の地</td><td>行全体の口（<code>C-whole-row</code>）</td><td>GH-3445</td></tr>
+  <tr><td><code>lantern-calendar.tsx:189</code></td><td>C-data-attr</td><td>高さ 3.5rem・透明の枠、見た日は accent の線と地（<code>data-*</code> で替える）</td><td class="warn">どれにも当たらない（暦の日の升）</td><td>GH-3445</td></tr>
+</table>
+<p>数: outline 5（うち1つは地を保てない）・ghost に近い 3・行全体の口 4・どれにも当たらない 4。行全体の口の4箇所は、一覧の行のボタンの部品の課題（GH-3450）の側で扱う。</p>
+
+<h2>設計システムの作法</h2>
+<ul>
+  <li><b>Astryx の Button</b>（<code>pnpm exec astryx component Button --source</code>）: variant は primary・secondary・ghost・destructive の4つで、どれも 1px の枠を持たない。字の太さ medium・<code>nowrap</code> と省略・hover と押したときの重ね塗り・<code>:active</code> の縮みは variant によらず足す。テーマの <code>components.button["variant:…"]</code> と <code>ButtonVariantMap</code> の拡張で variant を足せる（<code>warning</code> がその例）</li>
+  <li><b>ADR 0053</b>: ボタンは「Astryx の 4 種の見た目に寄る」。意味の区別に variant が無いときだけ足し、見た目だけの区別は落とす</li>
+  <li><b>強さの段（Impeccable）</b>: <code>critique-rubric.md</code> は「押す口は primary 1つ・secondary 1〜2つ、残りはまとめる」、<code>mode-operate.md</code> は「どの口も利用者が使い方を知っている標準の部品で、字の段と強さの段がはっきりしている」を物差しにする。標準の部品の例に挙がる Material のボタンは filled・tonal・outlined・text の4段で、枠（outlined）と字（text）も標準の段に入る（<code>android.md</code>）。枠つきを (i) に寄せると、押された印の無い口は薄い塗りになり、押された印を持つ札は休みで枠も地も無くなって、選んだ札との差が地の濃さ 10% だけになる</li>
+  <li><b>押せることの見え方</b>: 休みで枠も地も無い口（静かな字・字のリンク）は、位置と字の色で押せると読ませる。hover の地（ghost）は押せる範囲を示すが、文の中の字のリンクに地が乗ると、文から浮いたボタンに見える</li>
+  <li><b>フォーカスの輪</b>: 3形とも Astryx の共通の輪（2px の accent）が出た。今の素の <code>&lt;button&gt;</code> も <code>theme.css</code> の輪で同じ色・太さ</li>
+  <li><b>押せる大きさ</b>: 3形とも 24x24px を割らない（字のリンク 84x24・畳みの見出し 26px）</li>
+</ul>
+</body>
+</html>

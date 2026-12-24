@@ -183,8 +183,10 @@ CSS に無い名前は `undefined` のままなので、**綴りを間違える�
   Astryx が出す `data-*`（`data-color`・`data-level` など）で配線を見る
 - **`VStack` / `HStack`** は向きの決まった並べで、向きを値で切り替える箇所だけ `Stack` を直接使う
 - **`Button`**: 押せないは **`aria-disabled` の1通り**。押せないときの見た目は既定で透かし、字や地を
-  沈める顔が要るときは**押せないときの顔ごと variant の1つの値にする**（押せないを別の prop の軸にしない）。**押せる行・押せる文字**（タスクの ID・件数の
-  チップ・暦の日・吹き出しのように、中身そのものを押すもの）は `Button` にしない
+  沈める顔が要るときは**押せないときの顔ごと variant の1つの値にする**（押せないを別の prop の軸にしない）。**押せる行と、押す面が中身の器そのもの**
+  （一覧の行・暦の日・吹き出しのように、中身そのものを押すもの）は `Button` にしない。文の中の字のリンクは `text-link`、枠で区切るボタン（タスクの ID を含む）は
+  `outline`、畳みの見出しは `fold-head`、件数つきの絞り込みは `ghost` の variant で `Button` にする（`text-link`・`outline`・`fold-head` は ADR 0170 で足すと決めた variant で、
+  `ButtonVariant` に入るまでは素の `<button>` のまま。variant ごとの見た目と `className` の分担は ADR 0170 論点 2）
 - **待ちの見せ方**: 短い操作は `Spinner`（回転）、一覧の読み込みは `Skeleton`（明滅）、遅延読み込みの本体は `aria-busy="true"` の空の器
 - **バッジ（Badge / Chip）・`<details>`・地の段を持つ箱（Card / Surface）は部品にしない**（箱の値が配置先
   ごとに違い、値を全部 `className` で渡すことになる。1つずつの理由は `docs/history/decision.md`
