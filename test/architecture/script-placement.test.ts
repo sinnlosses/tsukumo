@@ -20,6 +20,8 @@ const SINGLE_READER_SHARED_FILES = {
     "門のテスト（test/architecture/count-ledger.test.ts）と文書の生成器の登録簿が同じ台帳の登録簿を読む",
   "scripts/shared/design-token-count.ts":
     "台帳の登録簿が使う計測関数で、門のテストと同じ側（test/）の鏡のテストも読む",
+  "scripts/shared/raw-button-count.ts":
+    "台帳の登録簿が使う計測関数で、門のテストと同じ側（test/）の鏡のテストも読む",
 } as const satisfies Record<string, string>
 
 const READERS = sharedFileReaders(readScriptSources())

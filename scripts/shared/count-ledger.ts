@@ -5,6 +5,7 @@ import {
   marginDeclarationCount,
   rawScaleReferenceCount,
 } from "./design-token-count.ts"
+import { rawButtonTotal } from "./raw-button-count.ts"
 import type { SourceTable } from "./source-table.ts"
 
 export type CountLedger = {
@@ -26,6 +27,12 @@ export const COUNT_LEDGERS = {
           "スライドの枠の内側の余白（16px・20px）と枠の間（32px）。ADR 0159 論点6 の見本の値で、意味のトークンに当たる段が無い（report-notation-slide.css）",
       },
     ],
+  },
+  "raw-button": {
+    measure: rawButtonTotal,
+    increasedHint:
+      "components/ui/ のラッパー部品を使う。素のまま残すなら docs/research/raw-button-classification.md の D の型に当たるかを見る",
+    raises: [],
   },
   "margin-declaration": {
     measure: (table) => browserCssTotal(table, marginDeclarationCount),
