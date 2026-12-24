@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8" />
+<title>素の button の押せない・戻り先・択一 — 今・寄せた後・部品の約束を変えた後（2026-12-24・GH-3451）</title>
+<style>
+  :root { color-scheme: dark; }
+  body { margin: 0; padding: 24px 28px 64px; background: #141318; color: #ece9ef; font: 14px/1.7 system-ui, "Hiragino Sans", sans-serif; }
+  h1 { font-size: 24px; line-height: 1.35; margin: 0 0 10px; }
+  h2 { font-size: 20px; margin: 44px 0 8px; padding-top: 14px; border-top: 1px solid #2c2a33; }
+  h3 { font-size: 16px; margin: 22px 0 6px; }
+  h3 small, h2 small { font-weight: 400; color: #9a95a0; margin-left: 8px; font-size: 13px; }
+  p, ul, ol { margin: 0 0 12px; color: #b9b4bf; max-width: 1180px; }
+  ul, ol { padding-left: 20px; }
+  code { font-size: 12.5px; color: #d9d3df; }
+  table { border-collapse: collapse; margin: 0 0 16px; font-size: 13px; color: #b9b4bf; }
+  th, td { padding: 6px 16px 6px 0; text-align: left; border-bottom: 1px solid #2c2a33; vertical-align: top; }
+  th { color: #ece9ef; font-weight: 600; }
+  .rec { display: inline-block; margin-left: 6px; padding: 0 8px; border-radius: 999px; background: rgb(240 197 138 / 0.18); color: #f0c58a; font-size: 12px; font-weight: 600; line-height: 21px; }
+  .ok { color: #9fd5a8; } .warn { color: #f0c58a; } .ng { color: #f08a8a; }
+  .grid { display: grid; gap: 10px 18px; align-items: start; margin: 8px 0 18px; overflow-x: auto; }
+  .grid.c1 { grid-template-columns: 150px max-content; }
+  .grid.c3 { grid-template-columns: 110px repeat(3, max-content); }
+  .grid.c4 { grid-template-columns: repeat(4, max-content); }
+  .grid.c4 img { width: 300px; }
+  .grid .head { font-size: 12.5px; color: #ece9ef; font-weight: 600; }
+  .grid .state { font-size: 12.5px; color: #9a95a0; padding-top: 4px; }
+  .grid img, .context img { display: block; border: 1px solid #2c2a33; border-radius: 6px; }
+  .grid figure { margin: 0; }
+  .zoom-toggle:has(input:checked) ~ * .grid.zoomable img { zoom: 2; image-rendering: pixelated; }
+  .context { display: flex; gap: 18px; flex-wrap: wrap; margin: 6px 0 10px; }
+  .context figure { margin: 0; }
+  figcaption { font-size: 12px; color: #9a95a0; margin-top: 4px; max-width: 390px; }
+  .zoom-toggle { position: sticky; top: 0; z-index: 1; display: inline-flex; gap: 8px; align-items: center; padding: 6px 12px; margin: 4px 0 8px; border: 1px solid #2c2a33; border-radius: 8px; background: #1d1b22; font-size: 13px; color: #cfcad5; }
+</style>
+</head>
+<body>
+<h1>素の button の押せない・戻り先・択一 — 今・寄せた後・部品の約束を変えた後</h1>
+<p>GH-3417 の分類（<code>docs/research/raw-button-classification.md</code>）で、<code>ui/</code> の部品へ寄せると挙動が変わる素の <code>&lt;button&gt;</code> 7 箇所（<code>C-native-disabled</code> 4・<code>C-dialog-no-return</code> 2・<code>C-radio-choice</code> 1）を、どう扱うかを決めるための見本。型ごとに代表を作業ツリーで一時的に <code>Button</code>・<code>SegmentedControl</code> へ置き換え、Playwright（Chromium と WebKit）で Tab・Enter・Esc を押して、フォーカスの在りかを測って撮った。撮ったあと <code>git restore</code> で戻し、一時の E2E も消した。会話はすべて fake driver の架空の疑似セッション。</p>
+<ul>
+  <li><b>今</b>: いまの素の <code>&lt;button&gt;</code></li>
+  <li><b>寄せた後</b>: いまの部品の約束のまま寄せた形。押せないは <code>Button</code> の <code>aria-disabled</code>（論点 1 の (b)）、戻り先は <code>Button</code> の <code>disclosure: dialog</code>、択一は <code>SegmentedControl</code>（選択肢ごとの色なし）</li>
+  <li><b>部品の約束を変えた後</b>: 押せないは <code>Button</code> に Tab から外れる押せないを足す (a)。動きは今と同じなので、今の画で代える。戻り先は部品を変える必要がないので無い。択一は <code>SegmentItem</code> に <code>className</code> の受け口を足し、選択肢ごとの色とチェックの印を保った形</li>
+</ul>
+<p>見た目は押せないの代表を <code>secondary</code>、戻り先を <code>ghost</code> で撮った（<code>outline</code> は GH-3455 が足すまで <code>ButtonVariant</code> に無い）。<code>outline</code> の見た目の比べは <code>docs/history/mockup/button-face-2026-12-24/compare.html</code>。撮り方は広い 1400x900、狭い 720x900 と 390x844。フォーカスの輪は、押せないと択一はアプリの <code>:focus-visible</code> の輪、戻り先は在りかを見分けるために撮影時に足した赤い <code>:focus</code> の枠。</p>
+
+<label class="zoom-toggle"><input type="checkbox" /> 切り抜きを2倍に拡大して見る</label>
+
+<div>
+<h2>まとめ</h2>
+<table>
+  <tr><th>論点</th><th>箇所</th><th>今</th><th>寄せた後</th><th>部品の約束を変えた後</th><th>推奨</th></tr>
+  <tr><td>1 押せない</td><td>4</td><td>押せない口を Tab が飛ばす。理由の <code>title</code> はマウスを乗せたときだけ読める。ピンは5件挿すと各行の Tab の止まりが1つ減る</td><td>(b) 押せない口でも Tab が止まり、名前と「押せない」と理由が読み上げに乗る。ピンは Tab で止まると器が現れて理由の <code>title</code> を持つ。使用量の提案の主ボタン2つは理由を持たないので、足す必要がある</td><td>(a) 今と同じ。凍結した ADR 0052 論点 7 と <code>bundle-style-component.md</code> の「押せないは1通り」を新しい ADR で改める</td><td>(b)<span class="rec">推奨</span></td></tr>
+  <tr><td>2 戻り先</td><td>2</td><td>WebKit で「詳しく」を押して開き Esc で閉じると、フォーカスが <code>body</code> に落ち、次の Tab は入力欄へ飛ぶ。Chromium と Enter で開いたときは「詳しく」へ戻る</td><td>どのブラウザ・開き方でも「詳しく」へ戻り、次の Tab は「ほか 2」</td><td>—</td><td>寄せる<span class="rec">推奨</span></td></tr>
+  <tr><td>3 択一の色</td><td>1</td><td>3つとも Tab で止まり、矢印は効かない。選んだ札は意味の色（計画は緑・却下は赤）とチェックの印</td><td>選んだ札だけが Tab で止まり、矢印で選ぶ。色とチェックの印が消え、選んだ札は灰の浮いた地だけ</td><td>Tab と矢印は寄せた後と同じ。色とチェックの印は今と同じ</td><td>受け口を足す<span class="rec">推奨</span></td></tr>
+</table>
+<p>推奨の理由:</p>
+<ul>
+  <li>論点 1: <code>docs/architecture/browser/bundle-style-component.md</code> の <code>Button</code> の項と ADR 0052 論点 7 が「押せないは <code>aria-disabled</code> の1通り」と決めている。同じ画面の <code>Button</code>（<code>session-detail-panel.tsx</code> の <code>SessionPinToggle</code>、<code>usage-review-card.tsx</code> の「減らし方を見てもらう」）は、すでに押せないときも Tab で止まる。Astryx の <code>Button</code> と <code>SegmentedControl</code> も、押せない口をフォーカスできるまま残す（Astryx の <code>spec:AST-085</code>。<code>SegmentedControlItem.tsx</code> のコメント）</li>
+  <li>論点 2: <code>docs/architecture/screen-design/narrow-screen.md</code>「板」が「閉じたら押した口へフォーカスを戻す」と書いており、今の2箇所は WebKit で押して開くとこれを満たさない。cmux と iPhone の Safari は WebKit</li>
+  <li>論点 3: 選択肢ごとの色は <code>--state-ok</code>・<code>--state-ng</code> の意味の色で、ADR 0053 論点 3 の物差し（意味の区別に variant が無いときは足す）では意味の区別に当たる。受け口は <code>SegmentItem</code> に <code>className</code> を1つ足すだけで、Astryx の <code>SegmentedControlItem</code> はもとから <code>className</code> を受ける</li>
+</ul>
+
+<h2>1. 押せない（C-native-disabled） <small>4 箇所・代表2つ</small></h2>
+<p>箇所: <code>session-outline.tsx:222</code>（戻る口）・<code>:244</code>（ピン）、<code>usage-proposal-card.tsx:126</code>（提案の主ボタン）、<code>usage-review-card.tsx:274</code>（もう一度見てもらう）。押せない状態は撮影のために一時的に強制した（ピンは5件挿した状態、使用量は提案を頼んでいる最中）。</p>
+
+<h3>ピン <small><code>session-outline.tsx:244</code>・1400・セッションの「今日」の先頭の行から Tab を押した</small></h3>
+<p>今: 行 → 行 → 行（ピンは器ごと隠れたまま）。(b): 行 → ピン（<code>aria-disabled="true"</code>・<code>title</code>「ピンは5件まで。どれかを外すと挿せる」）→ 行 → ピン → …。器 <code>.outline-session-pin-slot</code> は hover と <code>:focus-within</code> のあいだだけ見えるので、Tab で止まると押せないピンが現れる。ピンを挿せる状態（5件未満）では、今もピンで Tab が止まる。(b) は Tab の止まり方を挿した件数で変えない形になる。</p>
+<div class="grid c3 zoomable">
+  <span></span><span class="head">今（(a) も同じ）</span><span class="head">(b) aria-disabled</span><span></span>
+  <span class="state">Tab 0（先頭の行）</span><img src="pin-1400-now-tab0.png" alt="" /><img src="pin-1400-after-tab0.png" alt="" /><span></span>
+  <span class="state">Tab 1</span><img src="pin-1400-now-tab1.png" alt="" /><img src="pin-1400-after-tab1.png" alt="" /><span class="state">今は2行目へ移った（切り抜きの外）。(b) は先頭の行のピンで止まった</span>
+</div>
+<table>
+  <tr><th>Tab</th><th>今（(a) も同じ）</th><th>(b) aria-disabled</th></tr>
+  <tr><td>0</td><td>1行目</td><td>1行目</td></tr>
+  <tr><td>1</td><td>2行目</td><td class="warn">1行目のピン（押せない）</td></tr>
+  <tr><td>2</td><td>3行目</td><td>2行目</td></tr>
+  <tr><td>3</td><td>ほかの作業ツリー・探す</td><td class="warn">2行目のピン（押せない）</td></tr>
+  <tr><td>4</td><td>（一覧の外）</td><td>3行目</td></tr>
+  <tr><td>5</td><td>（一覧の外）</td><td class="warn">3行目のピン（押せない）</td></tr>
+</table>
+
+<h3>使用量の見直し <small><code>usage-review-card.tsx:274</code>・<code>usage-proposal-card.tsx:126</code>・1400・節の頭から Tab を押した</small></h3>
+<table>
+  <tr><th>Tab</th><th>今（(a) も同じ）</th><th>(b) aria-disabled</th></tr>
+  <tr><td>1</td><td>変えるもの・根拠・出典・確かめる数</td><td class="warn">もう一度見てもらう（押せない・<code>title</code>「いま提案を頼んでいる。終わってからもう一度押す。」）</td></tr>
+  <tr><td>2</td><td>見送る</td><td>変えるもの・根拠・出典・確かめる数</td></tr>
+  <tr><td>3</td><td>変えるもの・根拠・出典・確かめる数</td><td class="warn">tsukumo に頼む（押せない・<code>title</code> なし）</td></tr>
+  <tr><td>4</td><td>見送る</td><td>見送る</td></tr>
+  <tr><td>5</td><td>変えるもの・根拠・出典・確かめる数</td><td>変えるもの・根拠・出典・確かめる数</td></tr>
+  <tr><td>6</td><td>見送る</td><td class="warn">タスクにする（押せない・<code>title</code> なし）</td></tr>
+</table>
+<p>(b) では、提案の主ボタン（<code>usage-proposal-card.tsx:126</code>）は理由を持たないまま Tab で止まる。採るなら、理由を <code>title</code> か <code>ariaDescription</code> で渡す必要がある。戻る口（<code>:222</code>）は accent の線と地を持ち、どの variant にも当たらないので、見た目は素のまま残す案にした（ADR 0170 論点 3 と同じ扱い）。(b) を採るなら、押せないだけは <code>aria-disabled</code> と押下の無視をそろえる。</p>
+<div class="grid c1">
+  <span class="state">頭・Tab 1・今</span><img src="retry-1400-now-head-tab0.png" alt="" />
+  <span class="state">頭・Tab 1・(b)</span><img src="retry-1400-after-head-tab0.png" alt="" />
+  <span class="state">提案・Tab 2・今</span><img src="retry-1400-now-proposal-tab1.png" alt="" />
+  <span class="state">提案・Tab 2・(b)</span><img src="retry-1400-after-proposal-tab1.png" alt="" />
+  <span class="state">提案・Tab 3・今</span><img src="retry-1400-now-proposal-tab2.png" alt="" />
+  <span class="state">提案・Tab 3・(b)</span><img src="retry-1400-after-proposal-tab2.png" alt="" />
+</div>
+<p>切り抜きは先頭の提案の札だけを写す。今の Tab 3 は2枚目の提案の札へ移ったので、切り抜きに輪が無い。Tab 4 から先は表だけで示した。</p>
+
+<h2>2. 答え待ちのカードの戻り先（C-dialog-no-return） <small>2 箇所・代表1つ</small></h2>
+<p>箇所: <code>presentational-pending-ask-card.tsx:53</code>（詳しく）・<code>:83</code>（ほか n）。代表は「詳しく」。390x844 で、入力欄にフォーカスを置いてから「詳しく」を押して板を開き、Esc で閉じた（押した道）。もう1つは、Tab で「詳しく」に当てて Enter で開き、Esc で閉じた（Enter の道）。撮影は動きありの設定（<code>prefers-reduced-motion: no-preference</code>）で行った。</p>
+<table>
+  <tr><th>ブラウザ</th><th>道</th><th>今: Esc のあと → 次の Tab</th><th>寄せた後: Esc のあと → 次の Tab</th></tr>
+  <tr><td>Chromium</td><td>押した</td><td>詳しく → ほか 2</td><td>詳しく → ほか 2</td></tr>
+  <tr><td>Chromium</td><td>Enter</td><td>詳しく</td><td>詳しく</td></tr>
+  <tr><td>WebKit</td><td>押した</td><td class="ng"><code>body</code> → 入力欄</td><td class="ok">詳しく → ほか 2</td></tr>
+  <tr><td>WebKit</td><td>Enter</td><td>詳しく</td><td>詳しく</td></tr>
+</table>
+<p>WebKit は押してもボタンにフォーカスを移さないので、板の <code>showModal</code> が覚える戻り先が「詳しく」にならない。<code>Button</code> の <code>dialog</code> は <code>onClick</code> の前に <code>focusPressedOpener</code>（押した口への <code>focus()</code>）を呼ぶので、WebKit でも戻る。Chromium と Enter の道は今も寄せた後も同じ。</p>
+<div class="grid c4">
+  <span class="head">今・WebKit・押した</span><span class="head">寄せた後・WebKit・押した</span><span class="head">今・Chromium・押した</span><span class="head">寄せた後・Chromium・押した</span>
+  <img src="return-390-now-webkit-click-esc.png" alt="" /><img src="return-390-after-webkit-click-esc.png" alt="" /><img src="return-390-now-chromium-click-esc.png" alt="" /><img src="return-390-after-chromium-click-esc.png" alt="" />
+  <span class="head">今・WebKit・Enter</span><span class="head">寄せた後・WebKit・Enter</span><span class="head">今・Chromium・Enter</span><span class="head">寄せた後・Chromium・Enter</span>
+  <img src="return-390-now-webkit-enter-esc.png" alt="" /><img src="return-390-after-webkit-enter-esc.png" alt="" /><img src="return-390-now-chromium-enter-esc.png" alt="" /><img src="return-390-after-chromium-enter-esc.png" alt="" />
+</div>
+
+<h2>3. 択一の色（C-radio-choice） <small>1 箇所</small></h2>
+<p>箇所: <code>draft-sort-panel.tsx:131</code>（ドラフトの仕分けの計画・却下・あとで）。受け口を足した後は、<code>SegmentItem</code> に <code>className</code> を足し、選んだ札（<code>aria-checked="true"</code>）に今と同じ意味の色を当て、選んだ札にだけチェックの印を <code>icon</code> で渡した。</p>
+<table>
+  <tr><th></th><th>今</th><th>寄せた後（色をやめる）</th><th>受け口を足した後</th></tr>
+  <tr><td>Tab の止まり方（札2枚）</td><td>計画 → 却下 → あとで → 次の札の計画（1枚に3つ）</td><td>あとで → 次の札のあとで → 頼む（選んだものだけ1枚に1つ）</td><td>寄せた後と同じ</td></tr>
+  <tr><td>矢印</td><td>効かない</td><td>選び直す。あとでから → で計画へ回る</td><td>寄せた後と同じ</td></tr>
+  <tr><td>フォーカスの輪</td><td>群の <code>overflow: hidden</code> に切られ、札の左の縦線だけが見える</td><td>札を囲む輪</td><td>寄せた後と同じ</td></tr>
+  <tr><td>選んだ札の見た目</td><td>計画は緑の字と地、却下は赤のチェックと薄い赤の地、あとでは浮いた地。どれも左にチェック</td><td>灰の浮いた地と太い字。チェックなし</td><td>今と同じ色とチェック。外枠は Astryx の溝の形</td></tr>
+  <tr><td>狭い 720・390 で開けるか</td><td>開ける</td><td>開ける</td><td>開ける</td></tr>
+</table>
+<p>Tab で選んだ札だけに止まり、矢印で選び直すのは、Astryx の <code>SegmentedControlItem</code> の <code>tabIndex={isSelected ? 0 : -1}</code> の動き（radio group の作法）。今の仕分けは <code>role="radio"</code> なのに矢印が効かず、読み上げの案内（矢印で選ぶ）と食い違っている。</p>
+<div class="grid c3 zoomable">
+  <span></span><span class="head">今</span><span class="head">寄せた後（色をやめる）</span><span class="head">受け口を足した後</span>
+  <span class="state">1400 休み</span><img src="sort-1400-now-rest.png" alt="" /><img src="sort-1400-after-rest.png" alt="" /><img src="sort-1400-contract-rest.png" alt="" />
+  <span class="state">1400 hover</span><img src="sort-1400-now-hover.png" alt="" /><img src="sort-1400-after-hover.png" alt="" /><img src="sort-1400-contract-hover.png" alt="" />
+  <span class="state">1400 フォーカス</span><img src="sort-1400-now-focus.png" alt="" /><img src="sort-1400-after-focus.png" alt="" /><img src="sort-1400-contract-focus.png" alt="" />
+  <span class="state">1400 計画を選んだ</span><img src="sort-1400-now-on-plan.png" alt="" /><img src="sort-1400-after-on-plan.png" alt="" /><img src="sort-1400-contract-on-plan.png" alt="" />
+  <span class="state">1400 却下を選んだ</span><img src="sort-1400-now-on-drop.png" alt="" /><img src="sort-1400-after-on-drop.png" alt="" /><img src="sort-1400-contract-on-drop.png" alt="" />
+  <span class="state">1400 あとでを選んだ</span><img src="sort-1400-now-on-later.png" alt="" /><img src="sort-1400-after-on-later.png" alt="" /><img src="sort-1400-contract-on-later.png" alt="" />
+  <span class="state">720 休み</span><img src="sort-720-now-rest.png" alt="" /><img src="sort-720-after-rest.png" alt="" /><img src="sort-720-contract-rest.png" alt="" />
+  <span class="state">720 計画を選んだ</span><img src="sort-720-now-on-plan.png" alt="" /><img src="sort-720-after-on-plan.png" alt="" /><img src="sort-720-contract-on-plan.png" alt="" />
+  <span class="state">390 休み</span><img src="sort-390-now-rest.png" alt="" /><img src="sort-390-after-rest.png" alt="" /><img src="sort-390-contract-rest.png" alt="" />
+  <span class="state">390 計画を選んだ</span><img src="sort-390-now-on-plan.png" alt="" /><img src="sort-390-after-on-plan.png" alt="" /><img src="sort-390-contract-on-plan.png" alt="" />
+</div>
+<div class="context">
+  <figure><img src="sort-390-now-page.png" alt="" width="260" /><figcaption>今・390（周り）</figcaption></figure>
+  <figure><img src="sort-390-after-page.png" alt="" width="260" /><figcaption>寄せた後・390（周り）</figcaption></figure>
+  <figure><img src="sort-390-contract-page.png" alt="" width="260" /><figcaption>受け口を足した後・390（周り）</figcaption></figure>
+</div>
+
+<h2>7 箇所に当てる見た目 <small>ADR 0170 論点 3 の表の形</small></h2>
+<table>
+  <tr><th>箇所</th><th>型</th><th>当てる見た目（推奨の答えのとき）</th></tr>
+  <tr><td><code>session-outline.tsx:222</code> 戻る口</td><td><code>C-native-disabled</code></td><td>素のまま残す（accent の線と <code>--surface-accent</code> の地はどの variant にも当たらない）</td></tr>
+  <tr><td><code>session-outline.tsx:244</code> ピン</td><td><code>C-native-disabled</code></td><td><code>outline</code></td></tr>
+  <tr><td><code>usage-proposal-card.tsx:126</code> 提案の主ボタン</td><td><code>C-native-disabled</code></td><td><code>outline</code></td></tr>
+  <tr><td><code>usage-review-card.tsx:274</code> もう一度見てもらう</td><td><code>C-native-disabled</code></td><td><code>outline</code></td></tr>
+  <tr><td><code>presentational-pending-ask-card.tsx:53</code> 詳しく</td><td><code>C-dialog-no-return</code></td><td><code>ghost</code>・<code>disclosure: dialog</code></td></tr>
+  <tr><td><code>presentational-pending-ask-card.tsx:83</code> ほか n</td><td><code>C-dialog-no-return</code></td><td><code>ghost</code>・<code>disclosure: dialog</code></td></tr>
+  <tr><td><code>draft-sort-panel.tsx:131</code> 仕分けの3択</td><td><code>C-radio-choice</code></td><td><code>SegmentedControl</code>（選択肢ごとの色の受け口つき）</td></tr>
+</table>
+
+<h2>設計システムの作法</h2>
+<ul>
+  <li>押せない口: Astryx は押せない口をフォーカスできるまま残し、理由を説明として読ませる（<code>spec:AST-085</code>。<code>SegmentedControlItem.tsx</code> の「The selected segment holds the Tab stop, disabled or not」）。tsukumo の <code>Button</code> も同じ約束で、(a) はこの約束から外れる</li>
+  <li>板の戻り先: 板（モーダル）を閉じたら開いた口へフォーカスを戻す。<code>narrow-screen.md</code>「板」が正典</li>
+  <li>択一: <code>role="radio"</code> の群は、選んだ札だけが Tab で止まり、矢印で選び直す。今の仕分けは役だけ radio で動きが合っていない</li>
+  <li>意味の色: 色だけで状態を伝えない。今も受け口を足した後も、色に加えてチェックの印と字で選んだ札を伝える</li>
+</ul>
+</div>
+</body>
+</html>
