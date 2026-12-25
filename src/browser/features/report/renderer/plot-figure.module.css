@@ -5,6 +5,16 @@
   overflow: visible;
 }
 
+/* 左の余白は件数の目盛りの数字の置き場 */
+.plot-histogram {
+  box-sizing: border-box;
+  padding-left: 2.5em;
+}
+
+.plot-grid {
+  stroke: var(--rule-quiet);
+}
+
 .plot-axis {
   stroke: var(--rule);
   stroke-width: 2;

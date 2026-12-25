@@ -25,6 +25,7 @@ import {
   stackPinned,
   type TextBox,
   truncateToWidth,
+  wrapItems,
   wrapToWidth,
 } from "../../../../../src/browser/features/report/renderer/chart-label-layout.ts"
 
@@ -34,6 +35,15 @@ describe("注記の折り返し", () => {
   it("幅に収まる字は1行、収まらない字は字の単位で折る", () => {
     expect(wrapToWidth("架空の注記", measure, 100)).toEqual(["架空の注記"])
     expect(wrapToWidth("架空の注記", measure, 36)).toEqual(["架空の", "注記"])
+  })
+})
+
+describe("値0の項目の行", () => {
+  it("幅に収まる項目は1行に並べ、超えるときは項目の区切りで折る", () => {
+    const items = ["架空一", "架空二", "架空三"]
+
+    expect(wrapItems("値 0: ", items, measure, 240)).toEqual(["値 0: 架空一・架空二・架空三"])
+    expect(wrapItems("値 0: ", items, measure, 160)).toEqual(["値 0: 架空一・架空二", "架空三"])
   })
 })
 

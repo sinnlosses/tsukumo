@@ -18,10 +18,36 @@ describe("histogramLayoutOf", () => {
     expect(layout.bars).toHaveLength(1)
     expect(layout.bars[0]?.width).toBeGreaterThan(0)
     expect(layout.medianText).toBe("中央値 7")
-    expect(layout.noteText).toBe("範囲 7〜7 ・ 最多の階級 25 件")
+    expect(layout.noteText).toBe("分 ・ 範囲 7〜7 ・ 最多の階級 25 件")
+    expect(layout.boundaryTicks.map((tick) => tick.text)).toEqual(["7"])
   })
 
-  it("最も高い階級が枠の高さいっぱいになり、棒は軸の内に収まる", () => {
+  it("件数の目盛りは最多以上まで刻み、境目の字は間引いて最後を残す", () => {
+    const bins = Array.from({ length: 10 }, (_, at): [number, number, number] => [
+      at,
+      at + 1,
+      at === 3 ? 13 : 1,
+    ])
+    const layout = histogramLayoutOf(spec(bins, 4, 0, 10))
+
+    expect(layout.countTicks.map((tick) => tick.text)).toEqual(["0", "5", "10", "15"])
+    expect(layout.boundaryTicks).toHaveLength(11)
+    expect(layout.boundaryTicks.map((tick) => tick.text)).toEqual([
+      "0",
+      "",
+      "",
+      "3",
+      "",
+      "",
+      "6",
+      "",
+      "",
+      "",
+      "10",
+    ])
+  })
+
+  it("高い階級ほど棒が高く、棒は軸の内に収まる", () => {
     const layout = histogramLayoutOf(
       spec(
         [
@@ -38,6 +64,6 @@ describe("histogramLayoutOf", () => {
       expect(bar.at).toBeGreaterThanOrEqual(layout.minAt)
       expect(bar.at + bar.width).toBeLessThanOrEqual(layout.maxAt)
     }
-    expect(layout.noteText).toBe("範囲 0〜10 ・ 最多の階級 8 件")
+    expect(layout.noteText).toBe("分 ・ 範囲 0〜10 ・ 最多の階級 8 件")
   })
 })

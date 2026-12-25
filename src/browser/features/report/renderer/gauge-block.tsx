@@ -75,12 +75,12 @@ export function GaugeBlock(props: GaugeBlockProps): ReactElement {
             {row.label}
           </text>
           <text
-            className={styles["gauge-text"]}
-            x={percent(layout.maxAt)}
-            y={row.top + 14}
-            textAnchor="end"
+            className={styles["gauge-quiet"]}
+            x={percent(row.targetAt)}
+            y={row.top + 30}
+            textAnchor={row.targetAnchor}
           >
-            {row.valueText}
+            {row.targetText}
           </text>
           {row.bands.map((band) => (
             <rect
@@ -88,7 +88,7 @@ export function GaugeBlock(props: GaugeBlockProps): ReactElement {
               className={styles["gauge-band"]}
               x={percent(band.from)}
               width={percent(Math.max(0, band.to - band.from))}
-              y={row.top + 22}
+              y={row.top + 36}
               height={16}
               style={{ opacity: BAND_OPACITY_DARKEST - band.shade * BAND_OPACITY_RANGE }}
             />
@@ -97,16 +97,24 @@ export function GaugeBlock(props: GaugeBlockProps): ReactElement {
             className={styles["gauge-value"]}
             x={percent(layout.minAt)}
             width={percent(Math.max(0, row.valueAt - layout.minAt))}
-            y={row.top + 27}
+            y={row.top + 41}
             height={6}
           />
           <line
             className={styles["gauge-target"]}
             x1={percent(row.targetAt)}
             x2={percent(row.targetAt)}
-            y1={row.top + 20}
-            y2={row.top + 40}
+            y1={row.top + 34}
+            y2={row.top + 54}
           />
+          <text
+            className={styles["gauge-text"]}
+            x={percent(row.valueAt)}
+            y={row.top + 68}
+            textAnchor={row.valueAnchor}
+          >
+            {row.valueText}
+          </text>
         </g>
       ))}
       <text className={styles["gauge-quiet"]} x={percent(layout.minAt)} y={layout.axisTextY}>

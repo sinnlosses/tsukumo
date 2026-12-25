@@ -45,6 +45,7 @@ import {
   measuredWidth,
   widestText,
 } from "./chart-line-end.ts"
+import { drawPie, fitPieHeight, piePadding } from "./chart-pie.ts"
 import {
   annotationHeadroom,
   annotationListHeight,
@@ -59,8 +60,6 @@ import { resolveColor } from "./theme-color.ts"
 
 const BAR_VALUE_WEIGHT = 600
 const VALUE_HALO_WIDTH = 5
-const PIE_SIDE_PADDING = 90
-const PIE_VERTICAL_PADDING = 24
 const SLOPE_SIDE_PADDING = 130
 /** slope の左右の余白の上限（図の幅に対する割合）。狭い図でも線の区間を残す。 */
 const SLOPE_SIDE_SHARE = 0.3
@@ -77,6 +76,8 @@ export const directLabelPlugin = {
     truncateHorizontalNames(chart)
     if (directLabelOptionOf(chart)?.mode === "share") {
       fitShareHeight(chart, padding.top + padding.bottom)
+    } else if (chart.config.type === "pie") {
+      fitPieHeight(chart, padding)
     }
   },
   afterDataLimits: (
@@ -103,7 +104,7 @@ export const directLabelPlugin = {
     } else if (option?.mode === "slope") {
       drawSlope(chart)
     } else if (chart.config.type === "pie") {
-      drawPie(chart, option?.mode === "values")
+      drawPie(chart)
     } else if (chart.config.type === "line") {
       drawLineEnds(chart, option?.mode === "values")
     } else if (chart.config.type === "bar") {
@@ -147,13 +148,7 @@ function paddingFor(chart: ChartInstance): Padding {
   const seriesCount = chart.data.datasets.length
   switch (chart.config.type) {
     case "pie":
-      return {
-        ...none,
-        left: PIE_SIDE_PADDING,
-        right: PIE_SIDE_PADDING,
-        top: PIE_VERTICAL_PADDING,
-        bottom: PIE_VERTICAL_PADDING,
-      }
+      return piePadding(chart)
     case "line": {
       return {
         ...none,
@@ -265,23 +260,6 @@ function drawNameInColumn(
   ctx.textAlign = "right"
   ctx.textBaseline = "middle"
   ctx.fillText(text, right, y, maxWidth)
-}
-
-function drawPie(chart: ChartInstance, withValues: boolean): void {
-  chart.getDatasetMeta(0).data.forEach(({ x, y, startAngle, endAngle, outerRadius }, index) => {
-    const middle = (startAngle + endAngle) / 2
-    const reach = outerRadius + LABEL_OFFSET
-    const cosine = Math.cos(middle)
-    const name = chart.data.labels[index] ?? ""
-    drawText(
-      chart.ctx,
-      withValues ? barEndText(name, chart.data.datasets[0]?.data[index]) : name,
-      x + cosine * reach,
-      y + Math.sin(middle) * reach,
-      cosine >= 0 ? "left" : "right",
-      "middle",
-    )
-  })
 }
 
 function drawBarEnds(chart: ChartInstance): void {

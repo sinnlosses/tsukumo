@@ -131,7 +131,7 @@ const CHART_GRID_HEIGHT = 220
  * `arrow` は前→後を浮き棒1本ずつ、`slope` は項目ごとに前→後の線1本にして、描く側の plugin に系列名を渡す。
  * `span` は項目ごとの始まり〜終わりを矢じりの無い太い浮き棒にする。`share` は先頭の系列を百分率にして、部分ごとに1系列の積み上げ横棒1本にする。
  * どれも項目名・部分の名前は plugin が書くので、縦の軸（`y`）は出さない。
- * `annotation.values` は `plot` 由来の印で、line は線端に系列名と終点の値、pie は項目名と値を plugin に書かせる。
+ * `annotation.values` は `plot` 由来の印で、line は線端に系列名と終点の値を plugin に書かせる。
  * line・bar の基準線（`references`）と点の注記（`annotations`）も plugin に描かせる。
  */
 export function chartConfigOf(
@@ -239,18 +239,6 @@ export function chartConfigOf(
       options: {
         plugins: "plugins" in marks ? { ...direct, ...marks.plugins } : direct,
         ...integerY,
-      },
-    }
-  }
-  if (annotation.values && block.chartKind === "pie") {
-    return {
-      type: block.chartKind,
-      data,
-      options: {
-        plugins: {
-          "tsukumo-direct-label": { mode: "values", names: [] },
-          ...seriesPluginsOf(block).plugins,
-        },
       },
     }
   }

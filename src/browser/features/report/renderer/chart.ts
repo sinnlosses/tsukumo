@@ -29,7 +29,7 @@ const CHART_SRC = vendorAssetPath("chart.umd.min.js")
 const MAX_BAR_THICKNESS = 56
 const BAR_RADIUS = 3
 const MUTED_BAR_PERCENT = 26
-/** share の灰の部分が2つ以上あるときの濃さ（`--ink` を混ぜる割合）。 */
+/** share と pie の灰の部分の濃さ（`--ink` を混ぜる割合）。 */
 const MUTED_PART_PERCENTS = [MUTED_BAR_PERCENT, 46, 66] as const
 const DIMMED_SERIES_LIGHTNESS = 0.7
 
@@ -211,7 +211,7 @@ function registerSeriesPlugin(palette: ChartPalette): void {
         return
       }
       const current = latestPalette
-      const coloring = seriesColoringOf(chart.config.options)
+      const coloring = seriesColoringOf(chart.config.options, chart.config.type)
       const datasets = chart.config.data?.datasets ?? []
       datasets.forEach((dataset, index) => {
         const colors =
@@ -232,14 +232,15 @@ function registerSeriesPlugin(palette: ChartPalette): void {
   })
 }
 
-function seriesColoringOf(options: unknown): SeriesColoring | undefined {
+function seriesColoringOf(options: unknown, chartType?: string): SeriesColoring | undefined {
   const parsed = seriesOptionsSchema.safeParse(options)
   if (!parsed.success) {
     return undefined
   }
   const { plugins } = parsed.data
   const series = plugins["tsukumo-series"]
-  const axis = plugins["tsukumo-direct-label"]?.mode === "share" ? "series" : "point"
+  const pointAxis = chartType === "pie" ? "slice" : "point"
+  const axis = plugins["tsukumo-direct-label"]?.mode === "share" ? "series" : pointAxis
   return "tones" in series
     ? { kind: "tones", tones: series.tones, axis }
     : { kind: "emphasis", positions: series.emphasis, axis }

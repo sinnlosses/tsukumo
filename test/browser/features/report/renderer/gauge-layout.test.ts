@@ -16,6 +16,17 @@ const bullet = (rows: { value: number; target: number; bands: number[] }[]) =>
   })
 
 describe("gaugeLayoutOf", () => {
+  it("bullet は目標の語つきの字を持ち、目標と値の字を端では内側へ寄せる", () => {
+    const layout = bullet([{ value: 0, target: 10, bands: [10] }])
+    if (layout.kind !== "bullet") throw new Error("bullet のはず")
+
+    expect(layout.rows[0]).toMatchObject({
+      targetText: "目標 10",
+      targetAnchor: "end",
+      valueAnchor: "start",
+    })
+  })
+
   it("値が区間の外でも軸が広がり、印は軸の内に収まる", () => {
     const layout = bullet([{ value: 15, target: 10, bands: [10] }])
     if (layout.kind !== "bullet") throw new Error("bullet のはず")

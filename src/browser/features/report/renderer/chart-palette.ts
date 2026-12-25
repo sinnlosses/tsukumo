@@ -9,7 +9,7 @@ export type ChartPalette = {
   readonly dimmedSeries: readonly string[]
   readonly dimmedOther: string
   readonly muted: string
-  /** 色を持たない部分が隣り合っても見分けるための、`muted` から順に濃くした灰の並び（share の部分だけが使う）。 */
+  /** 色を持たない部分が隣り合っても見分けるための、`muted` から順に濃くした灰の並び（share と pie の部分が使う）。 */
   readonly mutedParts: readonly string[]
   readonly states: Readonly<Record<Exclude<ReportChartTone, "none">, string>>
 }
@@ -48,13 +48,13 @@ export function colorsForDataset(
   return { backgroundColor: colorAt(index), borderColor: colorAt(index) }
 }
 
-/** 強調する位置が、データ点（bar・pie）か系列（share は部分ごとに1系列）のどちらの添字か。 */
-export type EmphasisAxis = "point" | "series"
+/** 強調する位置が、データ点（bar）か円の部分（pie）か系列（share は部分ごとに1系列）のどの添字か。 */
+export type EmphasisAxis = "point" | "slice" | "series"
 
 /**
  * 強調する項目だけ先頭の系列色、ほかは `muted` にする。色を持つ系列は `undefined`。
  * 系列が2つ以上の bar（`point` で `seriesCount` が2以上）は系列を色相で分けたまま、強調する項目を系列 `index` の色、ほかを同じ系列の暗い色にする。
- * share（`series`）の `muted` の部分は、前にある `muted` の部分の数で `mutedParts` の濃さを変える。
+ * share（`series`）と pie（`slice`）の `muted` の部分は、前にある `muted` の部分の数で `mutedParts` の濃さを変える。
  * 強調が無いときは {@link colorsForDataset} を使う。
  */
 export function emphasisColorsForDataset(
@@ -71,13 +71,20 @@ export function emphasisColorsForDataset(
   const emphasized = perSeries
     ? (palette.series[index] ?? palette.other)
     : (palette.series[0] ?? palette.other)
-  const rest = perSeries
-    ? (palette.dimmedSeries[index] ?? palette.dimmedOther)
-    : emphasis.axis === "series"
-      ? mutedPartColor(palette, index, (position) => !emphasis.positions.includes(position))
-      : palette.muted
+  const isMuted = (position: number): boolean => !emphasis.positions.includes(position)
+  const restAt = (position: number): string => {
+    if (perSeries) {
+      return palette.dimmedSeries[index] ?? palette.dimmedOther
+    }
+    if (emphasis.axis === "point") {
+      return palette.muted
+    }
+    return emphasis.axis === "slice"
+      ? mutedSliceColor(palette, dataset.data ?? [], position, isMuted)
+      : mutedPartColor(palette, position, isMuted)
+  }
   return colorsByAxis(dataset, index, emphasis.axis, (position) =>
-    emphasis.positions.includes(position) ? emphasized : rest,
+    isMuted(position) ? restAt(position) : emphasized,
   )
 }
 
@@ -113,7 +120,31 @@ function mutedPartColor(
   return palette.mutedParts[before % palette.mutedParts.length] ?? palette.muted
 }
 
-/** 位置から色を返す関数を、axis が series なら系列 `index` に1色、point ならデータ点ごとに配る。色を持つ系列は `undefined`。 */
+/**
+ * pie の部分 `index` の灰。値が 0 の部分は円に現れないので数えない。
+ * 円は末尾と先頭も隣り合うので、末尾の灰が先頭の灰と同じ濃さになるときは2番目の濃さにする。
+ */
+function mutedSliceColor(
+  palette: ChartPalette,
+  data: readonly unknown[],
+  index: number,
+  isMuted: (position: number) => boolean,
+): string {
+  const isDrawn = (position: number): boolean => data[position] !== 0
+  const isDrawnMuted = (position: number): boolean => isDrawn(position) && isMuted(position)
+  const color = mutedPartColor(palette, index, isDrawnMuted)
+  const drawn = data.map((_, position) => position).filter(isDrawn)
+  const first = drawn[0]
+  const meetsFirst =
+    first !== undefined &&
+    first !== index &&
+    index === drawn.at(-1) &&
+    isMuted(first) &&
+    color === mutedPartColor(palette, first, isDrawnMuted)
+  return meetsFirst ? (palette.mutedParts[1] ?? palette.muted) : color
+}
+
+/** 位置から色を返す関数を、axis が series なら系列 `index` に1色、point・slice ならデータ点ごとに配る。色を持つ系列は `undefined`。 */
 function colorsByAxis(
   dataset: DatasetShape,
   index: number,

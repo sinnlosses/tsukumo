@@ -1,6 +1,7 @@
 // レポートの ```histogram フェンスの中身（`HistogramSpec` を JSON で書いたもの）を自前の SVG で描く。
 // 横の位置は SVG 属性の百分率で置き、字は画面の画素のまま幅に追従する。色は `--accent` の濃淡だけ。
 
+import clsx from "clsx"
 import type { ReactElement } from "react"
 
 import {
@@ -25,12 +26,33 @@ export function HistogramBlock(props: HistogramBlockProps): ReactElement {
   const layout = histogramLayoutOf(spec)
   return (
     <svg
-      className={styles["plot"]}
+      className={clsx(styles["plot"], styles["plot-histogram"])}
       role="img"
       aria-label={layout.title}
       height={layout.height}
       data-plot="histogram"
     >
+      {layout.countTicks.map((tick) => (
+        <g key={tick.key}>
+          <line
+            className={styles["plot-grid"]}
+            x1={percent(layout.minAt)}
+            x2={percent(layout.maxAt)}
+            y1={tick.y}
+            y2={tick.y}
+          />
+          <text
+            className={styles["plot-quiet"]}
+            x={percent(0)}
+            dx={-6}
+            y={tick.y}
+            textAnchor="end"
+            dominantBaseline="middle"
+          >
+            {tick.text}
+          </text>
+        </g>
+      ))}
       <text
         className={styles["plot-text"]}
         x={percent(layout.medianAt)}
@@ -63,17 +85,25 @@ export function HistogramBlock(props: HistogramBlockProps): ReactElement {
         y1={layout.plotBottom}
         y2={layout.plotBottom}
       />
-      <text className={styles["plot-quiet"]} x={percent(layout.minAt)} y={layout.axisTextY}>
-        {layout.minText}
-      </text>
-      <text
-        className={styles["plot-quiet"]}
-        x={percent(layout.maxAt)}
-        y={layout.axisTextY}
-        textAnchor="end"
-      >
-        {layout.maxText}
-      </text>
+      {layout.boundaryTicks.map((tick) => (
+        <g key={tick.key}>
+          <line
+            className={styles["plot-axis"]}
+            x1={percent(tick.at)}
+            x2={percent(tick.at)}
+            y1={layout.plotBottom}
+            y2={layout.plotBottom + 4}
+          />
+          <text
+            className={styles["plot-quiet"]}
+            x={percent(tick.at)}
+            y={layout.axisTextY}
+            textAnchor="middle"
+          >
+            {tick.text}
+          </text>
+        </g>
+      ))}
       <text className={styles["plot-quiet"]} x={percent(layout.minAt)} y={layout.noteY}>
         {layout.noteText}
       </text>

@@ -9,10 +9,10 @@ const EDGE = 0.04
 /** 端に寄った字を内側へ伸ばす境。 */
 const ANCHOR_EDGE = 0.18
 
-/** 項目名の字数の上限。超えたら末尾を「…」にして、同じ行の値と重ならないようにする。 */
+/** 項目名の字数の上限。超えたら末尾を「…」にして、図の幅に収める。 */
 const LABEL_MAX = 18
 
-const ROW_HEIGHT = 44
+const ROW_HEIGHT = 76
 const AXIS_HEIGHT = 24
 const NUMBER_LINE_HEIGHT = 64
 
@@ -47,7 +47,10 @@ type BulletRowLayout = {
   readonly label: string
   readonly valueAt: number
   readonly valueText: string
+  readonly valueAnchor: GaugeAnchor
   readonly targetAt: number
+  readonly targetText: string
+  readonly targetAnchor: GaugeAnchor
   readonly bands: readonly BulletBand[]
 }
 
@@ -116,13 +119,18 @@ export function gaugeLayoutOf(spec: GaugeSpec): GaugeLayout {
     maxAt: positionOf(axis, axis.max),
     rows: spec.rows.map((row, rowIndex) => {
       const ends = row.bands.map((band) => band.upTo).toSorted((a, b) => a - b)
+      const valueAt = positionOf(axis, row.value)
+      const targetAt = positionOf(axis, row.target)
       return {
         key: `row-${String(rowIndex)}`,
         top: rowIndex * ROW_HEIGHT,
         label: truncated(row.label),
-        valueAt: positionOf(axis, row.value),
+        valueAt,
         valueText: valueText(row.value),
-        targetAt: positionOf(axis, row.target),
+        valueAnchor: anchorOf(valueAt),
+        targetAt,
+        targetText: `目標 ${valueText(row.target)}`,
+        targetAnchor: anchorOf(targetAt),
         bands: ends.map((end, index) => ({
           key: `band-${String(index)}`,
           from: positionOf(axis, index === 0 ? axis.min : (ends[index - 1] ?? axis.min)),

@@ -174,6 +174,27 @@ export function wrapToWidth(
   return [...lines, line]
 }
 
+/** `head` に続けて `items` を「・」で並べ、幅 `limit` を超える手前の項目の区切りで行を折る。 */
+export function wrapItems(
+  head: string,
+  items: readonly string[],
+  measure: (text: string) => number,
+  limit: number,
+): string[] {
+  const lines: string[] = []
+  let line = `${head}${items[0] ?? ""}`
+  for (const item of items.slice(1)) {
+    const joined = `${line}・${item}`
+    if (measure(joined) > limit) {
+      lines.push(line)
+      line = item
+    } else {
+      line = joined
+    }
+  }
+  return [...lines, line]
+}
+
 /** 線端の札の右の余白。折ったあとの行の幅の最大に字の間隔を足し、`limit` を上限にする。札が無ければ 0。 */
 export function lineEndPadding(lineWidths: readonly number[], limit: number): number {
   return lineWidths.length === 0 ? 0 : Math.min(limit, Math.max(...lineWidths) + LABEL_OFFSET)

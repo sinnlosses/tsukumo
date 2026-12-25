@@ -119,6 +119,28 @@ describe("emphasisColorsForDataset", () => {
     })
   })
 
+  const sliceColorsOf = (data: readonly number[]): unknown =>
+    emphasisColorsForDataset(
+      { data },
+      0,
+      { ...PALETTE, mutedParts: ["#777777", "#888888", "#999999"] },
+      { positions: [1], axis: "slice", seriesCount: 1 },
+    )?.backgroundColor
+
+  it("pie の末尾の灰は、先頭の灰と同じ濃さになるときは別の濃さにする", () => {
+    expect(sliceColorsOf([1, 2, 3, 4, 5])).toEqual([
+      "#777777",
+      "#aa0001",
+      "#888888",
+      "#999999",
+      "#888888",
+    ])
+  })
+
+  it("pie の値が 0 の部分は円に現れないので、濃さの順に数えない", () => {
+    expect(sliceColorsOf([1, 2, 3, 0, 0, 4])).toMatchObject({ 2: "#888888", 5: "#999999" })
+  })
+
   it("share は部分が2つ以上でも、強調する系列だけ先頭の系列色で、ほかの系列は muted", () => {
     const colorOf = (index: number): unknown =>
       emphasisColorsForDataset({ data: [50] }, index, PALETTE, {
