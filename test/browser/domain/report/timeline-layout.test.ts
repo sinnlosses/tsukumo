@@ -85,7 +85,43 @@ describe("timelineLayoutOf の出来事のラベルの幅と置き場", () => {
       390,
     )
 
-    expect(events.map((event) => event.level)).toEqual([0, 1, 2, 0])
+    expect(events.map((event) => event.level)).toEqual([0, 1, 2, 3])
+  })
+
+  it("ラベルは線の同じ側にそろえ、点線は前のラベルより下の段から引く", () => {
+    const events = layoutOf(
+      [
+        { at: "10:50", label: "架空の失敗" },
+        { at: "10:52", label: "架空の再開" },
+      ],
+      390,
+    )
+
+    expect(events.map((event) => [event.side, event.level])).toEqual([
+      ["start", 0],
+      ["start", 1],
+    ])
+  })
+
+  it("右へ戻したラベルが左へ伸びたままの別のラベルと掛かり合うなら、それも右へ戻す", () => {
+    const events = timelineLayoutOf(
+      timelineBlockSchema.parse({
+        kind: "timeline",
+        rows: [{ name: "架空の作業", start: "10:00", end: "11:10" }],
+        events: [
+          { at: "10:00", label: "架空の警報に気づく" },
+          { at: "10:51", label: "架空の切り戻しを決める" },
+          { at: "10:55", label: "架空の復旧を確かめる" },
+        ],
+      }),
+      274,
+    ).events
+
+    expect(events.map((event) => [event.side, event.level])).toEqual([
+      ["start", 0],
+      ["start", 1],
+      ["start", 2],
+    ])
   })
 
   it("軸の右端に近い出来事は、線の左へ伸ばす", () => {
@@ -101,8 +137,57 @@ describe("timelineLayoutOf の出来事のラベルの幅と置き場", () => {
       300,
     )
 
-    expect(event?.maxWidthPx).toBeLessThanOrEqual(150)
+    expect(event?.maxWidthPx).toBeLessThanOrEqual(234)
     expect(event?.maxWidthPx).toBeGreaterThan(0)
+  })
+})
+
+describe("timelineLayoutOf の目盛り", () => {
+  const axisOf = (axisPx: number) =>
+    timelineLayoutOf(
+      timelineBlockSchema.parse({
+        kind: "timeline",
+        rows: [{ name: "架空の作業", start: "10:00", end: "11:10" }],
+      }),
+      axisPx,
+    ).axis
+
+  it("広い軸は全部の目盛りを出し、狭い軸は等間隔のまま間引く", () => {
+    expect(axisOf(700).map((tick) => tick.label)).toEqual([
+      "10:00",
+      "10:10",
+      "10:20",
+      "10:30",
+      "10:40",
+      "10:50",
+      "11:00",
+      "11:10",
+    ])
+    expect(axisOf(262).map((tick) => tick.label)).toEqual([
+      "10:00",
+      "10:20",
+      "10:40",
+      "11:00",
+      "11:20",
+    ])
+    expect(axisOf(262).map((tick) => tick.width)).toEqual([25, 25, 25, 25, 0])
+  })
+})
+
+describe("timelineLayoutOf の行の名前の行数", () => {
+  const linesOf = (name: string, axisPx: number) =>
+    timelineLayoutOf(
+      timelineBlockSchema.parse({ kind: "timeline", rows: [{ name, start: 0, end: 10 }] }),
+      axisPx,
+    ).nameLines
+
+  it("短い名前は1行で、長い名前は項目名の列と帯の上の幅ごとに折り返す行数を数える", () => {
+    expect(linesOf("架空の甲", 700)).toEqual({ wide: 1, stacked: 1 })
+    expect(linesOf("架".repeat(30), 260)).toEqual({ wide: 4, stacked: 2 })
+  })
+
+  it("英単語は途中で折れないので、行末の空くぶんも行数に入る", () => {
+    expect(linesOf("validation refactoring deployment monitoring", 700).wide).toBe(4)
   })
 })
 
@@ -278,6 +363,13 @@ describe("timelineLayoutOf の行の状態の塗り", () => {
 
     expect(paintsOf(layout)[0]).toEqual(["架空の集計（停止）", "ng"])
     expect(layout.legend.map((item) => item.swatch)).not.toContain("emphasis")
+  })
+
+  it("状態の色で塗った行も emphasis なら印を持ち、凡例に注目の行を出す", () => {
+    const layout = incident(["架空の集計（停止）"])
+
+    expect(layout.lanes.flatMap((lane) => lane.rows).map((row) => row.emphasized)[0]).toBe(true)
+    expect(layout.legend[0]).toEqual({ swatch: "emphasis-mark", label: "注目の行" })
   })
 
   it("凡例は使った状態の語だけを、注目・ほかの後ろに ok・warn・ng の順で出す", () => {

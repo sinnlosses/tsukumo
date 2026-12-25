@@ -35,13 +35,18 @@ export function TimelineLeaf(props: {
   const deepestLevel = Math.max(0, ...layout.events.map((event) => event.level))
   return (
     <FoldedLeafFrame value={value} title={part.title} fit={false} fold={part.fold} swap={false}>
-      <div className={figureClassName("timeline")}>
+      <div
+        className={figureClassName("timeline")}
+        style={{
+          "--timeline-name-lines-wide": String(layout.nameLines.wide),
+          "--timeline-name-lines-stacked": String(layout.nameLines.stacked),
+        }}
+      >
         <div className={figureClassName("timeline-axis")}>
           {layout.axis.map((tick, index) => (
             <span
               key={`${String(index)}:${tick.label}`}
               className={figureClassName("timeline-tick")}
-              data-year={tick.showsYear ? "" : undefined}
               style={{ width: percent(tick.width) }}
             >
               {plainInline(tick.label)}
@@ -61,38 +66,37 @@ export function TimelineLeaf(props: {
           {layout.lanes.map(({ lane, rows }) => (
             <LaneView key={lane} lane={lane} rows={rows} />
           ))}
-          {layout.events.length > 0 && (
-            <div ref={eventsRef} className={figureClassName("timeline-events")}>
-              {layout.events.map((event, index) => (
+          {/* 出来事が無くても置く。この層の幅が軸の幅の実測になり、目盛りの間引きに使う。 */}
+          <div ref={eventsRef} className={figureClassName("timeline-events")}>
+            {layout.events.map((event, index) => (
+              <span
+                key={`${String(index)}:${event.label}`}
+                className={figureClassName("timeline-event")}
+                title={plainInline(event.title)}
+                style={{
+                  marginLeft: percent(event.marginLeft),
+                  insetBlockStart: `${String(event.level * LEVEL_HEIGHT_EM)}em`,
+                }}
+              >
                 <span
-                  key={`${String(index)}:${event.label}`}
-                  className={figureClassName("timeline-event")}
-                  title={plainInline(event.title)}
-                  style={{
-                    marginLeft: percent(event.marginLeft),
-                    insetBlockStart: `${String(event.level * LEVEL_HEIGHT_EM)}em`,
-                  }}
+                  className={clsx(
+                    figureClassName("timeline-event-label"),
+                    event.side === "end" && figureClassName("timeline-event-label-end"),
+                  )}
+                  style={
+                    event.maxWidthPx === undefined
+                      ? undefined
+                      : { maxInlineSize: `${String(event.maxWidthPx)}px` }
+                  }
                 >
-                  <span
-                    className={clsx(
-                      figureClassName("timeline-event-label"),
-                      event.side === "end" && figureClassName("timeline-event-label-end"),
-                    )}
-                    style={
-                      event.maxWidthPx === undefined
-                        ? undefined
-                        : { maxInlineSize: `${String(event.maxWidthPx)}px` }
-                    }
-                  >
-                    <time className={figureClassName("timeline-event-time")}>
-                      {plainInline(event.time)}
-                    </time>{" "}
-                    {plainInline(event.label)}
-                  </span>
+                  <time className={figureClassName("timeline-event-time")}>
+                    {plainInline(event.time)}
+                  </time>{" "}
+                  {plainInline(event.label)}
                 </span>
-              ))}
-            </div>
-          )}
+              </span>
+            ))}
+          </div>
         </div>
       </div>
       {layout.legend.length > 0 && (
@@ -126,8 +130,14 @@ function LaneView(props: {
       )}
       {props.rows.map((row, index) => (
         <div key={`${String(index)}:${row.name}`} className={figureClassName("timeline-row")}>
-          <span className={figureClassName("timeline-name")} title={plainInline(row.name)}>
-            {plainInline(row.name)}
+          <span
+            className={clsx(
+              figureClassName("timeline-name"),
+              row.emphasized && figureClassName("timeline-name-emphasis"),
+            )}
+            title={plainInline(row.name)}
+          >
+            <span className={figureClassName("timeline-name-text")}>{plainInline(row.name)}</span>
           </span>
           <span className={figureClassName("timeline-track")}>
             <TrackView track={row.track} />

@@ -301,22 +301,6 @@ describe("timelineTicks", () => {
     expect(text.filter((label) => label.startsWith("2026/"))).toHaveLength(1)
   })
 
-  it("年を書いた目盛りに印が付き、年が変わる目盛りが偶数番目でも間引かれない目盛りで年が読める", () => {
-    const reading = readTimeline(timeline([{ start: "2026-11-03", end: "2027-03-20" }]))
-    const row = reading.rows[0]
-    const { ticks } = timelineTicks(row?.start ?? 0, row?.end ?? 0, "iso", true)
-    const yearIndex = ticks.findIndex((tick) => tick.label.startsWith("2027/"))
-
-    expect(yearIndex).toBeGreaterThan(0)
-    expect(ticks.filter((tick) => /^\d{4}\//.test(tick.label))).toEqual(
-      ticks.filter((tick) => tick.showsYear),
-    )
-    expect(ticks[yearIndex]?.showsYear).toBe(true)
-    expect(
-      ticks.filter((tick) => !tick.showsYear).every((tick) => !/^\d{4}\//.test(tick.label)),
-    ).toBe(true)
-  })
-
   it("1日以上の間隔の ISO の目盛りは、範囲の最小の日から始まる", () => {
     const reading = readTimeline(timeline([{ start: "2026-01-05", end: "2026-12-20" }]))
     const row = reading.rows[0]

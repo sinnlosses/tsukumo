@@ -4,6 +4,7 @@ import { keys, sumBy, unique } from "remeda"
 
 import type { ReportTimeline } from "../../../shared/report/timeline-block.ts"
 import {
+  MAX_TICK_SPANS,
   readTimeline,
   type TimelineRowReading,
   type TimelineScale,
@@ -21,6 +22,8 @@ export const TIMELINE_MARK_NAMES = [
   "timeline-lane",
   "timeline-row",
   "timeline-name",
+  "timeline-name-emphasis",
+  "timeline-name-text",
   "timeline-track",
   "timeline-bar",
   "timeline-bar-emphasis",
@@ -44,6 +47,7 @@ export const TIMELINE_MARK_NAMES = [
   "timeline-legend-item",
   "timeline-legend-swatch",
   "timeline-legend-swatch-emphasis",
+  "timeline-legend-swatch-emphasis-mark",
   "timeline-legend-swatch-plain",
   "timeline-legend-swatch-ok",
   "timeline-legend-swatch-warn",
@@ -105,6 +109,8 @@ export type TimelineArrowLayout = {
 
 export type TimelineRowLayout = {
   readonly name: string
+  /** `emphasis` に名前がある行。帯の塗りが状態の色でも、行の名前に印を付ける。 */
+  readonly emphasized: boolean
   readonly track: TimelineTrackLayout
   readonly arrows: readonly TimelineArrowLayout[]
 }
@@ -117,6 +123,7 @@ export type TimelineLaneLayout = {
 
 export type TimelineLegendSwatch =
   | TimelinePaint
+  | "emphasis-mark"
   | "extra"
   | "uncertain"
   | "wait"
@@ -128,8 +135,9 @@ export type TimelineLayout = {
   readonly axis: readonly {
     readonly label: string
     readonly width: number
-    readonly showsYear: boolean
   }[]
+  /** 行の名前が折り返す行数の最大。項目名を左の列に置く形（`wide`）と帯の上に置く形（`stacked`）。 */
+  readonly nameLines: { readonly wide: number; readonly stacked: number }
   readonly lanes: readonly TimelineLaneLayout[]
   readonly events: readonly {
     /** ラベルの前に添える時刻の字（目盛りと同じ尺度の書き方）。 */
@@ -137,7 +145,7 @@ export type TimelineLayout = {
     readonly label: string
     readonly title: string
     readonly marginLeft: number
-    /** ラベルを置く段（0 が最上段）。前の出来事のラベルと重なるものは次の段へ送る。 */
+    /** ラベルを置く段（0 が最上段）。点線はこの段から下へ伸びる。 */
     readonly level: number
     /** ラベルを線の右（`start`）と左（`end`）のどちらへ伸ばすか。 */
     readonly side: "start" | "end"
@@ -177,12 +185,7 @@ export function timelineLayoutOf(
     max: Math.max(...range),
     dateOnly: reading.dateOnly,
   }
-  const { interval, ticks } = timelineTicks(
-    rangeBounds.min,
-    rangeBounds.max,
-    reading.scale,
-    reading.dateOnly,
-  )
+  const { interval, ticks } = fittedTicks(rangeBounds, reading.scale, axisPx)
   const from = ticks[0]?.at ?? 0
   const width = (ticks.at(-1)?.at ?? from) - from
   const share = (minutesWide: number): number =>
@@ -199,6 +202,7 @@ export function timelineLayoutOf(
     const paint = paintOf(row, emphasis)
     return {
       name: row.name,
+      emphasized: emphasis.has(row.name),
       track:
         shape.kind === "point"
           ? {
@@ -227,9 +231,12 @@ export function timelineLayoutOf(
   return {
     axis: ticks.map((tick, index) => ({
       label: tick.label,
-      showsYear: tick.showsYear,
       width: index === ticks.length - 1 ? 0 : share(interval),
     })),
+    nameLines: nameLinesOf(
+      drawn.map(({ row }) => row.name),
+      axisPx,
+    ),
     lanes,
     events: eventsOf(
       events.map(({ event, at }) => ({
@@ -245,6 +252,8 @@ export function timelineLayoutOf(
       new Set(rowLayouts.map(({ track }) => track.paint)),
       events.length > 0,
       rowLayouts.some(({ track }) => track.kind === "bar" && track.wait.kind === "shown"),
+      // 塗りが差し色の行は「注目」の見本で読めるので、状態の色で塗った行があるときだけ印の見本を足す
+      rowLayouts.some(({ emphasized, track }) => emphasized && track.paint !== "emphasis"),
     ),
   }
 }
@@ -259,19 +268,194 @@ const HALF_WIDTH_RATIO = 0.55
 const LABEL_OFFSET_PX = LABEL_FONT_PX / 4
 /** ラベルの端と次のラベルの端のあいだに空ける px。 */
 const LABEL_GAP_PX = 7
-/** 先頭から順に空きを探す段の数。全部埋まったら、重ねずに下へ段を足す。 */
-const TIMELINE_EVENT_REUSED_LEVELS = 4
+/** 軸の右の余白（CSS の `--timeline-end-gutter`、6em）の px。出来事のラベルはここまで伸ばせる。 */
+const END_GUTTER_PX = 72
+/** 行の名前の字の大きさ（`--font-secondary`）の px。 */
+const NAME_FONT_PX = 12
+/** 項目名の列（11em）から、強調の印と右の空きを引いた px。 */
+const NAME_COLUMN_PX = 116
+/** 帯の上に置く行の名前が使えない幅（強調の印と右の空き）の px。 */
+const NAME_PADDING_PX = 16
+/** 字幅の見積もりに足す余裕。少なく見積もると名前の末尾が切れる。 */
+const NAME_WIDTH_MARGIN = 1.1
+/** 目盛りの字と次の目盛りの字のあいだに空ける px。 */
+const TICK_GAP_PX = 12
 
 function labelWidthPx(label: string): number {
   const em = sumBy([...label], (char) => (char.charCodeAt(0) < 0x100 ? HALF_WIDTH_RATIO : 1))
   return em * LABEL_FONT_PX
 }
 
-type LabelSpan = { readonly left: number; readonly right: number }
+/**
+ * 行の名前が折り返す行数の最大。矢印が行の高さの倍数で縦に伸びるので、行の高さは全部の行でそろえる。
+ */
+function nameLinesOf(names: readonly string[], axisPx: number): TimelineLayout["nameLines"] {
+  const linesIn = (width: number): number =>
+    Math.max(1, ...names.map((name) => wrappedLines(name, Math.max(NAME_FONT_PX, width))))
+  return {
+    wide: linesIn(NAME_COLUMN_PX),
+    stacked: linesIn(axisPx + END_GUTTER_PX - NAME_PADDING_PX),
+  }
+}
+
+/** 名前が幅 `width`（px）で折り返す行数。半角の語は途中で折らず、語1つが幅を超えるときだけ割る。 */
+function wrappedLines(name: string, width: number): number {
+  const words = name.trim().match(/\s+|[!-ÿ]+|\S/gu) ?? []
+  return words.reduce(
+    ({ lines, used }, word) => {
+      const size = (labelWidthPx(word) / LABEL_FONT_PX) * NAME_FONT_PX * NAME_WIDTH_MARGIN
+      // 行末の空白は幅を超えても行を増やさない
+      if (word.trim() === "") return { lines, used: used + size }
+      const wraps = used > 0 && used + size > width
+      const end = (wraps ? 0 : used) + size
+      const broken = Math.max(0, Math.ceil(end / width) - 1)
+      return { lines: lines + Number(wraps) + broken, used: end - broken * width }
+    },
+    { lines: 1, used: 0 },
+  ).lines
+}
+
+/** 目盛りの字が隣と触れない区間の数まで間引いた目盛り。 */
+function fittedTicks(
+  bounds: { readonly min: number; readonly max: number; readonly dateOnly: boolean },
+  scale: TimelineScale,
+  axisPx: number,
+): ReturnType<typeof timelineTicks> {
+  const ticksWithin = (maxSpans: number): ReturnType<typeof timelineTicks> =>
+    timelineTicks(bounds.min, bounds.max, scale, bounds.dateOnly, maxSpans)
+  for (let maxSpans = MAX_TICK_SPANS; maxSpans > 1; maxSpans -= 1) {
+    const fitted = ticksWithin(maxSpans)
+    const widest = Math.max(...fitted.ticks.map((tick) => labelWidthPx(tick.label)))
+    if (axisPx / (fitted.ticks.length - 1) >= widest + TICK_GAP_PX) return fitted
+  }
+  return ticksWithin(1)
+}
+
+/** 出来事のラベル1つの横の置き場（軸の左端からの px）。 */
+type EventLabel = {
+  readonly index: number
+  readonly lineAt: number
+  readonly side: "start" | "end"
+  /** 切ったあとの字の幅。 */
+  readonly width: number
+  readonly full: number
+}
+
+type EventRoom = {
+  readonly index: number
+  readonly lineAt: number
+  readonly full: number
+  readonly after: number
+  readonly before: number
+}
+
+function eventLabelOf(room: EventRoom, side: "start" | "end"): EventLabel {
+  const { index, lineAt, full } = room
+  const width = Math.min(full, side === "start" ? room.after : room.before)
+  return { index, lineAt, side, full, width }
+}
+
+/** ラベルの字が占める横の範囲。 */
+function textSpanOf(label: EventLabel): { readonly left: number; readonly right: number } {
+  const near =
+    label.side === "start" ? label.lineAt + LABEL_OFFSET_PX : label.lineAt - LABEL_OFFSET_PX
+  return label.side === "start"
+    ? { left: near, right: near + label.width }
+    : { left: near - label.width, right: near }
+}
+
+/** `label` の字が `other` の点線の位置に掛かる。掛かるなら `other` の点線は `label` より下の段から引く。 */
+function coversLine(label: EventLabel, other: EventLabel): boolean {
+  if (label.index === other.index) return false
+  const { left, right } = textSpanOf(label)
+  return other.lineAt > left - 2 && other.lineAt < right + 2
+}
+
+function labelsCollide(a: EventLabel, b: EventLabel): boolean {
+  const first = textSpanOf(a)
+  const second = textSpanOf(b)
+  return !(
+    Math.min(first.left, a.lineAt) >= Math.max(second.right, b.lineAt) + LABEL_GAP_PX ||
+    Math.max(first.right, a.lineAt) + LABEL_GAP_PX <= Math.min(second.left, b.lineAt)
+  )
+}
 
 /**
- * 出来事のラベルの置き場と段。ラベルは線の右へ伸ばし、軸の右端を越えるなら線の左へ伸ばす。
- * どちらにも収まらないときは広い側で、器の幅に切って省略記号を付ける（`maxWidthPx`）。
+ * ラベルを伸ばす側。全部が右に収まれば右、全部が左に収まれば左にそろえる。
+ * そろえると収まらないものがあるときだけ、1件ずつ収まる側（無ければ広い側）にする。
+ */
+function eventLabelsOf(rooms: readonly EventRoom[]): readonly EventLabel[] {
+  if (rooms.every((room) => room.full <= room.after)) {
+    return rooms.map((room) => eventLabelOf(room, "start"))
+  }
+  if (rooms.every((room) => room.full <= room.before)) {
+    return rooms.map((room) => eventLabelOf(room, "end"))
+  }
+  const labels = rooms.map((room) => {
+    const fitsAfter = room.full <= room.after
+    const fitsBefore = room.full <= room.before
+    const side = fitsAfter || (!fitsBefore && room.after >= room.before) ? "start" : "end"
+    return eventLabelOf(room, side)
+  })
+  return untangledLabels(labels, rooms)
+}
+
+/**
+ * 掛かり合いが輪になる出来事は段で分けられないので、輪の中の左へ伸ばした側を1件ずつ右へ戻す。
+ * 右へ伸ばしたものどうしは輪にならない。
+ */
+function untangledLabels(
+  labels: readonly EventLabel[],
+  rooms: readonly EventRoom[],
+): readonly EventLabel[] {
+  const at = labels.findIndex((label) => label.side === "end" && coversBackTo(label, labels))
+  const room = rooms[at]
+  return room === undefined
+    ? labels
+    : untangledLabels(labels.with(at, eventLabelOf(room, "start")), rooms)
+}
+
+/** `origin` の字から掛かる点線の持ち主を順に辿ると、`origin` の点線に戻る。 */
+function coversBackTo(origin: EventLabel, labels: readonly EventLabel[]): boolean {
+  const reached = new Set<EventLabel>()
+  const pending = [origin]
+  for (let label = pending.pop(); label !== undefined; label = pending.pop()) {
+    for (const other of labels) {
+      if (reached.has(other) || !coversLine(label, other)) continue
+      if (other === origin) return true
+      reached.add(other)
+      pending.push(other)
+    }
+  }
+  return false
+}
+
+/**
+ * ラベルの段。点線は自分の段から下へ伸びるので、ほかの字に点線が掛かる出来事は、その字より下の段に置く。
+ * 字に掛かられる側を後に置くため、掛ける側から順に決める。
+ */
+function eventLevelsOf(labels: readonly EventLabel[]): ReadonlyMap<number, number> {
+  const pending = labels.toSorted((a, b) => a.lineAt - b.lineAt)
+  const placed: { readonly label: EventLabel; readonly level: number }[] = []
+  while (pending.length > 0) {
+    const free = pending.findIndex(
+      (candidate) => !pending.some((other) => coversLine(other, candidate)),
+    )
+    for (const label of pending.splice(free, 1)) {
+      const above = placed.filter((other) => coversLine(other.label, label))
+      let level = Math.max(-1, ...above.map((other) => other.level)) + 1
+      while (placed.some((other) => other.level === level && labelsCollide(other.label, label))) {
+        level += 1
+      }
+      placed.push({ label, level })
+    }
+  }
+  return new Map(placed.map(({ label, level }) => [label.index, level]))
+}
+
+/**
+ * 出来事のラベルの置き場と段。ラベルは線の同じ側にそろえ（右が基本）、どの点線もほかの字に重ねない。
+ * 軸に収まらない長いラベルは切って省略記号を付ける（`maxWidthPx`）。
  */
 function eventsOf(
   events: readonly {
@@ -282,43 +466,30 @@ function eventsOf(
   }[],
   axisPx: number,
 ): TimelineLayout["events"] {
-  const order = events
-    .map((_, index) => index)
-    .toSorted((a, b) => (events[a]?.marginLeft ?? 0) - (events[b]?.marginLeft ?? 0))
-  const spansByLevel: LabelSpan[][] = []
-  const placed = new Map<number, { level: number; side: "start" | "end"; maxWidthPx?: number }>()
-  for (const index of order) {
-    const event = events[index]
-    if (event === undefined) continue
-    const lineAt = (event.marginLeft / 100) * axisPx
-    const full = labelWidthPx(`${event.time} ${event.label}`)
-    const roomAfter = Math.max(0, axisPx - lineAt - LABEL_OFFSET_PX)
-    const roomBefore = Math.max(0, lineAt - LABEL_OFFSET_PX)
-    const side = full <= roomAfter || roomAfter >= roomBefore ? "start" : "end"
-    const room = side === "start" ? roomAfter : roomBefore
-    const width = Math.min(full, room)
-    const span: LabelSpan =
-      side === "start"
-        ? { left: lineAt, right: lineAt + LABEL_OFFSET_PX + width }
-        : { left: lineAt - LABEL_OFFSET_PX - width, right: lineAt }
-    const free = spansByLevel.findIndex(
-      (spans, level) =>
-        level < TIMELINE_EVENT_REUSED_LEVELS &&
-        spans.every(
-          (other) =>
-            span.left >= other.right + LABEL_GAP_PX || span.right + LABEL_GAP_PX <= other.left,
-        ),
-    )
-    const level = free === -1 ? spansByLevel.length : free
-    spansByLevel[level] = [...(spansByLevel[level] ?? []), span]
-    placed.set(index, { level, side, ...(width < full ? { maxWidthPx: Math.floor(width) } : {}) })
-  }
-  return events.map((event, index) => ({
-    ...event,
-    level: 0,
-    side: "start",
-    ...placed.get(index),
-  }))
+  const labels = eventLabelsOf(
+    events.map((event, index) => {
+      const lineAt = (event.marginLeft / 100) * axisPx
+      return {
+        index,
+        lineAt,
+        full: labelWidthPx(`${event.time} ${event.label}`),
+        after: Math.max(0, axisPx + END_GUTTER_PX - lineAt - LABEL_OFFSET_PX),
+        before: Math.max(0, lineAt - LABEL_OFFSET_PX),
+      }
+    }),
+  )
+  const levels = eventLevelsOf(labels)
+  return events.map((event, index) => {
+    const label = labels[index]
+    return {
+      ...event,
+      level: levels.get(index) ?? 0,
+      side: label?.side ?? "start",
+      ...(label !== undefined && label.width < label.full
+        ? { maxWidthPx: Math.floor(label.width) }
+        : {}),
+    }
+  })
 }
 
 type RowShape =
@@ -495,6 +666,7 @@ function legendOf(
   paints: ReadonlySet<TimelinePaint>,
   hasEvents: boolean,
   hasWait: boolean,
+  hasEmphasisMark: boolean,
 ): TimelineLayout["legend"] {
   const emphasized = paints.has("emphasis")
   const items: readonly {
@@ -504,6 +676,7 @@ function legendOf(
   }[] = [
     { swatch: "emphasis", label: "注目", shown: emphasized },
     { swatch: "plain", label: "ほか", shown: emphasized },
+    { swatch: "emphasis-mark", label: "注目の行", shown: hasEmphasisMark },
     ...keys(TIMELINE_TONE_LABELS).map((tone) => ({
       swatch: tone,
       label: TIMELINE_TONE_LABELS[tone],

@@ -47,15 +47,13 @@ export type TimelineReading = {
   readonly faults: readonly TimelineFault[]
 }
 
-/** `showsYear` は年を書いた目盛り。狭い幅で間引くときも残し、年の変わり目を読めるようにする。 */
 export type TimelineTick = {
   readonly at: number
   readonly label: string
-  readonly showsYear: boolean
 }
 
 /** 目盛りの数（区間の数）の上限。 */
-const MAX_TICK_SPANS = 8
+export const MAX_TICK_SPANS = 8
 
 const MINUTES_PER_DAY = 1440
 
@@ -173,23 +171,28 @@ export function readTimeline(block: ReportTimeline): TimelineReading {
  * 最小〜最大の範囲の目盛り。間隔は区間の数が {@link MAX_TICK_SPANS} 以下になる最小の候補で、
  * 軸の端は最小を切り下げ・最大を切り上げた間隔の倍数（1日以上の間隔の ISO は最小の日の 0 時から数える）。
  * 範囲が0なら区間は1つ。`dateOnly` なら間隔は1日以上。
+ * 区間の数を `maxSpans` 以下に間引くときは、その間隔の整数倍にして、軸の右端を倍数の位置まで延ばす
+ * （目盛りは常に等間隔に並ぶ）。
  */
 export function timelineTicks(
   min: number,
   max: number,
   scale: TimelineScale,
   dateOnly = false,
+  maxSpans = MAX_TICK_SPANS,
 ): { readonly interval: number; readonly ticks: readonly TimelineTick[] } {
   const candidates = dateOnly
     ? INTERVAL_CANDIDATES.filter((candidate) => candidate >= MINUTES_PER_DAY)
     : INTERVAL_CANDIDATES
-  const interval =
+  const base =
     candidates.find((candidate) => spanCount(min, max, candidate, scale) <= MAX_TICK_SPANS) ??
     candidates.at(-1) ??
     MINUTES_PER_DAY
-  const from = axisStart(min, interval, scale)
+  const from = axisStart(min, base, scale)
+  const step = Math.max(1, Math.ceil(spanCount(min, max, base, scale) / Math.max(1, maxSpans)))
+  const interval = base * step
   const ats = Array.from(
-    { length: spanCount(min, max, interval, scale) + 1 },
+    { length: Math.max(1, Math.ceil((max - from) / interval)) + 1 },
     (_, index) => from + index * interval,
   )
   const crossesYear = scale === "iso" && utcYearOf(ats[0] ?? from) !== utcYearOf(ats.at(-1) ?? from)
@@ -201,7 +204,6 @@ export function timelineTicks(
         crossesYear && (previous === undefined || utcYearOf(previous) !== utcYearOf(at))
       return {
         at,
-        showsYear: withYear,
         label: tickLabel(
           at,
           previous !== undefined && sameUtcDay(previous, at),
