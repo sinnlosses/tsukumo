@@ -1,12 +1,12 @@
 .detail-block {
   /* 「用語 → 説明」の対。
    用語と説明を2列に組み、説明の左端を揃える（対応が一目で分かる）。
-   1列目は max-content なので用語は折り返さない。
-   用語が長くて2列が入らない狭い器では 1列へ戻す（用語の列に幅を取られると説明が1文字ずつ折り返すため）。
+   1列目は用語の幅で、上限は器の4割。超える用語は折り返し、区切りが無ければ語の途中で切る。
+   狭い器では 1列へ戻す（2列だと説明が細くなるため）。
    1つの dt に dd が2つ以上ぶら下がっても崩れないよう、列は grid-column で固定する。 */
   & dl {
     display: grid;
-    grid-template-columns: max-content minmax(0, 1fr);
+    grid-template-columns: fit-content(40%) minmax(0, 1fr);
     column-gap: var(--space-lg);
     row-gap: var(--space-sm);
     margin: var(--report-block-gap) 0;
@@ -18,6 +18,8 @@
   }
   & dt {
     grid-column: 1;
+    min-width: 0;
+    overflow-wrap: anywhere;
     color: var(--ink);
     font-weight: 600;
   }

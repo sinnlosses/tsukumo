@@ -3,7 +3,6 @@
 import type { ReactElement } from "react"
 
 import type { A2uiReportPart } from "../../../../shared/report/a2ui-report-outline.ts"
-import { plainInlineMarkdown } from "../../../../shared/report/report-inline-markdown.ts"
 import {
   MetadataList,
   MetadataListItem,
@@ -24,7 +23,7 @@ export function DescriptionListLeaf(props: {
           {part.items.map((item, index) => (
             <MetadataListItem
               key={`${String(index)}:${item.term}`}
-              label={plainInlineMarkdown(item.term)}
+              label={<InlineMarkdown text={item.term} />}
             >
               <InlineMarkdown text={item.description} />
             </MetadataListItem>

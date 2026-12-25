@@ -1,0 +1,6 @@
+/* 要素の名前は Astryx の `icon` の枠（縮まない副次の字の span）に入る。名前の字と同じ色にして、列の幅で折り返させる。 */
+.element-label > span {
+  flex-shrink: 1;
+  min-width: 0;
+  color: inherit;
+}
