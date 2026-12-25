@@ -51,6 +51,14 @@ describe("Quote の部品", () => {
     expect(drawn({}).querySelector("cite")).toBeNull()
   })
 
+  it("文の改行は改行として描く（行ごとに br で区切る）", () => {
+    const container = drawn({ text: "架空の1行目。\n架空の2行目。\n架空の3行目。" })
+
+    const quote = container.querySelector("blockquote")
+    expect(quote?.querySelectorAll("br")).toHaveLength(2)
+    expect(quote?.textContent).toBe("架空の1行目。架空の2行目。架空の3行目。")
+  })
+
   it("文が空白だけなら何も描かない", () => {
     expect(drawn({ text: "  ", source: "架空の出典" }).querySelector("blockquote")).toBeNull()
   })
