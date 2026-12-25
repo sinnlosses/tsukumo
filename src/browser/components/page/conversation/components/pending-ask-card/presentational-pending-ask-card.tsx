@@ -52,16 +52,19 @@ export function PresentationalPendingAskCard(props: {
           <HeadLead subject={subject} />
           <span className={styles["pending-ask-card-head-end"]}>
             {hasBrief && (
-              <button
-                type="button"
+              <Button
+                variant="ghost"
+                size="label"
+                pressed="none"
+                disabled={false}
+                disclosure={{ kind: "dialog" }}
                 className={styles["pending-ask-card-detail"]}
-                aria-haspopup="dialog"
                 onClick={() => {
                   props.onOpenSheet("brief")
                 }}
               >
                 {DETAIL_LABEL}
-              </button>
+              </Button>
             )}
             <Progress inquiry={inquiry} pushed={false} />
           </span>
@@ -82,16 +85,19 @@ export function PresentationalPendingAskCard(props: {
               ))}
               {chips.omittedCount > 0 && (
                 <li>
-                  <button
-                    type="button"
+                  <Button
+                    variant="ghost"
+                    size="label"
+                    pressed="none"
+                    disabled={false}
+                    disclosure={{ kind: "dialog" }}
                     className={styles["pending-ask-card-omitted"]}
-                    aria-haspopup="dialog"
                     onClick={() => {
                       props.onOpenSheet("chips")
                     }}
                   >
                     {OMITTED_PREFIX} {chips.omittedCount}
-                  </button>
+                  </Button>
                 </li>
               )}
             </ul>

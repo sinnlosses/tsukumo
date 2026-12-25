@@ -1,4 +1,4 @@
-import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react"
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react"
 import { afterEach, describe, expect, it, vi } from "vitest"
 
 import { PendingAskCard } from "../../../../../../../src/browser/components/page/conversation/components/pending-ask-card/pending-ask-card.tsx"
@@ -278,6 +278,27 @@ describe("PendingAskCard（狭い画面の答え待ちのカード）", () => {
     fireEvent.click(screen.getByRole("button", { name: "ほか 2" }))
 
     expect(within(openDialog()).getByText("項目8")).toBeDefined()
+  })
+
+  it("板を開く「詳しく」と「ほか n」は、dialog を開く口だと読み上げに伝える", () => {
+    renderCard([BRIEFED_PENDING])
+
+    for (const name of ["詳しく", "ほか 2"]) {
+      expect(screen.getByRole("button", { name }).getAttribute("aria-haspopup")).toBe("dialog")
+    }
+  })
+
+  it("「詳しく」と「ほか n」の板を閉じると、押した口へフォーカスが戻る", async () => {
+    renderCard([BRIEFED_PENDING])
+
+    for (const name of ["詳しく", "ほか 2"]) {
+      const opener = screen.getByRole("button", { name })
+      fireEvent.click(opener)
+      fireEvent.keyDown(document, { key: "Escape" })
+      await waitFor(() => {
+        expect(document.activeElement).toBe(opener)
+      })
+    }
   })
 
   describe("サーバと切れているあいだ", () => {

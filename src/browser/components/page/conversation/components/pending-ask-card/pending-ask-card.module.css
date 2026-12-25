@@ -54,16 +54,12 @@
   gap: var(--space-sm);
   margin-left: auto;
 }
-/* 添え書きを板で読む口。 */
+/* 添え書きを板で読む口。見た目は `Button` の variant が持つ。 */
 .pending-ask-card-detail {
   height: 26px;
   padding: 0 var(--space-sm);
-  border: none;
   border-radius: var(--radius-md);
-  background: transparent;
-  color: var(--ink-quiet);
   font-size: var(--font-label);
-  cursor: pointer;
 }
 .pending-ask-card-progress.is-pushed {
   margin-left: auto;
@@ -119,11 +115,10 @@
 }
 .pending-ask-card-omitted {
   position: relative;
+  height: auto;
+  min-height: 24px;
   padding: var(--space-2xs) var(--space-xs);
-  border: none;
-  background: transparent;
-  cursor: pointer;
-  color: var(--ink-quiet);
+  border-radius: var(--radius-md);
   font-size: var(--font-label);
 }
 /* 見た目のまま、透明な擬似要素で押せる範囲を 40px 以上へ広げる。
