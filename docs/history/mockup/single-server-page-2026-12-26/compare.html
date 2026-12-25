@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8" />
+<title>常駐の1サーバの画面 — ほかのセッションの声をどこで聞くか（2026-12-26）</title>
+<style>
+  :root { color-scheme: dark; }
+  body { margin: 0; padding: 24px; background: #141318; color: #ece9ef; font: 14px/1.7 system-ui, "Hiragino Sans", sans-serif; }
+  h1 { font-size: 24px; line-height: 1.35; margin: 0 0 10px; }
+  p { margin: 0 0 14px; color: #b9b4bf; max-width: 1080px; }
+  section { margin-bottom: 44px; }
+  h2 { font-size: 18px; margin: 0 0 8px; }
+  h2 small { font-weight: 400; color: #9a95a0; margin-left: 8px; font-size: 13px; }
+  h2 .rec { margin-left: 8px; padding: 1px 8px; border: 1px solid #f2b544; border-radius: 999px; color: #f2b544; font-size: 12px; font-weight: 600; vertical-align: 2px; }
+  ul { margin: 0 0 14px; padding-left: 20px; color: #b9b4bf; max-width: 1080px; }
+  figure { margin: 0 0 12px; }
+  figcaption { font-size: 12.5px; color: #9a95a0; margin-top: 4px; }
+  img { display: block; width: 100%; border-radius: 10px; border: 1px solid #2c2a33; }
+  .row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; align-items: start; max-width: 1512px; margin-bottom: 14px; }
+  code { font-size: 12.5px; }
+  table { border-collapse: collapse; margin: 0 0 14px; font-size: 13px; color: #b9b4bf; }
+  th, td { padding: 6px 18px 6px 0; text-align: left; border-bottom: 1px solid #2c2a33; vertical-align: top; }
+  th { color: #ece9ef; font-weight: 600; }
+  .ok { color: #9fd5a8; } .warn { color: #f0c58a; } .ng { color: #f08a8a; }
+</style>
+</head>
+<body>
+<h1>常駐の1サーバの画面 — ほかのセッションの声をどこで聞くか</h1>
+<p>決定待ち。2026-12-26 に利用者が再設計の方向を案3「tsukumo 本体が全セッションを持ち、ハブを吸収する常駐の1サーバ」に決めた。この見本は、その1枚のページの形を比べる。</p>
+<p>比べる問い: 1つのページが全セッションを持つと、今見ているセッションの外にいるキャラクター（答え待ち・止まった・作業中）の声を、どこで聞けば気づけて、作業の邪魔にならないか。</p>
+<p>前提: セッション・作業ツリー・会話はすべて架空。右側の会話画面は、いまの main（<code>f5befba76</code>）の <code>dist/</code> を疑似セッション <code>work-strip-running</code> で撮った画（<code>room-1192.jpg</code>・<code>room-1448.jpg</code>）で、その上にサイドバー・訪ねてくるキャラクター・縁側を静的な HTML で重ねた（<code>mock.html?design=a|b|c</code>、<code>&amp;state=answer</code>・<code>&amp;view=home|session</code>）。サイドバーの行はハブの部屋の行（顔と3段。<code>docs/architecture/screen-design/hub-page.md</code>）を写し、字はハブの例外の 12・10・9px のまま。ビューポートは 1512×900。キャラクターは同梱の6体を1セッションに1体ずつ当てた。</p>
+
+<section><h2>どの案でも同じこと</h2>
+  <ul>
+    <li><b>セッションごとに自分のキャラクターを持つ</b>（今と同じ）。会話画面の舞台に立つのは、選んだセッションのキャラクター。ほかのセッションのキャラクターは、案ごとの置き場で顔と声を出す</li>
+    <li>ページは1枚で、iframe を持たない。選んだ1件だけを会話画面として全部描き、ほかのセッションは要約（状態・今のフェーズ・最新のセリフ・問い）だけを受け取る</li>
+    <li>左上の「● 答え待ち n」で次の答え待ちのセッションへ移る（今のハブの ⌃⌥A と同じ）。タブの題にも件数を出す</li>
+    <li>下端は、動いている claude と休止している claude の数と「止めて終わる」。ページを閉じてもセッションは止まらない</li>
+    <li>今見ているセッションについては知らせない（会話画面がそのまま見せている）</li>
+  </ul>
+  <figure><a href="../hub-room-name-twice-2026-12-23/now-list.png"><img style="max-width: 900px" src="../hub-room-name-twice-2026-12-23/now-list.png" alt="今のハブの一覧。左のサイドバーに部屋の行、右に選んだ部屋を iframe で描いている" /></a><figcaption>今の形（ハブの一覧。2026-12-23 に撮った画）。右は部屋のサーバが配るページを iframe で描いている</figcaption></figure>
+</section>
+
+<section><h2>情報の置き場</h2>
+  <table>
+    <tr><th>情報</th><th>案A サイドバーの行</th><th>案B 舞台を訪ねる</th><th>案C 縁側</th></tr>
+    <tr><td>選んだセッションのやり取り・レポート・セリフ</td><td colspan="3">右の会話画面（今のまま）</td></tr>
+    <tr><td>ほかのセッションの状態と進行</td><td>サイドバーの行</td><td>サイドバーの行</td><td>縁側の名札（会話画面のあいだは顔のレールの印だけ）</td></tr>
+    <tr><td>ほかのセッションの最新のセリフ</td><td>サイドバーの行の吹き出し（全員）</td><td>出さない</td><td>縁側の吹き出し（全員）</td></tr>
+    <tr><td>答え待ちの問い・止まった理由</td><td>サイドバーの行の吹き出し</td><td>舞台を訪ねてくるキャラクターの吹き出し</td><td>縁側の吹き出し</td></tr>
+    <tr><td>その場で答える口</td><td>行の中（許可・拒否、選択肢）</td><td>訪ねてきた吹き出しの中</td><td>縁側の吹き出しの中（許可・拒否）</td></tr>
+  </table>
+</section>
+
+<section><h2>案A サイドバーの行で聞く<small>今のハブのサイドバーを本体の左に常設し、行の中で答えられるようにする</small></h2>
+  <div class="row">
+    <figure><a href="a.jpg"><img src="a.jpg" alt="案A。左のサイドバーの行ごとに顔・名前・吹き出し・進行。答え待ちの2行は琥珀の枠で、許可の行には許可と拒否のボタン" /></a><figcaption>作業を見ているところ</figcaption></figure>
+    <figure><a href="a-answer.jpg"><img src="a-answer.jpg" alt="案A で藤の間の行を開いたところ。行の中に質問と2つの選択肢と「開いて答える」" /></a><figcaption>藤の間の問いを行の中で開いたところ</figcaption></figure>
+  </div>
+  <ul>
+    <li>今のハブの行（ADR 0161 の顔と3段）をそのまま使う。行の並びは台帳の順で、状態では動かさない（今の決まりのまま）</li>
+    <li>答え待ちの行は吹き出しを琥珀の枠にし、許可なら行の中に「許可」「拒否」、質問なら「問いを見る」で選択肢を開く</li>
+    <li class="ok">変化が一番小さい。採用済みのハブの形と規約をほぼそのまま持ち込める</li>
+    <li class="warn">全員のセリフが常にサイドバーで動くので、作業を読んでいるあいだも視界の端が騒がしい。答え待ちの声も、作業中の声と同じ大きさの行に埋もれる</li>
+    <li class="warn">キャラクターは 30px の顔だけで、ほかのセッションの子と「一緒にいる」感じは今のハブと変わらない</li>
+  </ul>
+</section>
+
+<section><h2>案B 舞台を訪ねてくる<span class="rec">推奨</span><small>答え待ちと止まったセッションのキャラクターだけが、今の舞台に顔を出して呼ぶ</small></h2>
+  <div class="row">
+    <figure><a href="b.jpg"><img src="b.jpg" alt="案B。サイドバーは吹き出しの無い1段の行。舞台の左の列に、白鈴・行灯・くれはの3人が顔と吹き出しで並び、それぞれに「ここで答える」「許可」「見に行く」" /></a><figcaption>3人が訪ねてきているところ</figcaption></figure>
+    <figure><a href="b-answer.jpg"><img src="b-answer.jpg" alt="案B で白鈴の吹き出しを開いたところ。質問と2つの選択肢、下にほかの2人の顔が畳まれて「ほか 2 人が待っています」" /></a><figcaption>白鈴の問いにその場で答えるところ（ほかの2人は顔だけに畳む）</figcaption></figure>
+  </div>
+  <ul>
+    <li>サイドバーは行き先だけになる（顔・名前・状態・進行の1段。吹き出しを持たない）。セリフは出さない</li>
+    <li>答え待ちと止まったセッションのキャラクターが、舞台の左の列（やり取りの列と立ち絵の間）に、自分の顔と吹き出しで来る。許可はその場で「許可」「拒否」、質問は「ここで答える」で選択肢を開き、「開く」でそのセッションへ移る。「あとで」で顔だけに戻る</li>
+    <li>来るのは3人まで。4人目からは顔だけに畳み、「ほか n 人が待っています」にする。演出は来たときの1回だけで、待つあいだは動かさない</li>
+    <li class="ok">呼ぶ必要があるときだけ、見ている場所に、そのキャラクター自身が来る。ほかのアプリで褒められる「入力待ちを1か所に集めて強く見せる」と「開かずに答える」を、tsukumo の舞台の上で満たす</li>
+    <li class="ok">同じ舞台に複数のキャラクターが並ぶので、セッションが増えても「一緒にいる」感じが増える</li>
+    <li class="warn">舞台の左の列の高さに3人が上限。狭い画面（左の列が引き出しになる幅）での置き場は、選んだあとに決める</li>
+    <li class="warn">作業中のセッションの声はどこにも出ない。様子を見たいときはサイドバーの行の進行を読むか、そのセッションを開く</li>
+  </ul>
+</section>
+
+<section><h2>案C 縁側に並ぶ<small>全員が並ぶ画面を家にし、会話画面のあいだは左を顔のレールに細くする</small></h2>
+  <div class="row">
+    <figure><a href="c-home.jpg"><img src="c-home.jpg" alt="案C の縁側。背景の縁側に6人の立ち絵が並び、頭の上に吹き出し、足元に名札。答え待ちの2人が左端で、吹き出しに「答えに行く」「許可」「拒否」" /></a><figcaption>縁側（家の画面）。呼んでいる順に左から並ぶ</figcaption></figure>
+    <figure><a href="c-session.jpg"><img src="c-session.jpg" alt="案C の会話画面。左は 64px の顔のレールで、答え待ちと止まった顔に小さな丸の印" /></a><figcaption>会話画面（左は顔のレール）</figcaption></figure>
+  </div>
+  <ul>
+    <li>縁側は今のハブの格子の代わり。立ち絵・吹き出し・名札（状態と進行）で全員を並べ、呼んでいる順（答え待ち → 止まった → 作業中 → 完了）に左から置く。番号は台帳の順のまま</li>
+    <li>会話画面のあいだ、左は 64px の顔のレールだけになり、答え待ちと止まった顔に丸の印を付ける。会話画面は案A・案B より 256px 広い</li>
+    <li class="ok">一番キャラクターが前に出る。戻ってきたときに全員の様子を一目で読める</li>
+    <li class="warn">会話画面のあいだの知らせは丸の印だけで、誰が何を待っているかは縁側へ戻らないと読めない（2手）</li>
+    <li class="warn">立ち絵を6枚並べる画面なので、セッションが8件を超えると1人あたりの幅が足りない。並べ方は別に要る</li>
+    <li>縁側は案A・案B のどちらとも併用できる（格子の代わりの家として足せる）</li>
+  </ul>
+</section>
+
+<section><h2>推奨と理由</h2>
+  <p>案B を推す。呼ぶ必要があるときだけ、そのキャラクターが見ている舞台へ来て、その場で答えられる。答え待ちに気づかず放置する不満（ほかのアプリの評判で繰り返し挙がる）を、tsukumo らしい形で消せる。案A は変化が小さいが、全員のセリフが常に動いて答え待ちが埋もれる。案C の縁側は見渡しに強いので、格子の代わりの家として案B に足す候補にする。</p>
+</section>
+
+<section><h2>選んだあとに決めること</h2>
+  <ul>
+    <li>サイドバーの字の段: ハブの例外（12・10・9px）を本体のサイドバーにも広げるか、本体の下限 12px にそろえるか</li>
+    <li>会話画面の左上の「やり取り／セッション」の列のうち「セッション」（同じ作業ツリーの過去のセッション）を、サイドバーへ寄せるか今のまま残すか</li>
+    <li>今のハブの格子（iframe を縮めて並べる表示）をやめるか、縁側に置き換えるか</li>
+    <li>狭い画面（会話画面が1列になる幅）での、サイドバーと訪ねてくるキャラクターの置き場</li>
+  </ul>
+</section>
+</body>
+</html>
