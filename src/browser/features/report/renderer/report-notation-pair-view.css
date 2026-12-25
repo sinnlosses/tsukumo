@@ -45,9 +45,12 @@
     border: 0;
     background: none;
   }
-  & .report-compare-swap-tools > * + * {
-    padding-inline-start: var(--inline-tight);
-    border-inline-start: 1px solid var(--rule-soft);
+  /* 区切りの縦線は2つの組が1行に入る幅だけ（折り返すと2行目の頭に残る）。狭い幅は行の分かれ目が区切り。 */
+  @container report-body (width > 30rem) {
+    & .report-compare-swap-tools > * + * {
+      padding-inline-start: var(--inline-tight);
+      border-inline-start: 1px solid var(--rule-soft);
+    }
   }
   /* 「後だけ」「前だけ」の対は選んだ側の1枚だけ（矢印も無い）。3列の格子のままだと1枚が3分の1の幅になる。 */
   & .report-compare-figure:has(> .report-compare-figure-side:only-child) {

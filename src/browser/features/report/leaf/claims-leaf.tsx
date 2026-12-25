@@ -1,6 +1,6 @@
 // `Claims`（確度つきの主張の並び）を Markdown に戻さず直接描く。
 
-import type { ReactElement } from "react"
+import type { ReactElement, ReactNode } from "react"
 
 import type { A2uiReportComponent } from "../../../../shared/report/a2ui-report-catalog.ts"
 import type { A2uiReportPart } from "../../../../shared/report/a2ui-report-outline.ts"
@@ -11,7 +11,9 @@ import {
 import { Text } from "../../../components/ui/text/text.tsx"
 import type { LeafValue } from "../../../domain/report/report-leaf-value.ts"
 import { InlineMarkdown, textLeafClassNames } from "../markdown.tsx"
+import { CodeSpan } from "../renderer/report-code.tsx"
 import notationStyles from "../renderer/report-notation.module.css"
+import { repositoryFileTarget, useRepositoryFileLink } from "../repository-link.tsx"
 import { CertaintyBadge } from "./certainty-badge.tsx"
 import { LeafFold, ReportLeafFrame } from "./report-leaf-frame.tsx"
 
@@ -55,29 +57,55 @@ function ClaimRow(props: { readonly item: ClaimsPart["items"][number] }): ReactE
         </span>
         {asked && source.trim() !== "" && (
           <span className={textLeafClassNames.claimSource}>
-            <InlineMarkdown text={source} />
+            <ClaimSource text={source} />
           </span>
         )}
-        <ClaimField place="basis" name="根拠" text={basis} />
-        {!asked && <ClaimField place="basis" name="出どころ" text={source} />}
-        <ClaimField place="how" name="確かめ方" text={howToVerify} />
+        <ClaimField place="basis" name="根拠" body={<InlineMarkdown text={basis} />} text={basis} />
+        {!asked && (
+          <ClaimField
+            place="basis"
+            name="出どころ"
+            body={<ClaimSource text={source} />}
+            text={source}
+          />
+        )}
+        <ClaimField
+          place="how"
+          name="確かめ方"
+          body={<InlineMarkdown text={howToVerify} />}
+          text={howToVerify}
+        />
       </p>
     </div>
+  )
+}
+
+/** 出どころの字。全体が git 管理下のパス（行番号つきも）なら、inline code と同じ押せる札にする。 */
+function ClaimSource(props: { readonly text: string }): ReactElement {
+  const { files } = useRepositoryFileLink()
+  const path = props.text.trim()
+  return repositoryFileTarget(path, files) === undefined ? (
+    <InlineMarkdown text={props.text} />
+  ) : (
+    <CodeSpan text={path} path={path} checksSwatch={false} className={undefined} attributes={{}}>
+      {path}
+    </CodeSpan>
   )
 }
 
 function ClaimField(props: {
   readonly place: "basis" | "how"
   readonly name: string
+  /** 空なら欄ごと出さない判定に使う字。 */
   readonly text: string
+  readonly body: ReactNode
 }): ReactElement {
   if (props.text.trim() === "") {
     return <></>
   }
   const body = (
     <>
-      <span className={textLeafClassNames.claimField}>{props.name}</span>{" "}
-      <InlineMarkdown text={props.text} />
+      <span className={textLeafClassNames.claimField}>{props.name}</span> {props.body}
     </>
   )
   return props.place === "how" ? (

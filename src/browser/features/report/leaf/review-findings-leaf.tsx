@@ -77,9 +77,6 @@ export function ReviewFindingsLeaf(props: {
             aria-label={DISMISSED_LABEL}
             className={styles["review-findings-group"]}
           >
-            <Text element="p" size="label" tone="ink-quiet" weight="inherit" className="">
-              {DISMISSED_LABEL}
-            </Text>
             <div role="list" className={styles["review-findings-list"]}>
               {part.dismissed.map((item, index) => (
                 <DismissedRow key={`${String(index)}:${item.title}`} item={item} />

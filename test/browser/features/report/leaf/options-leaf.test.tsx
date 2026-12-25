@@ -32,10 +32,10 @@ describe("Options の部品", () => {
     const options = (title: string) =>
       renderDirectLeaf({ id: "o1", component: "Options", title, items: ITEMS, fold: "", aside: "" })
 
-    expect(options("架空の題").container.querySelector("strong")?.textContent).toBe("架空の題")
+    expect(options("架空の題").container.querySelector("p")?.textContent).toBe("架空の題")
     cleanup()
     const { container } = options("")
-    expect(container.querySelector("strong")).toBeNull()
+    expect(container.textContent).not.toContain("架空の題")
     expect(container.textContent).toContain("架空の案")
   })
 

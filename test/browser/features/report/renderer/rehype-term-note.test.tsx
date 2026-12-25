@@ -25,7 +25,7 @@ describe("rehypeTermNote（InlineMarkdown を通した描画）", () => {
     expect(buttons.map((button) => button.textContent)).toEqual(["架空語"])
     expect(buttons[0]?.getAttribute("aria-describedby")).toBe("report-term-1-1")
     expect(card?.id).toBe("report-term-1-1")
-    expect(card?.textContent).toBe("用語架空の注。")
+    expect(card?.textContent).toBe("用語「架空語」架空の注。")
     expect(container.querySelector("strong")?.textContent).toBe("架空語")
   })
 

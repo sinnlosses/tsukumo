@@ -7,6 +7,10 @@
   min-width: 0;
   font-size: var(--font-body);
   color: var(--ink-soft);
+
+  /* 狭い幅で「落ちた」などの語の途中で折らない。折るのは区切りの「・」と空白だけ。 */
+  word-break: keep-all;
+  overflow-wrap: break-word;
 }
 
 .total-lead {

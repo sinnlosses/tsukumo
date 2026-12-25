@@ -1,5 +1,5 @@
 // 地の文の中で、同じ節の図の項目名と同じ字の語を、印の `span` で包む rehype のプラグイン（サニタイズのあと）。
-// `code`・`pre`・`a` と、用語の注の語（`button`）の中は元の字のまま残す。
+// `code`・`pre`・`a` と、用語の注の語（`button`）と札の中は元の字のまま残す。
 
 import type { Element, ElementContent, Root, RootContent } from "hast"
 
@@ -24,7 +24,12 @@ function rewriteContent(node: ElementContent, terms: ChartTermLinks): ElementCon
   if (node.type === "text") {
     return termNodes(node.value, terms)
   }
-  if (node.type !== "element" || SKIPPED_TAG_NAMES.has(node.tagName)) {
+  // 用語の注の札（`tooltip`）は地の文ではないので、見出しの語にも印を付けない。
+  if (
+    node.type !== "element" ||
+    SKIPPED_TAG_NAMES.has(node.tagName) ||
+    node.properties.role === "tooltip"
+  ) {
     return [node]
   }
   return [{ ...node, children: node.children.flatMap((child) => rewriteContent(child, terms)) }]

@@ -1,14 +1,24 @@
-import { cleanup, screen } from "@testing-library/react"
+import { cleanup, render, screen } from "@testing-library/react"
 import { afterEach, beforeAll, describe, expect, it } from "vitest"
 
+import { directLeafElement } from "../../../../../src/browser/features/report/leaf/direct-leaf-view.tsx"
 import { loadMarkdown } from "../../../../../src/browser/features/report/markdown.tsx"
-import { renderDirectLeaf } from "../../../../fixture/direct-leaf-compare.tsx"
+import { UNREADABLE_FILE_EXCERPT } from "../../../../../src/shared/repository/file-excerpt.ts"
+import { PLAIN_LEAF_VALUE, renderDirectLeaf } from "../../../../fixture/direct-leaf-compare.tsx"
+import {
+  stubRepositoryFileLink,
+  type RepositoryFileLinkStub,
+} from "../../../../fixture/repository-file-link.tsx"
+
+let stub: RepositoryFileLinkStub | undefined
 
 beforeAll(async () => {
   await loadMarkdown()
 })
 
 afterEach(() => {
+  stub?.restore()
+  stub = undefined
   cleanup()
 })
 
@@ -105,6 +115,23 @@ describe("Claims の部品", () => {
     renderDirectLeaf({ id: "c1", component: "Claims", items: [finding], fold: "", aside: "" })
 
     expect(screen.getByText("src/fictional/config.ts:12").closest("code")).not.toBeNull()
+  })
+
+  it("バッククォートの無い出どころも、一覧にあるパスなら押せるボタンになる", () => {
+    stub = stubRepositoryFileLink(["架空/a.ts"], UNREADABLE_FILE_EXCERPT)
+    const items = [
+      item({ claim: "架空の所見", certainty: "confirmed", source: "架空/a.ts:1" }),
+      item({ claim: "架空の主張", certainty: "confirmed", source: "架空の出典" }),
+    ]
+    const leaf = directLeafElement({
+      part: { id: "c1", component: "Claims", items, fold: "", aside: "" },
+      value: PLAIN_LEAF_VALUE,
+      imageSource: { kind: "none" },
+    })
+    const { container } = render(stub.wrap(<div data-report-region="section">{leaf}</div>))
+
+    const buttons = container.querySelectorAll('[role="button"]')
+    expect([...buttons].map((button) => button.textContent)).toEqual(["架空/a.ts:1"])
   })
 
   it("問いの有無が混ざる並びでは、問いの無い項目の出どころを名前つきの欄で描く", () => {

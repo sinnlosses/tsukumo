@@ -257,6 +257,12 @@
     font-size: var(--font-secondary);
     color: var(--ink-quiet);
   }
+  /* お願いの印は検証の行と記号の字下げが同じなので、あきを取って右へ寄せる。 */
+  & .report-work-record-value > .report-checks-summary-favor {
+    display: flex;
+    justify-content: flex-end;
+    padding-top: var(--stack-block);
+  }
   @container report-body (max-width: 35rem) {
     & .report-work-record-row {
       grid-template-columns: minmax(0, 1fr);

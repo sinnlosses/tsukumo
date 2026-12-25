@@ -1,8 +1,6 @@
 .detail-block {
-  /* 用語の注。初出の語にだけ点線を付け、札は出典の番号札と同じく紙（この器）を基準に語の下へ出す。 */
-  &:has(.report-term-note) {
-    position: relative;
-  }
+  /* 用語の注。初出の語にだけ点線を付け、札は語の下へ出す。この器は札の基準にしない
+     （段落1つの器を基準にすると上にも下にも入らず、上へ返せない）。 */
   & .report-term-note {
     anchor-scope: --report-term;
     display: inline;
@@ -22,12 +20,18 @@
     position: absolute;
     position-anchor: --report-term;
     position-area: block-end span-inline-end;
-    position-try-fallbacks: flip-inline;
+    /* 下に入りきらないと器の中へ押し戻されて語に重なるので、押し戻しを切って上へ返す。
+       上にも入らない短い器では下へはみ出したまま出す。語とのあきは inset で取る（返すと向きも返る）。 */
+    align-self: unsafe start;
+    position-try-fallbacks:
+      flip-block,
+      flip-inline,
+      flip-block flip-inline;
     z-index: 5;
     display: block;
     inline-size: max-content;
     max-inline-size: min(300px, 100%);
-    translate: 0 var(--stack-tight);
+    inset-block-start: var(--stack-tight);
     padding: var(--inset-control);
     border: 1px solid color-mix(in srgb, var(--ink) 20%, transparent);
     border-radius: var(--radius-md);
@@ -83,7 +87,6 @@
       display: none;
       inline-size: auto;
       max-inline-size: none;
-      translate: none;
       box-shadow: none;
       opacity: 1;
       transition: none;
