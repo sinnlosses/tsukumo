@@ -125,6 +125,10 @@ describe("Composer", () => {
     expect(screen.getAllByRole("button").map((button) => button.textContent)).toEqual(
       expect.arrayContaining(["ファイルを添える", "/ コマンド", "@ ファイル"]),
     )
+    const sheet = screen.getByRole("group", { name: "添える" })
+    expect(within(sheet).getByRole("button", { name: "ファイルを添える" })).toBe(
+      document.activeElement,
+    )
     fireEvent.click(screen.getByRole("button", { name: "/ コマンド" }))
 
     expect(textArea().value).toBe("/")
@@ -174,8 +178,13 @@ describe("Composer", () => {
 
     const sheet = screen.getByRole("group", { name: "添える" })
     const attach = within(sheet).getByRole("button", { name: "添付は2件まで（外すと添えられる）" })
-    expect(attach.hasAttribute("disabled")).toBe(true)
+    expect(attach.getAttribute("aria-disabled")).toBe("true")
     expect(screen.getByRole("button", { name: "/ コマンド" })).toBe(document.activeElement)
+
+    const pick = vi.spyOn(fileInput, "click")
+    fireEvent.click(attach)
+    expect(pick).not.toHaveBeenCalled()
+    expect(screen.getByRole("group", { name: "添える" })).toBe(sheet)
   })
 
   it("「ファイルを補完する」は語の途中なら空白を挟んで `@` を打ち、ファイルの候補が開く", async () => {

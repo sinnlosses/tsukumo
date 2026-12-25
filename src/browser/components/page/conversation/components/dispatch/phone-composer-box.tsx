@@ -6,6 +6,7 @@ import { useRef, useState, type ReactElement, type ReactNode, type RefObject } f
 
 import { RunSettingGroup } from "../../../../../features/run-setting/run-setting-group.tsx"
 import { Button } from "../../../../ui/button/button.tsx"
+import { RowButton } from "../../../../ui/row-button/row-button.tsx"
 import { Surface } from "../../../../ui/surface/surface.tsx"
 import styles from "./dispatch.module.css"
 import type { ComposerSurface } from "./domain/composer-surface.ts"
@@ -109,24 +110,30 @@ function PhoneAttach({
               shadow="none"
               className={styles["phone-attach-sheet-face"]}
             >
-              <button
-                type="button"
+              <RowButton
+                hover="self"
+                className={styles["phone-attach-row"] ?? ""}
                 disabled={attachmentsFull}
                 autoFocus={!attachmentsFull}
                 onClick={choose(onPickFiles)}
               >
                 {attachmentsFull ? attachFullLabel : "ファイルを添える"}
-              </button>
-              <button
-                type="button"
+              </RowButton>
+              <RowButton
+                hover="self"
+                className={styles["phone-attach-row"] ?? ""}
                 autoFocus={attachmentsFull}
                 onClick={choose(() => onInsertTrigger("/"))}
               >
                 / コマンド
-              </button>
-              <button type="button" onClick={choose(() => onInsertTrigger("@"))}>
+              </RowButton>
+              <RowButton
+                hover="self"
+                className={styles["phone-attach-row"] ?? ""}
+                onClick={choose(() => onInsertTrigger("@"))}
+              >
                 @ ファイル
-              </button>
+              </RowButton>
             </Surface>
           </div>
         </>

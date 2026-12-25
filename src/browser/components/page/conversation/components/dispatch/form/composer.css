@@ -256,15 +256,11 @@
     flex-direction: column;
     padding: var(--space-xs);
   }
-  .phone-attach-sheet button {
+  .phone-attach-row {
     height: 44px;
     padding: 0 var(--space-lg);
-    border: none;
     border-radius: var(--radius-lg);
-    background: transparent;
     color: var(--ink);
     font-size: var(--font-subheading);
-    text-align: left;
-    cursor: pointer;
   }
 }
