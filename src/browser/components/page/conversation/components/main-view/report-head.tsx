@@ -2,7 +2,6 @@
 // 見出しの行はタスクID・作業の名前・終わり方の札、メタの行はラベル・終えたフェーズのうちあるものだけを描き、1つも無ければ何も描かない。
 // 終わり方の `stopped` は描かない。書いている途中のレポートは、まだ終わっていないので終わり方の札を出さない。
 
-import clsx from "clsx"
 import { Fragment, type ReactElement } from "react"
 
 import type { ReportTask, ReportTaskOutcome } from "../../../../../../shared/report/report-task.ts"
@@ -12,8 +11,9 @@ import type { MainViewPhaseLabel } from "../../../../../domain/main-view/main-vi
 import { withOccurrenceKeys } from "../../../../../domain/occurrence-key.ts"
 import { useSession } from "../../../../../stores/session.ts"
 import { useTaskBoardRequest } from "../../../../../stores/task-board-request.ts"
-import { focusPressedOpener } from "../../../../../utils/focus-return.ts"
 import { Badge } from "../../../../ui/badge/badge.tsx"
+import { Button } from "../../../../ui/button/button.tsx"
+import { Text } from "../../../../ui/text/text.tsx"
 import styles from "./main-view.module.css"
 
 /** タスク見出し行の頭に置く、何のレポートかの語。`draft` は書いている途中のレポート。 */
@@ -113,16 +113,26 @@ function TaskId(props: { readonly id: string }): ReactElement {
     return <span className={styles["report-task-id"]}>{props.id}</span>
   }
   return (
-    <button
-      type="button"
-      className={clsx(styles["report-task-id"], styles["report-task-id-link"])}
-      aria-haspopup="dialog"
-      onClick={(event) => {
-        focusPressedOpener(event.currentTarget)
+    <Button
+      variant="outline"
+      size="action"
+      pressed="none"
+      disabled={false}
+      disclosure={{ kind: "dialog" }}
+      className={styles["report-task-id-button"]}
+      onClick={() => {
         openTask(listedId, "")
       }}
     >
-      {props.id}
-    </button>
+      <Text
+        element="span"
+        size="action"
+        tone="ink-soft"
+        weight="normal"
+        className={styles["report-task-id-text"]}
+      >
+        {props.id}
+      </Text>
+    </Button>
   )
 }

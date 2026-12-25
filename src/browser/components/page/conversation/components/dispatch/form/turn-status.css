@@ -90,19 +90,13 @@
   .phone-turn-confirm-stop,
   .phone-turn-confirm-keep {
     height: 44px;
-    border: 1px solid var(--rule);
     border-radius: var(--radius-lg);
+  }
+  .phone-turn-confirm-keep {
+    border: 1px solid var(--rule);
     background: transparent;
     color: var(--ink);
     font-size: var(--font-secondary);
     cursor: pointer;
-  }
-  .phone-turn-confirm-stop {
-    border-color: var(--state-ng);
-    color: var(--state-ng);
-  }
-  .phone-turn-confirm-stop[aria-disabled="true"] {
-    opacity: 0.45;
-    cursor: default;
   }
 }

@@ -11,8 +11,10 @@ import { useId, type ReactElement, type ReactNode } from "react"
 
 import { useCloseOnPhoneWidthChange } from "../../../../hooks/use-close-on-phone-width-change.ts"
 import { focusPressedOpener } from "../../../../utils/focus-return.ts"
+import { Button } from "../../../ui/button/button.tsx"
 import { Dialog } from "../../../ui/dialog/dialog.tsx"
 import { TabList } from "../../../ui/tab-list/tab-list.tsx"
+import { Text } from "../../../ui/text/text.tsx"
 import type { NavDrawerView } from "../hooks/use-screen-nav.ts"
 import styles from "./nav-drawer.module.css"
 
@@ -103,15 +105,20 @@ function NavDrawerBody(props: NavDrawerProps): ReactElement {
         {slots[drawer.tab]}
       </div>
       <div className={styles["nav-drawer-foot"]}>
-        <button
-          type="button"
-          className={styles["nav-drawer-new-session"]}
-          aria-disabled={drawer.newSession.disabled}
+        <Button
+          variant="outline"
+          size="secondary"
+          pressed="none"
+          disabled={drawer.newSession.disabled}
+          disclosure={{ kind: "none" }}
           title={drawer.newSession.title}
+          className={styles["nav-drawer-new-session"]}
           onClick={drawer.newSession.onStart}
         >
-          {NEW_SESSION_LABEL}
-        </button>
+          <Text element="span" size="secondary" tone="ink-soft" weight="normal" className="">
+            {NEW_SESSION_LABEL}
+          </Text>
+        </Button>
       </div>
     </div>
   )

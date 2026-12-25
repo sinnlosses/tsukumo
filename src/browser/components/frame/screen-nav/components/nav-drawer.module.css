@@ -71,20 +71,6 @@
   .nav-drawer-new-session {
     flex: 1 1 auto;
     height: 44px;
-    border: 1px solid var(--rule);
     border-radius: var(--radius-lg);
-    background: transparent;
-    color: var(--ink-soft);
-    font: inherit;
-    font-size: var(--font-secondary);
-    cursor: pointer;
-  }
-  .nav-drawer-new-session[aria-disabled="true"] {
-    color: var(--ink-quiet);
-    opacity: 0.5;
-    cursor: not-allowed;
-  }
-  .nav-drawer-new-session:not([aria-disabled="true"]):hover {
-    border-color: var(--accent);
   }
 }

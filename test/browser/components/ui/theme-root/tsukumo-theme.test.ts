@@ -67,9 +67,9 @@ function overrideValues(node: unknown): readonly unknown[] {
   return Object.values(node).flatMap(overrideValues)
 }
 
-/** 色でも寸法でもないので直書きできる CSS の語と、トークンが無い字間の値。 */
+/** 色でも寸法でもないので直書きできる CSS の語と、トークンが無い字間の値・罫の太さ。 */
 const LITERAL_WORDS =
-  /\b(?:color-mix|in|srgb|transparent|inset|not-allowed|none|inherit|normal|underline|flex-start|start|0\.02em)(?![\w-])/g
+  /\b(?:color-mix|in|srgb|transparent|inset|not-allowed|none|inherit|normal|underline|flex-start|start|solid|auto|0\.02em|1px)(?![\w-])/g
 
 /** tsukumo のトークンの `var()` と、それを組む式・{@link LITERAL_WORDS}・割合だけでできていない値。 */
 function foreignValues(definition: unknown): readonly string[] {

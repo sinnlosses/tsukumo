@@ -11,6 +11,7 @@ import {
 import { VEIL_PERCENT_RANGE } from "../../../../domain/appearance-adjust.ts"
 import { APPEARANCE_THEMES } from "../../../../domain/appearance-color.ts"
 import { SETTING_GROUP_HEADING, settingEntryLabel } from "../../../../domain/setting-entry.ts"
+import { Button } from "../../../ui/button/button.tsx"
 import { Slider } from "../../../ui/slider/slider.tsx"
 import { Surface } from "../../../ui/surface/surface.tsx"
 import { Text } from "../../../ui/text/text.tsx"
@@ -30,11 +31,14 @@ export function ScreenNavSettingsLookFace(props: ScreenNavSettingsProps): ReactE
     <>
       <div className={styles["presets"]} role="group" aria-label="テーマ">
         {APPEARANCE_THEMES.map((theme) => (
-          <button
+          <Button
             key={theme.id}
-            type="button"
+            variant="outline"
+            size="label"
+            pressed={settings.themeId === theme.id ? "on" : "off"}
+            disabled={false}
+            disclosure={{ kind: "none" }}
             className={styles["preset"]}
-            aria-pressed={settings.themeId === theme.id}
             onClick={() => {
               settings.onChooseTheme(theme)
             }}
@@ -52,7 +56,7 @@ export function ScreenNavSettingsLookFace(props: ScreenNavSettingsProps): ReactE
               </i>
               {theme.id === "night" ? `${theme.name}（既定）` : theme.name}
             </span>
-          </button>
+          </Button>
         ))}
       </div>
       <ScreenNavSettingsGroup {...SETTING_GROUP_HEADING["custom-color"]}>

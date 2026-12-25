@@ -160,9 +160,25 @@ function RunningReviewCard(props: {
           )}
         </VStack>
         <span className={styles["usage-review-elapsed"]}>{review.elapsedText}</span>
-        <button type="button" className={styles["usage-review-stop"]} onClick={review.onInterrupt}>
-          {STOP_LABEL}
-        </button>
+        <Button
+          variant="outline"
+          size="label"
+          pressed="none"
+          disabled={false}
+          disclosure={{ kind: "none" }}
+          className={styles["usage-review-stop"]}
+          onClick={review.onInterrupt}
+        >
+          <Text
+            element="span"
+            size="label"
+            tone="inherit"
+            weight="normal"
+            className={styles["usage-review-stop-label"]}
+          >
+            {STOP_LABEL}
+          </Text>
+        </Button>
       </div>
 
       <div className={styles["usage-review-progress"]}>

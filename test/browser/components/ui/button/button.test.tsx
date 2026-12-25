@@ -96,6 +96,11 @@ describe("Button", () => {
     ])
   })
 
+  it("押された状態を持つときは、data-button-variant が variant の名前になる", () => {
+    const element = renderButton({ ...BASE_PROPS, variant: "outline", pressed: "off" })
+    expect(element.getAttribute("data-button-variant")).toBe("outline")
+  })
+
   it("ariaLabel・title を渡さないと aria-label・title は付かない", () => {
     const { ariaLabel: _label, title: _title, ...rest } = BASE_PROPS
     const element = renderButton(rest)

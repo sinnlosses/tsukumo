@@ -81,6 +81,7 @@ describe("ReportHead のタスクID", () => {
   it("一覧の ID と大文字小文字が違ってもボタンになり、押すと一覧の ID でモーダルを開く", () => {
     renderWithTask("XY-12")
     const id = screen.getByRole("button", { name: "XY-12" })
+    expect(id.getAttribute("aria-haspopup")).toBe("dialog")
     fireEvent.click(id)
     expect(useTaskBoardRequest.getState().request).toEqual({
       kind: "open",

@@ -1,4 +1,5 @@
 // ボタンの部品。中身は Astryx の `Button`（押された状態を持つときは `ToggleButton`）で、顔は `variant` を Astryx の variant にそのまま渡して決める。
+// `ToggleButton` は variant を受けないので、名前を `data-button-variant` で渡し、テーマの上書きが読む。
 // 箱の置き方は呼び出し側が `className` で渡す。
 //
 // 押せないは `aria-disabled` の1通り（`disabled` を使わない。フォーカスは残るので `title` の理由が読める）。
@@ -19,6 +20,7 @@ type ButtonVariant =
   | "ghost"
   | "destructive"
   | "warning"
+  | "outline"
   | "text-link"
   | "fold-head"
 type ButtonSize = Exclude<TextSize, "heading" | "inherit">
@@ -111,7 +113,13 @@ export function Button(props: ButtonProps): ReactElement {
   if (props.pressed === "none") {
     return <AstryxButton {...common} variant={props.variant} type="button" />
   }
-  return <ToggleButton {...common} isPressed={props.pressed === "on"} />
+  return (
+    <ToggleButton
+      {...common}
+      isPressed={props.pressed === "on"}
+      data-button-variant={props.variant}
+    />
+  )
 }
 
 /**

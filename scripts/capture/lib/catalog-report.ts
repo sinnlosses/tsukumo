@@ -52,7 +52,7 @@ export const REPORT_ENTRIES: readonly CatalogEntry[] = [
     skipReveal: true,
     settle: {
       kind: "selector",
-      selector: `${MAIN_REGION_SELECTOR} [class*="report-task-id-link"]`,
+      selector: `${MAIN_REGION_SELECTOR} button[class*="report-task-id"]`,
       phase: "before-prepare",
     },
   },

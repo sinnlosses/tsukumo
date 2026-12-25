@@ -541,6 +541,36 @@
     color: var(--state-warn);
   }
 
+  .astryx-button[data-variant="outline"] {
+    background-color: transparent;
+    border: 1px solid var(--rule-control);
+    background-image: none;
+    color: var(--ink);
+    font-family: inherit;
+    font-size: inherit;
+    font-weight: inherit;
+    line-height: inherit;
+    white-space: normal;
+    text-align: start;
+  }
+
+  .astryx-button[data-variant="outline"]:hover:where(:not(:disabled,[aria-disabled="true"])) {
+    background-image: none;
+    border-color: var(--accent);
+  }
+
+  @media not all and (pointer: coarse) {
+  .astryx-button[data-variant="outline"]:active {
+    background-image: none;
+  }
+  }
+
+  @media (pointer: coarse) {
+  .astryx-button[data-variant="outline"]:is([data-astryx-press="on"], [data-astryx-press="on"] :where(:not([data-astryx-pressable], [data-astryx-press="on"] [data-astryx-pressable] *)), :where(:not([data-astryx-pressable])):has([data-astryx-press="on"])) {
+    background-image: none;
+  }
+  }
+
   .astryx-button[data-variant="text-link"] {
     background-color: transparent;
     border: none;
@@ -755,6 +785,42 @@
 
   .astryx-section {
     --astryx-section-padding: var(--spacing-3);
+  }
+
+  .astryx-toggle-button:is([data-button-variant="outline"]) {
+    background-color: transparent;
+    border: 1px solid var(--rule-control);
+    background-image: none;
+    color: var(--ink);
+    font-family: inherit;
+    font-size: inherit;
+    font-weight: inherit;
+    line-height: inherit;
+    white-space: normal;
+    text-align: start;
+  }
+
+  .astryx-toggle-button:is([data-button-variant="outline"]):hover:where(:not([aria-disabled="true"])) {
+    background-image: none;
+    border-color: var(--accent);
+  }
+
+  @media not all and (pointer: coarse) {
+  .astryx-toggle-button:is([data-button-variant="outline"]):active {
+    background-image: none;
+  }
+  }
+
+  @media (pointer: coarse) {
+  .astryx-toggle-button:is([data-button-variant="outline"]):is([data-astryx-press="on"], [data-astryx-press="on"] :where(:not([data-astryx-pressable], [data-astryx-press="on"] [data-astryx-pressable] *)), :where(:not([data-astryx-pressable])):has([data-astryx-press="on"])) {
+    background-image: none;
+  }
+  }
+
+  .astryx-toggle-button:is([data-button-variant="outline"][aria-pressed="true"]) {
+    border-color: var(--accent);
+    box-shadow: inset var(--shadow-ring-thin);
+    forced-color-adjust: auto;
   }
 
   .astryx-banner[data-status="ask"] {

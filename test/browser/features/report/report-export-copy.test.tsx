@@ -1,9 +1,11 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react"
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest"
 
+import { FavorRegion } from "../../../../src/browser/features/report/leaf/report-head-region.tsx"
 import { loadMarkdown } from "../../../../src/browser/features/report/markdown.tsx"
 import { Markdown } from "../../../../src/browser/features/report/renderer/markdown-renderer.tsx"
 import { ReportFold } from "../../../../src/browser/features/report/renderer/report-fold.tsx"
+import { ReplyPortContext } from "../../../../src/browser/features/report/reply-port.ts"
 import {
   reportExport,
   reportExportMark,
@@ -41,7 +43,7 @@ function reportExportAttributes(mark: Readonly<Record<string, string>>): string 
     .join(" ")
 }
 
-function firstChild(container: HTMLElement): Element {
+function firstChild(container: Element): Element {
   const root = container.firstElementChild
   if (root === null) throw new Error("根が描かれていない")
   return root
@@ -309,6 +311,33 @@ describe("最終レポートの写し", () => {
     expect(figure?.querySelector("svg")).not.toBeNull()
     expect(figure?.querySelector("label")?.htmlFor).toBe(toggle?.id)
     expect(copy.querySelector("[data-report-export-zoom]")).toBeNull()
+  })
+
+  it("押せる選択肢の札の並びだけが、写しでもテーマの規則の届く根になる", () => {
+    const port = { appendDraft: () => {}, prependDraft: () => {} }
+    const { container } = render(
+      <div data-astryx-theme="架空のテーマ">
+        <ReplyPortContext value={{ kind: "open", port }}>
+          <FavorRegion
+            id="f"
+            text="架空のお願い。"
+            options={[{ name: "甲の案", draft: "甲でお願いします" }]}
+            pressable
+          />
+        </ReplyPortContext>
+      </div>,
+    )
+    const region = firstChild(firstChild(container))
+
+    const copy = parsed(reportExport(region).html)
+
+    const themed = [...copy.querySelectorAll("[data-astryx-theme]")]
+    expect(themed.map((element) => element.getAttribute("data-astryx-theme"))).toEqual([
+      "架空のテーマ",
+    ])
+    expect(themed[0]?.querySelector("button")?.textContent).toContain("甲の案")
+    expect(copy.hasAttribute("data-astryx-theme")).toBe(false)
+    expect(copy.querySelector("[data-report-export]")).toBeNull()
   })
 
   it("Chart は書き出し用に描いた明暗2枚の img に替え、画面の canvas の画は使わない", () => {

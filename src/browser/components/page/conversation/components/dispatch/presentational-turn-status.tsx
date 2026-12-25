@@ -94,15 +94,20 @@ export function PresentationalPhoneTurnAction(props: PhoneTurnActionModel): Reac
               shadow="none"
               className={styles["phone-turn-confirm-face"]}
             >
-              <button
-                type="button"
-                aria-disabled={props.disabled}
+              <Button
+                variant="destructive"
+                size="secondary"
+                pressed="none"
+                disabled={props.disabled}
+                disclosure={{ kind: "none" }}
                 title={props.title}
                 className={styles["phone-turn-confirm-stop"]}
                 onClick={props.onStop}
               >
-                {PHONE_STOP_LABEL}
-              </button>
+                <Text element="span" size="secondary" tone="inherit" weight="normal" className="">
+                  {PHONE_STOP_LABEL}
+                </Text>
+              </Button>
               <button
                 type="button"
                 autoFocus

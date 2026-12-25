@@ -443,6 +443,25 @@ export const tsukumoTheme = {
         "backgroundColor": "color-mix(in srgb, var(--surface), var(--state-warn) 13%)",
         "color": "var(--state-warn)"
       },
+      "variant:outline": {
+        "backgroundColor": "transparent",
+        "border": "1px solid var(--rule-control)",
+        "backgroundImage": "none",
+        "color": "var(--ink)",
+        "fontFamily": "inherit",
+        "fontSize": "inherit",
+        "fontWeight": "inherit",
+        "lineHeight": "inherit",
+        "whiteSpace": "normal",
+        "textAlign": "start",
+        ":hover": {
+          "backgroundImage": "none",
+          "borderColor": "var(--accent)"
+        },
+        ":active": {
+          "backgroundImage": "none"
+        }
+      },
       "variant:text-link": {
         "backgroundColor": "transparent",
         "border": "none",
@@ -616,6 +635,34 @@ export const tsukumoTheme = {
     "section": {
       "base": {
         "padding": "var(--spacing-3)"
+      }
+    },
+    "toggle-button": {
+      "base": {
+        ":is([data-button-variant=\"outline\"])": {
+          "backgroundColor": "transparent",
+          "border": "1px solid var(--rule-control)",
+          "backgroundImage": "none",
+          "color": "var(--ink)",
+          "fontFamily": "inherit",
+          "fontSize": "inherit",
+          "fontWeight": "inherit",
+          "lineHeight": "inherit",
+          "whiteSpace": "normal",
+          "textAlign": "start"
+        },
+        ":is([data-button-variant=\"outline\"]):hover:where(:not([aria-disabled=\"true\"]))": {
+          "backgroundImage": "none",
+          "borderColor": "var(--accent)"
+        },
+        ":is([data-button-variant=\"outline\"]):active": {
+          "backgroundImage": "none"
+        },
+        ":is([data-button-variant=\"outline\"][aria-pressed=\"true\"])": {
+          "borderColor": "var(--accent)",
+          "boxShadow": "inset var(--shadow-ring-thin)",
+          "forcedColorAdjust": "auto"
+        }
       }
     },
     "banner": {

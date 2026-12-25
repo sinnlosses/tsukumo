@@ -58,6 +58,7 @@ const BUTTON_VARIANTS = [
   "destructive",
   "ghost",
   "warning",
+  "outline",
   "text-link",
   "fold-head",
 ] as const
@@ -185,6 +186,17 @@ export function UiGallery(): ReactElement {
             </Button>
           )),
         )}
+        <Button
+          variant="outline"
+          size="action"
+          pressed="on"
+          disabled={false}
+          disclosure={{ kind: "none" }}
+          className=""
+          onClick={() => {}}
+        >
+          outline（押された状態）
+        </Button>
       </Group>
       <Group title="Disclosure（閉じている・開いている）" parts={["disclosure"]}>
         {[false, true].map((open) => (

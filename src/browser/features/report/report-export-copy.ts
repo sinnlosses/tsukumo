@@ -8,6 +8,8 @@ import { reportExportCss } from "./report-export-css.ts"
 const MARK = "data-report-export"
 const MARK_VALUE = "data-report-export-value"
 const ZOOM_MARK = "data-report-export-zoom"
+/** Astryx の `Theme` が付ける属性。`astryx theme build` の CSS は、これを `@scope` の根にする。 */
+const THEME_ATTRIBUTE = "data-astryx-theme"
 
 /** 部品が写しでの扱いを宣言する印。要素の props に広げて付ける。 */
 export const reportExportMark = {
@@ -32,6 +34,8 @@ export const reportExportMark = {
   zoom: { [ZOOM_MARK]: "" },
   /** Chart の入れ物。`spec` は描いた Chart.js の設定（JSON）。写しでは画面の canvas を使わず、`spec` から明暗の2枚の画にする。 */
   chart: (spec: string) => ({ [MARK]: "chart", [MARK_VALUE]: spec }),
+  /** 枠などの見た目をテーマの規則から受ける部品の入れ物。テーマの規則は `THEME_ATTRIBUTE` を持つ要素の中にだけ当たるので、写しではこの入れ物に持たせる。 */
+  themed: { [MARK]: "themed" },
 } as const
 
 /** 印を CSS で読む選択子。会話の画面の印刷が、紙の中で写しと同じ扱いをするのに使う。 */
@@ -100,6 +104,7 @@ function reportExportCopy(root: Element, charts: ReadonlyMap<Element, ExportChar
   }
   freezeCharts(root, copy, charts)
   freezeCanvases(root, copy)
+  carryTheme(root, copy)
   for (const marked of copy.querySelectorAll(`[${MARK}]`)) {
     applyMark(marked)
   }
@@ -110,6 +115,21 @@ function reportExportCopy(root: Element, charts: ReadonlyMap<Element, ExportChar
   }
   copy.querySelectorAll(`[${ZOOM_MARK}]`).forEach(toZoom)
   return copy
+}
+
+/**
+ * 画面で根を包むテーマの名前を、`themed` の印の入れ物に移す。
+ * テーマは `THEME_ATTRIBUTE` を持つ要素の書体も決めるので、書き出した文書の書体のままにする。
+ */
+function carryTheme(root: Element, copy: Element): void {
+  const theme = root.closest(`[${THEME_ATTRIBUTE}]`)?.getAttribute(THEME_ATTRIBUTE) ?? ""
+  if (theme === "") {
+    return
+  }
+  for (const marked of copy.querySelectorAll<HTMLElement>(`[${MARK}="themed"]`)) {
+    marked.setAttribute(THEME_ATTRIBUTE, theme)
+    marked.style.fontFamily = "inherit"
+  }
 }
 
 /** 入れ物の中の Collapsible を、保存したときの開き方の `<details>` に替える。見出しと開く側の中身はそのまま移す。 */

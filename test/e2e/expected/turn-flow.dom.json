@@ -1829,6 +1829,7 @@
                                 "data-elevation": "none",
                                 "data-astryx-pressable": "",
                                 "data-is-pressed": "false",
+                                "data-button-variant": "ghost",
                                 "aria-pressed": "false",
                                 "aria-label": "マークダウンエディタで書く",
                                 "data-astryx-edge-comp": "",

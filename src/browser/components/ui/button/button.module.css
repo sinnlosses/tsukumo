@@ -4,6 +4,16 @@
   display: contents;
 }
 
+/* 押された状態を持つ `outline` は、中身を並べる札にも使う。
+   Astryx は中身を中央寄せの span で包むので、その span を箱の幅いっぱいに広げ、左右の寄せを `text-align` だけで決まるようにする。 */
+:where(.button[data-button-variant="outline"]) > span > span {
+  flex: 1 1 auto;
+}
+:where(.button[data-button-variant="outline"]) > span > span > span {
+  display: flex;
+  align-items: stretch;
+}
+
 /* ボタンの字は操作の札なので、本文を選んで写した字に混ぜない。
    WebKit は前置きなしの `user-select` を効かせない版があり、実測（Playwright の webkit）で `-webkit-user-select` が `text` のまま字が混ざった。 */
 :where(.button) {

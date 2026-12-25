@@ -6,6 +6,7 @@ import { Fragment, type ReactElement, type RefCallback, use, useState } from "re
 
 import type { KeyFigureConditions } from "../../../../shared/report/report-block-comparison.ts"
 import { isBlankText } from "../../../../shared/utils/blank-text.ts"
+import { Button } from "../../../components/ui/button/button.tsx"
 import { Text } from "../../../components/ui/text/text.tsx"
 import type { MainViewSurfaceHead } from "../../../domain/main-view/main-view-surface-shape.ts"
 import type { ReportNotDoneView } from "../../../domain/report/report-not-done.ts"
@@ -22,6 +23,7 @@ import {
   textLeafClassNames,
 } from "../markdown.tsx"
 import { ReplyPortContext } from "../reply-port.ts"
+import { reportExportMark } from "../report-export-copy.ts"
 import { ReportHeading } from "../report-heading.tsx"
 import { RegionBox, RegionChunks } from "./body-region.tsx"
 import { ChangedFilesFold } from "./changed-files-fold.tsx"
@@ -32,6 +34,8 @@ import { PhaseTimes } from "./phase-time-section.tsx"
 import proofStyles from "./proof-band.module.css"
 import { StatCards } from "./stats-leaf.tsx"
 import { WorkRecord } from "./work-record.tsx"
+
+const RECOMMENDED_LABEL = "おすすめ"
 
 /** 頭の欄。結論・数のカード・合図の行・フェーズごとの所要時間・変更したファイルのどれも無ければ何も描かない。 */
 export function HeadRegion(props: {
@@ -154,7 +158,7 @@ function FavorChoices(props: {
           戻せない操作を含む選択肢があります。わけは上のお願いの本文に書いてあります。
         </p>
       )}
-      <ul className={favorStyles.choices}>
+      <ul className={favorStyles.choices} {...reportExportMark.themed}>
         {props.options.map((option) => (
           <li key={option.name} className={favorStyles.item}>
             {port === undefined ? (
@@ -162,17 +166,21 @@ function FavorChoices(props: {
                 <ChoiceBody option={option} />
               </div>
             ) : (
-              <button
-                type="button"
-                className={favorStyles.choice}
-                aria-pressed={chosen === option.name}
+              <Button
+                variant="outline"
+                size="body"
+                pressed={chosen === option.name ? "on" : "off"}
+                disabled={false}
+                ariaLabel={choiceName(option)}
+                disclosure={{ kind: "none" }}
+                className={favorStyles["choice-button"]}
                 onClick={() => {
                   port.appendDraft(option.draft)
                   setChosen(option.name)
                 }}
               >
                 <ChoiceBody option={option} />
-              </button>
+              </Button>
             )}
           </li>
         ))}
@@ -181,18 +189,27 @@ function FavorChoices(props: {
   )
 }
 
+/** 札の読み上げ名。`Button` は部品の中の字を集められないので、`ChoiceBody` の見える字と同じ順に並べて渡す。 */
+function choiceName(option: FavorOption): string {
+  return [option.name, option.recommended === true ? RECOMMENDED_LABEL : "", option.result ?? ""]
+    .filter((part) => part !== "")
+    .join(" ")
+}
+
 function ChoiceBody(props: { readonly option: FavorOption }): ReactElement {
   const { option } = props
   return (
-    <>
+    <span className={favorStyles["choice-body"]}>
       <span className={favorStyles.name}>
         {option.name}
-        {option.recommended === true && <span className={favorStyles.recommended}>おすすめ</span>}
+        {option.recommended === true && (
+          <span className={favorStyles.recommended}>{RECOMMENDED_LABEL}</span>
+        )}
       </span>
       {option.result !== undefined && option.result !== "" && (
         <span className={favorStyles.result}>{option.result}</span>
       )}
-    </>
+    </span>
   )
 }
 

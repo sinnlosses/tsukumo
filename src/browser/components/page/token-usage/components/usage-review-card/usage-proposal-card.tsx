@@ -248,9 +248,25 @@ function ProposalRunRow(props: {
         <span className={styles["usage-review-speech"]}>{`「${run.speech.text}」`}</span>
       )}
       {run.kind === "running" && (
-        <button type="button" className={styles["usage-review-stop"]} onClick={run.onInterrupt}>
-          {STOP_LABEL}
-        </button>
+        <Button
+          variant="outline"
+          size="label"
+          pressed="none"
+          disabled={false}
+          disclosure={{ kind: "none" }}
+          className={styles["usage-review-stop"]}
+          onClick={run.onInterrupt}
+        >
+          <Text
+            element="span"
+            size="label"
+            tone="inherit"
+            weight="normal"
+            className={styles["usage-review-stop-label"]}
+          >
+            {STOP_LABEL}
+          </Text>
+        </Button>
       )}
     </div>
   )

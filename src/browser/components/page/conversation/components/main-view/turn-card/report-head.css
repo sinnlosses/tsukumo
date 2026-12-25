@@ -24,20 +24,25 @@
   color: var(--ink-quiet);
 }
 
-.report-task-id {
+.report-task-id,
+.report-task-id-button {
   padding: var(--space-2xs) var(--space-sm);
-  border: 1px solid var(--rule-soft);
   border-radius: var(--radius-sm);
+}
+.report-task-id {
+  border: 1px solid var(--rule-soft);
   font-family: var(--font-mono);
   font-size: var(--font-action);
   color: var(--ink-soft);
 }
-.report-task-id-link {
-  background: none;
-  cursor: pointer;
+.report-task-id-button {
+  height: auto;
+  min-height: 24px;
 }
-.report-task-id-link:hover {
-  color: var(--ink-bright);
+/* 行内のままだと、ボタンが受け継いだ本文の行の高さまで札が伸びる。 */
+.report-task-id-text {
+  display: block;
+  font-family: var(--font-mono);
 }
 
 /* 最終レポートの見出しの行の右上に「広げる」を置く枠。見出しが伸び、ボタンは右端の上に付く。 */

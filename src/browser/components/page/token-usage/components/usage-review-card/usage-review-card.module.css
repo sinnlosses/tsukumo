@@ -83,19 +83,14 @@
   flex-shrink: 0;
 }
 .usage-review-stop {
-  padding: var(--inset-control);
-  border: 1px solid var(--usage-rule);
-  border-radius: var(--radius-md);
-  background: none;
-  color: var(--usage-ink-cell);
-  font-size: var(--font-label);
-  white-space: nowrap;
-  cursor: pointer;
   flex-shrink: 0;
+  height: auto;
+  padding: var(--inset-control);
+  border-radius: var(--radius-md);
 }
-.usage-review-stop:hover {
-  border-color: var(--accent);
-  color: var(--usage-ink);
+/* 行内のままだと、ボタンが受け継いだ本文の行の高さまで札が伸びる。 */
+.usage-review-stop-label {
+  display: block;
 }
 
 /* 進みの棒。

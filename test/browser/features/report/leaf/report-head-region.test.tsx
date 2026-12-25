@@ -18,6 +18,9 @@ const FIRST = { name: "甲の案", draft: "甲でお願いします", result: "�
 const SECOND = { name: "乙の案", draft: "乙でお願いします" }
 const OPTIONS = [FIRST, SECOND]
 
+/** 押された状態を持つボタンは、幅を予約する見えない写しにも同じ字を持つ。 */
+const VISIBLE = { ignore: '[aria-hidden="true"] *' }
+
 function renderFavor(options: Parameters<typeof FavorRegion>[0]["options"], pressable: boolean) {
   const port = {
     appendDraft: useComposerDraft.getState().appendParagraphToDraft,
@@ -40,8 +43,15 @@ describe("FavorRegion の札", () => {
     renderFavor(OPTIONS, true)
 
     expect(screen.getAllByRole("button")).toHaveLength(2)
-    expect(screen.getAllByText("おすすめ")).toHaveLength(1)
-    expect(screen.getByText("架空の結果")).toBeTruthy()
+    expect(screen.getAllByText("おすすめ", VISIBLE)).toHaveLength(1)
+    expect(screen.getByText("架空の結果", VISIBLE)).toBeTruthy()
+  })
+
+  it("札の読み上げ名は、名前・「おすすめ」・結果のうち見えるものを並べる", () => {
+    renderFavor(OPTIONS, true)
+
+    expect(screen.getByRole("button", { name: "甲の案 おすすめ 架空の結果" })).toBeTruthy()
+    expect(screen.getByRole("button", { name: "乙の案" })).toBeTruthy()
   })
 
   it("戻せない印があるときだけ注意の行が1つ立つ", () => {
