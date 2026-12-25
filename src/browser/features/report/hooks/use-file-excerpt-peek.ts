@@ -18,6 +18,11 @@ const FILE_EXCERPT_PEEK_DELAY_MS = 500
  * 折り返したパスは、最初の行と最後の行で左端が違う。
  */
 export type PeekAnchor = {
+  /**
+   * 浮きを差し込む要素。モーダルの中のパスは、そのダイアログ（外に置くと top layer の下に隠れて触れない）。
+   * ほかは `document.body`。
+   */
+  readonly layer: HTMLElement
   readonly firstLine: { readonly left: number; readonly top: number }
   readonly lastLine: { readonly left: number; readonly bottom: number }
 }
@@ -178,6 +183,7 @@ function anchorOf(node: HTMLSpanElement | null): PeekAnchor | undefined {
   const first = rects.item(0) ?? node.getBoundingClientRect()
   const last = rects.item(rects.length - 1) ?? node.getBoundingClientRect()
   return {
+    layer: node.closest("dialog") ?? node.ownerDocument.body,
     firstLine: { left: first.left, top: first.top },
     lastLine: { left: last.left, bottom: last.bottom },
   }

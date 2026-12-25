@@ -9,6 +9,7 @@ import { gridColumnCount } from "../domain/grid-column-count.ts"
 export function useGridColumnCount(
   gridRef: RefObject<HTMLElement | null>,
   childCount: number,
+  maxColumns: number,
 ): number {
   const [columns, setColumns] = useState(1)
   useBeforePaintSync(() => {
@@ -17,7 +18,7 @@ export function useGridColumnCount(
       return
     }
     const measure = () => {
-      setColumns(columnCountOf(grid, childCount))
+      setColumns(columnCountOf(grid, childCount, maxColumns))
     }
     measure()
     const resize = new ResizeObserver(measure)
@@ -25,14 +26,15 @@ export function useGridColumnCount(
     return () => {
       resize.disconnect()
     }
-  }, [gridRef, childCount])
+  }, [gridRef, childCount, maxColumns])
   return columns
 }
 
-function columnCountOf(grid: HTMLElement, childCount: number): number {
+function columnCountOf(grid: HTMLElement, childCount: number, maxColumns: number): number {
   const style = getComputedStyle(grid)
   return gridColumnCount({
     childCount,
+    maxColumns,
     inlineSize:
       grid.clientWidth -
       (parseFloat(style.paddingLeft) || 0) -

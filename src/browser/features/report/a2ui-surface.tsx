@@ -54,7 +54,7 @@ import { CitationList, CitationScope, reportCitationTable } from "./leaf/citatio
 import { directLeafElement } from "./leaf/direct-leaf-view.tsx"
 import { FavorFollowUp } from "./leaf/favor-follow-up.tsx"
 import { PairViewContext } from "./leaf/pair-view-context.ts"
-import { liveLeafElement, useReevaluatedLeaves } from "./leaf/parameter-knob.tsx"
+import { isKnobId, liveLeafElement, useReevaluatedLeaves } from "./leaf/parameter-knob.tsx"
 import { PendingHeading, PendingPart } from "./leaf/pending-part.tsx"
 import { SectionProof } from "./leaf/proof-band.tsx"
 import { HeadRegion, NotDoneRegion } from "./leaf/report-head-region.tsx"
@@ -446,10 +446,37 @@ function LayoutPart(props: { readonly id: string }): ReactElement {
   }
 }
 
-/** 器の幅で段に折り返す格子。セルは `Row` のセルと同じく器にする。 */
+/**
+ * 器の幅で段に折り返す格子。
+ * 子につまみと図の両方があれば、つまみを上の格子へ分け、残り（図と値）を下の格子に 2 列までで並べる。
+ */
 function GridPart(props: { readonly ids: readonly string[] }): ReactElement {
+  const report = useReport()
+  const knobs = props.ids.filter((id) => isKnobId(report.view.written, id))
+  const tunesChart =
+    knobs.length > 0 && props.ids.some((id) => report.parts.get(id)?.component === "Chart")
+  if (!tunesChart) {
+    return <GridCells ids={props.ids} maxColumns={props.ids.length} />
+  }
+  const tuned = props.ids.filter((id) => !knobs.includes(id))
+  return (
+    <>
+      <GridCells ids={knobs} maxColumns={knobs.length} />
+      <GridCells ids={tuned} maxColumns={TUNED_MAX_COLUMNS} />
+    </>
+  )
+}
+
+/** つまみの下で図と値を並べる列の上限。図が紙の幅の半分より狭くならない数。 */
+const TUNED_MAX_COLUMNS = 2
+
+/** 格子1つ。セルは `Row` のセルと同じく器にする。 */
+function GridCells(props: {
+  readonly ids: readonly string[]
+  readonly maxColumns: number
+}): ReactElement {
   const gridRef = useRef<HTMLDivElement>(null)
-  const columns = useGridColumnCount(gridRef, props.ids.length)
+  const columns = useGridColumnCount(gridRef, props.ids.length, props.maxColumns)
   return (
     <div
       ref={gridRef}

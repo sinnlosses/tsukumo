@@ -1,5 +1,5 @@
 // 押せるパスの下（下に収まらなければ上下の空きの広いほう）に浮かせる、ファイルの中身（全文・抜き書き・案内）。
-// 照らし合わせ用で、押せる要素を持たない。ビューポートの座標で置くので `document.body` に出す。
+// 照らし合わせ用で、押せる要素を持たない。ビューポートの座標で置き、差し込み先は `anchor.layer`。
 // 外枠はパスの箱に接して置き、外枠の上下の透明な余白をパスと浮きのあいだを渡る橋にする。
 
 import clsx from "clsx"
@@ -88,7 +88,7 @@ export function FileExcerptPeek(props: FileExcerptPeekProps): ReactElement {
         )}
       </Surface>
     </div>,
-    document.body,
+    props.anchor.layer,
   )
 }
 

@@ -71,12 +71,7 @@ export function liveLeafElement(
   id: string,
 ): ReactElement | undefined {
   const { written, leafValues } = report.view
-  const knob =
-    written.kind === "none"
-      ? undefined
-      : written.components.find(
-          (component): component is Knob => component.id === id && isKnob(component),
-        )
+  const knob = knobOf(written, id)
   if (knob !== undefined) {
     return (
       <ParameterKnob dataModel={report.dataModel} knob={knob} locked={written.kind === "locked"} />
@@ -87,6 +82,19 @@ export function liveLeafElement(
   return leaf?.kind === "chart-failed" && value !== undefined ? (
     <FailedChartLeaf part={leaf.component} value={value} />
   ) : undefined
+}
+
+/** 部品の ID がつまみを指すか。静的な部品の一覧はつまみを別の部品に置き換えているので、書いたままの一覧を見る。 */
+export function isKnobId(written: WrittenReportView, id: string): boolean {
+  return knobOf(written, id) !== undefined
+}
+
+function knobOf(written: WrittenReportView, id: string): Knob | undefined {
+  return written.kind === "none"
+    ? undefined
+    : written.components.find(
+        (component): component is Knob => component.id === id && isKnob(component),
+      )
 }
 
 const NO_LEAVES: ReevaluatedLeaves = {}

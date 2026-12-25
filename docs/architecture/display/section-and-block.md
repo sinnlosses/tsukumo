@@ -43,6 +43,7 @@
   見え方は疑似セッションの場面 `row-panel-decision`（候補の比較）と `row-panel-status`（件数と一覧）で撮る。
 - **同格の部品を器の幅で段に折り返して並べる `Grid` は、tsukumo のカタログの自作の部品として `components` で書く**（基本カタログの写しではない）。
   書き手は子の ID を2つ以上渡すだけで、列の数は描く側が格子の幅から決める（子の最小幅 14em と間で入る数を出し、段の数を変えずに列を均す。
+  子につまみと図の両方がある格子は、つまみを上の格子に分け、残りの図と値を下の格子に2列までで並べる。
   `src/browser/features/report/domain/grid-column-count.ts` の `gridColumnCount`）。セルは `Row` のセルと同じく器になる。
   子の番号と欄外注は `Row` と同じく平らに並べた順で付く。使い方は `report_part_card` の `Grid` のカードが持ち、決定は ADR 0065。
   画面に描くセクションの型 `ReportSection` は内容部品だけを持つ

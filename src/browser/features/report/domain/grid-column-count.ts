@@ -5,6 +5,8 @@ const GRID_CELL_MIN_EM = 14
 
 type GridMeasure = {
   readonly childCount: number
+  /** 列の数の上限。 */
+  readonly maxColumns: number
   /** 格子の内側の幅（px）。0 はまだ置かれていない。 */
   readonly inlineSize: number
   readonly fontSize: number
@@ -13,7 +15,7 @@ type GridMeasure = {
 }
 
 /**
- * 格子に入る列の数を出し、子の数より多ければ子の数に縮め、段の数を変えずに列を均す（4つで3列入るなら 2×2）。
+ * 格子に入る列の数を出し、子の数か上限より多ければ縮め、段の数を変えずに列を均す（4つで3列入るなら 2×2）。
  * まだ置かれていない格子は1列。
  */
 export function gridColumnCount(measure: GridMeasure): number {
@@ -23,7 +25,7 @@ export function gridColumnCount(measure: GridMeasure): number {
   }
   const cellMin = GRID_CELL_MIN_EM * fontSize
   const fit = Math.max(1, Math.floor((inlineSize + gap) / (cellMin + gap)))
-  const columns = Math.min(childCount, fit)
+  const columns = Math.min(childCount, fit, measure.maxColumns)
   const rows = Math.ceil(childCount / columns)
   return Math.ceil(childCount / rows)
 }

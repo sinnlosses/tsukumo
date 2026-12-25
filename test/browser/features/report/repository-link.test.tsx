@@ -340,6 +340,21 @@ describe("RepositoryFileLinkTarget（ファイルの中身の浮き）", () => {
     expect(screen.getByRole("tooltip")).not.toBeNull()
   })
 
+  it("ダイアログの中のパスの浮きは、ダイアログの中に出す", async () => {
+    const { link } = renderLink("src/fictional.ts")
+    const dialog = document.createElement("dialog")
+    dialog.open = true
+    // React の描く根ごとダイアログへ移す（子だけを移すと外すときに落ちる）。
+    dialog.append(link.closest("body > div") ?? link)
+    document.body.append(dialog)
+
+    const peek = await hoverUntilShown(link)
+
+    expect(dialog.contains(peek)).toBe(true)
+    cleanup()
+    dialog.remove()
+  })
+
   it("マウスで押して外で離したあとでも、キーボードでフォーカスを入れ直せば出る", async () => {
     const { link, requests } = renderLink("src/fictional.ts:12")
 
