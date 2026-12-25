@@ -13,7 +13,7 @@ import { commandSuggestions } from "../../../../../../../shared/session/command-
 import { matchingFilePaths } from "../../../../../../domain/file-suggestion-index.ts"
 import { useRepositoryFileIndex } from "../../../../../../stores/repository-file-path-list.ts"
 import type { Draft } from "../../../stores/composer-draft.ts"
-import { matchingCommands, shouldShowCommandSuggestions } from "../command-suggestion-list.tsx"
+import { type CommandQuery, commandQuery, matchingCommands } from "../command-suggestion-list.tsx"
 import type { ComposerKey } from "../domain/composer-surface.ts"
 import { type FilePathQuery, filePathQuery } from "../file-suggestion-list.tsx"
 
@@ -23,7 +23,11 @@ export type CompletionTrigger = "/" | "@"
 /** いま出している候補。`/` と `@` が同時に出ないことを型で保証する。 */
 export type ActiveSuggestions =
   | { readonly kind: "none" }
-  | { readonly kind: "command"; readonly matches: readonly CommandDescription[] }
+  | {
+      readonly kind: "command"
+      readonly matches: readonly CommandDescription[]
+      readonly query: CommandQuery
+    }
   | {
       readonly kind: "file"
       readonly matches: readonly string[]
@@ -61,31 +65,34 @@ export function useSuggestion(args: UseSuggestionArgs): SuggestionModel {
   const [selectedIndex, setSelectedIndex] = useState(0)
   const [dismissed, setDismissed] = useState(false)
 
-  const commandActive =
-    !dismissed && shouldShowCommandSuggestions(args.draft.text, args.pendingActive)
+  const command = dismissed
+    ? undefined
+    : commandQuery(args.draft.text, args.draft.caret, args.pendingActive)
   // `/` の候補が出ている間は `@` を見ない（同時に出さない）。
   const fileQuery =
-    dismissed || args.pendingActive || commandActive
+    dismissed || args.pendingActive || command !== undefined
       ? undefined
       : filePathQuery(args.draft.text, args.draft.caret)
   const files = useRepositoryFileIndex(fileQuery !== undefined)
 
-  const suggestions: ActiveSuggestions = commandActive
-    ? {
-        kind: "command",
-        matches: matchingCommands(
-          commandSuggestions(args.slashCommands, args.commandDescriptions),
-          args.draft.text,
-        ),
-      }
-    : fileQuery === undefined
-      ? { kind: "none" }
-      : {
-          kind: "file",
-          matches: matchingFilePaths(files.index, fileQuery.term),
-          query: fileQuery,
-          omittedCount: files.omittedCount,
+  const suggestions: ActiveSuggestions =
+    command !== undefined
+      ? {
+          kind: "command",
+          matches: matchingCommands(
+            commandSuggestions(args.slashCommands, args.commandDescriptions),
+            command.term,
+          ),
+          query: command,
         }
+      : fileQuery === undefined
+        ? { kind: "none" }
+        : {
+            kind: "file",
+            matches: matchingFilePaths(files.index, fileQuery.term),
+            query: fileQuery,
+            omittedCount: files.omittedCount,
+          }
   const matchCount = suggestionCount(suggestions)
   const clampedSelectedIndex = matchCount === 0 ? 0 : Math.min(selectedIndex, matchCount - 1)
 
@@ -138,7 +145,7 @@ export function useSuggestion(args: UseSuggestionArgs): SuggestionModel {
 /**
  * キャレットの位置に補完の合図の文字を差し込んだ下書き。
  * `@` は前が空白でなければ空白を1つ挟む（`@` 補完は語の頭でしか開かない。`filePathQuery`）。
- * `/` はそのまま差し込む（コマンドの補完が開くのは文面の頭だけで、それ以外の位置では1文字を打ったのと同じになる）。
+ * `/` はそのまま差し込む（コマンドの補完が開くかは打ったときと同じ規則。`commandQuery`）。
  */
 export function insertedTrigger(draft: Draft, caret: number, trigger: CompletionTrigger): Draft {
   const before = draft.text.slice(0, caret)
@@ -153,8 +160,7 @@ export function insertedTrigger(draft: Draft, caret: number, trigger: Completion
 /**
  * 候補を1つ確定したあとの下書き。確定できる候補が無ければ undefined。
  *
- * `/` は文面を丸ごと置き換え（先頭のコマンドだけの状態でしか出ない）、`@` はキャレットの
- * 直前の `@<打ちかけ>` だけを置き換える（前後に書いた文は触らない）。どちらも末尾に空白を
+ * `/` も `@` も合図の範囲だけを置き換える（前後に書いた文は触らない）。どちらも末尾に空白を
  * 1つ足して、続けて引数やパスを打ち始められるようにする（`@` はすぐ後ろがすでに空白なら
  * 足さない。文の途中で確定したときに空白が2つ並ばないため）。
  */
@@ -168,8 +174,12 @@ function confirmedDraft(
     if (command === undefined) {
       return undefined
     }
-    const text = `/${command.name} `
-    return { text, caret: text.length }
+    const { start, end } = suggestions.query
+    const inserted = `/${command.name} `
+    return {
+      text: `${draft.text.slice(0, start)}${inserted}${draft.text.slice(end)}`,
+      caret: start + inserted.length,
+    }
   }
 
   if (suggestions.kind === "file") {

@@ -17,6 +17,7 @@ import {
   splitMapBoxMention,
   type MapBoxBadgeValue,
 } from "../../../../../../features/architecture-map/map-box-mention.ts"
+import { LEADING_COMMAND } from "../../../domain/leading-command.ts"
 import { turnRequestLines } from "../../../domain/turn-title.ts"
 
 export type RequestChipTask = {
@@ -38,7 +39,6 @@ export type RequestChips = {
   | { readonly kind: "prose"; readonly segments: readonly RequestProseSegment[] }
 )
 
-const LEADING_COMMAND = /^\s*\/([^\s/]+)(?!\S)/
 const WORD = /[A-Za-z0-9_]+(?:[-.][A-Za-z0-9_]+)*/g
 const URL_PART_NEIGHBOR = /[/:#?=]/
 

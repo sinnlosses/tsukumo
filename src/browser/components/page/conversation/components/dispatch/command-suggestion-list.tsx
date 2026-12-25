@@ -11,6 +11,7 @@ import { prop, sortBy } from "remeda"
 
 import type { CommandDescription } from "../../../../../../shared/session/command-description.ts"
 import { Text } from "../../../../ui/text/text.tsx"
+import { LEADING_COMMAND } from "../../domain/leading-command.ts"
 import styles from "./dispatch.module.css"
 import { SuggestionFrame } from "./suggestion-frame.tsx"
 
@@ -19,20 +20,57 @@ const MAX_COMMAND_SUGGESTIONS = 10
 /** 空白1文字。入力に空白が混じっていないかの判定に使う。 */
 const WHITESPACE_PATTERN = /\s/
 
-/** 入力の先頭が `/` で、まだ空白が無く、答え待ちが無いときだけ候補を出す。 */
-export function shouldShowCommandSuggestions(value: string, pendingActive: boolean): boolean {
-  return value.startsWith("/") && !WHITESPACE_PATTERN.test(value) && !pendingActive
+/** キャレットの直前にある、空白の直後の `/<打ちかけ>`。打ちかけに空白と `/` は含まない。 */
+const LATER_COMMAND_WORD = /(?<=\s)\/([^\s/]*)$/
+
+/** いま打っている `/<名前>`。`start` から `end` までを確定後の文字列で置き換える。 */
+export type CommandQuery = {
+  /** `/` そのものの位置。 */
+  readonly start: number
+  readonly end: number
+  /** `/` の後ろに打った文字列（絞り込みに使う）。 */
+  readonly term: string
 }
 
 /**
- * 入力の値（先頭の `/` を含む）に前方一致→部分一致で絞り込んだ候補。合計最大
+ * `/` 補完の合図かを見る。合図でないときと答え待ちのあいだは undefined。
+ *
+ * 合図は2つ。文面全体が `/` で始まり空白が無い形（範囲は文面全体）と、1行目が
+ * コマンドで始まる文面の2語目以降で、キャレットの直前の語が `/` で始まる形（範囲はキャレットまで）。
+ */
+export function commandQuery(
+  text: string,
+  caret: number,
+  pendingActive: boolean,
+): CommandQuery | undefined {
+  if (pendingActive) {
+    return undefined
+  }
+  if (text.startsWith("/") && !WHITESPACE_PATTERN.test(text)) {
+    return { start: 0, end: text.length, term: text.slice(1) }
+  }
+
+  const word = LATER_COMMAND_WORD.exec(text.slice(0, caret))
+  const firstLine = text.split("\n", 1)[0] ?? ""
+  // 手前が空白だけなら、その語は文頭のコマンド自身で2語目ではない。
+  if (
+    word === null ||
+    text.slice(0, word.index).trim() === "" ||
+    !LEADING_COMMAND.test(firstLine)
+  ) {
+    return undefined
+  }
+  return { start: word.index, end: caret, term: word[1] ?? "" }
+}
+
+/**
+ * 打った名前（`/` を除く）に前方一致→部分一致で絞り込んだ候補。合計最大
  * {@link MAX_COMMAND_SUGGESTIONS} 件。
  */
 export function matchingCommands(
   commands: readonly CommandDescription[],
-  value: string,
+  prefix: string,
 ): readonly CommandDescription[] {
-  const prefix = value.slice(1)
   const prefixMatches = sortBy(
     commands.filter((command) => command.name.startsWith(prefix)),
     prop("name"),

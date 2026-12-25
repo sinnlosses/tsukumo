@@ -2,9 +2,9 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react"
 import { afterEach, describe, expect, it } from "vitest"
 
 import {
+  commandQuery,
   CommandSuggestions,
   matchingCommands,
-  shouldShowCommandSuggestions,
 } from "../../../../../../../src/browser/components/page/conversation/components/dispatch/command-suggestion-list.tsx"
 import type { CommandDescription } from "../../../../../../../src/shared/session/command-description.ts"
 
@@ -16,12 +16,35 @@ function command(name: string): CommandDescription {
   return { name, description: undefined }
 }
 
-describe("shouldShowCommandSuggestions", () => {
-  it("先頭が / で空白が無く、答え待ちも無いときだけ true", () => {
-    expect(shouldShowCommandSuggestions("/clear", false)).toBe(true)
-    expect(shouldShowCommandSuggestions("clear", false)).toBe(false)
-    expect(shouldShowCommandSuggestions("/clear now", false)).toBe(false)
-    expect(shouldShowCommandSuggestions("/clear", true)).toBe(false)
+describe("commandQuery", () => {
+  it("先頭が / で空白が無ければ、文面全体を範囲にする", () => {
+    expect(commandQuery("/clear", 6, false)).toEqual({ start: 0, end: 6, term: "clear" })
+    expect(commandQuery("/clear", 2, false)).toEqual({ start: 0, end: 6, term: "clear" })
+  })
+
+  it.each([
+    ["/loop /ne", 9, { start: 6, end: 9, term: "ne" }],
+    ["/loop /ne 架空の続き", 9, { start: 6, end: 9, term: "ne" }],
+    ["/plugin:loop 架空の文\n/", 19, { start: 18, end: 19, term: "" }],
+  ])("文頭がコマンドなら、2語目以降の / の語を範囲にする（%j）", (text, caret, expected) => {
+    expect(commandQuery(text, caret, false)).toEqual(expected)
+  })
+
+  it.each([
+    "clear",
+    "/clear now",
+    "見て /docs",
+    "/plan-tasks /docs/a",
+    "/plan-tasks /docs ",
+    "/Users/foo /x",
+    "/loop a/ne",
+    "架空の文\n/loop /ne",
+  ])("合図でなければ開かない（%j）", (text) => {
+    expect(commandQuery(text, text.length, false)).toBeUndefined()
+  })
+
+  it.each(["/clear", "/loop /ne"])("答え待ちのあいだは開かない（%j）", (text) => {
+    expect(commandQuery(text, text.length, true)).toBeUndefined()
   })
 })
 
@@ -29,13 +52,13 @@ describe("matchingCommands", () => {
   it("前方一致を先に、部分一致をあとに、各グループはアルファベット順で出す", () => {
     const commands = [command("compact"), command("clear"), command("bclear")]
 
-    expect(matchingCommands(commands, "/cl").map((c) => c.name)).toEqual(["clear", "bclear"])
+    expect(matchingCommands(commands, "cl").map((c) => c.name)).toEqual(["clear", "bclear"])
   })
 
   it("合計最大 10 件に絞る", () => {
     const commands = Array.from({ length: 15 }, (_, i) => command(`cmd${String(i)}`))
 
-    expect(matchingCommands(commands, "/cmd")).toHaveLength(10)
+    expect(matchingCommands(commands, "cmd")).toHaveLength(10)
   })
 })
 

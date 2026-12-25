@@ -116,6 +116,18 @@ describe("useComposer の `/` 補完", () => {
     expect(calls).toEqual([])
   })
 
+  it("文頭がコマンドなら2語目でも開き、確定はその語だけを置き換える", () => {
+    const { result } = renderUseComposer(FIXTURE_COMMANDS)
+    type(result, "/loop /com 架空の続き", "/loop /com".length)
+
+    press(result, key("Enter"))
+
+    expect(result.current.input.draft).toEqual({
+      text: "/loop /compact  架空の続き",
+      caret: "/loop /compact ".length,
+    })
+  })
+
   it("Escape で閉じ、打ち直すとまた開く", () => {
     const { result } = renderUseComposer(FIXTURE_COMMANDS)
     type(result, "/cl")
