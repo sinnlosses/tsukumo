@@ -152,6 +152,14 @@ describe("Markdown（code の marks）", () => {
     ])
     expect(rows[0]?.textContent).toBe("const v1 = 1")
     expect(container.querySelector("[role='list']")?.textContent).toBe("2–3 行架空の印")
+    expect(rows.map((row) => row.getAttribute("data-line-label"))).toEqual([
+      null,
+      "2–3 行 架空の印",
+      null,
+      null,
+      null,
+      null,
+    ])
   })
 
   it("始まりの行が分かる塊も、印の地は塊の中の行に付き、ラベルは行番号の列と同じ数で出る", async () => {
@@ -179,6 +187,7 @@ describe("Markdown（code の marks）", () => {
       const plain = rows[0]?.className
       expect(rows.map((row) => row.className !== plain)).toEqual([false, true, false, false])
       expect(rows[1]?.getAttribute("data-line")).toBe("11")
+      expect(rows[1]?.getAttribute("data-line-label")).toBe("11 行 架空の印")
       expect(container.querySelector("[role='list']")?.textContent).toBe("11 行架空の印")
     } finally {
       stub.restore()

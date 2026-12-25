@@ -63,6 +63,10 @@ function ReportCodeBlock(props: { readonly codeNode: Element }): ReactElement {
         title={fileName}
         startLineNumber={startLine}
         highlightLines={markedLines(marks, startLine ?? 1)}
+        lineLabels={labels.map((label) => ({
+          line: label.line,
+          text: `${label.lines} ${label.text}`,
+        }))}
         isDiff={isDiff}
         hasCopyButton={kinds === undefined}
         endContent={
@@ -98,13 +102,13 @@ function markedLines(marks: readonly CodeMark[], startLine: number): readonly nu
 }
 
 /**
- * 印のラベルを、塊の下の一覧に出す形にする。ラベルの空な印は出さない。
+ * 印のラベルを、塊の下の一覧と行の脇の札に出す形にする。ラベルの空な印は出さない。
  * 行番号は {@link markedLines} と同じく `startLine` から数え、行番号の列と揃える。
  */
 function markLabels(
   marks: readonly CodeMark[],
   startLine: number,
-): readonly { readonly lines: string; readonly text: string }[] {
+): readonly { readonly line: number; readonly lines: string; readonly text: string }[] {
   return marks.flatMap((mark) => {
     const range = readMarkLines(mark.lines)
     if (range === undefined || mark.label.trim() === "") {
@@ -113,7 +117,7 @@ function markLabels(
     const start = startLine + range.start - 1
     const end = startLine + range.end - 1
     const lines = start === end ? `${String(start)} 行` : `${String(start)}–${String(end)} 行`
-    return [{ lines, text: mark.label }]
+    return [{ line: start, lines, text: mark.label }]
   })
 }
 

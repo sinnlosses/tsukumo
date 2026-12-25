@@ -1,11 +1,19 @@
 // コードの段（行番号・言語名・コピーのボタン付き）を描く部品。中身は Astryx の `CodeBlock`。
 // 既定は折り返さず、長い行は横にスクロールする（`isWrapped` で折り返す）。
 // diff の塊の中を選んで写すと、Astryx が選べなくした +・- の印を元の行から戻して写す。
+// 行の説明（`lineLabels`）は、Astryx に行ごとの差し込み口が無いので、描いたあとの行（`data-line`）に属性で書く。
 
 import { CodeBlock as AstryxCodeBlock } from "@astryxdesign/core/CodeBlock"
-import type { ClipboardEvent, ReactElement, ReactNode } from "react"
+import { useRef, type ClipboardEvent, type ReactElement, type ReactNode } from "react"
 
+import { useBeforePaintSync } from "../../../hooks/use-before-paint-sync.ts"
 import styles from "./code-block.module.css"
+
+/** 行の上に出す説明。`line` は行番号の列に出る数。 */
+export type CodeLineLabel = {
+  readonly line: number
+  readonly text: string
+}
 
 export type CodeBlockProps = {
   readonly code: string
@@ -16,6 +24,8 @@ export type CodeBlockProps = {
   readonly startLineNumber?: number
   /** 地を塗る行。`startLineNumber` から数えた行番号で渡す。 */
   readonly highlightLines?: readonly number[]
+  /** 行の上に出す説明。行番号を出すときだけ効き、同じ行の説明は1つにまとめる。 */
+  readonly lineLabels?: readonly CodeLineLabel[]
   /** `+`・`-` で始まる行を足した行・消した行として描くか。 */
   readonly isDiff?: boolean
   /** 既定のコピーのボタンを出すか。写す字を替えたいときは `false` にして `endContent` に置く。 */
@@ -29,8 +39,12 @@ export type CodeBlockProps = {
 }
 
 export function CodeBlock(props: CodeBlockProps): ReactElement {
+  const ref = useRef<HTMLPreElement>(null)
+  useLineLabels(ref, props.lineLabels)
+
   return (
     <AstryxCodeBlock
+      ref={ref}
       code={props.code}
       language={props.language}
       title={props.title}
@@ -54,6 +68,32 @@ export function CodeBlock(props: CodeBlockProps): ReactElement {
       }
     />
   )
+}
+
+function useLineLabels(
+  block: { readonly current: HTMLElement | null },
+  labels?: readonly CodeLineLabel[],
+): void {
+  useBeforePaintSync(() => {
+    const element = block.current
+    if (element === null || labels === undefined) {
+      return undefined
+    }
+    const rows = [...element.querySelectorAll("[data-line]")].flatMap((row) => {
+      const texts = labels
+        .filter((label) => String(label.line) === row.getAttribute("data-line"))
+        .map((label) => label.text)
+      return texts.length === 0 ? [] : [{ row, text: texts.join(" / ") }]
+    })
+    rows.forEach(({ row, text }) => {
+      row.setAttribute("data-line-label", text)
+    })
+    return () => {
+      rows.forEach(({ row }) => {
+        row.removeAttribute("data-line-label")
+      })
+    }
+  }, [block, labels])
 }
 
 /** Astryx が中身の無い行に置く字。 */

@@ -2,3 +2,39 @@
 .code-block :global(.astryx-code-block-header) {
   user-select: none;
 }
+
+/* 長い行の横送りの手がかり。OS の重ねて出るスクロールバーは送るまで見えないので、場所を取る形にして常に出す。
+   `scrollbar-width`・`scrollbar-color` を足すと、Chrome はこの擬似要素を読まなくなる。 */
+.code-block [data-scroll-axis]::-webkit-scrollbar {
+  width: var(--inline-control);
+  height: var(--inline-control);
+}
+
+.code-block [data-scroll-axis]::-webkit-scrollbar-thumb {
+  border-radius: var(--radius-sm);
+  background: color-mix(in srgb, var(--color-syntax-comment) 60%, transparent);
+}
+
+/* 行の説明の札。行の上に置き、行を横に送っても左端に残す。
+   diff の行は2列目が印の `auto` の列なので、最後の列まで跨がせて札の幅を列の幅に効かせない。 */
+.code-block [data-line-label]::after {
+  content: attr(data-line-label) / "";
+  position: sticky;
+  left: var(--inline-control);
+  grid-area: 1 / 2 / auto / -1;
+  justify-self: start;
+  max-width: 60cqi;
+  padding: 0 var(--inline-control);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  font-family: var(--font-family-body);
+  font-size: var(--font-label);
+  white-space: normal;
+  user-select: none;
+}
+
+.code-block [data-line-label]::before,
+.code-block [data-line-label] > * {
+  grid-row: 2;
+}
