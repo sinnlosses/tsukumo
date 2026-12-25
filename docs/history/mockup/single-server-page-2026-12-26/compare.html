@@ -26,7 +26,7 @@
 </head>
 <body>
 <h1>常駐の1サーバの画面 — ほかのセッションの声をどこで聞くか</h1>
-<p>決定待ち。2026-12-26 に利用者が再設計の方向を案3「tsukumo 本体が全セッションを持ち、ハブを吸収する常駐の1サーバ」に決めた。この見本は、その1枚のページの形を比べる。</p>
+<p>決定済み。2026-12-26 に利用者が再設計の方向を案3「tsukumo 本体が全セッションを持ち、ハブを吸収する常駐の1サーバ」に決め、この見本の3案から案A「サイドバーの行で聞く」を選んだ（<code>docs/architecture/adr/0174-resident-server-holds-all-sessions.md</code>）。この見本は、その1枚のページの形を比べる。</p>
 <p>比べる問い: 1つのページが全セッションを持つと、今見ているセッションの外にいるキャラクター（答え待ち・止まった・作業中）の声を、どこで聞けば気づけて、作業の邪魔にならないか。</p>
 <p>前提: セッション・作業ツリー・会話はすべて架空。右側の会話画面は、いまの main（<code>f5befba76</code>）の <code>dist/</code> を疑似セッション <code>work-strip-running</code> で撮った画（<code>room-1192.jpg</code>・<code>room-1448.jpg</code>）で、その上にサイドバー・訪ねてくるキャラクター・縁側を静的な HTML で重ねた（<code>mock.html?design=a|b|c</code>、<code>&amp;state=answer</code>・<code>&amp;view=home|session</code>）。サイドバーの行はハブの部屋の行（顔と3段。<code>docs/architecture/screen-design/hub-page.md</code>）を写し、字はハブの例外の 12・10・9px のまま。ビューポートは 1512×900。キャラクターは同梱の6体を1セッションに1体ずつ当てた。</p>
 
