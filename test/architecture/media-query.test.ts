@@ -34,10 +34,6 @@ const LOCAL_CONDITIONS = {
     "browser/components/page/conversation/components/work-strip/work-strip.module.css":
       "プログレスバーを1行に収めるために間隔と余白を詰める幅。760px 以下でも詰めるので、柱の段の条件には寄せられない",
   },
-  "(max-width: 1000px)": {
-    "browser/components/page/conversation/components/dispatch/form/composer.css":
-      "入力欄の幅が道具の列・札・送信を1段に並べるには足りず「新規」の字を隠す幅。1100px では 1001〜1100px で字が消え、760px では 761〜1000px で字が残る",
-  },
   "(max-width: 640px)": {
     "browser/components/page/character/components/character-create/character-create.module.css":
       "キャラクターの作成の格子を1列に折る幅。760px に寄せると 641〜760px で2列が1列に変わる",

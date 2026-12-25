@@ -10,8 +10,8 @@
     gap: var(--spacing-1-5);
   }
 }
-/* 入力欄の幅が 600px に足りないときは、札を記号だけにする。 */
-@container composer (inline-size < 600px) {
+/* 入力欄の幅が 624px に足りないときは、札を記号だけにする（「新規」の字を隠す 665px の境目の次）。 */
+@container composer (inline-size < 624px) {
   .run-setting-group select > button [data-part="name"] {
     display: none;
   }
