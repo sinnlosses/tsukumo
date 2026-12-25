@@ -1,6 +1,6 @@
 # 検証の単体の `node` project を worker 1つの1回の実行にまとめ、単体の worker の数を空きメモリで決めるのをやめる（2026-12-20）
 
-ステータス: 採用
+ステータス: 一部置き換え（→ 0173）
 
 **単体の `node` project（`isolate: false`）は、`fileParallelism: false` と `sequence.groupOrder: 1` で worker 1つにし、ほかの project が終わってから全ファイルを1回の実行要求で流す。単体のほかの project（`dom`・`node-isolated`・`convention`）の worker の数は、空きメモリによらず CPU からの数（10 コアで 4）にする。E2E の worker の数は空きメモリの式を残し、単体が同時に走るなら単体の量 1.6GB を空きから先に引いてから、E2E の worker 1つあたりの量 0.4GB で割る。**
 
