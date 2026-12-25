@@ -363,6 +363,19 @@ describe("A2UI のカタログ文書", () => {
     ).toBe(true)
   })
 
+  it("Tabs の title は字だけを受け、{path} の形は書き手の入力でも読み戻しでも拒む", () => {
+    const tabs = (title: unknown) => ({
+      id: "t",
+      component: "Tabs",
+      tabs: [{ title, child: "p" }],
+    })
+    const path = tabs({ path: "架空/path.ts" })
+
+    expect(REPORT_COMPONENT_SCHEMAS.Tabs.safeParse(tabs("架空の題")).success).toBe(true)
+    expect(REPORT_COMPONENT_SCHEMAS.Tabs.safeParse(path).success).toBe(false)
+    expect(a2uiReportComponentSchema.safeParse(path).success).toBe(false)
+  })
+
   it("Divider は axis だけを受け、axis の不正な値は拒む", () => {
     const divider = BASIC_PART_SCHEMAS.Divider
 

@@ -506,7 +506,7 @@ function TabsPart(props: {
   const report = useReport()
   const [selected, setSelected] = useState(0)
   const current = props.tabs[selected] ?? props.tabs[0]
-  const currentTitle = typeof current?.title === "string" ? current.title : ""
+  const currentTitle = current?.title ?? ""
   const baseId = useId()
   const panelId = `${baseId}-panel`
   return (
@@ -518,7 +518,7 @@ function TabsPart(props: {
           panelId={panelId}
           tabs={props.tabs.map((tab, index) => ({
             value: String(index),
-            label: typeof tab.title === "string" ? tab.title : "",
+            label: tab.title,
             id: `${baseId}-tab-${index}`,
             ...(index !== selected && report.pending?.nextTab === tab.child
               ? {

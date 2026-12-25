@@ -266,7 +266,10 @@ const layoutFields = {
   weight: z.number().optional(),
 }
 
-/** `BASIC_PARTS` の 6 部品の受理の形。子は ID の並びだけ（雛形の `ChildList` は受けない）。 */
+/**
+ * `BASIC_PARTS` の 6 部品の受理の形。子は ID の並びだけ（雛形の `ChildList` は受けない）。
+ * `Tabs` の題は字だけ。描く側は題の `{path}` を解かないので、受けると札が空になる。
+ */
 export const BASIC_PART_SCHEMAS = {
   Row: z.object({
     ...layoutFields,
@@ -290,7 +293,7 @@ export const BASIC_PART_SCHEMAS = {
   Tabs: z.object({
     ...layoutFields,
     component: z.literal("Tabs"),
-    tabs: z.array(z.object({ title: literalOrPathString, child: z.string() })).min(1),
+    tabs: z.array(z.object({ title: z.string(), child: z.string() })).min(1),
   }),
   Divider: z.object({
     ...layoutFields,
