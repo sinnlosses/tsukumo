@@ -50,22 +50,22 @@
   worker の数（E2E は `workers`、単体は `maxWorkers`）で抑える。E2E の1本は Playwright のワーカーに加えて
   Chrome と `node src/cli.ts` を起こすので、実際に走るプロセスは worker の本数を大きく超える。
   E2E の設定は `workers: "40%"`、単体テスト（`vitest.config.ts`）も `"40%"` で、2つ合わせて
-  コア数の 80% を上限にする（10 コアで各 4、単体 98 秒・E2E 65 秒前後）。`check` が空きメモリに合わせて減らすのは E2E だけで、単体の `node` project は worker 1つ（下の worker の数）。
-  単体の `node` project のファイルごとの隔離と、隔離したまま走らせるファイルは `docs/coding-standards/test.md` の「単体の `node` project はファイルごとの隔離を外して走る」の項に従う。同じファイルの it 間にスパイが残らないよう、`restoreMocks: true` を設定に入れている。
+  コア数の 80% を上限にする（10 コアで各 4、単体 98 秒・E2E 65 秒前後）。`check` が空きメモリに合わせて減らすのは E2E だけで、単体の `dom`・`node` の2つの project は worker 1つ（下の worker の数）。
+  単体の `dom`・`node` project のファイルごとの隔離と、隔離したまま走らせるファイルは `docs/coding-standards/test.md` の「単体の `dom`・`node` project はファイルごとの隔離を外して走る」の項に従う。同じファイルの it 間にスパイが残らないよう、`restoreMocks: true` を設定に入れている。
   環境変数やグローバルを書き換えるテストは、自分で戻す。
   **macOS の `check` は段を起こす前に `caffeinate -i -s -w <自分の pid>` を1つ起こし、自分が終わるまでスリープを止める**（スリープで E2E の段が一斉に時間切れになるため。macOS 以外では起こさない。`-s` は AC 電源のときだけ効く）。
   **`check` は単体に `--maxWorkers=<n>`、E2E に `--workers=<n>` を渡す。単体の数は空きによらず CPU からの数、E2E の数は最初の重い段を起こす直前（錠の中・型の組のあと）に空きメモリを1回読んで決める**
   （`scripts/dev/lib/worker-budget.ts`。ADR 0156・0158。CPU からの数は `max(1, round(コア数 × 0.40))`（`maxWorkers: "40%"` が配る数と同じ。10 コアで 4）。
   E2E は `sysctl -n kern.memorystatus_level`（カーネルが保つ空きの割合）から総メモリの 33% を引いた量から、単体が同時に走るなら単体の量 1.6GB を先に引き、E2E の worker 1つあたりの量 0.4GB で割る。
   数は 1 以上で、CPU からの数を超えない。16GB・10 コアの機で単体と E2E が走るとき、E2E は空き 47% 以下で 1、48〜50% で 2、51〜52% で 3、53% 以上で 4。E2E だけなら 37% 以下で 1、38〜40% で 2、41〜42% で 3、43% 以上で 4。
-  単体の `node` project は `--maxWorkers` によらず worker 1つ（`fileParallelism: false`。`docs/coding-standards/test.md`）。
+  単体の `dom`・`node` project は `--maxWorkers` によらず worker 1つ（`fileParallelism: false`。`docs/coding-standards/test.md`）。
   macOS 以外と、読めなかったとき（`sysctl` の失敗・0〜100 の整数でない出力）は CPU からの数にする。決めた数と決めた元を `worker 単体 4（CPU 10 コア）・E2E 3（空き 52%）` のような1行で出す。
-  環境変数 `TSUKUMO_CHECK_WORKER_BUDGET`（単体と E2E の合計の予算。正の整数。例: `TSUKUMO_CHECK_WORKER_BUDGET=4 pnpm run check`）を渡すと空きを使わず、単体と E2E のそれぞれに `floor(予算 / 2)`、最小 1 を配る。上書きでも `node` project は worker 1つ。
+  環境変数 `TSUKUMO_CHECK_WORKER_BUDGET`（単体と E2E の合計の予算。正の整数。例: `TSUKUMO_CHECK_WORKER_BUDGET=4 pnpm run check`）を渡すと空きを使わず、単体と E2E のそれぞれに `floor(予算 / 2)`、最小 1 を配る。上書きでも `dom`・`node` project は worker 1つ。
   重い段は錠で1本ずつ走るので、空きと CPU はほかの検証と分け合わない）。
   **`check`・`step-check`・`test:e2e:update` の入口は、起動時に自分の nice 値を 10 にし、起動する子プロセスへ継承させる**
   （`scripts/dev/lib/verification-priority.ts`。CPU の取り合いでは、前面のアプリを検証より先に走らせる。ADR 0146）。
-  単体は `dom`・`node` の2つの project に分け、DOM のグローバルを借りる
-  happy-dom の環境（`environment: "happy-dom"`）と `test/dom-setup.ts` は `dom`（`test/browser/` と、DOM を描くほかの配置先のファイル）にだけ掛ける。
+  単体は `dom`・`dom-isolated`・`node`・`node-isolated` などの project に分け、DOM のグローバルを借りる
+  happy-dom の環境（`environment: "happy-dom"`）と `test/dom-setup.ts` は `dom`・`dom-isolated`（`test/browser/` と、DOM を描くほかの配置先のファイル）にだけ掛ける。
   `vitest.config.ts` の `DOM_TEST_FILES` に無いファイルが DOM を要するようになったら、そこへ足す
 - **変えたファイルがすべて文書なら、`--full` でも段は `format:check`・`token-limit` と文書の検査（`pnpm run test:document`）だけになり、E2E は流れない。**
   選んだ段は `文書だけの変更のため…` の1行で出る（`scripts/dev/lib/check-stage.ts` の `planStages`）
@@ -160,7 +160,7 @@ Apple M4（10 コア）、ほかのセッションの負荷あり（1 分の平�
 | 中央値     | 66s・65.34s                                  | 57s・56.99s                        |
 | 中央値の差 | なしは壁時計で 13.6%、Duration で 12.8% 短い |                                    |
 
-差は 15% 未満だった。今の `isolate` の設定は `docs/coding-standards/test.md` の「単体の `node` project はファイルごとの隔離を外して走る」の項が決める。
+差は 15% 未満だった。今の `isolate` の設定は `docs/coding-standards/test.md` の「単体の `dom`・`node` project はファイルごとの隔離を外して走る」の項が決める。
 `tests` の累積時間は出力に無く、Duration の内訳は あり が tests 52〜54%・import 25〜27%、なし が tests 59〜60%・import 16〜17%。
 あり で落ちたテストは無かった（3 回とも 709 ファイル通過）。
 

@@ -24,12 +24,13 @@
   `src/` のモジュールを差し替える `vi.mock`・`vi.doMock` は、`test/architecture/own-module-mock.test.ts` がモジュールごとの許可表（`OWN_MODULE_MOCKS`。件数と理由）と照合し、表に無いモジュールと件数の増加を止める
 - **事象の列を数える・畳むテストの入力は、手で並べず本番の変換（`createSpeechReview(...).pass` など）の出力を通して組む**。
   手で並べた列は、本番では起きない列でも通るため
-- **単体の `node` project はファイルごとの隔離を外して走る（`isolate: false`）**。
-  worker は1つで、ほかの project が終わってから全ファイルを1回の実行要求で流す（`fileParallelism: false`・`sequence.groupOrder: 1`。ADR 0158）。
+- **単体の `dom`・`node` project はファイルごとの隔離を外して走る（`isolate: false`）**。
+  worker は `dom`・`node` とも1つで、`dom` は全ファイルを1回の実行要求で流し、`node` はほかの project が終わってから全ファイルを1回の実行要求で流す（`fileParallelism: false`。`dom` は `sequence.groupOrder: 1`、`node` は `sequence.groupOrder: 2`。ADR 0158・0173）。
   worker がモジュールの記録・環境変数・グローバル・作業ディレクトリを次のファイルへ持ち越すので、
   `vi.mock`・`vi.doMock`・`vi.resetModules`・`vi.stubEnv`・`vi.stubGlobal`・`process.chdir`・`process.env` への代入と `delete` を書いたファイルは、
-  設定が自動で `node-isolated` project へ移し、隔離したまま走らせる。`vi.mock` はそのファイルの頭に書いてよい。
-  `dom` project は、ストアや document の持ち越しで順によって落ちるファイルがあるので隔離したまま走らせる。
+  設定が自動で移し（`dom` のファイルは `dom-isolated`、ほかは `node-isolated` project）、隔離したまま走らせる。`vi.mock` はそのファイルの頭に書いてよい。
+  `dom` の持ち越しの5つの経路（store の記録・時計の関数・storage・`document.body`・Astryx の入力の手段の記録）は、共通の準備（`test/dom-setup.ts`）がファイルの終わりに断つ。
+  新しく持ち越しで落ちたら、経路を特定する。後始末か自動の振り分けに当たればそれを直し、当たらなければ持ち越させた側のファイルを経路つきで `dom-isolated` へ回す（落ちた側は回さない。ADR 0173 の論点 4）。
   **描画の後始末（`cleanup()`）と、zustand の `create` が作った store の初期状態への復帰は、共通の準備（`test/dom-setup.ts`）の `afterEach` が it のたびに行う**ので、テストファイルに書かない。
   **`vi.spyOn` の差し替えは設定の `restoreMocks: true` が it のたびに戻す**ので、`afterEach` で `vi.restoreAllMocks()` を書かなくてよい
   （`test/architecture/test-isolation.test.ts` が設定の有効を確かめ、手書きの後始末の増加を止める。既存は同ファイルの `HAND_WRITTEN_TEARDOWN_FILES`）。`vi.stubGlobal` / `vi.stubEnv` は戻らないので `unstubAllGlobals` / `unstubAllEnvs` を自分で呼ぶ

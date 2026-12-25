@@ -15,10 +15,23 @@ import {
 import {
   formatMissingFileReference,
   formatStrayReference,
+  type StrayReference,
 } from "../../../scripts/document/section-reference.ts"
 import { REPOSITORY_ROOT } from "../../../scripts/shared/repository-root.ts"
 import { useTempDir } from "../../fixture/temp-dir.ts"
 import { FROZEN_HUB_REFERENCE_COUNTS } from "./lib/frozen-hub-reference.ts"
+import { FROZEN_STRAY_REFERENCES, FROZEN_STRAY_TARGET } from "./lib/frozen-stray-reference.ts"
+
+type FrozenStray = (typeof FROZEN_STRAY_REFERENCES)[number]
+
+function isFrozenStrayOf(frozen: FrozenStray, stray: StrayReference): boolean {
+  return (
+    stray.targetPath === FROZEN_STRAY_TARGET &&
+    frozen.source === stray.sourcePath &&
+    frozen.line === stray.line &&
+    frozen.phrase === stray.phrase
+  )
+}
 
 // 正典の節を「ファイル名＋番号＋「句」」で引いている参照が、参照先に残っているかを0件に保つ。
 // `docs/` の節を削る・移したときに、引かれていた句が消えたことをここで知る（拾う形と照合の
@@ -27,7 +40,21 @@ import { FROZEN_HUB_REFERENCE_COUNTS } from "./lib/frozen-hub-reference.ts"
 
 describe("節の参照", () => {
   it("引いている句はすべて参照先のファイルに残っている", () => {
-    expect(collectStrayReferences(REPOSITORY_ROOT).map(formatStrayReference)).toEqual([])
+    expect(
+      collectStrayReferences(REPOSITORY_ROOT)
+        .filter(
+          (stray) => !FROZEN_STRAY_REFERENCES.some((frozen) => isFrozenStrayOf(frozen, stray)),
+        )
+        .map(formatStrayReference),
+    ).toEqual([])
+  })
+
+  it("凍結した迷子の台帳の行は、すべて今も迷子である", () => {
+    const strays = collectStrayReferences(REPOSITORY_ROOT)
+    const resolved = FROZEN_STRAY_REFERENCES.filter(
+      (frozen) => !strays.some((stray) => isFrozenStrayOf(frozen, stray)),
+    )
+    expect(resolved).toEqual([])
   })
 
   it("docs/ 以下の .md を指すパスはすべて実在する", () => {

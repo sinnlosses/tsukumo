@@ -1,0 +1,35 @@
+// 採用後の ADR が、書き換えた正典の句を引いたまま残っている参照を、参照元のファイル・行・句で凍結した台帳。
+// 行を足して通すのは、採用後の ADR が凍結で直せない句だけ。迷子でなくなった行は消す。
+// 台帳自身が参照として拾われないよう、参照先のパスと句は別の値で持つ。
+
+export const FROZEN_STRAY_TARGET = ["docs", "coding-standards", "test.md"].join("/")
+
+const ISOLATE_TITLE = "単体の `node` project はファイルごとの隔離を外して走る"
+
+export const FROZEN_STRAY_REFERENCES = [
+  {
+    source: "docs/architecture/adr/0158-node-project-one-worker-batch.md",
+    line: 130,
+    phrase: `${ISOLATE_TITLE}（\`isolate: false\`）`,
+  },
+  {
+    source: "docs/architecture/adr/0173-dom-project-one-worker-batch.md",
+    line: 9,
+    phrase:
+      "`dom` project は、ストアや document の持ち越しで順によって落ちるファイルがあるので隔離したまま走らせる",
+  },
+  {
+    source: "docs/architecture/adr/0173-dom-project-one-worker-batch.md",
+    line: 135,
+    phrase: `${ISOLATE_TITLE}（\`isolate: false\`）`,
+  },
+  {
+    source: "docs/architecture/adr/0173-dom-project-one-worker-batch.md",
+    line: 141,
+    phrase: ISOLATE_TITLE,
+  },
+] as const satisfies readonly {
+  readonly source: string
+  readonly line: number
+  readonly phrase: string
+}[]

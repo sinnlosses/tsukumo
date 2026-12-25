@@ -1,4 +1,4 @@
-// `dom` の project の `setupFiles`。happy-dom に無い `showPopover`・`hidePopover`・`togglePopover` を、`:popover-open` を持たない最小の形で補う。
+// `dom`・`dom-isolated` の2つの project の `setupFiles`。happy-dom に無い `showPopover`・`hidePopover`・`togglePopover` を、`:popover-open` を持たない最小の形で補う。
 // 開いたかどうかは `data-popover-open` 属性に写す。フォーカスの戻りなどブラウザが持つ動きは補わない（E2E で見る）。
 
 const POPOVER_OPEN = "data-popover-open"

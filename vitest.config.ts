@@ -32,6 +32,10 @@ const NODE_REWRITING_TEST_FILES = globSync("test/**/*.test.{ts,tsx}", {
   exclude: ["test/e2e/**", ...DOM_TEST_FILES],
 }).filter((file) => WORKER_STATE_REWRITE.test(readFileSync(file, "utf8")))
 
+const DOM_REWRITING_TEST_FILES = globSync(DOM_TEST_FILES).filter((file) =>
+  WORKER_STATE_REWRITE.test(readFileSync(file, "utf8")),
+)
+
 const NODE_TEST_EXCLUDE = [
   "**/node_modules/**",
   // submodule の plugin は自前の `node --test` で走らせる。
@@ -65,12 +69,30 @@ export default defineConfig({
     forceRerunTriggers: FORCE_RERUN_TRIGGERS,
     maxWorkers: "40%",
     projects: [
-      // 分離を外すと、ストアや document の持ち越しで順によって落ちるファイルがあるので、分離したまま走らせる。
+      // `node` と同じく、隔離を外して worker 1つの1回の実行要求にまとめる（理由は下の `node` の上）。
+      // ファイルの境の持ち越しは `test/dom-setup.ts` の後始末が断つ。
+      // `WORKER_STATE_REWRITE` に当たるファイルは持ち越すと効かなくなるので、`dom-isolated` へ回す。
       {
         extends: true,
         test: {
           name: "dom",
           include: DOM_TEST_FILES,
+          exclude: DOM_REWRITING_TEST_FILES,
+          environment: "happy-dom",
+          environmentOptions: {
+            happyDOM: { url: "http://127.0.0.1/", settings: { disableCSSFileLoading: true } },
+          },
+          setupFiles: DOM_SETUP_FILES,
+          isolate: false,
+          fileParallelism: false,
+          sequence: { groupOrder: 1 },
+        },
+      },
+      {
+        extends: true,
+        test: {
+          name: "dom-isolated",
+          include: DOM_REWRITING_TEST_FILES,
           environment: "happy-dom",
           environmentOptions: {
             happyDOM: { url: "http://127.0.0.1/", settings: { disableCSSFileLoading: true } },
@@ -81,14 +103,14 @@ export default defineConfig({
       // ファイルごとの環境の作り直しと import のやり直しを省く。
       // worker 1つで1回の実行要求にまとめる（1ファイル1要求だと使い回す runner の保持が積み上がり、worker 1つが数 GB に育つ）。
       // `maxWorkers: 1` でなく `fileParallelism: false` で書くのは、CLI の `--maxWorkers` が project の `maxWorkers` を上書きするため。
-      // `maxWorkers` の違う project は同じ組の順に置けないので、ほかの project のあとに流す `groupOrder: 1` を足す。
+      // `dom` と同じ組の順に置くと組の中で最初の project だけが1回の実行要求に束ねられるので、`dom`（組の順 1）のあとの組の順 2 に置く。
       {
         extends: true,
         test: {
           name: "node",
           isolate: false,
           fileParallelism: false,
-          sequence: { groupOrder: 1 },
+          sequence: { groupOrder: 2 },
           exclude: [...NODE_TEST_EXCLUDE, ...NODE_REWRITING_TEST_FILES],
         },
       },

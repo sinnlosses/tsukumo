@@ -1,14 +1,35 @@
-// `dom` の project の `setupFiles`。happy-dom の環境は vitest の設定が作る。
+// `dom`・`dom-isolated` の2つの project の `setupFiles`。happy-dom の環境は vitest の設定が作る。
 
 import { act, cleanup } from "@testing-library/react"
 import type { Window } from "happy-dom"
-import { afterEach, vi } from "vitest"
+import { afterAll, afterEach, vi } from "vitest"
 import type { create, StateCreator, StoreApi } from "zustand"
 
 type StoreReset = { readonly atInitial: () => boolean; readonly reset: () => void }
 
+// 隔離なしの worker では、この準備のファイルがファイルごとに読み直される。
+// store の記録と時計の関数の控えは、読み直しをまたいで残すため `globalThis` に置く。
 // zustand の `create` の振る舞いは置換せず、生成した store を生成順に記録するだけ。
-const createdStores = vi.hoisted((): StoreReset[] => [])
+const createdStores = vi.hoisted((): StoreReset[] => {
+  const key = "__tsukumoDomCreatedStores"
+  const existing: unknown = Reflect.get(globalThis, key)
+  if (Array.isArray(existing)) {
+    return existing
+  }
+  const created: StoreReset[] = []
+  Reflect.set(globalThis, key, created)
+  return created
+})
+
+const TIMER_NAMES = ["setTimeout", "setInterval", "clearTimeout", "clearInterval"] as const
+const originalTimersKey = "__tsukumoDomOriginalTimers"
+if (Reflect.get(globalThis, originalTimersKey) === undefined) {
+  Reflect.set(
+    globalThis,
+    originalTimersKey,
+    Object.fromEntries(TIMER_NAMES.map((name) => [name, Reflect.get(globalThis, name)])),
+  )
+}
 
 vi.mock("zustand", async (importOriginal) => {
   const actual = await importOriginal<{ readonly create: typeof create }>()
@@ -62,6 +83,19 @@ if (typeof animationPrototype === "object" && animationPrototype !== null) {
 if (typeof Reflect.get(document, "execCommand") !== "function") {
   Reflect.set(document, "execCommand", () => false)
 }
+
+// 持ち越しはファイルの境で起きるので、後始末はファイルの終わりに置く（it のあいだで残す前提を変えない）。
+afterAll(() => {
+  const originalTimers: unknown = Reflect.get(globalThis, originalTimersKey)
+  for (const name of TIMER_NAMES) {
+    Reflect.set(globalThis, name, Reflect.get(Object(originalTimers), name))
+  }
+  localStorage.clear()
+  sessionStorage.clear()
+  document.body.replaceChildren()
+  // Astryx は pointer の事象で入力の手段を覚えるので、修飾キーなしの keydown で keyboard に戻す。
+  document.dispatchEvent(new KeyboardEvent("keydown", { key: "Tab" }))
+})
 
 /** テストの中でページの URL を差し替える（ポートを見る部品のため）。 */
 export function setPageUrl(url: string): void {
