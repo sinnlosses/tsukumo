@@ -8,6 +8,7 @@ import type {
   QuestionBriefFactBasis,
 } from "../../../../../../shared/session-driver/question-brief.ts"
 import { FIRST_NOTE_TEXT } from "../../../../../domain/first-note.ts"
+import { IRREVERSIBLE_LABEL } from "../../../../../domain/irreversible-label.ts"
 import type { ReportImageSource } from "../../../../../domain/report/report-image-source.ts"
 import { FigureLeaves } from "../../../../../features/report/figure-leaf-list.tsx"
 import {
@@ -30,7 +31,6 @@ export type ShelvedSource = Extract<ReportImageSource, { readonly kind: "shelved
 const DETAIL_SUFFIX = " の詳細"
 const DETAIL_HINT = "選択肢を押すと詳細が出ます"
 const RECOMMENDED_BADGE = "おすすめ"
-const IRREVERSIBLE_BADGE = "⚠ 戻せない"
 const WHY_ASK_LABEL = "聞く理由"
 const FACTS_LABEL = "事実"
 const RECOMMENDED_LABEL = "おすすめの理由"
@@ -149,7 +149,7 @@ export function InquiryOptionContent(props: {
       )}
       {option.irreversible && (
         <Badge tone="ng" className={styles["inquiry-badge"]}>
-          {IRREVERSIBLE_BADGE}
+          {IRREVERSIBLE_LABEL}
         </Badge>
       )}
     </>

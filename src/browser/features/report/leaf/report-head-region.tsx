@@ -6,8 +6,10 @@ import { Fragment, type ReactElement, type RefCallback, use, useState } from "re
 
 import type { KeyFigureConditions } from "../../../../shared/report/report-block-comparison.ts"
 import { isBlankText } from "../../../../shared/utils/blank-text.ts"
+import { Badge } from "../../../components/ui/badge/badge.tsx"
 import { Button } from "../../../components/ui/button/button.tsx"
 import { Text } from "../../../components/ui/text/text.tsx"
+import { IRREVERSIBLE_LABEL } from "../../../domain/irreversible-label.ts"
 import type { MainViewSurfaceHead } from "../../../domain/main-view/main-view-surface-shape.ts"
 import type { ReportNotDoneView } from "../../../domain/report/report-not-done.ts"
 import { REPORT_NOTE_KINDS } from "../../../domain/report/report-notation.ts"
@@ -191,7 +193,12 @@ function FavorChoices(props: {
 
 /** 札の読み上げ名。`Button` は部品の中の字を集められないので、`ChoiceBody` の見える字と同じ順に並べて渡す。 */
 function choiceName(option: FavorOption): string {
-  return [option.name, option.recommended === true ? RECOMMENDED_LABEL : "", option.result ?? ""]
+  return [
+    option.name,
+    option.recommended === true ? RECOMMENDED_LABEL : "",
+    option.irreversible === true ? IRREVERSIBLE_LABEL : "",
+    option.result ?? "",
+  ]
     .filter((part) => part !== "")
     .join(" ")
 }
@@ -204,6 +211,11 @@ function ChoiceBody(props: { readonly option: FavorOption }): ReactElement {
         {option.name}
         {option.recommended === true && (
           <span className={favorStyles.recommended}>{RECOMMENDED_LABEL}</span>
+        )}
+        {option.irreversible === true && (
+          <Badge tone="ng" className="">
+            {IRREVERSIBLE_LABEL}
+          </Badge>
         )}
       </span>
       {option.result !== undefined && option.result !== "" && (

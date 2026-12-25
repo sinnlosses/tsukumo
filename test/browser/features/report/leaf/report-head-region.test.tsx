@@ -63,6 +63,20 @@ describe("FavorRegion の札", () => {
     expect(screen.getAllByRole("note")).toHaveLength(1)
   })
 
+  it.each([true, false])("戻せない印のある札にだけ「⚠ 戻せない」が付く（%s）", (pressable) => {
+    renderFavor([FIRST, { ...SECOND, irreversible: true }], pressable)
+
+    const badges = screen.getAllByText("⚠ 戻せない", VISIBLE)
+    expect(badges).toHaveLength(1)
+    expect(badges[0]?.closest("li")?.textContent).toContain("乙の案")
+  })
+
+  it("戻せない札の読み上げ名は印の字を含む", () => {
+    renderFavor([FIRST, { ...SECOND, irreversible: true }], true)
+
+    expect(screen.getByRole("button", { name: "乙の案 ⚠ 戻せない" })).toBeTruthy()
+  })
+
   it("押すと下書きが入り、押した札が分かる", () => {
     renderFavor(OPTIONS, true)
 
