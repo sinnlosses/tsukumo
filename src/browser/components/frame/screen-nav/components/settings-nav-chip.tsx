@@ -1,7 +1,9 @@
 import { ChevronDown } from "lucide-react"
 import { useRef, useState, type ReactElement } from "react"
 
+import { Button } from "../../../ui/button/button.tsx"
 import { Popover } from "../../../ui/popover/popover.tsx"
+import { Text } from "../../../ui/text/text.tsx"
 import { othersMarkOf, type NavMark } from "../domain/settings-nav-mark.ts"
 import dialogStyles from "./screen-nav-settings-dialog.module.css"
 import { FACE_GROUPS, type Face } from "./screen-nav-settings-face.tsx"
@@ -36,36 +38,54 @@ export function SettingsNavChip(props: {
 
   return (
     <>
-      <button
-        ref={chipRef}
-        type="button"
-        className={styles["chip"]}
-        aria-haspopup="true"
-        aria-expanded={open}
-        onClick={(event) => {
-          setListWidth(Math.max(LIST_MIN_WIDTH, event.currentTarget.offsetWidth))
+      <Button
+        variant="outline"
+        size="label"
+        pressed="none"
+        disabled={false}
+        // 中身が要素だと Astryx の `aria-label` は見える字だけになり、`title` の印の文が名前から落ちる。
+        ariaLabel={[
+          showGroup && group !== undefined ? `${group.label} ›` : "",
+          selected.label,
+          markSentence(own),
+          hasOthers ? "ほか" : "",
+        ]
+          .filter((part) => part !== "")
+          .join(" ")}
+        disclosure={{ kind: "popover", popup: "menu", ref: chipRef, expanded: open }}
+        className={styles["chip"] ?? ""}
+        onClick={() => {
+          setListWidth(Math.max(LIST_MIN_WIDTH, chipRef.current?.offsetWidth ?? 0))
           setOpen(!open)
         }}
       >
-        <Icon size={16} strokeWidth={1.8} />
-        {showGroup && group !== undefined && (
-          <span className={styles["chip-group"]}>{`${group.label} ›`}</span>
-        )}
-        <span className={styles["chip-name"]}>{selected.label}</span>
-        <span className={dialogStyles["mark-inline"]} title={markSentence(own)}>
-          <NavMarkBadges mark={own} />
-        </span>
-        {hasOthers && (
-          <span className={styles["chip-others"]} title={`ほかのページ: ${markSentence(others)}`}>
-            ほか
-            <span className={dialogStyles["mark-inline"]}>
-              <NavMarkBadges mark={others} />
-            </span>
+        <Text
+          element="span"
+          size="label"
+          tone="inherit"
+          weight="inherit"
+          className={styles["chip-body"] ?? ""}
+        >
+          <Icon size={16} strokeWidth={1.8} />
+          {showGroup && group !== undefined && (
+            <span className={styles["chip-group"]}>{`${group.label} ›`}</span>
+          )}
+          <span className={styles["chip-name"]}>{selected.label}</span>
+          <span className={dialogStyles["mark-inline"]} title={markSentence(own)}>
+            <NavMarkBadges mark={own} />
           </span>
-        )}
-        <span className={styles["chip-spacer"]} />
-        <ChevronDown size={16} strokeWidth={1.8} className={styles["chip-caret"]} />
-      </button>
+          {hasOthers && (
+            <span className={styles["chip-others"]} title={`ほかのページ: ${markSentence(others)}`}>
+              ほか
+              <span className={dialogStyles["mark-inline"]}>
+                <NavMarkBadges mark={others} />
+              </span>
+            </span>
+          )}
+          <span className={styles["chip-spacer"]} />
+          <ChevronDown size={16} strokeWidth={1.8} className={styles["chip-caret"]} />
+        </Text>
+      </Button>
       <Popover
         open={open}
         anchorRef={chipRef}

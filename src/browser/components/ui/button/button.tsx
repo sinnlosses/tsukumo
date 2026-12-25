@@ -29,7 +29,8 @@ type ButtonPressed = "none" | "on" | "off"
 /**
  * 押すと開く面との関係。
  * `dialog` は `aria-haspopup="dialog"` だけを付け（開閉の状態は持たない）、
- * `expander` は `aria-expanded` だけを付け、`popover` は（`popup` が `"menu"` のとき `aria-haspopup="menu"` と）開く面の id（`aria-controls`）と、Esc で戻る先として DOM を預ける `ref` も付ける。
+ * `expander` は `aria-expanded` だけを付け、`popover` は（`popup` が `"menu"` のとき `aria-haspopup="menu"` と）`aria-expanded` と、Esc で戻る先として DOM を預ける `ref` も付ける。
+ * `popover` の開く面の id（`aria-controls`）は、面の id を持たない口では省く。
  */
 type ButtonDisclosure =
   | { readonly kind: "none" }
@@ -41,7 +42,7 @@ type ButtonDisclosure =
       readonly popup: "menu" | "none"
       readonly ref: Ref<HTMLButtonElement>
       readonly expanded: boolean
-      readonly controls: string
+      readonly controls?: string
     }
 
 export type ButtonProps = {

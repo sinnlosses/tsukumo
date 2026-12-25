@@ -59,6 +59,21 @@ describe("設定のナビの札（狭い幅）", () => {
     expect(screen.queryByRole("navigation", { name: "設定の項目" })).toBeNull()
   })
 
+  it("札は印の文まで含む名前を持ち、開閉で aria-expanded が替わり、Esc で閉じると焦点が戻る", () => {
+    renderWithChangedDefaults()
+    openSettingsFace()
+    // jsdom は行内の枝の境目にも空白を入れるので、区切りの空白は問わない。
+    const chip = screen.getByRole("button", { name: /^あなた ›\s*見た目\s*ほか$/u })
+    expect(chip.getAttribute("aria-expanded")).toBe("false")
+
+    fireEvent.click(chip)
+    expect(chip.getAttribute("aria-expanded")).toBe("true")
+    fireEvent.keyDown(screen.getByRole("navigation", { name: "設定の項目" }), { key: "Escape" })
+
+    expect(chip.getAttribute("aria-expanded")).toBe("false")
+    expect(document.activeElement).toBe(chip)
+  })
+
   it("一覧を開いて別のページを選ぶと、一覧が閉じて札がそのページに替わる", () => {
     renderWithChangedDefaults()
     openSettingsFace()
@@ -96,6 +111,9 @@ describe("設定のナビの札（狭い幅）", () => {
     })
 
     expect(within(navChip()).getByTitle("未保存の変更がある")).toBeDefined()
+    expect(within(dialog()).getByRole("button", { name: "ワークフロー 未保存の変更がある" })).toBe(
+      navChip(),
+    )
     showSettingsFace("見た目")
 
     expect(screen.getByRole("alertdialog", { name: "未保存の変更" })).toBeDefined()

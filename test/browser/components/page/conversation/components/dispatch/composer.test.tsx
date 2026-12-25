@@ -131,6 +131,19 @@ describe("Composer", () => {
     expect(screen.queryByRole("button", { name: "@ ファイル" })).toBeNull()
   })
 
+  it("狭い画面の ＋ の aria-expanded は面の開閉で替わる", () => {
+    stubPhoneWidth(true, true)
+    renderComposer()
+    const attach = screen.getByRole("button", { name: "添える" })
+    expect(attach.getAttribute("aria-expanded")).toBe("false")
+
+    fireEvent.click(attach)
+    expect(attach.getAttribute("aria-expanded")).toBe("true")
+    fireEvent.click(attach)
+
+    expect(attach.getAttribute("aria-expanded")).toBe("false")
+  })
+
   it("狭い画面の ＋ の面は Esc で何もせず閉じる", () => {
     stubPhoneWidth(true, true)
     renderComposer()

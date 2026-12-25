@@ -229,11 +229,7 @@
     width: 34px;
     height: 30px;
     padding: 0;
-    border: 1px solid var(--rule);
     border-radius: var(--radius-md);
-    background: transparent;
-    color: var(--ink-soft);
-    cursor: pointer;
   }
   .phone-attach::after {
     content: "";

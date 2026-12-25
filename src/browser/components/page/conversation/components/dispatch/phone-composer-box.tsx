@@ -5,6 +5,7 @@ import { Plus } from "lucide-react"
 import { useRef, useState, type ReactElement, type ReactNode, type RefObject } from "react"
 
 import { RunSettingGroup } from "../../../../../features/run-setting/run-setting-group.tsx"
+import { Button } from "../../../../ui/button/button.tsx"
 import { Surface } from "../../../../ui/surface/surface.tsx"
 import styles from "./dispatch.module.css"
 import type { ComposerSurface } from "./domain/composer-surface.ts"
@@ -67,18 +68,20 @@ function PhoneAttach({
   }
   return (
     <>
-      <button
-        ref={attachRef}
-        type="button"
-        aria-label={ATTACH_LABEL}
-        aria-expanded={open}
-        className={styles["phone-attach"]}
+      <Button
+        variant="outline"
+        size="label"
+        pressed="none"
+        disabled={false}
+        ariaLabel={ATTACH_LABEL}
+        disclosure={{ kind: "popover", popup: "none", ref: attachRef, expanded: open }}
+        className={styles["phone-attach"] ?? ""}
         onClick={() => {
           setOpen(!open)
         }}
       >
         <Plus size={16} strokeWidth={2} aria-hidden="true" />
-      </button>
+      </Button>
       {open && (
         <>
           <button

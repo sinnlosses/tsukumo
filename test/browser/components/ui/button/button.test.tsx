@@ -71,6 +71,17 @@ describe("Button", () => {
     expect(ref.current).toBe(element)
   })
 
+  it("disclosure: popover で controls を省くと aria-controls を付けず、aria-expanded と ref は付ける", () => {
+    const ref = createRef<HTMLButtonElement>()
+    const element = renderButton({
+      ...BASE_PROPS,
+      disclosure: { kind: "popover", popup: "none", ref, expanded: false },
+    })
+    expect(element.hasAttribute("aria-controls")).toBe(false)
+    expect(element.getAttribute("aria-expanded")).toBe("false")
+    expect(ref.current).toBe(element)
+  })
+
   it("aria-haspopup は disclosure だけで決まる（none・expander は付けず、dialog は dialog、popover は menu）", () => {
     const ref = createRef<HTMLButtonElement>()
     const attributes = (
