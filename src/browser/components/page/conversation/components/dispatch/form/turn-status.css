@@ -92,11 +92,4 @@
     height: 44px;
     border-radius: var(--radius-lg);
   }
-  .phone-turn-confirm-keep {
-    border: 1px solid var(--rule);
-    background: transparent;
-    color: var(--ink);
-    font-size: var(--font-secondary);
-    cursor: pointer;
-  }
 }

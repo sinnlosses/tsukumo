@@ -31,9 +31,11 @@ type ButtonPressed = "none" | "on" | "off"
  * `dialog` は `aria-haspopup="dialog"` を付け、開閉の状態（`expanded`）と戻る先の `ref` は持つ口だけが渡す。
  * `expander` は `aria-expanded` を付け、`popover` は（`popup` が `"menu"` のとき `aria-haspopup="menu"` と）`aria-expanded` と、Esc で戻る先として DOM を預ける `ref` も付ける。
  * 開く面の id（`aria-controls`）は、面の id を持たない口と、閉じているあいだ面が DOM に無い口では省く。
+ * `opener` は aria を何も付けず、押した時点のフォーカスを置いて、開いた面が閉じたときの戻り先を預ける。
  */
 type ButtonDisclosure =
   | { readonly kind: "none" }
+  | { readonly kind: "opener" }
   | {
       readonly kind: "dialog"
       readonly expanded?: boolean
@@ -67,6 +69,12 @@ export type ButtonProps = {
   readonly ariaDescription?: string
   /** `Dialog` が開いたときにフォーカスを置く。Astryx の `Dialog` が `data-autofocus` を読む。 */
   readonly hasAutoFocus?: boolean
+  /** 描いた時点でフォーカスを置く。`Dialog` の外の確かめの面で使う（`Dialog` の中は `hasAutoFocus`）。 */
+  readonly hasMountFocus?: boolean
+  /** 読み込み中（`aria-busy`）。 */
+  readonly busy?: boolean
+  /** `<button>` へそのまま載せる data 属性。 */
+  readonly attributes?: Readonly<Record<`data-${string}`, string>>
   /** 置き方（margin など）と箱（高さ・余白・角丸）だけを渡す。 */
   readonly className: string
   readonly onClick: () => void
@@ -87,7 +95,11 @@ export function Button(props: ButtonProps): ReactElement {
     if (props.disabled) {
       return
     }
-    if (props.disclosure.kind === "dialog" || props.disclosure.kind === "popover") {
+    if (
+      props.disclosure.kind === "dialog" ||
+      props.disclosure.kind === "popover" ||
+      props.disclosure.kind === "opener"
+    ) {
       focusPressedOpener(event.currentTarget)
     }
     props.onClick()
@@ -103,7 +115,8 @@ export function Button(props: ButtonProps): ReactElement {
     className: clsx(styles.button, props.className),
     "aria-disabled": props.disabled,
     "aria-haspopup": popupOf(disclosure),
-    "aria-expanded": disclosure.kind === "none" ? undefined : disclosure.expanded,
+    "aria-expanded":
+      disclosure.kind === "none" || disclosure.kind === "opener" ? undefined : disclosure.expanded,
     "aria-controls":
       disclosure.kind === "expander" || disclosure.kind === "popover"
         ? disclosure.controls
@@ -111,6 +124,9 @@ export function Button(props: ButtonProps): ReactElement {
     title: props.title,
     "aria-description": props.ariaDescription,
     "data-autofocus": props.hasAutoFocus === true ? "" : undefined,
+    autoFocus: props.hasMountFocus,
+    "aria-busy": props.busy === true ? ("true" as const) : undefined,
+    ...props.attributes,
     onClick: handleClick,
     children: props.children,
   }
@@ -157,6 +173,7 @@ function popupOf(disclosure: ButtonDisclosure): "dialog" | "menu" | undefined {
     case "popover":
       return disclosure.popup === "menu" ? "menu" : undefined
     case "none":
+    case "opener":
     case "expander":
       return undefined
   }

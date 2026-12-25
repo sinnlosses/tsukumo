@@ -250,6 +250,10 @@
                 {
                   "tag": "button",
                   "attributes": {
+                    "data-variant": "outline",
+                    "data-size": "sm",
+                    "data-elevation": "none",
+                    "data-astryx-pressable": "",
                     "aria-label": "使用量 コンテキスト 61%。押すと使用量を開く",
                     "type": "button"
                   },
@@ -257,7 +261,14 @@
                     {
                       "tag": "svg"
                     },
-                    "61%"
+                    "61%",
+                    {
+                      "tag": "span",
+                      "attributes": {
+                        "role": "status",
+                        "aria-live": "polite"
+                      }
+                    }
                   ]
                 },
                 {

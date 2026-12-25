@@ -1,22 +1,26 @@
-/* 使用量1つ分の口。枠も地も無く、hover と開いている間だけ地を敷く。
-   1行目に語（左）と割合（右）、2行目に細い棒。 */
+/* 使用量1つ分の口。箱だけをここで決め、地は `ghost` が持つ。 */
 .usage-meter {
+  height: auto;
+  padding: var(--stack-block) var(--inline-tight);
+  border-radius: var(--radius-md);
+  line-height: inherit;
+}
+/* Astryx は中身を内側の span で包むので、箱の幅いっぱいに広げる。
+   その span の切り抜きは、棒の下へはみ出す縦の線を欠けさせるので外す。 */
+.usage-meter > span > span {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: visible;
+  line-height: inherit;
+}
+/* 1行目に語（左）と割合（右）、2行目に細い棒。 */
+.usage-meter-body {
   display: grid;
   grid-template-columns: minmax(0, 1fr) max-content;
   align-items: baseline;
   gap: var(--stack-tight) var(--inline-control);
-  padding: var(--stack-block) var(--inline-tight);
-  border: none;
-  border-radius: var(--radius-md);
-  background: transparent;
-  color: var(--ink);
-  font: inherit;
+  font-weight: normal;
   text-align: start;
-  cursor: pointer;
-}
-.usage-meter:hover,
-.usage-meter[aria-expanded="true"] {
-  background: var(--surface-raised);
 }
 .usage-meter-word {
   color: var(--ink-quiet);
@@ -57,10 +61,10 @@
   height: 7px;
   background: var(--ink-quiet);
 }
-.usage-meter.is-warn .usage-meter-value {
+.usage-meter-body.is-warn .usage-meter-value {
   color: var(--state-warn);
 }
-.usage-meter.is-warn .usage-meter-fill {
+.usage-meter-body.is-warn .usage-meter-fill {
   background: var(--state-warn);
 }
 @media (forced-colors: active) {
@@ -68,7 +72,7 @@
     outline: 1px solid CanvasText;
   }
   .usage-meter-fill,
-  .usage-meter.is-warn .usage-meter-fill,
+  .usage-meter-body.is-warn .usage-meter-fill,
   .usage-meter-compact {
     background: CanvasText;
   }

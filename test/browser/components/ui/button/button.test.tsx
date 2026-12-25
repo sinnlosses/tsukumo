@@ -128,6 +128,32 @@ describe("Button", () => {
     ])
   })
 
+  it("hasMountFocus は Dialog の外でも、描いた直後にフォーカスを置く", () => {
+    const element = renderButton({ ...BASE_PROPS, hasMountFocus: true })
+    expect(document.activeElement).toBe(element)
+  })
+
+  it('busy のときだけ aria-busy="true" が付く', () => {
+    expect(renderButton({ ...BASE_PROPS, busy: true }).getAttribute("aria-busy")).toBe("true")
+    cleanup()
+    expect(renderButton({ ...BASE_PROPS, busy: false }).hasAttribute("aria-busy")).toBe(false)
+  })
+
+  it("attributes の data 属性を button に載せる", () => {
+    const element = renderButton({ ...BASE_PROPS, attributes: { "data-dummy-count": "3" } })
+    expect(element.getAttribute("data-dummy-count")).toBe("3")
+  })
+
+  it("disclosure: opener は押すとフォーカスを置いて onClick を呼び、aria-haspopup・aria-expanded を付けない", () => {
+    const onClick = vi.fn<() => void>()
+    const element = renderButton({ ...BASE_PROPS, disclosure: { kind: "opener" }, onClick })
+    fireEvent.click(element)
+    expect(document.activeElement).toBe(element)
+    expect(onClick).toHaveBeenCalledTimes(1)
+    expect(element.hasAttribute("aria-haspopup")).toBe(false)
+    expect(element.hasAttribute("aria-expanded")).toBe(false)
+  })
+
   it("押された状態を持つときは、data-button-variant が variant の名前になる", () => {
     const element = renderButton({ ...BASE_PROPS, variant: "outline", pressed: "off" })
     expect(element.getAttribute("data-button-variant")).toBe("outline")

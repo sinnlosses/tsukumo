@@ -2512,8 +2512,13 @@
                 {
                   "tag": "button",
                   "attributes": {
-                    "aria-label": "コンテキスト 61%（122k / 200k）",
+                    "data-variant": "ghost",
+                    "data-size": "sm",
+                    "data-elevation": "none",
+                    "data-astryx-pressable": "",
                     "aria-expanded": "false",
+                    "aria-label": "コンテキスト 61%（122k / 200k）",
+                    "data-astryx-edge-comp": "",
                     "data-finished-turn-count": "1",
                     "type": "button"
                   },
@@ -2525,14 +2530,26 @@
                       "attributes": {
                         "aria-hidden": "true"
                       }
+                    },
+                    {
+                      "tag": "span",
+                      "attributes": {
+                        "role": "status",
+                        "aria-live": "polite"
+                      }
                     }
                   ]
                 },
                 {
                   "tag": "button",
                   "attributes": {
-                    "aria-label": "5時間 34%",
+                    "data-variant": "ghost",
+                    "data-size": "sm",
+                    "data-elevation": "none",
+                    "data-astryx-pressable": "",
                     "aria-expanded": "false",
+                    "aria-label": "5時間 34%",
+                    "data-astryx-edge-comp": "",
                     "data-finished-turn-count": "1",
                     "type": "button"
                   },
@@ -2544,14 +2561,26 @@
                       "attributes": {
                         "aria-hidden": "true"
                       }
+                    },
+                    {
+                      "tag": "span",
+                      "attributes": {
+                        "role": "status",
+                        "aria-live": "polite"
+                      }
                     }
                   ]
                 },
                 {
                   "tag": "button",
                   "attributes": {
-                    "aria-label": "7日 61%",
+                    "data-variant": "ghost",
+                    "data-size": "sm",
+                    "data-elevation": "none",
+                    "data-astryx-pressable": "",
                     "aria-expanded": "false",
+                    "aria-label": "7日 61%",
+                    "data-astryx-edge-comp": "",
                     "data-finished-turn-count": "1",
                     "type": "button"
                   },
@@ -2563,15 +2592,27 @@
                       "attributes": {
                         "aria-hidden": "true"
                       }
+                    },
+                    {
+                      "tag": "span",
+                      "attributes": {
+                        "role": "status",
+                        "aria-live": "polite"
+                      }
                     }
                   ]
                 },
                 {
                   "tag": "button",
                   "attributes": {
-                    "aria-label": "7日 Fable 42%",
+                    "data-variant": "ghost",
+                    "data-size": "sm",
+                    "data-elevation": "none",
+                    "data-astryx-pressable": "",
                     "aria-expanded": "false",
                     "data-finished-turn-count": "1",
+                    "aria-label": "7日 Fable 42%",
+                    "data-astryx-edge-comp": "",
                     "type": "button"
                   },
                   "children": [
@@ -2581,6 +2622,13 @@
                       "tag": "span",
                       "attributes": {
                         "aria-hidden": "true"
+                      }
+                    },
+                    {
+                      "tag": "span",
+                      "attributes": {
+                        "role": "status",
+                        "aria-live": "polite"
                       }
                     }
                   ]

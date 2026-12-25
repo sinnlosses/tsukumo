@@ -7,6 +7,7 @@
 import clsx from "clsx"
 import type { ReactElement } from "react"
 
+import { Button } from "../../../ui/button/button.tsx"
 import type { UsageMeterId } from "../domain/usage-meter-id.ts"
 import type { UsageMeterView } from "../hooks/use-sidebar-footer.ts"
 import styles from "./usage-meter.module.css"
@@ -20,35 +21,41 @@ export function UsageMeter(props: {
   const { meter } = props
 
   return (
-    <button
-      type="button"
-      className={clsx(styles["usage-meter"], meter.warn && styles["is-warn"])}
-      aria-label={meter.ariaLabel}
-      aria-expanded={props.expanded}
-      aria-controls={props.detailId}
-      aria-busy={meter.busy ? "true" : undefined}
-      data-finished-turn-count={
-        meter.source.kind === "after" ? String(meter.source.finishedTurnCount) : undefined
-      }
+    <Button
+      variant="ghost"
+      size="label"
+      pressed="none"
+      disabled={false}
+      ariaLabel={meter.ariaLabel}
       title={meter.word}
+      busy={meter.busy}
+      disclosure={{ kind: "expander", expanded: props.expanded, controls: props.detailId }}
+      attributes={
+        meter.source.kind === "after"
+          ? { "data-finished-turn-count": String(meter.source.finishedTurnCount) }
+          : {}
+      }
+      className={styles["usage-meter"]}
       onClick={() => {
         props.onToggle(meter.id)
       }}
     >
-      <span className={styles["usage-meter-word"]}>{meter.label}</span>
-      <span className={styles["usage-meter-value"]}>{meter.percentageText}</span>
-      <span className={styles["usage-meter-track"]} aria-hidden="true">
-        <span
-          className={styles["usage-meter-fill"]}
-          style={{ width: `${String(meter.fillWidth)}%` }}
-        />
-        {meter.compact.kind === "at" && (
+      <span className={clsx(styles["usage-meter-body"], meter.warn && styles["is-warn"])}>
+        <span className={styles["usage-meter-word"]}>{meter.label}</span>
+        <span className={styles["usage-meter-value"]}>{meter.percentageText}</span>
+        <span className={styles["usage-meter-track"]} aria-hidden="true">
           <span
-            className={styles["usage-meter-compact"]}
-            style={{ left: `${String(meter.compact.position)}%` }}
+            className={styles["usage-meter-fill"]}
+            style={{ width: `${String(meter.fillWidth)}%` }}
           />
-        )}
+          {meter.compact.kind === "at" && (
+            <span
+              className={styles["usage-meter-compact"]}
+              style={{ left: `${String(meter.compact.position)}%` }}
+            />
+          )}
+        </span>
       </span>
-    </button>
+    </Button>
   )
 }

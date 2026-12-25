@@ -133,6 +133,7 @@ describe("SidebarFooter", () => {
     fireEvent.click(context)
     expect(detail()).not.toBeNull()
     expect(context.getAttribute("aria-expanded")).toBe("true")
+    expect(context.getAttribute("aria-controls")).toBe(detail()?.id)
 
     fireEvent.click(fiveHour)
     expect(detail()).not.toBeNull()

@@ -61,6 +61,7 @@ describe("PhoneTurnAction", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "中断する" }))
     expect(calls).toEqual([])
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "続ける" }))
     fireEvent.click(screen.getByRole("button", { name: "止める" }))
 
     expect(calls).toEqual([{ procedure: "session.interrupt" }])

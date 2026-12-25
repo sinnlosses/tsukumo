@@ -4,7 +4,7 @@
 import clsx from "clsx"
 import type { ReactElement } from "react"
 
-import { focusPressedOpener } from "../../../../utils/focus-return.ts"
+import { Button } from "../../../ui/button/button.tsx"
 import { useUsageCard } from "../hooks/use-usage-card.ts"
 import styles from "./usage-card.module.css"
 
@@ -16,21 +16,22 @@ const ARC_LENGTH = 2 * Math.PI * ARC_RADIUS
 export function UsageCard(): ReactElement {
   const card = useUsageCard()
   return (
-    <button
-      type="button"
-      className={clsx(styles["usage-card"], card.warn && styles["is-warn"])}
-      aria-label={card.ariaLabel}
-      aria-busy={card.busy ? "true" : undefined}
-      onClick={(event) => {
-        focusPressedOpener(event.currentTarget)
-        card.onOpen()
-      }}
+    <Button
+      variant="outline"
+      size="label"
+      pressed="none"
+      disabled={false}
+      ariaLabel={card.ariaLabel}
+      busy={card.busy}
+      disclosure={{ kind: "opener" }}
+      className={styles["usage-card"]}
+      onClick={card.onOpen}
     >
       <svg className={styles["usage-card-ring"]} viewBox="0 0 16 16" aria-hidden="true">
         <circle className={styles["usage-card-track"]} cx="8" cy="8" r={ARC_RADIUS} />
         {card.arc > 0 && (
           <circle
-            className={styles["usage-card-arc"]}
+            className={clsx(styles["usage-card-arc"], card.warn && styles["is-warn"])}
             cx="8"
             cy="8"
             r={ARC_RADIUS}
@@ -38,7 +39,9 @@ export function UsageCard(): ReactElement {
           />
         )}
       </svg>
-      <span className={styles["usage-card-value"]}>{card.percentageText}</span>
-    </button>
+      <span className={clsx(styles["usage-card-value"], card.warn && styles["is-warn"])}>
+        {card.percentageText}
+      </span>
+    </Button>
   )
 }

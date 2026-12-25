@@ -108,14 +108,20 @@ export function PresentationalPhoneTurnAction(props: PhoneTurnActionModel): Reac
                   {PHONE_STOP_LABEL}
                 </Text>
               </Button>
-              <button
-                type="button"
-                autoFocus
+              <Button
+                variant="outline"
+                size="secondary"
+                pressed="none"
+                disabled={false}
+                disclosure={{ kind: "none" }}
+                hasMountFocus
                 className={styles["phone-turn-confirm-keep"]}
                 onClick={props.onKeep}
               >
-                {PHONE_KEEP_LABEL}
-              </button>
+                <Text element="span" size="secondary" tone="inherit" weight="normal" className="">
+                  {PHONE_KEEP_LABEL}
+                </Text>
+              </Button>
             </Surface>
           </div>
         </>
