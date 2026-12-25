@@ -18,7 +18,7 @@ export type BudgetDraft = {
 }
 
 /** 最後に上限の値を見直した日。見直したら今日の日付に書き換える。 */
-export const BUDGET_REVIEWED_ON = "2026-11-25"
+export const BUDGET_REVIEWED_ON = "2026-12-25"
 
 const BUDGET_REVIEW_INTERVAL_DAYS = 30
 
