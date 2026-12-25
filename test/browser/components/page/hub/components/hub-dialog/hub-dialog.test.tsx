@@ -273,11 +273,9 @@ describe("部屋の追加", () => {
 
     fireEvent.click(within(sidebar).getByRole("button", { name: "部屋を追加" }))
     const dialog = screen.getByRole("dialog", { name: "部屋を追加" })
-    expect(
-      within(dialog)
-        .getByRole("radio", { name: "部屋の無い作業ツリー（1）" })
-        .getAttribute("aria-checked"),
-    ).toBe("true")
+    const worktreePlace = within(dialog).getByRole("radio", { name: "部屋の無い作業ツリー" })
+    expect(worktreePlace.getAttribute("aria-checked")).toBe("true")
+    expect(worktreePlace.getAttribute("data-count")).toBe("1")
 
     fireEvent.click(within(dialog).getByRole("button", { name: "部屋を起こす" }))
 

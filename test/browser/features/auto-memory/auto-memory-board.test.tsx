@@ -125,12 +125,17 @@ describe("記憶の一覧モード", () => {
     await openBoard()
     const chips = screen.getByRole("radiogroup", { name: "種類で絞る" })
 
-    fireEvent.click(within(chips).getByRole("radio", { name: "project 1" }))
+    const countOf = (name: string): string | null =>
+      within(chips).getByRole("radio", { name }).getAttribute("data-count")
+
+    expect(countOf("project")).toBe("1")
+    fireEvent.click(within(chips).getByRole("radio", { name: "project" }))
     expect(optionTitles()).toEqual(["架空のベータ"])
 
-    fireEvent.click(within(chips).getByRole("radio", { name: "索引に無い 1" }))
+    expect(countOf("索引に無い")).toBe("1")
+    fireEvent.click(within(chips).getByRole("radio", { name: "索引に無い" }))
     expect(optionTitles()).toEqual(["架空の覚え書き"])
-    expect(within(chips).getByRole("radio", { name: "すべて 3" })).toBeTruthy()
+    expect(countOf("すべて")).toBe("3")
   })
 
   it("↑↓ で選ぶ行が移り、右の本文が替わる", async () => {

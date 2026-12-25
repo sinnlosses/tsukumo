@@ -1,5 +1,5 @@
 // 地図のレイヤーを1つだけ選ぶ切り替え。サイドバーの地図のタブと広げた地図が同じ状態を読む。
-// 前回の閲覧から変わったモジュールがあるあいだ、「変化」の字に数が添う。
+// 前回の閲覧から変わったモジュールがあるあいだ、「変化」の札に件数が添う。
 
 import type { ReactElement } from "react"
 
@@ -21,7 +21,7 @@ export function MapLayerSwitch(): ReactElement {
   const items = [
     { value: "structure", label: "構造" },
     { value: "reason", label: "理由" },
-    { value: "change", label: changedCount > 0 ? `変化 ${String(changedCount)}` : "変化" },
+    { value: "change", label: "変化", ...(changedCount > 0 ? { count: changedCount } : {}) },
     ...(hasMeasures ? [{ value: "sign", label: "兆候" } as const] : []),
   ] as const
   return (

@@ -199,9 +199,14 @@ describe("Sidebar の地図のタブ", () => {
       renderWithChanges()
       fireEvent.click(await screen.findByRole("tab", { name: "地図" }))
 
-      fireEvent.click(await screen.findByRole("radio", { name: "変化 1" }))
+      // 件数は読み込みの後から付くので、付くのを待つ
+      const change = await screen.findByRole("radio", { name: "変化" })
+      await waitFor(() => {
+        expect(change.getAttribute("data-count")).toBe("1")
+      })
+      fireEvent.click(change)
 
-      expect(screen.getByRole("radio", { name: "変化 1" }).textContent).toBe("変化 1")
+      expect(change.textContent).toBe("変化")
       expect(screen.getByTestId("map-layer-legend").textContent).toContain(
         "濃いほど前回の閲覧からの commits が多い",
       )
@@ -211,7 +216,11 @@ describe("Sidebar の地図のタブ", () => {
     it("説明の枠の変化は、前回の閲覧からと変更頻度（30日）を見出しで分け、何も選ばないと変わった順に出す", async () => {
       renderWithChanges()
       fireEvent.click(await screen.findByRole("tab", { name: "地図" }))
-      fireEvent.click(await screen.findByRole("radio", { name: "変化 1" }))
+      const change = await screen.findByRole("radio", { name: "変化" })
+      await waitFor(() => {
+        expect(change.getAttribute("data-count")).toBe("1")
+      })
+      fireEvent.click(change)
 
       const overview = screen.getByRole("region", { name: "リポジトリの概要" })
       expect(overview.textContent).toContain("前回の閲覧から変わった順（commits）")
@@ -232,6 +241,7 @@ describe("Sidebar の地図のタブ", () => {
 
       fireEvent.click(await screen.findByRole("radio", { name: "変化" }))
 
+      expect(screen.getByRole("radio", { name: "変化" }).hasAttribute("data-count")).toBe(false)
       expect(screen.getByTestId("map-layer-legend").textContent).toContain("30日の commits")
       expect(screen.getByRole("region", { name: "リポジトリの概要" }).textContent).not.toContain(
         "前回の閲覧から",

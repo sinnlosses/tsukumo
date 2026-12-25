@@ -135,12 +135,14 @@ export function AddRoomDialog(props: {
   )
 }
 
-function placeItems(
-  worktreeCount: number,
-): readonly { readonly value: AddRoomPlace; readonly label: string }[] {
+function placeItems(worktreeCount: number): readonly {
+  readonly value: AddRoomPlace
+  readonly label: string
+  readonly count?: number
+}[] {
   return [
     { value: "new", label: "新しい作業ツリー" },
-    { value: "worktree", label: `部屋の無い作業ツリー（${String(worktreeCount)}）` },
+    { value: "worktree", label: "部屋の無い作業ツリー", count: worktreeCount },
     { value: "directory", label: "ほかのディレクトリ" },
   ]
 }

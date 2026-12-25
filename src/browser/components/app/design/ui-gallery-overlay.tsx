@@ -61,9 +61,9 @@ const MENU_ITEMS = [
 ] as const satisfies readonly MenuItem[]
 
 const BOARD_FILTERS = [
-  { value: "all", label: "すべて 3" },
-  { value: "a", label: "種類その1 2" },
-  { value: "b", label: "種類その2 1" },
+  { value: "all", label: "すべて", count: 3 },
+  { value: "a", label: "種類その1", count: 2 },
+  { value: "b", label: "種類その2", count: 1 },
 ] as const
 
 const BOARD_KEYS = [

@@ -84,7 +84,8 @@ export function PresentationalAutoMemoryBoard({
             value={content.filter}
             items={content.chips.map((chip) => ({
               value: chip.filter,
-              label: `${chip.label} ${String(chip.count)}`,
+              label: chip.label,
+              count: chip.count,
             }))}
             onChange={props.onFilter}
           />
