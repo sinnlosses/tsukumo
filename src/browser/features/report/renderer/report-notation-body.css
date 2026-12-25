@@ -322,7 +322,8 @@
     font-size: var(--font-label);
     margin-inline-end: 0.3em;
   }
-  /* 数の列の濃淡（6段）。セルの中の段の印でセルの地を塗り、濃い2段は字を地の色に沈めて読ませる。凡例の見本も同じ段の印を持つ。 */
+  /* 数の列の濃淡（6段）。セルの中の段の印でセルの地を塗り、濃い3段は字を地の色に沈めて読ませる。凡例の見本も同じ段の印を持つ。
+     割合は字と地のコントラストが 4.5:1 以上になる値（36〜60% の地は本文の字でも地の色の字でも届かないので避ける）。 */
   & td:has(> .report-heat-0),
   & .report-heat-legend-swatch.report-heat-0 {
     background: color-mix(in srgb, var(--ink) 4%, transparent);
@@ -333,20 +334,21 @@
   }
   & td:has(> .report-heat-2),
   & .report-heat-legend-swatch.report-heat-2 {
-    background: color-mix(in srgb, var(--chart-series-1) 36%, transparent);
+    background: color-mix(in srgb, var(--chart-series-1) 32%, transparent);
   }
   & td:has(> .report-heat-3),
   & .report-heat-legend-swatch.report-heat-3 {
-    background: color-mix(in srgb, var(--chart-series-1) 54%, transparent);
+    background: color-mix(in srgb, var(--chart-series-1) 66%, transparent);
   }
   & td:has(> .report-heat-4),
   & .report-heat-legend-swatch.report-heat-4 {
-    background: color-mix(in srgb, var(--chart-series-1) 76%, transparent);
+    background: color-mix(in srgb, var(--chart-series-1) 82%, transparent);
   }
   & td:has(> .report-heat-5),
   & .report-heat-legend-swatch.report-heat-5 {
     background: var(--chart-series-1);
   }
+  & td:has(> .report-heat-3),
   & td:has(> .report-heat-4),
   & td:has(> .report-heat-5) {
     color: var(--ground);
@@ -369,6 +371,11 @@
     width: 1.5rem;
     height: 0.75rem;
     border-radius: var(--radius-sm);
+  }
+  /* 「少」の端の見本は地とほぼ同じ濃さなので、縁で形を見せる。 */
+  & .report-heat-legend-swatch.report-heat-0 {
+    outline: 1px solid var(--rule);
+    outline-offset: -1px;
   }
   /* 合計の行と列。合計の行は本体の行と罫で切る。 */
   & .report-table-total {

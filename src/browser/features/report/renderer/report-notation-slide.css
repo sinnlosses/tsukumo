@@ -6,6 +6,9 @@
   --report-slide-rule: 1px;
   --report-block-gap: var(--report-heading-gap);
   --report-figure-gap: var(--report-heading-gap);
+  /* 枠の地は紙より明るく線が見えるので、紙が差し替えた罫線の色を戻す。 */
+  --rule-quiet: var(--rule-quiet-base);
+  --color-border: var(--rule-quiet-base);
   box-sizing: border-box;
   max-inline-size: var(--report-measure-wide);
   margin-block: var(--space-3xl);

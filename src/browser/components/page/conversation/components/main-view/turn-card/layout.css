@@ -260,6 +260,9 @@
     border-radius: var(--radius-md);
     background: var(--panel-glass-dense);
     box-shadow: var(--panel-paper-lift);
+    /* 紙の地では `--rule-quiet` の線が溶けるので濃い値にする。`--color-border` はテーマの根で解決済みなので、併せて差し替える。 */
+    --rule-quiet: var(--rule-quiet-on-paper);
+    --color-border: var(--rule-quiet-on-paper);
   }
 }
 .main-step.is-final:not(:first-child) {

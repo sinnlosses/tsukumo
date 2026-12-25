@@ -114,6 +114,8 @@ export const THEME_TOKEN_NAMES: ReadonlySet<string> = new Set([
   "rule",
   "rule-control",
   "rule-quiet",
+  "rule-quiet-base",
+  "rule-quiet-on-paper",
   "rule-soft",
   "screen-nav-gap",
   "screen-nav-height",

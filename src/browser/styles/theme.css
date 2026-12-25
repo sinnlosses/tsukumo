@@ -27,7 +27,10 @@
   --rule-control: color-mix(in srgb, var(--surface), var(--ink) 44%);
   /* 読む面の静かな罫線。カードの枠や表の行のように、線そのものは意味を持たず「ここで切れている」とだけ言えばよい場所に使う。
      `--rule` は押せる部品の縁のように、線が輪郭を担う場所。 */
-  --rule-quiet: color-mix(in srgb, var(--surface), var(--ink) 6%);
+  --rule-quiet: var(--rule-quiet-base);
+  --rule-quiet-base: color-mix(in srgb, var(--surface), var(--ink) 6%);
+  /* 広い画面のレポートの紙（`--panel-glass-dense`）の中で `--rule-quiet` に差し替える値。紙の地に対して 1.5:1 以上。 */
+  --rule-quiet-on-paper: color-mix(in srgb, var(--surface), var(--ink) 22%);
   /* レポートの表の行罫。`--rule` と `--rule-quiet` のあいだ（`surface` 上で約 1.3:1）。 */
   --rule-soft: color-mix(in srgb, var(--surface), var(--ink) 12%);
   /* surface を accent でわずかに染めた地。「選ばれたタブ」と同じ扱いでよい場所（最新の吹き出し・選ばれた選択肢・送信ボタン）にだけ使う。 */
