@@ -42,6 +42,10 @@
 [data-report-region] .option-compare-cell {
   padding: var(--inset-control);
 }
+/* 縦に積む形では画像が器の全幅まで広がって比較が伸びるので、幅に上限を置く。 */
+[data-report-region] .option-compare-picture {
+  max-inline-size: 20rem;
+}
 [data-report-region] .option-compare-name {
   display: flex;
   flex-wrap: wrap;
@@ -71,6 +75,9 @@
     display: grid;
     grid-row: 1 / -1;
     grid-template-rows: subgrid;
+  }
+  [data-report-region] .option-compare-picture {
+    max-inline-size: none;
   }
   /* 観点の名前は見出しの列が見せるので、値のセルでは読み上げにだけ残す。 */
   [data-report-region] .option-compare-criterion {

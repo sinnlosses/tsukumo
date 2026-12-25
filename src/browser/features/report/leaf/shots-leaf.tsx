@@ -73,7 +73,11 @@ function ShotItem(props: {
   const picture = <PictureImage imageSource={props.imageSource} path={shot.path} alt={shot.label} />
   return (
     <div role="listitem" className={styles["shots-item"]}>
-      <div className={styles["shots-thumb"]}>
+      {/* 切り出しで中身が欠けうるので、拡大できる場面には縮み具合に関わらず「拡大」の印を出す。 */}
+      <div
+        className={styles["shots-thumb"]}
+        data-zoom-badge={props.gallery === undefined ? undefined : ""}
+      >
         {props.gallery === undefined ? (
           picture
         ) : (

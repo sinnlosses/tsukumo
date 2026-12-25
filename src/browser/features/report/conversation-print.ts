@@ -102,8 +102,6 @@ function paperRules(paper: string): string {
   const value = reportExportMarkSelector("value")
   const chart = reportExportMarkSelector("chart")
   const chartImage = selectorOf(printMark.chartImage)
-  // 画像の「拡大」の札は押す口の擬似要素にある。口の class は CSS Modules の焼いた名前なので、縮んだ画像を手がかりに指す。
-  const shrunkImageZoom = `${paper} button:has(img[data-figure-shrunk])`
   return `${reportPrintRules(paper)}
 ${paper} [role="figure"] {
   break-inside: avoid;
@@ -135,14 +133,6 @@ ${paper} ${value} > * {
 ${paper} ${value}::before {
   content: attr(${REPORT_EXPORT_VALUE_ATTRIBUTE}) !important;
   display: block !important;
-}
-${shrunkImageZoom}::before,
-${shrunkImageZoom}::after {
-  content: none !important;
-  display: none !important;
-}
-${shrunkImageZoom} {
-  padding-block-start: 0 !important;
 }
 ${chartRules(paper)}
 ${paper} pre.mermaid:not([data-processed]) {

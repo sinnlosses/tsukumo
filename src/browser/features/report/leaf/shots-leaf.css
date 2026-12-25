@@ -9,10 +9,20 @@
   grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
   gap: var(--stack-block) var(--inline-control);
 }
+/* 画像の高さは場面ごとに違う（出せない画像の札は高い）ので、画像・ラベル・幅の3行を同じ行の場面で共有する。 */
 [data-report-region] .shots-item {
   display: grid;
-  align-content: start;
+  grid-row: span 3;
+  grid-template-rows: subgrid;
+  row-gap: 0;
   min-inline-size: 0;
+}
+[data-report-region] .shots-thumb {
+  align-self: start;
+}
+/* 「出せない」の札にも、「拡大」の印の帯と同じ高さを空ける。書き出した文書は拡大の口を `button` でなくするので、札の有無で当てる。 */
+[data-report-region] .shots-thumb:has(> [role="img"]) {
+  padding-block-start: var(--figure-badge-band);
 }
 [data-report-region] .shots-label {
   display: flex;
@@ -26,6 +36,15 @@
   inline-size: 100%;
   max-block-size: none;
   overflow: visible;
+}
+/* ボタンの中身の入れ物は画像の原寸まで縮むので、小さい画像もセルの左端から幅いっぱいに置く。 */
+[data-report-region]
+  .shots
+  .shots-grid
+  .shots-thumb
+  > button
+  :is(span:first-child, span:first-child > span) {
+  inline-size: 100%;
 }
 /* 画像の寸法の属性から幅を決める規則（img[width][height]）より強くするため、:is で同じ属性の詳細度を足す。
    拡大図はボタンの隣に開くので、ボタンの中の画像だけを縮小の枠にする。 */

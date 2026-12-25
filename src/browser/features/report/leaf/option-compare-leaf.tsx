@@ -2,6 +2,7 @@
 // 横並びと縦に積む形の切り替えは option-compare-leaf.css が器の幅で決める。
 // 見出しの列は横並びでだけ見せる飾りで、観点の名前は値ごとのセルが持つ（横並びでは視覚的にだけ隠す）。
 
+import clsx from "clsx"
 import type { ReactElement } from "react"
 
 import type { A2uiReportComponent } from "../../../../shared/report/a2ui-report-catalog.ts"
@@ -103,7 +104,7 @@ function OptionColumn(props: {
   const cells = (
     <>
       {props.hasPictures && (
-        <div className={styles["option-compare-cell"]}>
+        <div className={clsx(styles["option-compare-cell"], styles["option-compare-picture"])}>
           {option.picture !== "" && (
             <PictureImage imageSource={props.imageSource} path={option.picture} alt={option.name} />
           )}

@@ -35,13 +35,23 @@ const PRINT_RULES = [
     [
       "[data-figure-shrunk]::before",
       "[data-figure-shrunk]::after",
-      ".report-image-zoom:has(img[data-figure-shrunk])::before",
-      ".report-image-zoom:has(img[data-figure-shrunk])::after",
+      '[class*="report-image-zoom"]:has(img[data-figure-shrunk])::before',
+      '[class*="report-image-zoom"]:has(img[data-figure-shrunk])::after',
+      '[data-zoom-badge] [class*="report-image-zoom"]::before',
+      '[data-zoom-badge] [class*="report-image-zoom"]::after',
     ],
     "content: none !important; display: none !important;",
   ],
+  // 札のために空けた帯と、帯に高さをそろえた「出せない」の札・注記の並びの余白も落とす。
   [
-    ["[data-figure-shrunk]", ".report-image-zoom:has(img[data-figure-shrunk])"],
+    [
+      "[data-figure-shrunk]",
+      '[class*="report-image-zoom"]:has(img[data-figure-shrunk])',
+      '[data-zoom-badge] [class*="report-image-zoom"]',
+      '[class*="shots-thumb"]:has(> [role="img"])',
+      // 横に並べたセルの注記の余白は、題の行との間隔なので残す。
+      '[class*="report-image-notes"]:has(img[data-figure-shrunk]) > [class*="report-image-note-list"]:not([class*="report-block-row-cell"] *)',
+    ],
     "padding-block-start: 0 !important;",
   ],
   [["h2", "h3", "h4"], "break-after: avoid;"],

@@ -117,6 +117,38 @@
       grid-template-columns: minmax(0, 1fr);
     }
   }
+  /* 左右に並ぶ幅では、題を画像の列の下に置き、説明の頭を画像の上端にそろえる。
+   題は説明の並びの外の兄弟なので、包みを同じ2列の格子にして説明の並びの箱を外す。 */
+  @container report-body (min-width: calc(40em + 0.75rem)) {
+    & .report-captioned:has(> .report-image-notes):not(.report-block-row-cell .report-captioned) {
+      display: grid;
+      grid-template-columns: minmax(0, 3fr) minmax(12rem, 2fr);
+      column-gap: var(--inline-group);
+      align-items: start;
+
+      & > .report-image-notes {
+        display: contents;
+      }
+      & > .report-image-notes > * {
+        grid-area: 1 / 1;
+      }
+      & > .report-image-notes > .report-image-note-list {
+        grid-area: 1 / 2;
+      }
+      & > .report-caption {
+        grid-area: 2 / 1;
+        justify-self: center;
+      }
+    }
+    /* 画像の上に「拡大」の印の帯が空くときは、説明の並びも帯の分だけ下げる。 */
+    &
+      .report-image-notes:has(img[data-figure-shrunk]):not(
+        .report-block-row-cell .report-image-notes
+      )
+      > .report-image-note-list {
+      padding-top: var(--figure-badge-band);
+    }
+  }
   /* 横に並べた部品（`Row`・`Grid` のセル）では、注記の並びを題の行の下へ回す。
    注記の有無で画像の下端と題の行が段違いにならず、隣のセルの題とそろう。 */
   & .report-block-row-cell .report-captioned > .report-image-notes {

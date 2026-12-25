@@ -269,15 +269,21 @@
   & .report-svg-figure {
     cursor: zoom-in;
   }
+  /* 「拡大」の印の高さと、印のために空ける帯。印を持たない側が高さをそろえるのにも使う。 */
+  & {
+    --figure-badge-size: 1.5rem;
+    --figure-badge-band: calc(var(--figure-badge-size) + var(--inline-control) * 2);
+  }
   /* 字が読めない大きさまで縮んだ図（`data-figure-shrunk`）の「拡大」の印。
    印は図の包みの疑似要素で、押すと包みの拡大の口が開く。`::before` が札、`::after` が札の左端の虫眼鏡。
-   札は 24px 以上の押せる大きさ。細い図でも一段目に重ならないよう、包みの頭に札だけの帯を空け、その右端に置く。 */
+   札は 24px 以上の押せる大きさ。細い図でも一段目に重ならないよう、包みの頭に札だけの帯を空け、その右端に置く。
+   画像を切り出して並べる側は、`data-zoom-badge` を付けた入れ物の中の画像に、縮み具合に関わらず印を出す。 */
   & pre:global(.mermaid)[data-figure-shrunk],
   & .report-svg-figure[data-figure-shrunk],
-  & .report-image-zoom:has(img[data-figure-shrunk]) {
+  & .report-image-zoom:has(img[data-figure-shrunk]),
+  & [data-zoom-badge] .report-image-zoom {
     position: relative;
-    --figure-badge-size: 1.5rem;
-    padding-block-start: calc(var(--figure-badge-size) + var(--inline-control) * 2);
+    padding-block-start: var(--figure-badge-band);
     /* 細い画像でも「拡大」の印が切れないよう、印と左右の余白が入る幅を下限にして、画像は中央に置く。 */
     min-inline-size: calc(3.25rem + var(--inline-control) * 2);
     display: flex;
@@ -286,7 +292,8 @@
     isolation: isolate;
   }
   & :is(pre:global(.mermaid), .report-svg-figure)[data-figure-shrunk]::before,
-  & .report-image-zoom:has(img[data-figure-shrunk])::before {
+  & .report-image-zoom:has(img[data-figure-shrunk])::before,
+  & [data-zoom-badge] .report-image-zoom::before {
     content: "拡大";
     position: absolute;
     inset-block-start: var(--inline-control);
@@ -304,7 +311,8 @@
     border-radius: var(--radius-md);
   }
   & :is(pre:global(.mermaid), .report-svg-figure)[data-figure-shrunk]::after,
-  & .report-image-zoom:has(img[data-figure-shrunk])::after {
+  & .report-image-zoom:has(img[data-figure-shrunk])::after,
+  & [data-zoom-badge] .report-image-zoom::after {
     content: "";
     position: absolute;
     inset-block-start: calc(var(--inline-control) + 0.3125rem);
