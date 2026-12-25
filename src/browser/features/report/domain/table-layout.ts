@@ -7,6 +7,7 @@ import {
   type MatrixCell,
   REPORT_MATRIX_STATUSES,
   type TableCell,
+  tableRowBest,
   tableRowCells,
 } from "../../../../shared/report/report-block-comparison.ts"
 import {
@@ -63,6 +64,21 @@ export type ColumnBar = { readonly kind: "none" } | { readonly kind: "bar"; read
 
 const NO_BAR: ColumnBar = { kind: "none" }
 
+/** `max` の値の棒の長さ（em）。列の幅に依らないので、列をまたいで長さを比べられる。 */
+const BAR_FULL_EM = 5
+
+/** これより短い棒は縦の筋に見えるので描かない（em）。 */
+const BAR_MIN_EM = 0.75
+
+/** セルの棒の長さ（em）。棒を描かない列と、短すぎる値は undefined。 */
+export function barLengthOf(bar: ColumnBar, cell: string): number | undefined {
+  if (bar.kind === "none") {
+    return undefined
+  }
+  const length = Math.round((numericCellMagnitude(cell) / bar.max) * BAR_FULL_EM * 100) / 100
+  return length < BAR_MIN_EM ? undefined : length
+}
+
 /** 表の全行から決まる値。配列は列の並びと同じ長さ。 */
 type TableLayout = {
   readonly aligns: readonly ColumnAlign[]
@@ -73,6 +89,8 @@ type TableLayout = {
   readonly legendStatuses: readonly CellStatus[]
   /** 凡例に描く色の項目。`legend` のうち表のどこかの `tag` が使う色だけを、書き手の順で。 */
   readonly legendTones: TableBlock["legend"]
+  /** 最良の印を描くセルがあるか。あれば凡例に印の意味を添える。 */
+  readonly legendBest: boolean
 }
 
 export function tableLayoutOf(
@@ -83,11 +101,12 @@ export function tableLayoutOf(
   const usedTones = new Set(
     rows.flat().flatMap((cell) => (isTagCell(cell) ? [tagToneOf(cell, table.legend)] : [])),
   )
+  const barValues = table.columns.map((_, index) =>
+    isHeatColumn(heat, index) ? [] : barMagnitudes(rows, index),
+  )
   return {
     aligns: table.columns.map((_, index) => columnAlign(rows, index)),
-    bars: table.columns.map((_, index) =>
-      isHeatColumn(heat, index) ? NO_BAR : columnBar(rows, index),
-    ),
+    bars: table.columns.map((_, index) => columnBar(table.columns, barValues, index)),
     statusColumns: table.columns.map((_, index) =>
       rows.some((cells) => {
         const cell = cells[index]
@@ -102,6 +121,10 @@ export function tableLayoutOf(
       ),
     ),
     legendTones: table.legend.filter(({ tone }) => usedTones.has(tone)),
+    legendBest: table.rows.some((row) => {
+      const best = tableRowBest(row)
+      return best !== undefined && best < table.columns.length
+    }),
   }
 }
 
@@ -251,18 +274,46 @@ function isNumericCell(cell: TableCell): boolean {
 }
 
 /**
- * 列の全セルが素の文字列で数（`from`/`to` の変化セルを含まない）・行が2つ以上・列に負の数が無い・
- * 最大値が0より大きいときだけ、行の値を最大値に照らす棒を描く。
+ * 棒の基準にできる列の値。列の全セルが素の文字列で数（`from`/`to` の変化セルを含まない）・行が2つ以上・
+ * 列に負の数が無いときだけで、ほかは空。
  */
-function columnBar(rows: CellRows, index: number): ColumnBar {
+function barMagnitudes(rows: CellRows, index: number): readonly number[] {
   if (rows.length < 2 || columnAlign(rows, index) !== "right") {
-    return NO_BAR
+    return []
   }
   const cells = rows.map((row) => row[index])
   if (!cells.every((cell): cell is string => typeof cell === "string")) {
-    return NO_BAR
+    return []
   }
   const magnitudes = cells.map(numericCellMagnitude)
-  const max = Math.max(...magnitudes)
-  return magnitudes.some((magnitude) => magnitude < 0) || max <= 0 ? NO_BAR : { kind: "bar", max }
+  return magnitudes.some((magnitude) => magnitude < 0) ? [] : magnitudes
+}
+
+/**
+ * 棒は0からの比で、基準は列の最大値。見出しが前後の対になる列どうしは、対の全体の最大値を共通の基準にする。
+ * 全行が同じ値の列は比べるものが無いので描かない。
+ */
+function columnBar(
+  columns: readonly string[],
+  values: readonly (readonly number[])[],
+  index: number,
+): ColumnBar {
+  const own = values[index] ?? []
+  if (new Set(own).size < 2) {
+    return NO_BAR
+  }
+  const paired = values.filter((_, other) =>
+    isBeforeAfterPair(columns[index] ?? "", columns[other] ?? ""),
+  )
+  return { kind: "bar", max: Math.max(...own, ...paired.flat()) }
+}
+
+/** 一方の見出しの「前」を「後」（`before` を `after`）に読み替えると他方になる2列。 */
+function isBeforeAfterPair(left: string, right: string): boolean {
+  const [first, second] = [left.toLowerCase(), right.toLowerCase()]
+  return first !== second && (asAfterHeader(first) === second || asAfterHeader(second) === first)
+}
+
+function asAfterHeader(header: string): string {
+  return header.replaceAll("前", "後").replaceAll("before", "after")
 }

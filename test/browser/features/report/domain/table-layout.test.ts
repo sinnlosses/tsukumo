@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest"
 
 import {
+  barLengthOf,
   heatLevelOf,
   isHeatPeak,
   matrixCellOf,
@@ -74,6 +75,50 @@ describe("tableLayoutOf", () => {
     const layout = tableLayoutOf(table(["名前", "件数"], rows))
 
     expect(layout.bars[1]).toEqual({ kind: "none" })
+  })
+
+  it.each([
+    ["変更前", "変更後"],
+    ["Before", "After"],
+  ])("前後の対の列（%s・%s）は共通の最大を基準にし、半分の値は半分の棒になる", (before, after) => {
+    const layout = tableLayoutOf(
+      table(
+        ["名前", before, after, "件数"],
+        [
+          ["架空のA", "8", "4", "30"],
+          ["架空のB", "6", "3", "10"],
+        ],
+      ),
+    )
+    const [, left, right, other] = layout.bars
+
+    expect([left, right, other]).toEqual([
+      { kind: "bar", max: 8 },
+      { kind: "bar", max: 8 },
+      { kind: "bar", max: 30 },
+    ])
+    expect(barLengthOf(right ?? { kind: "none" }, "4")).toBe(
+      (barLengthOf(left ?? { kind: "none" }, "8") ?? 0) / 2,
+    )
+  })
+
+  it("全行が同じ値の列は棒を出さず、対の相手の基準には値が入る", () => {
+    const layout = tableLayoutOf(
+      table(
+        ["名前", "前", "後"],
+        [
+          ["架空のA", "1", "4"],
+          ["架空のB", "2", "4"],
+        ],
+      ),
+    )
+
+    expect(layout.bars).toEqual([{ kind: "none" }, { kind: "bar", max: 4 }, { kind: "none" }])
+  })
+
+  it("短すぎる棒は描かない", () => {
+    expect(barLengthOf({ kind: "bar", max: 100 }, "10")).toBeUndefined()
+    expect(barLengthOf({ kind: "bar", max: 100 }, "20")).toBe(1)
   })
 
   it("前と後がどちらも数の変化セルだけの列は右に揃え、棒は出さない", () => {

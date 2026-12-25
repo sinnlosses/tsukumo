@@ -31,7 +31,8 @@ function pair(rows: TablePart["rows"]) {
   return { block: { kind: "table", ...base } as const, part }
 }
 
-const marks = (html: string) => html.match(/cell-best-mark/g)?.length ?? 0
+/** セルに付いた印の数（凡例の見本は読み上げ名を持たないので数えない）。 */
+const marks = (html: string) => html.match(/aria-label="最良"/g)?.length ?? 0
 
 describe("Table の行の best の印", () => {
   it("best の列のセルに印が1つずつ付く", () => {
@@ -50,6 +51,14 @@ describe("Table の行の best の印", () => {
 
     expect(marks(newLeafHtml(none.block, none.part))).toBe(0)
     expect(marks(newLeafHtml(outside.block, outside.part))).toBe(0)
+  })
+
+  it("印のある表だけが凡例で印の意味を言う", () => {
+    const marked = pair([{ cells: ["架空のA", "10", "3"], best: 1 }])
+    const none = pair([["架空のA", "10", "3"]])
+
+    expect(newLeafHtml(marked.block, marked.part)).toContain("最良</span></span>")
+    expect(newLeafHtml(none.block, none.part)).not.toContain("最良")
   })
 
   it("行の順が入れ替わっても印は同じ行に付いて回る", () => {

@@ -273,8 +273,6 @@
   }
   /* 行ごとの最良のセルの印。セルの字の色と太さは変えない。 */
   & .report-cell-best-mark {
-    /* 数の列のセルは block なので、float で字や棒の行を押し下げずに左へ置く。 */
-    float: left;
     color: var(--state-ok);
     font-size: var(--font-label);
     margin-inline-end: 0.3em;
@@ -509,11 +507,13 @@
   }
   /* 数だけの列のセル。棒を下地に敷き、数字を前面に重ねる。
    `display: block` だとコピーでセルの中身の前に改行が入り TSV が崩れるので `inline-block` にし、
-   `inline-size: 100%` で幅を固定して、数字の桁数で幅が変わらず行どうしの棒の長さを比べられるようにする。 */
+   `inline-size: 100%` で幅を固定して、数字の桁数で幅が変わらず棒の右端を行どうしで揃える。
+   `min-inline-size` はいちばん長い棒（`table-layout.ts` の `BAR_FULL_EM`）がセルの外へ出ない幅。 */
   & .report-cell-numeric {
     position: relative;
     display: inline-block;
     inline-size: 100%;
+    min-inline-size: 5em;
   }
   & .report-cell-bar {
     position: absolute;

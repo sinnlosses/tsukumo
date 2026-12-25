@@ -19,13 +19,13 @@ import { StatusIcon } from "../../../components/ui/status-icon/status-icon.tsx"
 import type { LeafValue } from "../../../domain/report/report-leaf-value.ts"
 import { type TableSort, visibleTableTotals } from "../domain/a2ui-table-view.ts"
 import {
+  barLengthOf,
   CELL_STATUS_MARKS,
   type ColumnBar,
   heatLevelOf,
   isHeatColumn,
   isHeatPeak,
   NUMERIC_CELL_PATTERN,
-  numericCellMagnitude,
   type TableHeat,
   type TableTotals,
   tableHeatOf,
@@ -87,7 +87,7 @@ export function TableFigure(props: {
       swap={false}
       captionAside={captionAside}
     >
-      {(layout.legendStatuses.length > 0 || layout.legendTones.length > 0) && (
+      {(layout.legendStatuses.length > 0 || layout.legendTones.length > 0 || layout.legendBest) && (
         <div className={tableLeafClassNames.tableStatusLegend}>
           {layout.legendStatuses.map((status) => {
             const { label } = CELL_STATUS_MARKS[status]
@@ -115,6 +115,12 @@ export function TableFigure(props: {
               <InlineMarkdown text={label} />
             </span>
           ))}
+          {layout.legendBest && (
+            <span className={tableLeafClassNames.tableStatusLegendItem} aria-hidden="true">
+              <span className={tableLeafClassNames.bestMark}>◆</span>
+              <span>最良</span>
+            </span>
+          )}
         </div>
       )}
       <TableGrid
@@ -267,6 +273,13 @@ function bodyRows(
           bar={layout.bars[column] ?? NO_BAR}
           statusColumn={layout.statusColumns[column] === true}
           legend={part.legend}
+          mark={
+            column === best && (
+              <span className={tableLeafClassNames.bestMark} role="img" aria-label="最良">
+                ◆
+              </span>
+            )
+          }
         />
       )
       return (
@@ -274,11 +287,6 @@ function bodyRows(
           key={`${String(column)}:${tableCellTexts(cell).join("|")}`}
           marked={column === part.emphasisColumn}
         >
-          {column === best && (
-            <span className={tableLeafClassNames.bestMark} role="img" aria-label="最良">
-              ◆
-            </span>
-          )}
           {heat.kind === "heat" && isHeatColumn(heat, column) ? (
             <span
               className={clsx(
@@ -332,33 +340,41 @@ function CellContent(props: {
   readonly bar: ColumnBar
   readonly statusColumn: boolean
   readonly legend: TablePart["legend"]
+  /** 値の直前に置く印。セルを包む要素の中に置き、値と同じ行に載せる。 */
+  readonly mark?: ReactNode
 }): ReactElement {
-  const { cell, bar, statusColumn, legend } = props
+  const { cell, bar, statusColumn, legend, mark } = props
   if (typeof cell === "string") {
     if (statusColumn) {
       return (
         <span className={tableLeafClassNames.cellStatusNone}>
+          {mark}
           <InlineMarkdown text={cell} />
         </span>
       )
     }
+    const length = barLengthOf(bar, cell)
     return bar.kind === "bar" ? (
       <span className={tableLeafClassNames.cellNumeric}>
-        <span
-          className={tableLeafClassNames.cellBar}
-          style={{ width: `${String(Math.round((numericCellMagnitude(cell) / bar.max) * 100))}%` }}
-        />
+        {length !== undefined && (
+          <span className={tableLeafClassNames.cellBar} style={{ width: `${String(length)}em` }} />
+        )}
         <span className={tableLeafClassNames.cellNumericValue}>
+          {mark}
           <InlineMarkdown text={cell} />
         </span>
       </span>
     ) : (
-      <InlineMarkdown text={cell} />
+      <>
+        {mark}
+        <InlineMarkdown text={cell} />
+      </>
     )
   }
   if ("from" in cell) {
     return (
       <>
+        {mark}
         <span className={tableLeafClassNames.changeFrom}>
           <InlineMarkdown text={`${flatInline(cell.from)} →`} />
         </span>
@@ -377,20 +393,24 @@ function CellContent(props: {
   }
   if ("tag" in cell) {
     return (
-      <span className={clsx(tableLeafClassNames.tag, tagToneClassName(tagToneOf(cell, legend)))}>
-        <InlineMarkdown text={cell.tag} />
-      </span>
+      <>
+        {mark}
+        <span className={clsx(tableLeafClassNames.tag, tagToneClassName(tagToneOf(cell, legend)))}>
+          <InlineMarkdown text={cell.tag} />
+        </span>
+      </>
     )
   }
-  const mark = CELL_STATUS_MARKS[cell.status]
+  const statusMark = CELL_STATUS_MARKS[cell.status]
   const text = cell.text.trim()
   return (
     <span className={tableLeafClassNames.cellGlyph}>
+      {mark}
       <span className={tableLeafClassNames.cellGlyphIcon}>
-        <StatusIcon status={cell.status} label={mark.label} />
+        <StatusIcon status={cell.status} label={statusMark.label} />
       </span>
       <span className={tableLeafClassNames.cellStatusText}>
-        <InlineMarkdown text={text === "" ? mark.label : text} />
+        <InlineMarkdown text={text === "" ? statusMark.label : text} />
       </span>
     </span>
   )

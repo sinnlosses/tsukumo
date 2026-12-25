@@ -92,13 +92,18 @@ describe("操作できる Table", () => {
   })
 
   it("絞り込んでも、数の棒は全行の最大値に照らしたまま", () => {
-    const { container } = renderRegions(regionsOfParts(reportParts(INTERACTIVE)))
+    const rows = [
+      ["ぼ", "甲", "10"],
+      ["あ", "乙", "40"],
+      ["ん", "甲", "100"],
+    ]
+    const { container } = renderRegions(regionsOfParts(reportParts({ ...INTERACTIVE, rows })))
 
     fireEvent.click(screen.getByRole("button", { name: "乙" }))
 
     expect(names(container)).toEqual(["あ"])
     expect(container.querySelector("tbody span[style*='width']")?.getAttribute("style")).toContain(
-      "9%",
+      "2em",
     )
   })
 
