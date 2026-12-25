@@ -9,6 +9,7 @@ import { SESSION_PIN_REFUSAL_REASON } from "../../../../../../shared/frame-error
 import type { SessionPinRefusal } from "../../../../../../shared/session/session-choice.ts"
 import type { SessionId } from "../../../../../../shared/session/session-id.ts"
 import { focusPressedOpener } from "../../../../../utils/focus-return.ts"
+import { Button } from "../../../../ui/button/button.tsx"
 import { PinIcon, ReturnIcon } from "../../../../ui/icon/icon.tsx"
 import { Kbd } from "../../../../ui/kbd/kbd.tsx"
 import {
@@ -225,9 +226,11 @@ function ReturnButton(props: {
       data-action="return"
       aria-label={label}
       title={props.blockedTitle ?? label}
-      disabled={props.blockedTitle !== undefined}
+      aria-disabled={props.blockedTitle !== undefined}
       onClick={() => {
-        props.onReturn(props.sessionId)
+        if (props.blockedTitle === undefined) {
+          props.onReturn(props.sessionId)
+        }
       }}
     >
       <ReturnIcon />
@@ -241,15 +244,18 @@ function PinButton(props: {
 }): ReactElement {
   const { availability } = props
   return (
-    <button
-      type="button"
-      className={styles["outline-session-action"]}
-      aria-label={PIN_LABEL}
-      title={availability === "pinnable" ? PIN_LABEL : SESSION_PIN_REFUSAL_REASON[availability]}
+    <Button
+      variant="outline"
+      size="label"
+      pressed="none"
+      disclosure={{ kind: "none" }}
+      ariaLabel={PIN_LABEL}
       disabled={availability !== "pinnable"}
+      title={availability === "pinnable" ? PIN_LABEL : SESSION_PIN_REFUSAL_REASON[availability]}
+      className={styles["outline-session-action"]}
       onClick={props.onPin}
     >
       <PinIcon />
-    </button>
+    </Button>
   )
 }

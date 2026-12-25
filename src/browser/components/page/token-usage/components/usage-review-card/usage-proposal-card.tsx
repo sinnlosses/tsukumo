@@ -81,10 +81,10 @@ const FOLLOW_UP_LABELS = {
 
 export function UsageProposalCard(props: {
   readonly proposal: UsageReviewResultProposalView
-  /** 主ボタンを押せないか（結果の場面の「もう一度見てもらう」と同じ理由。見送るは常に押せる）。 */
-  readonly disabled: boolean
+  /** 主ボタンを押せない理由。無ければ押せる（結果の場面の「もう一度見てもらう」と同じ理由。見送るは常に押せる）。 */
+  readonly blockedReason?: string
 }): ReactElement {
-  const { proposal, disabled } = props
+  const { proposal, blockedReason } = props
 
   return (
     <article className={styles["usage-review-proposal"]}>
@@ -124,14 +124,26 @@ export function UsageProposalCard(props: {
         {proposal.followUp === "self" && (
           <span className={styles["usage-review-proposal-hint"]}>{SELF_HINT}</span>
         )}
-        <button
-          type="button"
+        <Button
+          variant="outline"
+          size="label"
+          pressed="none"
+          disabled={blockedReason !== undefined}
+          disclosure={{ kind: "none" }}
+          title={blockedReason}
           className={styles["usage-review-proposal-primary"]}
-          disabled={disabled}
           onClick={proposal.onPrimary}
         >
-          {FOLLOW_UP_LABELS[proposal.followUp]}
-        </button>
+          <Text
+            element="span"
+            size="label"
+            tone="inherit"
+            weight="normal"
+            className={styles["usage-review-proposal-primary-label"]}
+          >
+            {FOLLOW_UP_LABELS[proposal.followUp]}
+          </Text>
+        </Button>
         <Button
           variant="ghost"
           size="label"

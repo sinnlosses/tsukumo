@@ -89,7 +89,9 @@
   border-radius: var(--radius-md);
 }
 /* 行内のままだと、ボタンが受け継いだ本文の行の高さまで札が伸びる。 */
-.usage-review-stop-label {
+.usage-review-stop-label,
+.usage-review-retry-label,
+.usage-review-proposal-primary-label {
   display: block;
 }
 
@@ -213,25 +215,12 @@
   white-space: nowrap;
 }
 /* 顔は `<Button variant="ghost">` が持つ。 */
-/* 「もう一度見てもらう」。
-   中立の枠にする。押せる区画の染めはすでに区画全体が持っているので、ここまで `accent` を足すと強すぎる。 */
+/* 「もう一度見てもらう」。顔は `<Button variant="outline">` が持つ。 */
 .usage-review-retry {
+  flex-shrink: 0;
+  height: auto;
   padding: var(--inset-control);
-  border: 1px solid var(--usage-rule);
   border-radius: var(--radius-md);
-  background: none;
-  color: var(--usage-ink-cell);
-  font-size: var(--font-label);
-  white-space: nowrap;
-  cursor: pointer;
-}
-.usage-review-retry:hover {
-  border-color: var(--accent);
-  color: var(--usage-ink);
-}
-.usage-review-retry:disabled {
-  opacity: 0.5;
-  cursor: default;
 }
 
 .usage-review-proposals {
@@ -447,20 +436,12 @@
   color: var(--usage-ink-faint);
   font-size: var(--font-label);
 }
-/* 主ボタン。`--usage-rule` に `--accent` を重ねるだけ（素の16進は増やさない）。 */
+/* 主ボタン。顔は `<Button variant="outline">` が持つ。 */
 .usage-review-proposal-primary {
+  flex-shrink: 0;
+  height: auto;
   padding: var(--inset-control);
-  border: 1px solid color-mix(in srgb, var(--usage-rule), var(--accent) 45%);
   border-radius: var(--radius-md);
-  background: none;
-  color: color-mix(in srgb, var(--usage-ink), var(--accent) 55%);
-  font-size: var(--font-label);
-  white-space: nowrap;
-  cursor: pointer;
-}
-.usage-review-proposal-primary:disabled {
-  opacity: 0.5;
-  cursor: default;
 }
 .usage-review-proposal-dismiss {
   padding-inline: var(--inline-control);

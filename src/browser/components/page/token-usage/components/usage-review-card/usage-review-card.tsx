@@ -287,14 +287,26 @@ function ResultReviewCard(props: {
               {CLOSE_LABEL}
             </Button>
           )}
-          <button
-            type="button"
+          <Button
+            variant="outline"
+            size="label"
+            pressed="none"
+            disabled={blockedReason !== undefined}
+            disclosure={{ kind: "none" }}
+            title={blockedReason}
             className={styles["usage-review-retry"]}
-            disabled={review.retry.kind === "blocked"}
             onClick={review.onRetry}
           >
-            {RETRY_LABEL}
-          </button>
+            <Text
+              element="span"
+              size="label"
+              tone="inherit"
+              weight="normal"
+              className={styles["usage-review-retry-label"]}
+            >
+              {RETRY_LABEL}
+            </Text>
+          </Button>
           {blockedReason !== undefined && (
             <p className={styles["usage-review-blocked"]}>{blockedReason}</p>
           )}
@@ -311,7 +323,7 @@ function ResultReviewCard(props: {
             <UsageProposalCard
               key={proposal.key}
               proposal={proposal}
-              disabled={blockedReason !== undefined}
+              blockedReason={blockedReason}
             />
           ))}
         </div>

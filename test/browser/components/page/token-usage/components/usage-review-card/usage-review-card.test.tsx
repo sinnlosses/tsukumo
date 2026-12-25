@@ -315,10 +315,10 @@ describe("UsageReviewCard（結果）", () => {
         },
       ],
     }
-    const { getByText } = render(<UsageReviewCard review={review} />)
+    const { getByRole } = render(<UsageReviewCard review={review} />)
 
-    fireEvent.click(getByText("tsukumo に頼む"))
-    fireEvent.click(getByText("見送る"))
+    fireEvent.click(getByRole("button", { name: "tsukumo に頼む" }))
+    fireEvent.click(getByRole("button", { name: "見送る" }))
 
     expect(primaryCalled).toBe(1)
     expect(dismissCalled).toBe(1)
@@ -335,9 +335,9 @@ describe("UsageReviewCard（結果）", () => {
   it("もう一度見てもらうを押すと retry が1回呼ばれる", () => {
     let retried = 0
     const review: UseUsageReviewResult = { ...resultReview, onRetry: () => (retried += 1) }
-    const { getByText } = render(<UsageReviewCard review={review} />)
+    const { getByRole } = render(<UsageReviewCard review={review} />)
 
-    fireEvent.click(getByText("もう一度見てもらう"))
+    fireEvent.click(getByRole("button", { name: "もう一度見てもらう" }))
 
     expect(retried).toBe(1)
   })
@@ -347,13 +347,14 @@ describe("UsageReviewCard（結果）", () => {
       ...resultReview,
       retry: { kind: "blocked", reason: "架空の押せない理由。" },
     }
-    const { getByText, getAllByText } = render(<UsageReviewCard review={review} />)
+    const { getByRole, getByText, getAllByRole } = render(<UsageReviewCard review={review} />)
 
-    expect(getByText("もう一度見てもらう").hasAttribute("disabled")).toBe(true)
-    expect(getByText("tsukumo に頼む").hasAttribute("disabled")).toBe(true)
+    for (const name of ["もう一度見てもらう", "tsukumo に頼む"]) {
+      expect(getByRole("button", { name }).getAttribute("aria-disabled")).toBe("true")
+    }
     expect(getByText("架空の押せない理由。")).not.toBeNull()
-    for (const dismiss of getAllByText("見送る")) {
-      expect(dismiss.hasAttribute("disabled")).toBe(false)
+    for (const dismiss of getAllByRole("button", { name: "見送る" })) {
+      expect(dismiss.getAttribute("aria-disabled")).not.toBe("true")
     }
   })
 

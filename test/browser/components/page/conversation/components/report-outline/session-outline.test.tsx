@@ -254,7 +254,7 @@ describe("左の札のピンの行の ↩ と挿す口", () => {
     fireEvent.click(back)
 
     expect(back.getAttribute("title")).toBe(FRAME_ERROR_REASON.sessionSwitchDuringTurn)
-    expect(back.hasAttribute("disabled")).toBe(true)
+    expect(back.getAttribute("aria-disabled")).toBe("true")
     expect(sentOf(sent, "session.switchSession")).toEqual([])
   })
 
@@ -267,7 +267,7 @@ describe("左の札のピンの行の ↩ と挿す口", () => {
     await waitFor(() => {
       expect(back.getAttribute("title")).toBe("別のウィンドウで使用中")
     })
-    expect(back.hasAttribute("disabled")).toBe(true)
+    expect(back.getAttribute("aria-disabled")).toBe("true")
   })
 
   it("ピンでない行の挿す口は setSessionPin を送り、ピンの行には挿す口が無い", async () => {
@@ -356,13 +356,13 @@ describe("左の札のピンの行の ↩ と挿す口", () => {
     const full = within(freeItem).getByRole("button", { name: "ピン留めする" })
     const unlisted = within(nowItem).getByRole("button", { name: "ピン留めする" })
 
-    expect([full.getAttribute("title"), full.hasAttribute("disabled")]).toEqual([
+    expect([full.getAttribute("title"), full.getAttribute("aria-disabled")]).toEqual([
       FRAME_ERROR_REASON.sessionPinFull,
-      true,
+      "true",
     ])
-    expect([unlisted.getAttribute("title"), unlisted.hasAttribute("disabled")]).toEqual([
+    expect([unlisted.getAttribute("title"), unlisted.getAttribute("aria-disabled")]).toEqual([
       FRAME_ERROR_REASON.sessionPinUnlisted,
-      true,
+      "true",
     ])
   })
 })

@@ -220,25 +220,23 @@
   font-size: var(--font-label);
   font-weight: normal;
 }
+/* 右端の口の箱。挿す口の顔は `<Button variant="outline">` が持ち、↩ の顔は下の規則が持つ。 */
 .outline-session-action {
-  display: grid;
   flex: none;
-  place-items: center;
   width: 26px;
   height: 26px;
   padding: 0;
-  border: 1px solid var(--rule);
   border-radius: var(--radius-sm);
-  background: var(--surface-raised);
-  color: var(--ink-soft);
-  cursor: pointer;
 }
 .outline-session-action[data-action="return"] {
-  border-color: color-mix(in srgb, var(--accent) 55%, transparent);
+  display: grid;
+  place-items: center;
+  border: 1px solid color-mix(in srgb, var(--accent) 55%, transparent);
   background: var(--surface-accent);
   color: var(--accent);
+  cursor: pointer;
 }
-.outline-session-action:disabled {
+.outline-session-action[data-action="return"][aria-disabled="true"] {
   opacity: 0.45;
   cursor: default;
 }
