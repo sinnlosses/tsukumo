@@ -4,11 +4,11 @@
 // 札は状態の印と語・番号・難しさ・題・本文の頭・3択（計画・却下・あとで）。却下を選んだ札だけ理由の欄が出る。
 // 選んだ札は色だけでなく、左のチェックの印と字・地の色で伝える。
 
-import clsx from "clsx"
 import type { ReactElement } from "react"
 
 import { Button } from "../../../components/ui/button/button.tsx"
 import { CheckIcon, CloseIcon, SendIcon } from "../../../components/ui/icon/icon.tsx"
+import { SegmentedControl } from "../../../components/ui/segmented-control/segmented-control.tsx"
 import { TextField } from "../../../components/ui/text-field/text-field.tsx"
 import type { DraftSortChoice } from "../domain/draft-sort.ts"
 import type { DraftSortCard, DraftSortPanelView } from "../domain/task-board-view.ts"
@@ -25,11 +25,11 @@ const CHOICES = [
   { choice: "later", label: "あとで" },
 ] as const satisfies readonly { readonly choice: DraftSortChoice; readonly label: string }[]
 
-const CHOICE_CLASS = {
-  plan: styles["draft-sort-plan"],
-  drop: styles["draft-sort-drop"],
-  later: styles["draft-sort-later"],
-} satisfies Record<DraftSortChoice, string>
+const CHOICE_TONE = {
+  plan: "ok",
+  drop: "ng",
+  later: undefined,
+} satisfies Record<DraftSortChoice, "ok" | "ng" | undefined>
 
 export function DraftSortPanel(props: {
   readonly panel: DraftSortPanelView
@@ -120,37 +120,25 @@ function DraftSortCardItem(props: {
         <TaskSummaryText parts={card.summary} />
       </h3>
       {card.bodyHead !== "" && <p className={styles["draft-sort-body"]}>{card.bodyHead}</p>}
-      <div
-        role="radiogroup"
-        aria-label={`${card.id} の仕分け`}
-        className={styles["draft-sort-group"]}
-      >
-        {CHOICES.map((item) => {
-          const checked = card.choice === item.choice
-          return (
-            <button
-              key={item.choice}
-              type="button"
-              role="radio"
-              aria-checked={checked}
-              className={clsx(
-                styles["draft-sort-button"],
-                CHOICE_CLASS[item.choice],
-                checked && styles["draft-sort-on"],
-              )}
-              onClick={() => {
-                panel.onChoose(card.id, item.choice)
-              }}
-            >
-              {checked && (
-                <span className={styles["draft-sort-check"]} aria-hidden="true">
-                  <CheckIcon />
-                </span>
-              )}
-              {item.label}
-            </button>
-          )
-        })}
+      <div className={styles["draft-sort-choice"]}>
+        <SegmentedControl
+          label={`${card.id} の仕分け`}
+          value={card.choice}
+          items={CHOICES.map((item) => {
+            const tone = CHOICE_TONE[item.choice]
+            return {
+              value: item.choice,
+              label: item.label,
+              ...(card.choice === item.choice ? { icon: <CheckIcon /> } : {}),
+              ...(tone === undefined ? {} : { tone }),
+            }
+          })}
+          size="sm"
+          fit="content"
+          onChange={(choice) => {
+            panel.onChoose(card.id, choice)
+          }}
+        />
       </div>
       {card.choice === "drop" && (
         <label className={styles["draft-sort-reason"]}>

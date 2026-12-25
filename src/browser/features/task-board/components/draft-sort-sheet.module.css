@@ -57,52 +57,10 @@
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
 }
-.draft-sort-group {
-  display: inline-flex;
+/* grid の札の中で横に伸ばさない。大きさの変数は、選択肢の高さを押す的の下限の 24px にする（`sm` の既定は 20px）。 */
+.draft-sort-choice {
   justify-self: start;
-  overflow: hidden;
-  border: 1px solid var(--rule-soft);
-  border-radius: var(--radius-md);
-}
-.draft-sort-button {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--inline-tight);
-  min-height: 28px;
-  padding: var(--stack-tight) var(--inline-group);
-  border: none;
-  border-left: 1px solid var(--rule-soft);
-  background: transparent;
-  color: var(--ink-quiet);
-  font: inherit;
-  font-size: var(--font-label);
-  white-space: nowrap;
-  cursor: pointer;
-}
-.draft-sort-button:first-child {
-  border-left: none;
-}
-.draft-sort-button:hover {
-  color: var(--ink);
-}
-/* 選んだ札は字と地の色に加えて左のチェックで言う。却下の地は字の対比が下限を割らない薄さに留める。 */
-.draft-sort-plan.draft-sort-on {
-  background: color-mix(in srgb, var(--state-ok) 18%, transparent);
-  color: var(--state-ok);
-}
-.draft-sort-drop.draft-sort-on {
-  background: color-mix(in srgb, var(--state-ng) 10%, transparent);
-  color: var(--ink);
-}
-.draft-sort-drop .draft-sort-check {
-  color: var(--state-ng);
-}
-.draft-sort-later.draft-sort-on {
-  background: var(--surface-raised);
-  color: var(--ink);
-}
-.draft-sort-check {
-  display: inline-flex;
+  --size-element-sm: 32px;
 }
 .draft-sort-reason {
   display: grid;

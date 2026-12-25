@@ -16,3 +16,20 @@
 .counted[data-count="0"]:not([aria-checked="true"]) > span:last-child::after {
   color: var(--ink-quiet);
 }
+
+/* 強制カラーでは Astryx の `Highlight` を残す。 */
+@media (forced-colors: none) {
+  .toned[data-tone="ok"][aria-checked="true"] {
+    background: color-mix(in srgb, var(--state-ok) 18%, transparent);
+    color: var(--state-ok);
+  }
+
+  .toned[data-tone="ng"][aria-checked="true"] {
+    background: color-mix(in srgb, var(--state-ng) 10%, transparent);
+    color: var(--ink);
+  }
+
+  .toned[data-tone="ng"][aria-checked="true"] svg {
+    color: var(--state-ng);
+  }
+}

@@ -84,4 +84,25 @@ describe("SegmentedControl", () => {
     expect(counted.textContent).toBe("ダミーA")
     expect(screen.getByRole("radio", { name: /ダミーB/ }).getAttribute("data-count")).toBeNull()
   })
+
+  it("tone と count を両方持つ項目は両方が効く。どちらも持たない項目には付かない", () => {
+    render(
+      <SegmentedControl
+        label="ダミー"
+        value="a"
+        items={[
+          { value: "a", label: "ダミーA", tone: "ng", count: 2 },
+          { value: "b", label: "ダミーB" },
+        ]}
+        onChange={vi.fn<() => void>()}
+      />,
+    )
+
+    const both = screen.getByRole("radio", { name: /ダミーA/ })
+    expect(both.getAttribute("data-tone")).toBe("ng")
+    expect(both.getAttribute("data-count")).toBe("2")
+    expect(both.classList.contains("toned")).toBe(true)
+    expect(both.classList.contains("counted")).toBe(true)
+    expect(screen.getByRole("radio", { name: /ダミーB/ }).getAttribute("data-tone")).toBeNull()
+  })
 })
