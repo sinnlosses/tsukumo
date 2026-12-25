@@ -8,13 +8,14 @@ import type { Config } from "../server/core/config.ts"
 import type { Host } from "../server/host/core/host.ts"
 import { readReportImageFile } from "../server/report/adapter/report-image-file.ts"
 import type { ReportImageShelf } from "../server/report/core/image/report-image-shelf.ts"
+import type { readHeadSha } from "../server/repository/adapter/change-count.ts"
 import { runGit } from "../server/repository/adapter/git.ts"
 import type { PromptImageShelf } from "../server/session-driver/core/prompt-image-shelf.ts"
 import { EVENT_BATCH_INTERVAL_MS } from "../server/session/core/event/event-batch.ts"
 import type { SessionManager } from "../server/session/core/session-manager-port.ts"
 import { createSessionManager } from "../server/session/core/session-manager.ts"
+import type { TokenUsageLog } from "../server/usage/core/token-usage.ts"
 import type { SocketRouter } from "../server/view-server/adapter/rpc/session-socket.ts"
-import type { WorkflowSettingProcedurePorts } from "../server/workflow-setting/adapter/workflow-setting-procedure.ts"
 import type { wireAchievement } from "./achievement.ts"
 import type { wireArchitectureMap } from "./architecture-map.ts"
 import { wireCharacterPack } from "./character-pack.ts"
@@ -29,20 +30,37 @@ import { wireReportExport } from "./report-export.ts"
 import type { wireRepository } from "./repository.ts"
 import { createSocketRouter } from "./router.ts"
 import { wireSessionLaunch } from "./session-launch.ts"
+import type { SessionWorkplace } from "./session-workplace.ts"
 import type { SessionPlugins } from "./startup-prerequisite.ts"
 import { type WiredUsageLogs, wireUsageReview } from "./usage.ts"
 import { userPlainWordReader, wireUserPlainWord } from "./user-plain-word.ts"
 import { wireWelcomeGreeting } from "./welcome-greeting.ts"
 import type { WiringContext } from "./wiring-context.ts"
+import type { wireWorkflowSetting } from "./workflow-setting.ts"
 
-export type SessionStartOptions = {
-  readonly config: Config
+/** セッションごとの入れ物。`assembleSession` がセッションの作業場所の cwd から作る。 */
+export type SessionAssembly = {
+  readonly workplace: SessionWorkplace
   /** いま出しているキャラクター。起こすパックを決めるのも覚えるのもこれ越し。 */
   readonly character: CurrentCharacter
-  readonly context: WiringContext
   readonly achievement: ReturnType<typeof wireAchievement>
   readonly repository: ReturnType<typeof wireRepository>
   readonly architectureMap: ReturnType<typeof wireArchitectureMap>
+  readonly workflowSetting: ReturnType<typeof wireWorkflowSetting>
+  /** このセッションの着手中のタスクの読み手を結んだ、トークン消費の書く口。 */
+  readonly tokenUsageLog: TokenUsageLog
+  readonly headSha: ReturnType<typeof readHeadSha>
+  /** このセッションの組み立てが返した `/rpc` の読み口を束ねたもの。 */
+  readonly rpc: ReturnType<typeof wireRepository>["rpc"] &
+    ReturnType<typeof wireAchievement>["rpc"] &
+    ReturnType<typeof wireArchitectureMap>["rpc"] &
+    ReturnType<typeof wireWorkflowSetting>["rpc"]
+}
+
+export type SessionStartOptions = {
+  readonly config: Config
+  readonly context: WiringContext
+  readonly sessionAssembly: SessionAssembly
   /** 日付ごとの記録の口。ビューの配信が引く token-usage・diagnostic と同じものを渡す（`wireUsageLogs`）。 */
   readonly usageLogs: WiredUsageLogs
   /** 依頼に添えた画像の原寸の格納先。ビューの配信が引く格納先と同じ1つを渡す。 */
@@ -56,8 +74,6 @@ export type SessionStartOptions = {
   /** レポートのパスを開き、タブの知らせを出すホスト。 */
   readonly host: Host
   readonly plugins: SessionPlugins
-  /** ワークフローの設定を書く口（`wireWorkflowSetting`）。 */
-  readonly workflowSetting: Pick<WorkflowSettingProcedurePorts, "changeWorkflowSetting">
 }
 
 /** 起こしたセッションと、開いたタブがそれを触るコマンドの手続き。 */
@@ -71,27 +87,29 @@ export type StartedSession = {
 
 /** セッションを1つ起こし、開いたタブから触れる窓口を返す。 */
 export async function startSession(options: SessionStartOptions): Promise<StartedSession> {
-  const { config, character, promptImageShelf, usageLogs, context } = options
+  const { config, promptImageShelf, usageLogs, context, sessionAssembly } = options
+  const { workplace, character, repository, achievement } = sessionAssembly
   const diagnosticLog = usageLogs.diagnostic
-  const archiveProject = resolveArchiveProjectName(context.cwd)
+  const archiveProject = resolveArchiveProjectName(workplace.cwd)
   // 成果の画面を初めて開く前に `bd list` を済ませておく（読みは覚えられ、同時の読みは束ねられる）。
   // 待たない。起動の流れはこの読みを待たずに進む。
-  options.achievement.warmUp()
+  achievement.warmUp()
   // 最初のタブが繋がったら解ける約束。
   const firstViewer = Promise.withResolvers<void>()
 
-  const diary = wireDiary(context)
-  const welcomeGreeting = wireWelcomeGreeting(context, diagnosticLog)
-  const usageReview = wireUsageReview(context, options.plugins.mountWorkflowPlugin)
-  const item = wireItem(context)
+  const diary = wireDiary(context, workplace)
+  const welcomeGreeting = wireWelcomeGreeting(context, workplace, diagnosticLog)
+  const usageReview = wireUsageReview(context, workplace, options.plugins.mountWorkflowPlugin)
+  const item = wireItem(workplace)
   const presentScene = wirePresentScene({
-    doneToday: options.achievement.doneToday,
-    nextTask: options.repository.nextTask,
+    doneToday: achievement.doneToday,
+    nextTask: repository.nextTask,
     experienceMetric: usageLogs.experienceMetric,
     wait: (ms) => sleep(ms),
   })
   const launch = wireSessionLaunch({
     context,
+    workplace,
     config,
     character,
     itemsEvent: item.itemsEvent,
@@ -110,11 +128,9 @@ export async function startSession(options: SessionStartOptions): Promise<Starte
       }
     },
   })
-  const chat = wireChat(context, character)
-  const { repository } = options
-  const { achievement } = options
-  const host = wireHost(context, options.host, options.viewUrl)
-  const characterPack = wireCharacterPack(context, character, diagnosticLog)
+  const chat = wireChat(context, workplace, character)
+  const host = wireHost(workplace, options.host, options.viewUrl)
+  const characterPack = wireCharacterPack(context, workplace, character, diagnosticLog)
 
   const project = await archiveProject
   const manager = createSessionManager({
@@ -123,9 +139,9 @@ export async function startSession(options: SessionStartOptions): Promise<Starte
     now: context.now,
     batchIntervalMs: EVENT_BATCH_INTERVAL_MS,
     chatArchive: context.chatArchive,
-    // 会話のアーカイブに仕事の行として書く `project`。起動時に1回だけ取る。
+    // 会話のアーカイブに仕事の行として書く `project`。セッションを作るときに1回だけ取る。
     project,
-    tokenUsageLog: usageLogs.tokenUsage,
+    tokenUsageLog: sessionAssembly.tokenUsageLog,
     contextUsageLog: usageLogs.context,
     experienceMetricLog: usageLogs.experienceMetric,
     diagnosticLog,
@@ -134,12 +150,12 @@ export async function startSession(options: SessionStartOptions): Promise<Starte
     promptImageShelf,
     reportImageShelf: options.reportImageShelf,
     readReportImage: (path, notModifiedAfter) =>
-      readReportImageFile(context.cwd, path, notModifiedAfter),
+      readReportImageFile(workplace.cwd, path, notModifiedAfter),
     ...launch.manager,
     ...chat.manager,
     ...usageReview.manager,
     ...repository.manager,
-    ...options.architectureMap.manager,
+    ...sessionAssembly.architectureMap.manager,
   })
   const socketRouter = createSocketRouter({
     session: {
@@ -158,7 +174,7 @@ export async function startSession(options: SessionStartOptions): Promise<Starte
       reportImageShelf: options.reportImageShelf,
     }),
     userPlainWord: wireUserPlainWord(context),
-    workflowSetting: options.workflowSetting,
+    workflowSetting: sessionAssembly.workflowSetting.commands,
     diagnostic: wireDiagnostic(context, diagnosticLog).commands,
     experienceMetric: { recordSplit: manager.recordSplit },
   })

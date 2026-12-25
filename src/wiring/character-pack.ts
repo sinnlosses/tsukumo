@@ -11,16 +11,18 @@ import { readRememberedBackgroundModels } from "../server/session/adapter/rememb
 import type { CurrentCharacter } from "./current-character.ts"
 import { failureDiagnostic } from "./failure-diagnostic.ts"
 import { foldPortFailure } from "./fold-port-failure.ts"
+import type { SessionWorkplace } from "./session-workplace.ts"
 import type { WiringContext } from "./wiring-context.ts"
 
 export function wireCharacterPack(
   context: WiringContext,
+  { cwd, inheritedEnv }: SessionWorkplace,
   character: CurrentCharacter,
   diagnosticLog: DiagnosticLog,
 ): {
   readonly commands: CharacterPackCommandPorts
 } {
-  const { cwd, inheritedEnv, throwawayQuery } = context
+  const { throwawayQuery } = context
   const reportFailure = failureDiagnostic(diagnosticLog, context.now)
   return {
     commands: {

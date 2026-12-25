@@ -16,9 +16,7 @@ describe("wireDiagnostic", () => {
     }
     const { commands } = wireDiagnostic(
       {
-        cwd: "/fictional",
         now: () => 1_000,
-        inheritedEnv: {},
         driver: { kind: "sdk" },
         chatArchive: NOOP_CHAT_ARCHIVE,
         throwawayQuery: () => undefined,

@@ -3,10 +3,11 @@
 // `open` コマンドを呼ぶのはこのファイルだけ（この境界は検査が落とす）。
 //   showView → open <url>。呼ぶたびに OS の既定のブラウザで新しいタブが開く。
 //              開いたタブを名指せないので、`checkShown`・`bringToFront` は持たない。
-//   openFile → open <path>。拡張子に結び付いた OS の既定のアプリが開く。
+//   openFile → open <cwd から解いた絶対パス>。拡張子に結び付いた OS の既定のアプリが開く。
 //   openExportedFile → open <path> か open -R <path>。書き出した最終レポートを開く・Finder で表示する（ホストの種類に関わらず使う）。
 
 import { execFile } from "node:child_process"
+import { resolve as resolvePath } from "node:path"
 
 import type { Host, HostResult, ShowViewResult } from "../core/host.ts"
 import { describeCommandFailure } from "./command-failure.ts"
@@ -18,7 +19,10 @@ const OPEN_COMMAND_TIMEOUT_MS = 5_000
 
 /** ブラウザのアダプタを作る。`open` が無い環境でも、失敗を返すだけで例外は投げない。 */
 export function createBrowserHost(): Host {
-  return { showView: (url) => showView(url), openFile: (path) => openTarget(path) }
+  return {
+    showView: (url) => showView(url),
+    openFile: (file) => openTarget(resolvePath(file.cwd, file.path)),
+  }
 }
 
 /**

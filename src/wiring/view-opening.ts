@@ -13,7 +13,7 @@ import {
   writeInstanceLocation,
 } from "../server/view-server/adapter/instance-location-file.ts"
 import type { SwallowedFailurePlace } from "../shared/diagnostic/swallowed-failure.ts"
-import type { StartedSession } from "./session-start.ts"
+import type { SessionAssembly, StartedSession } from "./session-start.ts"
 import type { StartupAssembly } from "./startup-assembly.ts"
 import { openViewAfterRegisteringExit } from "./startup-order.ts"
 import type { WiringDriver } from "./wiring-context.ts"
@@ -24,19 +24,19 @@ import type { WiringDriver } from "./wiring-context.ts"
  */
 export async function registerExitAndOpenView(options: {
   readonly config: Config
-  readonly cwd: string
   readonly devServer: boolean
-  readonly assembly: StartupAssembly
+  readonly startup: StartupAssembly
+  readonly sessionAssembly: SessionAssembly
   readonly started: {
     readonly url: string
     readonly port: number
     readonly session: StartedSession
   }
 }): Promise<void> {
-  const { config, assembly } = options
+  const { config, startup, sessionAssembly } = options
   const { session, ...view } = options.started
-  const { reportFailure, usageLogs } = assembly
-  const clock = assembly.context.now
+  const { reportFailure, usageLogs } = startup
+  const clock = startup.context.now
   let removeInstanceLocation = keepInstanceLocation
   let openedView: OpenedFakeView = { tracked: false }
 
@@ -57,7 +57,7 @@ export async function registerExitAndOpenView(options: {
       setImmediate(() => {
         usageLogs.pruneExpired(todayLocalDateKey(clock))
         pruneInputLedgerFiles(clock())
-        assembly.pruneExpiredChatImages()
+        startup.pruneExpiredChatImages()
       })
       removeInstanceLocation = writeInstanceLocation({
         dir: defaultInstanceLocationDir(),
@@ -65,8 +65,8 @@ export async function registerExitAndOpenView(options: {
           pid: process.pid,
           port: view.port,
           url: view.url,
-          cwd: options.cwd,
-          head: await assembly.headSha,
+          cwd: sessionAssembly.workplace.cwd,
+          head: await sessionAssembly.headSha,
           ppid: process.ppid,
           driver: config.driver.kind,
         },
@@ -75,7 +75,7 @@ export async function registerExitAndOpenView(options: {
         },
       })
       return config.openView
-        ? await openLayoutView(assembly.host, assembly.context.driver, view.url)
+        ? await openLayoutView(startup.host, startup.context.driver, view.url)
         : { tracked: false as const }
     },
   })

@@ -82,12 +82,14 @@ import type { SessionId } from "../shared/session/session-id.ts"
 import type { SpeakingPace } from "../shared/session/speaking-pace.ts"
 import type { CurrentCharacter } from "./current-character.ts"
 import { failureDiagnostic } from "./failure-diagnostic.ts"
+import type { SessionWorkplace } from "./session-workplace.ts"
 import type { SessionPlugins } from "./startup-prerequisite.ts"
 import { userPlainWordReader } from "./user-plain-word.ts"
 import type { WiringContext } from "./wiring-context.ts"
 
 export function wireSessionLaunch(options: {
   readonly context: WiringContext
+  readonly workplace: SessionWorkplace
   readonly config: Config
   /** いま出しているキャラクター。起こすパックを決めるのも覚えるのもこれ越し。 */
   readonly character: CurrentCharacter
@@ -133,10 +135,10 @@ export function wireSessionLaunch(options: {
   /** このプロセスの占有ファイルを消す（プロセスを閉じるとき）。 */
   readonly releaseSessionClaim: () => void
 } {
-  const { context, config, character, viewPort } = options
+  const { context, workplace, config, character, viewPort } = options
   const reportFailure = failureDiagnostic(options.diagnosticLog, context.now)
   // 印の付いたセッションの一覧。ここで1回読み始め、起こし直しはメモリの一覧から切り替え先を出す。
-  const sessionCatalog = chooseSessionCatalog(context, reportFailure)
+  const sessionCatalog = chooseSessionCatalog(context, workplace, reportFailure)
   const sessionClaim = createSessionClaim(
     createSessionClaimFile({
       place: defaultSessionClaimPlace(),
@@ -177,6 +179,7 @@ export function wireSessionLaunch(options: {
           return startDriver({
             seed,
             context,
+            workplace,
             claudeConfigDir: config.claudeConfigDir,
             disallowedTools: config.disallowedTools,
             turnStepLimit: config.turnStepLimit,
@@ -234,14 +237,15 @@ export function wireSessionLaunch(options: {
 /** fake driver なら疑似セッションの一覧（ピンはメモリだけ）、それ以外は SDK の一覧とホームのピンの保存先。 */
 function chooseSessionCatalog(
   context: WiringContext,
+  workplace: SessionWorkplace,
   reportFailure: (place: SwallowedFailurePlace, error: unknown) => void,
 ): SessionCatalog {
   const { driver } = context
   switch (driver.kind) {
     case "sdk":
       return createSessionCatalog({
-        read: () => listRepositorySessions(context.cwd),
-        readCleanupPeriodDays: () => readCleanupPeriodDays(context.cwd),
+        read: () => listRepositorySessions(workplace.cwd),
+        readCleanupPeriodDays: () => readCleanupPeriodDays(workplace.cwd),
         transcriptPresence,
         pinStore: createSessionPinFile((error) =>
           reportFailure({ feature: "session", place: "session-pin" }, error),
@@ -251,10 +255,10 @@ function chooseSessionCatalog(
             reportFailure({ feature: "session", place: "session-title" }, error),
           ),
         now: context.now,
-        cwd: context.cwd,
+        cwd: workplace.cwd,
       })
     case "fake":
-      return createFakeSessionCatalog(driver.session, driver.scene, context.cwd, context.now)
+      return createFakeSessionCatalog(driver.session, driver.scene, workplace.cwd, context.now)
     default:
       return driver satisfies never
   }
@@ -267,6 +271,7 @@ function chooseSessionCatalog(
 function startDriver(options: {
   readonly seed: SessionLaunchSeed<CharacterPack>
   readonly context: WiringContext
+  readonly workplace: SessionWorkplace
   readonly claudeConfigDir?: string
   readonly mountWorkflowPlugin: boolean
   readonly mountFigurePlugin: boolean
@@ -285,7 +290,8 @@ function startDriver(options: {
   /** 駆動が残した足跡のうち、そのまま書けるものを診断ログへ書く口。 */
   readonly appendDiagnostic: (entry: DiagnosticEntry) => void
 }): SessionDriver {
-  const { cwd, inheritedEnv, driver } = options.context
+  const { cwd, inheritedEnv } = options.workplace
+  const { driver } = options.context
   switch (driver.kind) {
     case "fake":
       return hibernating(
@@ -332,7 +338,7 @@ function hibernating(options: Parameters<typeof startDriver>[0], launch: Launche
 function startRealDriver(
   options: Parameters<typeof startDriver>[0],
   cwd: string,
-  inheritedEnv: WiringContext["inheritedEnv"],
+  inheritedEnv: SessionWorkplace["inheritedEnv"],
 ): SessionDriver {
   return hibernating(options, sdkLauncher(options, cwd, inheritedEnv))
 }
@@ -340,13 +346,13 @@ function startRealDriver(
 function sdkLauncher(
   options: Parameters<typeof startDriver>[0],
   cwd: string,
-  inheritedEnv: WiringContext["inheritedEnv"],
+  inheritedEnv: SessionWorkplace["inheritedEnv"],
 ): Launcher {
   const { seed, context, onEvent } = options
   const memory = chatMemoryOf(seed.pack, context)
   const mode = sessionMode(
     seed,
-    context,
+    options.workplace,
     memory,
     onEvent,
     options.reportFailure,
@@ -457,7 +463,7 @@ function rememberGearPreference(change: GearPreferenceChange): SessionEvent | un
  */
 function sessionMode(
   seed: SessionLaunchSeed<CharacterPack>,
-  context: WiringContext,
+  workplace: SessionWorkplace,
   memory: ChatMemoryPorts,
   onEvent: (event: SessionEvent) => void,
   reportFailure: (place: SwallowedFailurePlace, error: unknown) => void,
@@ -477,7 +483,7 @@ function sessionMode(
     // 書けた・消せたときだけ、更新後の一覧を画面へ流し直す。
     personaMemory: createPersonaMemory(
       seed.pack,
-      context.cwd,
+      workplace.cwd,
       undefined,
       (lines) => onEvent({ kind: "remembered-lines-changed", lines }),
       (place, error) => reportFailure({ feature: "chat", place }, error),

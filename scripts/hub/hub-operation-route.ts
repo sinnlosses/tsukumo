@@ -233,7 +233,10 @@ async function handleOpenRoomLog(
     response,
     child === undefined
       ? { status: 404, body: ROOM_MISSING }
-      : openRoomLogReply(child.logPath, await hub.host.openFile(child.logPath)),
+      : openRoomLogReply(
+          child.logPath,
+          await hub.host.openFile({ path: child.logPath, cwd: hub.cwd }),
+        ),
   )
 }
 

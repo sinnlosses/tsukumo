@@ -51,6 +51,7 @@ import type { TaskSummaryResult } from "../shared/repository/task-summary.ts"
 import type { SessionEvent } from "../shared/session/session-event.ts"
 import { failureDiagnostic } from "./failure-diagnostic.ts"
 import { foldPortFailure } from "./fold-port-failure.ts"
+import type { SessionWorkplace } from "./session-workplace.ts"
 import type { WiringContext } from "./wiring-context.ts"
 
 /** 疑似セッションの推薦役。claude を起こさないので、何も配らない。 */
@@ -61,6 +62,7 @@ const IDLE_RECOMMENDER: Recommender = {
 
 export function wireRepository(
   context: WiringContext,
+  workplace: SessionWorkplace,
   diagnosticLog: DiagnosticLog,
   readBeadsStamp: () => Promise<BeadsStamp>,
 ): {
@@ -82,7 +84,7 @@ export function wireRepository(
         reportFailure,
         { feature: "repository", place: "list-files" },
         EMPTY_REPOSITORY_FILE_LIST,
-        () => listRepositoryFiles(context.cwd),
+        () => listRepositoryFiles(workplace.cwd),
       ),
       readFileExcerpt: foldPortFailure(
         reportFailure,
@@ -90,9 +92,9 @@ export function wireRepository(
         UNREADABLE_FILE_EXCERPT,
         (request: FileExcerptRequest) =>
           readFileExcerpt(
-            context.cwd,
+            workplace.cwd,
             request,
-            async () => (await listRepositoryFiles(context.cwd)).paths,
+            async () => (await listRepositoryFiles(workplace.cwd)).paths,
           ),
       ),
       readCodeBlockStart: foldPortFailure(
@@ -101,22 +103,22 @@ export function wireRepository(
         UNKNOWN_CODE_BLOCK_START,
         (request: CodeBlockStartRequest) =>
           readCodeBlockStart(
-            context.cwd,
+            workplace.cwd,
             request,
-            async () => (await listRepositoryFiles(context.cwd)).paths,
+            async () => (await listRepositoryFiles(workplace.cwd)).paths,
             codeBlockStartLine,
           ),
       ),
-      projectName: () => projectNameOf(context.cwd),
+      projectName: () => projectNameOf(workplace.cwd),
       stateFilePath: () => homeShortenedPath(tsukumoHomePath("rememberedDefault")),
     },
     manager: {
-      changeCountGit: changeCountGitOfContext(context),
-      checkRecordSource: checkRecordSourceOfContext(context),
+      changeCountGit: changeCountGitOfContext(context, workplace),
+      checkRecordSource: checkRecordSourceOfContext(context, workplace),
       watchTasks: (onEvent) => {
-        const recommender = startRecommender(context, diagnosticLog, onEvent)
+        const recommender = startRecommender(context, workplace, diagnosticLog, onEvent)
         const watcher = watchTaskSummary(
-          context.cwd,
+          workplace.cwd,
           (result, change) => {
             latestTasks = result
             onEvent({ kind: "tasks-changed", tasks: change })
@@ -180,11 +182,14 @@ function taskSummaryOptionsOfContext(
   }
 }
 
-function changeCountGitOfContext(context: WiringContext): ReturnType<typeof changeCountGitOf> {
+function changeCountGitOfContext(
+  context: WiringContext,
+  workplace: SessionWorkplace,
+): ReturnType<typeof changeCountGitOf> {
   const { driver } = context
   switch (driver.kind) {
     case "sdk":
-      return changeCountGitOf(context.cwd)
+      return changeCountGitOf(workplace.cwd)
     case "fake":
       return IDLE_CHANGE_COUNT_GIT
     default:
@@ -192,11 +197,14 @@ function changeCountGitOfContext(context: WiringContext): ReturnType<typeof chan
   }
 }
 
-function checkRecordSourceOfContext(context: WiringContext): CheckRecordSource {
+function checkRecordSourceOfContext(
+  context: WiringContext,
+  workplace: SessionWorkplace,
+): CheckRecordSource {
   const { driver } = context
   switch (driver.kind) {
     case "sdk":
-      return checkRecordSourceOf(context.cwd, context.inheritedEnv)
+      return checkRecordSourceOf(workplace.cwd, workplace.inheritedEnv)
     case "fake":
       return IDLE_CHECK_RECORD_SOURCE
     default:
@@ -207,6 +215,7 @@ function checkRecordSourceOfContext(context: WiringContext): CheckRecordSource {
 /** 問い合わせは会話のセッションと同じ作業先・引き継いだ環境で起こす。 */
 function startRecommender(
   context: WiringContext,
+  workplace: SessionWorkplace,
   diagnosticLog: DiagnosticLog,
   onEvent: (event: SessionEvent) => void,
 ): Recommender {
@@ -215,7 +224,7 @@ function startRecommender(
     case "fake":
       return IDLE_RECOMMENDER
     case "sdk":
-      return startRealRecommender(context, diagnosticLog, onEvent)
+      return startRealRecommender(context, workplace, diagnosticLog, onEvent)
     default:
       return driver satisfies never
   }
@@ -223,10 +232,11 @@ function startRecommender(
 
 function startRealRecommender(
   context: WiringContext,
+  { cwd, inheritedEnv }: SessionWorkplace,
   diagnosticLog: DiagnosticLog,
   onEvent: (event: SessionEvent) => void,
 ): Recommender {
-  const { cwd, inheritedEnv, now, throwawayQuery } = context
+  const { now, throwawayQuery } = context
   const reportFailure = failureDiagnostic(diagnosticLog, now)
   return createRecommender({
     onFailure: (place, error) => {

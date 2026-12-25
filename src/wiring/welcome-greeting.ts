@@ -26,10 +26,12 @@ import {
 import { expressionChoices } from "../shared/character-pack/expression-choice.ts"
 import type { RestoredEvent, SessionEvent } from "../shared/session/session-event.ts"
 import { failureDiagnostic } from "./failure-diagnostic.ts"
+import type { SessionWorkplace } from "./session-workplace.ts"
 import type { WiringContext } from "./wiring-context.ts"
 
 export function wireWelcomeGreeting(
   context: WiringContext,
+  { cwd, inheritedEnv }: SessionWorkplace,
   diagnosticLog: DiagnosticLog,
 ): {
   /**
@@ -44,7 +46,7 @@ export function wireWelcomeGreeting(
     restored: Promise<readonly RestoredEvent[]>,
   ) => (event: SessionEvent, reception: Exclude<EventReception, "dropped">) => void
 } {
-  const { cwd, inheritedEnv, throwawayQuery } = context
+  const { throwawayQuery } = context
   const reportFailure = failureDiagnostic(diagnosticLog, context.now)
   const keeper = createWelcomeKeeper()
   return {

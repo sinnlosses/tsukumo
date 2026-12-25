@@ -55,7 +55,7 @@ export function createCmuxHost(options: { readonly workspaceId?: string }): Host
     options.workspaceId === undefined ? [] : ["--workspace", options.workspaceId]
   return {
     showView: (url) => showView(url, workspaceArgs),
-    openFile: (path) => openFile(path),
+    openFile: (file) => openFile(file),
     bringViewToFront: (view) => bringViewToFront(view.url),
   }
 }
@@ -152,10 +152,16 @@ async function checkSurfaceShown(
 
 /**
  * ファイルを1つ、cmux のプレビューのタブで開く。
- * 相対パスの解き方は cmux に任せず、起こしたディレクトリから絶対パスにして渡す（`-` で始まる値を引数と読まれる心配も消える）。
+ * 相対パスの解き方は cmux に任せず、`file.cwd` から絶対パスにして渡す（`-` で始まる値を引数と読まれる心配も消える）。
  */
-async function openFile(path: string): Promise<HostResult> {
-  const opened = await runCmux(["open", resolvePath(path), "--focus", "true"], "ファイルを開く")
+async function openFile(file: {
+  readonly path: string
+  readonly cwd: string
+}): Promise<HostResult> {
+  const opened = await runCmux(
+    ["open", resolvePath(file.cwd, file.path), "--focus", "true"],
+    "ファイルを開く",
+  )
   return opened.kind === "ok" ? { kind: "ok" } : { kind: "failed", reason: opened.reason }
 }
 

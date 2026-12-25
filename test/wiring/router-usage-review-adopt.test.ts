@@ -59,13 +59,12 @@ function adopt(driver: WiringDriver, proposal: UsageProposal): SessionEvent {
   vi.stubEnv("TSUKUMO_HOME", home())
   const wired = wireUsageReview(
     {
-      cwd: "/fictional",
       now: () => NOW,
-      inheritedEnv: {},
       driver,
       chatArchive: NOOP_CHAT_ARCHIVE,
       throwawayQuery: () => undefined,
     },
+    { cwd: "/fictional", inheritedEnv: {} },
     false,
   )
   return wired.commands.adoptUsageProposal({ proposal, days: DAYS })

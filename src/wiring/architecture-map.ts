@@ -30,10 +30,12 @@ import {
 import type { SessionManagerOptions } from "../server/session/core/session-manager-port.ts"
 import { failureDiagnostic } from "./failure-diagnostic.ts"
 import { foldPortFailure } from "./fold-port-failure.ts"
+import type { SessionWorkplace } from "./session-workplace.ts"
 import type { WiringContext } from "./wiring-context.ts"
 
 export function wireArchitectureMap(
   context: WiringContext,
+  workplace: SessionWorkplace,
   diagnosticLog: DiagnosticLog,
 ): {
   readonly rpc: ArchitectureMapProcedurePorts
@@ -42,21 +44,21 @@ export function wireArchitectureMap(
   const reportFailure = failureDiagnostic(diagnosticLog, context.now)
   // 一覧が2万件を超えて欠けた回は、数が合わないので「数えられない」(空) にする
   const listFiles = async (): Promise<readonly string[]> => {
-    const list = await listRepositoryFiles(context.cwd)
+    const list = await listRepositoryFiles(workplace.cwd)
     return list.omittedCount > 0 ? [] : list.paths
   }
-  const readView = createMapViewReader(context.cwd, {
+  const readView = createMapViewReader(workplace.cwd, {
     listFiles,
-    stampFiles: () => stampRepositoryIndex(context.cwd),
+    stampFiles: () => stampRepositoryIndex(workplace.cwd),
     readChangeLog: rememberBySourceCommit(() =>
-      listRecentCommits(context.cwd, changeWindowStartOf(context.now())),
+      listRecentCommits(workplace.cwd, changeWindowStartOf(context.now())),
     ),
   })
   const viewedPorts: MapViewedPorts = {
-    readBase: () => readViewedBase(context.cwd),
-    writeBase: (commit) => writeViewedBase(context.cwd, commit),
-    readHead: () => readHeadCommit(context.cwd),
-    listCommitsSince: (base) => listCommitsSince(context.cwd, base),
+    readBase: () => readViewedBase(workplace.cwd),
+    writeBase: (commit) => writeViewedBase(workplace.cwd, commit),
+    readHead: () => readHeadCommit(workplace.cwd),
+    listCommitsSince: (base) => listCommitsSince(workplace.cwd, base),
   }
   return {
     // 疑似セッションは場面の JSON が `report-map` を流すので、ここでは何も読まない
@@ -64,7 +66,7 @@ export function wireArchitectureMap(
       readReportMap:
         context.driver.kind === "fake"
           ? () => Promise.resolve({ kind: "none" })
-          : (changed, tree) => readReportMap(context.cwd, changed, tree),
+          : (changed, tree) => readReportMap(workplace.cwd, changed, tree),
     },
     // 読みが投げた回は足跡を残して、読めなかったときの応答に畳む（地図の画面が理由を出すだけで続く）。
     rpc: {
@@ -78,13 +80,13 @@ export function wireArchitectureMap(
         reportFailure,
         { feature: "architecture-map", place: "read-boxes" },
         { kind: "unreadable", reason: "read-failed" },
-        () => readMapBoxes(context.cwd),
+        () => readMapBoxes(workplace.cwd),
       ),
       readArchitectureMapChanges: foldPortFailure(
         reportFailure,
         { feature: "architecture-map", place: "read-changes" },
         { kind: "incomparable", reason: "history-unreadable" },
-        () => readMapChanges(context.cwd, viewedPorts),
+        () => readMapChanges(workplace.cwd, viewedPorts),
       ),
       markArchitectureMapViewed: foldPortFailure(
         reportFailure,

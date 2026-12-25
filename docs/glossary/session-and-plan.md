@@ -31,6 +31,15 @@
   決定は `docs/architecture/adr/0174-resident-server-holds-all-sessions.md`「論点 3」
 - **避ける言い方**: セッションの一覧（切り替え画面の一覧と紛れる）、スロット
 
+### セッションの作業場所
+
+- **英語識別子**: `SessionWorkplace`
+- **定義**: セッションを作るときに1回決まる、そのセッションの claude が動く場所。作業先の cwd と、claude の子プロセスへ引き継ぐ端末の環境を持つ
+- **注記**: Beads の印・成果・地図・ワークフローの設定・`HEAD`・アーカイブの `project`・着手中のタスクの読み手と、起動先のパック（`characters/local`）の読みは、この cwd から作る。
+  サーバに1つの値（時計・駆動の種類・会話のアーカイブの口・使い捨ての問い合わせの足跡）は `WiringContext` が持ち、ここには入れない
+  （`docs/architecture/adr/0174-resident-server-holds-all-sessions.md`「論点 3」）
+- **避ける言い方**: セッションのコンテキスト（コンテキストウィンドウと紛れる）、ワークスペース（cmux と Beads の workspace と紛れる）
+
 ### セッションの概況
 
 - **英語識別子（予定）**: `SessionOverview`

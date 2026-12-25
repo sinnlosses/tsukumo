@@ -47,7 +47,7 @@ export type SessionManagerOptions = {
   readonly chatArchive: ChatArchive
   /**
    * 仕事の行に付ける `project`（アーカイブの `docs/architecture/chat-mode.md`「会話のアーカイブ」）。
-   * リポジトリの名前だけで、パスは持たない。起動時に1回だけ配線層が取って渡す。
+   * リポジトリの名前だけで、パスは持たない。セッションを作るときに1回だけ配線層が取って渡す。
    */
   readonly project: string
   /**

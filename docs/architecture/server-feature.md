@@ -77,9 +77,12 @@
   `/rpc` の読む関数を持つ機能は `rpc` も返し、`src/wiring/view-delivery.ts` はそれを spread で結ぶだけにする
   （セッションが繋がってから本物になる読む関数だけは、配信が「取れない」から差し替える形で持つ）。
   `WiringContext` は `src/wiring/startup-assembly.ts` の `assembleStartup` が作り、`startViewDelivery` と `startSession` の両側の組み立てに渡す。
+  セッションごとの入れ物（キャラクター・成果・リポジトリ・地図・ワークフローの設定・`HEAD`）は、同じファイルの `assembleSession` が
+  セッションの作業場所（`SessionWorkplace`）の cwd から作り、両側へ渡す。
   機能を足すときに触るのは、その機能の組み立てと、結ぶ行だけ。関数の揃いは結ぶ側の型検査が見る。
-  2つ以上の組み立てが読む値（作業先・時計・引き継ぐ環境・疑似セッション・会話のアーカイブ）だけを
-  `WiringContext`（`src/wiring/wiring-context.ts`）にまとめて渡し、1つの組み立てしか
+  2つ以上の組み立てが読むサーバに1つの値（時計・疑似セッション・会話のアーカイブ・使い捨ての問い合わせの足跡）だけを
+  `WiringContext`（`src/wiring/wiring-context.ts`）にまとめて渡し、セッションごとの値（作業先・引き継ぐ環境）は
+  `SessionWorkplace`（`src/wiring/session-workplace.ts`）で渡す。1つの組み立てしか
   読まないもの（成果の入れ物・`.beads` の印の読み手など）はその組み立ての引数に渡す。
   各欄が2つ以上の `src/wiring/*.ts` から読まれることは `test/architecture/wiring-context.test.ts` が見る。組み立てどうしの受け渡しは関数で渡す（起こす組み立てが代を起こすたびに
   日記の組み立ての `noteLaunched` を呼ぶ）。`createSessionManager` の引数を機能ごとの束に変える案は

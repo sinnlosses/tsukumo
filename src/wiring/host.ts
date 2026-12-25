@@ -11,7 +11,7 @@ import { openTrackedFile } from "../server/host/core/tracked-file.ts"
 import { sendViewNotice } from "../server/host/core/view-notice.ts"
 import { listRepositoryFiles } from "../server/repository/adapter/repository-file.ts"
 import { worktreeNameOf } from "../server/session-driver/core/session/session-catalog.ts"
-import type { WiringContext } from "./wiring-context.ts"
+import type { SessionWorkplace } from "./session-workplace.ts"
 
 /** `TSUKUMO_HOST` で選んだホストの実装を作る。 */
 export function createHost(kind: HostKind, cmuxWorkspaceId?: string): Host {
@@ -29,18 +29,18 @@ export function createHost(kind: HostKind, cmuxWorkspaceId?: string): Host {
 
 /** `viewUrl` は `showView` に渡すのと同じビューの URL で、タブの知らせの送り先になる。 */
 export function wireHost(
-  context: WiringContext,
+  workplace: SessionWorkplace,
   host: Host,
   viewUrl: string,
 ): { readonly commands: HostCommandPorts } {
-  const noticeTarget = { url: viewUrl, worktree: worktreeNameOf(context.cwd, undefined) ?? "" }
+  const noticeTarget = { url: viewUrl, worktree: worktreeNameOf(workplace.cwd, undefined) ?? "" }
   return {
     commands: {
       openFile: (path) =>
         openTrackedFile(
           path,
-          async () => (await listRepositoryFiles(context.cwd)).paths,
-          (tracked) => host.openFile(tracked),
+          async () => (await listRepositoryFiles(workplace.cwd)).paths,
+          (tracked) => host.openFile({ path: tracked, cwd: workplace.cwd }),
         ),
       noticeView: (notice) => sendViewNotice(host, noticeTarget, notice),
     },

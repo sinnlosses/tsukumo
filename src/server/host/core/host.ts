@@ -57,11 +57,12 @@ export type Host = {
    */
   readonly showView: (url: string) => Promise<ShowViewResult>
   /**
-   * ファイルを1つ、ホストのエディタで開く。`path` は cwd 相対か絶対パス。
+   * ファイルを1つ、ホストのエディタで開く。`path` は `cwd` 相対か絶対パスで、`cwd` はそのファイルを開くセッションの作業先。
+   * 相対パスを tsukumo 自身の `process.cwd()` から解かない。
    * 任意の文字列を通してよいかどうかは判断しないので、呼び出し側が git 管理下にあるかを確かめてから渡す（`openTrackedFile`）。
    * 行番号は渡さない（いまのホストに口が無い）。
    */
-  readonly openFile: (path: string) => Promise<HostResult>
+  readonly openFile: (file: { readonly path: string; readonly cwd: string }) => Promise<HostResult>
   /** `url` のビューのタブにタブの知らせを上げる・外す。持たないホストには付けない。 */
   readonly noticeView?: (url: string, notice: ViewNotice) => Promise<HostResult>
   /**

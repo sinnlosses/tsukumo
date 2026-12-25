@@ -27,25 +27,33 @@ import { tsukumoHomePath } from "../../adapter/tsukumo-home.ts"
 import type { TokenUsageEntry, TokenUsageLog } from "../core/token-usage.ts"
 import type { OpenTaskReader } from "./tw-claim-list.ts"
 
+/** サーバに1つの記録の口。行を書く口は `forSession` がセッションごとに結ぶ。 */
+type ServerTokenUsageLog = Pick<TokenUsageLog, "readRange"> &
+  DatedRecordLifecycle & {
+    /** `openTask` はそのセッションの作業ツリーで着手中のタスクを読む口（{@link OpenTaskReader}）。 */
+    readonly forSession: (openTask: OpenTaskReader) => TokenUsageLog
+  }
+
 /**
- * 記録の読み書きの関数を作る。`openTask` はこの作業ツリーで着手中のタスクを読む口（{@link OpenTaskReader}）、`root` は保存先（既定は {@link tokenUsageDir}）。
+ * 記録の読み書きの関数を作る。`root` は保存先（既定は {@link tokenUsageDir}）。
  * 1つの口を日をまたいで使い回せる（`append` のたびに `entry.at` から行き先を組み立てる）。
  */
-export function createTokenUsageLog(
-  openTask: OpenTaskReader,
-  root: string = tokenUsageDir(),
-): TokenUsageLog & DatedRecordLifecycle {
+export function createTokenUsageLog(root: string = tokenUsageDir()): ServerTokenUsageLog {
   const log = createDatedRecordLog(
     { schema: tokenUsageRecordSchema, retentionDays: undefined },
     root,
   )
+  const readRange: TokenUsageLog["readRange"] = (period) => log.readRange(period)
   return {
-    append: (entry) => {
-      log.append(localDateKey(entry.at), [toRecord(entry, openTask)])
-    },
-    prefetchOpenTask: openTask.prefetch,
+    forSession: (openTask) => ({
+      append: (entry) => {
+        log.append(localDateKey(entry.at), [toRecord(entry, openTask)])
+      },
+      prefetchOpenTask: openTask.prefetch,
+      readRange,
+    }),
     ...log.lifecycle,
-    readRange: (period) => log.readRange(period),
+    readRange,
   }
 }
 

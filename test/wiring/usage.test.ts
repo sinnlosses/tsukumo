@@ -31,7 +31,7 @@ afterEach(() => {
 
 function wire(driver: WiringDriver) {
   vi.stubEnv("TSUKUMO_HOME", home())
-  return wireUsageLogs({ driver }, { openTask: NO_TASK })
+  return wireUsageLogs({ driver })
 }
 
 async function appendOneOfEach(driver: WiringDriver) {
@@ -58,7 +58,7 @@ async function appendOneOfEach(driver: WiringDriver) {
     planStopped: false,
   })
   logs.report.append(reportUsageEntry(at, sessionId))
-  logs.tokenUsage.append({
+  logs.tokenUsage.forSession(NO_TASK).append({
     at,
     sessionId,
     mode: "work",

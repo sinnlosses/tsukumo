@@ -11,9 +11,13 @@ import {
 import type { SessionCommandPorts } from "../server/session/core/session-command.ts"
 import type { SessionLaunchSeed } from "../server/session/core/session-launch.ts"
 import { expressionChoices } from "../shared/character-pack/expression-choice.ts"
+import type { SessionWorkplace } from "./session-workplace.ts"
 import type { WiringContext } from "./wiring-context.ts"
 
-export function wireDiary(context: WiringContext): {
+export function wireDiary(
+  context: WiringContext,
+  workplace: SessionWorkplace,
+): {
   readonly sessionCommands: Pick<SessionCommandPorts, "diary">
   /**
    * 代を起こすたびに呼ぶ。
@@ -25,15 +29,15 @@ export function wireDiary(context: WiringContext): {
   return {
     sessionCommands: {
       // 疑似セッションでは振り返りの書き手を起こさない。
-      diary: diarySourceOf(context, () => latest),
+      diary: diarySourceOf(context, workplace, () => latest),
     },
     noteLaunched: (seed) => {
       latest = {
         persona: seed.pack.persona ?? "",
         expressions: expressionChoices(seed.pack.definition),
         writer: { pack: seed.pack.name, name: seed.pack.definition?.name ?? seed.pack.name },
-        cwd: context.cwd,
-        env: context.inheritedEnv,
+        cwd: workplace.cwd,
+        env: workplace.inheritedEnv,
       }
     },
   }
@@ -41,12 +45,13 @@ export function wireDiary(context: WiringContext): {
 
 function diarySourceOf(
   context: WiringContext,
+  workplace: SessionWorkplace,
   readContext: () => DiaryWriterContext | undefined,
 ): DiaryWriterSource {
   const { driver } = context
   switch (driver.kind) {
     case "sdk":
-      return diaryWriterSource(context, readContext)
+      return diaryWriterSource(context, workplace, readContext)
     case "fake":
       return { kind: "dont-write" }
     default:
@@ -61,13 +66,14 @@ function diarySourceOf(
  */
 function diaryWriterSource(
   context: WiringContext,
+  workplace: SessionWorkplace,
   readContext: () => DiaryWriterContext | undefined,
 ): DiaryWriterSource {
   return {
     kind: "write",
     write: createDiaryWriter({
       now: context.now,
-      save: (paragraph) => appendDiaryParagraph(context.cwd, paragraph),
+      save: (paragraph) => appendDiaryParagraph(workplace.cwd, paragraph),
       readContext,
       query: (request, intake, onEvent, signal) =>
         queryDiary(request, intake, onEvent, signal, {

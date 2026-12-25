@@ -13,8 +13,7 @@
 //   bringViewToFront → orca tab list --worktree path:<cwd> --json でオリジンとパスが同じタブを探し、
 //              あれば orca tab switch --page <pageId> --worktree path:<cwd> --focus --json、無ければ開かずに missing
 //   openFile → orca file open <path> --json（行番号を渡す引数は無い）。
-//              `--worktree` は省き、cwd から作業ツリーを推してもらう。
-//              tsukumo は起こしたディレクトリでそのまま動くので、この execFile の cwd（既定は tsukumo 自身の process.cwd()）がそのまま合う（`orca agent-context --json` で実測）。
+//              `--worktree` は省き、execFile の cwd に渡したセッションの作業先から作業ツリーを推してもらう（`orca agent-context --json` で実測）。
 //
 // URL のクエリを見比べないのは、起動ごとにトークンが変わるため（`?t=<起動トークン>`）。同じ場所を指すタブは貼り直して1つに保つ。
 // `goto` が `ok: false` を返しても `tab create` に倒さない（読み込みに失敗しても遷移自体は起きており、倒すとタブが増える）。
@@ -44,7 +43,7 @@ const ORCA_COMMAND_TIMEOUT_MS = 5_000
 export function createOrcaHost(): Host {
   return {
     showView: (url) => showView(url),
-    openFile: (path) => openFile(path),
+    openFile: (file) => openFile(file),
     bringViewToFront: (view) => bringViewToFront(view),
   }
 }
@@ -123,11 +122,14 @@ async function checkTabShown(pageId: string): Promise<ViewPresence> {
 }
 
 /**
- * ファイルを1つ、Orca のエディタで開く。`--worktree` は省く（cwd から作業ツリーを推してもらう）。
+ * ファイルを1つ、Orca のエディタで開く。`--worktree` は省く（`file.cwd` から作業ツリーを推してもらう）。
  * `path` が git 管理下にあるかどうかはここでは検証しない（呼び出し側が確かめてから渡す）。
  */
-async function openFile(path: string): Promise<HostResult> {
-  const opened = await runOrca(["file", "open", path, "--json"], "ファイルを開く")
+async function openFile(file: {
+  readonly path: string
+  readonly cwd: string
+}): Promise<HostResult> {
+  const opened = await runOrca(["file", "open", file.path, "--json"], "ファイルを開く", file.cwd)
   return opened.kind === "ok" ? { kind: "ok" } : { kind: "failed", reason: opened.reason }
 }
 
@@ -196,13 +198,14 @@ type CommandOutput =
 /**
  * `orca` を1回呼ぶ。`label` は失敗したときの理由に使う、値を含まない固定の日本語。
  * `args` 自体は理由の組み立てに使わない（{@link describeCommandFailure}）。
+ * `cwd` を省くと tsukumo 自身の作業ディレクトリで打つ。
  */
-function runOrca(args: readonly string[], label: string): Promise<CommandOutput> {
+function runOrca(args: readonly string[], label: string, cwd?: string): Promise<CommandOutput> {
   return new Promise((resolve) => {
     execFile(
       ORCA_COMMAND,
       [...args],
-      { encoding: "utf8", timeout: ORCA_COMMAND_TIMEOUT_MS },
+      { encoding: "utf8", timeout: ORCA_COMMAND_TIMEOUT_MS, cwd },
       (error, stdout, stderr) => {
         if (error === null) {
           resolve({ kind: "ok", stdout })

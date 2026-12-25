@@ -35,7 +35,7 @@ const EMPTY_TOTALS = {
  * 期間の両端を含むので、7日なら `endDate` の6日前から。
  */
 export function summarizeRecentTokenUsage(
-  log: TokenUsageLog,
+  log: Pick<TokenUsageLog, "readRange">,
   endDate: string,
   days: TokenUsageDays,
 ): TokenUsageSummary {

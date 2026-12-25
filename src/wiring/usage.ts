@@ -34,7 +34,6 @@ import {
 import { createThrowawayQueryLog } from "../server/usage/adapter/throwaway-query-log.ts"
 import { createTokenUsageLog } from "../server/usage/adapter/token-usage-log.ts"
 import type { TokenUsageProcedurePorts } from "../server/usage/adapter/token-usage-procedure.ts"
-import type { OpenTaskReader } from "../server/usage/adapter/tw-claim-list.ts"
 import { buildUsageProposalAdoption } from "../server/usage/core/review/usage-proposal-adoption-record.ts"
 import type { FoundUsageProposal } from "../server/usage/core/review/usage-proposal-find.ts"
 import type { UsageReviewCommandPorts } from "../server/usage/core/review/usage-review-command.ts"
@@ -50,6 +49,7 @@ import type { UsageProposalKeyInput } from "../shared/contract/usage-review.ts"
 import type { SessionEvent } from "../shared/session/session-event.ts"
 import { usageProposalKey } from "../shared/usage/usage-proposal.ts"
 import { withoutDismissedProposals } from "../shared/usage/usage-review.ts"
+import type { SessionWorkplace } from "./session-workplace.ts"
 import type { WiringContext } from "./wiring-context.ts"
 
 type ManagedLog = {
@@ -76,18 +76,10 @@ export type WiredUsageLogs = UsageLogs & {
   readonly pruneExpired: (today: string) => void
 }
 
-export type UsageLogOptions = {
-  /** token-usage の行に結ぶ、着手中のタスクを読む口。 */
-  readonly openTask: OpenTaskReader
-}
-
-export function wireUsageLogs(
-  context: Pick<WiringContext, "driver">,
-  options: UsageLogOptions,
-): WiredUsageLogs {
+export function wireUsageLogs(context: Pick<WiringContext, "driver">): WiredUsageLogs {
   const logs: UsageLogs = {
     ...switchedLogs(context.driver),
-    tokenUsage: createTokenUsageLog(options.openTask),
+    tokenUsage: createTokenUsageLog(),
     diagnostic: createDiagnosticLog(),
   }
   const managed: readonly ManagedLog[] = [
@@ -113,7 +105,7 @@ export function wireUsageLogs(
 
 export function wireTokenUsage(
   context: WiringContext,
-  tokenUsageLog: TokenUsageLog,
+  tokenUsageLog: Pick<TokenUsageLog, "readRange">,
 ): { readonly rpc: TokenUsageProcedurePorts } {
   return {
     rpc: {
@@ -126,6 +118,7 @@ export function wireTokenUsage(
 
 export function wireUsageReview(
   context: WiringContext,
+  workplace: SessionWorkplace,
   mountWorkflowPlugin: boolean,
 ): {
   readonly manager: Pick<SessionManagerOptions, "readPreviousUsageReview">
@@ -143,7 +136,7 @@ export function wireUsageReview(
     source: usageReviewSource(context, mountWorkflowPlugin),
     readContext: () => latest,
     dismissedKeys: () => readDismissedUsageProposalKeys(),
-    hasTaskOperation: async () => (await readBeadsWorkspace(context.cwd)).kind === "found",
+    hasTaskOperation: async () => (await readBeadsWorkspace(workplace.cwd)).kind === "found",
     writePreviousUsageReview,
     writeUsageProposalAdoption,
     readUsageProposalAdoptions: () => readUsageProposalAdoptions(),
@@ -167,8 +160,8 @@ export function wireUsageReview(
       latest = {
         persona: seed.pack.persona ?? "",
         expressions: expressionChoices(seed.pack.definition),
-        cwd: context.cwd,
-        env: context.inheritedEnv,
+        cwd: workplace.cwd,
+        env: workplace.inheritedEnv,
       }
     },
     close: runner.close,

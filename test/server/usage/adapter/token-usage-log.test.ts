@@ -87,6 +87,12 @@ function readLines(fileName = "2026-09-22.jsonl"): unknown[] {
 /** 着手中のタスクが無い作業ツリー。 */
 const NO_TASK: OpenTaskReader = { prefetch: () => {}, read: () => undefined }
 
+/** `openTask` を結んだセッションの書く口に、サーバに1つの読み口と後始末を添えたもの。 */
+function sessionLog(openTask: OpenTaskReader) {
+  const log = createTokenUsageLog(root())
+  return { ...log, ...log.forSession(openTask) }
+}
+
 type Claim = { readonly task: string; readonly stage: string | null }
 
 function claimsJson(claims: readonly Claim[]): string {
@@ -112,7 +118,7 @@ function settled(): Promise<void> {
 
 /** 口 `run` の読みを先に済ませてから1行書き、書いた行を返す。 */
 async function lineWrittenAfterPrefetch(run: TwClaimsRunner): Promise<unknown> {
-  const log = createTokenUsageLog(createOpenTaskReader(run), root())
+  const log = sessionLog(createOpenTaskReader(run))
   log.prefetchOpenTask(T1030)
   await settled()
   log.append(entry())
@@ -122,7 +128,7 @@ async function lineWrittenAfterPrefetch(run: TwClaimsRunner): Promise<unknown> {
 
 describe("createTokenUsageLog", () => {
   it("1行の鍵は版・日時・セッションID・モード・モデルごとの数・内訳で、日時は ISO 8601（オフセット付き）。進みの差し込みの印は持つ行にだけ書き、読み戻せる", async () => {
-    const log = createTokenUsageLog(NO_TASK, root())
+    const log = sessionLog(NO_TASK)
     const marked: TokenUsageEntry = { ...entry(), progressNudge: "spoke" }
 
     log.append(entry())
@@ -158,7 +164,7 @@ describe("createTokenUsageLog", () => {
   // （docs/coding-standards.md「会話内容の扱い」）。会話の文面が混ざる余地が無いことを、
   // 行に出てくる文字列を数え上げて固定する。
   it("行に出てくる文字列は、鍵の名前とモデル・ツールの名前・セッションID・モード・時刻だけ", async () => {
-    const log = createTokenUsageLog(NO_TASK, root())
+    const log = sessionLog(NO_TASK)
 
     log.append(entry())
     await log.flush()
@@ -249,7 +255,7 @@ describe("着手中のタスクとの結び付き", () => {
 
   it("先読み前の append は口を打たず、タスクIDもフェーズも付けずに書く", async () => {
     const runner = claimsRunner([{ task: "job-7", stage: "delegate" }])
-    const log = createTokenUsageLog(createOpenTaskReader(runner.run), root())
+    const log = sessionLog(createOpenTaskReader(runner.run))
 
     log.append(entry())
     await log.flush()
@@ -260,7 +266,7 @@ describe("着手中のタスクとの結び付き", () => {
 
   it("append は口を打たない（先読みが済んだあとでも）", async () => {
     const runner = claimsRunner([{ task: "job-7", stage: "delegate" }])
-    const log = createTokenUsageLog(createOpenTaskReader(runner.run), root())
+    const log = sessionLog(createOpenTaskReader(runner.run))
 
     log.prefetchOpenTask(T1030)
     await settled()
@@ -272,7 +278,7 @@ describe("着手中のタスクとの結び付き", () => {
 
   it("読みが走っている間の先読みは重ねない", () => {
     const runner = claimsRunner([{ task: "job-7", stage: "delegate" }])
-    const log = createTokenUsageLog(createOpenTaskReader(runner.run), root())
+    const log = sessionLog(createOpenTaskReader(runner.run))
 
     log.prefetchOpenTask(T1030)
     log.prefetchOpenTask(T1030)
@@ -366,7 +372,7 @@ describe("着手中のタスクとの結び付き", () => {
 
 describe("readRange", () => {
   it("日またぎの境界: 期間に入る日のファイルだけを読む", async () => {
-    const log = createTokenUsageLog(NO_TASK, root())
+    const log = sessionLog(NO_TASK)
     log.append(entry(localEpochMs("2026-09-21T23:59")))
     log.append(entry(localEpochMs("2026-09-22T00:00")))
     log.append(entry(localEpochMs("2026-09-23T00:00")))
@@ -409,7 +415,7 @@ describe("readRange", () => {
         "",
       ].join("\n"),
     )
-    const log = createTokenUsageLog(NO_TASK, root())
+    const log = sessionLog(NO_TASK)
 
     const records = log.readRange({ startDate: "2026-09-22", endDate: "2026-09-22" })
 

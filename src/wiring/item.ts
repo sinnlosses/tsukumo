@@ -15,16 +15,16 @@ import {
 import type { ItemCommandPorts } from "../server/item/core/item-command.ts"
 import type { CharacterPackName } from "../shared/character-pack/character-pack-name.ts"
 import type { SessionEvent } from "../shared/session/session-event.ts"
-import type { WiringContext } from "./wiring-context.ts"
+import type { SessionWorkplace } from "./session-workplace.ts"
 
-export function wireItem(context: WiringContext): {
+export function wireItem(workplace: SessionWorkplace): {
   readonly commands: ItemCommandPorts
   /** 起こすたびに流す、いまの一覧と全パックの席。 */
   readonly itemsEvent: () => SessionEvent
 } {
   const warnSkipped = createSkippedPackWarner()
   const knownPacks = (): readonly CharacterPackName[] =>
-    listCharacterPacks(context.cwd, undefined, warnSkipped).map((pack) => pack.name)
+    listCharacterPacks(workplace.cwd, undefined, warnSkipped).map((pack) => pack.name)
   return {
     commands: {
       addItem: (input) => Promise.resolve(addItemToHome(input)),

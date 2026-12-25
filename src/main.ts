@@ -6,7 +6,7 @@ import process from "node:process"
 import { createServerClock } from "./server/adapter/local-time.ts"
 import { sweepHomeTempFiles } from "./server/adapter/tsukumo-home.ts"
 import type { Config } from "./server/core/config.ts"
-import { assembleStartup, startViewAndSession } from "./wiring/startup-assembly.ts"
+import { assembleSession, assembleStartup, startViewAndSession } from "./wiring/startup-assembly.ts"
 import { checkStartupPrerequisites } from "./wiring/startup-prerequisite.ts"
 import { registerExitAndOpenView } from "./wiring/view-opening.ts"
 
@@ -31,9 +31,21 @@ export async function run(config: Config, launch: LaunchOptions): Promise<number
 
   sweepHomeTempFiles(createServerClock()())
 
-  const assembly = assembleStartup(config, launch.cwd, prerequisites)
+  const startup = assembleStartup(config, prerequisites)
+  const sessionAssembly = assembleSession(
+    config,
+    startup,
+    { cwd: launch.cwd, inheritedEnv: config.inheritedEnv },
+    prerequisites.plugins,
+  )
 
-  const started = await startViewAndSession(config, assembly, prerequisites, launch.devServer)
+  const started = await startViewAndSession(
+    config,
+    startup,
+    sessionAssembly,
+    prerequisites,
+    launch.devServer,
+  )
   if (started.kind === "failed") {
     process.stderr.write(`tsukumo: ビューを配れない: ${started.reason}\n`)
     return 1
@@ -41,9 +53,9 @@ export async function run(config: Config, launch: LaunchOptions): Promise<number
 
   await registerExitAndOpenView({
     config,
-    cwd: launch.cwd,
     devServer: launch.devServer,
-    assembly,
+    startup,
+    sessionAssembly,
     started,
   })
   return 0

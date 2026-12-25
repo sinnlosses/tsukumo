@@ -12,10 +12,12 @@ import {
 import { readRememberedBackgroundModels } from "../server/session/adapter/remembered-default.ts"
 import type { SessionManagerOptions } from "../server/session/core/session-manager-port.ts"
 import type { CurrentCharacter } from "./current-character.ts"
+import type { SessionWorkplace } from "./session-workplace.ts"
 import type { WiringContext } from "./wiring-context.ts"
 
 export function wireChat(
   context: WiringContext,
+  workplace: SessionWorkplace,
   character: CurrentCharacter,
 ): {
   readonly manager: Pick<SessionManagerOptions, "chatConsolidation">
@@ -24,7 +26,7 @@ export function wireChat(
   return {
     manager: {
       // 疑似セッションでは claude を起こさないので、定着は走らせない。
-      chatConsolidation: chatConsolidationOf(context),
+      chatConsolidation: chatConsolidationOf(context, workplace),
     },
     commands: {
       forgetRememberedLine: (line) => Promise.resolve(character.forgetRememberedLine(line)),
@@ -32,11 +34,14 @@ export function wireChat(
   }
 }
 
-function chatConsolidationOf(context: WiringContext): ChatConsolidationSource {
+function chatConsolidationOf(
+  context: WiringContext,
+  workplace: SessionWorkplace,
+): ChatConsolidationSource {
   const { driver } = context
   switch (driver.kind) {
     case "sdk":
-      return chatConsolidationSource(context)
+      return chatConsolidationSource(context, workplace)
     case "fake":
       return { kind: "dont-consolidate" }
     default:
@@ -49,8 +54,11 @@ function chatConsolidationOf(context: WiringContext): ChatConsolidationSource {
  * 書く先は会話のアーカイブと同じ口と、パックごとのあらすじのファイル。
  * `query()` は雑談のセッションと同じ作業先・引き継いだ環境で起こす。
  */
-function chatConsolidationSource(context: WiringContext): ChatConsolidationSource {
-  const { chatArchive, cwd, inheritedEnv, now, throwawayQuery } = context
+function chatConsolidationSource(
+  context: WiringContext,
+  { cwd, inheritedEnv }: SessionWorkplace,
+): ChatConsolidationSource {
+  const { chatArchive, now, throwawayQuery } = context
   return {
     kind: "consolidate",
     consolidate: createChatConsolidationWriter({

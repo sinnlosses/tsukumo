@@ -24,10 +24,12 @@ import type { SessionCommandPorts } from "../server/session/core/session-command
 import { parseDateKey } from "../shared/diary/date-key.ts"
 import { failureDiagnostic } from "./failure-diagnostic.ts"
 import { foldPortFailure } from "./fold-port-failure.ts"
+import type { SessionWorkplace } from "./session-workplace.ts"
 import type { WiringContext } from "./wiring-context.ts"
 
 export function wireAchievement(
   context: WiringContext,
+  workplace: SessionWorkplace,
   achievementCache: AchievementCache,
   diagnosticLog: DiagnosticLog,
 ): {
@@ -48,11 +50,11 @@ export function wireAchievement(
     readAchievementCalendar: (today) => readAchievementCalendar(today, achievementCache),
     readDiaryDayMaterial: (date, today) =>
       readDiaryDayMaterial(date, today, achievementCache, (beadsIds) =>
-        readIssuesById(context.cwd, beadsIds),
+        readIssuesById(workplace.cwd, beadsIds),
       ),
-    readDiaryDay: (date) => readDiaryDay(context.cwd, date),
-    listDiaryDates: () => listDiaryDates(context.cwd),
-    readDiaryDayWithRecent: (day) => readDiaryDayWithRecent(context.cwd, day),
+    readDiaryDay: (date) => readDiaryDay(workplace.cwd, date),
+    listDiaryDates: () => listDiaryDates(workplace.cwd),
+    readDiaryDayWithRecent: (day) => readDiaryDayWithRecent(workplace.cwd, day),
   })
   return {
     rpc: {
@@ -75,7 +77,7 @@ export function wireAchievement(
         reportFailure,
         { feature: "achievement", place: "read-diary-index" },
         [],
-        () => readDiaryIndex(context.cwd),
+        () => readDiaryIndex(workplace.cwd),
       ),
       // 利用者のひとこと。書きが投げた回は足跡（ひとことの文面は載せない）だけを残して `failed` に畳む。
       writeDiaryReply: foldPortFailure(
@@ -83,7 +85,7 @@ export function wireAchievement(
         { feature: "achievement", place: "write-diary-reply" },
         "failed",
         (input) =>
-          writeDiaryReply(context.cwd, { ...input, writtenAtEpochMilliseconds: context.now() }),
+          writeDiaryReply(workplace.cwd, { ...input, writtenAtEpochMilliseconds: context.now() }),
       ),
     },
     sessionCommands: {

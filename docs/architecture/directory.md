@@ -48,7 +48,7 @@ Beads アダプタ（`server/**/adapter/` の Beads を読むファイル）が�
 `readFakeBeadsIssues`）と短い見回りの間隔に差し替える（E2E の足場が課題を置く。課題のファイルがあれば `.beads` があるものとして扱う）。
 見張りの `watchTaskSummary` の読み元（`task-beads-source.ts`）は、変化の印を読む呼び出し（`createBeadsStampReader` の `bd where`）で
 `.beads` の有無を知り、無ければ `bd list` を打たずに `no-beads` を返す。この印の読み手は成果のキャッシュ
-（`closed-issue.ts`）と共有する1つで、`assembleStartup` が作って両方に渡す（同時の読みは1回に束ねられる）。
+（`closed-issue.ts`）と共有する1つで、`assembleSession` がセッションの cwd から作って両方に渡す（同時の読みは1回に束ねられる）。
 印には `bd where` が返した `.beads` の場所を添え、課題の読み（`beads.ts` の `readBeadsIssues`）はそれを鍵に、同じ `.beads` を見る部屋の間で
 `~/.tsukumo/beads-issue-share/` の記録を分ける（`beads-issue-share.ts`）。読み直すかどうか（印が変わったか・60秒を過ぎたか）を決めるのはこの1か所だけで、
 一覧の読み元と成果のキャッシュは返った結果を使うだけ。
