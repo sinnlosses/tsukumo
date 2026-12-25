@@ -21,34 +21,3 @@
   color: var(--ink);
   font-size: var(--font-secondary);
 }
-.auto-memory-search-tail {
-  display: flex;
-  flex: none;
-  align-items: center;
-  gap: var(--inline-tight);
-  visibility: hidden;
-}
-.auto-memory-search-tail[data-visible="true"] {
-  visibility: visible;
-}
-.auto-memory-search-count {
-  font-family: var(--font-mono);
-  font-size: var(--font-label);
-  white-space: nowrap;
-}
-.auto-memory-search-clear {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 24px;
-  height: 24px;
-  padding: 0;
-  border: none;
-  border-radius: var(--radius-sm);
-  background: transparent;
-  color: inherit;
-  cursor: pointer;
-}
-.auto-memory-search-clear:hover {
-  color: var(--ink);
-}

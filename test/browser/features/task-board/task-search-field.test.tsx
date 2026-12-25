@@ -129,11 +129,18 @@ describe("探す欄", () => {
     expect(useComposerFocus.getState().signal).toBe(0)
   })
 
-  it("「×」で語が消える", () => {
+  it("「×」は語があるときだけ Tab で止まり、押すと欄のフォーカスを奪わずに語を消す", () => {
     const input = renderList()
+    const clear = screen.getByRole("button", { name: "語を消す" })
+    expect(clear.getAttribute("tabindex")).toBe("-1")
+
     type(input, "青")
-    fireEvent.click(screen.getByRole("button", { name: "語を消す" }))
+    expect(clear.getAttribute("tabindex")).toBe("0")
+    // false は preventDefault されたことを表す。欄のフォーカスが移らない。
+    expect(fireEvent.mouseDown(clear)).toBe(false)
+    fireEvent.click(clear)
 
     expect(input.value).toBe("")
+    expect(clear.getAttribute("tabindex")).toBe("-1")
   })
 })

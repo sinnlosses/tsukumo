@@ -37,4 +37,44 @@ describe("SearchField", () => {
     fireEvent.keyDown(field, { key: "ArrowDown" })
     expect(onKeyDown).toHaveBeenCalledTimes(1)
   })
+
+  it("matchTail を渡さなければ「語を消す」を置かない", () => {
+    render(
+      <SearchField
+        label="ダミーを探す"
+        value="a"
+        onChange={() => {}}
+        listId="dummy-list"
+        onKeyDown={() => {}}
+      />,
+    )
+
+    expect(screen.queryByRole("button", { name: "語を消す" })).toBeNull()
+  })
+
+  it("matchTail を渡すと件数を出し、「語を消す」は欄のフォーカスを奪わずに空の語を渡す", () => {
+    const onChange = vi.fn<(value: string) => void>()
+    const field = (visible: boolean) => (
+      <SearchField
+        label="ダミーを探す"
+        value="a"
+        onChange={onChange}
+        listId="dummy-list"
+        onKeyDown={() => {}}
+        matchTail={{ visible, matchCount: 3 }}
+      />
+    )
+    const { rerender } = render(field(true))
+
+    expect(screen.getByText("3件")).toBeDefined()
+    const clear = screen.getByRole("button", { name: "語を消す" })
+    expect(clear.getAttribute("tabindex")).toBe("0")
+    // false は preventDefault されたことを表す。
+    expect(fireEvent.mouseDown(clear)).toBe(false)
+    fireEvent.click(clear)
+    expect(onChange).toHaveBeenCalledWith("")
+
+    rerender(field(false))
+    expect(clear.getAttribute("tabindex")).toBe("-1")
+  })
 })

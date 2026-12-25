@@ -10,6 +10,7 @@ import type {
   AutoMemoryReport,
 } from "../../../../src/shared/auto-memory/auto-memory.ts"
 import { INITIAL_SESSION_STATE } from "../../../../src/shared/session/session-state.ts"
+import { typedElement } from "../../../typed-element.ts"
 import { stubPhoneWidth } from "../../phone-width.ts"
 import { queryClientWrapper } from "../../query-client.tsx"
 import { rpcError, rpcOutput, stubRpcFetch, type RpcFetchStub } from "../../rpc-fetch-stub.ts"
@@ -169,5 +170,27 @@ describe("記憶の一覧モード", () => {
     await waitFor(() => {
       expect(document.activeElement).toBe(listOpen())
     })
+  })
+})
+
+describe("記憶の探す欄", () => {
+  it("「×」は語があるときだけ Tab で止まり、押すと欄のフォーカスを奪わずに語を消す", async () => {
+    renderScreen()
+    const input = typedElement(
+      await screen.findByRole("combobox", { name: "記憶を探す" }),
+      HTMLInputElement,
+      "記憶を探す欄",
+    )
+    const clear = screen.getByRole("button", { name: "語を消す" })
+    expect(clear.getAttribute("tabindex")).toBe("-1")
+
+    fireEvent.change(input, { target: { value: "ベータ" } })
+    expect(clear.getAttribute("tabindex")).toBe("0")
+    // false は preventDefault されたことを表す。欄のフォーカスが移らない。
+    expect(fireEvent.mouseDown(clear)).toBe(false)
+    fireEvent.click(clear)
+
+    expect(input.value).toBe("")
+    expect(clear.getAttribute("tabindex")).toBe("-1")
   })
 })
