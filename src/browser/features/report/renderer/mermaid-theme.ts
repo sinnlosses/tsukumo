@@ -1,29 +1,54 @@
 import { resolveHex, resolveHexOver } from "./theme-color.ts"
 
+/** 1回の描画で SVG に焼く見た目。覚えた図を捨てるかもこの1組で決める。 */
+export type FigureTheme = {
+  /** mermaid の `themeVariables`。`base` だけが差せて、値は hex しか受け取らない。 */
+  readonly variables: Readonly<Record<string, string | boolean>>
+  /** SVG に差す `<style>` の文。規則は SVG の id で範囲を切る。 */
+  readonly sheet: (svgId: string) => string
+}
+
 /**
- * mermaid の `themeVariables` をページの色のトークンから作る。`base` だけが差せて、値は hex しか受け取らない。
+ * 図の見た目をページの色のトークンから作る。
+ * mermaid は渡さなかった色を他の色から `color-mix()` などで導くので、見える要素が参照する色は全部渡す（導いた色はトークンに戻らない）。
+ * 名前を間違えた変数は mermaid が黙って捨てる。
  */
-export function resolveThemeVariables(
-  node: HTMLElement,
-): Readonly<Record<string, string | boolean>> {
+export function resolveFigureTheme(node: HTMLElement): FigureTheme {
   const hex = (property: string): string => recordToken(property, resolveHex(node, property))
   const hexOnSurface = (property: string): string => hexOverSurface(node, property)
+  const surface = hex("--surface")
+  const ink = hex("--ink")
+  const rule = hexOnSurface("--rule-soft")
+  const line = hexOnSurface("--ink-quiet")
+  const soft = hexOnSurface("--ink-soft")
+  const radius = getComputedStyle(node).getPropertyValue("--radius-md").trim()
   return {
-    darkMode: true,
-    background: hex("--surface"),
-    primaryColor: hexOnSurface("--surface-raised"),
-    primaryTextColor: hex("--ink"),
-    textColor: hex("--ink"),
-    primaryBorderColor: hexOnSurface("--rule-soft"),
-    lineColor: hexOnSurface("--ink-quiet"),
-    arrowheadColor: hexOnSurface("--ink-quiet"),
-    dropShadow: "none",
-    useGradient: false,
-    clusterBkg: hex("--surface"),
-    clusterBorder: hexOnSurface("--rule-quiet"),
-    noteBkgColor: hex("--surface-accent"),
-    noteTextColor: hex("--ink"),
-    fontFamily: getComputedStyle(node).fontFamily,
+    variables: {
+      darkMode: true,
+      background: surface,
+      primaryColor: hexOnSurface("--surface-raised"),
+      primaryTextColor: ink,
+      textColor: ink,
+      nodeTextColor: ink,
+      titleColor: ink,
+      primaryBorderColor: rule,
+      lineColor: line,
+      arrowheadColor: line,
+      edgeLabelBackground: surface,
+      flowchartEdgeLabelColor: soft,
+      transitionLabelColor: soft,
+      signalTextColor: soft,
+      sequenceNumberColor: surface,
+      dropShadow: "none",
+      useGradient: false,
+      clusterBkg: surface,
+      clusterBorder: hexOnSurface("--rule-quiet"),
+      noteBkgColor: hex("--surface-accent"),
+      noteBorderColor: rule,
+      noteTextColor: ink,
+      fontFamily: getComputedStyle(node).fontFamily,
+    },
+    sheet: (svgId) => figureSheet(`#${svgId}`, radius, surface),
   }
 }
 
@@ -50,7 +75,7 @@ export function writeTokenColors(node: HTMLPreElement): void {
   const pinned = pinnedHexOfToken()
   const write = (text: string): string =>
     text.replace(COLOR, (color) => {
-      const hex = hexOf(color)
+      const hex = color.toLowerCase()
       const token = tokenOfHex.get(hex)
       return token === undefined || pinned.get(token) !== hex ? color : `var(${token}, ${color})`
     })
@@ -66,22 +91,18 @@ export function writeTokenColors(node: HTMLPreElement): void {
 }
 
 /**
- * テーマ変数で決まらない箱とエッジラベルの見た目を決める `themeCSS`。
- * 拡大の面は図を画像にして開き、ページのカスタムプロパティを読めないので、色と角は値に解いて書く。
- * シーケンス図の参加者の箱は `filter` を属性で付けるので、`dropShadow` を外しても影が残る。
- * エッジラベルは地の矩形を持たず、字の縁取りで線と分ける（群の地の上でも矩形が浮かない）。
- * 字は 16px のまま（`figure-caption.md` の文字 12px の下限）。
+ * テーマ変数で決まらない角とエッジラベルの見た目。
+ * 拡大の面は図を画像にして開き、ページのカスタムプロパティを読めないので、角と色は値に解いて書く。
+ * 角は rx の無い箱と、rx が 5 の箱（状態・角の丸い箱）にそろえ、高さの半分の rx（丸い端の箱）は残す。
+ * エッジラベルは地の矩形を消し、字の縁取りで線と分ける（群の地の上でも矩形が浮かない）。
+ * mermaid は字の幅を canvas で測るので、字の組みは継いだ値（画面の `pre`・拡大の面の画像の既定）に依らず canvas と同じにする。
  */
-export function figureThemeCss(node: HTMLElement): string {
-  const radius = getComputedStyle(node).getPropertyValue("--radius-md").trim()
-  const soft = hexOverSurface(node, "--ink-soft")
+function figureSheet(scope: string, radius: string, surface: string): string {
   return [
-    "rect, polygon, circle, ellipse, path { filter: none; }",
-    `.node rect, .node .label-container, rect.actor { rx: ${radius}; ry: ${radius}; }`,
-    ".edgeLabel, .edgeLabel p, .edgeLabel span, .labelBkg { background-color: transparent; }",
-    // 状態遷移の span.edgeLabel は mermaid の `.label div .edgeLabel`（詳細度が上）が色を決めるので、同じ詳細度で後に並べる
-    `.edgeLabel span, .label div .edgeLabel { color: ${soft}; -webkit-text-stroke: 5px ${recordToken("--surface", resolveHex(node, "--surface"))}; paint-order: stroke fill; }`,
-    `.messageText { fill: ${soft}; }`,
+    `${scope} { font-size-adjust: none; text-autospace: no-autospace; letter-spacing: normal; font-kerning: auto; font-feature-settings: normal; }`,
+    `${scope} g.node > rect:is(:not([rx]), [rx="5"]), ${scope} rect.actor { rx: ${radius}; ry: ${radius}; }`,
+    `${scope} g.edgeLabel > rect { fill: none; stroke: none; }`,
+    `${scope} g.edgeLabel > text { stroke: ${surface}; stroke-width: 5px; stroke-linejoin: round; paint-order: stroke fill; }`,
   ].join("\n")
 }
 
@@ -91,14 +112,14 @@ export function figureThemeCss(node: HTMLElement): string {
  */
 const tokenOfHex = new Map<string, string>()
 
-const COLOR = /#[0-9a-f]{6}\b|rgb\(\s*\d+\s*,\s*\d+\s*,\s*\d+\s*\)/gi
+const COLOR = /#[0-9a-f]{6}\b/gi
 const COLOR_ATTRIBUTES = ["fill", "stroke", "style"] as const
 const SCREEN_PIN_ATTRIBUTE = "data-mermaid-token-pin"
 
 /**
  * 画面の図の中のトークンを、描いたときに解いた hex に固定する。
  * 透けるトークン（`--surface-raised`・`--ink-quiet` など）は地に重ねた hex で描いているので、var のまま解くと重なる所（矢じりの根元・線の交点）の色が変わる。
- * `pre` ではなく中の SVG に置くのは、`resolveThemeVariables` が `pre` で読むトークンを固定しないため（固定すると色の変更を見落とす）。
+ * `pre` ではなく中の SVG に置くのは、`resolveFigureTheme` が `pre` で読むトークンを固定しないため（固定すると色の変更を見落とす）。
  * 切り離した書き出しの写しには `body` が無く当たらないので、書き出しには入らない。
  */
 function pinScreenTokens(): void {
@@ -127,15 +148,6 @@ function pinnedHexOfToken(): ReadonlyMap<string, string> {
     }
   }
   return pinned
-}
-
-/** 色の表記を小文字の `#rrggbb` にする。`<style>` の文は mermaid の通ったあと `rgb(r, g, b)` で並ぶことがある。 */
-function hexOf(color: string): string {
-  if (color.startsWith("#")) {
-    return color.toLowerCase()
-  }
-  const channels = color.match(/\d+/g) ?? []
-  return `#${channels.map((value) => Number(value).toString(16).padStart(2, "0")).join("")}`
 }
 
 function recordToken(property: string, hex: string): string {

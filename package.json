@@ -61,7 +61,7 @@
     "highlight.js": "^11.13.0",
     "lucide-react": "^1.94.0",
     "mdast-util-find-and-replace": "^3.0.5",
-    "mermaid": "12.4.1",
+    "mermaid": "13.0.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "react-markdown": "^10.1.0",

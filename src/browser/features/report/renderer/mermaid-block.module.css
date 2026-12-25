@@ -1,4 +1,4 @@
-/* `resolveThemeVariables` はテーマの色を `style.color` に載せて同じタスクで読むので、色を遷移させない。 */
+/* `resolveFigureTheme` はテーマの色を `style.color` に載せて同じタスクで読むので、色を遷移させない。 */
 .figure-frame {
   transition-property: none;
 }
@@ -15,13 +15,6 @@
   content: "図を描いています";
   color: var(--ink-quiet);
   font-size: 0.85em;
-}
-
-/* 描いている間だけ枠の中に置く、ラベルを測る仮の箱の入れ物。高さを取らず、仮の箱が枠の外へはみ出して転がる幅を広げない。 */
-.measuring-place {
-  block-size: 0;
-  overflow: hidden;
-  visibility: hidden;
 }
 
 /* mermaid の構文エラー（MermaidBlock）。

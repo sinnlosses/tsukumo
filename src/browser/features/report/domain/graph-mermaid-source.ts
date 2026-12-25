@@ -208,7 +208,7 @@ function textLabel(text: string): string {
 /** 名前の下に小さい字で説明を置くノードのラベル。HTML の要素を組むのはここだけ。 */
 function noteLabel(name: string, note: string): string {
   const lines = note.split("\n").map(escapedForLabel).join("<br/>")
-  return quotedHtml(`${escapedForLabel(name)}<br/><small>${lines}</small>`)
+  return quotedHtml(`${escapedForLabel(name)}<br/><sub>${lines}</sub>`)
 }
 
 function escapedForLabel(value: string): string {

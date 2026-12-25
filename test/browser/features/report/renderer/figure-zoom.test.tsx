@@ -42,9 +42,9 @@ describe("SvgZoom", () => {
     expect(text).not.toContain("max-width")
   })
 
-  it("foreignObject の中の HTML にも字の値を書き、foreignObject ははみ出しを切らない", () => {
+  it("ラベルの字に、ページで当たっている書体と大きさを書く", () => {
     const svg = svgOf(
-      `<svg viewBox="0 0 100 40"><foreignObject width="80" height="20"><div><span style="font-family: Fictional Sans">架空のラベル</span></div></foreignObject></svg>`,
+      `<svg viewBox="0 0 100 40"><g><text style="font-family: Fictional Sans">架空のラベル</text></g></svg>`,
     )
     document.body.append(svg)
 
@@ -54,12 +54,9 @@ describe("SvgZoom", () => {
     ).documentElement
     svg.remove()
 
-    const foreignObject = copy.querySelector("foreignObject")
-    expect(foreignObject?.getAttribute("style")).toContain("overflow:visible")
-    expect(foreignObject?.querySelector("div")?.getAttribute("style")).toContain("font-size:")
-    expect(foreignObject?.querySelector("span")?.getAttribute("style")).toContain(
-      'font-family:"Fictional Sans"',
-    )
+    const label = copy.querySelector("text")?.getAttribute("style")
+    expect(label).toContain('font-family:"Fictional Sans"')
+    expect(label).toContain("font-size:")
   })
 
   it("字の縁取りを字の下に描く順を写し、根に面の色の地を敷く", () => {

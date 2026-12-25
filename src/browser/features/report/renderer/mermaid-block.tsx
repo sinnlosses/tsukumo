@@ -5,7 +5,8 @@
 // 同じソースの図は描いた SVG を覚え、2回目以降は描かずに差し込む（失敗は覚えない）。
 //
 // 構文エラーのときはコードとエラー文を出す（mermaid のエラー図は出さない）。
-// `initialize({ suppressErrorRendering: true })` を立てると、mermaid は失敗時に自分でエラーの絵を描くかわりに `render()` の Promise を reject する（mermaid 11.15.0 と 12.0.0 の `dist/mermaid.min.js` で確認済み）。
+// `render()` は失敗すると、文書に何も差さずに `MermaidError` で reject する（mermaid 13.0.0 の `dist/mermaid.min.js` で確認済み）。
+// `initialize({ suppressErrorRendering: true })` は、`run()`・`mount()` がエラーの絵を差すのを止める。
 // `mermaid.parse()` による事前判定は使わない。読み込み自体の失敗（スクリプトが読めない）も含めて1つの catch で受け止められるため（読み込み失敗は `loadVendorScript` が `Error(src)` を投げるので、エラー文はその URL になる）。
 
 import clsx from "clsx"
@@ -24,11 +25,10 @@ import styles from "./mermaid-block.module.css"
 import { topDownSource } from "./mermaid-figure-measure.ts"
 import { placeInMeasure, shrinkToFull } from "./mermaid-fit.ts"
 import { mermaidFrameHeight } from "./mermaid-frame-height.ts"
-import { clippedLabelCount } from "./mermaid-label-overflow.ts"
 import {
-  figureThemeCss,
+  type FigureTheme,
   forgetTokens,
-  resolveThemeVariables,
+  resolveFigureTheme,
   resolveTokens,
   writeTokenColors,
 } from "./mermaid-theme.ts"
@@ -47,7 +47,7 @@ let drawing: Promise<unknown> = Promise.resolve()
 
 /**
  * 描き終えた図。鍵は図のソース、値は SVG と、`render` に渡した id（SVG の中の id はすべてこれを頭に持つ）。
- * 色は mermaid が SVG に焼き込む。使う人が地や字の色を差し替えたら（`themeVariables` が変わったら）`syncTheme` が空にする。
+ * 色は mermaid が SVG に焼き込む。使う人が地や字の色を差し替えたら（`FigureTheme` が変わったら）`resolveAndSyncTheme` が空にする。
  */
 const drawn = new Map<string, DrawnDiagram>()
 
@@ -83,20 +83,14 @@ export function MermaidBlock(props: MermaidBlockProps): ReactElement {
     }
     return onScreenMedia(() => {
       let cancelled = false
-      const themeVariables = resolveAndSyncTheme(themeNode)
+      const theme = resolveAndSyncTheme(themeNode)
       const reportError = (reason: unknown): void => {
         if (!cancelled) {
           setError(mermaidErrorText(reason))
         }
       }
-      const redraw = {
-        source: code,
-        redrawn: new Set<string>(),
-        themeNode,
-        themeVariables,
-        isCancelled: () => cancelled,
-      }
-      const fit = (node: HTMLPreElement): Promise<void> => fitTopDown({ node, code, ...redraw })
+      const fit = (node: HTMLPreElement): Promise<void> =>
+        fitTopDown({ node, code, themeNode, theme, isCancelled: () => cancelled })
       const hit = drawn.get(code)
       if (hit === undefined) {
         drawInTurn(async () => {
@@ -107,33 +101,23 @@ export function MermaidBlock(props: MermaidBlockProps): ReactElement {
           const again = drawn.get(code)
           const node = nodeRef.current
           if (again !== undefined) {
-            if (
-              node !== null &&
-              !(await redrawWhenClipped(node, insertDiagram(node, again), redraw))
-            ) {
+            if (node !== null && !insertDiagram(node, again)) {
               await fit(node)
             }
             return
           }
-          const diagram = await renderAndRemember(code, themeNode, themeVariables)
+          const diagram = await renderAndRemember(code, themeNode, theme)
           if (cancelled || node === null) {
             return
           }
-          if (!(await redrawWhenClipped(node, showRendered(node, diagram), redraw))) {
+          if (!showRendered(node, diagram)) {
             await fit(node)
           }
         }).catch(reportError)
       } else {
         const node = nodeRef.current
-        if (node !== null) {
-          const placed = insertDiagram(node, hit)
-          if (!placed || clippedLabelCount(node) > 0) {
-            drawInTurn(async () => {
-              if (!(await redrawWhenClipped(node, placed, redraw))) {
-                await fit(node)
-              }
-            }).catch(reportError)
-          }
+        if (node !== null && !insertDiagram(node, hit)) {
+          drawInTurn(() => fit(node)).catch(reportError)
         }
       }
 
@@ -183,37 +167,36 @@ function newDiagramId(): string {
 }
 
 /**
- * テーマ変数を解く。前と変わっていたら描いた図と対応表を空にし、解き直して対応表を作り直す
+ * 図の見た目を解く。前と変わっていたら描いた図と対応表を空にし、解き直して対応表を作り直す
  * （空にしたあとに記録しないと、ノードの塗りなどのトークンが対応表から消える）。
  */
-function resolveAndSyncTheme(node: HTMLElement): Readonly<Record<string, string | boolean>> {
-  let themeVariables = resolveThemeVariables(node)
-  const key = JSON.stringify(themeVariables)
+function resolveAndSyncTheme(node: HTMLElement): FigureTheme {
+  let theme = resolveFigureTheme(node)
+  const key = themeKey(theme)
   if (key !== drawnTheme) {
     drawn.clear()
     forgetTokens()
     drawnTheme = key
-    themeVariables = resolveThemeVariables(node)
+    theme = resolveFigureTheme(node)
   }
-  return themeVariables
+  return theme
 }
 
-function initializeFor(
-  themeVariables: Readonly<Record<string, string | boolean>>,
-  themeNode: HTMLElement,
-): void {
-  const themeCSS = figureThemeCss(themeNode)
-  const key = JSON.stringify([themeVariables, themeCSS])
+function themeKey(theme: FigureTheme): string {
+  return JSON.stringify([theme.variables, theme.sheet("")])
+}
+
+function initializeFor(themeVariables: FigureTheme["variables"]): void {
+  const key = JSON.stringify(themeVariables)
   if (key === initializedTheme) {
     return
   }
-  // 既定の配置は elk。dagre に固定する（測定は ADR 0034 の「結果」）
+  // 群の題を上辺の中央に置くと、群の外から中央のノードへ入る矢印が題の字を貫く
   mermaid.initialize({
     startOnLoad: false,
-    layout: "dagre",
     theme: "base",
     themeVariables,
-    themeCSS,
+    groupTitlePosition: "top-left",
     securityLevel: "strict",
     suppressErrorRendering: true,
   })
@@ -227,113 +210,48 @@ function insertDiagram(node: HTMLPreElement, diagram: DrawnDiagram): boolean {
   node.innerHTML = diagram.svg.replaceAll(diagram.id, newDiagramId())
   node.dataset["processed"] = "true"
   writeTokenColors(node)
-  alignClusterLabelsStart(node)
   return placeInMeasure(node)
 }
 
-/** 群の題を群の枠の左上へ寄せる余白（px）。 */
-const CLUSTER_LABEL_INSET = 8
-
-/**
- * 群の題を、mermaid が置く上辺の中央から左端へ寄せる。
- * 中央のままだと、群の外から中央のノードへ入る矢印が題の字を貫く。
- * 題の位置が `translate(x, y)` 1つで、枠の矩形が `x` を持つ群だけを動かす（形の違う群は触らない）。
- */
-function alignClusterLabelsStart(node: HTMLElement): void {
-  for (const cluster of node.querySelectorAll("g.cluster")) {
-    const frame = cluster.querySelector(":scope > rect")
-    const label = cluster.querySelector(":scope > g.cluster-label")
-    if (!(frame instanceof SVGRectElement) || !(label instanceof SVGGElement)) {
-      continue
-    }
-    const placed = label.transform.baseVal.consolidate()
-    if (placed === null) {
-      continue
-    }
-    const top = placed.matrix.f
-    placed.setTranslate(frame.x.baseVal.value + CLUSTER_LABEL_INSET, top)
-  }
-}
-
-/** 図を描き、外を指す参照を外した SVG を覚えて返す。画面も書き出しの写しも、この控えの SVG しか差さない。 */
+/** 図を描き、外を指す参照を外して見た目の `<style>` を差した SVG を覚えて返す。画面も書き出しの写しも、この控えの SVG しか差さない。 */
 async function renderAndRemember(
   source: string,
   themeNode: HTMLElement,
-  themeVariables: Readonly<Record<string, string | boolean>>,
+  theme: FigureTheme,
 ): Promise<DrawnDiagram> {
-  initializeFor(themeVariables, themeNode)
+  initializeFor(theme.variables)
   const id = newDiagramId()
-  const rendered = await renderMeasuredIn(themeNode, id, resolveTokens(source, themeNode))
-  const diagram = { svg: withoutExternalReferences(rendered.svg), id }
+  const rendered = await mermaid.render(id, resolveTokens(source, themeNode))
+  const diagram = { svg: withSheet(withoutExternalReferences(rendered.svg), theme.sheet(id)), id }
   drawn.set(source, diagram)
   return diagram
 }
 
-/**
- * mermaid がラベルを測る仮の箱を、図を差す `pre` の中に置いて描く。
- * ラベルの寸法は箱の大きさとして SVG に焼かれるので、差した先と同じ字の組み方（レポートの `line-break`・`text-wrap` など）で測らないと、中身が箱を超えて切れる。
- * `pre` が描かれていない（畳みの中・隠れたビュー）と箱がすべて高さ 0 に測られるので、そのときは body の直下で測らせる。
- */
-async function renderMeasuredIn(
-  node: HTMLElement,
-  id: string,
-  code: string,
-): Promise<{ readonly svg: string }> {
-  if (node.getClientRects().length === 0) {
-    return mermaid.render(id, code)
-  }
-  const place = node.appendChild(document.createElement("div"))
-  place.className = styles["measuring-place"] ?? ""
-  try {
-    return await mermaid.render(id, code, place)
-  } finally {
-    place.remove()
-  }
+function withSheet(svg: string, sheet: string): string {
+  const template = document.createElement("template")
+  template.innerHTML = svg
+  const style = document.createElementNS(SVG_NAMESPACE, "style")
+  style.textContent = sheet
+  template.content.querySelector("svg")?.append(style)
+  return template.innerHTML
 }
+
+const SVG_NAMESPACE = "http://www.w3.org/2000/svg"
 
 /** 描いたばかりの SVG を差し、段に置けたかを返す。 */
 function showRendered(node: HTMLPreElement, diagram: DrawnDiagram): boolean {
   node.innerHTML = diagram.svg
   node.dataset["processed"] = "true"
   writeTokenColors(node)
-  alignClusterLabelsStart(node)
   return placeInMeasure(node)
 }
 
-type Redraw = {
-  readonly source: string
-  readonly redrawn: Set<string>
-  readonly themeNode: HTMLElement
-  readonly themeVariables: Readonly<Record<string, string | boolean>>
-  readonly isCancelled: () => boolean
-}
-
-type TopDownFit = Redraw & {
+type TopDownFit = {
   readonly node: HTMLPreElement
   readonly code: string
-}
-
-/**
- * 差し込んだ図に枠を超えたラベルがあれば、覚えた SVG を捨てて描き直して差す。
- * mermaid はラベルの寸法を描く瞬間に焼くので、表示の時点で字が広がると同じ形で切れ続ける。
- * 描き直しは1つの図のソースにつき1回まで（描き直しても切れるなら、そのまま表示する）。
- */
-async function redrawWhenClipped(
-  node: HTMLPreElement,
-  placed: boolean,
-  redraw: Redraw,
-): Promise<boolean> {
-  const { source, redrawn, themeNode, themeVariables, isCancelled } = redraw
-  if (clippedLabelCount(node) === 0 || redrawn.has(source)) {
-    return placed
-  }
-  redrawn.add(source)
-  drawn.delete(source)
-  const fresh = await renderAndRemember(source, themeNode, themeVariables)
-  if (isCancelled()) {
-    return placed
-  }
-  return showRendered(node, fresh)
+  readonly themeNode: HTMLElement
+  readonly theme: FigureTheme
+  readonly isCancelled: () => boolean
 }
 
 /**
@@ -342,21 +260,17 @@ async function redrawWhenClipped(
  * 初めて描くときも覚えた SVG を差すときも、同じソースと幅なら同じ形になる。
  */
 async function fitTopDown(fit: TopDownFit): Promise<void> {
-  const { node, code, themeNode, themeVariables, isCancelled } = fit
+  const { node, code, themeNode, theme, isCancelled } = fit
   const topDown = topDownSource(code)
   if (topDown !== undefined) {
     await loadVendorScript(MERMAID_SRC)
-    const redraw = { ...fit, source: topDown }
     const cached = drawn.get(topDown)
     if (cached === undefined) {
-      const diagram = await renderAndRemember(topDown, themeNode, themeVariables)
-      if (isCancelled() || (await redrawWhenClipped(node, showRendered(node, diagram), redraw))) {
+      const diagram = await renderAndRemember(topDown, themeNode, theme)
+      if (isCancelled() || showRendered(node, diagram)) {
         return
       }
-    } else if (
-      !isCancelled() &&
-      (await redrawWhenClipped(node, insertDiagram(node, cached), redraw))
-    ) {
+    } else if (!isCancelled() && insertDiagram(node, cached)) {
       return
     }
   }

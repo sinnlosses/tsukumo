@@ -61,7 +61,7 @@ describe("graph の部品の mermaid のソースと凡例", () => {
     expect(sourceOf("甲 | 説明 <b> & 続き\n甲 -> 乙\n甲 -> 丙")).toBe(
       [
         "flowchart LR",
-        '  n0["甲<br/><small>説明 #lt;b#gt; #amp; 続き</small>"]',
+        '  n0["甲<br/><sub>説明 #lt;b#gt; #amp; 続き</sub>"]',
         '  n1["乙"]',
         '  n2["丙"]',
         "  n0 --> n1",
@@ -69,7 +69,7 @@ describe("graph の部品の mermaid のソースと凡例", () => {
       ].join("\n"),
     )
     expect(sourceOf("甲 | 一行目\\n二行目&\\n三行目")).toContain(
-      'n0["甲<br/><small>一行目<br/>二行目#amp;<br/>三行目</small>"]',
+      'n0["甲<br/><sub>一行目<br/>二行目#amp;<br/>三行目</sub>"]',
     )
   })
 

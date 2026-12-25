@@ -20,7 +20,7 @@ const REFERENCE_ATTRIBUTES: ReadonlySet<string> = new Set([
   "ping",
 ])
 
-/** `a` の行き先の属性。SVG の `a` は `xlink:href`、foreignObject の中の HTML の `a` は `href` に持つ。 */
+/** `a` の行き先の属性。SVG2 の `a`（mermaid 13 が描く形）は `href`、SVG 1.1 の `a` は `xlink:href` に持つ。 */
 const LINK_ATTRIBUTES: ReadonlySet<string> = new Set(["href", "xlink:href"])
 
 /**

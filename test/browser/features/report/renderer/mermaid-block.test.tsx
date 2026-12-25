@@ -214,12 +214,9 @@ describe("MermaidBlock の図の中のリンク", () => {
   function svgWithLinks(id: string): string {
     return [
       `<svg id="${id}">`,
-      `<a xlink:href="${LINKED}/node"><text>架空のノード</text></a>`,
-      `<foreignObject><div xmlns="http://www.w3.org/1999/xhtml">`,
-      `<a href="${LINKED}/label">架空のラベル</a>`,
-      `<a href="javascript:alert(1)">架空の危険</a>`,
-      `<a href="relative/page">架空の相対</a>`,
-      `</div></foreignObject>`,
+      `<a href="${LINKED}/node"><text>架空のノード</text></a>`,
+      `<a href="javascript:alert(1)"><text>架空の危険</text></a>`,
+      `<a href="relative/page"><text>架空の相対</text></a>`,
       `</svg>`,
     ].join("")
   }
@@ -240,13 +237,12 @@ describe("MermaidBlock の図の中のリンク", () => {
     expect(
       [...pre.querySelectorAll("a")].map((a) => [
         a.textContent,
-        a.getAttribute("href") ?? a.getAttribute("xlink:href"),
+        a.getAttribute("href"),
         a.getAttribute("target"),
         a.getAttribute("rel"),
       ]),
     ).toEqual([
       ["架空のノード", `${LINKED}/node`, "_blank", "noopener noreferrer"],
-      ["架空のラベル", `${LINKED}/label`, "_blank", "noopener noreferrer"],
       ["架空の危険", null, null, null],
       ["架空の相対", null, null, null],
     ])
@@ -476,37 +472,6 @@ describe("MermaidBlock の拡大", () => {
   })
 })
 
-describe("MermaidBlock の枠を超えたラベル", () => {
-  const labelledSvg = (id: string): string =>
-    `<svg id="${id}"><g class="node"><foreignObject width="100" height="40"><div></div></foreignObject></g></svg>`
-
-  it("切れた図は1回だけ描き直し、描き直しても切れるなら繰り返さない", async () => {
-    renderDiagram.mockImplementation((id: string) => Promise.resolve({ svg: labelledSvg(id) }))
-    vi.spyOn(Element.prototype, "scrollHeight", "get").mockReturnValue(60)
-    render(<MermaidBlock code="graph TD\n  Clip1" />)
-    await finishLoading()
-
-    await waitFor(() => {
-      expect(renderDiagram).toHaveBeenCalledTimes(2)
-    })
-    await act(async () => {
-      await Promise.resolve()
-    })
-    expect(renderDiagram).toHaveBeenCalledTimes(2)
-  })
-
-  it("収まっている図は描き直さない", async () => {
-    renderDiagram.mockImplementation((id: string) => Promise.resolve({ svg: labelledSvg(id) }))
-    const view = render(<MermaidBlock code="graph TD\n  Clip2" />)
-    await finishLoading()
-    await waitFor(() => {
-      expect(view.container.querySelector("pre svg")).not.toBeNull()
-    })
-
-    expect(renderDiagram).toHaveBeenCalledTimes(1)
-  })
-})
-
 describe("MermaidBlock のソースの色のトークン", () => {
   it("var(--…) を hex に置き換えてから描く", async () => {
     render(<MermaidBlock code={"graph T1\n  classDef a stroke:var(--state-ok),fill:var(--ink)"} />)
@@ -539,7 +504,7 @@ describe("mermaid の図の色をトークンの参照で書く", () => {
     const pre = document.createElement("pre")
     const svg = document.createElementNS(SVG_NS, "svg")
     const style = document.createElementNS(SVG_NS, "style")
-    style.textContent = ".a { fill: #AABBCC; stroke: #112233; color: rgb(17, 34, 51); }"
+    style.textContent = ".a { fill: #AABBCC; stroke: #112233; }"
     const rect = document.createElementNS(SVG_NS, "rect")
     rect.setAttribute("fill", "#aabbcc")
     rect.setAttribute("stroke", "#99aa00")
@@ -547,7 +512,7 @@ describe("mermaid の図の色をトークンの参照で書く", () => {
     svg.append(style, rect)
     pre.append(svg)
     document.body.append(pre)
-    theme.resolveThemeVariables(pre)
+    theme.resolveFigureTheme(pre)
     return pre
   }
 
@@ -560,7 +525,7 @@ describe("mermaid の図の色をトークンの参照で書く", () => {
     theme.writeTokenColors(pre)
 
     expect(pre.querySelector("style")?.textContent).toBe(
-      ".a { fill: var(--surface-raised, #AABBCC); stroke: var(--ink, #112233); color: var(--ink, rgb(17, 34, 51)); }",
+      ".a { fill: var(--surface-raised, #AABBCC); stroke: var(--ink, #112233); }",
     )
     const rect = pre.querySelector("rect")
     expect(rect?.getAttribute("fill")).toBe("var(--surface-raised, #aabbcc)")
@@ -593,5 +558,33 @@ describe("mermaid の図の色をトークンの参照で書く", () => {
     theme.forgetTokens()
 
     expect(pinText()).toBe("")
+  })
+
+  // mermaid 13 の形の箱（rx 無し・状態・丸い端）・エッジラベル・参加者の箱を持つ SVG を2つ並べ、規則ごとに当たった要素の名前を返す
+  function sheetHits(): readonly (readonly string[])[] {
+    const figure = (id: string): string =>
+      `<svg id="${id}"><g class="node"><rect data-id="${id}-box"></rect><rect data-id="${id}-state" rx="5"></rect><rect data-id="${id}-stadium" rx="17.5"></rect></g><g class="edgeLabel"><rect data-id="${id}-label" rx="6"></rect><text data-id="${id}-text"></text></g><rect class="actor" data-id="${id}-actor" rx="3"></rect></svg>`
+    document.body.innerHTML = figure("figure-1") + figure("figure-2")
+    const style = document.createElement("style")
+    style.textContent = theme.resolveFigureTheme(document.body).sheet("figure-1")
+    document.head.append(style)
+    const rules = [...(style.sheet?.cssRules ?? [])].filter((rule) => rule instanceof CSSStyleRule)
+    style.remove()
+    return rules.map((rule) =>
+      [...document.querySelectorAll(rule.selectorText)].map(
+        (element) => element.getAttribute("data-id") ?? element.id,
+      ),
+    )
+  }
+
+  it("差す見た目の規則は、どれも渡した id の SVG の中の要素だけに当たる", () => {
+    const hits = sheetHits()
+
+    expect(hits.every((elements) => elements.length > 0)).toBe(true)
+    expect(hits.flat().filter((element) => !element.startsWith("figure-1"))).toEqual([])
+  })
+
+  it("角は rx の無い箱・状態の箱・参加者の箱に当て、丸い端の箱には当てない", () => {
+    expect(sheetHits()).toContainEqual(["figure-1-box", "figure-1-state", "figure-1-actor"])
   })
 })

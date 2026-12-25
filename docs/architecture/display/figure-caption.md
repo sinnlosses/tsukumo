@@ -41,8 +41,8 @@
   それでも下回る図は、読む面の段（`full`）に縦横比のまま幅と高さの上限へ縮めて置き、`pre` に `data-figure-shrunk` を付けて頭に空けた帯の右端へ「拡大」の印を出す（横にはスクロールしない。`Row` のセルの中では読む面がセルになる）。
   印も図も押すと既存の拡大が開く。題つきの図は、全部の段の外枠を紙の中央に置く（題は図の下・図の幅の中で中央。`screen-design/layout.md`「文字の揃え」）。
   段は描いた時点の幅で決め、ビューポートの幅が変わっても測り直さない。前後の部品の側の図は側の幅に収めるので段を当てない。
-  mermaid は箱の寸法を描く瞬間のラベルの幅で焼くので、差した時点で字が広がると箱のラベルが切れる。
-  差した図に枠（`foreignObject`）を超えたラベルがあれば、覚えた SVG を捨てて1回だけ描き直す（描き直しても切れる図は繰り返さず、そのまま表示する。TD に置き換えた図も同じ）。
+  mermaid は箱のラベルを SVG の `text` で描き、行の折り返しと箱の寸法を描く瞬間に canvas で測った字の幅で焼く。
+  差した先のレポートの字の組み方（`text-autospace`・字間・カーニング）は、図に差した `<style>` が SVG の中だけ既定へ戻すので、差したあとに字が広がって箱から切れることはなく、描き直さない。
   確かめる場面は `report-graph-wide`（LR・12 ノード）・`report-graph-scroll`（自然幅が読む面を超える TD。収めて拡大の印を出す）、数は `capture-view.ts --paper-metric` の「svg の文字の最小 px」と「11px 未満の図」（差し戻しにはしない）。`Svg` の部品の字は「svg の字の重なり」（重なる組の数）と「svg の字のはみ出し」（viewBox の外へ出た字の数）を図の数と並べて出し、最小 px にも入る（これも差し戻しにはしない。場面は `svg-line-label`）
 - **主経路の長い `graph` は、tsukumo が段の帯に並べて座標を決める**（`docs/architecture/adr/0034-figure-description-drawn-by-tsukumo.md`・`docs/architecture/adr/0147-long-flow-bands-and-connectors.md`）。
   主経路は戻り道でないエッジで辿る最長の一本道で、**6 ノード以上**の図を `src/browser/features/report/domain/graph-fold.ts` が帯に分け、帯ごとに1行で主経路の段を左から右へ一直線に並べ、

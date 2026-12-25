@@ -12,29 +12,19 @@ declare global {
     readonly initialize: (options: {
       readonly startOnLoad: boolean
       readonly theme: string
-      /** 図の配置の計算。mermaid 12.1.0 の既定は `elk`。 */
-      readonly layout: "dagre" | "elk"
       /** `theme: "base"` のときだけ効く。値は hex のみ（CSS 変数・色名は受け取らない）。 */
       readonly themeVariables: Readonly<Record<string, string | boolean>>
+      /** 群の題を置く場所。flowchart・状態図などが読む。 */
+      readonly groupTitlePosition: "top-left"
       readonly securityLevel: string
-      /** 図ごとの `<style>` に足す CSS。テーマ変数で消せない箇所（属性で付く `filter` など）に使う。 */
-      readonly themeCSS: string
       /**
-       * 失敗したときに mermaid 自身がエラーの絵を `<pre class="mermaid">` の中へ描くのを止める。
-       * `true` だと `render()` は絵を描くかわりに Promise を reject する。
+       * 失敗したときに `run()`・`mount()` がエラーの絵を要素へ差すのを止める。
+       * `render()` は設定によらず、絵を描かずに Promise を reject する。
        */
       readonly suppressErrorRendering: boolean
     }) => void
-    /**
-     * `id` は SVG の `id` と中の `<style>` の接頭辞になる。
-     * 戻り値の `bindFunctions` は使わない。strict でも body 直下に `position: absolute` の `div.mermaidTooltip` を足し、狭い画面でページが縦に伸びる。
-     * `container` を渡すと、ラベルを測る仮の箱を body の直下でなくその中に置く（描く前に中身を空にする）。
-     */
-    readonly render: (
-      id: string,
-      code: string,
-      container?: Element,
-    ) => Promise<{ readonly svg: string }>
+    /** `id` は SVG の根の `id` になり、中の id はすべてこれを頭に持つ。 */
+    readonly render: (id: string, code: string) => Promise<{ readonly svg: string }>
   }
 
   /**

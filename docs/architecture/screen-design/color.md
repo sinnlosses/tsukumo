@@ -168,7 +168,8 @@
 `theme: "base"` + `darkMode: true` に、トークンを hex に解いた `themeVariables`（地は `surface`・
 ノードは `surface-raised` を `surface` に重ねた色・字は `ink`・線は `ink-quiet` を `surface` に重ねた色・
 囲みは `surface`）を渡し、`dropShadow: "none"`・`useGradient: false` で既定の影と傾斜をやめる。
-エッジラベルは地を持たず、字の縁取り（`surface` の色の `-webkit-text-stroke`）で線と分ける。群の地はノードの地（`surface-raised`）と見分けるため `surface` 側に寄せる（`graph-ground-*` は系列の色を `surface` に 5% 混ぜた色）。ノードの角は `radius-md`。属性で付く `filter`（シーケンス図の参加者の箱）は `themeCSS` で消す。
+エッジラベルは地を持たず、字の縁取り（`surface` の色の `stroke` を `paint-order: stroke fill` で字の下に敷く）で線と分ける。群の地はノードの地（`surface-raised`）と見分けるため `surface` 側に寄せる（`graph-ground-*` は系列の色を `surface` に 5% 混ぜた色）。ノードの角は `radius-md`。
+角とエッジラベルの縁取りは `themeVariables` では渡せないので、描いた SVG の `id` で範囲を切った `<style>` を SVG の末尾に差して当てる（`mermaid-theme.ts` の `resolveFigureTheme`）。
 `themeVariables` は色を hex でしか受け取らない。使う人が地や字の色を差し替えたら、
 覚えた図を捨てて描き直す。
 

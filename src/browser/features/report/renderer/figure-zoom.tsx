@@ -35,30 +35,6 @@ const SVG_COPIED_PROPERTIES = [
   "font-weight",
 ] as const
 
-// foreignObject の中の HTML の字（mermaid の箱と矢印のラベル）。
-// 箱の幅はページの書体で測ってあるので、書体が違うと末尾の字が箱の外に出て切れる。
-const HTML_COPIED_PROPERTIES = [
-  "color",
-  "font-family",
-  "font-size",
-  "font-weight",
-  "font-style",
-  "font-feature-settings",
-  "font-kerning",
-  "-webkit-font-smoothing",
-  "line-height",
-  "letter-spacing",
-  "word-spacing",
-  "text-autospace",
-  "text-align",
-  "white-space",
-  "word-break",
-  "overflow-wrap",
-  "line-break",
-] as const
-
-const SVG_NAMESPACE = "http://www.w3.org/2000/svg"
-
 type FigureZoomTriggerProps = typeof reportExportMark.zoom & {
   readonly role: "button"
   readonly tabIndex: 0
@@ -153,7 +129,7 @@ export function ZoomableSvgFigure(props: ZoomableSvgFigureProps): ReactElement {
 
 /**
  * 押した先が図の中のリンクの中か。リンクは新しいタブで開くので、拡大は重ねて開かない。
- * SVG の `a` の行き先は `xlink:href` にあり CSS の `a[href]` に当たらないので、属性を直に見る。
+ * SVG の `a` は行き先を `href` か `xlink:href` に持つので、両方の属性を見る。
  */
 function isInsideLink(target: EventTarget): boolean {
   if (!(target instanceof Element)) {
@@ -201,24 +177,17 @@ function naturalSize(svg: SVGSVGElement): { readonly width: number; readonly hei
   return { width: rect.width, height: rect.height }
 }
 
-/**
- * 同じ形の2つの木を並べて歩き、計算済みの値を書く。`foreignObject` の中の HTML には字の値を書く。
- * `<img>` の中ではページの web フォントが読めず幅が測ったときより広がりうるので、`foreignObject` ははみ出しを切らない。
- */
+/** 同じ形の2つの木を並べて歩き、計算済みの値を書く。 */
 function copyComputedStyle(source: Element, target: Element): void {
-  const properties =
-    source.namespaceURI === SVG_NAMESPACE ? SVG_COPIED_PROPERTIES : HTML_COPIED_PROPERTIES
   const computed = getComputedStyle(source)
-  const declarations = properties
-    .map((property) => [property, computed.getPropertyValue(property)] as const)
+  const declarations = SVG_COPIED_PROPERTIES.map(
+    (property) => [property, computed.getPropertyValue(property)] as const,
+  )
     .filter(([, value]) => value !== "")
     .map(([property, value]) => `${property}:${value}`)
-  const overflow = source.localName === "foreignObject" ? ["overflow:visible"] : []
   target.setAttribute(
     "style",
-    [target.getAttribute("style") ?? "", ...declarations, ...overflow]
-      .filter((part) => part !== "")
-      .join(";"),
+    [target.getAttribute("style") ?? "", ...declarations].filter((part) => part !== "").join(";"),
   )
   const sourceChildren = Array.from(source.children)
   const targetChildren = Array.from(target.children)
