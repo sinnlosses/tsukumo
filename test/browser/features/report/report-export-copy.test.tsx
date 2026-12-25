@@ -335,7 +335,8 @@ describe("最終レポートの写し", () => {
     expect(themed.map((element) => element.getAttribute("data-astryx-theme"))).toEqual([
       "架空のテーマ",
     ])
-    expect(themed[0]?.querySelector("button")?.textContent).toContain("甲の案")
+    expect(themed[0]?.querySelector("button")).toBeNull()
+    expect(themed[0]?.textContent).toContain("甲の案")
     expect(copy.hasAttribute("data-astryx-theme")).toBe(false)
     expect(copy.querySelector("[data-report-export]")).toBeNull()
   })

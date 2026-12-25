@@ -16,7 +16,8 @@ import {
   TableRow,
 } from "../../../components/ui/table/table.tsx"
 import type { ColumnAlign } from "../domain/table-layout.ts"
-import { FoldedTableBody, tableLeafClassNames } from "../markdown.tsx"
+import { ExportDetailToggle, FoldedTableBody, tableLeafClassNames } from "../markdown.tsx"
+import { useReportExportStatic } from "../report-export-static.ts"
 import styles from "./leaf.module.css"
 
 export type LeafTableAlign = ColumnAlign | "center"
@@ -150,34 +151,52 @@ function DetailedRow(props: {
 }): ReactElement {
   const { row, detail, alignOf } = props
   const [open, setOpen] = useState(false)
+  const exporting = useReportExportStatic()
   const toggle = (): void => {
     setOpen(!open)
   }
+  const toggleLabel = `${detail.label}の詳しい中身`
   return (
     <>
-      <TableRow header={false} className="" opener={{ open, onToggle: toggle }}>
+      <TableRow
+        header={false}
+        className=""
+        {...(!exporting && { opener: { open, onToggle: toggle } })}
+      >
         <BodyCells
           row={row}
           alignOf={alignOf}
           lead={
-            <Button
-              variant="ghost"
-              size="label"
-              pressed="none"
-              disabled={false}
-              ariaLabel={`${detail.label}の詳しい中身`}
-              disclosure={{ kind: "expander", expanded: open }}
-              className={styles["table-detail-toggle"]}
-              onClick={toggle}
-            >
-              <DisclosureMark open={open} />
-            </Button>
+            exporting ? (
+              <ExportDetailToggle
+                label={toggleLabel}
+                checked={open}
+                className={styles["table-detail-spacer"] ?? ""}
+              />
+            ) : (
+              <Button
+                variant="ghost"
+                size="label"
+                pressed="none"
+                disabled={false}
+                ariaLabel={toggleLabel}
+                disclosure={{ kind: "expander", expanded: open }}
+                className={styles["table-detail-toggle"]}
+                onClick={toggle}
+              >
+                <DisclosureMark open={open} />
+              </Button>
+            )
           }
         />
       </TableRow>
-      {open && (
+      {(open || exporting) && (
         <TableDetailRow
-          className={clsx(styles["table-detail-row"], tableLeafClassNames.tableDetailRow)}
+          className={clsx(
+            styles["table-detail-row"],
+            tableLeafClassNames.tableDetailRow,
+            exporting && "report-export-detail",
+          )}
           cellClassName={styles["table-detail-cell"] ?? ""}
           span={Math.max(1, row.cells.length)}
         >

@@ -1,9 +1,11 @@
 // 最終レポートの根の要素から、HTML の書き出しに使う写しを作る。
 // 根を複製してから書き換えるので、画面のレポートの DOM は変えない。
 // 落とす・止める・字にする・開く要素は、部品が描くときに付けた `reportExportMark` の印だけで見分け、ここは部品の形を知らない。
+// 残った押しボタンだけは、印によらず一律に字の入れ物にする。
 
 import { PRINT_MARKED } from "./print-mark.ts"
 import { reportExportCss } from "./report-export-css.ts"
+import { withReportExportStatic } from "./report-export-static.ts"
 
 const MARK = "data-report-export"
 const MARK_VALUE = "data-report-export-value"
@@ -88,8 +90,11 @@ export function reportExport(
   root: Element,
   charts: ReadonlyMap<Element, ExportChartImages> = new Map(),
 ): { readonly html: string; readonly css: string } {
-  const copy = reportExportCopy(root, charts)
-  return { html: copy.outerHTML, css: reportExportCss(copy, root.ownerDocument) }
+  // CSS も全部を描いているあいだに集める。畳んだ行にだけある要素の規則が当たるようにする
+  return withReportExportStatic(() => {
+    const copy = reportExportCopy(root, charts)
+    return { html: copy.outerHTML, css: reportExportCss(copy, root.ownerDocument) }
+  })
 }
 
 /** 根の要素の写し。印を読み替えたあとの要素で、文書には繋がっていない。 */
@@ -114,7 +119,19 @@ function reportExportCopy(root: Element, charts: ReadonlyMap<Element, ExportChar
     toDetails(marked)
   }
   copy.querySelectorAll(`[${ZOOM_MARK}]`).forEach(toZoom)
+  stopControls(copy)
   return copy
+}
+
+/** 写しに残った押しボタンは押しても動かないので、字の入れ物にする。 */
+function stopControls(copy: Element): void {
+  for (const button of copy.querySelectorAll("button")) {
+    spanOf(button)
+  }
+  for (const element of copy.querySelectorAll('[role="button"]')) {
+    element.removeAttribute("role")
+    element.removeAttribute("tabindex")
+  }
 }
 
 /**
@@ -188,10 +205,14 @@ function toZoom(marked: Element, index: number): void {
   trigger.append(label)
 }
 
-/** `button` を、同じ class と中身の `span` に替えて返す。 */
+/** `button` を、同じ class・`style`・`data-*` と中身の `span` に替えて返す。テーマの規則は属性でも当たる。 */
 function spanOf(button: Element): Element {
   const span = button.ownerDocument.createElement("span")
-  span.className = button.className
+  for (const { name, value } of button.attributes) {
+    if (name === "class" || name === "style" || name.startsWith("data-")) {
+      span.setAttribute(name, value)
+    }
+  }
   span.append(...button.childNodes)
   button.replaceWith(span)
   return span

@@ -37,8 +37,8 @@
      開いた詳しい中身の行は行に数えず、開いた5行目の隙間は詳しい中身の行の下に置く。 */
   &
     table:not(:global(.astryx-table))
-    tbody:has(tr:nth-child(6 of :not(.report-table-detail-row)))
-    tr:nth-child(5n of :not(.report-table-detail-row)):not(
+    tbody:has(tr:nth-child(6 of :not(.report-table-detail-row, :global(.report-export-more))))
+    tr:nth-child(5n of :not(.report-table-detail-row, :global(.report-export-more))):not(
       :last-child,
       :has(+ .report-table-detail-row)
     )
@@ -48,8 +48,8 @@
   }
   &
     table:not(:global(.astryx-table))
-    tbody:has(tr:nth-child(6 of :not(.report-table-detail-row)))
-    tr:nth-child(5n of :not(.report-table-detail-row))
+    tbody:has(tr:nth-child(6 of :not(.report-table-detail-row, :global(.report-export-more))))
+    tr:nth-child(5n of :not(.report-table-detail-row, :global(.report-export-more)))
     + .report-table-detail-row:not(:last-child)
     td {
     border-bottom-color: transparent;

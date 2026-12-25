@@ -18,6 +18,7 @@ import { useTermNotesFor } from "./leaf/term-note-scope.tsx"
 import styles from "./markdown.module.css"
 import type { ChartTooltipControl } from "./renderer/chart-tooltip.ts"
 import { CompareSwap, type SwapSettings, SwapSideContext } from "./renderer/compare-swap.tsx"
+import { ExportDetailToggle } from "./renderer/export-toggle.tsx"
 import type { FenceFigureLanguage } from "./renderer/fence-figure.tsx"
 import {
   CaptionedFigure,
@@ -292,7 +293,7 @@ export { CaptionedFigure, FigureCaptionScope, useCaptionedScope, useCaptionRow }
 
 export { CodeSpan }
 
-export { ReportFold }
+export { ExportDetailToggle, ReportFold }
 
 export { diffLines, sideLines, type SideLineDiff }
 

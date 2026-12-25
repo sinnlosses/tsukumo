@@ -96,7 +96,21 @@ details > summary::-webkit-details-marker { display: none; }
   max-width: calc(100vw - 48px) !important;
   max-height: calc(100vh - 48px) !important;
 }
+.report-export-more-toggle,
+.report-export-detail-toggle { position: absolute; width: 1px; height: 1px; margin: 0; opacity: 0; pointer-events: none; }
+.report-export-more-toggle + label,
+.report-export-detail-toggle + label { cursor: pointer; }
+.report-export-more-toggle:focus-visible + label,
+.report-export-detail-toggle:focus-visible + label { outline: 2px solid var(--accent); outline-offset: 2px; }
+.report-export-detail-toggle:checked + label > span { rotate: 90deg; }
+li.report-export-more { display: block; list-style: none; }
+@media screen {
+  li.report-export-more:not(:has(> input:checked)) ~ li,
+  tr.report-export-more:not(:has(input:checked)) ~ tr,
+  tr:not(:has(input.report-export-detail-toggle:checked)) + tr.report-export-detail { display: none !important; }
+}
 @media print {
+  .report-export-more { display: none !important; }
   html { background: none; }
   main { margin: 0; padding: 0; box-shadow: none; max-width: none; }
   details { border: none; padding: 0; }
