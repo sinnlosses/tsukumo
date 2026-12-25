@@ -38,14 +38,14 @@ function rows(count: number, actualMinutes: number, overrides: Overrides = {}) {
 describe("estimateFitOf", () => {
   it("下限の5件に満たない群は持たず、5件で持つ", () => {
     expect(estimateFitOf(rows(4, 10), NOW)).toEqual({})
-    expect(estimateFitOf(rows(5, 10), NOW).solo).toEqual({ count: 5, ratio: 0.5, inRange: 5 })
+    expect(estimateFitOf(rows(5, 10), NOW).solo).toEqual({ count: 5, multiplier: 0.7, inRange: 5 })
   })
 
-  it("実際は結論までから答え待ちを引く。倍率は上限に対する中央値の小数1桁", () => {
+  it("実際は結論までから答え待ちを引く。補正倍率は中点に対する中央値の小数1桁", () => {
     const entries = [18, 22, 30, 24, 40].map((minutes) =>
       row(1, minutes + 6, { askingMs: 6 * MINUTE }),
     )
-    expect(estimateFitOf(entries, NOW).solo).toEqual({ count: 5, ratio: 1.2, inRange: 1 })
+    expect(estimateFitOf(entries, NOW).solo).toEqual({ count: 5, multiplier: 1.7, inRange: 1 })
   })
 
   it("範囲は下限以上・上限以下の端を含む", () => {
@@ -68,13 +68,22 @@ describe("estimateFitOf", () => {
     const old = Array.from({ length: 5 }, () => row(20, 60))
     const entries = [...old, ...rows(30, 10), ...rows(5, 40, { delegated: true })]
     expect(estimateFitOf(entries, NOW)).toEqual({
-      delegated: { count: 5, ratio: 2, inRange: 0 },
-      solo: { count: 30, ratio: 0.5, inRange: 30 },
+      delegated: { count: 5, multiplier: 2.8, inRange: 0 },
+      solo: { count: 30, multiplier: 0.7, inRange: 30 },
     })
   })
 
-  it("倍率は小数1桁に丸める", () => {
+  it("補正倍率は小数1桁に丸める", () => {
     const entries = rows(5, 13)
-    expect(estimateFitOf(entries, NOW).solo?.ratio).toBe(0.7)
+    expect(estimateFitOf(entries, NOW).solo?.multiplier).toBe(0.9)
+  })
+
+  it("分母は下限と上限の中点（√(下限×上限)）", () => {
+    const entries = rows(5, 10, { estimate: { minMinutes: 10, maxMinutes: 40 } })
+    expect(estimateFitOf(entries, NOW).solo?.multiplier).toBe(0.5)
+  })
+
+  it("0.1 未満は 0.1 にする", () => {
+    expect(estimateFitOf(rows(5, 0.5), NOW).solo?.multiplier).toBe(0.1)
   })
 })

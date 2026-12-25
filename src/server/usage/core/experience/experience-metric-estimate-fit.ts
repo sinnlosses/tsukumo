@@ -51,11 +51,14 @@ function groupFitOf(newestFirst: readonly EstimatedConclusion[]): readonly Estim
     return []
   }
   const actuals = taken.map((entry) => (entry.untilConclusionMs - entry.askingMs) / MINUTE_MS)
-  const ratios = taken.map((entry, index) => (actuals[index] ?? 0) / entry.estimate.maxMinutes)
+  const ratios = taken.map(
+    (entry, index) =>
+      (actuals[index] ?? 0) / Math.sqrt(entry.estimate.minMinutes * entry.estimate.maxMinutes),
+  )
   return [
     {
       count: taken.length,
-      ratio: Math.round((median(ratios) ?? 0) * 10) / 10,
+      multiplier: Math.max(0.1, Math.round((median(ratios) ?? 0) * 10) / 10),
       inRange: taken.filter((entry, index) => {
         const actual = actuals[index] ?? 0
         return actual >= entry.estimate.minMinutes && actual <= entry.estimate.maxMinutes

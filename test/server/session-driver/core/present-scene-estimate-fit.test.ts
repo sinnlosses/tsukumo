@@ -15,11 +15,11 @@ function sceneWith(estimateFit: EstimateFit): PresentScene {
   return { timeBand: "daytime", estimateFit }
 }
 
-const DELEGATED = { count: 12, ratio: 1.4, inRange: 5 }
-const SOLO = { count: 30, ratio: 0.8, inRange: 21 }
+const DELEGATED = { count: 30, multiplier: 0.4, inRange: 12 }
+const SOLO = { count: 30, multiplier: 0.3, inRange: 5 }
 
 describe("見積もりの当たり（deliverPresentScene）", () => {
-  it("群が初めて下限を越えたときと丸めた倍率が変わったときだけ渡す", () => {
+  it("群が初めて下限を越えたときと丸めた補正倍率が変わったときだけ渡す", () => {
     const first = deliverPresentScene(EMPTY_PRESENT_SCENE_MEMORY, sceneWith({ solo: SOLO }))
     expect(first.delivery.estimateFit).toEqual({ solo: SOLO })
 
@@ -34,7 +34,7 @@ describe("見積もりの当たり（deliverPresentScene）", () => {
 
     const moved = deliverPresentScene(
       crossed.memory,
-      sceneWith({ solo: { ...SOLO, ratio: 0.9 }, delegated: DELEGATED }),
+      sceneWith({ solo: { ...SOLO, multiplier: 0.4 }, delegated: DELEGATED }),
     )
     expect(moved.delivery.estimateFit).not.toBe(undefined)
   })
@@ -49,10 +49,10 @@ describe("見積もりの当たり（deliverPresentScene）", () => {
 describe("見積もりの当たり（文面）", () => {
   it("決まった語と数の1行で、下限に満たない群は文から外す", () => {
     expect(presentSceneNote({ estimateFit: { delegated: DELEGATED, solo: SOLO } })).toContain(
-      "- 見積もりの当たり: 委譲あり 直近12件で実際は見込みの上限の1.4倍（範囲に入ったのは5件）、委譲なし 直近30件で0.8倍（21件）",
+      "- 見積もりの当たり: 次の見込みは、見立てた下限と上限に次の倍率を掛けて言う。委譲あり 0.4倍（直近30件中12件が範囲内）、委譲なし 0.3倍（直近30件中5件が範囲内）",
     )
     expect(presentSceneNote({ estimateFit: { solo: SOLO } })).toContain(
-      "- 見積もりの当たり: 委譲なし 直近30件で実際は見込みの上限の0.8倍（範囲に入ったのは21件）",
+      "- 見積もりの当たり: 次の見込みは、見立てた下限と上限に次の倍率を掛けて言う。委譲なし 0.3倍（直近30件中5件が範囲内）",
     )
     expect(presentSceneNote({ estimateFit: {} })).toBe("")
   })
