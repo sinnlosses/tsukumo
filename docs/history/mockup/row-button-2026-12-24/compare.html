@@ -1,0 +1,540 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8" />
+<title>一覧の行のボタンのラッパー部品 — 今の 18 箇所と、見た目の案 (i)・(ii)・(iii) の見本（2026-12-24・GH-3450）</title>
+<style>
+  :root { color-scheme: dark; }
+  body { margin: 0; padding: 24px 28px 64px; background: #141318; color: #ece9ef; font: 14px/1.7 system-ui, "Hiragino Sans", sans-serif; }
+  h1 { font-size: 24px; line-height: 1.35; margin: 0 0 10px; }
+  h2 { font-size: 20px; margin: 44px 0 8px; padding-top: 14px; border-top: 1px solid #2c2a33; }
+  h3 { font-size: 16px; margin: 26px 0 6px; }
+  h3 small, h2 small { font-weight: 400; color: #9a95a0; margin-left: 8px; font-size: 13px; }
+  p, ul, ol { margin: 0 0 12px; color: #b9b4bf; max-width: 1180px; }
+  ul, ol { padding-left: 20px; }
+  code { font-size: 12.5px; color: #d9d3df; }
+  table { border-collapse: collapse; margin: 0 0 16px; font-size: 13px; color: #b9b4bf; }
+  th, td { padding: 6px 16px 6px 0; text-align: left; border-bottom: 1px solid #2c2a33; vertical-align: top; }
+  th { color: #ece9ef; font-weight: 600; }
+  .wide-table { max-width: 1340px; }
+  .rec { display: inline-block; margin-left: 6px; padding: 0 8px; border-radius: 999px; background: rgb(240 197 138 / 0.18); color: #f0c58a; font-size: 12px; font-weight: 600; line-height: 21px; }
+  .ok { color: #9fd5a8; } .warn { color: #f0c58a; } .ng { color: #f08a8a; }
+  .grid { display: grid; gap: 10px 18px; align-items: start; margin: 8px 0 18px; overflow-x: auto; }
+  .g1 { grid-template-columns: 132px max-content; }
+  .g2 { grid-template-columns: 132px max-content max-content; }
+  .grid .head { font-size: 12.5px; color: #ece9ef; font-weight: 600; }
+  .grid .state { font-size: 12.5px; color: #9a95a0; padding-top: 4px; }
+  .none { font-size: 12.5px; color: #9a95a0; }
+  .grid img, .context img, .cmp img, .option img { display: block; border: 1px solid #2c2a33; border-radius: 6px; }
+  .state-head { margin: 14px 0 4px; font-size: 12.5px; font-weight: 600; color: #cfcad5; }
+  .cmp { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: flex-start; margin: 0 0 6px; overflow-x: auto; }
+  .cmp figure, .context figure, .option figure { margin: 0; }
+  .zoom-toggle:has(input:checked) ~ * :is(.grid, .cmp) img { zoom: 2; image-rendering: pixelated; }
+  .context { display: flex; gap: 18px; flex-wrap: wrap; margin: 6px 0 10px; }
+  .option { display: flex; flex-direction: column; gap: 18px; margin: 8px 0 18px; }
+  .option img { max-width: 100%; height: auto; }
+  figcaption { font-size: 12px; color: #9a95a0; margin-top: 4px; }
+  .zoom-toggle { position: sticky; top: 0; z-index: 1; display: inline-flex; gap: 8px; align-items: center; padding: 6px 12px; margin: 4px 0 8px; border: 1px solid #2c2a33; border-radius: 8px; background: #1d1b22; font-size: 13px; color: #cfcad5; }
+  pre { background: #1d1b22; border: 1px solid #2c2a33; border-radius: 8px; padding: 10px 14px; color: #cfcad5; max-width: 1180px; overflow-x: auto; font-size: 12.5px; }
+  dl { margin: 0 0 12px; color: #b9b4bf; max-width: 1180px; display: grid; grid-template-columns: max-content 1fr; gap: 2px 14px; font-size: 13px; }
+  dt { color: #ece9ef; font-weight: 600; }
+  dd { margin: 0; }
+</style>
+</head>
+<body>
+<h1>一覧の行のボタンのラッパー部品 — 今の 18 箇所と、見た目の案 (i)・(ii)・(iii)</h1>
+<p><code>components/ui/</code> の外で一覧の行そのものを押す素の <code>&lt;button&gt;</code> 18 箇所（分類 <code>docs/research/raw-button-classification.md</code> の箇所の表。うち4箇所は ADR 0170 論点 3 がこの課題へ移したもの）を、1つのラッパー部品にまとめるための見本。今の 18 箇所を撮り、論点 1（部品の中身）・論点 2（props）の答えを載せ、論点 3（見た目をそろえるか残すか）は代表の5行を作業ツリーで一時的に部品へ置き換えて案ごとに撮った（撮ったあと <code>git restore</code> で戻し、足したファイルは消した）。会話はすべて fake driver の架空の疑似セッション、ハブは <code>dist/hub</code> と手組みの snapshot を配る架空のハブと、様子を送るだけの置き物の部屋で撮った。</p>
+
+<dl>
+  <dt>撮り方</dt><dd>広い 1400x900 と狭い 390x844。切り抜きは等倍（CSS の 1px が画像の 1px）。行ごと・幅ごと・案ごとに新しい画面を開き直した</dd>
+  <dt>休み</dt><dd>何も触れていない形</dd>
+  <dt>hover</dt><dd>行にポインタを載せた形</dd>
+  <dt>フォーカス</dt><dd>Shift を押してから行へ <code>focus()</code> を当てた形。<code>:focus-visible</code> が当たったことを撮るたびに確かめた（今の 18 箇所で 27 枚、案の見本で 36 枚、すべて当たった）</dd>
+  <dt>現在地</dt><dd><code>aria-current</code> の付いた行（見ているやり取り・目次の現在地・今の会話・使っているキャラクター・開いている設定の面）</dd>
+  <dt>開いた</dt><dd>押してサイドシートや詳しい面を開いた行（<code>aria-expanded="true"</code>）</dd>
+  <dt>↑↓で選んだ</dt><dd>探す欄の ↑↓ で選んでいる行（<code>aria-selected="true"</code>）</dd>
+  <dt>進行中・しおり</dt><dd>行の中身の状態が地を持つ形（進行中のタスクの差し色の地・しおりを挟んだ記録の金の地）</dd>
+  <dt>押した・押せない</dt><dd>ハブの開いた部屋（<code>aria-pressed="true"</code>）・添えるシートの「ファイルを添える」が上限で押せない形（素の <code>disabled</code>）</dd>
+</dl>
+
+<label class="zoom-toggle"><input type="checkbox" /> 切り抜きを2倍に拡大して見る</label>
+
+<div>
+<h2>まとめ</h2>
+<table class="wide-table">
+  <tr><th>論点</th><th>答え</th></tr>
+  <tr><td>1 部品の中身</td><td><b>Astryx の <code>ListItem</code>・<code>Item</code> では包まず、<code>ui/</code> の中で素の <code>&lt;button&gt;</code> を持つラッパー部品にする</b>（<code>ui/option-menu/option-menu.tsx:49</code> の前例）。<code>onClick</code> の見えないボタンは読み上げの名前・<code>aria-expanded</code> などの状態・<code>id</code>・<code>tabIndex</code>・<code>ref</code>・素の <code>disabled</code> を今と同じに保てない。委譲の形（<code>interactiveRef</code>）は属性を保てるが、Item の箱を箇所ごとに打ち消すことになり、輪が2重になる。詳しくは「論点 1」</td></tr>
+  <tr><td>2 props</td><td>仮の名前 <code>RowButton</code>（<code>ui/row-button/row-button.tsx</code>）。中身は <code>children</code>、箱は <code>className</code>、状態は <code>current</code>・<code>selected</code>・<code>disclosure</code>・<code>pressed</code>・<code>disabled</code>・<code>ariaDisabled</code>、口は <code>onClick(event)</code>・<code>onKeyDown</code>・<code>buttonRef</code>・<code>autoFocus</code>、ほかに <code>id</code>・<code>tabIndex</code>・<code>ariaLabel</code>・<code>title</code>・<code>data</code>。18 箇所の今の属性をすべて同じ値で出せる。詳しくは「論点 2」</td></tr>
+  <tr><td>3 見た目</td><td>利用者に選んでもらう（下の問い）</td></tr>
+</table>
+
+<h3>論点 3 の問い</h3>
+<p><b>一覧の行のボタンのラッパー部品は、行の見た目（触れたときの地・フォーカスの輪・現在地と開いたときの地）を、どこまで部品の側でそろえて持つか。</b></p>
+<table class="wide-table">
+  <tr><th>案</th><th>部品が持つもの</th><th>呼ぶ側の <code>className</code> が持つもの</th><th>選んだあとの結果</th><th>見本の図</th></tr>
+  <tr><td>(i) そろえる</td><td>触れたときの地・フォーカスの輪・現在地・開いた・↑↓で選んだ の見た目を1通りずつ</td><td>箱（高さ・余白・中身の並び）と字</td><td>18 箇所の触れたときの地が <code>--surface-raised</code>、現在地が <code>--surface-accent</code> と太字、開いた行が <code>--surface-accent</code> と差し色の 1px の枠、輪が内側の 2px にそろう。しおりの金と進行中の差し色の地は消え、印と字だけが残る</td><td><code>option-i.png</code></td></tr>
+  <tr><td>(ii) 残す</td><td>素のボタンの初期化（幅いっぱい・左寄せ・枠なし・透明・字の継承）と属性だけ</td><td>箱・字と、地と印のすべて</td><td>見た目は 18 箇所とも今のまま。触れたときの地 8 通りと、切れて見えない輪（2か所）も残る</td><td><code>option-ii.png</code></td></tr>
+  <tr><td>(iii) 触れたときと輪だけそろえる</td><td>触れたときの地とフォーカスの輪</td><td>箱・字と、現在地・開いた・↑↓で選んだ・中身の状態の地</td><td>触れたときの地が <code>--surface-raised</code>、輪が内側の 2px の1通りになる。休みの見た目・現在地・開いた形・しおりと進行中の地は今のまま</td><td><code>option-iii.png</code></td></tr>
+</table>
+<p><b>推しは (iii)</b><span class="rec">推奨</span>。理由:</p>
+<ol>
+  <li>触れたときの地は 18 箇所で 8 通りあるが、どれも「この行を押せる」としか言っていない。意味の区別が無い見た目の違いなので1つにそろえる（ADR 0053 論点 3 の「見た目だけの区別は落とす」、<code>critique-rubric.md</code> の「Same type of action = same type of UI.」）。値は design-token 13.18 の2つ目（触れると行の地を <code>--surface-raised</code> に上げる）</li>
+  <li>輪を内側にすると、今は切れて見えない2か所（タスクの詳しい面の依存の行は輪がまったく見えず、目次の列の3行は上と角が切れる）がどれも見えるようになる。撮った画で確かめた</li>
+  <li>現在地・開いた・↑↓で選んだ・中身の状態の地は、箇所ごとに意味が違う（目次の現在地 <code>location</code>・設定の面 <code>page</code>・サイドシートを開いた行・探す欄の選択・進行中・しおり）。(i) で1通りにすると、しおりと進行中の地が消えて印だけになり、一覧を拾い読みする手がかりが減る。目次のやり取りの現在地は、群の灰の地の上に差し色の地が重なって2段になる。そろえるかどうかは、意味ごとに決めてから別の課題で判断できる</li>
+  <li>休みの見た目はどの箇所も変わらず、変わるのは触れたときとフォーカスだけなので、実装の件ごとの目視が軽い</li>
+</ol>
+<p>(i) を採る理由もある。現在地の印は今 5 通り（片側の 3px の線・左の 2px の線・8px の点・1px の枠・太字だけ）あり、片側の線は <code>impeccable</code> の <code>craft-floor.md</code> が避ける型（下の「設計システムの作法」）に当たる。(i) はこれをまとめて解く。(ii) は置き換えの差が 0 で、見た目の判断を先送りできる。</p>
+
+<h2>論点 3 の案ごとの見本</h2>
+<h3>案ごとの1枚 <small>広い 1400 の画面・実寸。選択肢の図に使う</small></h3>
+<div class="option">
+  <figure><img src="option-i.png" alt="(i) そろえる の代表5行" /><figcaption>(i) そろえる</figcaption></figure>
+  <figure><img src="option-ii.png" alt="(ii) 残す の代表5行" /><figcaption>(ii) 残す（見た目は今と同じ）</figcaption></figure>
+  <figure><img src="option-iii.png" alt="(iii) 触れたときと輪だけそろえる の代表5行" /><figcaption>(iii) 触れたときと輪だけそろえる</figcaption></figure>
+</div>
+
+<h3>そろえるときの値と理由</h3>
+<table class="wide-table">
+  <tr><th>見た目</th><th>値</th><th>理由</th><th>(i)</th><th>(iii)</th></tr>
+  <tr><td>触れたときの地</td><td><code>--surface-raised</code>（敷いた地に ink を1割重ねる）を、行の地の上の層に重ねる</td><td>design-token 13.18 の2つ目「触れると行の地を <code>--surface-raised</code> に上げる」。地の上の層に重ねるので、進行中・しおり・現在地の地を消さずに一段上げる</td><td>部品</td><td>部品</td></tr>
+  <tr><td>フォーカスの輪</td><td>2px の <code>--accent</code>（<code>page-base.css</code> の全体の輪と同じ）を、行の内側（<code>outline-offset: -2px</code>）に</td><td>一覧は区画の幅いっぱいで、外側の輪は <code>overflow</code> に切られる。<code>task-item.module.css</code> の <code>.task-item-row:focus-visible</code> が同じ理由で既に内側に描いている</td><td>部品</td><td>部品</td></tr>
+  <tr><td>現在地</td><td><code>--surface-accent</code> の地と、字の <code>--ink</code>・600</td><td><code>color.md</code> が <code>surface-accent</code> を選択の地と呼ぶ。色だけで言わないよう字の太さを添える（ADR 0170 で <code>ToggleButton</code> の太字を色以外の手がかりとして残したのと同じ）。片側の線は付けない（<code>craft-floor.md</code>）</td><td>部品</td><td>呼ぶ側</td></tr>
+  <tr><td>開いた</td><td><code>--surface-accent</code> の地と、内側の <code>--shadow-ring-thin</code>（差し色の 1px）</td><td>design-token の <code>--shadow-ring-thin</code> は「枠つきの差し色の印」。今の記憶とタスクの行の「地と細い枠」を、混ぜた色でなくトークンの値で描く</td><td>部品</td><td>呼ぶ側</td></tr>
+  <tr><td>↑↓で選んだ</td><td><code>--surface-raised</code> の地と、内側の 1px の <code>--rule</code></td><td>今の記憶とタスクの行の形（ink 9% と <code>--rule</code> の枠）を、トークンの地に置き換える。開いた（差し色の枠）と見分ける</td><td>部品</td><td>呼ぶ側</td></tr>
+</table>
+<p>Astryx の <code>Item</code> の触れたときの地は <code>--color-overlay-hover</code>（tsukumo のテーマでは ink 5%）で、13.18 の <code>--surface-raised</code>（ink 10%）より薄い。13.18 は表の行の開閉（<code>ui/table</code> の <code>TableRow</code> の <code>opener</code>）にも同じ値を決めているので、そちらにそろえた。</p>
+
+<h3>(i) そろえる で今から変わること</h3>
+<table class="wide-table">
+  <tr><th>行</th><th>地</th><th>印</th><th>字</th><th>高さ（1400 / 390）</th></tr>
+  <tr><td>日記の目次の日 <code>toc.tsx:42</code></td><td>触れたとき <code>--rule-quiet</code> → <code>--surface-raised</code>（一段濃い）</td><td>輪が外側 2px → 内側</td><td>変わらない</td><td>37.4 / 34.7px で変わらない</td></tr>
+  <tr><td>設定の検索の結果 <code>settings-search-result-list.tsx:52</code></td><td>触れたとき accent 12% → <code>--surface-raised</code>（差し色が抜けて灰）</td><td>輪が外側 → 内側</td><td>変わらない</td><td>60.8 / 57.4px で変わらない</td></tr>
+  <tr><td>できるようになったこと <code>ability-list.tsx:25</code></td><td>触れたとき ink 6% → <code>--surface-raised</code>。しおりの行の金の地（10%・触れると 16%）が消える</td><td>しおりの印「しおり」と理由の字だけが残る。輪が外側 → 内側</td><td>変わらない</td><td>64.2 / 82.9px（しおり 90 / 108.2px）で変わらない</td></tr>
+  <tr><td>タスクの一覧の行 <code>task-item.tsx:40</code></td><td>触れたとき 白 3.5% → <code>--surface-raised</code>。進行中の差し色のグラデーションが消える。↑↓で選んだ ink 9% → <code>--surface-raised</code></td><td>開いた行の枠が混ぜた色（rule と accent 45%）→ 差し色そのままの 1px（濃くなる）。進行中は状態の印だけ</td><td>変わらない</td><td>50px で変わらない</td></tr>
+  <tr><td>目次のやり取りの行 <code>presentational-report-outline.tsx:256</code></td><td>触れたとき <code>--surface-accent</code> → <code>--surface-raised</code>。現在地は地なし（群の <code>--surface-raised</code> に載る）→ 行にも <code>--surface-accent</code> を敷く（地が2段）</td><td>現在地の ● は差し色のまま。輪が外側 → 内側（今は上と角が切れる）</td><td>現在地の <code>--ink</code>・600 は変わらない</td><td>36.4px で変わらない</td></tr>
+</table>
+
+<h3>(ii) 残す で今から変わること</h3>
+<p>5行とも、休み・hover・フォーカス・持つ状態のどれも今と同じ画になった（下の比べる画の「今」と「(ii)」）。高さも同じ。部品は素のボタンの初期化（<code>width: 100%</code>・<code>text-align: start</code>・枠なし・透明・字の継承・指のカーソル）と属性を持つだけで、初期化は詳細度 0（<code>:where()</code>）にして、呼ぶ側の <code>className</code> の地が読み込みの順に関わらず勝つようにした（同じ詳細度の初期化だと、CSS の読み込みの順によって呼ぶ側の進行中の地などを透明で消しうる）。</p>
+
+<h3>(iii) 触れたときと輪だけそろえる で今から変わること</h3>
+<table class="wide-table">
+  <tr><th>行</th><th>地</th><th>印</th><th>字</th><th>高さ（1400 / 390）</th></tr>
+  <tr><td>日記の目次の日</td><td>触れたとき <code>--rule-quiet</code> → <code>--surface-raised</code></td><td>輪が外側 → 内側</td><td>変わらない</td><td>変わらない</td></tr>
+  <tr><td>設定の検索の結果</td><td>触れたとき accent 12% → <code>--surface-raised</code></td><td>輪が外側 → 内側</td><td>変わらない</td><td>変わらない</td></tr>
+  <tr><td>できるようになったこと</td><td>触れたとき ink 6% → <code>--surface-raised</code>。しおりの行は金の地 10% のまま、触れると金 16% → 金 10% に灰を重ねた地</td><td>輪が外側 → 内側</td><td>変わらない</td><td>変わらない</td></tr>
+  <tr><td>タスクの一覧の行</td><td>触れたとき 白 3.5% → <code>--surface-raised</code>。進行中の行に触れると、今はグラデーションが消えて白 3.5% に替わるが、グラデーションの上に灰が重なる</td><td>変わらない（輪は今も内側）</td><td>変わらない</td><td>変わらない</td></tr>
+  <tr><td>目次のやり取りの行</td><td>触れたとき <code>--surface-accent</code> → <code>--surface-raised</code>。現在地は今のまま（群の地の上）</td><td>輪が外側 → 内側</td><td>変わらない</td><td>変わらない</td></tr>
+</table>
+
+<h3>日記の目次の日 <small><code>components/page/achievement/components/diary-book/toc.tsx:42</code>・触れたときの地 <code>--rule-quiet</code></small></h3>
+<div class="context">
+  <figure><img src="toc-day-1400-context.png" alt="広い画面の日記の目次" /><figcaption>今・1400（周り）</figcaption></figure>
+  <figure><img src="toc-day-390-context.png" alt="狭い画面の日記の目次" /><figcaption>今・390（周り）</figcaption></figure>
+</div>
+<p class="state-head">1400・休み</p>
+<div class="cmp"><figure><img src="toc-day-1400-now-rest.png" alt="" /><figcaption>今</figcaption></figure><figure><img src="toc-day-1400-i-rest.png" alt="" /><figcaption>(i)</figcaption></figure><figure><img src="toc-day-1400-ii-rest.png" alt="" /><figcaption>(ii)</figcaption></figure><figure><img src="toc-day-1400-iii-rest.png" alt="" /><figcaption>(iii)</figcaption></figure></div>
+<p class="state-head">1400・hover</p>
+<div class="cmp"><figure><img src="toc-day-1400-now-hover.png" alt="" /><figcaption>今</figcaption></figure><figure><img src="toc-day-1400-i-hover.png" alt="" /><figcaption>(i)</figcaption></figure><figure><img src="toc-day-1400-ii-hover.png" alt="" /><figcaption>(ii)</figcaption></figure><figure><img src="toc-day-1400-iii-hover.png" alt="" /><figcaption>(iii)</figcaption></figure></div>
+<p class="state-head">1400・フォーカス</p>
+<div class="cmp"><figure><img src="toc-day-1400-now-focus.png" alt="" /><figcaption>今</figcaption></figure><figure><img src="toc-day-1400-i-focus.png" alt="" /><figcaption>(i)</figcaption></figure><figure><img src="toc-day-1400-ii-focus.png" alt="" /><figcaption>(ii)</figcaption></figure><figure><img src="toc-day-1400-iii-focus.png" alt="" /><figcaption>(iii)</figcaption></figure></div>
+<p class="state-head">390・休み</p>
+<div class="cmp"><figure><img src="toc-day-390-now-rest.png" alt="" /><figcaption>今</figcaption></figure><figure><img src="toc-day-390-i-rest.png" alt="" /><figcaption>(i)</figcaption></figure><figure><img src="toc-day-390-ii-rest.png" alt="" /><figcaption>(ii)</figcaption></figure><figure><img src="toc-day-390-iii-rest.png" alt="" /><figcaption>(iii)</figcaption></figure></div>
+<p class="state-head">390・hover</p>
+<div class="cmp"><figure><img src="toc-day-390-now-hover.png" alt="" /><figcaption>今</figcaption></figure><figure><img src="toc-day-390-i-hover.png" alt="" /><figcaption>(i)</figcaption></figure><figure><img src="toc-day-390-ii-hover.png" alt="" /><figcaption>(ii)</figcaption></figure><figure><img src="toc-day-390-iii-hover.png" alt="" /><figcaption>(iii)</figcaption></figure></div>
+<p class="state-head">390・フォーカス</p>
+<div class="cmp"><figure><img src="toc-day-390-now-focus.png" alt="" /><figcaption>今</figcaption></figure><figure><img src="toc-day-390-i-focus.png" alt="" /><figcaption>(i)</figcaption></figure><figure><img src="toc-day-390-ii-focus.png" alt="" /><figcaption>(ii)</figcaption></figure><figure><img src="toc-day-390-iii-focus.png" alt="" /><figcaption>(iii)</figcaption></figure></div>
+
+<h3>設定の検索の結果 <small><code>components/frame/screen-nav/components/settings-search-result-list.tsx:52</code>・触れたときの地 accent 12%</small></h3>
+<div class="context">
+  <figure><img src="settings-result-1400-context.png" alt="広い画面の設定の検索の結果" /><figcaption>今・1400（周り）</figcaption></figure>
+  <figure><img src="settings-result-390-context.png" alt="狭い画面の設定の検索の結果" /><figcaption>今・390（周り）</figcaption></figure>
+</div>
+<p class="state-head">1400・休み</p>
+<div class="cmp"><figure><img src="settings-result-1400-now-rest.png" alt="" /><figcaption>今</figcaption></figure><figure><img src="settings-result-1400-i-rest.png" alt="" /><figcaption>(i)</figcaption></figure><figure><img src="settings-result-1400-ii-rest.png" alt="" /><figcaption>(ii)</figcaption></figure><figure><img src="settings-result-1400-iii-rest.png" alt="" /><figcaption>(iii)</figcaption></figure></div>
+<p class="state-head">1400・hover</p>
+<div class="cmp"><figure><img src="settings-result-1400-now-hover.png" alt="" /><figcaption>今</figcaption></figure><figure><img src="settings-result-1400-i-hover.png" alt="" /><figcaption>(i)</figcaption></figure><figure><img src="settings-result-1400-ii-hover.png" alt="" /><figcaption>(ii)</figcaption></figure><figure><img src="settings-result-1400-iii-hover.png" alt="" /><figcaption>(iii)</figcaption></figure></div>
+<p class="state-head">1400・フォーカス</p>
+<div class="cmp"><figure><img src="settings-result-1400-now-focus.png" alt="" /><figcaption>今</figcaption></figure><figure><img src="settings-result-1400-i-focus.png" alt="" /><figcaption>(i)</figcaption></figure><figure><img src="settings-result-1400-ii-focus.png" alt="" /><figcaption>(ii)</figcaption></figure><figure><img src="settings-result-1400-iii-focus.png" alt="" /><figcaption>(iii)</figcaption></figure></div>
+<p class="state-head">390・休み</p>
+<div class="cmp"><figure><img src="settings-result-390-now-rest.png" alt="" /><figcaption>今</figcaption></figure><figure><img src="settings-result-390-i-rest.png" alt="" /><figcaption>(i)</figcaption></figure><figure><img src="settings-result-390-ii-rest.png" alt="" /><figcaption>(ii)</figcaption></figure><figure><img src="settings-result-390-iii-rest.png" alt="" /><figcaption>(iii)</figcaption></figure></div>
+<p class="state-head">390・hover</p>
+<div class="cmp"><figure><img src="settings-result-390-now-hover.png" alt="" /><figcaption>今</figcaption></figure><figure><img src="settings-result-390-i-hover.png" alt="" /><figcaption>(i)</figcaption></figure><figure><img src="settings-result-390-ii-hover.png" alt="" /><figcaption>(ii)</figcaption></figure><figure><img src="settings-result-390-iii-hover.png" alt="" /><figcaption>(iii)</figcaption></figure></div>
+<p class="state-head">390・フォーカス</p>
+<div class="cmp"><figure><img src="settings-result-390-now-focus.png" alt="" /><figcaption>今</figcaption></figure><figure><img src="settings-result-390-i-focus.png" alt="" /><figcaption>(i)</figcaption></figure><figure><img src="settings-result-390-ii-focus.png" alt="" /><figcaption>(ii)</figcaption></figure><figure><img src="settings-result-390-iii-focus.png" alt="" /><figcaption>(iii)</figcaption></figure></div>
+
+<h3>できるようになったこと <small><code>components/page/achievement/components/ability-list/ability-list.tsx:25</code>・触れたときの地 ink 6%・しおりの金の地</small></h3>
+<div class="context">
+  <figure><img src="ability-1400-context.png" alt="広い画面のできるようになったこと" /><figcaption>今・1400（周り）</figcaption></figure>
+  <figure><img src="ability-390-context.png" alt="狭い画面のできるようになったこと" /><figcaption>今・390（周り）</figcaption></figure>
+</div>
+<p class="state-head">1400・休み</p>
+<div class="cmp"><figure><img src="ability-1400-now-rest.png" alt="" /><figcaption>今</figcaption></figure><figure><img src="ability-1400-i-rest.png" alt="" /><figcaption>(i)</figcaption></figure><figure><img src="ability-1400-ii-rest.png" alt="" /><figcaption>(ii)</figcaption></figure><figure><img src="ability-1400-iii-rest.png" alt="" /><figcaption>(iii)</figcaption></figure></div>
+<p class="state-head">1400・hover</p>
+<div class="cmp"><figure><img src="ability-1400-now-hover.png" alt="" /><figcaption>今</figcaption></figure><figure><img src="ability-1400-i-hover.png" alt="" /><figcaption>(i)</figcaption></figure><figure><img src="ability-1400-ii-hover.png" alt="" /><figcaption>(ii)</figcaption></figure><figure><img src="ability-1400-iii-hover.png" alt="" /><figcaption>(iii)</figcaption></figure></div>
+<p class="state-head">1400・フォーカス</p>
+<div class="cmp"><figure><img src="ability-1400-now-focus.png" alt="" /><figcaption>今</figcaption></figure><figure><img src="ability-1400-i-focus.png" alt="" /><figcaption>(i)</figcaption></figure><figure><img src="ability-1400-ii-focus.png" alt="" /><figcaption>(ii)</figcaption></figure><figure><img src="ability-1400-iii-focus.png" alt="" /><figcaption>(iii)</figcaption></figure></div>
+<p class="state-head">1400・しおり</p>
+<div class="cmp"><figure><img src="ability-1400-now-bookmark.png" alt="" /><figcaption>今</figcaption></figure><figure><img src="ability-1400-i-bookmark.png" alt="" /><figcaption>(i)</figcaption></figure><figure><img src="ability-1400-ii-bookmark.png" alt="" /><figcaption>(ii)</figcaption></figure><figure><img src="ability-1400-iii-bookmark.png" alt="" /><figcaption>(iii)</figcaption></figure></div>
+<p class="state-head">1400・しおり hover</p>
+<div class="cmp"><figure><img src="ability-1400-now-bookmark-hover.png" alt="" /><figcaption>今</figcaption></figure><figure><img src="ability-1400-i-bookmark-hover.png" alt="" /><figcaption>(i)</figcaption></figure><figure><img src="ability-1400-ii-bookmark-hover.png" alt="" /><figcaption>(ii)</figcaption></figure><figure><img src="ability-1400-iii-bookmark-hover.png" alt="" /><figcaption>(iii)</figcaption></figure></div>
+<p class="state-head">390・休み</p>
+<div class="cmp"><figure><img src="ability-390-now-rest.png" alt="" /><figcaption>今</figcaption></figure><figure><img src="ability-390-i-rest.png" alt="" /><figcaption>(i)</figcaption></figure><figure><img src="ability-390-ii-rest.png" alt="" /><figcaption>(ii)</figcaption></figure><figure><img src="ability-390-iii-rest.png" alt="" /><figcaption>(iii)</figcaption></figure></div>
+<p class="state-head">390・hover</p>
+<div class="cmp"><figure><img src="ability-390-now-hover.png" alt="" /><figcaption>今</figcaption></figure><figure><img src="ability-390-i-hover.png" alt="" /><figcaption>(i)</figcaption></figure><figure><img src="ability-390-ii-hover.png" alt="" /><figcaption>(ii)</figcaption></figure><figure><img src="ability-390-iii-hover.png" alt="" /><figcaption>(iii)</figcaption></figure></div>
+<p class="state-head">390・フォーカス</p>
+<div class="cmp"><figure><img src="ability-390-now-focus.png" alt="" /><figcaption>今</figcaption></figure><figure><img src="ability-390-i-focus.png" alt="" /><figcaption>(i)</figcaption></figure><figure><img src="ability-390-ii-focus.png" alt="" /><figcaption>(ii)</figcaption></figure><figure><img src="ability-390-iii-focus.png" alt="" /><figcaption>(iii)</figcaption></figure></div>
+<p class="state-head">390・しおり</p>
+<div class="cmp"><figure><img src="ability-390-now-bookmark.png" alt="" /><figcaption>今</figcaption></figure><figure><img src="ability-390-i-bookmark.png" alt="" /><figcaption>(i)</figcaption></figure><figure><img src="ability-390-ii-bookmark.png" alt="" /><figcaption>(ii)</figcaption></figure><figure><img src="ability-390-iii-bookmark.png" alt="" /><figcaption>(iii)</figcaption></figure></div>
+<p class="state-head">390・しおり hover</p>
+<div class="cmp"><figure><img src="ability-390-now-bookmark-hover.png" alt="" /><figcaption>今</figcaption></figure><figure><img src="ability-390-i-bookmark-hover.png" alt="" /><figcaption>(i)</figcaption></figure><figure><img src="ability-390-ii-bookmark-hover.png" alt="" /><figcaption>(ii)</figcaption></figure><figure><img src="ability-390-iii-bookmark-hover.png" alt="" /><figcaption>(iii)</figcaption></figure></div>
+
+<h3>タスクの一覧の行 <small><code>features/task-board/components/task-item.tsx:40</code>・開いたときの地を持つ</small></h3>
+<div class="context">
+  <figure><img src="task-row-1400-context.png" alt="広い画面のタスクの一覧" /><figcaption>今・1400（周り）</figcaption></figure>
+  <figure><img src="task-row-390-context.png" alt="狭い画面の引き出しのタスクの一覧" /><figcaption>今・390（周り。引き出しの中）</figcaption></figure>
+</div>
+<p class="state-head">1400・休み</p>
+<div class="cmp"><figure><img src="task-row-1400-now-rest.png" alt="" /><figcaption>今</figcaption></figure><figure><img src="task-row-1400-i-rest.png" alt="" /><figcaption>(i)</figcaption></figure><figure><img src="task-row-1400-ii-rest.png" alt="" /><figcaption>(ii)</figcaption></figure><figure><img src="task-row-1400-iii-rest.png" alt="" /><figcaption>(iii)</figcaption></figure></div>
+<p class="state-head">1400・hover</p>
+<div class="cmp"><figure><img src="task-row-1400-now-hover.png" alt="" /><figcaption>今</figcaption></figure><figure><img src="task-row-1400-i-hover.png" alt="" /><figcaption>(i)</figcaption></figure><figure><img src="task-row-1400-ii-hover.png" alt="" /><figcaption>(ii)</figcaption></figure><figure><img src="task-row-1400-iii-hover.png" alt="" /><figcaption>(iii)</figcaption></figure></div>
+<p class="state-head">1400・フォーカス</p>
+<div class="cmp"><figure><img src="task-row-1400-now-focus.png" alt="" /><figcaption>今</figcaption></figure><figure><img src="task-row-1400-i-focus.png" alt="" /><figcaption>(i)</figcaption></figure><figure><img src="task-row-1400-ii-focus.png" alt="" /><figcaption>(ii)</figcaption></figure><figure><img src="task-row-1400-iii-focus.png" alt="" /><figcaption>(iii)</figcaption></figure></div>
+<p class="state-head">1400・開いた</p>
+<div class="cmp"><figure><img src="task-row-1400-now-open.png" alt="" /><figcaption>今</figcaption></figure><figure><img src="task-row-1400-i-open.png" alt="" /><figcaption>(i)</figcaption></figure><figure><img src="task-row-1400-ii-open.png" alt="" /><figcaption>(ii)</figcaption></figure><figure><img src="task-row-1400-iii-open.png" alt="" /><figcaption>(iii)</figcaption></figure></div>
+<p class="state-head">1400・↑↓で選んだ</p>
+<div class="cmp"><figure><img src="task-row-1400-now-selected.png" alt="" /><figcaption>今</figcaption></figure><figure><img src="task-row-1400-i-selected.png" alt="" /><figcaption>(i)</figcaption></figure><figure><img src="task-row-1400-ii-selected.png" alt="" /><figcaption>(ii)</figcaption></figure><figure><img src="task-row-1400-iii-selected.png" alt="" /><figcaption>(iii)</figcaption></figure></div>
+<p class="state-head">1400・進行中</p>
+<div class="cmp"><figure><img src="task-row-1400-now-doing.png" alt="" /><figcaption>今</figcaption></figure><figure><img src="task-row-1400-i-doing.png" alt="" /><figcaption>(i)</figcaption></figure><figure><img src="task-row-1400-ii-doing.png" alt="" /><figcaption>(ii)</figcaption></figure><figure><img src="task-row-1400-iii-doing.png" alt="" /><figcaption>(iii)</figcaption></figure></div>
+<p class="state-head">1400・進行中 hover</p>
+<div class="cmp"><figure><img src="task-row-1400-now-doing-hover.png" alt="" /><figcaption>今</figcaption></figure><figure><img src="task-row-1400-i-doing-hover.png" alt="" /><figcaption>(i)</figcaption></figure><figure><img src="task-row-1400-ii-doing-hover.png" alt="" /><figcaption>(ii)</figcaption></figure><figure><img src="task-row-1400-iii-doing-hover.png" alt="" /><figcaption>(iii)</figcaption></figure></div>
+<p class="state-head">390・休み</p>
+<div class="cmp"><figure><img src="task-row-390-now-rest.png" alt="" /><figcaption>今</figcaption></figure><figure><img src="task-row-390-i-rest.png" alt="" /><figcaption>(i)</figcaption></figure><figure><img src="task-row-390-ii-rest.png" alt="" /><figcaption>(ii)</figcaption></figure><figure><img src="task-row-390-iii-rest.png" alt="" /><figcaption>(iii)</figcaption></figure></div>
+<p class="state-head">390・hover</p>
+<div class="cmp"><figure><img src="task-row-390-now-hover.png" alt="" /><figcaption>今</figcaption></figure><figure><img src="task-row-390-i-hover.png" alt="" /><figcaption>(i)</figcaption></figure><figure><img src="task-row-390-ii-hover.png" alt="" /><figcaption>(ii)</figcaption></figure><figure><img src="task-row-390-iii-hover.png" alt="" /><figcaption>(iii)</figcaption></figure></div>
+<p class="state-head">390・フォーカス</p>
+<div class="cmp"><figure><img src="task-row-390-now-focus.png" alt="" /><figcaption>今</figcaption></figure><figure><img src="task-row-390-i-focus.png" alt="" /><figcaption>(i)</figcaption></figure><figure><img src="task-row-390-ii-focus.png" alt="" /><figcaption>(ii)</figcaption></figure><figure><img src="task-row-390-iii-focus.png" alt="" /><figcaption>(iii)</figcaption></figure></div>
+<p class="state-head">390・↑↓で選んだ</p>
+<div class="cmp"><figure><img src="task-row-390-now-selected.png" alt="" /><figcaption>今</figcaption></figure><figure><img src="task-row-390-i-selected.png" alt="" /><figcaption>(i)</figcaption></figure><figure><img src="task-row-390-ii-selected.png" alt="" /><figcaption>(ii)</figcaption></figure><figure><img src="task-row-390-iii-selected.png" alt="" /><figcaption>(iii)</figcaption></figure></div>
+<p class="state-head">390・進行中</p>
+<div class="cmp"><figure><img src="task-row-390-now-doing.png" alt="" /><figcaption>今</figcaption></figure><figure><img src="task-row-390-i-doing.png" alt="" /><figcaption>(i)</figcaption></figure><figure><img src="task-row-390-ii-doing.png" alt="" /><figcaption>(ii)</figcaption></figure><figure><img src="task-row-390-iii-doing.png" alt="" /><figcaption>(iii)</figcaption></figure></div>
+<p class="state-head">390・進行中 hover</p>
+<div class="cmp"><figure><img src="task-row-390-now-doing-hover.png" alt="" /><figcaption>今</figcaption></figure><figure><img src="task-row-390-i-doing-hover.png" alt="" /><figcaption>(i)</figcaption></figure><figure><img src="task-row-390-ii-doing-hover.png" alt="" /><figcaption>(ii)</figcaption></figure><figure><img src="task-row-390-iii-doing-hover.png" alt="" /><figcaption>(iii)</figcaption></figure></div>
+<p>390 の「開いた」は撮れない（下の「撮れなかった状態とわけ」）。</p>
+
+<h3>目次のやり取りの行 <small><code>components/page/conversation/components/report-outline/presentational-report-outline.tsx:256</code>・現在地の印を持つ・広い幅だけ</small></h3>
+<div class="context">
+  <figure><img src="outline-turn-1400-context.png" alt="広い画面の目次の列" /><figcaption>今・1400（周り）</figcaption></figure>
+</div>
+<p class="state-head">1400・休み</p>
+<div class="cmp"><figure><img src="outline-turn-1400-now-rest.png" alt="" /><figcaption>今</figcaption></figure><figure><img src="outline-turn-1400-i-rest.png" alt="" /><figcaption>(i)</figcaption></figure><figure><img src="outline-turn-1400-ii-rest.png" alt="" /><figcaption>(ii)</figcaption></figure><figure><img src="outline-turn-1400-iii-rest.png" alt="" /><figcaption>(iii)</figcaption></figure></div>
+<p class="state-head">1400・hover</p>
+<div class="cmp"><figure><img src="outline-turn-1400-now-hover.png" alt="" /><figcaption>今</figcaption></figure><figure><img src="outline-turn-1400-i-hover.png" alt="" /><figcaption>(i)</figcaption></figure><figure><img src="outline-turn-1400-ii-hover.png" alt="" /><figcaption>(ii)</figcaption></figure><figure><img src="outline-turn-1400-iii-hover.png" alt="" /><figcaption>(iii)</figcaption></figure></div>
+<p class="state-head">1400・フォーカス</p>
+<div class="cmp"><figure><img src="outline-turn-1400-now-focus.png" alt="" /><figcaption>今</figcaption></figure><figure><img src="outline-turn-1400-i-focus.png" alt="" /><figcaption>(i)</figcaption></figure><figure><img src="outline-turn-1400-ii-focus.png" alt="" /><figcaption>(ii)</figcaption></figure><figure><img src="outline-turn-1400-iii-focus.png" alt="" /><figcaption>(iii)</figcaption></figure></div>
+<p class="state-head">1400・現在地</p>
+<div class="cmp"><figure><img src="outline-turn-1400-now-current.png" alt="" /><figcaption>今</figcaption></figure><figure><img src="outline-turn-1400-i-current.png" alt="" /><figcaption>(i)</figcaption></figure><figure><img src="outline-turn-1400-ii-current.png" alt="" /><figcaption>(ii)</figcaption></figure><figure><img src="outline-turn-1400-iii-current.png" alt="" /><figcaption>(iii)</figcaption></figure></div>
+<p class="state-head">1400・現在地 hover</p>
+<div class="cmp"><figure><img src="outline-turn-1400-now-current-hover.png" alt="" /><figcaption>今</figcaption></figure><figure><img src="outline-turn-1400-i-current-hover.png" alt="" /><figcaption>(i)</figcaption></figure><figure><img src="outline-turn-1400-ii-current-hover.png" alt="" /><figcaption>(ii)</figcaption></figure><figure><img src="outline-turn-1400-iii-current-hover.png" alt="" /><figcaption>(iii)</figcaption></figure></div>
+
+<h3>18 箇所に当てたとき <small>代表の5行の外の 13 箇所</small></h3>
+<ul>
+  <li><b>(iii)</b>: どの箇所も触れたときの地が <code>--surface-raised</code>、輪が内側になるだけ。ただしハブの部屋の行 <code>room-row.tsx:55</code> と目次の会話の行 <code>session-outline.tsx:140</code> は、触れたときの地を行のボタンでなく器（ボタンの外の要素を含む行の箱）に塗っているので、器の地は呼ぶ側に残し、部品の触れたときの地を止める欄が要る（または器の地をやめてボタンの地にそろえる）。添えるシートの3行（<code>phone-composer-box.tsx:109</code>・<code>:117</code>・<code>:124</code>）は今は触れても変わらないので、地が新しく付く。設定の面 <code>settings-face-list.tsx:40</code> は今は字の色だけが変わるので、地が新しく付く</li>
+  <li><b>(i)</b>: 上に加えて、目次のレポートと見出しの行（<code>:293</code>・<code>:310</code>）の現在地の 3px の縦線、目次の会話の行の左の 2px の線、設定の面の 3px の縦線と 700、キャラクターの選択肢の差し色の 1px の枠が、<code>--surface-accent</code> と 600 にそろう。狭い幅のやり取りの一覧 <code>turn-list.tsx:71</code> は、今は現在地に見た目が無いので地が付くが、作業中の行の地も <code>--surface-accent</code> なので、作業中と現在地が同じ地になる（見分ける手立てが要る）</li>
+  <li><b>(ii)</b>: どこも変わらない</li>
+</ul>
+
+<h2>論点 1 部品の中身 <small>Astryx の <code>ListItem</code>・<code>Item</code> で包めるか</small></h2>
+<p><code>pnpm exec astryx component ListItem Item --source</code> を読んだ。<code>onClick</code> を渡すと、<code>Item</code> は行の上に見えない <code>&lt;button&gt;</code> を重ねる（<code>ListItem</code> は <code>Item</code> を <code>li</code> で描く）。呼び出し側の props がどこに乗るかを、今の素の <code>&lt;button&gt;</code> と比べた（ADR 0052 論点 7: 役・アクセシブルネーム・状態の aria を変えない）。</p>
+<table class="wide-table">
+  <tr><th>確かめた点</th><th>今（素の <code>&lt;button&gt;</code>）</th><th><code>Item</code> に <code>onClick</code></th><th>保てるか</th></tr>
+  <tr><td>役</td><td><code>button</code></td><td>見えない <code>button</code>（根は <code>div</code>、<code>ListItem</code> なら <code>li</code>）</td><td class="ok">保てる</td></tr>
+  <tr><td>読み上げの名前</td><td>中身の字、または <code>aria-label</code></td><td>見えないボタンの中は <code>label</code> と <code>description</code> だけ。<code>startContent</code>・<code>endContent</code>（印・件数・時刻）はボタンの外。<code>aria-label</code> は根に乗る</td><td class="ng">保てない（<code>:256</code>・<code>turn-list.tsx:71</code> の「結果: 題」の名前が題だけになる）</td></tr>
+  <tr><td><code>aria-current</code> の値</td><td><code>true</code>・<code>location</code>・<code>page</code>・<code>false</code></td><td>呼び出し側の <code>aria-current</code> を見えないボタンへ移す（値のまま）。<code>isSelected</code> は <code>"true"</code> だけ</td><td class="ok">保てる</td></tr>
+  <tr><td><code>aria-selected</code>・<code>aria-expanded</code>・<code>aria-controls</code>・<code>aria-pressed</code></td><td>ボタンに</td><td>根に乗る。<code>aria-selected</code> は根の役が許すときだけ</td><td class="ng">保てない</td></tr>
+  <tr><td>フォーカスの当たる要素</td><td>ボタン。<code>id</code>・<code>tabIndex</code>（止まり場所の群）もボタン</td><td>見えないボタン（<code>outline: none</code>、輪は根に描く）。<code>id</code>・<code>tabIndex</code> は根に乗る</td><td class="ng">保てない（<code>task-row-T-…</code> の <code>id</code> と止まり場所の <code>tabIndex</code> がボタンを指さない）</td></tr>
+  <tr><td><code>ref</code></td><td>ボタン</td><td>根（<code>ListItem</code> は <code>HTMLLIElement</code>）</td><td class="ng">保てない（<code>scrollIntoNearest</code>・<code>session-outline.tsx:140</code> の <code>anchorRef</code>）</td></tr>
+  <tr><td>素の <code>disabled</code></td><td>Tab から外れる</td><td><code>isDisabled</code> は <code>aria-disabled</code> と押下の止めで、フォーカスは残る</td><td class="ng">保てない（<code>phone-composer-box.tsx:109</code>・<code>screen-nav-character-picker.tsx:83</code>）</td></tr>
+  <tr><td><code>autoFocus</code>・<code>data-*</code>・<code>title</code>・<code>onKeyDown</code></td><td>ボタン</td><td>根に乗る</td><td class="ng">保てない（<code>[data-outline-turn]</code>・<code>[data-bookmark]</code> の当て先が根に移る）</td></tr>
+  <tr><td><code>getByRole</code> の当て方</td><td><code>getByRole("button", { name })</code></td><td>役は当たるが、名前が変わる2箇所は当たらなくなる</td><td class="ng">一部保てない</td></tr>
+  <tr><td>中身の並び</td><td>呼ぶ側が自由に組む（2行・格子・右端の印）</td><td><code>startContent</code>・<code>label</code>・<code>description</code>・<code>endContent</code> の4つの枠。<code>label</code> は <code>--text-body-size</code>、文字列なら1行で切る</td><td class="ng">保てない</td></tr>
+</table>
+<p><b>委譲の形（<code>interactiveRef</code>）</b>: <code>Item</code> には、行の中に呼ぶ側が描いた押せる要素を渡し、行の余白を押したときもその要素へ渡す形がある（見えないボタンを描かず、輪は根に <code>:has(:focus-visible)</code> で描く）。呼ぶ側が素の <code>&lt;button&gt;</code> を描くので属性は保てるが、(1) <code>Item</code> の密度ごとの縦の余白と内側の字下げ、<code>label</code> の字の大きさが加わり、今の高さ（タスクの行 50px・目次の行 36.4px・設定の面 36px など）を保つには箇所ごとに打ち消すことになる。(2) Astryx の <code>focusOutline.stylex.ts</code> 自身が「<code>focusWithin</code> は子の輪の上に行の輪を重ね、1つの止まり場所に輪が2本になる。主の要素の輪を消して組にする」と書いており、tsukumo の全体の <code>:focus-visible</code> の輪を部品の中で消す必要がある（撮っていない。ソースからの推定）。(3) 根の要素が1段増え、E2E の DOM の期待値（<code>test/e2e/expected/*.dom.json</code>）の形が変わる。<code>Item</code> が足すのは触れたときと選んだときの地だけで、それは論点 3 の (i)・(iii) で部品が持てる。</p>
+<p><b>答え: <code>ui/</code> の中で素の <code>&lt;button&gt;</code> を持つラッパー部品にする。</b><code>ui/</code> の中の素の <code>&lt;button&gt;</code> は今 <code>option-menu.tsx:49</code> の1件だけで、2件目になる。<code>clickable-card.tsx</code> の前例（描く前に見えないボタンへ <code>aria-pressed</code> を書き込む）を9つの属性に広げる形は採らない。</p>
+
+<h2>論点 2 props の案</h2>
+<p>名前の案は <code>RowButton</code>（<code>src/browser/components/ui/row-button/row-button.tsx</code>）。ADR 0170 の variant（<code>outline</code>・<code>text-link</code>・<code>fold-head</code>）、<code>ui/</code> の既存の部品（<code>list</code>・<code>clickable-card</code>・<code>round-button</code>・<code>small-icon-button</code>・<code>copy-icon-button</code> など）、<code>phase-time-section.tsx</code> の中の関数 <code>ListRow</code> とぶつからない。欄の名前は <code>ui/button/button.tsx</code> にそろえた（<code>disclosure</code>・<code>ariaLabel</code>・<code>pressed</code>）。</p>
+<pre>type RowButtonProps = {
+  readonly children: ReactNode                 // 行の中身。並び（2行・格子）は className が組む
+  readonly className: string                   // 箱（高さ・余白・中身の並び）と字。論点 3 の (ii)・(iii) では状態の地も
+  readonly onClick: (event: MouseEvent&lt;HTMLButtonElement&gt;) =&gt; void   // event を渡す（focusPressedOpener）
+  readonly current?: boolean | "location" | "page"   // aria-current。値のまま出す（false も "false"）
+  readonly selected?: boolean                  // aria-selected。true のときだけ出す（↑↓ で選んでいる行）
+  readonly disclosure?: { readonly expanded: boolean; readonly controls?: string }
+                                               // aria-expanded と、開いているときだけの aria-controls
+  readonly pressed?: boolean                   // aria-pressed（ハブの開いた部屋）
+  readonly disabled?: boolean                  // 素の disabled（Tab から外れる）
+  readonly ariaDisabled?: boolean              // aria-disabled（フォーカスは残る。false も "false"）
+  readonly autoFocus?: boolean                 // 素の autoFocus（Dialog の外でも効く）
+  readonly buttonRef?: Ref&lt;HTMLButtonElement&gt; // スクロール・面の位置合わせ
+  readonly onKeyDown?: (event: KeyboardEvent&lt;HTMLButtonElement&gt;) =&gt; void
+  readonly id?: string
+  readonly tabIndex?: 0 | -1                   // 止まり場所の群
+  readonly ariaLabel?: string
+  readonly title?: string
+  readonly data?: Readonly&lt;Record&lt;`data-${string}`, string&gt;&gt;  // 見た目と E2E の当て先。値は呼ぶ側が字にする
+}</pre>
+<p>初期フォーカスは <code>Button</code> の <code>hasAutoFocus</code>（Astryx の <code>Dialog</code> が読む <code>data-autofocus</code>）と働きが違うので、同じ名前にせず素の <code>autoFocus</code> にした。部品は自分から <code>data-*</code> を足さない（E2E の DOM の期待値は <code>data-*</code> と <code>aria-*</code> を記録している）。</p>
+<h3>18 箇所の今の属性を出せるか <small>分類表の箇所の表の「属性」の列と照らした</small></h3>
+<table class="wide-table">
+  <tr><th>箇所</th><th>型</th><th>今の属性</th><th>使う欄</th><th>出せるか</th></tr>
+  <tr><td><code>auto-memory-row.tsx:29</code></td><td>C-row-sheet</td><td><code>id</code>・<code>tabIndex</code>・<code>aria-expanded</code>・<code>aria-selected</code>・開いたときだけ <code>aria-controls</code>・<code>ref</code>・<code>event</code></td><td><code>id</code>・<code>tabIndex</code>・<code>disclosure</code>・<code>selected</code>・<code>buttonRef</code>・<code>onClick(event)</code></td><td class="ok">出せる</td></tr>
+  <tr><td><code>task-item.tsx:40</code></td><td>C-row-sheet</td><td>同上</td><td>同上（撮るときに一時の部品で同じ値を出した）</td><td class="ok">出せる</td></tr>
+  <tr><td><code>task-detail.tsx:234</code></td><td>C-whole-row</td><td>なし</td><td>—</td><td class="ok">出せる</td></tr>
+  <tr><td><code>toc.tsx:42</code></td><td>C-whole-row</td><td>なし</td><td>—</td><td class="ok">出せる</td></tr>
+  <tr><td><code>ability-list.tsx:25</code></td><td>C-data-attr</td><td><code>data-bookmark</code></td><td><code>data</code></td><td class="ok">出せる</td></tr>
+  <tr><td><code>room-row.tsx:55</code></td><td>C-whole-row</td><td><code>aria-pressed</code></td><td><code>pressed</code></td><td class="ok">出せる</td></tr>
+  <tr><td><code>phone-composer-box.tsx:109</code></td><td>C-autofocus</td><td>素の <code>disabled</code>・<code>autoFocus</code></td><td><code>disabled</code>・<code>autoFocus</code></td><td class="ok">出せる</td></tr>
+  <tr><td><code>phone-composer-box.tsx:117</code></td><td>C-autofocus</td><td><code>autoFocus</code></td><td><code>autoFocus</code></td><td class="ok">出せる</td></tr>
+  <tr><td><code>phone-composer-box.tsx:124</code></td><td>C-whole-row</td><td>なし</td><td>—</td><td class="ok">出せる</td></tr>
+  <tr><td><code>presentational-report-outline.tsx:256</code></td><td>C-row-current</td><td><code>aria-label</code>・<code>title</code>・<code>aria-current="true"</code>・<code>data-result</code>・<code>data-outline-turn</code></td><td><code>ariaLabel</code>・<code>title</code>・<code>current</code>・<code>data</code></td><td class="ok">出せる</td></tr>
+  <tr><td><code>presentational-report-outline.tsx:293</code></td><td>C-row-current</td><td><code>title</code>・<code>aria-current="location"</code>・<code>data-level</code></td><td><code>title</code>・<code>current</code>・<code>data</code></td><td class="ok">出せる</td></tr>
+  <tr><td><code>presentational-report-outline.tsx:310</code></td><td>C-row-current</td><td>同上</td><td>同上</td><td class="ok">出せる</td></tr>
+  <tr><td><code>session-outline.tsx:90</code></td><td>C-event-opener</td><td><code>event</code>（<code>focusPressedOpener</code>）</td><td><code>onClick(event)</code></td><td class="ok">出せる</td></tr>
+  <tr><td><code>session-outline.tsx:140</code></td><td>C-row-current</td><td><code>aria-disabled</code>（<code>false</code> も）・<code>aria-expanded</code>・<code>title</code>・<code>aria-current="true"</code>・<code>data-session-row</code>・<code>ref</code>・<code>onKeyDown</code></td><td><code>ariaDisabled</code>・<code>disclosure</code>（<code>controls</code> なし）・<code>title</code>・<code>current</code>・<code>data</code>・<code>buttonRef</code>・<code>onKeyDown</code></td><td class="ok">出せる</td></tr>
+  <tr><td><code>turn-list.tsx:71</code></td><td>C-row-current</td><td><code>aria-label</code>・<code>aria-current="true"</code>・<code>data-result</code></td><td><code>ariaLabel</code>・<code>current</code>・<code>data</code></td><td class="ok">出せる</td></tr>
+  <tr><td><code>settings-search-result-list.tsx:52</code></td><td>C-whole-row</td><td>なし</td><td>—</td><td class="ok">出せる</td></tr>
+  <tr><td><code>screen-nav-character-picker.tsx:83</code></td><td>C-row-current</td><td><code>title</code>・<code>aria-current</code>（<code>true</code>・<code>false</code>）・素の <code>disabled</code></td><td><code>title</code>・<code>current</code>（boolean のまま）・<code>disabled</code></td><td class="ok">出せる</td></tr>
+  <tr><td><code>settings-face-list.tsx:40</code></td><td>C-row-current</td><td><code>title</code>・<code>aria-current="page"</code></td><td><code>title</code>・<code>current</code></td><td class="ok">出せる</td></tr>
+</table>
+<p>撮るときの一時の部品では、代表の5行（<code>:42</code>・<code>:52</code>・<code>:25</code>・<code>:40</code>・<code>:256</code>）の属性を上の欄で出し、型検査（<code>tsc --noEmit</code>）が通った。タスクの行は一時の部品のまま、押してサイドシートを開く形と、探す欄の ↑↓ で選ぶ形を撮れた。</p>
+
+<h2>今の 18 箇所 <small>型ごと。大きさは行のボタンの幅x高さ（px）</small></h2>
+<table class="wide-table">
+  <tr><th>箇所</th><th>大きさ 1400</th><th>大きさ 390</th><th>触れたとき</th><th>現在地・開いた・選んだ</th><th>中身の状態の地</th><th>輪</th></tr>
+  <tr><td><code>auto-memory-row.tsx:29</code></td><td>253.5x60.4</td><td>313x58.7</td><td>白 3.5%</td><td>開いた <code>--surface-accent</code>＋内側の線（rule と accent 45%）・選んだ ink 9%＋<code>--rule</code> の線</td><td>—</td><td>内側</td></tr>
+  <tr><td><code>task-item.tsx:40</code></td><td>253.5x50</td><td>313x50</td><td>白 3.5%（進行中の地を消す）</td><td>同上</td><td>進行中 差し色のグラデーション</td><td>内側</td></tr>
+  <tr><td><code>task-detail.tsx:234</code></td><td>436x38</td><td>322x38</td><td>地に ink 6% を混ぜる</td><td>—</td><td>—</td><td class="ng">外側・切れて見えない</td></tr>
+  <tr><td><code>toc.tsx:42</code></td><td>374x37.4</td><td>309x34.7</td><td><code>--rule-quiet</code></td><td>—</td><td>—</td><td>外側</td></tr>
+  <tr><td><code>ability-list.tsx:25</code></td><td>712x64.2（しおり 712x90）</td><td>298x82.9（しおり 298x108.2）</td><td>ink 6%</td><td>—</td><td>しおり 金 10%（触れると 16%）</td><td>外側</td></tr>
+  <tr><td><code>room-row.tsx:55</code></td><td>308x45</td><td>228x45</td><td>器に <code>--surface-raised</code></td><td>開いた部屋 器に <code>--surface-accent</code>＋差し色の細い枠</td><td>—</td><td class="warn">ブラウザの既定の輪</td></tr>
+  <tr><td><code>phone-composer-box.tsx:109</code></td><td>—</td><td>190x44（押せない 247.4x44）</td><td>なし</td><td>押せない 字が替わるだけ（「添付は2件まで（外すと添えられる）」）</td><td>—</td><td>外側</td></tr>
+  <tr><td><code>phone-composer-box.tsx:117</code></td><td>—</td><td>190x44</td><td>なし</td><td>—</td><td>—</td><td>外側</td></tr>
+  <tr><td><code>phone-composer-box.tsx:124</code></td><td>—</td><td>190x44</td><td>なし</td><td>—</td><td>—</td><td>外側</td></tr>
+  <tr><td><code>presentational-report-outline.tsx:256</code></td><td>216x36.4</td><td>—</td><td><code>--surface-accent</code></td><td>現在地 <code>--ink</code>・600・差し色の ●（群は <code>--surface-raised</code>）</td><td>—</td><td class="warn">外側・上と角が切れる</td></tr>
+  <tr><td><code>presentational-report-outline.tsx:293</code></td><td>216x28.4</td><td>—</td><td><code>--surface-raised</code></td><td>現在地 <code>--surface-accent</code>＋差し色の 3px の縦線</td><td>—</td><td class="warn">外側・上と角が切れる</td></tr>
+  <tr><td><code>presentational-report-outline.tsx:310</code></td><td>216x28.4</td><td>—</td><td><code>--surface-raised</code></td><td>同上</td><td>—</td><td class="warn">外側・上と角が切れる</td></tr>
+  <tr><td><code>session-outline.tsx:90</code></td><td>216x36.4</td><td>—</td><td><code>--surface-accent</code></td><td>—</td><td>—</td><td>外側</td></tr>
+  <tr><td><code>session-outline.tsx:140</code></td><td>180x64.8（今の会話 214x36.4）</td><td>—</td><td>器に <code>--surface-accent</code></td><td>今の会話 <code>--ink</code>・600・8px の点・開いた 左の 2px の線＋<code>--surface-accent</code></td><td>—</td><td>外側</td></tr>
+  <tr><td><code>turn-list.tsx:71</code></td><td>—</td><td>313x62.8</td><td><code>--surface-raised</code></td><td>現在地 見た目なし</td><td>作業中 <code>--surface-accent</code></td><td>外側</td></tr>
+  <tr><td><code>settings-search-result-list.tsx:52</code></td><td>614x60.8</td><td>324x57.4</td><td>accent 12%</td><td>—</td><td>—</td><td>外側</td></tr>
+  <tr><td><code>screen-nav-character-picker.tsx:83</code></td><td>174x42</td><td>174x42</td><td><code>--surface-raised</code></td><td>使っている 差し色の 1px の枠＋<code>--surface-accent</code>・押せない 半透明</td><td>—</td><td>外側</td></tr>
+  <tr><td><code>settings-face-list.tsx:40</code></td><td>207x36</td><td>314x36</td><td>字だけ <code>--ink</code></td><td>開いている面 accent 12%＋700＋3px の縦線</td><td>—</td><td>外側</td></tr>
+</table>
+<p>触れたときの地は8通り（白 3.5%・ink 6%・<code>--rule-quiet</code>・<code>--surface-raised</code>・<code>--surface-accent</code>・accent 12%・字だけ・なし）。現在地の印は5通り（片側の 3px の線・左の 2px の線・8px の点・1px の枠・字の太さだけ）と、見た目なし1箇所。</p>
+
+<h3>C-row-sheet 行を押すとサイドシートが開く <small>2 箇所</small></h3>
+<h3>記憶の一覧の行 <small><code>features/auto-memory/components/auto-memory-row.tsx:29</code></small></h3>
+<div class="context">
+  <figure><img src="memory-row-1400-context.png" alt="広い画面の記憶の一覧" /><figcaption>今・1400（周り）</figcaption></figure>
+  <figure><img src="memory-row-390-context.png" alt="狭い画面の引き出しの記憶の一覧" /><figcaption>今・390（周り）</figcaption></figure>
+</div>
+<div class="grid g2">
+  <span></span><span class="head">1400</span><span class="head">390</span>
+  <span class="state">休み</span><img src="memory-row-1400-now-rest.png" alt="" /><img src="memory-row-390-now-rest.png" alt="" />
+  <span class="state">hover</span><img src="memory-row-1400-now-hover.png" alt="" /><img src="memory-row-390-now-hover.png" alt="" />
+  <span class="state">フォーカス</span><img src="memory-row-1400-now-focus.png" alt="" /><img src="memory-row-390-now-focus.png" alt="" />
+  <span class="state">開いた</span><img src="memory-row-1400-now-open.png" alt="" /><span class="none">—（撮れない）</span>
+  <span class="state">↑↓で選んだ</span><img src="memory-row-1400-now-selected.png" alt="" /><img src="memory-row-390-now-selected.png" alt="" />
+</div>
+<h3>タスクの一覧の行 <small><code>features/task-board/components/task-item.tsx:40</code></small></h3>
+<p>今の画は上の「論点 3 の案ごとの見本」の「今」の列。</p>
+
+<h3>C-whole-row 行全体が押せる <small>5 箇所</small></h3>
+<h3>タスクの詳しい面の依存の行 <small><code>features/task-board/components/task-detail.tsx:234</code></small></h3>
+<div class="context">
+  <figure><img src="task-dep-1400-context.png" alt="広い画面のタスクの詳しい面" /><figcaption>今・1400（周り）</figcaption></figure>
+  <figure><img src="task-dep-390-context.png" alt="狭い画面のタスクの詳しい面" /><figcaption>今・390（周り）</figcaption></figure>
+</div>
+<div class="grid g2">
+  <span></span><span class="head">1400</span><span class="head">390</span>
+  <span class="state">休み</span><img src="task-dep-1400-now-rest.png" alt="" /><img src="task-dep-390-now-rest.png" alt="" />
+  <span class="state">hover</span><img src="task-dep-1400-now-hover.png" alt="" /><img src="task-dep-390-now-hover.png" alt="" />
+  <span class="state">フォーカス</span><img src="task-dep-1400-now-focus.png" alt="" /><img src="task-dep-390-now-focus.png" alt="" />
+</div>
+<p>フォーカスは当たっている（<code>:focus-visible</code> が真）が、外側 2px の輪が Astryx の <code>Card</code> の <code>overflow: clip</code> に切られて見えない。</p>
+<h3>日記の目次の日 <small><code>toc.tsx:42</code></small>・設定の検索の結果 <small><code>settings-search-result-list.tsx:52</code></small></h3>
+<p>今の画は上の「論点 3 の案ごとの見本」の「今」の列。</p>
+<h3>ハブの部屋の行 <small><code>components/page/hub/components/room-row/room-row.tsx:55</code>・架空のハブ</small></h3>
+<div class="context">
+  <figure><img src="room-row-1400-context.png" alt="広い画面の架空のハブ" /><figcaption>今・1400（周り）</figcaption></figure>
+  <figure><img src="room-row-390-context.png" alt="狭い画面の架空のハブ" /><figcaption>今・390（周り）</figcaption></figure>
+</div>
+<div class="grid g2">
+  <span></span><span class="head">1400</span><span class="head">390</span>
+  <span class="state">休み</span><img src="room-row-1400-now-rest.png" alt="" /><img src="room-row-390-now-rest.png" alt="" />
+  <span class="state">hover</span><img src="room-row-1400-now-hover.png" alt="" /><img src="room-row-390-now-hover.png" alt="" />
+  <span class="state">フォーカス</span><img src="room-row-1400-now-focus.png" alt="" /><img src="room-row-390-now-focus.png" alt="" />
+  <span class="state">押した（開いた部屋）</span><img src="room-row-1400-now-pressed.png" alt="" /><img src="room-row-390-now-pressed.png" alt="" />
+</div>
+<p>ハブは <code>page-base.css</code> の全体の輪を読み込まないので、輪はブラウザの既定（1px の青の <code>auto</code>）。</p>
+<h3>添えるシートの「@ ファイル」 <small><code>components/page/conversation/components/dispatch/phone-composer-box.tsx:124</code>・狭い幅だけ</small></h3>
+<div class="context">
+  <figure><img src="attach-mention-390-context.png" alt="狭い画面の添えるシート" /><figcaption>今・390（周り）</figcaption></figure>
+</div>
+<div class="grid g1">
+  <span></span><span class="head">390</span>
+  <span class="state">休み</span><img src="attach-mention-390-now-rest.png" alt="" />
+  <span class="state">hover</span><img src="attach-mention-390-now-hover.png" alt="" />
+  <span class="state">フォーカス</span><img src="attach-mention-390-now-focus.png" alt="" />
+</div>
+
+<h3>C-autofocus 開いたときに最初のフォーカスを置く <small>2 箇所・狭い幅だけ</small></h3>
+<h3>「ファイルを添える」 <small><code>phone-composer-box.tsx:109</code></small></h3>
+<div class="context">
+  <figure><img src="attach-file-390-context.png" alt="狭い画面の添えるシート" /><figcaption>今・390（周り）</figcaption></figure>
+</div>
+<div class="grid g1">
+  <span></span><span class="head">390</span>
+  <span class="state">休み</span><img src="attach-file-390-now-rest.png" alt="" />
+  <span class="state">hover</span><img src="attach-file-390-now-hover.png" alt="" />
+  <span class="state">フォーカス</span><img src="attach-file-390-now-focus.png" alt="" />
+  <span class="state">押せない</span><img src="attach-file-390-now-disabled.png" alt="" />
+  <span class="state">押せない hover</span><img src="attach-file-390-now-disabled-hover.png" alt="" />
+</div>
+<p>押せない形は、架空の画像を2枚添えて上限にした形。字が「添付は2件まで（外すと添えられる）」に替わるだけで、色も地も休みと同じ。</p>
+<h3>「/ コマンド」 <small><code>phone-composer-box.tsx:117</code></small></h3>
+<div class="context">
+  <figure><img src="attach-command-390-context.png" alt="狭い画面の添えるシート" /><figcaption>今・390（周り）</figcaption></figure>
+</div>
+<div class="grid g1">
+  <span></span><span class="head">390</span>
+  <span class="state">休み</span><img src="attach-command-390-now-rest.png" alt="" />
+  <span class="state">hover</span><img src="attach-command-390-now-hover.png" alt="" />
+  <span class="state">フォーカス</span><img src="attach-command-390-now-focus.png" alt="" />
+</div>
+
+<h3>C-row-current 現在地を持つ行 <small>7 箇所</small></h3>
+<h3>目次のやり取りの行 <small><code>presentational-report-outline.tsx:256</code></small></h3>
+<p>今の画は上の「論点 3 の案ごとの見本」の「今」の列。</p>
+<h3>目次のレポートの行 <small><code>presentational-report-outline.tsx:293</code>・広い幅だけ</small></h3>
+<div class="context">
+  <figure><img src="outline-report-1400-context.png" alt="広い画面の目次の列" /><figcaption>今・1400（周り）</figcaption></figure>
+</div>
+<div class="grid g1">
+  <span></span><span class="head">1400</span>
+  <span class="state">休み</span><img src="outline-report-1400-now-rest.png" alt="" />
+  <span class="state">hover</span><img src="outline-report-1400-now-hover.png" alt="" />
+  <span class="state">フォーカス</span><img src="outline-report-1400-now-focus.png" alt="" />
+  <span class="state">現在地</span><img src="outline-report-1400-now-current.png" alt="" />
+  <span class="state">現在地 hover</span><img src="outline-report-1400-now-current-hover.png" alt="" />
+</div>
+<h3>目次の見出しの行 <small><code>presentational-report-outline.tsx:310</code>・広い幅だけ</small></h3>
+<div class="context">
+  <figure><img src="outline-heading-1400-context.png" alt="広い画面の目次の列" /><figcaption>今・1400（周り）</figcaption></figure>
+</div>
+<div class="grid g1">
+  <span></span><span class="head">1400</span>
+  <span class="state">休み</span><img src="outline-heading-1400-now-rest.png" alt="" />
+  <span class="state">hover</span><img src="outline-heading-1400-now-hover.png" alt="" />
+  <span class="state">フォーカス</span><img src="outline-heading-1400-now-focus.png" alt="" />
+  <span class="state">現在地</span><img src="outline-heading-1400-now-current.png" alt="" />
+  <span class="state">現在地 hover</span><img src="outline-heading-1400-now-current-hover.png" alt="" />
+</div>
+<h3>目次の会話の行 <small><code>components/page/conversation/components/report-outline/session-outline.tsx:140</code>・広い幅だけ</small></h3>
+<div class="context">
+  <figure><img src="session-row-1400-context.png" alt="広い画面の目次の会話の一覧" /><figcaption>今・1400（周り）</figcaption></figure>
+</div>
+<div class="grid g1">
+  <span></span><span class="head">1400</span>
+  <span class="state">休み</span><img src="session-row-1400-now-rest.png" alt="" />
+  <span class="state">hover</span><img src="session-row-1400-now-hover.png" alt="" />
+  <span class="state">フォーカス</span><img src="session-row-1400-now-focus.png" alt="" />
+  <span class="state">現在地（今の会話）</span><img src="session-row-1400-now-current.png" alt="" />
+  <span class="state">現在地 hover</span><img src="session-row-1400-now-current-hover.png" alt="" />
+  <span class="state">開いた</span><img src="session-row-1400-now-open.png" alt="" />
+</div>
+<h3>やり取りの一覧の行 <small><code>components/page/conversation/components/main-view/turn-list.tsx:71</code>・狭い幅の引き出しだけ</small></h3>
+<div class="context">
+  <figure><img src="turn-list-390-context.png" alt="狭い画面の引き出しのやり取りの一覧" /><figcaption>今・390（周り）</figcaption></figure>
+</div>
+<div class="grid g1">
+  <span></span><span class="head">390</span>
+  <span class="state">休み</span><img src="turn-list-390-now-rest.png" alt="" />
+  <span class="state">hover</span><img src="turn-list-390-now-hover.png" alt="" />
+  <span class="state">フォーカス</span><img src="turn-list-390-now-focus.png" alt="" />
+  <span class="state">現在地</span><img src="turn-list-390-now-current.png" alt="" />
+  <span class="state">現在地 hover</span><img src="turn-list-390-now-current-hover.png" alt="" />
+</div>
+<p>現在地の行（<code>aria-current="true"</code>）は、休みと見た目が同じ。</p>
+<h3>キャラクターの選択肢 <small><code>components/frame/screen-nav/components/screen-nav-character-picker.tsx:83</code></small></h3>
+<div class="context">
+  <figure><img src="character-option-1400-context.png" alt="広い画面のキャラクターの選択" /><figcaption>今・1400（周り）</figcaption></figure>
+  <figure><img src="character-option-390-context.png" alt="狭い画面のキャラクターの選択" /><figcaption>今・390（周り）</figcaption></figure>
+</div>
+<div class="grid g2">
+  <span></span><span class="head">1400</span><span class="head">390</span>
+  <span class="state">休み</span><img src="character-option-1400-now-rest.png" alt="" /><img src="character-option-390-now-rest.png" alt="" />
+  <span class="state">hover</span><img src="character-option-1400-now-hover.png" alt="" /><img src="character-option-390-now-hover.png" alt="" />
+  <span class="state">フォーカス</span><img src="character-option-1400-now-focus.png" alt="" /><img src="character-option-390-now-focus.png" alt="" />
+  <span class="state">現在地（使っている）</span><img src="character-option-1400-now-current.png" alt="" /><img src="character-option-390-now-current.png" alt="" />
+  <span class="state">現在地 hover</span><img src="character-option-1400-now-current-hover.png" alt="" /><img src="character-option-390-now-current-hover.png" alt="" />
+</div>
+<h3>設定の面のナビ <small><code>components/frame/screen-nav/components/settings-face-list.tsx:40</code></small></h3>
+<div class="context">
+  <figure><img src="settings-face-1400-context.png" alt="広い画面の設定のナビ" /><figcaption>今・1400（周り）</figcaption></figure>
+  <figure><img src="settings-face-390-context.png" alt="狭い画面の設定のナビ" /><figcaption>今・390（周り）</figcaption></figure>
+</div>
+<div class="grid g2">
+  <span></span><span class="head">1400</span><span class="head">390</span>
+  <span class="state">休み</span><img src="settings-face-1400-now-rest.png" alt="" /><img src="settings-face-390-now-rest.png" alt="" />
+  <span class="state">hover</span><img src="settings-face-1400-now-hover.png" alt="" /><img src="settings-face-390-now-hover.png" alt="" />
+  <span class="state">フォーカス</span><img src="settings-face-1400-now-focus.png" alt="" /><img src="settings-face-390-now-focus.png" alt="" />
+  <span class="state">現在地（開いている面）</span><img src="settings-face-1400-now-current.png" alt="" /><img src="settings-face-390-now-current.png" alt="" />
+  <span class="state">現在地 hover</span><img src="settings-face-1400-now-current-hover.png" alt="" /><img src="settings-face-390-now-current-hover.png" alt="" />
+</div>
+
+<h3>C-event-opener 押した要素を受け取って面を開く <small>1 箇所</small></h3>
+<h3>「会話を切り替える」 <small><code>session-outline.tsx:90</code>・広い幅だけ</small></h3>
+<div class="context">
+  <figure><img src="session-more-1400-context.png" alt="広い画面の目次の会話の一覧の足" /><figcaption>今・1400（周り）</figcaption></figure>
+</div>
+<div class="grid g1">
+  <span></span><span class="head">1400</span>
+  <span class="state">休み</span><img src="session-more-1400-now-rest.png" alt="" />
+  <span class="state">hover</span><img src="session-more-1400-now-hover.png" alt="" />
+  <span class="state">フォーカス</span><img src="session-more-1400-now-focus.png" alt="" />
+</div>
+
+<h3>C-data-attr <code>data-*</code> で見た目を替える <small>1 箇所</small></h3>
+<p>できるようになったこと（<code>ability-list.tsx:25</code>）。今の画は上の「論点 3 の案ごとの見本」の「今」の列。</p>
+
+<h2>撮れなかった状態とわけ</h2>
+<table class="wide-table">
+  <tr><th>箇所</th><th>撮れなかったもの</th><th>わけ</th></tr>
+  <tr><td><code>auto-memory-row.tsx:29</code>・<code>task-item.tsx:40</code></td><td>390 の「開いた」</td><td>狭い幅では行を押すと一覧が全面の別の画面に替わり（記憶は一覧の画面、タスクは表の行で描く別の部品）、引き出しの行は開いた形にならない</td></tr>
+  <tr><td><code>presentational-report-outline.tsx:256</code>・<code>:293</code>・<code>:310</code>・<code>session-outline.tsx:90</code>・<code>:140</code></td><td>390 のすべて</td><td>狭い幅では目次の列が出ない（数えて 0 件、または大きさ 0x0）</td></tr>
+  <tr><td><code>turn-list.tsx:71</code></td><td>1400 のすべて</td><td>狭い幅の引き出しだけの一覧で、広い幅には出ない（0 件）</td></tr>
+  <tr><td><code>phone-composer-box.tsx:109</code>・<code>:117</code>・<code>:124</code></td><td>1400 のすべて</td><td>狭い幅の入力欄の添えるシートだけの口（0 件）</td></tr>
+  <tr><td><code>screen-nav-character-picker.tsx:83</code></td><td>押せない形</td><td>撮る対象の外（押せない形を求めたのは <code>:109</code> だけ）。ほかの部屋がキャラクターを替えられない状態を疑似の場面で作る手立てを確かめていない</td></tr>
+</table>
+
+<h2>設計システムの作法</h2>
+<ul>
+  <li><b>Astryx の <code>Item</code></b>（<code>pnpm exec astryx component ListItem Item --source</code>）: 押せる行は見えないボタンか委譲の形で、どちらも輪は行の根に描く。触れたときは <code>--color-overlay-hover</code>、選んだときは <code>--color-accent-muted</code>（tsukumo のテーマでは ink 5% と <code>--surface-accent</code>）。<code>isSelected</code> は <code>aria-selected</code> を許す役でだけ <code>aria-selected</code>、ほかは <code>aria-current="true"</code></li>
+  <li><b>design-token 13.18「開いて閉じるもの」</b>の2つ目: 押せる範囲は中身の持ち主の1行全体で、指の形のカーソルにし、触れると行の地を <code>--surface-raised</code> に上げる</li>
+  <li><b><code>color.md</code></b>: <code>surface-raised</code> は敷いた地に ink を1割重ねて導出する値、<code>surface-accent</code> は選択の地。<code>--shadow-ring-thin</code> は design-token の「枠つきの差し色の印」</li>
+  <li><b><code>impeccable</code> の <code>critique-rubric.md</code></b>: 「The Inconsistent Pattern … Fix: Standardize interaction patterns. Same type of action = same type of UI.」（触れたときの地 8 通りを1つにする根拠）。「The Hidden Navigation … Fix: Always show current location (breadcrumbs, active states, progress indicators).」（<code>turn-list.tsx:71</code> の現在地に見た目が無い）。キーボードと読み上げで使う人の振る舞いに「Cannot see hover states or visual-only indicators」（現在地・選んだ状態は aria で言い、輪で位置を見せる）</li>
+  <li><b><code>impeccable</code> の <code>craft-floor.md</code></b>: 確かめる状態に「hover, disabled, loading, error, empty. Plus … keyboard focus.」（押せない形が字だけの <code>:109</code>）。「Browser surfaces: … focus rings … ship with browser defaults that belong to no design system. Theme them from the palette.」（ハブの部屋の行の輪がブラウザの既定）。避ける型（その種の既定の手で、禁止ではない）に「A bar down one side of a rounded box (a one-sided border, inset shadow or pseudo-element), any colour or state. Use a full border, a tint, or a leading icon or label.」（目次のレポートと見出しの行の 3px の縦線・目次の会話の行の左の 2px の線・設定の面の 3px の縦線）</li>
+  <li><b><code>impeccable</code> の <code>mode-operate.md</code></b>: 「Every control is a standard one the visitor already knows how to use」。行のボタンは素の <code>&lt;button&gt;</code> のまま、役と押し方を変えない</li>
+</ul>
+
+<h2>撮り方の控え</h2>
+<ul>
+  <li>疑似の場面: <code>report</code>（タスクの一覧・添えるシート・設定）・<code>reading-position</code>（目次の列・狭い幅のやり取りの一覧）・<code>diary-written</code>（日記の目次・できるようになったこと）。作業場所と家は作業ツリーの外の架空のディレクトリで、タスクの一覧は架空の6件、日記・記憶の一覧・使用量は架空の応答に差し替えた</li>
+  <li>ハブ: <code>dist/hub</code> と手組みの snapshot を配るサーバと、様子を送るだけの置き物の部屋3つ（キャラクターの顔はリポジトリの同梱の素材）</li>
+  <li>論点 3 の一時の実装: 一時の <code>ui/row-button/</code> と、localStorage の値で今・(i)・(ii)・(iii) を切り替える一時のファイルを足し、代表の5行を部品へ置き換えて1回の build で4形を撮った。撮ったあと <code>git restore -- src</code> で戻し、足したファイルを消して build し直した</li>
+</ul>
+</div>
+</body>
+</html>
