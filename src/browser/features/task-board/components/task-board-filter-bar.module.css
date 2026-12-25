@@ -18,26 +18,11 @@
   font-family: var(--font-mono);
   font-size: var(--font-label);
 }
-/* 「仕分ける」の口。開いているあいだは地で示す。 */
+/* 「仕分ける」の口の箱。 */
 .task-board-sort-open {
-  display: inline-flex;
   flex: none;
-  align-items: center;
   gap: var(--inline-tight);
   height: 28px;
   padding: 0 var(--inline-control);
-  border: none;
   border-radius: var(--radius-md);
-  background: transparent;
-  color: var(--ink-soft);
-  font: inherit;
-  font-size: var(--font-label);
-  font-weight: 500;
-  white-space: nowrap;
-  cursor: pointer;
-}
-.task-board-sort-open:hover,
-.task-board-sort-open[aria-expanded="true"] {
-  background: color-mix(in srgb, var(--ink) 10%, transparent);
-  color: var(--ink);
 }

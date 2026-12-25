@@ -11,14 +11,7 @@
     width: 44px;
     height: 44px;
     padding: 0;
-    border: 1px solid var(--rule-control);
     border-radius: var(--radius-lg);
-    background: transparent;
-    color: var(--ink-soft);
-    cursor: pointer;
-  }
-  .nav-drawer-toggle:hover {
-    border-color: var(--accent);
   }
 
   /* 面。右端に付けて上から下まで。画面が 390 より狭ければ左に 60 の覆いを残して縮む。 */

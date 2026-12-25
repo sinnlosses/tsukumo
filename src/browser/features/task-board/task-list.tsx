@@ -128,18 +128,26 @@ function TaskStageSection(props: {
           {label}
           <span className={listStyles["task-stage-count"]}>{group.entries.length}</span>
           {group.stage === "draft" && model.sort.kind === "some" && (
-            <button
-              type="button"
+            <Button
+              variant="ghost"
+              size="label"
+              pressed="none"
+              disabled={false}
+              disclosure={{
+                kind: "expander",
+                expanded: model.sort.open,
+                ...(model.sort.open ? { controls: TASK_SHEET_DOM_ID } : {}),
+              }}
               id={SORT_OPEN_DOM_ID}
               tabIndex={model.tabIndexOf(SORT_OPEN_DOM_ID)}
-              aria-expanded={model.sort.open}
-              aria-controls={model.sort.open ? TASK_SHEET_DOM_ID : undefined}
               className={listStyles["task-stage-action"]}
               onClick={model.sort.onToggle}
             >
               <ListChecksIcon />
-              仕分ける
-            </button>
+              <Text element="span" size="label" tone="inherit" weight="inherit" className="">
+                仕分ける
+              </Text>
+            </Button>
           )}
         </h3>
       )}

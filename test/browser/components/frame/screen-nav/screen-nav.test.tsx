@@ -320,6 +320,7 @@ describe("ScreenNav", () => {
     ])("%s と引き出しが閉じ、≡ へフォーカスが戻る", (_how, close) => {
       renderScreenNav()
       const toggle = drawerToggle()
+      expect(toggle.getAttribute("aria-haspopup")).toBe("dialog")
       toggle.focus()
       fireEvent.click(toggle)
 

@@ -192,6 +192,43 @@ describe("ドラフトの分類（サイドシート）", () => {
     fireEvent.keyDown(stops[0] ?? document, { key: "Tab", shiftKey: true })
     expect(document.activeElement).toBe(sortOpen)
   })
+
+  it.each([
+    [
+      "「閉じる」",
+      () => {
+        fireEvent.click(screen.getByRole("button", { name: "閉じる" }))
+      },
+    ],
+    [
+      "Esc",
+      () => {
+        fireEvent.keyDown(screen.getByRole("radio", { name: /計画/, checked: false }), {
+          key: "Escape",
+        })
+      },
+    ],
+  ])(
+    "「仕分ける」は開いているあいだだけ開く面を指し、%s で閉じるとフォーカスが戻る",
+    (_how, close) => {
+      putSession({ ...INITIAL_SESSION_STATE, tasks: knownTaskSummary(TASKS.slice(0, 2)) })
+      render(<TaskListBesideSheet tasks={knownTaskSummary(TASKS.slice(0, 2))} />, {
+        wrapper: queryClientWrapper(),
+      })
+      const sortOpen = screen.getByRole("button", { name: "仕分ける" })
+      expect(sortOpen.getAttribute("aria-expanded")).toBe("false")
+      expect(sortOpen.hasAttribute("aria-controls")).toBe(false)
+
+      fireEvent.click(sortOpen)
+      expect(sortOpen.getAttribute("aria-expanded")).toBe("true")
+      expect(sortOpen.getAttribute("aria-controls")).toBe(sheet()?.id)
+
+      close()
+      expect(sheet()).toBeNull()
+      expect(sortOpen.getAttribute("aria-expanded")).toBe("false")
+      expect(document.activeElement).toBe(sortOpen)
+    },
+  )
 })
 
 describe("タスクのモーダル", () => {
@@ -232,6 +269,22 @@ describe("タスクのモーダル", () => {
         text: "/plan-tasks ドラフトを仕分けた。計画（承認済み）: X-004。却下: X-005（重複）",
       }),
     ])
+  })
+
+  it("「仕分ける」は開いているあいだだけ開く面を指し、「閉じる」で閉じるとフォーカスが戻る", () => {
+    renderBoard()
+    const sortOpen = screen.getByRole("button", { name: "仕分ける" })
+    expect(sortOpen.getAttribute("aria-expanded")).toBe("false")
+    expect(sortOpen.hasAttribute("aria-controls")).toBe(false)
+
+    fireEvent.click(sortOpen)
+    expect(sortOpen.getAttribute("aria-expanded")).toBe("true")
+    expect(sortOpen.getAttribute("aria-controls")).toBe(sortPaneElement().id)
+
+    fireEvent.click(within(sortPaneElement()).getByRole("button", { name: "閉じる" }))
+    expect(sortOpen.getAttribute("aria-expanded")).toBe("false")
+    expect(sortOpen.hasAttribute("aria-controls")).toBe(false)
+    expect(document.activeElement).toBe(sortOpen)
   })
 
   it("一覧の行を押すと、その行の詳細に戻る", () => {

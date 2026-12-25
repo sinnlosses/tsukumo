@@ -60,6 +60,27 @@ describe("Button", () => {
     expect(element.hasAttribute("aria-controls")).toBe(false)
   })
 
+  it("disclosure: expander に controls を渡すと aria-controls も付ける", () => {
+    const element = renderButton({
+      ...BASE_PROPS,
+      disclosure: { kind: "expander", expanded: true, controls: "dummy-panel" },
+    })
+    expect(element.getAttribute("aria-expanded")).toBe("true")
+    expect(element.getAttribute("aria-controls")).toBe("dummy-panel")
+  })
+
+  it("disclosure: dialog に expanded と ref を渡すと aria-expanded を付け、ref に button 要素を渡す", () => {
+    const ref = createRef<HTMLButtonElement>()
+    const element = renderButton({
+      ...BASE_PROPS,
+      disclosure: { kind: "dialog", expanded: false, ref },
+    })
+    expect(element.getAttribute("aria-haspopup")).toBe("dialog")
+    expect(element.getAttribute("aria-expanded")).toBe("false")
+    expect(element.hasAttribute("aria-controls")).toBe(false)
+    expect(ref.current).toBe(element)
+  })
+
   it("disclosure: popover は aria-expanded と aria-controls を付け、ref に button 要素を渡す", () => {
     const ref = createRef<HTMLButtonElement>()
     const element = renderButton({

@@ -28,14 +28,18 @@ type ButtonSize = Exclude<TextSize, "heading" | "inherit">
 type ButtonPressed = "none" | "on" | "off"
 /**
  * 押すと開く面との関係。
- * `dialog` は `aria-haspopup="dialog"` だけを付け（開閉の状態は持たない）、
- * `expander` は `aria-expanded` だけを付け、`popover` は（`popup` が `"menu"` のとき `aria-haspopup="menu"` と）`aria-expanded` と、Esc で戻る先として DOM を預ける `ref` も付ける。
- * `popover` の開く面の id（`aria-controls`）は、面の id を持たない口では省く。
+ * `dialog` は `aria-haspopup="dialog"` を付け、開閉の状態（`expanded`）と戻る先の `ref` は持つ口だけが渡す。
+ * `expander` は `aria-expanded` を付け、`popover` は（`popup` が `"menu"` のとき `aria-haspopup="menu"` と）`aria-expanded` と、Esc で戻る先として DOM を預ける `ref` も付ける。
+ * 開く面の id（`aria-controls`）は、面の id を持たない口と、閉じているあいだ面が DOM に無い口では省く。
  */
 type ButtonDisclosure =
   | { readonly kind: "none" }
-  | { readonly kind: "dialog" }
-  | { readonly kind: "expander"; readonly expanded: boolean }
+  | {
+      readonly kind: "dialog"
+      readonly expanded?: boolean
+      readonly ref?: Ref<HTMLButtonElement>
+    }
+  | { readonly kind: "expander"; readonly expanded: boolean; readonly controls?: string }
   | {
       readonly kind: "popover"
       /** 開く面がメニューなら `"menu"`（`aria-haspopup="menu"` を付ける）。そうでなければ `"none"`。 */
@@ -93,17 +97,17 @@ export function Button(props: ButtonProps): ReactElement {
   const common = {
     id: props.id,
     tabIndex: props.tabIndex,
-    ref: disclosure.kind === "popover" ? disclosure.ref : undefined,
+    ref: disclosure.kind === "dialog" || disclosure.kind === "popover" ? disclosure.ref : undefined,
     label: props.ariaLabel ?? visibleText(props.children),
     size: ASTRYX_SIZE[props.size],
     className: clsx(styles.button, props.className),
     "aria-disabled": props.disabled,
     "aria-haspopup": popupOf(disclosure),
-    "aria-expanded":
+    "aria-expanded": disclosure.kind === "none" ? undefined : disclosure.expanded,
+    "aria-controls":
       disclosure.kind === "expander" || disclosure.kind === "popover"
-        ? disclosure.expanded
+        ? disclosure.controls
         : undefined,
-    "aria-controls": disclosure.kind === "popover" ? disclosure.controls : undefined,
     title: props.title,
     "aria-description": props.ariaDescription,
     "data-autofocus": props.hasAutoFocus === true ? "" : undefined,

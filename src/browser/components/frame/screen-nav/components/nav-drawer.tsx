@@ -10,7 +10,6 @@ import { Menu } from "lucide-react"
 import { useId, type ReactElement, type ReactNode } from "react"
 
 import { useCloseOnPhoneWidthChange } from "../../../../hooks/use-close-on-phone-width-change.ts"
-import { focusPressedOpener } from "../../../../utils/focus-return.ts"
 import { Button } from "../../../ui/button/button.tsx"
 import { Dialog } from "../../../ui/dialog/dialog.tsx"
 import { TabList } from "../../../ui/tab-list/tab-list.tsx"
@@ -35,20 +34,18 @@ export function NavDrawerToggle(props: { readonly drawer: NavDrawerView }): Reac
   // 預け先はここで分解して受ける（`drawer.toggleRef` の形のまま `ref` に渡すと `react(refs)` が落ちる）。
   const { toggleRef, open, onOpen } = props.drawer
   return (
-    <button
-      type="button"
-      ref={toggleRef}
+    <Button
+      variant="outline"
+      size="secondary"
+      pressed="none"
+      disabled={false}
+      ariaLabel={TOGGLE_LABEL}
+      disclosure={{ kind: "dialog", expanded: open, ref: toggleRef }}
       className={styles["nav-drawer-toggle"]}
-      aria-label={TOGGLE_LABEL}
-      aria-expanded={open}
-      aria-haspopup="dialog"
-      onClick={(event) => {
-        focusPressedOpener(event.currentTarget)
-        onOpen()
-      }}
+      onClick={onOpen}
     >
       <Menu size={18} strokeWidth={1.9} aria-hidden="true" />
-    </button>
+    </Button>
   )
 }
 

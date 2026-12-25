@@ -16,7 +16,7 @@ export const FROZEN_DISPLAY_VALUE_COUNTS = {
   "docs/architecture/display/rich-rendering.md": 4,
   "docs/architecture/display/section-and-block.md": 23,
   "docs/architecture/display/sidebar.md": 13,
-  "docs/architecture/display/task-modal.md": 111,
+  "docs/architecture/display/task-modal.md": 109,
   "docs/architecture/display/work-plan-timing.md": 4,
   "docs/architecture/display/work-plan.md": 3,
   "docs/glossary/block.md": 2,
