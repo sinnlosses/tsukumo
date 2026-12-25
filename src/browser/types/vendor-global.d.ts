@@ -106,6 +106,8 @@ declare global {
         },
       ) => void
       readonly afterDatasetsDraw?: (chart: ChartInstance) => void
+      /** 配置と要素の更新が終わった直後。ここで `chart.update()` を呼ぶと、配置をやり直す。 */
+      readonly afterUpdate?: (chart: ChartInstance) => void
       readonly beforeUpdate?: (chart: {
         readonly config: {
           readonly type?: string
@@ -153,7 +155,7 @@ declare global {
           string,
           | {
               readonly min?: number
-              readonly ticks?: { callback?: (value: unknown, index: number) => string }
+              readonly ticks?: { callback?: (value: unknown, index: number) => string | string[] }
             }
           | undefined
         >
@@ -182,8 +184,14 @@ declare global {
         readonly startAngle: number
         readonly endAngle: number
         readonly outerRadius: number
+        /** `final` が真なら、動きの途中の値でなく動き終えた値を返す。 */
+        readonly getProps: (
+          props: readonly ("x" | "y")[],
+          final: boolean,
+        ) => { readonly x: number; readonly y: number }
       }[]
     }
+    readonly update: () => void
   }
 }
 

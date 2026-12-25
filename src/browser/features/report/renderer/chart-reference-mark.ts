@@ -6,11 +6,14 @@ import { z } from "zod"
 import type { ChartMarks } from "../domain/chart-config.ts"
 import { directLabelOptionOf } from "./chart-direct-label-option.ts"
 import {
+  ARROW_HEAD,
+  clearBoxIndex,
   LABEL_OFFSET,
   NAME_ROW_STEP,
   placeNamesInRows,
   REFERENCE_NAME_GAP,
   referenceLabelLines,
+  type Segment,
   SERIES_SIDE_PADDING,
   spreadLabels,
   wrapToWidth,
@@ -172,7 +175,7 @@ export function barReferenceRowCount(chart: ChartInstance): number {
   return places.reduce((most, { row }) => Math.max(most, row + 1), 1)
 }
 
-/** share に注記があるとき、描く領域の上に空けておく高さ（輪の半径＋字の1行）。 */
+/** share・折れ線に注記があるとき、描く領域の上に空けておく高さ（輪の半径＋字の1行）。 */
 export function annotationHeadroom(chart: ChartInstance): number {
   return chartMarksOf(chart).annotations.length === 0
     ? 0
@@ -185,8 +188,11 @@ export function annotationListHeight(chart: ChartInstance): number {
   return rows === 0 ? 0 : NOTE_LIST_GAP + rows * NOTE_LINE_HEIGHT
 }
 
-/** 名指した点・棒・部分に輪の印を付け、注記の字を `notePlacesOf` の位置に書く。縦棒は番号の印と図の下の一覧にする。 */
-export function drawAnnotations(chart: ChartInstance): void {
+/**
+ * 名指した点・棒・部分に輪の印を付け、注記の字を `notePlacesOf` の位置に書く。縦棒は番号の印と図の下の一覧にする。
+ * 一覧は図の下端から `bottomReserve`（px）の上に置く。
+ */
+export function drawAnnotations(chart: ChartInstance, bottomReserve: number): void {
   const { ctx } = chart
   const color = resolveColor(chart.canvas, "--state-ng")
   ctx.save()
@@ -202,14 +208,14 @@ export function drawAnnotations(chart: ChartInstance): void {
         drawBadge(chart, at + 1, bar.x, bar.y + BADGE_RADIUS + RING_WIDTH)
       }
     })
-    drawNoteList(chart)
+    drawNoteList(chart, bottomReserve)
     ctx.restore()
     return
   }
   chartMarksOf(chart).annotations.forEach(({ series, index, text }) => {
     notePlacesOf(chart, series, index, ctx.measureText(text).width).forEach((place) => {
       ctx.beginPath()
-      ctx.arc(place.ring.x, place.ring.y, RING_RADIUS, 0, Math.PI * 2)
+      ctx.arc(place.ring.x, place.ring.y, place.radius ?? RING_RADIUS, 0, Math.PI * 2)
       ctx.stroke()
       ctx.textAlign = place.align
       ctx.textBaseline = place.baseline
@@ -247,9 +253,9 @@ function drawBadge(chart: ChartInstance, number: number, x: number, y: number): 
   ctx.restore()
 }
 
-function drawNoteList(chart: ChartInstance): void {
+function drawNoteList(chart: ChartInstance, bottomReserve: number): void {
   const { ctx } = chart
-  let top = chart.height - annotationListHeight(chart) + NOTE_LIST_GAP
+  let top = chart.height - bottomReserve - annotationListHeight(chart) + NOTE_LIST_GAP
   noteListOf(chart).forEach((lines, at) => {
     drawBadge(chart, at + 1, BADGE_RADIUS, top + NOTE_LINE_HEIGHT / 2)
     ctx.textAlign = "left"
@@ -266,10 +272,12 @@ type NotePlace = {
   readonly text: { readonly x: number; readonly y: number }
   readonly align: CanvasTextAlign
   readonly baseline: CanvasTextBaseline
+  /** 輪の半径。既定は `RING_RADIUS`。 */
+  readonly radius?: number
 }
 
 /**
- * 輪と字の位置（名指しが外れて描けなければ空）。折れ線は点の下（収まらなければ上）で、点が右半分なら左へ・左半分なら右へ伸ばす。
+ * 輪と字の位置（名指しが外れて描けなければ空）。折れ線は系列の線が通らない点の近く（`linePointPlace`）に置く。
  * 縦棒は輪を棒の頭の内側に置いて字を棒の右隣（収まらなければ左隣）へ、横棒は輪を棒の端の内側に置いて字を棒の下の隙間へ、
  * share は輪を部分の上辺に置いて字をその上へ、arrow は輪を前か後の端に置いて字を線の下へ書く。
  * 棒の頭・端の外には値の字があるので、輪はそこへ出さない。
@@ -285,6 +293,8 @@ function notePlacesOf(
   const inset = RING_RADIUS + RING_WIDTH
   const mode = directLabelOptionOf(chart)?.mode
   if (mode === "arrow") {
+    // 輪は矢じりの外を囲み、字はその分下げる
+    const radius = ARROW_HEAD + RING_WIDTH + 1
     const bar = chart.getDatasetMeta(0).data[index]
     const pair: unknown = chart.data.datasets[0]?.data[index]
     const pairScale = chart.scales["x"]
@@ -292,14 +302,16 @@ function notePlacesOf(
     if (bar === undefined || pairScale === undefined || typeof value !== "number") {
       return []
     }
-    return [belowPoint(pairScale.getPixelForValue(value), bar.y, middle, chartArea.bottom)]
+    const x = pairScale.getPixelForValue(value)
+    const gap = NOTE_GAP + radius - RING_RADIUS
+    return [{ ...belowPoint(x, bar.y, middle, chartArea.bottom, gap), radius }]
   }
   const bar = chart.getDatasetMeta(series).data[index]
   if (bar === undefined || !chart.isDatasetVisible(series)) {
     return []
   }
   if (chart.config.type !== "bar") {
-    return [belowPoint(bar.x, bar.y, middle, chartArea.bottom)]
+    return [linePointPlace(chart, bar.x, bar.y, textWidth)]
   }
   const horizontal = chart.options.indexAxis === "y"
   const scale = chart.scales["x"]
@@ -352,13 +364,63 @@ function valueAxisId(chart: MarksSource): string {
   return chart.config.type === "bar" && chart.options.indexAxis === "y" ? "x" : "y"
 }
 
-function belowPoint(x: number, y: number, middle: number, bottom: number): NotePlace {
+function belowPoint(
+  x: number,
+  y: number,
+  middle: number,
+  bottom: number,
+  gap: number = NOTE_GAP,
+): NotePlace {
   const toLeft = x > middle
-  const below = y + NOTE_GAP + NOTE_LINE_HEIGHT <= bottom
+  const below = y + gap + NOTE_LINE_HEIGHT <= bottom
   return {
     ring: { x, y },
-    text: { x: x + (toLeft ? -NOTE_GAP : NOTE_GAP), y: y + (below ? NOTE_GAP : -NOTE_GAP) },
+    text: { x: x + (toLeft ? -NOTE_GAP : NOTE_GAP), y: y + (below ? gap : -gap) },
     align: toLeft ? "right" : "left",
     baseline: below ? "top" : "bottom",
   }
+}
+
+// 折れ線の注記は、点の下・上・左右の反対側、さらに下へずらした順に、系列の線が通らない位置を選ぶ。
+// どれも線が通るときは点の下（収まらなければ上）に置く。
+function linePointPlace(chart: ChartInstance, x: number, y: number, textWidth: number): NotePlace {
+  const { chartArea } = chart
+  const fallback = belowPoint(x, y, (chartArea.left + chartArea.right) / 2, chartArea.bottom)
+  const preferred = fallback.align === "right" ? -1 : 1
+  const sides = [preferred, -preferred]
+  const offsets = [
+    ...sides.flatMap((side) => [
+      { side, dy: NOTE_GAP },
+      { side, dy: -NOTE_GAP },
+    ]),
+    ...[1, 2, 3, 4].flatMap((step) =>
+      sides.map((side) => ({ side, dy: NOTE_GAP + step * NOTE_LINE_HEIGHT })),
+    ),
+  ]
+  const places: readonly NotePlace[] = offsets.map(({ side, dy }) => ({
+    ring: { x, y },
+    text: { x: x + side * NOTE_GAP, y: y + dy },
+    align: side < 0 ? "right" : "left",
+    baseline: dy < 0 ? "bottom" : "top",
+  }))
+  const boxes = places.map(({ text, align, baseline }) => {
+    const left = align === "right" ? text.x - textWidth : text.x
+    const top = baseline === "bottom" ? text.y - NAME_ROW_STEP : text.y
+    return { left, right: left + textWidth, top, bottom: top + NAME_ROW_STEP }
+  })
+  // 上の候補は、描く領域の上に空けた高さも使える
+  const area = { ...chartArea, top: chartArea.top - annotationHeadroom(chart) }
+  return places[clearBoxIndex(boxes, area, seriesSegments(chart))] ?? fallback
+}
+
+function seriesSegments(chart: ChartInstance): readonly Segment[] {
+  return chart.data.datasets.flatMap((_, series) => {
+    const points = chart.isDatasetVisible(series) ? chart.getDatasetMeta(series).data : []
+    return points.slice(1).flatMap((to, at) => {
+      const from = points[at]
+      return from !== undefined && [from.x, from.y, to.x, to.y].every(Number.isFinite)
+        ? [{ from, to }]
+        : []
+    })
+  })
 }

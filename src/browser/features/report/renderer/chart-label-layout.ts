@@ -1,13 +1,20 @@
 // グラフの線と棒の端に直接書く字の位置と、字のために取る余白の計算。描かずに数だけを返す。
 
+import { CHART_FRAME_HEIGHT, CHART_ROW_HEIGHT } from "../domain/chart-config.ts"
+
 export const LABEL_OFFSET = 8
 const BAR_END_GAP = 6
 export const ARROW_HEAD = 7
 export const SERIES_SIDE_PADDING = 90
 export const NAME_COLUMN_GAP = 12
+/** 項目名の列に使う幅の上限（図の幅に対する割合）。 */
+export const NAME_COLUMN_SHARE = 0.4
+/** 目盛りの字の行の高さ（Chart.js の既定の 12px × 1.2 を切り上げ）。 */
+const NAME_LINE_HEIGHT = 15
+const NAME_BAND_PADDING = 8
 export const NAME_ROW_PADDING = 22
 export const NAME_ROW_STEP = 14
-const NAME_STACK_STEP = NAME_ROW_STEP + BAR_END_GAP
+export const NAME_STACK_STEP = NAME_ROW_STEP + BAR_END_GAP
 export const REFERENCE_NAME_GAP = 14
 export const SHARE_MARK_SIZE = 8
 const SHARE_MARK_GAP = 5
@@ -174,6 +181,17 @@ export function wrapToWidth(
   return [...lines, line]
 }
 
+/**
+ * 横棒の入れ物の高さ。項目名の行数（`lineCounts`。項目ごと）の最大が全部の帯に入る高さにし、`height` より低くしない。
+ */
+export function horizontalBarsHeight(lineCounts: readonly number[], height: number): number {
+  const band = Math.max(
+    CHART_ROW_HEIGHT,
+    Math.max(1, ...lineCounts) * NAME_LINE_HEIGHT + NAME_BAND_PADDING,
+  )
+  return Math.max(height, lineCounts.length * band + CHART_FRAME_HEIGHT)
+}
+
 /** `head` に続けて `items` を「・」で並べ、幅 `limit` を超える手前の項目の区切りで行を折る。 */
 export function wrapItems(
   head: string,
@@ -213,7 +231,7 @@ export function arrowPadding(
   return { left: nameWidth + NAME_COLUMN_GAP + overhang, right: overhang, overhang }
 }
 
-/** 棒の端に書く字。系列名を値の前に添える（系列が2つ以上のとき、各系列の先頭の棒だけ）。 */
+/** 線端と円の部分に書く、名前を値の前に添えた字。 */
 export function barEndText(seriesName: string, value: unknown, locale?: string): string {
   return `${seriesName}  ${barValueText(value, locale)}`
 }
@@ -269,91 +287,72 @@ export type TextBox = {
 }
 
 /**
- * 字の矩形のうち、描いてよいものを返す（入力と同じ順の真偽値）。
- * `pinned` の矩形は重なっても必ず残し、ほかの矩形はそれを避ける。
- * 残りは `ranks` の小さいもの（同じなら前のもの）から順に、残した矩形と `BAR_END_GAP` 以上離れているものだけ残す。
+ * 字の矩形ごとの、描くときの縦のずれ（px。入力と同じ順。描けないものは undefined）。
+ * `ranks` の小さいもの（同じなら前のもの）から順に、置いた矩形と `BAR_END_GAP` 以上離れる位置に置く。
+ * 元の位置で重なるものは、`lifts` の段数まで `NAME_STACK_STEP` ずつ上へ、上辺が `ceiling` を越えない範囲で試す。
  */
-export function keepSeparated(
+export function placeSeparated(
   boxes: readonly TextBox[],
   ranks: readonly number[],
-  pinned: readonly boolean[] = [],
-): boolean[] {
+  lifts: readonly number[] = [],
+  ceiling: number = -Infinity,
+): (number | undefined)[] {
   const order = boxes
     .map((_, index) => index)
-    .toSorted(
-      (a, b) =>
-        Number(pinned[b] === true) - Number(pinned[a] === true) ||
-        (ranks[a] ?? 0) - (ranks[b] ?? 0) ||
-        a - b,
-    )
+    .toSorted((a, b) => (ranks[a] ?? 0) - (ranks[b] ?? 0) || a - b)
   const kept: TextBox[] = []
-  const keeps = boxes.map(() => false)
+  const offsets = boxes.map((): number | undefined => undefined)
   for (const index of order) {
     const box = boxes[index]
     if (box === undefined) {
       continue
     }
-    const clear =
-      pinned[index] === true ||
-      kept.every(
-        (other) =>
-          box.right + BAR_END_GAP <= other.left ||
-          other.right + BAR_END_GAP <= box.left ||
-          box.bottom + BAR_END_GAP <= other.top ||
-          other.bottom + BAR_END_GAP <= box.top,
+    const offset = Array.from({ length: (lifts[index] ?? 0) + 1 }, (_, step) =>
+      step === 0 ? 0 : -step * NAME_STACK_STEP,
+    ).find((by) => {
+      const top = box.top + by
+      const bottom = box.bottom + by
+      return (
+        (by === 0 || top >= ceiling) &&
+        kept.every(
+          (other) =>
+            box.right + BAR_END_GAP <= other.left ||
+            other.right + BAR_END_GAP <= box.left ||
+            bottom + BAR_END_GAP <= other.top ||
+            other.bottom + BAR_END_GAP <= top,
+        )
       )
-    if (clear) {
-      kept.push(box)
-      keeps[index] = true
+    })
+    if (offset !== undefined) {
+      kept.push({ ...box, top: box.top + offset, bottom: box.bottom + offset })
+      offsets[index] = offset
     }
   }
-  return keeps
+  return offsets
 }
 
-/**
- * 間引かずに読ませたい字（`pinned`。系列名つき）どうしが重なるとき、縦にずらす量（px）を入力と同じ順で返す。
- * 左のものを動かさず、右のものを重ならなくなるまで `directions`（上は -1・下は 1）へ、ぶつかる字の外へ `BAR_END_GAP` 空けて動かす。
- */
-export function stackPinned(
+export type Segment = {
+  readonly from: { readonly x: number; readonly y: number }
+  readonly to: { readonly x: number; readonly y: number }
+}
+
+/** 線の太さの分、線分と字の間に空ける幅。 */
+const SEGMENT_CLEARANCE = 2
+
+/** `area` に収まり、どの線分も通らない最初の箱の位置。無ければ -1。 */
+export function clearBoxIndex(
   boxes: readonly TextBox[],
-  pinned: readonly boolean[],
-  directions: readonly number[],
-): number[] {
-  const shifts = boxes.map(() => 0)
-  const placed: TextBox[] = []
-  const order = boxes
-    .map((_, index) => index)
-    .filter((index) => pinned[index] === true)
-    .toSorted((a, b) => (boxes[a]?.left ?? 0) - (boxes[b]?.left ?? 0))
-  for (const index of order) {
-    const box = boxes[index]
-    if (box === undefined) {
-      continue
-    }
-    const upward = (directions[index] ?? -1) < 0
-    let shift = 0
-    const movedBy = (by: number): TextBox => ({
-      ...box,
-      top: box.top + by,
-      bottom: box.bottom + by,
-    })
-    const blockers = (): TextBox[] => {
-      const moved = movedBy(shift)
-      return placed.filter(
-        (other) =>
-          moved.left < other.right &&
-          other.left < moved.right &&
-          moved.top < other.bottom + BAR_END_GAP &&
-          other.top < moved.bottom + BAR_END_GAP,
-      )
-    }
-    for (let [hit] = blockers(); hit !== undefined; [hit] = blockers()) {
-      shift = upward ? hit.top - BAR_END_GAP - box.bottom : hit.bottom + BAR_END_GAP - box.top
-    }
-    shifts[index] = shift
-    placed.push(movedBy(shift))
-  }
-  return shifts
+  area: TextBox,
+  segments: readonly Segment[],
+): number {
+  return boxes.findIndex(
+    (box) =>
+      box.left >= area.left &&
+      box.right <= area.right &&
+      box.top >= area.top &&
+      box.bottom <= area.bottom &&
+      !segments.some((segment) => crossesBox(segment, box)),
+  )
 }
 
 /**
@@ -416,51 +415,18 @@ export function minForNegativeLabels(
 }
 
 /**
- * 系列名つきの字（系列が2つ以上のときの先頭の項目の字）のうち、縦棒で上（`upward`）か下へ積まれる字の数。
- * 系列名つきの字は間引かず、重なれば `stackPinned` が棒の端の字と同じ向きへ1段ずつ離すので、この数だけ段が要る。系列が1つなら 1。
- */
-export function namedStackRows(firstValues: readonly unknown[], upward: boolean): number {
-  if (firstValues.length < 2) {
-    return 1
-  }
-  const downward = firstValues.filter((value) => typeof value === "number" && value < 0).length
-  return Math.max(1, upward ? firstValues.length - downward : downward)
-}
-
-/**
- * 横棒の系列名つきの字が上へ積む段数。正の字と負の字は0を挟んで横に重ならず、どちらも上へ積むので、多いほうの数になる。
- */
-export function horizontalNamedStackRows(firstValues: readonly unknown[]): number {
-  if (firstValues.length < 2) {
-    return 1
-  }
-  const negative = firstValues.filter((value) => typeof value === "number" && value < 0).length
-  return Math.max(1, firstValues.length - negative, negative)
-}
-
-/** 字を縦に `rows` 段積んだ高さ（px）。 */
-export function stackedTextHeight(rows: number): number {
-  return NAME_ROW_STEP + (rows - 1) * NAME_STACK_STEP
-}
-
-/**
- * bar の端の字が描く領域の外へはみ出さないための余白。横棒は右に字の幅（`textWidth`）と、積む段があれば上に `upwardRows` 段分、縦棒は上に `upwardRows` 段。
- * 系列が2つ以上の横棒は、系列名の分（`SERIES_SIDE_PADDING`）より狭くしない。
+ * bar の端の字と系列の凡例が描く領域の外へはみ出さないための余白。横棒は右に字の幅（`textWidth`）、縦棒は上に字の1行。
+ * どちらも上に凡例の高さ（`legendHeight`）を足す。
  */
 export function barEndPadding(
   horizontal: boolean,
-  seriesCount: number,
   textWidth: number,
-  upwardRows: number,
+  legendHeight: number,
 ): Padding {
   const none = { left: 0, right: 0, top: 0, bottom: 0 }
-  if (!horizontal) {
-    return { ...none, top: NAME_ROW_PADDING + (upwardRows - 1) * NAME_STACK_STEP }
-  }
-  const named = seriesCount >= 2 ? SERIES_SIDE_PADDING : 0
-  // 横棒の字は棒の中心に置き、積むと上（-1）へ上がる。先頭の帯の上端を越える分（字の半分の高さ＋積んだ高さ）を上に取る
-  const top = upwardRows > 1 ? NAME_ROW_STEP / 2 + (upwardRows - 1) * NAME_STACK_STEP : 0
-  return { ...none, top, right: Math.max(named, BAR_END_GAP + textWidth) }
+  return horizontal
+    ? { ...none, top: legendHeight, right: BAR_END_GAP + textWidth }
+    : { ...none, top: NAME_ROW_PADDING + legendHeight }
 }
 
 /**
@@ -481,16 +447,62 @@ export function shareLabelRows(
     .map((segment, index) => ({ ...segment, index }))
     .filter(({ width, textWidth }) => textWidth + SHARE_INSIDE_PADDING * 2 > width)
     .toSorted((a, b) => b.width - a.width)
+  const rows = markedRows(
+    legend.map(({ textWidth }) => textWidth),
+    total,
+  )
+  legend.forEach(({ index }, at) => {
+    places[index] = rows[at] ?? { row: 0, left: 0 }
+  })
+  return places
+}
+
+/**
+ * 色の四角と字（幅 `textWidths`）の組を、渡した順に左端から並べ、`total` を超える手前で次の行へ折る。
+ * `left` は四角の左端。
+ */
+export function markedRows(textWidths: readonly number[], total: number): ShareLabelPlace[] {
   let row = 0
   let next = 0
-  for (const { index, textWidth } of legend) {
+  return textWidths.map((textWidth) => {
     const unitWidth = SHARE_MARK_WIDTH + textWidth
     if (next > 0 && next + unitWidth > total) {
       row += 1
       next = 0
     }
-    places[index] = { row, left: next }
+    const place = { row, left: next }
     next += unitWidth + SHARE_TEXT_GAP
+    return place
+  })
+}
+
+function crossesBox({ from, to }: Segment, box: TextBox): boolean {
+  const [enterX, leaveX] = ratiosWithin(
+    from.x,
+    to.x - from.x,
+    box.left - SEGMENT_CLEARANCE,
+    box.right + SEGMENT_CLEARANCE,
+  )
+  const [enterY, leaveY] = ratiosWithin(
+    from.y,
+    to.y - from.y,
+    box.top - SEGMENT_CLEARANCE,
+    box.bottom + SEGMENT_CLEARANCE,
+  )
+  return Math.max(0, enterX, enterY) <= Math.min(1, leaveX, leaveY)
+}
+
+// 1軸の座標が `start` から `delta` 進む間で、[low, high] に入っている割合の区間（入らなければ空の区間）。
+function ratiosWithin(
+  start: number,
+  delta: number,
+  low: number,
+  high: number,
+): readonly [number, number] {
+  if (delta === 0) {
+    return start >= low && start <= high ? [-Infinity, Infinity] : [Infinity, -Infinity]
   }
-  return places
+  const first = (low - start) / delta
+  const second = (high - start) / delta
+  return first < second ? [first, second] : [second, first]
 }

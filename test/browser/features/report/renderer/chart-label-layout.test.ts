@@ -7,22 +7,21 @@ import {
   barEndText,
   barLabelRanks,
   barValueText,
-  horizontalNamedStackRows,
-  keepSeparated,
+  clearBoxIndex,
+  horizontalBarsHeight,
   lineEndLabelLines,
   LABEL_OFFSET,
   lineEndPadding,
+  markedRows,
   minForNegativeLabels,
-  namedStackRows,
   placeNamesInRows,
+  placeSeparated,
   referenceLabelLines,
   SERIES_SIDE_PADDING,
   shareLabelRows,
   sharePercentText,
   shiftIntoArea,
   spreadLabels,
-  stackedTextHeight,
-  stackPinned,
   type TextBox,
   truncateToWidth,
   wrapItems,
@@ -35,6 +34,17 @@ describe("注記の折り返し", () => {
   it("幅に収まる字は1行、収まらない字は字の単位で折る", () => {
     expect(wrapToWidth("架空の注記", measure, 100)).toEqual(["架空の注記"])
     expect(wrapToWidth("架空の注記", measure, 36)).toEqual(["架空の", "注記"])
+  })
+})
+
+describe("横棒の高さ", () => {
+  it("項目名が1行なら元の高さのまま", () => {
+    expect(horizontalBarsHeight([1, 1, 1, 1], 320)).toBe(320)
+  })
+
+  it("行が多い項目があれば、全部の帯がその行数の入る高さに広がる", () => {
+    expect(horizontalBarsHeight([6, 1, 1, 1], 320)).toBeGreaterThanOrEqual(4 * 6 * 14)
+    expect(horizontalBarsHeight([6, 1, 1, 1], 320)).toBeGreaterThan(320)
   })
 })
 
@@ -280,47 +290,62 @@ describe("値のラベルの間引き", () => {
     const values = Array.from({ length: 200 }, (_, index) => (index * 37) % 101)
     const boxes = values.map((_, index) => boxAt(index * 5 + 3, 30))
     const emphasized = values.map((_, index) => index === 77)
-    const keeps = keepSeparated(boxes, barLabelRanks(values, emphasized))
-    const kept = boxes.filter((_, index) => keeps[index])
+    const offsets = placeSeparated(boxes, barLabelRanks(values, emphasized))
+    const kept = boxes.filter((_, index) => offsets[index] !== undefined)
     expect(kept.length).toBeGreaterThan(1)
     kept.forEach((box, at) => {
       kept.slice(at + 1).forEach((other) => expect(overlap(box, other)).toBe(false))
     })
-    expect(keeps[values.indexOf(Math.max(...values))]).toBe(true)
-    expect(keeps[77]).toBe(true)
-    expect(keeps[values.indexOf(Math.min(...values))]).toBe(true)
+    expect(offsets[values.indexOf(Math.max(...values))]).toBe(0)
+    expect(offsets[77]).toBe(0)
+    expect(offsets[values.indexOf(Math.min(...values))]).toBe(0)
   })
 
   it("幅 390 相当の間隔が十分な 3 項目は全部残る", () => {
     const boxes = [50, 150, 250].map((center) => boxAt(center, 30))
     const ranks = barLabelRanks([99.9, 99.91, 99.92], [false, false, false])
-    expect(keepSeparated(boxes, ranks)).toEqual([true, true, true])
+    expect(placeSeparated(boxes, ranks)).toEqual([0, 0, 0])
   })
 
-  it("pinned の字は重なっても残り、ほかの字はそれを避ける", () => {
+  it("重なる字は、許された段数まで上へずらして残す", () => {
     const boxes = [50, 60, 70].map((center) => boxAt(center, 30))
-    expect(keepSeparated(boxes, [3, 0, 3], [true, false, true])).toEqual([true, false, true])
+    expect(placeSeparated(boxes, [0, 1, 2], [2, 2, 2])).toEqual([0, -20, -40])
+    expect(placeSeparated(boxes, [0, 1, 2], [2, 1, 1])).toEqual([0, -20, undefined])
   })
 
-  it("系列名つきの重なる字は縦に離れ、離れているものは動かない", () => {
-    const boxes = [50, 90, 400].map((center) => boxAt(center, 64))
-    const shifts = stackPinned(boxes, [true, true, true], [-1, -1, -1])
-    expect(shifts[0]).toBe(0)
-    expect(shifts[1]).toBeLessThan(0)
-    expect(shifts[2]).toBe(0)
-    const moved = boxes.map((box, at) => ({
-      ...box,
-      top: box.top + (shifts[at] ?? 0),
-      bottom: box.bottom + (shifts[at] ?? 0),
-    }))
-    const [first, second] = moved
-    expect(first !== undefined && second !== undefined && overlap(first, second)).toBe(false)
+  it("上限より上へはずらさない", () => {
+    const boxes = [50, 60].map((center) => boxAt(center, 30))
+    expect(placeSeparated(boxes, [0, 1], [2, 2], -10)).toEqual([0, undefined])
   })
 
   it("近すぎて重なる 3 項目は優先度の高いものだけ残る", () => {
     const boxes = [50, 60, 70].map((center) => boxAt(center, 30))
     const ranks = barLabelRanks([1, 3, 2], [false, false, false])
-    expect(keepSeparated(boxes, ranks)).toEqual([false, true, false])
+    expect(placeSeparated(boxes, ranks)).toEqual([undefined, 0, undefined])
+  })
+})
+
+describe("線に掛からない注記の位置", () => {
+  const area: TextBox = { left: 0, right: 300, top: 0, bottom: 100 }
+  const box = (left: number, top: number): TextBox => ({
+    left,
+    right: left + 60,
+    top,
+    bottom: top + 14,
+  })
+  const level = [{ from: { x: 0, y: 50 }, to: { x: 300, y: 50 } }]
+
+  it("線が通らない最初の候補を返す", () => {
+    expect(clearBoxIndex([box(10, 44), box(10, 20), box(10, 70)], area, level)).toBe(1)
+  })
+
+  it("斜めの線分は、箱を通る区間があるときだけ重なる", () => {
+    const slant = [{ from: { x: 0, y: 0 }, to: { x: 100, y: 100 } }]
+    expect(clearBoxIndex([box(30, 40), box(100, 10)], area, slant)).toBe(1)
+  })
+
+  it("領域に収まらない候補は飛ばし、残りが無ければ -1", () => {
+    expect(clearBoxIndex([box(10, 90), box(280, 20)], area, [])).toBe(-1)
   })
 })
 
@@ -388,81 +413,32 @@ describe("shiftIntoArea", () => {
 })
 
 describe("barEndPadding", () => {
-  it("横棒は右に字の幅だけ取り、系列が2つ以上なら系列名の幅（90）より狭くしない", () => {
-    expect(barEndPadding(true, 1, 20, 1)).toEqual({ left: 0, right: 26, top: 0, bottom: 0 })
-    expect(barEndPadding(true, 1, 40, 1).right).toBeGreaterThan(barEndPadding(true, 1, 20, 1).right)
-    expect(barEndPadding(true, 2, 20, 2).right).toBe(90)
-    expect(barEndPadding(true, 2, 120, 2).right).toBe(126)
+  it("横棒は右に字の幅、上に凡例の高さを取る", () => {
+    expect(barEndPadding(true, 20, 0)).toEqual({ left: 0, right: 26, top: 0, bottom: 0 })
+    expect(barEndPadding(true, 40, 18)).toEqual({ left: 0, right: 46, top: 18, bottom: 0 })
   })
 
-  it("縦棒は上に、上へ積む字の段数だけ取る", () => {
-    expect(barEndPadding(false, 1, 20, 1)).toEqual({ left: 0, right: 0, top: 22, bottom: 0 })
-    expect(barEndPadding(false, 2, 20, 2).top).toBe(42)
-    expect(barEndPadding(false, 3, 20, 3).top).toBe(62)
+  it("縦棒は上に字の1行と凡例の高さを取る", () => {
+    expect(barEndPadding(false, 20, 0)).toEqual({ left: 0, right: 0, top: 22, bottom: 0 })
+    expect(barEndPadding(false, 20, 36).top).toBe(58)
   })
 })
 
-describe("系列名つきの字を積む段数", () => {
-  it("系列が1つなら1段、2つ以上なら同じ向きの字の数だけ積む", () => {
-    expect(namedStackRows([5], true)).toBe(1)
-    expect(namedStackRows([5, 8, 3], true)).toBe(3)
-    expect(namedStackRows([5, -8, 3], true)).toBe(2)
-    expect(namedStackRows([-5, -8, 3], false)).toBe(2)
-    expect(namedStackRows([5, 8], false)).toBe(1)
+describe("markedRows", () => {
+  it("渡した順に左端から並べ、全幅を超える手前で次の行へ折る", () => {
+    // 1組は四角の 13 と字の幅、組の間は 10
+    expect(markedRows([40, 40, 40], 120)).toEqual([
+      { row: 0, left: 0 },
+      { row: 0, left: 63 },
+      { row: 1, left: 0 },
+    ])
   })
 
-  it("3系列の重なる字を上へ積んだ高さは、上の余白と負の側の広げに収まる", () => {
-    const boxes = [50, 60, 70].map((center) => ({
-      left: center - 40,
-      right: center + 40,
-      top: 0,
-      bottom: 14,
-    }))
-    const shifts = stackPinned(boxes, [true, true, true], [-1, -1, -1])
-    const rise = -Math.min(...shifts)
-    const rows = namedStackRows([30, 40, 50], true)
-    expect(rise + 14).toBeLessThanOrEqual(stackedTextHeight(rows))
-    expect(rise + 14 + 6).toBeLessThanOrEqual(barEndPadding(false, 3, 0, rows).top)
-  })
-})
-
-describe("横棒で系列名つきの字を積む", () => {
-  it("積んで上がった字は、先頭の帯の上端を越える分も含めて上の余白に収まる", () => {
-    const band = 30
-    const boxes = [0, 12].map((offset) => ({
-      left: 0,
-      right: 80,
-      top: band / 2 + offset - 7,
-      bottom: band / 2 + offset + 7,
-    }))
-    const shifts = stackPinned(boxes, [true, true], [-1, -1])
-    const overflow = -Math.min(...boxes.map((box, at) => box.top + (shifts[at] ?? 0)))
-    const rows = namedStackRows([30, 40], true)
-    expect(overflow).toBeGreaterThan(0)
-    expect(overflow).toBeLessThanOrEqual(barEndPadding(true, 2, 20, rows).top)
-  })
-
-  it("先頭の値が負の横棒も、負の字を上へ積んだ高さが上の余白に収まる", () => {
-    const band = 30
-    const boxes = [0, 12].map((offset) => ({
-      left: 0,
-      right: 80,
-      top: band / 2 + offset - 7,
-      bottom: band / 2 + offset + 7,
-    }))
-    const shifts = stackPinned(boxes, [true, true], [-1, -1])
-    const overflow = -Math.min(...boxes.map((box, at) => box.top + (shifts[at] ?? 0)))
-    const rows = horizontalNamedStackRows([-5, -4])
-    expect(rows).toBe(2)
-    expect(overflow).toBeGreaterThan(0)
-    expect(overflow).toBeLessThanOrEqual(barEndPadding(true, 2, 20, rows).top)
-  })
-
-  it("正と負が混ざるときは多いほうの数だけ積む", () => {
-    expect(horizontalNamedStackRows([5])).toBe(1)
-    expect(horizontalNamedStackRows([5, 8, -3])).toBe(2)
-    expect(horizontalNamedStackRows([-5, -8, 3])).toBe(2)
-    expect(horizontalNamedStackRows([-5, -8, -3])).toBe(3)
+  it("全幅より広い組は、その行に1つだけ置く", () => {
+    expect(markedRows([200, 40], 120)).toEqual([
+      { row: 0, left: 0 },
+      { row: 1, left: 0 },
+    ])
   })
 })
 

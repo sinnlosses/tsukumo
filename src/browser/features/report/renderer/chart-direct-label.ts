@@ -1,25 +1,24 @@
-// グラフの凡例を出さない代わりに、系列名・項目名を線と棒の端に直接書く Chart.js の plugin。
+// Chart.js の凡例を出さない代わりに、系列名・項目名を線と棒の端に直接書く Chart.js の plugin。
+// 系列が2つ以上の棒だけは、系列名を図の上の色の印つきの行にする。
 // arrow・slope・span・share の種類と系列名は `options.plugins["tsukumo-direct-label"]` から読む。
 // 折れ線・棒の基準線と点の注記も、系列名の札と重ならないよう同じ plugin で描く。
 
-import { SHARE_BAR_THICKNESS } from "../domain/chart-config.ts"
+import { horizontalBarHeightOf, SHARE_BAR_THICKNESS } from "../domain/chart-config.ts"
 import { DIRECT_LABEL_PLUGIN_ID, directLabelOptionOf } from "./chart-direct-label-option.ts"
 import {
   ARROW_HEAD,
-  arrowPadding,
   barEndPadding,
   barEndPlace,
   type BarEndPlace,
-  barEndText,
   barLabelRanks,
   barValueText,
-  keepSeparated,
+  horizontalBarsHeight,
   LABEL_OFFSET,
   minForNegativeLabels,
-  horizontalNamedStackRows,
-  namedStackRows,
-  NAME_COLUMN_GAP,
+  NAME_COLUMN_SHARE,
   NAME_ROW_STEP,
+  NAME_STACK_STEP,
+  placeSeparated,
   lineEndPadding,
   NAME_ROW_PADDING,
   type Padding,
@@ -31,10 +30,9 @@ import {
   shareLabelRows,
   sharePercentText,
   spreadLabels,
-  stackedTextHeight,
-  stackPinned,
   type TextBox,
   truncateToWidth,
+  wrapToWidth,
 } from "./chart-label-layout.ts"
 import {
   drawLineEnds,
@@ -42,9 +40,9 @@ import {
   labelFont,
   LABEL_GAP,
   lineEndSeriesPadding,
-  measuredWidth,
   widestText,
 } from "./chart-line-end.ts"
+import { arrowExtent, drawArrows, drawSpans } from "./chart-pair.ts"
 import { drawPie, fitPieHeight, piePadding } from "./chart-pie.ts"
 import {
   annotationHeadroom,
@@ -56,24 +54,32 @@ import {
   referenceLinesOf,
   widenToReferences,
 } from "./chart-reference-mark.ts"
+import { drawSeriesLegend, seriesLegendHeight } from "./chart-series-legend.ts"
 import { resolveColor } from "./theme-color.ts"
 
 const BAR_VALUE_WEIGHT = 600
 const VALUE_HALO_WIDTH = 5
+const LIFT_STEPS = 2
+const OMITTED_ROW_HEIGHT = 18
 const SLOPE_SIDE_PADDING = 130
 /** slope の左右の余白の上限（図の幅に対する割合）。狭い図でも線の区間を残す。 */
 const SLOPE_SIDE_SHARE = 0.3
-const NAME_COLUMN_SHARE = 0.4
 const SHARE_ROW_HEIGHT = 18
 const SHARE_ROW_GAP = 8
 const SHARE_BAR_MARGIN = 12
+
+/** 値のラベルを省いた図の、そのときの図の大きさと省いた件数。この大きさの配置は、件数の行と字をずらす段の余白を取る。 */
+const omittedLabels = new WeakMap<
+  ChartInstance,
+  { readonly size: string; readonly count: number }
+>()
 
 export const directLabelPlugin = {
   id: DIRECT_LABEL_PLUGIN_ID,
   beforeLayout: (chart: ChartInstance): void => {
     const padding = paddingFor(chart)
     chart.options.layout.padding = padding
-    truncateHorizontalNames(chart)
+    wrapHorizontalNames(chart, padding)
     if (directLabelOptionOf(chart)?.mode === "share") {
       fitShareHeight(chart, padding.top + padding.bottom)
     } else if (chart.config.type === "pie") {
@@ -88,6 +94,22 @@ export const directLabelPlugin = {
   },
   afterBuildTicks: (chart: ChartInstance, { scale }: { readonly scale: ValueScale }): void => {
     widenForNegativeLabels(chart, scale)
+  },
+  // 省くかどうかは棒の位置が決まるまで分からないので、省きが出たら余白を取って配置をやり直す。
+  afterUpdate: (chart: ChartInstance): void => {
+    if (!hasBarEndLabels(chart)) {
+      return
+    }
+    // 画面の図は棒が伸びる動きを持つので、伸びきった位置で数える
+    const count = barEndLabels(chart, true).filter(({ offset }) => offset === undefined).length
+    const reserved = hasOmittedRoom(chart)
+    if (!reserved && count === 0) {
+      return
+    }
+    omittedLabels.set(chart, { size: sizeOf(chart), count })
+    if (!reserved) {
+      chart.update()
+    }
   },
   afterDatasetsDraw: (chart: ChartInstance): void => {
     const { ctx } = chart
@@ -110,8 +132,9 @@ export const directLabelPlugin = {
     } else if (chart.config.type === "bar") {
       drawBarReferences(chart)
       drawBarEnds(chart)
+      drawSeriesLegend(chart, firstEmphasized(chart) ?? 0)
     }
-    drawAnnotations(chart)
+    drawAnnotations(chart, hasOmittedRoom(chart) ? OMITTED_ROW_HEIGHT : 0)
     ctx.restore()
   },
 }
@@ -145,13 +168,13 @@ function paddingFor(chart: ChartInstance): Padding {
   if (option?.mode === "slope") {
     return { ...none, ...slopePadding(chart) }
   }
-  const seriesCount = chart.data.datasets.length
   switch (chart.config.type) {
     case "pie":
       return piePadding(chart)
     case "line": {
       return {
         ...none,
+        top: annotationHeadroom(chart),
         right: Math.max(
           lineEndSeriesPadding(chart, option?.mode === "values"),
           referenceRightPadding(chart),
@@ -160,20 +183,21 @@ function paddingFor(chart: ChartInstance): Padding {
     }
     case "bar": {
       const horizontal = chart.options.indexAxis === "y"
-      const base = barEndPadding(
-        horizontal,
-        seriesCount,
-        barEndTextWidth(chart),
-        horizontal
-          ? horizontalNamedStackRows(firstValuesOf(chart))
-          : namedStackRows(firstValuesOf(chart), true),
-      )
-      const withNotes = horizontal ? base : { ...base, bottom: noteListPadding(chart) }
+      const base = barEndPadding(horizontal, barEndTextWidth(chart), seriesLegendHeight(chart))
+      // 値のラベルを省く図は、下に省いた件数の行、縦棒は上に字をずらす段を取る
+      const omittedRow = hasOmittedRoom(chart) ? OMITTED_ROW_HEIGHT : 0
+      const withNotes = horizontal
+        ? { ...base, bottom: omittedRow }
+        : {
+            ...base,
+            top: base.top + liftRoom(chart),
+            bottom: noteListPadding(chart) + omittedRow,
+          }
       if (chartMarksOf(chart).references.length === 0) {
         return withNotes
       }
       return horizontal
-        ? { ...withNotes, top: Math.max(base.top, barReferenceTopPadding(chart)) }
+        ? { ...withNotes, top: withNotes.top + barReferenceTopPadding(chart) }
         : { ...withNotes, right: Math.max(base.right, referenceRightPadding(chart)) }
     }
     default:
@@ -216,18 +240,6 @@ function barValueFont(): string {
   return `${String(BAR_VALUE_WEIGHT)} ${labelFont()}`
 }
 
-// 項目名と前後の数字の字の幅から、左右の余白を決める。`beforeLayout` でも呼ぶので、描く領域（`chartArea`）はまだ無く、読まない。
-function arrowExtent(chart: ChartInstance, head: number) {
-  const { ctx } = chart
-  const values = (chart.data.datasets[0]?.data ?? []).flatMap((pair) =>
-    Array.isArray(pair) ? pair.filter((value) => typeof value === "number").map(String) : [],
-  )
-  const names = measuredWidth(ctx, chart.data.labels)
-  const valueWidth = measuredWidth(ctx, values)
-  const nameWidth = Math.min(names, chart.width * NAME_COLUMN_SHARE)
-  return { ...arrowPadding(nameWidth, valueWidth, head), nameWidth }
-}
-
 // share は左右の余白が0で x 軸が 0〜100 なので、部分の幅は `chart.width` と割合だけから決まる。`beforeLayout` と描く時で同じ位置になる。
 function shareRows(
   chart: ChartInstance,
@@ -249,79 +261,98 @@ function shareRows(
   }))
 }
 
-// 幅が `maxWidth` を超えるときは、字を詰めて収める。
-function drawNameInColumn(
-  ctx: CanvasRenderingContext2D,
-  text: string,
-  right: number,
-  y: number,
-  maxWidth: number,
-): void {
-  ctx.textAlign = "right"
-  ctx.textBaseline = "middle"
-  ctx.fillText(text, right, y, maxWidth)
+// 棒の端の字の位置と、重なりを避ける縦のずれ（`offset` が無いものは省く）。`final` は棒が伸びきった位置で置く。
+function barEndLabels(chart: ChartInstance, final: boolean) {
+  const horizontal = chart.options.indexAxis === "y"
+  chart.ctx.save()
+  chart.ctx.font = barValueFont()
+  const labels = chart.data.datasets.flatMap((dataset, index) =>
+    chart.getDatasetMeta(index).data.map((bar, point) => {
+      const value = dataset.data[point]
+      const text = barValueText(value)
+      const place = barEndPlace(horizontal, value)
+      const end = final ? bar.getProps(["x", "y"], true) : bar
+      const y = end.y + place.dy
+      const raw = textBox(chart.ctx, text, end.x + place.dx, y, place)
+      const by = horizontal ? 0 : shiftIntoArea(raw, chart.chartArea.left, chart.chartArea.right)
+      const box = { ...raw, left: raw.left + by, right: raw.right + by }
+      return { text, value, point, place, x: end.x + place.dx + by, y, box }
+    }),
+  )
+  chart.ctx.restore()
+  const ranks = barLabelRanks(
+    labels.map(({ value }) => value),
+    labels.map(({ point }) => emphasizedAt(chart, point)),
+  )
+  const offsets = placeSeparated(
+    labels.map(({ box }) => box),
+    ranks,
+    // 上へずらせるのは、棒の上に書く字（縦棒の正の値）だけ
+    labels.map(({ place }) => (place.baseline === "bottom" ? LIFT_STEPS : 0)),
+    chart.chartArea.top - NAME_ROW_PADDING - liftRoom(chart),
+  )
+  return labels.map((label, at) => ({ ...label, offset: offsets[at] }))
 }
 
 function drawBarEnds(chart: ChartInstance): void {
-  const horizontal = chart.options.indexAxis === "y"
   const emphasisColor = resolveColor(chart.canvas, "--ink-bright")
   const quietColor = Chart.defaults.color
   const groundColor = resolveColor(chart.canvas, "--ground")
   const withReferences = chartMarksOf(chart).references.length > 0
   chart.ctx.font = barValueFont()
-  const placed = chart.data.datasets.flatMap((dataset, index) =>
-    chart.getDatasetMeta(index).data.map((bar, point) => {
-      const value = dataset.data[point]
-      const text = barTextAt(chart, index, point, value)
-      const named = hasSeriesName(chart, point)
-      const place = barEndPlace(horizontal, value)
-      const y = bar.y + place.dy
-      const raw = textBox(chart.ctx, text, bar.x + place.dx, y, place)
-      const by = horizontal ? 0 : shiftIntoArea(raw, chart.chartArea.left, chart.chartArea.right)
-      const box = { ...raw, left: raw.left + by, right: raw.right + by }
-      return { text, value, point, named, place, x: bar.x + place.dx + by, y, box }
-    }),
-  )
-  // 系列名つきの字は間引かないので、重なるときは縦に離して読めるようにする
-  const shifts = stackPinned(
-    placed.map(({ box }) => box),
-    placed.map(({ named }) => named),
-    placed.map(({ place }) => (place.baseline === "top" ? 1 : -1)),
-  )
-  const labels = placed.map((label, at) => {
-    const shift = shifts[at] ?? 0
-    const { box } = label
-    return {
-      ...label,
-      y: label.y + shift,
-      box: { ...box, top: box.top + shift, bottom: box.bottom + shift },
-    }
-  })
-  const ranks = barLabelRanks(
-    labels.map(({ value }) => value),
-    labels.map(({ point }) => emphasizedAt(chart, point)),
-  )
-  const keeps = keepSeparated(
-    labels.map(({ box }) => box),
-    ranks,
-    labels.map(({ named }) => named),
-  )
-  labels.forEach(({ text, point, place, x, y }, at) => {
-    if (keeps[at] !== true) {
+  barEndLabels(chart, false).forEach(({ text, point, place, x, y, offset }) => {
+    if (offset === undefined) {
       return
     }
-    if (withReferences) {
-      // 基準線が値の字を横切るとき、字の周りを地の色で抜いて読めるようにする
+    if (withReferences || offset !== 0) {
+      // 基準線や隣の棒に重なる字は、周りを地の色で抜いて読めるようにする
       chart.ctx.strokeStyle = groundColor
       chart.ctx.lineWidth = VALUE_HALO_WIDTH
       chart.ctx.lineJoin = "round"
       chart.ctx.textAlign = place.align
       chart.ctx.textBaseline = place.baseline
-      chart.ctx.strokeText(text, x, y)
+      chart.ctx.strokeText(text, x, y + offset)
     }
     chart.ctx.fillStyle = emphasizedAt(chart, point) ? emphasisColor : quietColor
-    drawText(chart.ctx, text, x, y, place.align, place.baseline)
+    drawText(chart.ctx, text, x, y + offset, place.align, place.baseline)
   })
+  const omitted = omittedLabels.get(chart)?.count ?? 0
+  if (hasOmittedRoom(chart) && omitted > 0) {
+    chart.ctx.font = labelFont()
+    chart.ctx.fillStyle = quietColor
+    drawText(
+      chart.ctx,
+      `値のラベル ${String(omitted)} 件を省略（棒に触れると読める）`,
+      0,
+      chart.height - OMITTED_ROW_HEIGHT / 2,
+      "left",
+      "middle",
+    )
+  }
+}
+
+function hasBarEndLabels(chart: ChartInstance): boolean {
+  const mode = directLabelOptionOf(chart)?.mode
+  return (
+    chart.config.type === "bar" &&
+    mode !== "arrow" &&
+    mode !== "span" &&
+    mode !== "share" &&
+    mode !== "slope"
+  )
+}
+
+function sizeOf(chart: ChartInstance): string {
+  return `${String(chart.width)}x${String(chart.height)}`
+}
+
+function hasOmittedRoom(chart: ChartInstance): boolean {
+  return omittedLabels.get(chart)?.size === sizeOf(chart)
+}
+
+// 値のラベルを省く縦棒の、字を上へずらす段の高さ。
+function liftRoom(chart: ChartInstance): number {
+  return chart.options.indexAxis !== "y" && hasOmittedRoom(chart) ? LIFT_STEPS * NAME_STACK_STEP : 0
 }
 
 function textBox(
@@ -338,9 +369,9 @@ function textBox(
   return { left, right: left + width, top, bottom: top + NAME_ROW_STEP }
 }
 
-// 項目名の目盛りは Chart.js の軸が描く。列の幅は図の幅から決まるので、幅を知る plugin 側で省略記号つきの字に替える。
-// arrow・span・share は項目名を自分で描く。
-function truncateHorizontalNames(chart: ChartInstance): void {
+// 項目名の目盛りは Chart.js の軸が描く。列の幅は図の幅から決まるので、幅を知る plugin 側で行に折り、
+// 全部の行が入る高さを入れ物に入れる。arrow・span・share は項目名を自分で描く。
+function wrapHorizontalNames(chart: ChartInstance, padding: Padding): void {
   const mode = directLabelOptionOf(chart)?.mode
   const ticks = chart.options.scales?.["y"]?.ticks
   if (
@@ -355,16 +386,22 @@ function truncateHorizontalNames(chart: ChartInstance): void {
   }
   const limit = chart.width * NAME_COLUMN_SHARE
   const { ctx } = chart
-  ticks.callback = (_value, index) => {
+  const linesOf = (name: string): string[] => {
     ctx.save()
     ctx.font = labelFont()
-    const name = truncateToWidth(
-      chart.data.labels[index] ?? "",
-      (text) => ctx.measureText(text).width,
-      limit,
-    )
+    const lines = wrapToWidth(name, (text) => ctx.measureText(text).width, limit)
     ctx.restore()
-    return name
+    return lines
+  }
+  ticks.callback = (_value, index) => linesOf(chart.data.labels[index] ?? "")
+  const container = chart.canvas.parentElement
+  if (container !== null) {
+    // 起点は項目数から決める。広げたあとの入れ物の高さを起点にすると、幅が戻っても縮まない。
+    const height = horizontalBarsHeight(
+      chart.data.labels.map((name) => linesOf(name).length),
+      horizontalBarHeightOf(chart.data.labels.length) + padding.top,
+    )
+    container.style.height = `${String(height)}px`
   }
 }
 
@@ -383,9 +420,7 @@ function widenForNegativeLabels(chart: ChartInstance, scale: ValueScale): void {
   ) {
     return
   }
-  const labelExtent = horizontal
-    ? barEndTextWidth(chart)
-    : stackedTextHeight(namedStackRows(firstValuesOf(chart), false))
+  const labelExtent = horizontal ? barEndTextWidth(chart) : NAME_ROW_STEP
   const step = second.value - first.value
   // 配置のたびに目盛りは元の範囲から組み直される一方 `scale.min` は前の回の値が残るので、起点は組み直した先頭の目盛りに取る。
   const min = minForNegativeLabels(
@@ -417,35 +452,28 @@ type ValueScale = {
   readonly height: number
 }
 
-// 系列名つきの字が付く先頭の項目の値（系列の順）。
-function firstValuesOf(chart: ChartInstance): readonly unknown[] {
-  return chart.data.datasets.map((dataset) => dataset.data[0])
+function emphasizedAt(chart: ChartInstance, point: number): boolean {
+  return emphasisOf(chart).includes(point)
 }
 
-function emphasizedAt(chart: ChartInstance, point: number): boolean {
+function firstEmphasized(chart: ChartInstance): number | undefined {
+  return emphasisOf(chart).find(isNumber)
+}
+
+function emphasisOf(chart: ChartInstance): readonly unknown[] {
   const option = chart.options.plugins["tsukumo-series"]
-  return (
-    typeof option === "object" &&
+  return typeof option === "object" &&
     option !== null &&
     "emphasis" in option &&
-    Array.isArray(option.emphasis) &&
-    option.emphasis.includes(point)
-  )
-}
-
-function hasSeriesName(chart: ChartInstance, point: number): boolean {
-  return chart.data.datasets.length >= 2 && point === 0
-}
-
-function barTextAt(chart: ChartInstance, series: number, point: number, value: unknown): string {
-  const seriesName = hasSeriesName(chart, point) ? chart.data.datasets[series]?.label : undefined
-  return seriesName === undefined ? barValueText(value) : barEndText(seriesName, value)
+    Array.isArray(option.emphasis)
+    ? option.emphasis
+    : []
 }
 
 // 余白は `beforeLayout` で決めるので、描く前の字の幅を測る。
 function barEndTextWidth(chart: ChartInstance): number {
-  const texts = chart.data.datasets.flatMap((dataset, series) =>
-    dataset.data.map((value, point) => barTextAt(chart, series, point, value)),
+  const texts = chart.data.datasets.flatMap((dataset) =>
+    dataset.data.map((value) => barValueText(value)),
   )
   chart.ctx.save()
   chart.ctx.font = barValueFont()
@@ -527,45 +555,6 @@ function drawSlope(chart: ChartInstance): void {
   })
 }
 
-function drawSpans(chart: ChartInstance): void {
-  const scale = chart.scales["x"]
-  const dataset = chart.data.datasets[0]
-  if (scale === undefined || dataset === undefined) {
-    return
-  }
-  const { overhang, nameWidth } = arrowExtent(chart, 0)
-  const nameRight = chart.chartArea.left - overhang - NAME_COLUMN_GAP
-  chart.getDatasetMeta(0).data.forEach(({ y }, row) => {
-    drawNameInColumn(chart.ctx, chart.data.labels[row] ?? "", nameRight, y, nameWidth)
-    const pair = dataset.data[row]
-    if (!Array.isArray(pair)) {
-      return
-    }
-    const [start, end] = pair
-    if (typeof start !== "number" || typeof end !== "number") {
-      return
-    }
-    const low = Math.min(start, end)
-    const high = Math.max(start, end)
-    drawText(
-      chart.ctx,
-      String(low),
-      scale.getPixelForValue(low) - LABEL_OFFSET,
-      y,
-      "right",
-      "middle",
-    )
-    drawText(
-      chart.ctx,
-      String(high),
-      scale.getPixelForValue(high) + LABEL_OFFSET,
-      y,
-      "left",
-      "middle",
-    )
-  })
-}
-
 function drawShare(chart: ChartInstance): void {
   const bar = chart.getDatasetMeta(0).data[0]
   if (bar === undefined) {
@@ -586,79 +575,4 @@ function drawShare(chart: ChartInstance): void {
     chart.ctx.fillStyle = Chart.defaults.color
     drawText(chart.ctx, text, left + unitLeft + SHARE_MARK_WIDTH, y, "left", "middle")
   })
-}
-
-function drawArrows(chart: ChartInstance, names: readonly string[]): void {
-  const { ctx } = chart
-  const scale = chart.scales["x"]
-  const dataset = chart.data.datasets[0]
-  if (scale === undefined || dataset === undefined) {
-    return
-  }
-  const color =
-    typeof dataset.backgroundColor === "string" ? dataset.backgroundColor : Chart.defaults.color
-  const { overhang, nameWidth } = arrowExtent(chart, ARROW_HEAD)
-  const nameRight = chart.chartArea.left - overhang - NAME_COLUMN_GAP
-  chart.getDatasetMeta(0).data.forEach(({ y }, row) => {
-    drawNameInColumn(ctx, chart.data.labels[row] ?? "", nameRight, y, nameWidth)
-    const pair = dataset.data[row]
-    if (!Array.isArray(pair)) {
-      return
-    }
-    const [before, after] = pair
-    if (typeof before !== "number" || typeof after !== "number") {
-      return
-    }
-    const from = scale.getPixelForValue(before)
-    const to = scale.getPixelForValue(after)
-    const direction = to >= from ? 1 : -1
-    ctx.fillStyle = color
-    ctx.beginPath()
-    ctx.moveTo(to + direction * ARROW_HEAD, y)
-    ctx.lineTo(to - direction * 1, y - ARROW_HEAD)
-    ctx.lineTo(to - direction * 1, y + ARROW_HEAD)
-    ctx.closePath()
-    ctx.fill()
-    ctx.fillStyle = Chart.defaults.color
-    drawText(
-      ctx,
-      String(before),
-      from - direction * LABEL_OFFSET,
-      y,
-      direction > 0 ? "right" : "left",
-      "middle",
-    )
-    drawText(
-      ctx,
-      String(after),
-      to + direction * (ARROW_HEAD + LABEL_OFFSET),
-      y,
-      direction > 0 ? "left" : "right",
-      "middle",
-    )
-    if (row === 0) {
-      drawSeriesNames(ctx, names, from, to, y - ARROW_HEAD - 4)
-    }
-  })
-}
-
-// 前後の系列名は1行目の矢印の両端の上に書く。端が近くて中央揃えだと重なるときは、外へ向けて離す。
-function drawSeriesNames(
-  ctx: CanvasRenderingContext2D,
-  names: readonly string[],
-  from: number,
-  to: number,
-  y: number,
-): void {
-  const first = names[0] ?? ""
-  const second = names[1] ?? ""
-  const needed = (ctx.measureText(first).width + ctx.measureText(second).width) / 2 + LABEL_OFFSET
-  if (Math.abs(to - from) >= needed) {
-    drawText(ctx, first, from, y, "center", "bottom")
-    drawText(ctx, second, to, y, "center", "bottom")
-    return
-  }
-  const firstIsLeft = from <= to
-  drawText(ctx, first, from, y, firstIsLeft ? "right" : "left", "bottom")
-  drawText(ctx, second, to, y, firstIsLeft ? "left" : "right", "bottom")
 }

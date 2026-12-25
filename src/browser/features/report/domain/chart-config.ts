@@ -119,8 +119,8 @@ const ARROW_BAR_THICKNESS = 4
 const SPAN_BAR_THICKNESS = 12
 export const SHARE_BAR_THICKNESS = 36
 const CHART_MIN_HEIGHT = 320
-const CHART_ROW_HEIGHT = 28
-const CHART_FRAME_HEIGHT = 48
+export const CHART_ROW_HEIGHT = 28
+export const CHART_FRAME_HEIGHT = 48
 /** arrow・span の1項目の帯の高さと、軸・系列名の分の高さ。 */
 const PAIR_ROW_HEIGHT = 44
 const PAIR_FRAME_HEIGHT = 56
@@ -316,7 +316,8 @@ export function roundedTick(value: number): number {
   return Number(value.toPrecision(12))
 }
 
-function horizontalBarHeightOf(rows: number): number {
+/** 横棒の入れ物の高さ（項目名が1行ずつのとき）。 */
+export function horizontalBarHeightOf(rows: number): number {
   return Math.max(CHART_MIN_HEIGHT, rows * CHART_ROW_HEIGHT + CHART_FRAME_HEIGHT)
 }
 
