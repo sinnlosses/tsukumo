@@ -77,6 +77,22 @@
     background: color-mix(in srgb, var(--accent) 16%, transparent);
     text-decoration: none;
   }
+  /* 押せる範囲は札の見た目より広い 24px 角。並ぶ札どうしは、その範囲が重ならないだけ間を空ける。 */
+  & .report-mark-cite-badge {
+    position: relative;
+  }
+  & .report-mark-cite-badge::after {
+    content: "";
+    position: absolute;
+    inset-block-start: 50%;
+    inset-inline-start: 50%;
+    inline-size: max(100%, 24px);
+    block-size: max(100%, 24px);
+    translate: -50% -50%;
+  }
+  & .report-mark-cite + .report-mark-cite {
+    padding-inline-start: calc(var(--inline-tight) + 0.25em);
+  }
   & .report-mark-cite-pending {
     color: var(--ink-quiet);
     background: color-mix(in srgb, var(--ink) 8%, transparent);

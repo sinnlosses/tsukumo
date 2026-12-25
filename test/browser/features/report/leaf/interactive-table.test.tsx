@@ -96,7 +96,9 @@ describe("操作できる Table", () => {
     const rows = ["ぼ", "あ", "ん", "う", "え", "お"].map((name, i) => [name, "甲", String(i)])
     const { container } = renderRegions(regionsOfParts(reportParts({ rows }, false)))
 
-    fireEvent.click(screen.getByRole("button", { name: "架空の名" }))
+    const sortButton = screen.getByRole("button", { name: "架空の名" })
+    expect(sortButton.getAttribute("aria-label")).toBe("架空の名")
+    fireEvent.click(sortButton)
     expect(names(container)).toEqual(["あ", "う", "え", "お", "ぼ", "ん"])
     cleanup()
 

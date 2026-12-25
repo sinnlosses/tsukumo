@@ -23,6 +23,16 @@
   position: relative;
   padding: 0;
 }
+/* 字が1つの列でも押せる範囲を 24px 角以上にする。箱の大きさは変えず、透明な面だけを中央から広げる。 */
+.table-sort-button::after {
+  content: "";
+  position: absolute;
+  inset-block-start: 50%;
+  inset-inline-start: 50%;
+  inline-size: max(100%, 24px);
+  block-size: max(100%, 24px);
+  translate: -50% -50%;
+}
 
 /* 並べ替えの向きの印。列の幅を変えないように、ボタンの外のセルの余白へ出す。
    字の幅（約14px まで）はセルの余白（`--inline-control`）より広いので横に縮める。はみ出すと隣の印に重なり、表の器が横に転がる扱いになる。 */

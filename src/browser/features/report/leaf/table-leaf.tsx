@@ -13,7 +13,10 @@ import {
   tableRowDepth,
   tableRowDetail,
 } from "../../../../shared/report/report-block-comparison.ts"
-import { flatInline } from "../../../../shared/report/report-inline-markdown.ts"
+import {
+  flatInline,
+  plainInlineMarkdown,
+} from "../../../../shared/report/report-inline-markdown.ts"
 import { Button } from "../../../components/ui/button/button.tsx"
 import { StatusIcon } from "../../../components/ui/status-icon/status-icon.tsx"
 import { Text } from "../../../components/ui/text/text.tsx"
@@ -183,6 +186,8 @@ function headCells(
             pressed="none"
             disabled={false}
             disclosure={{ kind: "none" }}
+            // 中身が部品なので `Button` は字を読めない。列の字を名前として渡す。
+            ariaLabel={plainInlineMarkdown(column)}
             className={styles["table-sort-button"]}
             onClick={() => {
               sorting.onSort(index)
