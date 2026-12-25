@@ -825,6 +825,8 @@
 
   .astryx-banner[data-status="ask"] {
     background-color: color-mix(in srgb, var(--surface), var(--state-ask) 18%);
+    color: var(--state-ask);
+    --color-text-primary: var(--state-ask);
   }
 
   .astryx-dialog[data-variant="clear"]::backdrop {

@@ -6,6 +6,9 @@ export const tsukumoBannerOverride = {
   banner: {
     "status:ask": {
       backgroundColor: "color-mix(in srgb, var(--surface), var(--state-ask) 18%)",
+      // 見出しの図柄と字の色。見出しの字は Astryx が `--color-text-primary` で塗るので、頭の中だけ差し替える。
+      color: "var(--state-ask)",
+      "--color-text-primary": "var(--state-ask)",
     },
   },
 } satisfies ComponentStyleMap

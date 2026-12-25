@@ -304,7 +304,7 @@ export function UiGallery(): ReactElement {
       </Group>
       <Group title="Note（種類）" parts={["note"]}>
         {NOTE_TONES.map((tone) => (
-          <Note key={tone} tone={tone} title={tone}>
+          <Note key={tone} tone={tone} title={tone} className="">
             架空の注記の本文
           </Note>
         ))}

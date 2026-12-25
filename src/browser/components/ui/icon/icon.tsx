@@ -19,6 +19,7 @@ import {
   CircleDashed,
   CircleDot,
   CirclePause,
+  CircleQuestionMark,
   CircleX,
   Coins,
   Copy,
@@ -238,6 +239,11 @@ export function PinIcon(): ReactElement {
 /** 元の場所へ戻る（左へ折り返す矢印）。 */
 export function ReturnIcon(): ReactElement {
   return <Icon icon={Undo2} {...ICON_ATTRIBUTES} />
+}
+
+/** 答えの出ていない問い（円に疑問符）。注記の見出しに置くので、大きさは Astryx の Banner の図柄（md）に合わせる。 */
+export function AskIcon(): ReactElement {
+  return <Icon icon={CircleQuestionMark} {...ICON_ATTRIBUTES} size="md" />
 }
 
 const ICON_ATTRIBUTES = { size: "sm", strokeWidth: 1.9 } as const

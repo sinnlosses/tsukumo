@@ -667,7 +667,9 @@ export const tsukumoTheme = {
     },
     "banner": {
       "status:ask": {
-        "backgroundColor": "color-mix(in srgb, var(--surface), var(--state-ask) 18%)"
+        "backgroundColor": "color-mix(in srgb, var(--surface), var(--state-ask) 18%)",
+        "color": "var(--state-ask)",
+        "--color-text-primary": "var(--state-ask)"
       }
     },
     "dialog": {

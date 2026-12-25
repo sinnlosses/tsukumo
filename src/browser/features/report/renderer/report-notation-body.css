@@ -11,7 +11,8 @@
   initial-value: 0px;
 }
 .detail-block {
-  --report-block-gap: 24px;
+  --report-section-gap: 24px;
+  --report-block-gap: var(--report-section-gap);
   --report-figure-gap: 48px;
   --report-heading-gap: 12px;
   --report-subheading-gap: 36px;
@@ -83,10 +84,13 @@
   }
 }
 /* 段落と箇条書きは器を持たないので、ブラウザ既定の 1em をここで塊のあきに揃える。
-   まだ届いていない部品の骨組み（`PendingPart`）と畳み（`ReportFold`）も、段落と同じあきを取る。 */
-:is(.detail-block, [data-report-region])
-  > :is(p, ul, ol, [data-report-pending="part"], .report-details),
-:is(.detail-block, [data-report-region]) > .report-with-gutter > :is(p, ul, ol, .report-details) {
+   まだ届いていない部品の骨組み（`PendingPart`）と畳み（`ReportFold`）と注記の箱（`ui/` の `Note`）も、段落と同じあきを取る。
+   畳みの中身も欄と同じ並びにする。あきが無いと、欄外注の負の上 margin が段落の字に重なる。 */
+:is(.detail-block, [data-report-region], .report-details-body)
+  > :is(p, ul, ol, [data-report-pending="part"], .report-details, .report-note-banner),
+:is(.detail-block, [data-report-region], .report-details-body)
+  > .report-with-gutter
+  > :is(p, ul, ol, .report-details, .report-note-banner) {
   margin: var(--report-block-gap) 0;
 }
 /* 地付きの強調は地の文の段落の直下だけ（欄外注の列の外枠の中の段落を含む）。

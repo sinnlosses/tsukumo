@@ -8,6 +8,7 @@ import { Note } from "../../../components/ui/note/note.tsx"
 import type { LeafValue } from "../../../domain/report/report-leaf-value.ts"
 import { REPORT_NOTE_KINDS } from "../../../domain/report/report-notation.ts"
 import { InlineMarkdown } from "../markdown.tsx"
+import styles from "../renderer/report-notation.module.css"
 import { LeafFold, ReportLeafFrame } from "./report-leaf-frame.tsx"
 
 type NoteTone = Exclude<Extract<A2uiReportComponent, { component: "Note" }>["tone"], "memo">
@@ -41,7 +42,7 @@ export function NoteBody(props: { readonly tone: NoteTone; readonly text: string
   const kindName = NOTE_KIND_NAMES[props.tone]
   const label = REPORT_NOTE_KINDS.find(([name]) => name === kindName)?.[1] ?? ""
   return (
-    <Note tone={props.tone} title={label}>
+    <Note tone={props.tone} title={label} className={styles["report-note-banner"]}>
       <InlineMarkdown text={props.text} />
     </Note>
   )

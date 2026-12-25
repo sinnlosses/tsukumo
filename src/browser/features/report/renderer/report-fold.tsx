@@ -36,7 +36,7 @@ export function ReportFold(props: {
   return (
     <div className={styles["report-details"]} {...reportExportMark.fold}>
       <Collapsible trigger={props.trigger} defaultOpen={props.defaultOpen} chevronPosition="end">
-        {props.children}
+        <div className={styles["report-details-body"]}>{props.children}</div>
       </Collapsible>
     </div>
   )

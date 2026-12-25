@@ -7,7 +7,7 @@ afterEach(cleanup)
 
 function drawn(tone: NoteTone): HTMLElement {
   return render(
-    <Note tone={tone} title="題">
+    <Note tone={tone} title="題" className="">
       <span>本文</span>
     </Note>,
   ).container

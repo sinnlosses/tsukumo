@@ -17,7 +17,9 @@
   & > :first-child {
     margin-top: 0;
   }
-  & > :last-child {
+  & > :last-child,
+  & .report-details-body > :last-child,
+  & .report-details-body > :last-child > :last-child {
     margin-bottom: 0;
   }
   & > h3 {
@@ -27,6 +29,10 @@
   & > .report-details {
     padding-top: var(--stack-block);
     border-top: var(--report-slide-rule) solid var(--rule-soft);
+  }
+  /* 畳みの中は欄と同じ塊のあきに戻す。見出しのあきのままだと、畳みの見出しが箇条書きの続きに見える。 */
+  & .report-details-body {
+    --report-block-gap: var(--report-section-gap);
   }
 }
 @media (max-width: 760px) {
