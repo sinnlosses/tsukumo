@@ -260,12 +260,21 @@
     justify-content: center;
     color: var(--ink-quiet);
   }
+  /* 札の文は文節の境目（`<wbr>`）でだけ折る。1文節が幅を超えるときは親の `overflow-wrap` が割る。 */
+  & .report-image-missing-label,
+  & .report-image-missing-reason {
+    word-break: keep-all;
+  }
   & .report-image-missing-label {
     font-size: var(--font-secondary);
     color: var(--ink-quiet);
   }
+  & .report-image-missing-name,
   & .report-image-missing-reason {
     font-size: var(--font-label);
     color: var(--ink-quiet);
+  }
+  & .report-image-missing-name {
+    font-weight: 700;
   }
 }

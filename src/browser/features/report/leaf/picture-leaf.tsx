@@ -72,10 +72,11 @@ export function PictureImage(props: {
   /** 変わった場所の枠を運ぶ `data-change-region` の値。 */
   readonly region?: string
 }): ReactElement {
-  const { src, size } = reportImageProps(props.imageSource, props.path)
+  const { src, size, failure } = reportImageProps(props.imageSource, props.path)
   return (
     <ReportImage
       src={src}
+      failure={failure}
       alt={plainInline(props.alt)}
       width={size?.width}
       height={size?.height}

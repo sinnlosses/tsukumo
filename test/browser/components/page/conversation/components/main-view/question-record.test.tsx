@@ -304,7 +304,10 @@ describe("QuestionRecord（残す preview）", () => {
     expect(screen.getByAltText("架空の画面A").getAttribute("src")).toMatch(
       /^\/report-image\/toolu_fictional\/%E6%9E%B6%E7%A9%BA%2Fa\.png/,
     )
-    expect(screen.getByRole("img", { name: "架空の画面B" }).tagName).toBe("SPAN")
+    expect(
+      screen.getByRole("img", { name: "架空の画面B：画像を出せない（手元のファイルではない）" })
+        .tagName,
+    ).toBe("SPAN")
   })
 
   it("コードスパン・コードフェンスの中の画像の記法は書き換えず、字のまま出す", () => {

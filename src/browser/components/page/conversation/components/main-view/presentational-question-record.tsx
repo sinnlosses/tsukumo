@@ -274,7 +274,11 @@ function PreviewBlock(props: {
       >
         <QuestionMark chosen={preview.chosen} multiSelect={multiSelect} /> {preview.label}
       </Text>
-      <QuestionPreviewMarkdown text={preview.preview} toolUseId={props.toolUseId} />
+      <QuestionPreviewMarkdown
+        text={preview.preview}
+        toolUseId={props.toolUseId}
+        unshelved={preview.unshelved}
+      />
     </div>
   )
 }

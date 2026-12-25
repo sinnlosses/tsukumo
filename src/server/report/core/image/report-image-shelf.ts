@@ -11,7 +11,11 @@
 
 import { sumBy, unique } from "remeda"
 
-import type { ReportImageSize } from "../../../../shared/report/report-image.ts"
+import type {
+  ReportImageSize,
+  UnshelvedImage,
+  UnshelvedImageCause,
+} from "../../../../shared/report/report-image.ts"
 import {
   comparisonSidesOf,
   type ReportOutlineLeaf,
@@ -31,26 +35,29 @@ export type ReportImage = {
   readonly content: Uint8Array
 }
 
-/** 書かれたパスを読む。読めない・画像でない・大きすぎるときは undefined。 */
-export type ReadReportImagePath = (path: string) => ReportImage | undefined
+export type ReportImageRead =
+  | { readonly kind: "read"; readonly image: ReportImage }
+  | { readonly kind: "failed"; readonly cause: UnshelvedImageCause }
+
+export type ReadReportImagePath = (path: string) => ReportImageRead
 
 /**
- * 書かれたパスを読む。読めない・画像でない・大きすぎる・`notModifiedAfter`（ミリ秒）より後に
- * 更新されたファイルのときは undefined。時刻で絞らないなら `Number.POSITIVE_INFINITY` を渡す。
+ * 書かれたパスを読む。`notModifiedAfter`（ミリ秒）より後に更新されたファイルは `released` で失敗する。
+ * 時刻で絞らないなら `Number.POSITIVE_INFINITY` を渡す。
  */
-export type ReadReportImage = (path: string, notModifiedAfter: number) => ReportImage | undefined
+export type ReadReportImage = (path: string, notModifiedAfter: number) => ReportImageRead
 
-/** `shelve` の結果。`unshelved` は、描く側が最初から「出せない」の札にするパス。 */
+/** `shelve` の結果。`unshelved` は、描く側が最初から「出せない」の札にする画像。 */
 export type ShelvedImages = {
   readonly sizes: readonly ReportImageSize[]
-  readonly unshelved: readonly string[]
+  readonly unshelved: readonly UnshelvedImage[]
 }
 
 export type ReportImageShelf = {
   /**
    * 1つの tool use id が指す画像を読んで置く（同じパスは1回だけ読む）。
    * 合計が上限を超えるあいだ、いま置いた id を除いて古く置いたものから捨てる。
-   * 返すのは、読めた画像のうち寸法を測れたものの寸法と、読めなかった・寸法を測れなかったパス。
+   * 返すのは、読めた画像のうち寸法を測れたものの寸法と、読めなかった・寸法を測れなかったパスと原因。
    */
   readonly shelve: (
     toolUseId: string,
@@ -69,14 +76,17 @@ export function createReportImageShelf(): ReportImageShelf {
 
   return {
     shelve: (toolUseId, paths, read) => {
+      const reads = unique(paths).map((path) => ({ path, result: read(path) }))
       const images = new Map(
-        unique(paths).flatMap((path) => {
-          const image = read(path)
-          return image === undefined ? [] : [[path, image] as const]
-        }),
+        reads.flatMap(({ path, result }) =>
+          result.kind === "read" ? [[path, result.image] as const] : [],
+        ),
+      )
+      const failed = reads.flatMap(({ path, result }) =>
+        result.kind === "failed" ? [{ path, cause: result.cause }] : [],
       )
       if (images.size === 0) {
-        return { sizes: [], unshelved: unique(paths) }
+        return { sizes: [], unshelved: failed }
       }
       shelved.delete(toolUseId)
       shelved.set(toolUseId, images)
@@ -93,7 +103,10 @@ export function createReportImageShelf(): ReportImageShelf {
         return size.kind === "measured" ? [{ path, width: size.width, height: size.height }] : []
       })
       const measured = new Set(sizes.map((size) => size.path))
-      return { sizes, unshelved: unique(paths).filter((path) => !measured.has(path)) }
+      const unmeasured = [...images.keys()]
+        .filter((path) => !measured.has(path))
+        .map((path) => ({ path, cause: "unreadable" as const }))
+      return { sizes, unshelved: [...failed, ...unmeasured] }
     },
     find: (toolUseId, path) => shelved.get(toolUseId)?.get(path),
     release: (toolUseIds) => {

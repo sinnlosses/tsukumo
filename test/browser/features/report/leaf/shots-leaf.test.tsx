@@ -121,7 +121,12 @@ describe("ShotsLeaf", () => {
         { path: "/tmp/架空の一覧.png", label: "架空の一覧", width: 1400, status: "ok" },
         { path: shared, label: "架空のキー操作", width: 1400, status: "ok" },
       ],
-      { kind: "shelved", toolUseId: "toolu_1", sizes: [], unshelved: [unshelved] },
+      {
+        kind: "shelved",
+        toolUseId: "toolu_1",
+        sizes: [],
+        unshelved: [{ path: unshelved, cause: "missing" }],
+      },
     )
 
     expect(openZoomOf(items[3]).current()).toBe("架空のキー操作")

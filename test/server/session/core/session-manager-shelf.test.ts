@@ -233,7 +233,9 @@ describe("レポートの画像の格納先", () => {
       reportImageShelf: shelf,
       readReportImage: (path, notModifiedAfter) => {
         readPaths.push(path)
-        return modifiedAt > notModifiedAfter ? undefined : image
+        return modifiedAt > notModifiedAfter
+          ? { kind: "failed", cause: "released" }
+          : { kind: "read", image }
       },
       launchSession: (onEvent, onRestoredEvents) => {
         stub.attach(onEvent)
@@ -300,7 +302,7 @@ describe("レポートの画像の格納先", () => {
     expect(shelf.find("toolu_rewritten", "fictional/after.png")).toBeUndefined()
   })
 
-  it("格納先に置けなかった・寸法を測れなかった画像のパスを、配る report と記録に載せる", async () => {
+  it("格納先に置けなかった・寸法を測れなかった画像のパスと原因を、配る report と記録に載せる", async () => {
     const { manager, stub } = startManagerWithReportImageShelf()
     await waitForBatch()
     const frames: ServerFrame[] = []
@@ -316,12 +318,12 @@ describe("レポートの画像の格納先", () => {
       expect.objectContaining({
         kind: "report",
         imageSizes: [],
-        unshelvedImages: ["fictional/after.png"],
+        unshelvedImages: [{ path: "fictional/after.png", cause: "unreadable" }],
       }),
     )
     expect(manager.commandSession.state().records.at(-1)).toMatchObject({
       kind: "report",
-      unshelvedImages: ["fictional/after.png"],
+      unshelvedImages: [{ path: "fictional/after.png", cause: "unreadable" }],
     })
   })
 
@@ -334,7 +336,7 @@ describe("レポートの画像の格納先", () => {
 
     expect(manager.commandSession.state().records.at(-1)).toMatchObject({
       kind: "report",
-      unshelvedImages: ["fictional/after.png"],
+      unshelvedImages: [{ path: "fictional/after.png", cause: "released" }],
     })
   })
 

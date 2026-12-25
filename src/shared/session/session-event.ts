@@ -6,7 +6,7 @@ import { isPlainObject } from "remeda"
 import { z } from "zod"
 
 import type { DiaryEvent } from "../diary/diary.ts"
-import type { ReportImageSize } from "../report/report-image.ts"
+import type { ReportImageSize, UnshelvedImage } from "../report/report-image.ts"
 import type { PendingAsk } from "../session-driver/pending-ask.ts"
 import type { PermissionDenial } from "../session-driver/permission-denial.ts"
 import type { RecordedPromptDocument } from "../session-driver/prompt-document.ts"
@@ -159,7 +159,7 @@ export type SessionEvent =
       readonly answers: readonly QuestionAnswer[]
       readonly briefs: readonly QuestionBrief[]
       readonly imageSizes: readonly ReportImageSize[]
-      readonly unshelvedImages: readonly string[]
+      readonly unshelvedImages: readonly UnshelvedImage[]
     }
   | TurnHealthEvent
   /**

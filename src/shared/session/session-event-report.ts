@@ -5,7 +5,7 @@ import type { ReportArgumentChars, ReportArgumentField } from "../report/report-
 import type { KeyFigures } from "../report/report-block-comparison.ts"
 import type { ReportChangeCount } from "../report/report-change-summary.ts"
 import type { ReportCheck } from "../report/report-check.ts"
-import type { ReportImageSize } from "../report/report-image.ts"
+import type { ReportImageSize, UnshelvedImage } from "../report/report-image.ts"
 import type { ReportMap } from "../report/report-map.ts"
 import type { ReportTask } from "../report/report-task.ts"
 import type { VerificationStage } from "../report/report-verification.ts"
@@ -57,7 +57,7 @@ export type ReportEvent =
    * `conclusionFirstSentence` は `conclusion` の1要素目で、通った `report` のツール結果の文になる。
    * `title`（セッション一覧の見出し）は書かれていなければ undefined。画面の状態は読まず、差し戻しのあとの出し直しで引き継ぐためだけに持つ（書き込むのは handler）。
    * `components` は `a2ui` の版で受け付けた部品の一覧で、部品を渡さない呼び出しでは空。本文の節・図・振り返りの部品は、この一覧の内容部品から導く。
-   * `imageSizes` と `unshelvedImages` は `report` の引数ではなく、サーバが画像を格納先に置いたときに測った寸法と、格納先に置けなかった・寸法を測れなかったパス。駆動は空で渡し、セッションの管理が畳む前に埋める。
+   * `imageSizes` と `unshelvedImages` は `report` の引数ではなく、サーバが画像を格納先に置いたときに測った寸法と、格納先に置けなかった・寸法を測れなかったパスと原因。駆動は空で渡し、セッションの管理が畳む前に埋める。
    */
   | {
       readonly kind: "report"
@@ -81,7 +81,7 @@ export type ReportEvent =
       /** 書き手が書いたままの部品の一覧（式・つまみ・`defs` を持つ）。初期値で評価した静的な一覧は `staticReportComponents` が作る。 */
       readonly components: readonly A2uiWrittenComponent[]
       readonly imageSizes: readonly ReportImageSize[]
-      readonly unshelvedImages: readonly string[]
+      readonly unshelvedImages: readonly UnshelvedImage[]
     }
   /**
    * 引数が読めず（`conclusion` が文字列・文字列の配列・省略のどれでもない）`report` にならなかったメインの呼び出し。サーバの中だけで流れる。

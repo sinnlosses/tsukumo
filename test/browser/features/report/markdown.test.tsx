@@ -56,7 +56,9 @@ describe("Markdown（描画一式を分けて読む口）", () => {
     async (name) => {
       const module = await freshDeferredMarkdown()
       const Port = module[name]
-      const { container } = render(<Port text={"架空の字"} toolUseId={"toolu_fictional"} />)
+      const { container } = render(
+        <Port text={"架空の字"} toolUseId={"toolu_fictional"} unshelved={[]} />,
+      )
 
       expect(container.querySelector('[aria-busy="true"]')).not.toBeNull()
       expect(container.textContent).toBe("")

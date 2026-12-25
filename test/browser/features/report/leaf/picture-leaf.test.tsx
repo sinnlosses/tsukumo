@@ -21,7 +21,7 @@ const SHELVED: ReportImageSource = {
   kind: "shelved",
   toolUseId: "toolu_1",
   sizes: [{ path: "/tmp/架空の画面.png", width: 640, height: 480 }],
-  unshelved: ["/tmp/置けない.png"],
+  unshelved: [{ path: "/tmp/置けない.png", cause: "missing" }],
 }
 
 function pair(path: string, notes: readonly string[], caption = "架空の画面", fold = "") {
@@ -50,6 +50,24 @@ describe("Picture の部品", () => {
 
     expect(container.querySelector("img")).toBeNull()
     expect(container.textContent).toContain("画像を出せない")
+  })
+
+  it.each([
+    ["格納先に置けなかった画像", SHELVED, "/tmp/置けない.png", "置けない.png", "ファイルが無い"],
+    [
+      "格納先に置いていない本文の画像",
+      { kind: "none" },
+      "/tmp/架空の画面.png",
+      "架空の画面.png",
+      "起こし直しなどで手放した",
+    ],
+  ] as const)("%s の札はファイル名と原因を出す", (_, source, path, name, reason) => {
+    const view = renderDirectLeaf(pair(path, [], "").part, source)
+
+    const card = view.getByRole("img", {
+      name: `画面の画像：画像を出せない（${name}、${reason}）`,
+    })
+    expect(card.textContent).toBe(`画像を出せない${name}${reason}`)
   })
 
   it("注は書いた順に番号を振り、inline code を code の要素で描く", () => {

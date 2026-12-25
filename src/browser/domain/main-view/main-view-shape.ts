@@ -3,7 +3,7 @@
 
 import type { A2uiReportComponent } from "../../../shared/report/a2ui-report-catalog.ts"
 import type { ReportChangeSummary } from "../../../shared/report/report-change-summary.ts"
-import type { ReportImageSize } from "../../../shared/report/report-image.ts"
+import type { ReportImageSize, UnshelvedImage } from "../../../shared/report/report-image.ts"
 import type { WrittenReportView } from "../../../shared/report/report-static-component-list.ts"
 import type { ReportTask } from "../../../shared/report/report-task.ts"
 import type { RecordedPromptDocument } from "../../../shared/session-driver/prompt-document.ts"
@@ -53,7 +53,7 @@ export type MainViewEntry =
       readonly answers: readonly QuestionAnswer[]
       readonly briefs: readonly QuestionBrief[]
       readonly imageSizes: readonly ReportImageSize[]
-      readonly unshelvedImages: readonly string[]
+      readonly unshelvedImages: readonly UnshelvedImage[]
     }
   | {
       readonly kind: "tool"

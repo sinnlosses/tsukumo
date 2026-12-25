@@ -19,7 +19,7 @@ const SHELVED: ReportImageSource = {
   kind: "shelved",
   toolUseId: "toolu_1",
   sizes: [{ path: "/tmp/前.png", width: 640, height: 480 }],
-  unshelved: ["/tmp/置けない.png"],
+  unshelved: [{ path: "/tmp/置けない.png", cause: "missing" }],
 }
 
 type ComparePart = Extract<A2uiReportComponent, { readonly component: "Compare" }>

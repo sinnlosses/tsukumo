@@ -38,6 +38,7 @@ import remarkCjkFriendly from "remark-cjk-friendly"
 import remarkGfm from "remark-gfm"
 
 import type { CodeMark } from "../../../../shared/report/code-mark.ts"
+import type { UnshelvedImage } from "../../../../shared/report/report-image.ts"
 import { markdownInline } from "../../../../shared/report/report-inline-markdown.ts"
 import type { ChartTermLinks } from "../domain/chart-term-link.ts"
 import type { CitationTable } from "../domain/citation-number.ts"
@@ -60,7 +61,7 @@ import { rehypeTermNote } from "./rehype-term-note.ts"
 import { Anchor } from "./report-anchor.tsx"
 import { Code } from "./report-code.tsx"
 import { ReportDetails } from "./report-fold.tsx"
-import { ReportImage } from "./report-image.tsx"
+import { ReportImage, UnshelvedImagesContext } from "./report-image.tsx"
 import styles from "./report-notation.module.css"
 import { REPORT_SANITIZE_SCHEMA } from "./sanitize-schema.ts"
 import { rehypeStyleAllowlist } from "./style-allowlist.ts"
@@ -151,16 +152,20 @@ export type QuestionPreviewMarkdownProps = {
   readonly text: string
   /** 質問の tool use id。preview の画像はこの id で棚を引く。 */
   readonly toolUseId: string
+  /** その質問の格納先に置けなかった画像。 */
+  readonly unshelved: readonly UnshelvedImage[]
 }
 
 /** 質問の選択肢の `preview` の Markdown を、レポートと同じ経路で描く。手元の画像はその質問の格納先から引く。 */
 export function QuestionPreviewMarkdown(props: QuestionPreviewMarkdownProps): ReactElement {
   return (
-    <ReportMarkdown
-      text={props.text}
-      remarkPlugins={[remarkPreviewImage(props.toolUseId)]}
-      cache={undefined}
-    />
+    <UnshelvedImagesContext value={props.unshelved}>
+      <ReportMarkdown
+        text={props.text}
+        remarkPlugins={[remarkPreviewImage(props.toolUseId)]}
+        cache={undefined}
+      />
+    </UnshelvedImagesContext>
   )
 }
 

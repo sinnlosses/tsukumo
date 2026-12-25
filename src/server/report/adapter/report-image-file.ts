@@ -7,7 +7,7 @@ import { readFileSync, statSync } from "node:fs"
 import { extname, resolve } from "node:path"
 
 import type { PromptImageMediaType } from "../../../shared/session-driver/prompt-image.ts"
-import { MAX_REPORT_IMAGE_BYTES, type ReportImage } from "../core/image/report-image-shelf.ts"
+import { MAX_REPORT_IMAGE_BYTES, type ReportImageRead } from "../core/image/report-image-shelf.ts"
 
 type ImageSignature = { readonly offset: number; readonly bytes: readonly number[] }
 
@@ -55,33 +55,39 @@ const IMAGE_FORMATS: ReadonlyMap<string, ImageFormat> = new Map<string, ImageFor
 ])
 
 /**
- * `path` を cwd から解いて画像1枚として読む。読めなければ undefined。
+ * `path` を cwd から解いて画像1枚として読む。読めなければ原因を返す。
  * `notModifiedAfter`（ミリ秒）を渡すと、それより後に更新されたファイルは読まない。
  */
 export function readReportImageFile(
   cwd: string,
   path: string,
   notModifiedAfter = Number.POSITIVE_INFINITY,
-): ReportImage | undefined {
-  const format = IMAGE_FORMATS.get(extname(path).toLowerCase())
-  if (format === undefined) {
-    return undefined
-  }
+): ReportImageRead {
   const resolved = resolve(cwd, path)
   try {
     const info = statSync(resolved)
-    if (!info.isFile() || info.size > MAX_REPORT_IMAGE_BYTES) {
-      return undefined
+    const format = IMAGE_FORMATS.get(extname(path).toLowerCase())
+    if (format === undefined || !info.isFile() || info.size > MAX_REPORT_IMAGE_BYTES) {
+      return { kind: "failed", cause: "unreadable" }
     }
     if (info.mtimeMs > notModifiedAfter) {
-      return undefined
+      return { kind: "failed", cause: "released" }
     }
     const content = new Uint8Array(readFileSync(resolved))
-    return matchesFormat(content, format) ? { mediaType: format.mediaType, content } : undefined
-  } catch {
-    // 読めない画像ファイルは画像なしとして扱う
-    return undefined
+    return matchesFormat(content, format)
+      ? { kind: "read", image: { mediaType: format.mediaType, content } }
+      : { kind: "failed", cause: "unreadable" }
+  } catch (error) {
+    return { kind: "failed", cause: isNotFound(error) ? "missing" : "unreadable" }
   }
+}
+
+function isNotFound(error: unknown): boolean {
+  return (
+    error instanceof Error &&
+    "code" in error &&
+    (error.code === "ENOENT" || error.code === "ENOTDIR")
+  )
 }
 
 function matchesFormat(content: Uint8Array, format: ImageFormat): boolean {

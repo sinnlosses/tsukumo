@@ -4,7 +4,7 @@
 
 import { z } from "zod"
 
-import type { ReportImageSize } from "../report/report-image.ts"
+import type { ReportImageSize, UnshelvedImage } from "../report/report-image.ts"
 import type { QuestionBrief } from "./question-brief.ts"
 import { questionAnswerSchema, type Question, type QuestionAnswer } from "./question.ts"
 
@@ -24,7 +24,7 @@ export type PendingAsk =
       readonly briefs: readonly QuestionBrief[]
       /** サーバが画像を格納先に置いたときに測った寸法と、置けなかった・測れなかったパス。駆動は空で渡し、セッションの管理が埋める。 */
       readonly imageSizes: readonly ReportImageSize[]
-      readonly unshelvedImages: readonly string[]
+      readonly unshelvedImages: readonly UnshelvedImage[]
     }
 
 /** 状態に登録した答え待ち1件。`askedAt` は届いた時刻（エポックミリ秒。サーバがイベントに打った時刻）。 */

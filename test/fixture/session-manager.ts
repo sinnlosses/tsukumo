@@ -104,7 +104,7 @@ function defaultSessionManagerOptions() {
     userPlainWords: () => [],
     promptImageShelf: createPromptImageShelf(() => crypto.randomUUID()),
     reportImageShelf: createReportImageShelf(),
-    readReportImage: () => undefined,
+    readReportImage: () => ({ kind: "failed", cause: "missing" }),
     rememberSessionDefault: (change) => ({
       kind: "session-default-changed",
       sessionDefault: { ...BUILTIN_SESSION_DEFAULT, ...change },

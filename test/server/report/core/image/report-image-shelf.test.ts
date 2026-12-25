@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest"
 import {
   createReportImageShelf,
   type ReportImage,
+  type ReportImageRead,
   releasedImageToolUseIds,
   reportImagePaths,
 } from "../../../../../src/server/report/core/image/report-image-shelf.ts"
@@ -20,6 +21,10 @@ import { staticOf } from "../../../../fixture/static-component-list.ts"
 // 画像は架空のバイト列（実物の画像は使わない）。
 function fictionalImage(bytes: number): ReportImage {
   return { mediaType: "image/png", content: new Uint8Array(bytes) }
+}
+
+function readOf(image: ReportImage): ReportImageRead {
+  return { kind: "read", image }
 }
 
 function leavesOf(sections: readonly ReportSection[]) {
@@ -75,12 +80,21 @@ describe("createReportImageShelf", () => {
     const read: string[] = []
     const image = fictionalImage(3)
 
-    shelf.shelve("toolu_a", ["架空/a.png", "架空/無い.png", "架空/a.png"], (path) => {
-      read.push(path)
-      return path === "架空/a.png" ? image : undefined
-    })
+    const { unshelved } = shelf.shelve(
+      "toolu_a",
+      ["架空/a.png", "架空/無い.png", "架空/a.png"],
+      (path) => {
+        read.push(path)
+        return path === "架空/a.png" ? readOf(image) : { kind: "failed", cause: "missing" }
+      },
+    )
 
     expect(read).toEqual(["架空/a.png", "架空/無い.png"])
+    // 読めなかったものはその原因、置けたが寸法を測れなかったものは読めない扱いで返る。
+    expect(unshelved).toEqual([
+      { path: "架空/無い.png", cause: "missing" },
+      { path: "架空/a.png", cause: "unreadable" },
+    ])
     expect(shelf.find("toolu_a", "架空/a.png")).toEqual(image)
     expect(shelf.find("toolu_a", "架空/無い.png")).toBeUndefined()
     expect(shelf.find("toolu_b", "架空/a.png")).toBeUndefined()
@@ -88,17 +102,17 @@ describe("createReportImageShelf", () => {
 
   it("合計が上限を超えたら古く置いたものから捨て、いま置いたものは残す", () => {
     const shelf = createReportImageShelf()
-    const half = fictionalImage(SHELF_LIMIT_BYTES / 2)
+    const half = readOf(fictionalImage(SHELF_LIMIT_BYTES / 2))
 
     shelf.shelve("toolu_old", ["a.png"], () => half)
     shelf.shelve("toolu_mid", ["a.png"], () => half)
-    shelf.shelve("toolu_new", ["a.png"], () => fictionalImage(1))
+    shelf.shelve("toolu_new", ["a.png"], () => readOf(fictionalImage(1)))
 
     expect(shelf.find("toolu_old", "a.png")).toBeUndefined()
     expect(shelf.find("toolu_mid", "a.png")).toBeDefined()
     expect(shelf.find("toolu_new", "a.png")).toBeDefined()
 
-    shelf.shelve("toolu_huge", ["a.png"], () => fictionalImage(SHELF_LIMIT_BYTES + 1))
+    shelf.shelve("toolu_huge", ["a.png"], () => readOf(fictionalImage(SHELF_LIMIT_BYTES + 1)))
 
     expect(shelf.find("toolu_mid", "a.png")).toBeUndefined()
     expect(shelf.find("toolu_new", "a.png")).toBeUndefined()
@@ -107,7 +121,7 @@ describe("createReportImageShelf", () => {
 
   it("release で id ごとの画像をまとめて捨てる", () => {
     const shelf = createReportImageShelf()
-    shelf.shelve("toolu_a", ["a.png", "b.png"], () => fictionalImage(1))
+    shelf.shelve("toolu_a", ["a.png", "b.png"], () => readOf(fictionalImage(1)))
 
     shelf.release(["toolu_a", "toolu_unknown"])
 

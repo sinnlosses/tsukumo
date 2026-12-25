@@ -1,5 +1,5 @@
-import { cleanup, fireEvent, render, screen } from "@testing-library/react"
-import { afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest"
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest"
 
 import { loadMarkdown } from "../../../../../src/browser/features/report/markdown.tsx"
 import { Markdown } from "../../../../../src/browser/features/report/renderer/markdown-renderer.tsx"
@@ -11,9 +11,21 @@ beforeAll(async () => {
   await loadMarkdown()
 })
 
+beforeEach(() => {
+  vi.stubGlobal("fetch", () => Promise.resolve(new Response(null, { status: 404 })))
+})
+
 afterEach(() => {
   cleanup()
+  vi.unstubAllGlobals()
 })
+
+/** 読み込みの失敗を起こし、原因を引き直して札に替わるまで待つ。 */
+async function failImage(image?: Element | null): Promise<void> {
+  await act(async () => {
+    fireEvent.error(typedElement(image ?? null, HTMLImageElement, "画像"))
+  })
+}
 
 const SHELF = { kind: "shelved", toolUseId: "fictional-report", sizes: [], unshelved: [] } as const
 
@@ -55,39 +67,37 @@ describe("Markdown（image の塊の画像）", () => {
     })
   })
 
-  it("notes は画像の横に番号つきで並び、読めなかった画像でも札の横に並ぶ", () => {
-    withPageToken(() => {
-      const noteItems = [
-        ["1", "架空の1つ目 <code>code</code>"],
-        ["2", "架空の2つ目"],
-      ]
-        .map(
-          ([number = "", note = ""]) =>
-            `<li><span class="image-note-number" aria-hidden="true">${number}</span>` +
-            `<span class="image-note-text">${note}</span></li>`,
-        )
-        .join("")
-      const text = captionedFigureMarkdown(
-        `<div class="image-notes"><img src="${AFTER_SRC}" alt=""><ol class="image-note-list">${noteItems}</ol></div>`,
-        "架空の画面",
-        { fit: false },
+  it("notes は画像の横に番号つきで並び、読めなかった画像でも札の横に並ぶ", async () => {
+    const noteItems = [
+      ["1", "架空の1つ目 <code>code</code>"],
+      ["2", "架空の2つ目"],
+    ]
+      .map(
+        ([number = "", note = ""]) =>
+          `<li><span class="image-note-number" aria-hidden="true">${number}</span>` +
+          `<span class="image-note-text">${note}</span></li>`,
       )
-      const { container } = render(<Markdown text={text} />)
+      .join("")
+    const text = captionedFigureMarkdown(
+      `<div class="image-notes"><img src="${AFTER_SRC}" alt=""><ol class="image-note-list">${noteItems}</ol></div>`,
+      "架空の画面",
+      { fit: false },
+    )
+    const { container } = render(<Markdown text={text} />)
 
-      const notes = container.querySelector("div.report-image-notes")
-      expect(notes?.querySelector("img")).not.toBeNull()
-      const items = [...(notes?.querySelectorAll("ol > li") ?? [])]
-      expect(items.map((item) => item.querySelector("[class*=number]")?.textContent)).toEqual([
-        "1",
-        "2",
-      ])
-      expect(items[0]?.querySelector("code")?.textContent).toBe("code")
-      expect(items[1]?.textContent).toContain("架空の2つ目")
+    const notes = container.querySelector("div.report-image-notes")
+    expect(notes?.querySelector("img")).not.toBeNull()
+    const items = [...(notes?.querySelectorAll("ol > li") ?? [])]
+    expect(items.map((item) => item.querySelector("[class*=number]")?.textContent)).toEqual([
+      "1",
+      "2",
+    ])
+    expect(items[0]?.querySelector("code")?.textContent).toBe("code")
+    expect(items[1]?.textContent).toContain("架空の2つ目")
 
-      fireEvent.error(typedElement(notes?.querySelector("img") ?? null, HTMLImageElement, "画像"))
-      expect(container.querySelector(MISSING_SELECTOR)).not.toBeNull()
-      expect(container.querySelectorAll("div.report-image-notes ol > li")).toHaveLength(2)
-    })
+    await failImage(notes?.querySelector("img"))
+    expect(container.querySelector(MISSING_SELECTOR)).not.toBeNull()
+    expect(container.querySelectorAll("div.report-image-notes ol > li")).toHaveLength(2)
   })
 
   it("外部の URL・data:・ほかのパスの画像は img にならず「出せない」の札になる", () => {
@@ -108,16 +118,33 @@ describe("Markdown（image の塊の画像）", () => {
     expect(container.innerHTML).not.toContain("data:image")
   })
 
-  it("読めなかった画像は「出せない」の札に替わる", () => {
+  it.each([
+    {
+      situation: "格納先に無い",
+      answer: () => Promise.resolve(new Response(null, { status: 404 })),
+      reason: "起こし直しなどで手放した",
+    },
+    {
+      situation: "配れたのに描けない",
+      answer: () => Promise.resolve(new Response(null, { status: 200 })),
+      reason: "ファイルを読めない",
+    },
+    {
+      situation: "取得できない",
+      answer: () => Promise.reject(new TypeError("fictional")),
+      reason: "ファイルを読めない",
+    },
+  ])("読み込みに失敗した画像が$situationなら札は「$reason」", async ({ answer, reason }) => {
+    vi.stubGlobal("fetch", answer)
     const { container } = render(<Markdown text={PLAIN_IMAGE_MARKDOWN} />)
 
-    fireEvent.error(typedElement(container.querySelector("img"), HTMLImageElement, "画像"))
+    await failImage(container.querySelector("img"))
 
     expect(container.querySelector("img")).toBeNull()
     const missing = container.querySelector(MISSING_SELECTOR)
     expect(missing?.getAttribute("aria-label")).toMatch(/^画像を出せない/u)
     expect(missing?.textContent).toContain("画像を出せない")
-    expect(missing?.textContent).toContain("読めなかったか、tsukumo を起こし直して手放した")
+    expect(missing?.textContent).toContain(reason)
   })
 
   describe("前後の画像の見せ方", () => {
@@ -279,14 +306,12 @@ describe("Markdown（image の塊の画像）", () => {
       expect(swapRoot(third.container).dataset["view"]).toBe("side")
     })
 
-    it("画像が片方でも読めなければ2つ組も見本も出さない（切り替えを覚えていても並べる）", () => {
+    it("画像が片方でも読めなければ2つ組も見本も出さない（切り替えを覚えていても並べる）", async () => {
       localStorage.setItem(VIEW_KEY, "switch")
       const { container } = renderPair()
       expect(container.querySelectorAll("button").length).toBeGreaterThan(0)
 
-      fireEvent.error(
-        typedElement(zoomButton(container).querySelector("img"), HTMLImageElement, "画像"),
-      )
+      await failImage(zoomButton(container).querySelector("img"))
 
       expect(container.querySelector(MISSING_SELECTOR)).not.toBeNull()
       expect(container.querySelector('[role="group"][aria-label="見せ方"]')).toBeNull()
@@ -359,9 +384,9 @@ describe("Markdown（image の塊の画像）", () => {
         expect(document.activeElement).toBe(afterButton)
       })
 
-      it("画像が片方札になった塊では、読めた側は今の面（画像ごとの拡大）を開く", () => {
+      it("画像が片方札になった塊では、読めた側は今の面（画像ごとの拡大）を開く", async () => {
         const { container } = renderPair()
-        fireEvent.error(typedElement(container.querySelector("img"), HTMLImageElement, "画像"))
+        await failImage(container.querySelector("img"))
 
         fireEvent.click(typedElement(zoomButtons(container)[0] ?? null, HTMLElement, "読めた画像"))
 
@@ -433,10 +458,10 @@ describe("Markdown（image の塊の画像）", () => {
       expect(document.querySelector("dialog[aria-label='画像の拡大']")).toBeNull()
     })
 
-    it("読めなかった画像には拡大の入口が出ない", () => {
+    it("読めなかった画像には拡大の入口が出ない", async () => {
       const container = renderImage()
 
-      fireEvent.error(typedElement(container.querySelector("img"), HTMLImageElement, "画像"))
+      await failImage(container.querySelector("img"))
 
       expect(container.querySelector(`button[aria-label="${ZOOM_NAME}"]`)).toBeNull()
     })

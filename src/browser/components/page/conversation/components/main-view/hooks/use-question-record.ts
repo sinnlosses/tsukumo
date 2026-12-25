@@ -13,6 +13,7 @@
 
 import { useState, type ToggleEvent } from "react"
 
+import type { UnshelvedImage } from "../../../../../../../shared/report/report-image.ts"
 import type { QuestionBrief } from "../../../../../../../shared/session-driver/question-brief.ts"
 import {
   sortQuestionOptions,
@@ -51,6 +52,8 @@ export type QuestionRecordPreviewRow = {
   readonly label: string
   readonly preview: string
   readonly chosen: boolean
+  /** 質問の格納先に置けなかった画像。 */
+  readonly unshelved: readonly UnshelvedImage[]
 }
 
 export type QuestionRecordBriefModel = {
@@ -117,7 +120,7 @@ export function useQuestionRecord(props: QuestionRecordProps): QuestionRecordMod
         text: question.text,
         multiSelect: question.multiSelect,
         answers: answerRows(question, answer),
-        previews: previewRows(question, answer),
+        previews: previewRows(question, answer, props.entry.unshelvedImages),
         previewsOpened: openedIndexes.has(index),
         onTogglePreviews: (event) => {
           if (event.currentTarget.open) {
@@ -198,6 +201,7 @@ function chosenLabels(answer: QuestionAnswer): readonly string[] {
 function previewRows(
   question: Question,
   answer: QuestionAnswer,
+  unshelved: readonly UnshelvedImage[],
 ): readonly QuestionRecordPreviewRow[] {
   return sortQuestionOptions(question.options).flatMap((option) =>
     option.preview === undefined
@@ -207,6 +211,7 @@ function previewRows(
             label: option.label,
             preview: option.preview,
             chosen: chosenLabels(answer).includes(option.label),
+            unshelved,
           },
         ],
   )

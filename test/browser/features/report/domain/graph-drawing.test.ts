@@ -96,7 +96,7 @@ describe("reportImageProps", () => {
     kind: "shelved",
     toolUseId: "tool_1",
     sizes: [{ path: "a.png", width: 10, height: 20 }],
-    unshelved: ["b.png"],
+    unshelved: [{ path: "b.png", cause: "missing" }],
   } as const
 
   it("格納先にある画像は src と寸法、格納先に置けなかった・格納先が無いときは src を持たない", () => {

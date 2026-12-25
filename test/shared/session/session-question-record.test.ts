@@ -74,11 +74,15 @@ describe("applySessionEvent（質問の記録）", () => {
       answers: [{ kind: "chosen", labels: ["案A"] }],
       briefs: [brief],
       imageSizes,
-      unshelvedImages: ["fictional/b.png"],
+      unshelvedImages: [{ path: "fictional/b.png", cause: "missing" }],
     })
 
     expect(entries).toMatchObject([
-      { briefs: [brief], imageSizes, unshelvedImages: ["fictional/b.png"] },
+      {
+        briefs: [brief],
+        imageSizes,
+        unshelvedImages: [{ path: "fictional/b.png", cause: "missing" }],
+      },
     ])
   })
 

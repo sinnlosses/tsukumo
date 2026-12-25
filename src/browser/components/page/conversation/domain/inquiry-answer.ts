@@ -2,7 +2,7 @@
 // フックを介さずに読める純関数（答え待ちの有無・選択肢の札の行・添え書き）。
 
 import type { FigureBlock } from "../../../../../shared/report/report-block.ts"
-import type { ReportImageSize } from "../../../../../shared/report/report-image.ts"
+import type { ReportImageSize, UnshelvedImage } from "../../../../../shared/report/report-image.ts"
 import type {
   QuestionBrief,
   QuestionBriefFact,
@@ -100,7 +100,7 @@ export type InquiryModel =
       readonly header: string
       readonly brief?: InquiryBrief
       readonly imageSizes: readonly ReportImageSize[]
-      readonly unshelvedImages: readonly string[]
+      readonly unshelvedImages: readonly UnshelvedImage[]
       readonly text: string
       /** この問に対して入力欄に書いて記録した答え（まだ送っていない。無ければ空文字）。 */
       readonly writtenAnswer: string

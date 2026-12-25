@@ -6,7 +6,7 @@ import type { A2uiWrittenComponent } from "../report/a2ui-report-catalog.ts"
 import type { KeyFigures } from "../report/report-block-comparison.ts"
 import type { ReportChangeSummary } from "../report/report-change-summary.ts"
 import type { ReportCheck } from "../report/report-check.ts"
-import type { ReportImageSize } from "../report/report-image.ts"
+import type { ReportImageSize, UnshelvedImage } from "../report/report-image.ts"
 import type { ReportMap } from "../report/report-map.ts"
 import type { ReportTask } from "../report/report-task.ts"
 import type { ReportVerification } from "../report/report-verification.ts"
@@ -163,8 +163,8 @@ export type SessionRecord =
       readonly map?: ReportMap
       /** サーバが格納先に置いたときに測れた画像の寸法。続きから復元した記録では、格納先に置き直したときに埋まる。 */
       readonly imageSizes: readonly ReportImageSize[]
-      /** サーバが格納先に置けなかった・寸法を測れなかった画像のパス。描く側は最初から「出せない」の札にする。復元では置き直したときに埋まる。 */
-      readonly unshelvedImages: readonly string[]
+      /** サーバが格納先に置けなかった・寸法を測れなかった画像のパスと原因。描く側は最初から「出せない」の札にする。復元では置き直したときに埋まる。 */
+      readonly unshelvedImages: readonly UnshelvedImage[]
       /** `a2ui` の版で受け付けた、書き手が書いたままの部品の一覧（旧い版では空）。 */
       readonly components: readonly A2uiWrittenComponent[]
       /** 受け付けた時刻。最後のフェーズの所要時間を閉じる端になる。 */
@@ -208,7 +208,7 @@ export type SessionRecord =
       readonly answers: readonly QuestionAnswer[]
       readonly briefs: readonly QuestionBrief[]
       readonly imageSizes: readonly ReportImageSize[]
-      readonly unshelvedImages: readonly string[]
+      readonly unshelvedImages: readonly UnshelvedImage[]
     }
   | {
       readonly kind: "speech"

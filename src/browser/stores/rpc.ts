@@ -10,3 +10,11 @@ export const rpc = createRpc({
   // `fetch` も呼ぶたびに引く。client はモジュールに1つだけ置くので、握ったままだとページが後から差し替えた `fetch` を使わない。
   fetch: (request, init) => globalThis.fetch(request, init),
 })
+
+/** `url` を取りに行った応答の状態。届かなければ `"unreachable"`。 */
+export function readResponseStatus(url: string): Promise<number | "unreachable"> {
+  return globalThis.fetch(url).then(
+    (response) => response.status,
+    () => "unreachable",
+  )
+}

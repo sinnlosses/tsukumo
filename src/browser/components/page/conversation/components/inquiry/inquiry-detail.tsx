@@ -252,7 +252,11 @@ export function InquiryDetail(props: {
         </Text>
         {option.preview !== undefined && (
           <div className={clsx(detailBlockClassName, styles["detail-block"])}>
-            <QuestionPreviewMarkdown text={option.preview} toolUseId={props.askId} />
+            <QuestionPreviewMarkdown
+              text={option.preview}
+              toolUseId={props.askId}
+              unshelved={props.imageSource.unshelved}
+            />
           </div>
         )}
         {option.figures.length > 0 && (

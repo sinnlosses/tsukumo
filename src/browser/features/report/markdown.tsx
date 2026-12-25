@@ -415,7 +415,13 @@ export function QuestionPreviewMarkdown(props: QuestionPreviewMarkdownProps): Re
     case "failed":
       return <PlainText text={props.text} />
     case "ready":
-      return <state.module.QuestionPreviewMarkdown text={props.text} toolUseId={props.toolUseId} />
+      return (
+        <state.module.QuestionPreviewMarkdown
+          text={props.text}
+          toolUseId={props.toolUseId}
+          unshelved={props.unshelved}
+        />
+      )
   }
 }
 

@@ -35,8 +35,8 @@ describe("readReportImageFile", () => {
     const path = writeBytes(cwd, name, bytes)
 
     expect(readReportImageFile("/", path)).toEqual({
-      mediaType,
-      content: Uint8Array.from(bytes),
+      kind: "read",
+      image: { mediaType, content: Uint8Array.from(bytes) },
     })
   })
 
@@ -45,7 +45,7 @@ describe("readReportImageFile", () => {
     mkdirSync(join(cwd, "架空"))
     writeBytes(cwd, "架空/after.png", PNG_BYTES)
 
-    expect(readReportImageFile(cwd, "架空/after.png")?.mediaType).toBe("image/png")
+    expect(readReportImageFile(cwd, "架空/after.png").kind).toBe("read")
   })
 
   it("更新時刻が上限より後のファイルは読まず、上限以前なら読む", () => {
@@ -54,12 +54,15 @@ describe("readReportImageFile", () => {
     const modifiedAt = 1_767_225_600_000
     utimesSync(path, modifiedAt / 1000, modifiedAt / 1000)
 
-    expect(readReportImageFile(cwd, "a.png", modifiedAt - 1)).toBeUndefined()
-    expect(readReportImageFile(cwd, "a.png", modifiedAt)?.mediaType).toBe("image/png")
-    expect(readReportImageFile(cwd, "a.png")?.mediaType).toBe("image/png")
+    expect(readReportImageFile(cwd, "a.png", modifiedAt - 1)).toEqual({
+      kind: "failed",
+      cause: "released",
+    })
+    expect(readReportImageFile(cwd, "a.png", modifiedAt).kind).toBe("read")
+    expect(readReportImageFile(cwd, "a.png").kind).toBe("read")
   })
 
-  it("拡張子の外・印の不一致・上限超え・ディレクトリ・無いファイルは読まない", () => {
+  it("拡張子の外・印の不一致・上限超え・ディレクトリは読めない、無いファイルは無いとして返す", () => {
     const cwd = tempCwd()
     writeBytes(cwd, "a.svg", PNG_BYTES)
     writeBytes(cwd, "jpeg.png", JPEG_BYTES)
@@ -69,10 +72,11 @@ describe("readReportImageFile", () => {
     )
     mkdirSync(join(cwd, "dir.png"))
 
-    expect(readReportImageFile(cwd, "a.svg")).toBeUndefined()
-    expect(readReportImageFile(cwd, "jpeg.png")).toBeUndefined()
-    expect(readReportImageFile(cwd, "huge.png")).toBeUndefined()
-    expect(readReportImageFile(cwd, "dir.png")).toBeUndefined()
-    expect(readReportImageFile(cwd, "missing.png")).toBeUndefined()
+    const unreadable = { kind: "failed", cause: "unreadable" }
+    expect(readReportImageFile(cwd, "a.svg")).toEqual(unreadable)
+    expect(readReportImageFile(cwd, "jpeg.png")).toEqual(unreadable)
+    expect(readReportImageFile(cwd, "huge.png")).toEqual(unreadable)
+    expect(readReportImageFile(cwd, "dir.png")).toEqual(unreadable)
+    expect(readReportImageFile(cwd, "missing.png")).toEqual({ kind: "failed", cause: "missing" })
   })
 })

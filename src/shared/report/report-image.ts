@@ -25,6 +25,19 @@ export type ReportImageSize = {
   readonly height: number
 }
 
+/**
+ * 画像を出せない原因。
+ * `missing` は指したファイルが無い、`unreadable` はあっても画像として読めない（形式・大きさ・権限）、
+ * `released` は tsukumo が手放した（起こし直し・格納先の上限・後から書き換わったファイル）。
+ */
+export type UnshelvedImageCause = "missing" | "unreadable" | "released"
+
+/** 格納先に置けなかった画像の、書かれたままのパスと原因。 */
+export type UnshelvedImage = {
+  readonly path: string
+  readonly cause: UnshelvedImageCause
+}
+
 /** 許可リストが `img` の `width`・`height` に通す値。 */
 export const REPORT_IMAGE_SIZE_PATTERN = /^[1-9]\d{0,5}$/
 

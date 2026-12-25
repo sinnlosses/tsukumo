@@ -1,14 +1,18 @@
 // `image` の塊の画像。サーバの棚（`/report-image/`）から起動トークンを付けて読み、読めなければ「出せない」の札に替える。
 //
 // 許可リストが `/report-image/` 以外の `src` を属性ごと落とすので、`src` が無い `img` も札にする（外部の URL を指していた画像など）。
+// 札には指したファイルの名前と出せない原因を出す。
 
 import clsx from "clsx"
-import { createContext, type JSX, type ReactElement, use, useRef, useState } from "react"
+import { createContext, Fragment, type JSX, type ReactElement, use, useRef, useState } from "react"
 import type { ExtraProps } from "react-markdown"
 
 import {
   parseImageRegion,
+  readReportImageRoute,
   REPORT_IMAGE_PATH_PREFIX,
+  type UnshelvedImage,
+  type UnshelvedImageCause,
 } from "../../../../shared/report/report-image.ts"
 import { Button } from "../../../components/ui/button/button.tsx"
 import {
@@ -18,6 +22,7 @@ import {
 } from "../../../components/ui/image-zoom/image-zoom.tsx"
 import { sessionTokenUrl } from "../../../domain/session-token-url.ts"
 import { useExternalSync } from "../../../hooks/use-external-sync.ts"
+import { readResponseStatus } from "../../../stores/rpc.ts"
 import { reportExportMark } from "../report-export-copy.ts"
 import { CompareSwapContext, readCaption, type SwapSide, SwapSideContext } from "./compare-swap.tsx"
 import { useCaptionRow } from "./figure-caption.tsx"
@@ -30,20 +35,32 @@ const ZOOM_LABEL = "この画像を拡大"
 const NO_FALLBACK = { kind: "none" } as const satisfies ImageZoomFallback
 
 /**
- * 画像の代わりに出す札の文字。
+ * 画像の代わりに出す札の文字。1要素が文節1つで、行は要素の境目でだけ折れる。
  * `pending` は書いている途中のレポートの画像。格納先に置くのは書き終えたあとなので、「出せない」とは言わない。
+ * `external` は手元のファイルを指していない画像（外部の URL など）で、パスが分からない。
  */
 const CARD_TEXT = {
-  missing: { label: "画像を出せない", reason: "読めなかったか、tsukumo を起こし直して手放した" },
-  pending: { label: "画像はまだ出ない", reason: "レポートを書き終えると出る" },
-} as const satisfies Record<string, { readonly label: string; readonly reason: string }>
+  missing: { label: ["画像を", "出せない"], reason: ["ファイルが", "無い"] },
+  unreadable: { label: ["画像を", "出せない"], reason: ["ファイルを", "読めない"] },
+  released: { label: ["画像を", "出せない"], reason: ["起こし直しなどで", "手放した"] },
+  external: { label: ["画像を", "出せない"], reason: ["手元の", "ファイルではない"] },
+  pending: { label: ["画像は", "まだ出ない"], reason: ["レポートを", "書き終えると", "出る"] },
+} as const satisfies Record<
+  UnshelvedImageCause | "external" | "pending",
+  { readonly label: readonly string[]; readonly reason: readonly string[] }
+>
 
 type ReportImageProps = JSX.IntrinsicElements["img"] &
   ExtraProps & {
     "data-change-region"?: string
     /** 書いている途中のレポートの画像（取り出し元が `pending`）。`src` を持たず、札は「まだ出ない」になる。 */
     readonly pending?: boolean
+    /** 格納先から出せないと分かっている画像のパスと原因。`src` を持たない。 */
+    readonly failure?: UnshelvedImage
   }
+
+/** `src` に書いた棚の経路から引く、格納先に置けなかった画像（`src` を持つ Markdown の画像が読む）。 */
+export const UnshelvedImagesContext = createContext<readonly UnshelvedImage[]>([])
 
 type OwnZoom = { readonly kind: "closed" } | { readonly kind: "open"; readonly alt: string }
 
@@ -63,7 +80,7 @@ export function zoomableImageSrc(src?: string): string | undefined {
 const AFTER_ALT_PREFIX = "後"
 
 export function ReportImage(props: ReportImageProps): ReactElement {
-  const [failed, setFailed] = useState(false)
+  const [loadFailure, setLoadFailure] = useState<UnshelvedImageCause>()
   const [ownZoom, setOwnZoom] = useState<OwnZoom>({ kind: "closed" })
   const { reportMissing, reportImage, reportSize, reportLoaded, detected, zoom } =
     use(CompareSwapContext)
@@ -73,7 +90,11 @@ export function ReportImage(props: ReportImageProps): ReactElement {
   const imageRef = useRef<HTMLImageElement>(null)
   const alt = props.alt ?? ""
   const side = sideScope === "by-alt" ? sideOfAlt(alt) : sideScope
-  const src = failed ? undefined : zoomableImageSrc(props.src)
+  const unshelved = use(UnshelvedImagesContext)
+  const path = props.failure?.path ?? shelvedPathOf(props.src)
+  const failure = props.failure ?? unshelved.find((candidate) => candidate.path === path)
+  const src =
+    loadFailure !== undefined || failure !== undefined ? undefined : zoomableImageSrc(props.src)
   const ownsZoom = zoom.kind === "own"
   const hasImage = src !== undefined
 
@@ -85,6 +106,10 @@ export function ReportImage(props: ReportImageProps): ReactElement {
     return watchShrunk(element, element, () => isImageShrunk(element))
   }, [ownsZoom, hasImage])
 
+  async function showLoadFailure(failedSrc: string): Promise<void> {
+    setLoadFailure(await readLoadFailureCause(failedSrc))
+  }
+
   function openZoom(): void {
     if (zoom.kind === "swap") {
       zoom.open(side, imageRef.current?.closest("button") ?? undefined)
@@ -95,11 +120,15 @@ export function ReportImage(props: ReportImageProps): ReactElement {
 
   if (src === undefined) {
     const pending = props.pending === true
-    const text = CARD_TEXT[pending ? "pending" : "missing"]
+    const cause = failure?.cause ?? loadFailure ?? "external"
+    const text = CARD_TEXT[pending ? "pending" : cause]
+    const name = pending ? undefined : path?.split("/").at(-1)
+    const spoken = [name, text.reason.join("")].filter((part) => part !== undefined).join("、")
+    const said = `${text.label.join("")}（${spoken}）`
     return (
       <span
         role="img"
-        aria-label={alt || `${text.label}（${text.reason}）`}
+        aria-label={alt === "" ? said : `${alt}：${said}`}
         className={clsx(styles["report-image-missing"], pending && styles["report-image-pending"])}
         ref={(element) => {
           if (element !== null) {
@@ -109,8 +138,15 @@ export function ReportImage(props: ReportImageProps): ReactElement {
       >
         <span className={styles["report-image-missing-body"]} aria-hidden="true">
           <ImageCardIcon struck={!pending} />
-          <span className={styles["report-image-missing-label"]}>{text.label}</span>
-          <span className={styles["report-image-missing-reason"]}>{text.reason}</span>
+          <span className={styles["report-image-missing-label"]}>
+            <Phrases phrases={text.label} />
+          </span>
+          {name !== undefined && (
+            <span className={styles["report-image-missing-name"]}>{name}</span>
+          )}
+          <span className={styles["report-image-missing-reason"]}>
+            <Phrases phrases={text.reason} />
+          </span>
         </span>
       </span>
     )
@@ -141,7 +177,7 @@ export function ReportImage(props: ReportImageProps): ReactElement {
         })
         reportLoaded(side, event.currentTarget, ownRegion !== undefined)
       }}
-      onError={() => setFailed(true)}
+      onError={() => void showLoadFailure(src)}
     />
   )
   return (
@@ -174,6 +210,35 @@ export function ReportImage(props: ReportImageProps): ReactElement {
           onClose={() => setOwnZoom({ kind: "closed" })}
         />
       )}
+    </>
+  )
+}
+
+/**
+ * `<img>` の読み込みの失敗は理由を持たないので、同じ `src` を引き直して状態を見る。
+ * 格納先に無い(404)ときだけ手放した画像で、配れたのに描けない・取得できないは読めない画像。
+ */
+async function readLoadFailureCause(src: string): Promise<UnshelvedImageCause> {
+  return (await readResponseStatus(src)) === 404 ? "released" : "unreadable"
+}
+
+/** 棚の経路の `src` が指す、書かれたままのパス。棚の経路でなければ `undefined`。 */
+function shelvedPathOf(src?: string): string | undefined {
+  return src?.startsWith(REPORT_IMAGE_PATH_PREFIX) === true
+    ? readReportImageRoute(src.slice(REPORT_IMAGE_PATH_PREFIX.length))?.path
+    : undefined
+}
+
+/** 文節の境目にだけ折り返しの機会を置く（CSS の `keep-all` と対）。 */
+function Phrases(props: { readonly phrases: readonly string[] }): ReactElement {
+  return (
+    <>
+      {props.phrases.map((phrase, index) => (
+        <Fragment key={phrase}>
+          {index > 0 && <wbr />}
+          {phrase}
+        </Fragment>
+      ))}
     </>
   )
 }
