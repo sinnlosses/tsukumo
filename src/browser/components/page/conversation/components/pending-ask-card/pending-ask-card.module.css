@@ -65,9 +65,6 @@
   font-size: var(--font-label);
   cursor: pointer;
 }
-.pending-ask-card-sheet-answer {
-  flex: 1;
-}
 .pending-ask-card-progress.is-pushed {
   margin-left: auto;
 }
@@ -165,38 +162,34 @@
 .pending-ask-card-grid.is-two-columns {
   grid-template-columns: 1fr 1fr;
 }
+/* 答えのボタンの箱。見た目は `Button` の variant が持つ。
+   Astryx の大きさの段は高さを固定するので、長い選択肢が折り返せるように戻す。 */
 .pending-ask-card-button {
+  height: auto;
+  min-width: 0;
+  min-height: 44px;
+  padding: var(--inset-control);
+  border-radius: var(--radius-lg);
+}
+/* 中身の並び。`Button` は children を内側の span で包むので、間隔と寄せはこの要素が持つ。 */
+.pending-ask-card-button-content {
   display: flex;
+  flex: 1;
   align-items: center;
   justify-content: center;
   gap: var(--space-sm);
   min-width: 0;
-  min-height: 44px;
-  padding: var(--inset-control);
-  border: 1px solid var(--rule);
-  border-radius: var(--radius-lg);
-  background: transparent;
-  color: var(--ink);
-  font-size: var(--font-subheading);
-  cursor: pointer;
+  white-space: normal;
 }
-/* 「任せる」は選択肢と区別して、並びの最後に1行ぶん取る。 */
+/* 「任せる」は並びの最後に1行ぶん取る。 */
 .pending-ask-card-entrust {
+  composes: pending-ask-card-button;
   grid-column: 1 / -1;
-  color: var(--ink-quiet);
 }
-.pending-ask-card-button.is-recommended {
-  border-color: var(--state-warn);
-  background: var(--state-warn);
-  color: var(--ground);
-  font-weight: 700;
-}
-.pending-ask-card-button.is-selected {
-  border-color: var(--state-warn);
-}
-.pending-ask-card-button[aria-disabled="true"] {
-  opacity: 0.45;
-  cursor: default;
+/* 板の下端の答えは、「任せる」の残りの幅を取る。 */
+.pending-ask-card-sheet-answer {
+  composes: pending-ask-card-button;
+  flex: 1;
 }
 .pending-ask-card-button-text {
   min-width: 0;

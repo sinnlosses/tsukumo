@@ -191,13 +191,15 @@ describe("PendingAskCard（狭い画面の答え待ちのカード）", () => {
     renderCard([questionPending([question({ options: [option("A案"), option("B案 (推奨)")] })])])
     const filled = screen
       .getAllByRole("button")
-      .filter((button) => button.className.includes("is-recommended"))
+      .filter((button) => button.getAttribute("data-variant") === "warning")
     expect(filled.map((button) => button.textContent)).toEqual(["B案"])
     cleanup()
 
     renderCard([questionPending([question()])])
     expect(
-      screen.getAllByRole("button").filter((button) => button.className.includes("is-recommended")),
+      screen
+        .getAllByRole("button")
+        .filter((button) => button.getAttribute("data-variant") === "warning"),
     ).toEqual([])
   })
 
@@ -322,6 +324,21 @@ describe("PendingAskCard（狭い画面の答え待ちのカード）", () => {
 
       for (const name of ["A案", "B案", "任せる"]) {
         const button = within(gridOf()).getByRole("button", { name })
+        expectBlocked(button)
+        fireEvent.click(button)
+      }
+      expect(calls).toEqual([])
+    })
+
+    it("「詳しく」の板の下端の「これで答える」と「任せる」は押せず、押しても送らない", () => {
+      const calls: unknown[] = []
+      renderCard([BRIEFED_PENDING], (command) => calls.push(command))
+      fireEvent.click(screen.getByRole("button", { name: "詳しく" }))
+      fireEvent.click(within(openDialog()).getByRole("radio", { name: /A案/ }))
+      disconnect()
+
+      for (const name of ["これで答える", "任せる"]) {
+        const button = within(openDialog()).getByRole("button", { name })
         expectBlocked(button)
         fireEvent.click(button)
       }

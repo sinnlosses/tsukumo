@@ -3,6 +3,8 @@ import type { ReactElement, Ref } from "react"
 
 import { CHECK_MARK } from "../../../../../domain/phase-mark.ts"
 import { BottomSheet } from "../../../../ui/bottom-sheet/bottom-sheet.tsx"
+import { Button } from "../../../../ui/button/button.tsx"
+import { Text, type TextTone, type TextWeight } from "../../../../ui/text/text.tsx"
 import type { InquiryLink, InquiryModel, InquiryOptionRow } from "../../domain/inquiry-answer.ts"
 import { Inquiry } from "../inquiry/inquiry.tsx"
 import type { PendingAskChips } from "./domain/pending-ask-chip-list.ts"
@@ -123,19 +125,20 @@ export function PresentationalPendingAskCard(props: {
                 node: (
                   <>
                     <EntrustButton link={inquiry.link} onEntrust={inquiry.onEntrust} />
-                    <button
-                      type="button"
-                      className={clsx(
-                        styles["pending-ask-card-button"],
-                        styles["pending-ask-card-sheet-answer"],
-                        styles["is-recommended"],
-                      )}
-                      aria-disabled={!inquiry.canAnswer}
+                    <Button
+                      variant="warning"
+                      size="subheading"
+                      pressed="none"
+                      disabled={!inquiry.canAnswer}
+                      disclosure={{ kind: "none" }}
                       title={inquiry.link.kind === "offline" ? inquiry.link.title : undefined}
+                      className={styles["pending-ask-card-sheet-answer"]}
                       onClick={inquiry.onAnswer}
                     >
-                      {inquiry.last ? ANSWER_LABEL : NEXT_LABEL}
-                    </button>
+                      <ButtonContent tone="inherit" weight="inherit">
+                        {inquiry.last ? ANSWER_LABEL : NEXT_LABEL}
+                      </ButtonContent>
+                    </Button>
                   </>
                 ),
               }
@@ -204,23 +207,26 @@ function ToggleOptions(props: { readonly inquiry: ActiveInquiry }): ReactElement
   return (
     <div className={styles["pending-ask-card-options"]}>
       {inquiry.options.map((option) => (
-        <button
-          type="button"
-          className={clsx(
-            styles["pending-ask-card-button"],
-            option.selected && styles["is-selected"],
-          )}
-          aria-pressed={option.selected}
+        <Button
+          variant="outline"
+          size="subheading"
+          pressed={option.selected ? "on" : "off"}
+          disabled={false}
+          disclosure={{ kind: "none" }}
+          className={styles["pending-ask-card-button"]}
           onClick={() => {
             inquiry.onToggle(option.label)
           }}
           key={option.label}
         >
-          <span className={styles["pending-ask-card-mark"]} aria-hidden="true">
-            {option.selected ? CHECK_MARK : option.number}
-          </span>
-          <span className={styles["pending-ask-card-button-text"]}>{option.text}</span>
-        </button>
+          <ButtonContent
+            mark={option.selected ? CHECK_MARK : option.number}
+            tone="inherit"
+            weight={option.selected ? "semibold" : "normal"}
+          >
+            {option.text}
+          </ButtonContent>
+        </Button>
       ))}
     </div>
   )
@@ -248,15 +254,20 @@ function Answers(props: { readonly inquiry: ActiveInquiry }): ReactElement {
   if (inquiry.multiSelect) {
     return (
       <div className={styles["pending-ask-card-grid"]}>
-        <button
-          type="button"
-          className={clsx(styles["pending-ask-card-button"], styles["is-recommended"])}
-          aria-disabled={!inquiry.canAnswer}
+        <Button
+          variant="warning"
+          size="subheading"
+          pressed="none"
+          disabled={!inquiry.canAnswer}
+          disclosure={{ kind: "none" }}
           title={inquiry.link.kind === "offline" ? inquiry.link.title : undefined}
+          className={styles["pending-ask-card-button"]}
           onClick={inquiry.onAnswer}
         >
-          {inquiry.last ? ANSWER_LABEL : NEXT_LABEL}
-        </button>
+          <ButtonContent tone="inherit" weight="inherit">
+            {inquiry.last ? ANSWER_LABEL : NEXT_LABEL}
+          </ButtonContent>
+        </Button>
         <EntrustButton link={inquiry.link} onEntrust={inquiry.onEntrust} />
       </div>
     )
@@ -284,15 +295,20 @@ function EntrustButton(props: {
   readonly onEntrust: () => void
 }): ReactElement {
   return (
-    <button
-      type="button"
-      className={clsx(styles["pending-ask-card-button"], styles["pending-ask-card-entrust"])}
-      aria-disabled={props.link.kind === "offline"}
+    <Button
+      variant="outline"
+      size="subheading"
+      pressed="none"
+      disabled={props.link.kind === "offline"}
+      disclosure={{ kind: "none" }}
       title={props.link.kind === "offline" ? props.link.title : undefined}
+      className={styles["pending-ask-card-entrust"]}
       onClick={props.onEntrust}
     >
-      {ENTRUST_LABEL}
-    </button>
+      <ButtonContent tone="ink-quiet" weight="normal">
+        {ENTRUST_LABEL}
+      </ButtonContent>
+    </Button>
   )
 }
 
@@ -305,24 +321,55 @@ function ChooseButton(props: {
 }): ReactElement {
   const { option } = props
   return (
-    <button
-      type="button"
-      className={clsx(
-        styles["pending-ask-card-button"],
-        option.recommended && styles["is-recommended"],
-      )}
-      aria-disabled={props.link.kind === "offline"}
+    <Button
+      variant={option.recommended ? "warning" : "outline"}
+      size="subheading"
+      pressed="none"
+      disabled={props.link.kind === "offline"}
+      disclosure={{ kind: "none" }}
       title={props.link.kind === "offline" ? props.link.title : undefined}
+      className={styles["pending-ask-card-button"]}
       onClick={() => {
         props.onChoose(option.label)
       }}
     >
-      {props.numbered && (
+      <ButtonContent
+        mark={props.numbered ? option.number : undefined}
+        tone="inherit"
+        weight={option.recommended ? "inherit" : "normal"}
+      >
+        {option.text}
+      </ButtonContent>
+    </Button>
+  )
+}
+
+/**
+ * 答えのボタンの中身。番号と字の並びは、Astryx が children を包む span の内側のここで組む。
+ * ボタンのアクセシブルネームは children の字から作られるので、字は children で受ける。
+ */
+function ButtonContent(props: {
+  readonly mark?: number | string
+  readonly tone: TextTone
+  readonly weight: TextWeight
+  readonly children: string
+}): ReactElement {
+  return (
+    <span className={styles["pending-ask-card-button-content"]}>
+      {props.mark !== undefined && (
         <span className={styles["pending-ask-card-mark"]} aria-hidden="true">
-          {option.number}
+          {props.mark}
         </span>
       )}
-      <span className={styles["pending-ask-card-button-text"]}>{option.text}</span>
-    </button>
+      <Text
+        element="span"
+        size="subheading"
+        tone={props.tone}
+        weight={props.weight}
+        className={styles["pending-ask-card-button-text"]}
+      >
+        {props.children}
+      </Text>
+    </span>
   )
 }
