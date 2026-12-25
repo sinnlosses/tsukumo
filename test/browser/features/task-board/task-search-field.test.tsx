@@ -1,5 +1,5 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react"
-import { afterEach, beforeAll, describe, expect, it } from "vitest"
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest"
 
 import { loadTaskBody } from "../../../../src/browser/features/task-board/deferred-task-body.tsx"
 import { useTaskSearchQuery } from "../../../../src/browser/features/task-board/stores/task-search-query.ts"
@@ -73,6 +73,17 @@ describe("探す欄", () => {
     expect(document.getElementById("task-row-X-002")?.getAttribute("aria-selected")).toBe("true")
     fireEvent.keyDown(input, { key: "ArrowUp" })
     expect(input.getAttribute("aria-activedescendant")).toBe("task-row-X-001")
+  })
+
+  it("↑↓ で選んだ行を、見えるところまで最小の移動でスクロールする", () => {
+    const input = renderList()
+    type(input, "青")
+    const scrollIntoView = vi.fn<Element["scrollIntoView"]>()
+    screen.getByRole("button", { name: /X-002/ }).scrollIntoView = scrollIntoView
+
+    fireEvent.keyDown(input, { key: "ArrowDown" })
+
+    expect(scrollIntoView.mock.calls).toEqual([[{ block: "nearest" }]])
   })
 
   it("Enter で選んでいる行のサイドシートが開く", () => {

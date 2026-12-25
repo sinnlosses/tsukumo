@@ -1,0 +1,31 @@
+:where(.row-button) {
+  position: relative;
+  isolation: isolate;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+/* 上の `cursor` と同じ詳細度 0 なので、後ろに置かないと負ける。 */
+:where(.row-button[aria-disabled="true"]) {
+  cursor: default;
+}
+.row-button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+/* 呼び出し側の地の上・中身の下に重なる層。`isolation` が無いと、`z-index: -1` は行の地の下へ潜る。 */
+.hover-self:not([aria-disabled="true"]):hover::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background: var(--surface-raised);
+  pointer-events: none;
+}

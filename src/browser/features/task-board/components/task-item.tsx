@@ -8,8 +8,8 @@ import clsx from "clsx"
 import type { ReactElement } from "react"
 
 import { hasTaskStatus, type TaskSummaryItem } from "../../../../shared/repository/task-summary.ts"
+import { RowButton } from "../../../components/ui/row-button/row-button.tsx"
 import { codeSpanParts } from "../../../domain/code-span.ts"
-import { focusPressedOpener } from "../../../utils/focus-return.ts"
 import type { TaskStateView } from "../domain/task-board-view.ts"
 import { TASK_SHEET_DOM_ID } from "../domain/task-row-dom-id.ts"
 import { isSearching, titleMatchParts } from "../domain/task-search.ts"
@@ -37,23 +37,16 @@ export function TaskItem(props: {
   const { open, state } = props
   return (
     <li className={taskBoardStyles["task-item"]}>
-      <button
-        type="button"
+      <RowButton
+        hover="self"
+        className={styles["task-item-row"]}
         id={props.rowId}
         tabIndex={props.tabIndex}
-        aria-expanded={open}
-        aria-controls={open ? TASK_SHEET_DOM_ID : undefined}
-        aria-selected={props.active ? true : undefined}
-        ref={props.active ? scrollIntoNearest : undefined}
-        className={clsx(
-          styles["task-item-row"],
-          state.kind === "doing" && styles["task-item-doing"],
-          props.active && styles["task-item-active"],
-        )}
-        onClick={(event) => {
-          focusPressedOpener(event.currentTarget)
-          props.onToggle()
-        }}
+        disclosure={{ kind: "sheet", expanded: open, controls: TASK_SHEET_DOM_ID }}
+        selected={props.active}
+        buttonRef={props.active ? scrollIntoNearest : undefined}
+        attributes={state.kind === "doing" ? { "data-state": "doing" } : undefined}
+        onClick={props.onToggle}
       >
         <span className={styles["task-item-mark"]}>
           {props.task.status.kind !== "none" && <TaskState state={state} display="mark" />}
@@ -80,7 +73,7 @@ export function TaskItem(props: {
             </span>
           </span>
         </span>
-      </button>
+      </RowButton>
     </li>
   )
 }

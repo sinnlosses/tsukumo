@@ -368,25 +368,43 @@ function jsxUsagesWithClassName(
   return usages
 }
 
+function browserTsxFiles(): readonly string[] {
+  return listSourceFiles(SRC_ROOT).filter(
+    (relPath) => relPath.startsWith("browser/") && relPath.endsWith(".tsx"),
+  )
+}
+
+function cssContentWithImportedParts(cssRelPath: string): string {
+  return [cssRelPath, ...importedPartsOf(cssRelPath)]
+    .map((path) => readFileSync(`${SRC_ROOT}/${path}`, "utf8"))
+    .join("\n")
+}
+
+/** その class を最後の複合に持つ `:hover` の規則が、地の色か絵を塗るか。 */
+function paintsGroundOnHover(cssContent: string, className: string): boolean {
+  return cssRules(cssContent).some(
+    (rule) =>
+      rule.selectors.some(
+        (selector) => selector.includes(":hover") && lastCompoundHasClass(selector, className),
+      ) &&
+      (rule.properties.includes("background-color") ||
+        rule.properties.includes("background-image")),
+  )
+}
+
 describe("components/ui/ の部品の className", () => {
   it('渡す className は styles["…"] の組み合わせだけで、その class は部品の property と重ならない', () => {
     const targets = classNameCheckedUiComponents()
     expect(targets.length).toBeGreaterThan(0)
 
-    const files = listSourceFiles(SRC_ROOT).filter(
-      (relPath) => relPath.startsWith("browser/") && relPath.endsWith(".tsx"),
-    )
+    const files = browserTsxFiles()
 
     const targetOwnProperties = new Map(
       targets.map(({ dirName }) => [dirName, new Set(ownExternalProperties(dirName))]),
     )
     const cssContentCache = new Map<string, string>()
     const cssContentOf = (cssRelPath: string): string => {
-      const content =
-        cssContentCache.get(cssRelPath) ??
-        [cssRelPath, ...importedPartsOf(cssRelPath)]
-          .map((path) => readFileSync(`${SRC_ROOT}/${path}`, "utf8"))
-          .join("\n")
+      const content = cssContentCache.get(cssRelPath) ?? cssContentWithImportedParts(cssRelPath)
       cssContentCache.set(cssRelPath, content)
       return content
     }
@@ -416,6 +434,25 @@ describe("components/ui/ の部品の className", () => {
           )
         })
       })
+    })
+
+    expect(offenders.join("\n")).toBe("")
+  })
+
+  it("RowButton に渡す class は、:hover の規則で地を塗らない", () => {
+    const offenders = browserTsxFiles().flatMap((relPath) => {
+      const content = readFileSync(`${SRC_ROOT}/${relPath}`, "utf8")
+      const imports = cssModuleImports(content, relPath)
+      return jsxUsagesWithClassName(content, "RowButton").flatMap(({ classNameExpr }) =>
+        classNamesInExpression(classNameExpr, imports)
+          .filter(({ cssRelPath, className }) =>
+            paintsGroundOnHover(cssContentWithImportedParts(cssRelPath), className),
+          )
+          .map(
+            ({ className }) =>
+              `src/${relPath}: <RowButton> に渡す ${className} が :hover の地を塗る（触れたときの地は RowButton が持つ）`,
+          ),
+      )
     })
 
     expect(offenders.join("\n")).toBe("")

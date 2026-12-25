@@ -84,13 +84,13 @@ Astryx のトークンは `<html>` に置かれる（`Theme` が `data-astryx-th
 
 `test/architecture/` の検査が、`src/browser/` の `theme.css` 以外の `*.css` で、上の 4 つの値がトークンかそれに従う値（`0`・`auto`・`em`・`%`・局所の `var(--*)`・28px 以上の余白・向きのある影・輪と `inset`）だけであることを確かめる。字の大きさの検査（`test/architecture/font-size.test.ts`）と同じ形で、**置き換えが済むまでの違反は、ファイルごとの件数の除外の一覧に載せて通す**。件数が増えたら落ち、減ったら一覧を減らすよう促す。除外の一覧は減る向きにだけ動く。
 
-置き換えが済んだあとも一覧に残してよい例外は、トークンにすると意味が変わる値。親の角丸に追従させる `border-radius: inherit`（`dispatch/dispatch.module.css`）がそれで、件数 1 で載せ、検査の許す値は広げない。
+置き換えが済んだあとも一覧に残してよい例外は、トークンにすると意味が変わる値。親の角丸に追従させる `border-radius: inherit`（`dispatch/dispatch.module.css`・`ui/row-button/row-button.module.css`）がそれで、それぞれ件数 1 で載せ、検査の許す値は広げない。
 
 `astryx theme build` が書く組み立て物の配置先 `src/browser/components/ui/theme-root/built/` は、手で書かない生成物なので、`scripts/shared/source-walk.ts` の `GENERATED_DIRECTORIES` に載せて、この検査を含む構造の検査から外す。
 
 ### 13.16 `ui/` の箱の部品
 
-`ui/` の部品の中身は Astryx（ADR 0053）の部品で、props は tsukumo の語彙のまま変えない。`@astryxdesign/*` と `@stylexjs/stylex` を import できるのは `src/browser/components/ui/` だけで、`.dependency-cruiser.cjs` の `astryx-reader` が外からの import を止める。Astryx に当てない例外は `typing-dot-list` で、Astryx に入力中の点の部品が無いので、今の CSS のまま残す。`layout-resizer` は、`ResizeHandle` の見た目と `separator` の役だけを使う。`useResizable` は大きさを自分で持ち、呼ぶ側の単位（比率・px）への `toValue` と「動かしたときだけ確定する」配線が写せないので、`resizable` は渡さず、ドラッグの配線は今の `pointerdown` のまま `ResizeHandle` に載せる。例外にはしない。
+`ui/` の部品の中身は Astryx（ADR 0053）の部品で、props は tsukumo の語彙のまま変えない。`@astryxdesign/*` と `@stylexjs/stylex` を import できるのは `src/browser/components/ui/` だけで、`.dependency-cruiser.cjs` の `astryx-reader` が外からの import を止める。Astryx に当てない例外は `typing-dot-list` と `row-button`。`typing-dot-list` は、Astryx に入力中の点の部品が無いので、今の CSS のまま残す。`row-button` は、Astryx の一覧の部品では行のアクセシブルネームと状態の属性をボタンに載せられないので、素の `<button>` で描く（ADR 0172）。`layout-resizer` は、`ResizeHandle` の見た目と `separator` の役だけを使う。`useResizable` は大きさを自分で持ち、呼ぶ側の単位（比率・px）への `toValue` と「動かしたときだけ確定する」配線が写せないので、`resizable` は渡さず、ドラッグの配線は今の `pointerdown` のまま `ResizeHandle` に載せる。例外にはしない。
 
 根の `ThemeRoot`（`ui/theme-root/`）は、`App` の `QueryClientProvider` の内側・`Root` の外側で、`InternationalizationProvider`（`locale="ja-JP"`）と `Theme`（テーマ `tsukumo`・`mode="dark"`）を重ねて子を包む。テーマの定義 `tsukumo-theme.ts` は、値を tsukumo のトークンの `var()` とそれを組んだ式だけで書き、写すのは色・コードの書体・本文の行の高さ（触る画面の `adaptations` も同じ値）の 3 種類に限る（上の「向き」）。Astryx の `color` に口が無い状態の色（`state-ok` など）は、隣の `tsukumo-component-override.ts` の `components` で `var()` の値として足す。パックの accent は `usePackAppearance` が `<html>` の `--accent` に書き、テーマの `--color-accent` がそれに追随する。
 

@@ -20,6 +20,7 @@ import { List, ListItem } from "../../ui/list/list.tsx"
 import { MetadataList, MetadataListItem } from "../../ui/metadata-list/metadata-list.tsx"
 import { Note } from "../../ui/note/note.tsx"
 import { Quote } from "../../ui/quote/quote.tsx"
+import { RowButton } from "../../ui/row-button/row-button.tsx"
 import { ShareBar } from "../../ui/share-bar/share-bar.tsx"
 import { SmallIconButton } from "../../ui/small-icon-button/small-icon-button.tsx"
 import { StatusDot } from "../../ui/status-dot/status-dot.tsx"
@@ -215,6 +216,25 @@ export function UiGallery(): ReactElement {
             </Text>
           </Disclosure>
         ))}
+      </Group>
+      <Group title="RowButton（一覧の行）" parts={["row-button"]}>
+        <RowButton hover="self" className="" onClick={() => {}}>
+          休み
+        </RowButton>
+        <RowButton hover="self" disabled className="" onClick={() => {}}>
+          押せない
+        </RowButton>
+        <RowButton
+          hover="self"
+          disclosure={{ kind: "expander", expanded: true }}
+          className=""
+          onClick={() => {}}
+        >
+          開いた行
+        </RowButton>
+        <RowButton hover="container" className="" onClick={() => {}}>
+          触れたときの地を器が塗る行
+        </RowButton>
       </Group>
       <Group title="ExpandButton（広げる）" parts={["expand-button"]}>
         <ExpandButton className="" onClick={() => {}} />
