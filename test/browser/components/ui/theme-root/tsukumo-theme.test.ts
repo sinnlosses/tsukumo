@@ -67,7 +67,11 @@ function overrideValues(node: unknown): readonly unknown[] {
   return Object.values(node).flatMap(overrideValues)
 }
 
-/** tsukumo のトークンの `var()` と、それを組む `color-mix()`・`inset`・割合だけでできていない値。 */
+/** 色でも寸法でもないので直書きできる CSS の語と、トークンが無い字間の値。 */
+const LITERAL_WORDS =
+  /\b(?:color-mix|in|srgb|transparent|inset|not-allowed|none|inherit|normal|underline|flex-start|start|0\.02em)(?![\w-])/g
+
+/** tsukumo のトークンの `var()` と、それを組む式・{@link LITERAL_WORDS}・割合だけでできていない値。 */
 function foreignValues(definition: unknown): readonly string[] {
   return foreignAmong(tokenValuesIn(definition))
 }
@@ -75,9 +79,7 @@ function foreignValues(definition: unknown): readonly string[] {
 function foreignAmong(values: readonly unknown[]): readonly string[] {
   return values.map(String).filter((value) => {
     const names = [...value.matchAll(REFERENCE)].map((match) => match[1] ?? "")
-    const rest = value
-      .replaceAll(REFERENCE, "")
-      .replaceAll(/\b(?:color-mix|in|srgb|transparent|inset|not-allowed)\b/g, "")
+    const rest = value.replaceAll(REFERENCE, "").replaceAll(LITERAL_WORDS, "")
     return !names.every((name) => DECLARED_TOKENS.has(name)) || !/^[\s,()\d.%]*$/.test(rest)
   })
 }

@@ -6,6 +6,7 @@ import type { ReactElement, ReactNode, RefObject } from "react"
 
 import type { AutoMemoryEntry } from "../../../shared/auto-memory/auto-memory.ts"
 import { Badge } from "../../components/ui/badge/badge.tsx"
+import { Button } from "../../components/ui/button/button.tsx"
 import { ChevronRightIcon } from "../../components/ui/icon/icon.tsx"
 import { Skeleton } from "../../components/ui/skeleton/skeleton.tsx"
 import { Text } from "../../components/ui/text/text.tsx"
@@ -90,11 +91,15 @@ export function AutoMemoryOverview(props: {
               className={styles["auto-memory-group"]}
               aria-labelledby={AUTO_MEMORY_UNINDEXED_HEAD_DOM_ID}
             >
-              <button
-                type="button"
+              <Button
+                variant="fold-head"
+                size="label"
+                pressed="none"
+                disabled={false}
+                disclosure={{ kind: "expander", expanded: model.unindexedOpen }}
                 id={AUTO_MEMORY_UNINDEXED_HEAD_DOM_ID}
                 tabIndex={model.tabIndexOf(AUTO_MEMORY_UNINDEXED_HEAD_DOM_ID)}
-                aria-expanded={model.unindexedOpen}
+                ariaLabel={`索引に無いファイル ${String(overview.unindexed.length)}`}
                 className={styles["auto-memory-fold"]}
                 onClick={model.onToggleUnindexed}
               >
@@ -105,7 +110,7 @@ export function AutoMemoryOverview(props: {
                 <span className={styles["auto-memory-group-count"]}>
                   {overview.unindexed.length}
                 </span>
-              </button>
+              </Button>
               {model.unindexedOpen && <RowList entries={overview.unindexed} model={model} />}
             </section>
           )}

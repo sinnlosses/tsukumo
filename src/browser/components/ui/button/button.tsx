@@ -13,7 +13,14 @@ import { focusPressedOpener } from "../../../utils/focus-return.ts"
 import type { TextSize } from "../text/text.tsx"
 import styles from "./button.module.css"
 
-type ButtonVariant = "primary" | "secondary" | "ghost" | "destructive" | "warning"
+type ButtonVariant =
+  | "primary"
+  | "secondary"
+  | "ghost"
+  | "destructive"
+  | "warning"
+  | "text-link"
+  | "fold-head"
 type ButtonSize = Exclude<TextSize, "heading" | "inherit">
 /** トグルボタンの押された状態。`"none"` は `aria-pressed` を付けない（トグルボタンではない）。 */
 type ButtonPressed = "none" | "on" | "off"

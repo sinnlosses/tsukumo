@@ -129,10 +129,12 @@ describe("記憶の面", () => {
     renderScreen(
       ready([...ENTRIES, entry("loose.md", { title: "架空の覚え書き", indexed: false })]),
     )
-    const fold = await screen.findByRole("button", { name: /索引に無いファイル/ })
+    const fold = await screen.findByRole("button", { name: "索引に無いファイル 1" })
     expect(screen.queryByRole("button", { name: /架空の覚え書き/ })).toBeNull()
+    expect(fold.getAttribute("aria-expanded")).toBe("false")
 
     fireEvent.click(fold)
+    expect(fold.getAttribute("aria-expanded")).toBe("true")
     fireEvent.click(screen.getByRole("button", { name: /架空の覚え書き/ }))
     expect(sheetTitle()).toBe("架空の覚え書き")
     fireEvent.click(fold)

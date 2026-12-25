@@ -442,6 +442,45 @@ export const tsukumoTheme = {
       "variant:warning": {
         "backgroundColor": "color-mix(in srgb, var(--surface), var(--state-warn) 13%)",
         "color": "var(--state-warn)"
+      },
+      "variant:text-link": {
+        "backgroundColor": "transparent",
+        "border": "none",
+        "backgroundImage": "none",
+        ":hover": {
+          "backgroundImage": "none",
+          "textDecoration": "underline"
+        },
+        ":active": {
+          "backgroundImage": "none"
+        },
+        "color": "var(--accent)",
+        "fontFamily": "inherit",
+        "fontSize": "inherit",
+        "fontWeight": "inherit",
+        "lineHeight": "inherit",
+        "whiteSpace": "normal"
+      },
+      "variant:fold-head": {
+        "backgroundColor": "transparent",
+        "border": "none",
+        "backgroundImage": "none",
+        ":hover": {
+          "backgroundImage": "none",
+          "backgroundColor": "var(--surface-raised)",
+          "color": "var(--ink)"
+        },
+        ":active": {
+          "backgroundImage": "none"
+        },
+        "color": "var(--ink-soft)",
+        "fontFamily": "inherit",
+        "fontSize": "var(--font-label)",
+        "fontWeight": "600",
+        "letterSpacing": "0.02em",
+        "lineHeight": "1.3",
+        "justifyContent": "flex-start",
+        "textAlign": "start"
       }
     },
     "badge": {

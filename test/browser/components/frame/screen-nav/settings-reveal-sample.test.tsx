@@ -1,4 +1,4 @@
-import { act, cleanup, render } from "@testing-library/react"
+import { act, cleanup, fireEvent, render, within } from "@testing-library/react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
 import { ScreenNav } from "../../../../../src/browser/components/frame/screen-nav/screen-nav.tsx"
@@ -75,5 +75,19 @@ describe("演出の見本", () => {
     })
 
     expect(bubbleText(dialog)).toBe("これは架空の一言です。")
+  })
+
+  it("「見本をもう一度」を押すと、書き上げ終えた吹き出しが空に戻る", () => {
+    vi.useFakeTimers()
+    stubPhoneWidth(false)
+    const dialog = openedReveal(FAKE_LINE)
+    act(() => {
+      vi.advanceTimersByTime(10_000)
+    })
+    expect(bubbleText(dialog)).toBe(FAKE_LINE)
+
+    fireEvent.click(within(dialog).getByRole("button", { name: "見本をもう一度" }))
+
+    expect(bubbleText(dialog)).toBe("")
   })
 })

@@ -10,6 +10,7 @@ import { portraitAppearance } from "../../../../domain/portrait-appearance.ts"
 import { popIntervalOf } from "../../../../domain/reveal-speed.ts"
 import { useExternalSync } from "../../../../hooks/use-external-sync.ts"
 import { useSession } from "../../../../stores/session.ts"
+import { Button } from "../../../ui/button/button.tsx"
 import { Text } from "../../../ui/text/text.tsx"
 import { Portrait } from "../../portrait.tsx"
 import {
@@ -106,9 +107,19 @@ function RevealSampleRound(props: RevealSampleRoundProps): ReactElement {
         >
           {sampleSummaryOf(revealSpeed, pace)}
         </Text>
-        <button type="button" className={styles["again"]} onClick={onAgain}>
-          見本をもう一度
-        </button>
+        <Button
+          variant="text-link"
+          size="label"
+          pressed="none"
+          disabled={false}
+          disclosure={{ kind: "none" }}
+          className={styles["again"]}
+          onClick={onAgain}
+        >
+          <Text element="span" size="label" tone="inherit" weight="inherit" className="">
+            見本をもう一度
+          </Text>
+        </Button>
       </div>
     </div>
   )

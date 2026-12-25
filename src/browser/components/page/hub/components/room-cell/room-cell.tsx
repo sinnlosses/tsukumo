@@ -61,25 +61,32 @@ export function RoomCell(props: RoomCellProps): ReactElement {
             weight="semibold"
             className={styles["room-title"]}
           >
-            <button
-              type="button"
-              className={styles["room-open"]}
+            <Button
+              variant="text-link"
+              size="label"
+              pressed="none"
+              disabled={false}
+              disclosure={{ kind: "none" }}
+              ariaLabel={room.place === "" ? room.name : `${room.name} ${room.place}`}
               title={room.detail}
+              className={styles["room-open"]}
               onClick={onOpen}
             >
-              <span className={styles["room-name"]}>{room.name}</span>
-              {room.place !== "" && (
-                <Text
-                  element="span"
-                  size="label"
-                  tone="ink-quiet"
-                  weight="normal"
-                  className={styles["room-place"]}
-                >
-                  {room.place}
-                </Text>
-              )}
-            </button>
+              <span className={styles["room-open-line"]}>
+                <span className={styles["room-name"]}>{room.name}</span>
+                {room.place !== "" && (
+                  <Text
+                    element="span"
+                    size="label"
+                    tone="ink-quiet"
+                    weight="normal"
+                    className={styles["room-place"]}
+                  >
+                    {room.place}
+                  </Text>
+                )}
+              </span>
+            </Button>
           </Text>
         )}
         {bringToFront.kind === "shown" && (

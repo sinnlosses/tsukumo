@@ -541,6 +541,67 @@
     color: var(--state-warn);
   }
 
+  .astryx-button[data-variant="text-link"] {
+    background-color: transparent;
+    border: none;
+    background-image: none;
+    color: var(--accent);
+    font-family: inherit;
+    font-size: inherit;
+    font-weight: inherit;
+    line-height: inherit;
+    white-space: normal;
+  }
+
+  .astryx-button[data-variant="text-link"]:hover:where(:not(:disabled,[aria-disabled="true"])) {
+    background-image: none;
+    text-decoration: underline;
+  }
+
+  @media not all and (pointer: coarse) {
+  .astryx-button[data-variant="text-link"]:active {
+    background-image: none;
+  }
+  }
+
+  @media (pointer: coarse) {
+  .astryx-button[data-variant="text-link"]:is([data-astryx-press="on"], [data-astryx-press="on"] :where(:not([data-astryx-pressable], [data-astryx-press="on"] [data-astryx-pressable] *)), :where(:not([data-astryx-pressable])):has([data-astryx-press="on"])) {
+    background-image: none;
+  }
+  }
+
+  .astryx-button[data-variant="fold-head"] {
+    background-color: transparent;
+    border: none;
+    background-image: none;
+    color: var(--ink-soft);
+    font-family: inherit;
+    font-size: var(--font-label);
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    line-height: 1.3;
+    justify-content: flex-start;
+    text-align: start;
+  }
+
+  .astryx-button[data-variant="fold-head"]:hover:where(:not(:disabled,[aria-disabled="true"])) {
+    background-image: none;
+    background-color: var(--surface-raised);
+    color: var(--ink);
+  }
+
+  @media not all and (pointer: coarse) {
+  .astryx-button[data-variant="fold-head"]:active {
+    background-image: none;
+  }
+  }
+
+  @media (pointer: coarse) {
+  .astryx-button[data-variant="fold-head"]:is([data-astryx-press="on"], [data-astryx-press="on"] :where(:not([data-astryx-pressable], [data-astryx-press="on"] [data-astryx-pressable] *)), :where(:not([data-astryx-pressable])):has([data-astryx-press="on"])) {
+    background-image: none;
+  }
+  }
+
   .astryx-badge[data-variant="neutral"] {
     background-color: var(--color-background-gray);
     color: var(--color-text-gray);

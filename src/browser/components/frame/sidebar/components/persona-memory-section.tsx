@@ -54,16 +54,27 @@ export function PersonaMemorySection(): ReactElement {
         <ul className={styles["sidebar-persona-memory-list"]} aria-label="覚えていること">
           {withOccurrenceKeys(lines, (text) => text).map(({ key, item: line }) => (
             <li key={key} className={styles["sidebar-persona-memory-item"]}>
-              <button
-                type="button"
+              <Button
+                variant="text-link"
+                size="label"
+                pressed="none"
+                disabled={false}
+                disclosure={{ kind: "expander", expanded: openLine === line }}
                 className={styles["sidebar-persona-memory-chip"]}
-                aria-expanded={openLine === line}
                 onClick={() => {
                   setOpenLine((current) => (current === line ? undefined : line))
                 }}
               >
-                {line}
-              </button>
+                <span
+                  className={
+                    openLine === line
+                      ? styles["sidebar-persona-memory-line-open"]
+                      : styles["sidebar-persona-memory-line-closed"]
+                  }
+                >
+                  {line}
+                </span>
+              </Button>
               {editing && (
                 <Button
                   variant="ghost"

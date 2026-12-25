@@ -39,20 +39,15 @@
   background: color-mix(in srgb, var(--ink) 10%, transparent);
   color: var(--ink);
 }
-/* 畳める段（済み）の見出し。ボタンの既定の枠・背景を落とす。 */
+/* 畳める段（済み）の見出しの箱。 */
 .task-stage-fold {
   box-sizing: border-box;
+  gap: var(--inline-control);
   width: 100%;
+  height: auto;
   min-height: 26px;
-  border: none;
+  padding: 0 var(--gutter-region);
   border-radius: var(--radius-md);
-  background: transparent;
-  text-align: left;
-  cursor: pointer;
-}
-.task-stage-fold:hover {
-  background: color-mix(in srgb, var(--ink) 7%, transparent);
-  color: var(--ink);
 }
 .task-stage-chevron {
   display: inline-flex;

@@ -150,6 +150,14 @@ describe("Hub", () => {
     expect(frameOf("room-2")).toBe(frame)
   })
 
+  test("格子の部屋の名前を押すと、その部屋を開いた一覧になる", async () => {
+    const cells = await renderHub()
+
+    fireEvent.click(within(cellOf("room-2")).getByRole("button", { name: "room-2 alpha-2" }))
+
+    expect(shownOf(cells)).toEqual(["behind", "list", "behind"])
+  })
+
   test("元のタブへは外の部屋だけに出し、前に出せなかった理由をそのマスに添える", async () => {
     await renderHub()
     const spawned = cellOf("room-1")

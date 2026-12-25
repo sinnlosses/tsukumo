@@ -9,9 +9,9 @@
   flex-direction: column;
   gap: var(--stack-tight);
 }
-.auto-memory-group-head,
-.auto-memory-fold {
+.auto-memory-group-head {
   display: flex;
+  justify-content: space-between;
   align-items: center;
   gap: var(--inline-control);
   margin: 0;
@@ -22,28 +22,20 @@
   line-height: 1.3;
   letter-spacing: 0.02em;
 }
-.auto-memory-group-head {
-  justify-content: space-between;
-}
 .auto-memory-group-count {
   color: var(--ink-quiet);
   font-family: var(--font-mono);
   font-weight: 500;
 }
-/* 索引に無いファイルの畳み。ボタンの既定の枠・背景を落とす。 */
+/* 索引に無いファイルの畳みの箱。 */
 .auto-memory-fold {
   box-sizing: border-box;
+  gap: var(--inline-control);
   width: 100%;
+  height: auto;
   min-height: 26px;
-  border: none;
+  padding: 0 var(--inline-control);
   border-radius: var(--radius-md);
-  background: transparent;
-  text-align: left;
-  cursor: pointer;
-}
-.auto-memory-fold:hover {
-  background: color-mix(in srgb, var(--ink) 7%, transparent);
-  color: var(--ink);
 }
 .auto-memory-fold-chevron {
   display: inline-flex;

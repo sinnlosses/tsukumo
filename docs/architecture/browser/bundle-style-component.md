@@ -189,7 +189,7 @@ CSS に無い名前は `undefined` のままなので、**綴りを間違える�
   （一覧の行・暦の日・吹き出しのように、中身そのものを押すもの）は `Button` にしない。一覧の行は `RowButton` で描き
   （部品が持つのは触れたときの地と内側の輪、押せない・戻り先・開閉の aria で、状態の見た目は呼ぶ側の `className` が
   `aria-*`・`data-*` の属性選択子で当てる。ADR 0172。`RowButton` が `ui/` に入るまでは素の `<button>` のまま）、暦の日・吹き出しは素の `<button>` のまま。文の中の字のリンクは `text-link`、枠で区切るボタン（タスクの ID を含む）は
-  `outline`、畳みの見出しは `fold-head`、件数つきの絞り込みは `ghost` の variant で `Button` にする（`text-link`・`outline`・`fold-head` は ADR 0170 で足すと決めた variant で、
+  `outline`、畳みの見出しは `fold-head`、件数つきの絞り込みは `ghost` の variant で `Button` にする（`outline` は ADR 0170 で足すと決めた variant で、
   `ButtonVariant` に入るまでは素の `<button>` のまま。variant ごとの見た目と `className` の分担は ADR 0170 論点 2）
 - **待ちの見せ方**: 短い操作は `Spinner`（回転）、一覧の読み込みは `Skeleton`（明滅）、遅延読み込みの本体は `aria-busy="true"` の空の器
 - **バッジ（Badge / Chip）・`<details>`・地の段を持つ箱（Card / Surface）は部品にしない**（箱の値が配置先

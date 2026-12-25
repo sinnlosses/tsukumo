@@ -160,7 +160,7 @@ describe("taskList", () => {
 
   it("済みの段は閉じて始まり、見出しを押すと開き、もう一度押すと閉じる", () => {
     render(<TaskList tasks={known(TASKS)} />)
-    const fold = screen.getByRole("button", { name: /^済み/ })
+    const fold = screen.getByRole("button", { name: "済み 1" })
 
     expect(fold.getAttribute("aria-expanded")).toBe("false")
     expect(document.getElementById("task-row-X-002")).toBeNull()

@@ -8,10 +8,10 @@
 //
 // 区画の枠と見出しはサイドバーの持ち物で、ここは中身だけを描く。
 
-import clsx from "clsx"
 import type { ReactElement, RefObject } from "react"
 
 import type { TaskSummaryResult } from "../../../shared/repository/task-summary.ts"
+import { Button } from "../../components/ui/button/button.tsx"
 import { ChevronRightIcon, ListChecksIcon } from "../../components/ui/icon/icon.tsx"
 import { Text } from "../../components/ui/text/text.tsx"
 import { TaskItem } from "./components/task-item.tsx"
@@ -105,12 +105,16 @@ function TaskStageSection(props: {
   return (
     <section className={listStyles["task-stage"]} aria-labelledby={headId}>
       {foldable ? (
-        <button
-          type="button"
+        <Button
+          variant="fold-head"
+          size="label"
+          pressed="none"
+          disabled={false}
+          disclosure={{ kind: "expander", expanded: open }}
           id={headId}
           tabIndex={model.tabIndexOf(headId)}
-          aria-expanded={open}
-          className={clsx(listStyles["task-stage-head"], listStyles["task-stage-fold"])}
+          ariaLabel={`${label} ${String(group.entries.length)}`}
+          className={listStyles["task-stage-fold"]}
           onClick={model.onToggleDone}
         >
           <span className={listStyles["task-stage-chevron"]}>
@@ -118,7 +122,7 @@ function TaskStageSection(props: {
           </span>
           {label}
           <span className={listStyles["task-stage-count"]}>{group.entries.length}</span>
-        </button>
+        </Button>
       ) : (
         <h3 id={headId} className={listStyles["task-stage-head"]}>
           {label}

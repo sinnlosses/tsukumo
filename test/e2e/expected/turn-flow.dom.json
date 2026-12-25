@@ -2475,7 +2475,12 @@
                             {
                               "tag": "button",
                               "attributes": {
+                                "data-variant": "fold-head",
+                                "data-size": "sm",
+                                "data-elevation": "none",
+                                "data-astryx-pressable": "",
                                 "aria-expanded": "false",
+                                "aria-label": "索引に無いファイル 2",
                                 "type": "button"
                               },
                               "children": [
@@ -2487,7 +2492,14 @@
                                   }
                                 },
                                 "索引に無いファイル",
-                                "2"
+                                "2",
+                                {
+                                  "tag": "span",
+                                  "attributes": {
+                                    "role": "status",
+                                    "aria-live": "polite"
+                                  }
+                                }
                               ]
                             }
                           ]

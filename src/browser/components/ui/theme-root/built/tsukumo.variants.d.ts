@@ -30,6 +30,8 @@ declare module '@astryxdesign/core/Text' {
 declare module '@astryxdesign/core/Button' {
   interface ButtonVariantMap {
     'warning': true;
+    'text-link': true;
+    'fold-head': true;
   }
 }
 
