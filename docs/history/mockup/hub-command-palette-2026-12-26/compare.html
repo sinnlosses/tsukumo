@@ -1,0 +1,227 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8" />
+<title>ハブのコマンドパレット — 案A・案B・案C の見本（2026-12-26・GH-3356）</title>
+<style>
+  :root { color-scheme: dark; }
+  body { margin: 0; padding: 24px 28px 64px; background: #141318; color: #ece9ef; font: 14px/1.7 system-ui, "Hiragino Sans", sans-serif; }
+  h1 { font-size: 24px; line-height: 1.35; margin: 0 0 10px; }
+  h2 { font-size: 20px; margin: 44px 0 8px; padding-top: 14px; border-top: 1px solid #2c2a33; }
+  h3 { font-size: 16px; margin: 26px 0 6px; }
+  h3 small, h2 small { font-weight: 400; color: #9a95a0; margin-left: 8px; font-size: 13px; }
+  p, ul, ol { margin: 0 0 12px; color: #b9b4bf; max-width: 1180px; }
+  ul, ol { padding-left: 20px; }
+  td ul { margin: 0; max-width: none; }
+  code { font-size: 12.5px; color: #d9d3df; }
+  table { border-collapse: collapse; margin: 0 0 16px; font-size: 13px; color: #b9b4bf; }
+  th, td { padding: 6px 16px 6px 0; text-align: left; border-bottom: 1px solid #2c2a33; vertical-align: top; }
+  th { color: #ece9ef; font-weight: 600; }
+  .wide-table { max-width: 1440px; }
+  .wide-table td:first-child, .wide-table th:first-child { white-space: nowrap; }
+  .rec { display: inline-block; margin-left: 6px; padding: 0 8px; border-radius: 999px; background: rgb(240 197 138 / 0.18); color: #f0c58a; font-size: 12px; font-weight: 600; line-height: 21px; }
+  .ok { color: #9fd5a8; } .warn { color: #f0c58a; } .ng { color: #f08a8a; }
+  .scenes { display: flex; flex-direction: column; gap: 22px; margin: 8px 0 18px; }
+  .scenes figure, .pair figure { margin: 0; }
+  .scenes img, .pair img { display: block; max-width: 100%; height: auto; border: 1px solid #2c2a33; border-radius: 6px; }
+  .pair { display: flex; flex-direction: column; gap: 22px; }
+  .zoom-toggle { position: sticky; top: 0; z-index: 1; display: inline-flex; gap: 8px; align-items: center; padding: 6px 12px; margin: 4px 0 8px; border: 1px solid #2c2a33; border-radius: 8px; background: #1d1b22; font-size: 13px; color: #cfcad5; }
+  .zoom-toggle:has(input:checked) ~ * :is(.scenes, .pair) img { max-width: none; }
+  .scenes { overflow-x: auto; }
+  figcaption { font-size: 12px; color: #9a95a0; margin-top: 4px; max-width: 1180px; }
+  figcaption b { color: #cfcad5; }
+  dl { margin: 0 0 12px; color: #b9b4bf; max-width: 1180px; display: grid; grid-template-columns: max-content 1fr; gap: 2px 14px; font-size: 13px; }
+  dt { color: #ece9ef; font-weight: 600; }
+  dd { margin: 0; }
+</style>
+</head>
+<body>
+<h1>ハブのコマンドパレット — 案A・案B・案C の見本</h1>
+<p>GH-3356 段1。ハブ（<code>tsukumo-hub</code>）にコマンドパレットを足すとき、開くキー・載せる操作・形・戻せない操作の扱いを選ぶための見本。3案とも、作業ツリーの <code>src/</code> に一時の部品と差し込みを入れて <code>pnpm run build</code> し、本物の部品（<code>ui/</code> の <code>CommandPalette</code>・<code>Kbd</code>、ハブの <code>HubDialogHost</code>・<code>rowActionStep</code>、部屋の本体のパレット）で描いて撮った。撮ったあと <code>git restore -- src</code> で戻し、足したファイルを消して build し直した。静的な写しで描いた場面は無い。</p>
+
+<dl>
+  <dt>撮り方</dt><dd>1440×900 を基本に、場面 (1) だけ 960×900 も撮った。等倍（CSS の 1px が画像の 1px）。場面ごとに新しい画面を開き直した。表示は一覧で、部屋 1 を開いた状態（サイドバーの幅は設定の既定 320px、960 では下限の 240px）</dd>
+  <dt>背景のハブ</dt><dd>架空のハブ（<code>dist/hub</code> と手組みの snapshot を配るサーバ、ポート 47140）。部屋 6 つ・群 2 つ（tsukumo・tsukumo-plugins）・レーンの行 1 つ（GH-4104）・部屋の無い作業ツリー 1 つ。部屋 2 が作業中、部屋 3・4 が答え待ち、部屋 5 が完了。部屋 1 は fake driver の疑似セッション（場面 <code>report</code>）で起こした本物の tsukumo（47141）、部屋 2〜6 は様子と状態の語を送るだけの置き物のページ（47142〜47146）。名前・セリフ・タスク ID（GH-41xx）はどれも架空</dd>
+  <dt>開き方</dt><dd>案A・案B は、部屋 1 の入力欄にフォーカスを置いて ⌃⌥K を打った（部屋が知らせでハブへ渡し、ハブがページ全体の上にパレットを開く経路を通した）。案C は、同じ入力欄で ⌘K を打った（部屋の本体のパレットが開く）。案C の「ハブにフォーカスがあるとき」だけ、ハブのページにフォーカスを戻して ⌘K を打った</dd>
+  <dt>(1) 開いた</dt><dd>打った直後。何も打っていない</dd>
+  <dt>(2) 絞った</dt><dd>探す欄に「答え待ち」と打った</dd>
+  <dt>(3) 戻せない操作</dt><dd>探す欄に「止める」と打った。案A はそこで「部屋 2 tsukumo-5 を止める…」を押し、確認のダイアログが出たところまで撮った</dd>
+</dl>
+
+<label class="zoom-toggle"><input type="checkbox" /> 画を等倍で見る（既定は画面の幅に合わせて縮める）</label>
+
+<div>
+<h2>まとめ</h2>
+<table class="wide-table">
+  <tr><th></th><th>案A ハブのパレット（全部の操作）</th><th>案B 部屋の切り替え（軽い形）</th><th>案C 部屋のパレットにハブの群を足す</th></tr>
+  <tr><td>開くキー</td>
+    <td><b>⌃⌥K</b>。部屋の中で打てば部屋が <code>gridKeyMessage</code> の <code>command</code> でハブへ渡し、ハブにフォーカスがあればハブが読む（⌃⌥A と同じ道）。部屋の中の ⌘K は今のまま部屋のパレット</td>
+    <td>案A と同じ ⌃⌥K</td>
+    <td><b>⌘K</b>（新しいキーを足さない）。部屋の中では部屋のパレットに「ハブ」の群が増え、ハブにフォーカスがあるときはハブが「ハブ」の群だけのパレットを開く。フォーカスの場所で、同じキーが別のパレットを開く</td></tr>
+  <tr><td>載せる操作</td>
+    <td>「部屋へ移る」（部屋ごとに1行）・「ハブの操作」（部屋を追加・作業ツリーを作って部屋を追加・格子にする｜一覧にする・答え待ちへ移る・全部止めて終わる…）・「部屋の操作」（ハブが起こした部屋ごとに 止める…・起こし直す・ログを開く、作業ツリーごとに 削除…。<b>何か打つまで並べない</b>）。見本では開いた直後 11 行、隠した行は 17 行</td>
+    <td>部屋へ移る（部屋ごとに1行）と、答え待ちへ移る・部屋を追加の2行だけ。部屋の操作・作業ツリーの削除・表示の切り替え・全部止めては載せない（行の ⋯ と頭のボタンのまま）</td>
+    <td>部屋へ移る（自分の部屋を除く）・部屋を追加・答え待ちへ移る。部屋のパレットの「操作」「画面へ移る」の後ろ、「設定の項目」の前に群を足した</td></tr>
+  <tr><td>形</td>
+    <td>本体と同じ <code>ui/</code> の <code>CommandPalette</code>（探す欄・群の見出し・行・右端の <code>Kbd</code>、幅 34rem、上端 6rem）。行は「部屋 n 名前」と、薄い添え字（状態の語・作業ツリー・タスク ID）。ハブのページ全体（サイドバーも）を覆う</td>
+    <td>同じ部品の軽い形。群の見出しを出さず、行はサイドバーの部屋の行の1段目と同じ手がかり（番号の札〔ハブが起こした部屋は塗り、外の部屋は枠〕・名前・作業ツリー・作業ツリーの様子・状態の図柄と語）。幅 30rem。移る以外の2行は図柄（● ＋）で頭をそろえた</td>
+    <td>部屋のパレットそのもの。一覧・全面では部屋の区画（1440 なら 1120px 幅）の中に開き、サイドバーは覆わない。格子のマスの中では縮んだまま開く（下の「気づいた今の不具合と、実装の落とし穴」1）</td></tr>
+  <tr><td>戻せない操作</td>
+    <td>パレットで選ぶと ⋯ と同じ <code>operations.onRowAction</code> → <code>rowActionStep</code> を通る。作業中・答え待ちの部屋の 止める・起こし直す は <code>room-confirm</code>、作業ツリーの削除はいつも <code>worktree-remove</code>、全部止めては <code>stop-all</code> のダイアログ。止めるの行と全部止めての行は字を <code>state-ng</code> にし、止めるの行の添え字に状態の語を出す</td>
+    <td>載せない。「止める」と打つと「当たる部屋が無い。止める・削除はサイドバーの行の ⋯ から」</td>
+    <td>載せない。「止める」と打つと部屋のパレットの「当たる操作が無い」</td></tr>
+  <tr><td>契約に触れるか</td>
+    <td><code>GridKeyCommand</code> に字を1つ足す（見本では <code>open-palette</code>）。知らせの種類（<code>tsukumo-grid-…</code>）は増えない。ハブの <code>room-message</code> がその字を読み、<code>readHubKey</code> は ⌃⌥K を「答え待ちへ移る」と取り違えないように分ける</td>
+    <td>案A と同じ</td>
+    <td><b>新しい知らせの種類が1つ</b>（ハブ→部屋で部屋の一覧を送る。見本では <code>tsukumo-grid-room-list</code>。部屋ごとに「自分の部屋」の印を付け、iframe のオリジンを名指して送った）と、<code>GridKeyCommand</code> に「部屋を追加」の字。移るは今の <code>digit</code>（1〜9 だけ）と <code>jump-awaiting</code> で足りる</td></tr>
+  <tr><td>実装の件数の見込み</td>
+    <td><b>2件</b>: 部屋がキーをハブへ渡す（<code>grid-key.ts</code> の字と読み取り）→ ハブのパレット（部品・行の組み立て・確認への道・パレットのあいだハブのキーを止める・<code>ui/</code> の探す語の欄）</td>
+    <td><b>2件</b>: 同じ切り方。パレットの中身は小さいが、行の札と状態を描くために <code>ui/</code> の <code>CommandPalette</code> に行の部品の欄が要る</td>
+    <td><b>2件</b>: 部屋の側（一覧の受け口・「ハブ」の群・字）→ ハブの側（一覧の送り・⌘K のパレット・字の受け）。件数は同じだが、契約の追加（知らせ1種と字1つ）が大きく、部屋が他の部屋の名前と状態を持つことになる</td></tr>
+  <tr><td>正典に書く場所</td>
+    <td><code>hub-page.md</code> に節「コマンドパレット」、<code>command-palette.md</code>「割り当て」の ⌃⌥A の項の後ろに ⌃⌥K、ADR（字を足す）</td>
+    <td>案A と同じ</td>
+    <td><code>hub-page.md</code>、<code>command-palette.md</code> の「パレット」（群が1つ増える条件）と「割り当て」（⌘K をフォーカスで分ける）、ADR（新しい知らせ）</td></tr>
+</table>
+
+<h3>推し <span class="rec">推奨</span> <small>案A（確度 中）</small></h3>
+<ol>
+  <li><b>形を本体のパレットにそろえられる。</b>群・行・<code>Kbd</code>・打つまで隠す群（本体の「設定の項目」と同じ扱いを「部屋の操作」に当てた）がそのまま使え、<code>ui/</code> に足すのは探す語の欄と行の字の色くらいで済む。案B は行に札と状態の図柄を描くため、<code>ui/</code> の行の部品を広げる必要がある</li>
+  <li><b>2026-12-20 の機能表の中身（部屋を追加・作業ツリーを作る・部屋 n へ）がそろう。</b>案B は「作業ツリーを作る」を載せず、案C はハブにフォーカスがあるときしか表示の切り替えや作業ツリーの操作に届かない形になる</li>
+  <li><b>戻せない操作の守りが増えない。</b>パレットから選んでも ⋯ と同じ <code>rowActionStep</code> と同じダイアログを通るので、確認の要否と文はサイドバーと1か所で持てる（場面 (3) で確かめた）。類似の道具も、削除はパレットから走らせて確認のダイアログを通す形が多い（Vibe Kanban・Xum・Raycast。下の「類似の道具と設計システムの作法」）。行の ⋯ は乗せたとき・フォーカスしたときだけ出るので、キーボードだけで部屋を止める・作業ツリーを消す道としても働く</li>
+  <li><b>契約の追加は ⌃⌥A の前例と同じ大きさ。</b><code>GridKeyCommand</code> に字を1つ足すだけで、知らせの種類は増えず、部屋はハブの中身を知らないまま。案C は部屋ごとに他の部屋の一覧を持たせる新しい知らせが要る</li>
+</ol>
+<p>確度を中にした理由: パレットそのものが要らない（6 部屋なら ⌃⌥n とサイドバーで足りる）という判断もありうる。移る用と操作用を分ける道具（cmux の ⌘P と ⌘⇧P、VS Code の Quick Open とコマンドパレット）もあり、「移る」に絞れば十分という判断なら案B が最も軽い。案A は打つと出る部屋の操作の行が部屋の数の 3〜4 倍になり、「部屋 4 tsukumo-3 を止めて作業ツリー tsukumo-3 を削除…」のように行が長くなる。</p>
+
+<h2>今のハブ <small>パレットを開く前の背景</small></h2>
+<div class="scenes">
+  <figure><img src="now-hub-1440.png" alt="今のハブの一覧。左にサイドバー、右に部屋 1 の画面" /><figcaption>今のハブ・1440。一覧で部屋 1 を開いている。サイドバーの頭に「答え待ち 2」</figcaption></figure>
+</div>
+
+<h2>案A ハブのパレット（全部の操作） <small>⌃⌥K・本体と同じ形・戻せない操作は確認のダイアログ</small></h2>
+<div class="scenes">
+  <div class="pair">
+    <figure><img src="a-1-open-1440.png" alt="案A を開いた状態 1440" /><figcaption><b>(1) 開いた・1440</b>。「部屋へ移る」6 行・「ハブの操作」5 行。「部屋の操作」は打つまで出ない。右端は ⌃⌥n・⌃⌥0・⌃⌥A</figcaption></figure>
+    <figure><img src="a-1-open-960.png" alt="案A を開いた状態 960" /><figcaption><b>(1) 開いた・960</b>。幅は 34rem のまま。サイドバーは 240px</figcaption></figure>
+  </div>
+  <figure><img src="a-2-filter-1440.png" alt="案A で答え待ちと打った状態" /><figcaption><b>(2) 「答え待ち」と打った</b>。答え待ちの部屋 3・4 と「答え待ちへ移る」の3行。部屋の操作の行は状態の語では当てない（当てると、答え待ちの部屋の止める・起こし直す・ログ・削除まで出て8行になった）</figcaption></figure>
+  <div class="pair">
+    <figure><img src="a-3a-stop-list-1440.png" alt="案A で止めると打った状態" /><figcaption><b>(3) の手前 「止める」と打った</b>。「部屋の操作」の群に、ハブが起こした4部屋の「止める…」。止めるの行は字を state-ng にし、作業中・答え待ちの部屋は添え字に状態の語</figcaption></figure>
+    <figure><img src="a-3-confirm-1440.png" alt="案A で部屋 2 を止める確認のダイアログ" /><figcaption><b>(3) 「部屋 2 tsukumo-5 を止める…」を押した</b>。⋯ と同じ <code>room-confirm</code> のダイアログ（作業中の注意の帯つき）。パレットは閉じている</figcaption></figure>
+  </div>
+</div>
+
+<h2>案B 部屋の切り替え（軽い形） <small>⌃⌥K・群の見出しなし・行はサイドバーの手がかり・戻せない操作は載せない</small></h2>
+<div class="scenes">
+  <div class="pair">
+    <figure><img src="b-1-open-1440.png" alt="案B を開いた状態 1440" /><figcaption><b>(1) 開いた・1440</b>。部屋 6 行と「答え待ちへ移る」「部屋を追加」。行の頭の番号の札は、ハブが起こした部屋は塗り、外の部屋（3・6）は枠</figcaption></figure>
+    <figure><img src="b-1-open-960.png" alt="案B を開いた状態 960" /><figcaption><b>(1) 開いた・960</b>。幅は 30rem</figcaption></figure>
+  </div>
+  <figure><img src="b-2-filter-1440.png" alt="案B で答え待ちと打った状態" /><figcaption><b>(2) 「答え待ち」と打った</b>。答え待ちの部屋 3・4 と「答え待ちへ移る」</figcaption></figure>
+  <figure><img src="b-3-stop-1440.png" alt="案B で止めると打った状態" /><figcaption><b>(3) 「止める」と打った</b>。当たる行が無く、止める・削除の場所（サイドバーの行の ⋯）を案内する</figcaption></figure>
+</div>
+
+<h2>案C 部屋のパレットにハブの群を足す <small>⌘K・部屋のパレットの中に「ハブ」の群・戻せない操作は載せない</small></h2>
+<div class="scenes">
+  <div class="pair">
+    <figure><img src="c-1-open-1440.png" alt="案C を開いた状態 1440" /><figcaption><b>(1) 開いた・1440</b>。部屋の区画の中に部屋のパレットが開き、「ハブ」の群は「操作」6 行と「画面へ移る」4 行の下。<b>開いた直後は部屋 4 の行で切れ、残りは送らないと見えない</b>。サイドバーは覆われない</figcaption></figure>
+    <figure><img src="c-1-open-960.png" alt="案C を開いた状態 960" /><figcaption><b>(1) 開いた・960</b>。部屋の区画は 720px（部屋は狭い画面の並び）。「ハブ」の群は3行目で切れる</figcaption></figure>
+  </div>
+  <figure><img src="c-1b-hub-focus-1440.png" alt="案C でハブにフォーカスがあるときの ⌘K" /><figcaption><b>(1) の別の形 ハブにフォーカスがあるときの ⌘K</b>。ハブが「ハブ」の群だけのパレットをページ全体の上に開く（自分の部屋が無いので部屋 1 も並ぶ）</figcaption></figure>
+  <figure><img src="c-2-filter-1440.png" alt="案C で答え待ちと打った状態" /><figcaption><b>(2) 「答え待ち」と打った</b>。「ハブ」の群の答え待ちの部屋 3・4 と「答え待ちへ移る」。部屋のパレットの行で当たるものは無い</figcaption></figure>
+  <figure><img src="c-3-stop-1440.png" alt="案C で止めると打った状態" /><figcaption><b>(3) 「止める」と打った</b>。当たる操作が無い</figcaption></figure>
+</div>
+
+<h2>案の弱点</h2>
+<table class="wide-table">
+  <tr><th>案</th><th>弱点</th></tr>
+  <tr><td>案A</td><td>
+    <ul>
+      <li>部屋の操作の行は、ハブが起こした部屋1つにつき 3〜4 行（止める…・起こし直す・ログを開く・作業ツリーの削除…）。見本の 6 部屋で 17 行、10 部屋なら 30 行を超える。打つまで隠すので開いた直後の長さは変わらないが、「部屋 4」と打つと移る行と操作の行が 5 行並ぶ</li>
+      <li>「部屋 4 tsukumo-3 を止めて作業ツリー tsukumo-3 を削除…」のように、⋯ のメニュー（見出し「部屋 名前」の下に「部屋を止める…」）より行の字が長くなる</li>
+      <li>同じ操作の口が ⋯ とパレットの2つになる（情報ではなく操作の口なので、同じ情報を2か所に出さない決まりには当たらないと考えた）</li>
+    </ul></td></tr>
+  <tr><td>案B</td><td>
+    <ul>
+      <li>行がサイドバーの部屋の行の1段目の写しになり、開いているあいだは同じ状態の語と作業ツリーの様子が、覆いの下のサイドバーと2か所に出る</li>
+      <li>キーボードだけで部屋を止める・作業ツリーを消す道は、今のまま（Tab で行へ入って ⋯ を開く）</li>
+      <li>行の札と状態の図柄を描くため、<code>ui/</code> の <code>CommandPalette</code> の行を本体と別の形にする欄が要る（見本では一時の欄 <code>badge</code>・<code>place</code>・<code>status</code> と、群の見出しを消す形を足した）</li>
+      <li>⌃⌥n で 1〜9 の部屋には移れるので、パレットが効くのは名前・状態・タスク ID で探すときと、部屋が 10 以上のときに限られる</li>
+    </ul></td></tr>
+  <tr><td>案C</td><td>
+    <ul>
+      <li><b>部屋ごとにハブの部屋の一覧が要る。</b>ハブは並びや状態の語が替わるたびに、全部の部屋へ一覧を送り直す（見本では 1 秒おきに送った）。部屋は他の部屋の名前・作業ツリー・状態の語を持つことになる（会話の中身は含まない）。中継を持たない古い部屋には群が出ない</li>
+      <li>「ハブ」の群は本体のパレットの3群目なので、開いた直後は区画の下で切れる（1440 で部屋 4 まで、960 で部屋 4 の途中まで）。先頭に置くと、部屋の中で ⌘K を打つ本来の用（入力欄へ移る・設定を開く）が下がる</li>
+      <li>パレットが部屋の区画の中に開くので、サイドバーは覆われず押せたまま。格子のあいだは縮んだマスの中に開き、読めない（下の 1）</li>
+      <li>同じ ⌘K が、フォーカスが部屋にあるかハブにあるかで、群の数・置き場・覆う範囲の違うパレットを開く。Astryx の <code>CommandPalette</code> の推奨（同じ画面に2つのパレットが出るなら別の label を付ける）にも当たる</li>
+      <li>移るは今の <code>digit</code> の知らせなので、10 番目以降の部屋へは移れない（字か知らせをもう1つ足すことになる）</li>
+      <li>Orca の既定の ⌘K は「Search everything」（Jump Palette）。tsukumo のビューは今も ⌘K を使っているが、Orca のタブの中でどちらが先に取るかは、この見本では確かめていない。案C は ⌘K にさらに役を寄せる</li>
+    </ul></td></tr>
+</table>
+
+<h2>気づいた今の不具合と、実装の落とし穴</h2>
+<ol>
+  <li><b>格子のマスの中で ⌘K を打つと、部屋のパレットが縮んだマスの中に開いて読めない</b>（今の版で起きる。下の画）。部屋は 1600×900 で描いてマスの幅（見本では約 0.34 倍）に縮めているので、パレットの字も同じだけ縮む。案A・案B の ⌃⌥K はハブのページ全体の上に開くので当たらない。案C はこのパレットにハブの群を足すことになる
+    <div class="scenes"><figure><img src="now-grid-room-palette-1440.png" alt="格子のマスの中に縮んで開いた部屋のパレット" /><figcaption>今のハブ・格子・1440。部屋 1 のマスの入力欄にフォーカスを置いて ⌘K。パレットは部屋 1 のマスの中に縮んで開く（部屋 2〜6 は置き物のページなので空に見える）</figcaption></figure></div>
+  </li>
+  <li><b>実装の落とし穴: ハブのパレットの探す欄に数字を打つと、格子のあいだはハブの修飾キーなしの数字（<code>plainDigit</code>）が表示を動かす。</b>見本の一時の実装で、格子のあいだに ⌃⌥K で開いて「2」と打つと、一覧（部屋 2）へ移った。<code>use-hub-page.ts</code> の <code>keydown</code> はダイアログのあいだだけ読まないので、パレットのあいだも読まないようにする（案A・案B と、案C のハブにフォーカスがあるとき）</li>
+  <li><b>実装の落とし穴: <code>ui/</code> の <code>CommandPalette</code> は行の名前だけで絞る。</b>状態の語・作業ツリー・タスク ID で絞るには、名前のほかに当てる語の欄が要る（見本では一時の欄 <code>keywords</code> を足し、空白で区切った語をすべて含む行を残した）。本体のパレットの行は今のまま名前だけで絞れる</li>
+  <li><b>実装の落とし穴: ⌃⌥K は <code>gridKeyMessage</code> が読むので、ハブの <code>readHubKey</code> は <code>command</code> の字を見て分ける必要がある。</b>今の <code>readHubKey</code> は <code>digit</code> でない知らせをすべて「答え待ちへ移る」に読むので、字を足しただけだと ⌃⌥K が答え待ちへ移る操作になる（見本では一時に分けた）</li>
+  <li>タスク ID は、部屋の行には無く、作業ツリーの様子の字（例「↑3・未コミット 5・GH-4101」）に入っているときだけ拾える。レーンの行（<code>kind: "lane"</code> の <code>task</code>）は部屋を持たないので、パレットの移る先にならない</li>
+  <li>今のハブのキーの外の衝突: cmux の次の版の文書は ⌃⌥1〜9 を「Select Space」に割り当てている（<a href="https://cmux.com/next/docs/keyboard-shortcuts">cmux.com/next/docs/keyboard-shortcuts</a>）。今のハブの ⌃⌥n と重なるので、cmux の中で開いたハブでは ⌃⌥n がページへ届かない見込みがある（確かめていない）。パレットの案とは別の話</li>
+</ol>
+
+<h2>開くキー ⌃⌥K を選んだわけ</h2>
+<table class="wide-table">
+  <tr><th>確かめたこと</th><th>結果</th></tr>
+  <tr><td>字の覚えやすさ</td><td>部屋のパレットの ⌘K と同じ K。⌃⌥ はハブのキーの組（⌃⌥n・⌃⌥0・⌃⌥A）なので、「⌘K はこの部屋、⌃⌥K はハブ」と読める</td></tr>
+  <tr><td><code>command-palette.md</code>「割り当て」</td><td class="ok">重ならない。⌘ と英字（K・J・E・,・.）と <code>/</code>、ハブのために空けた ⌃⌥ と数字・⌃⌥A・⌥⌥ のどれでもない</td></tr>
+  <tr><td><code>readHubKey</code>・<code>plainDigit</code></td><td class="ok">重ならない（⌃⌥0〜9・⌃⌥A・⌥⌥・格子の修飾キーなしの 1〜9）。⌥ を伴うと <code>key</code> が別の字（⌥K は「˚」）になるので、⌃⌥A と同じく <code>code</code>（<code>KeyK</code>）で読む。見本の部屋の中継とハブの読み取りで、⌃⌥K でハブのパレットが開くことを確かめた</td></tr>
+  <tr><td>部屋の本体のパレット</td><td class="ok">重ならない。<code>shortcutOf</code> は Ctrl・Option を伴う押し方を読まない。入力欄の Ctrl+K（行末まで消す）は ⌃ だけの押し方で、⌃⌥K とは別</td></tr>
+  <tr><td>macOS の既定</td><td class="ok">⌃⌥ と英字だけの組は無い（⌃⌥Space の入力ソースや ⌃⌥⌘8 などはある）。<a href="https://support.apple.com/en-us/102650">support.apple.com/en-us/102650</a></td></tr>
+  <tr><td>Chrome（Mac）</td><td class="ok">⌃⌥ を使う組は無い。<a href="https://support.google.com/chrome/answer/157179">support.google.com/chrome/answer/157179</a></td></tr>
+  <tr><td>cmux</td><td class="ok">安定版の既定に ⌘ の無い ⌃⌥ と英字は無い（⌃⌥⌘N などは ⌘ 付き）。次の版の ⌃⌥⌘K（Choose Computer…）も ⌘ 付きで別のキー。<a href="https://cmux.com/docs/keyboard-shortcuts">cmux.com/docs/keyboard-shortcuts</a>・<a href="https://cmux.com/next/docs/keyboard-shortcuts">cmux.com/next/docs/keyboard-shortcuts</a></td></tr>
+  <tr><td>Orca</td><td class="ok">Mac の既定に ⌃⌥ と英字は無い（⌘K が Search everything、⌘P が Go to File、⌘1〜9 がワークスペース、⌃1〜9 がタブ、⌘⌥A がフローティングターミナル）。<a href="https://orca.dev/docs/model/quick-open">orca.dev/docs/model/quick-open</a>・<a href="https://github.com/stablyai/orca">github.com/stablyai/orca</a> の <code>src/shared/keybindings</code></td></tr>
+  <tr><td>VoiceOver</td><td class="warn">VO キー（既定は Control+Option）と重なる。VoiceOver が有効なあいだ、VO-K は「キーボードヘルプを開始」で、ページに届かない（VO-Tab で次の1回を VoiceOver に無視させれば届く）。今の ⌃⌥A も VO-A（VO カーソルの内容を読む）と同じ形で重なっているので、⌃⌥ の組を使う限り同じ扱いになる。<a href="https://support.apple.com/guide/voiceover/general-commands-cpvokys01/mac">VoiceOver 一般のコマンド</a>・<a href="https://support.apple.com/en-afri/guide/voiceover/vo2722/mac">VO-Tab の説明</a></td></tr>
+  <tr><td>ほかの道具の前例</td><td>Xum は Ctrl+Alt+K を Watchers のパネルに、Ctrl+Alt+A をサブエージェントのパネルに使い、英字を <code>event.code</code> で読む（ソースに「Option+letter is a dead key on macOS」）。GitHub は ⌘K のほかに ⌘⌥K でもパレットを開き、OS やブラウザのキーと重なりうるので設定で変えられるとしている。<a href="https://xum.cdr.dev/config/keybinds.md">xum.cdr.dev/config/keybinds.md</a>・<a href="https://docs.github.com/en/get-started/accessibility/github-command-palette">docs.github.com の GitHub Command Palette</a></td></tr>
+</table>
+
+<h2>類似の道具と設計システムの作法</h2>
+<p>2026-12-20 の調べ（<code>docs/history/mockup/grid-redesign-2026-12-20/research.md</code>）の7件と、設計システム・仕様を、公式文書・README・ソースで確かめた（2026-12-26）。【未確認】は一次情報で確かめられなかった点。</p>
+<table class="wide-table">
+  <tr><th>道具</th><th>パレットと開くキー</th><th>載せる操作と絞り方</th><th>戻せない操作</th><th>出典</th></tr>
+  <tr><td>Conductor</td><td>⌘K のパレット</td><td>PR の作成・マージ、注意待ちの次のセッションへ移る、メッセージの中身でセッションを探す、設定、ワークスペースのアーカイブ。ワークスペースは直近の利用順で「time ago」つき。ブランチ・状態で絞れるかは【未確認】</td><td>アーカイブ（History から戻せる。実行中はできない）。確認の有無は【未確認】</td><td><a href="https://www.conductor.build/changelog/0.14.0-command-palette">changelog 0.14.0</a>・<a href="https://www.conductor.build/changelog/0.39.0-insta-summarize-command-palette-opus-4-6">0.39.0</a>・<a href="https://www.conductor.build/changelog/0.58.0-polish">0.58.0</a></td></tr>
+  <tr><td>Claude Squad</td><td>無い（README のキー表と <code>app/app.go</code>）</td><td>n で新規、↑↓ と j/k で移る</td><td>D の kill は確認のオーバーレイ「Kill session '…'?」</td><td><a href="https://github.com/smtg-ai/claude-squad">github.com/smtg-ai/claude-squad</a></td></tr>
+  <tr><td>Crystal</td><td>無い（README に記載なし。⌘P はプロンプトの履歴）。2026-02 に非推奨</td><td>—</td><td>—</td><td><a href="https://github.com/stravu/crystal">github.com/stravu/crystal</a></td></tr>
+  <tr><td>Vibe Kanban</td><td>⌘K / Ctrl+K の command bar</td><td>ルートは Actions・View・General の3群。削除とアーカイブは子のページ「Workspace Actions」に分け、ルートに並べない。全ページを横断するあいまい一致。特定のワークスペースへ移る項目は文書に無い</td><td>Delete（destructive）は確認のダイアログ。Archive は確認なし（戻せる）</td><td><a href="https://vibekanban.com/docs/workspaces/command-bar">command-bar</a>・<a href="https://vibekanban.com/docs/workspaces/managing-workspaces">managing-workspaces</a></td></tr>
+  <tr><td>Claude Code Desktop</td><td>無い（⌘/ でショートカットの一覧、Ctrl+Tab・⌘⇧]・⌘⇧[ でセッションを切り替え）</td><td>—</td><td>アーカイブは未コミットの変更があるときだけ確認（Archive anyway）</td><td><a href="https://code.claude.com/docs/en/desktop">code.claude.com/docs/en/desktop</a></td></tr>
+  <tr><td>Claude Code agent view</td><td>無い（入力欄の接頭辞で絞る）</td><td><code>s:</code>（状態）・<code>n:</code>（名前）・<code>a:</code>・<code>o:</code>・<code>#PR番号</code> で絞り、Alt+1..9 でセッションに入る</td><td>Ctrl+X で止め、2秒以内にもう1回で削除。群の見出しでは確認のうえ群ごと削除</td><td><a href="https://code.claude.com/docs/en/agent-view">code.claude.com/docs/en/agent-view</a></td></tr>
+  <tr><td>cmux</td><td>⌘⇧P のパレットと、別の ⌘P「Go to Workspace」</td><td>パレットは全部の操作とワークスペース・タブ・ファイル・設定。接頭辞で種類を絞る。結果の移動は ⌃N / ⌃P</td><td>閉じる前の確認は設定（既定は実行中のプロセスがあるとき・複数を閉じるとき）。パレットから閉じたときに同じ確認を通るかは【未確認】</td><td><a href="https://cmux.com/docs/keyboard-shortcuts">keyboard-shortcuts</a>・<a href="https://cmux.com/docs/configuration">configuration</a>・<a href="https://cmux.com/next/docs/command-palette">command-palette</a></td></tr>
+  <tr><td>Xum（旧 Mux）</td><td>⌘⇧P（F4 で <code>&gt;</code> つき）</td><td>接頭辞なしはワークスペースの切り替え（題の部分一致）、<code>&gt;</code> で操作（作成・削除・改名）。群は Workspaces・Navigation・Chat など</td><td>「Remove Workspace…」は確認のダイアログ。マージ済みのアーカイブも確認し、戻せると文で示す</td><td><a href="https://xum.cdr.dev/config/keybinds.md">keybinds</a>・ソース <code>src/browser/utils/commands/sources.ts</code></td></tr>
+</table>
+<table class="wide-table">
+  <tr><th>設計システム・仕様</th><th>作法</th><th>出典</th></tr>
+  <tr><td>Astryx <code>CommandPalette</code>（0.7.29）</td><td>フォーカスは探す欄に残し、↑↓ で選び、PageUp/PageDown で先頭・末尾、Enter で選んで閉じ、Esc で閉じる（上に別の層があればそちらを先に）。打つ前から bootstrap の候補を見せ、<code>auxiliaryData.group</code> で見出しつきの群に分ける。<b>同じ画面に2つ以上のパレットが出るなら、それぞれに別の label を付ける</b>。群や項目を足しすぎない。開くキーは部品が持たず、破壊的な操作の指針は無い</td><td><code>pnpm exec astryx component CommandPalette --detail full</code>・<code>CommandPalette.doc.mjs</code></td></tr>
+  <tr><td>WAI-ARIA APG Combobox</td><td>DOM のフォーカスは combobox に残し、選んでいる項目は <code>aria-activedescendant</code> で指す。↓↑ で選びを動かし、Enter で確定して閉じ、Esc でポップアップを閉じる。Astryx の探す欄もこの形</td><td><a href="https://www.w3.org/WAI/ARIA/apg/patterns/combobox/">w3.org/WAI/ARIA/apg/patterns/combobox</a></td></tr>
+  <tr><td>GitHub Command Palette</td><td>⌘K か ⌘⌥K で開く（OS・ブラウザのキーと重なりうるので設定で変えられる）。開いた直後は今の場所と最近使ったものから出す。操作の一覧に削除は無い。Primer の指針は【未確認】</td><td><a href="https://docs.github.com/en/get-started/accessibility/github-command-palette">docs.github.com</a></td></tr>
+  <tr><td>Raycast</td><td>操作の群は見出しで分け、探しているあいだは平たい一覧にする。破壊的な操作は <code>Action.Style.Destructive</code>（赤）で示し、取り消せない操作では確認の Alert を出す</td><td><a href="https://developers.raycast.com/api-reference/user-interface/actions">actions</a>・<a href="https://developers.raycast.com/api-reference/feedback/alert">alert</a></td></tr>
+  <tr><td>VS Code</td><td>Quick Open（⌘P）は移る用、コマンドパレット（⌘⇧P）は全部の操作で、<code>&gt;</code> の有無で行き来する。ガイドラインは「キーを添える」「名前を明確に」「群に分ける」、避けるのは「既存のキーを上書きする」</td><td><a href="https://code.visualstudio.com/docs/getstarted/userinterface">userinterface</a>・<a href="https://code.visualstudio.com/api/ux-guidelines/command-palette">ux-guidelines/command-palette</a></td></tr>
+</table>
+<p>まとめると:</p>
+<ul>
+  <li><b>開くキー</b>は ⌘K が最多（Conductor・Vibe Kanban・GitHub・Raycast・Orca）、次が ⌘⇧P（cmux・Xum・VS Code）。⌘K を部屋がすでに使う tsukumo では、GitHub が ⌘⌥K を並べるのと同じく、修飾キーを足した ⌃⌥K で分ける形になる</li>
+  <li><b>移ると操作を1つにするか</b>は分かれる。1つにする（Conductor・Vibe Kanban・Xum〔接頭辞で切り替え〕）と、分ける（cmux の ⌘P と ⌘⇧P・VS Code）。案A は1つにする側、案B は「移る」だけの側</li>
+  <li><b>状態で絞る</b>前例は Claude Code agent view の <code>s:</code>。案A・案B は接頭辞なしで状態の語を当てた</li>
+  <li><b>戻せない操作</b>はパレットに載せても確認を通すのが多数（Vibe Kanban の Delete・Xum の Remove・Raycast・Claude Squad の kill）。戻せるアーカイブは確認しない（Vibe Kanban・Conductor）。載せる場所はルートでなく奥（Vibe Kanban の子のページ）に置く前例があり、案A の「打つまで並べない」と同じ向き</li>
+</ul>
+
+<h2>撮り方の控え</h2>
+<ul>
+  <li>一時の実装（撮ったあと消した）: <code>ui/command-palette</code> に行の欄（探す語 <code>keywords</code>・札 <code>badge</code>・作業ツリー <code>place</code>・状態 <code>status</code>・字の色 <code>danger</code>）と軽い形の <code>variant</code>、ハブに一時の部品 <code>components/hub-palette/hub-palette.tsx</code>（URL の <code>?palette=a|b|c</code> で案を切り替え）、<code>grid-key.ts</code> に字 <code>open-palette</code>（⌃⌥K）と <code>add-room</code>、<code>hub-key.ts</code> で ⌃⌥K を「答え待ちへ移る」と分ける差し込み、部屋の側に一覧の一時の受け口 <code>stores/hub-room-list.ts</code> と本体のパレットの「ハブ」の群</li>
+  <li>部屋 1 は fake driver の疑似セッション（<code>TSUKUMO_DRIVER=fake</code>・場面 <code>report</code>）を、作業ツリーの外の架空の作業場所とホーム（<code>/tmp</code> の下）で起こした。実ハブと実部屋（73xx）は起こしていない</li>
+  <li>部屋 2〜6 の画面は置き物（「置き物の部屋 名前」の字だけ）なので、格子の画（上の不具合 1）ではマスが空に見える。顔は <code>~/.tsukumo/characters/</code> の素材を部屋のオリジンで配った</li>
+  <li>色は ADR 0163 の基準色（<code>theme.css</code> の <code>ground</code>・<code>surface</code>・<code>ink</code>、ハブの差し色 <code>--hub-accent</code> <code>#d9d9df</code>）のまま。パレットの見た目は Astryx の <code>CommandPalette</code> の既定</li>
+</ul>
+</div>
+</body>
+</html>
