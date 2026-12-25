@@ -1,7 +1,8 @@
 // `HaltPoint`（停止の状況）を Markdown に戻さず直接描く。
 // 残したものと戻したものを狭い器で縦に積む切り替えは halt-point-leaf.css が決める。
+// 段の帯は、器が狭くて横1列に収まらなければ縦に並べる。
 
-import { use, type ReactElement } from "react"
+import { use, useRef, type ReactElement } from "react"
 
 import type { A2uiReportPart } from "../../../../shared/report/a2ui-report-outline.ts"
 import {
@@ -11,6 +12,7 @@ import {
 import { Step, Stepper } from "../../../components/ui/stepper/stepper.tsx"
 import { Text } from "../../../components/ui/text/text.tsx"
 import type { LeafValue } from "../../../domain/report/report-leaf-value.ts"
+import { useStepRowFit } from "../hooks/use-step-row-fit.ts"
 import { InlineMarkdown } from "../markdown.tsx"
 import styles from "./leaf.module.css"
 import { LeafFold, ReportLeafFrame } from "./report-leaf-frame.tsx"
@@ -21,11 +23,13 @@ export function HaltPointLeaf(props: {
   readonly value: LeafValue
 }): ReactElement {
   const { part, value } = props
+  const rowRef = useRef<HTMLDivElement>(null)
+  const fitsRow = useStepRowFit(rowRef, part.steps.length)
   return (
     <ReportLeafFrame value={value} title="" fit={false}>
       <LeafFold fold={part.fold} empty={false}>
-        <div className={styles["halt-point"]}>
-          {part.steps.length > 0 && <StepBand steps={part.steps} />}
+        <div ref={rowRef} className={styles["halt-point"]}>
+          {part.steps.length > 0 && <StepBand steps={part.steps} fitsRow={fitsRow} />}
           <MetadataList>
             <MetadataListItem label="停止位置">
               <Text element="p" size="inherit" tone="ink" weight="bold" className="">
@@ -69,7 +73,10 @@ const STEP_STATE_TEXT = {
 /** 答え待ちで止めた段は、プログレスバーの「答え待ち」と同じ語にする。 */
 const AWAITING_ANSWER_TEXT = "答え待ち"
 
-function StepBand(props: { readonly steps: readonly HaltPointStep[] }): ReactElement {
+function StepBand(props: {
+  readonly steps: readonly HaltPointStep[]
+  readonly fitsRow: boolean
+}): ReactElement {
   const waiting = use(ReportOutcomeContext) === "awaiting-answer"
   return (
     <Stepper
@@ -79,7 +86,8 @@ function StepBand(props: { readonly steps: readonly HaltPointStep[] }): ReactEle
         emphasizeActive: false,
       }}
       label="作業の段階"
-      orientation="horizontal"
+      orientation={props.fitsRow ? "horizontal" : "vertical"}
+      joinedTrack
       density="balanced"
       textSize="standard"
     >

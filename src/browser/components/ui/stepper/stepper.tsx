@@ -10,7 +10,7 @@ import styles from "./stepper.module.css"
  * 並びが進み具合を持つか。
  * progress は今のフェーズまで線と番号に色を付ける。sequence は進み具合の無い順番の並びで、
  * どのフェーズの題も地の色で描く。
- * 印は、sequence か横の並びなら1本の線の上に置き、縦の progress なら線と分けて置く
+ * 印は、sequence か横の並びなら1本の線の上に置き、縦の progress なら `joinedTrack` が無ければ線と分けて置く
  * （横で分けると、Astryx が狭い器で畳んだときに印を描かず横棒だけになる）。
  */
 export type StepperProgress =
@@ -29,6 +29,11 @@ export type StepperProps = {
   readonly label: string
   /** 並べる向き。省くと縦。 */
   readonly orientation?: "horizontal" | "vertical"
+  /**
+   * 縦の progress でも印を1本の線の上に置き、段ごとの線の継ぎ目を重ね、
+   * これからの段の丸を地から浮かせるか。
+   */
+  readonly joinedTrack?: boolean
   /** 行の詰め方（Astryx の既定は balanced）。 */
   readonly density: "compact" | "balanced" | "spacious"
   /** 題の字の段。standard は Astryx の既定、secondary は `--font-secondary`。 */
@@ -44,10 +49,13 @@ export function Stepper(props: StepperProps): ReactElement {
       className={styles["stepper"]}
       data-emphasis={emphasisOf(progress)}
       data-text-size={props.textSize}
+      data-joined-track={props.joinedTrack}
       density={props.density}
       activeStep={progress.kind === "progress" ? progress.activeStep : -1}
       indicatorPosition={
-        progress.kind === "sequence" || orientation === "horizontal" ? "on-track" : "separated"
+        progress.kind === "sequence" || orientation === "horizontal" || props.joinedTrack === true
+          ? "on-track"
+          : "separated"
       }
       label={props.label}
       orientation={orientation}

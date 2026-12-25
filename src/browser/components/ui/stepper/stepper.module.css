@@ -36,3 +36,53 @@
 .stepper [data-emphasis="sequence"] :global(.astryx-step-connector) {
   background-color: color-mix(in srgb, var(--ink) 18%, transparent);
 }
+
+/*
+ * 段ごとの線をつなぐ並び（`joinedTrack`）。向きと data-joined-track は、横では列に付くので両方の形で当てる。
+ * 隣り合う段の線は端が小数の位置に来て継ぎ目が透けるので、線の向きに伸ばして重ねる。
+ * 縦は印より上の短い線（列の最初の子）だけを上へ伸ばし、印には掛けない。
+ */
+.stepper[data-joined-track][data-orientation="vertical"]
+  :global(.astryx-step-connector:first-child),
+.stepper
+  [data-joined-track][data-orientation="vertical"]
+  :global(.astryx-step-connector:first-child) {
+  transform-origin: center bottom;
+  scale: 1 1.25;
+}
+.stepper[data-joined-track][data-orientation="horizontal"] :global(.astryx-step-connector),
+.stepper [data-joined-track][data-orientation="horizontal"] :global(.astryx-step-connector) {
+  scale: 1.03 1;
+}
+/*
+ * これからの段の丸と線の地は Astryx では区画の地とほぼ同じ色になるので、字の色を混ぜて浮かせる。
+ * 塗った線は地も塗りの色にする。地が残ると、小数の位置にある線の端に暗い色が混ざって筋になる。
+ * 塗った線は、済んだ段の前後と、今の段の印の前。
+ */
+.stepper[data-joined-track] :global(.astryx-step-connector),
+.stepper [data-joined-track] :global(.astryx-step-connector) {
+  background-color: color-mix(in srgb, var(--surface), var(--ink) 20%);
+}
+.stepper[data-joined-track] :global(.astryx-step[data-progress="completed"] .astryx-step-connector),
+.stepper
+  [data-joined-track]
+  :global(.astryx-step[data-progress="completed"] .astryx-step-connector),
+.stepper[data-joined-track]
+  :global(.astryx-step[data-progress="in-progress"])
+  :global(.astryx-step-connector:has(+ .astryx-step-indicator)),
+.stepper
+  [data-joined-track]
+  :global(.astryx-step[data-progress="in-progress"])
+  :global(.astryx-step-connector:has(+ .astryx-step-indicator)) {
+  background-color: var(--color-accent);
+}
+/* 塗りを2枚重ねると端の丸めで色がずれるので、地を塗った線の塗り（::before）は描かない。塗っていない線の塗りは幅 0 で見えない。 */
+.stepper[data-joined-track] :global(.astryx-step-connector)::before,
+.stepper [data-joined-track] :global(.astryx-step-connector)::before {
+  content: none;
+}
+.stepper[data-joined-track] :global(.astryx-step-indicator)[data-progress="not-started"],
+.stepper [data-joined-track] :global(.astryx-step-indicator)[data-progress="not-started"] {
+  background-color: color-mix(in srgb, var(--surface), var(--ink) 20%);
+  color: var(--ink);
+}
