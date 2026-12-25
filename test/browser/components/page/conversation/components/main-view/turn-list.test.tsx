@@ -74,6 +74,7 @@ describe("TurnList", () => {
       "19:30　23秒",
     ])
     expect(rows()[1]?.getAttribute("aria-current")).toBe("true")
+    expect(rows().map((row) => row.getAttribute("data-result"))).toEqual(["done", "done"])
   })
 
   describe.each([
@@ -94,7 +95,7 @@ describe("TurnList", () => {
       })
 
       const [row] = rows()
-      expect(row?.className).toContain("is-working")
+      expect(row?.getAttribute("data-state")).toBe("working")
       expect(row?.querySelector('[role="progressbar"]') !== null).toBe(phone)
       expect(row?.querySelector(".turn-list-span")?.textContent).toMatch(/^作業中 1:0[5-7]$/u)
     })

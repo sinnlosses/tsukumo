@@ -9,6 +9,7 @@ import { useResizeObservedRef } from "../../../../../hooks/use-observed-ref.ts"
 import { CharacterFace } from "../../../../frame/character-face.tsx"
 import { Button } from "../../../../ui/button/button.tsx"
 import { Menu, type MenuSection } from "../../../../ui/menu/menu.tsx"
+import { RowButton } from "../../../../ui/row-button/row-button.tsx"
 import { Spinner } from "../../../../ui/spinner/spinner.tsx"
 import type { HubRoom } from "../../domain/hub-snapshot.ts"
 import { roomRowViewOf } from "../../domain/room-row-view.ts"
@@ -52,10 +53,10 @@ export function RoomRow(props: {
       data-menu-host={props.menu.length > 0}
       {...(view.accent === undefined ? {} : { style: { "--room-accent": view.accent } })}
     >
-      <button
-        type="button"
+      <RowButton
+        hover="container"
         className={styles["row-body"]}
-        aria-pressed={view.opened}
+        pressed={view.opened}
         onClick={() => {
           page.onInput({ kind: "row", port: room.port })
         }}
@@ -118,7 +119,7 @@ export function RoomRow(props: {
             </span>
           )}
         </span>
-      </button>
+      </RowButton>
       {speech !== undefined && (overflowing || expanded) && (
         <button
           type="button"

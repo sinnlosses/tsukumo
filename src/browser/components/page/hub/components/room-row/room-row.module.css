@@ -59,13 +59,7 @@
     calc(var(--hub-sidebar-space) + var(--hub-sidebar-hairline));
 }
 .row-body {
-  border: 0;
   border-radius: var(--room-row-radius);
-  background: none;
-  color: inherit;
-  font: inherit;
-  text-align: start;
-  cursor: pointer;
 }
 
 /* 顔の無いパックと様子の未着でも、円（状態の枠）を残して本文の左端をそろえる。 */

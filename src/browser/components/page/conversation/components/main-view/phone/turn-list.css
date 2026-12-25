@@ -13,20 +13,11 @@
   display: grid;
   grid-template-columns: 16px 1fr;
   column-gap: var(--space-md);
-  width: 100%;
   padding: var(--space-md) var(--space-lg);
-  border: none;
   border-radius: var(--radius-lg);
-  background: transparent;
   color: var(--ink-soft);
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
 }
-.turn-list-row:hover {
-  background: var(--surface-raised);
-}
-.turn-list-row.is-working {
+.turn-list-row[data-state="working"] {
   background: var(--surface-accent);
   color: var(--ink);
 }
@@ -59,7 +50,7 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.is-working .turn-list-title {
+.turn-list-row[data-state="working"] .turn-list-title {
   font-weight: 600;
 }
 .turn-list-span {

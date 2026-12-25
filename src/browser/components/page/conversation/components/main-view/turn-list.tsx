@@ -4,7 +4,6 @@
 // いまの回（最新のやり取りで、経過を数えているあいだ）は回る輪と淡い差し色の地で、2行目は「作業中 <経過>」。経過は頭と同じ数え方。
 // 行を押すと引き出しを閉じ、会話の画面のそのやり取りへ移る。
 
-import clsx from "clsx"
 import type { ReactElement } from "react"
 
 import { isTurnCounting, turnElapsedClock } from "../../../../../domain/turn-elapsed.ts"
@@ -14,6 +13,7 @@ import { useNavDrawer } from "../../../../../stores/nav-drawer.ts"
 import { useSession } from "../../../../../stores/session.ts"
 import { showTurn, useTurnSelection } from "../../../../../stores/turn-selection.ts"
 import { localTimeZoneId } from "../../../../../utils/clock.ts"
+import { RowButton } from "../../../../ui/row-button/row-button.tsx"
 import { Spinner } from "../../../../ui/spinner/spinner.tsx"
 import { Text } from "../../../../ui/text/text.tsx"
 import { TURN_RESULT_MARKS } from "../../domain/turn-result-mark.ts"
@@ -68,12 +68,15 @@ export function TurnList(): ReactElement {
             : turnSpanLabel(spans.get(entry.id) ?? UNKNOWN_SPAN, timeZone)
           return (
             <li key={entry.id}>
-              <button
-                type="button"
-                className={clsx(styles["turn-list-row"], working && styles["is-working"])}
-                data-result={entry.result}
-                aria-current={entry.id === activeTurnId ? "true" : undefined}
-                aria-label={`${working ? WORKING_LABEL : result.label}: ${entry.title}`}
+              <RowButton
+                hover="self"
+                className={styles["turn-list-row"]}
+                attributes={{
+                  "data-result": entry.result,
+                  ...(working && { "data-state": "working" }),
+                }}
+                current={entry.id === activeTurnId ? true : undefined}
+                ariaLabel={`${working ? WORKING_LABEL : result.label}: ${entry.title}`}
                 onClick={() => {
                   closeDrawer()
                   showTurn(entry.id)
@@ -94,7 +97,7 @@ export function TurnList(): ReactElement {
                     <span className={styles["turn-list-span"]}>{spanLabel}</span>
                   )}
                 </span>
-              </button>
+              </RowButton>
             </li>
           )
         })}

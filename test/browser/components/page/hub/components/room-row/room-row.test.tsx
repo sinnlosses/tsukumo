@@ -130,6 +130,12 @@ describe("RoomRow", () => {
     expect(within(body).getByText("架空のセリフ")).toBeDefined()
   })
 
+  test("一覧で選んでいる部屋の本体は押されている", () => {
+    const { body } = renderRow(SPAWNED, fakePage({ view: { view: "list", room: 7402 } }))
+
+    expect(body.getAttribute("aria-pressed")).toBe("true")
+  })
+
   test("⋯ は押せる本体の外にあり、行の器は出す状態の語を data-status に持つ", () => {
     const { row, body } = renderRow(
       SPAWNED,
