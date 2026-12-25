@@ -3,6 +3,7 @@
 
 import type { ReactElement } from "react"
 
+import { RowButton } from "../../../../ui/row-button/row-button.tsx"
 import type { DiaryAbilityRow } from "../../domain/diary-day-field.ts"
 import styles from "./ability-list.module.css"
 
@@ -22,10 +23,12 @@ export function AbilityList(props: {
       <ul className={styles["achievement-ability-list"]}>
         {props.abilities.map((ability) => (
           <li key={ability.taskId}>
-            <button
-              type="button"
+            <RowButton
+              hover="self"
               className={styles["achievement-ability"]}
-              data-bookmark={ability.bookmark.kind === "placed"}
+              attributes={{
+                "data-bookmark": ability.bookmark.kind === "placed" ? "true" : "false",
+              }}
               onClick={() => {
                 props.onOpenAbility(ability.taskId)
               }}
@@ -43,7 +46,7 @@ export function AbilityList(props: {
               <span className={styles["achievement-ability-chevron"]} aria-hidden="true">
                 ›
               </span>
-            </button>
+            </RowButton>
           </li>
         ))}
       </ul>

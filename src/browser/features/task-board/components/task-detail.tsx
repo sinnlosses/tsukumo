@@ -9,6 +9,7 @@ import type { ReactElement } from "react"
 import { Button } from "../../../components/ui/button/button.tsx"
 import { HStack } from "../../../components/ui/h-stack/h-stack.tsx"
 import { ChevronLeftIcon, ChevronRightIcon, CopyIcon } from "../../../components/ui/icon/icon.tsx"
+import { RowButton } from "../../../components/ui/row-button/row-button.tsx"
 import { Surface } from "../../../components/ui/surface/surface.tsx"
 import { Text } from "../../../components/ui/text/text.tsx"
 import { TaskBody } from "../deferred-task-body.tsx"
@@ -231,8 +232,8 @@ function TaskDependency(props: {
         shadow="none"
         className={taskBoardStyles["task-detail-dependency-face"]}
       >
-        <button
-          type="button"
+        <RowButton
+          hover="self"
           className={taskBoardStyles["task-detail-dependency"]}
           onClick={() => props.onJump(dependency.id)}
         >
@@ -244,7 +245,7 @@ function TaskDependency(props: {
           <span className={styles["task-detail-dependency-chevron"]} aria-hidden="true">
             <ChevronRightIcon />
           </span>
-        </button>
+        </RowButton>
       </Surface>
     </li>
   )

@@ -495,16 +495,11 @@
   align-items: baseline;
   gap: var(--inline-control);
   white-space: nowrap;
-  width: 100%;
-  text-align: left;
   padding: var(--space-sm);
-  border: none;
   border-radius: var(--radius-md);
-  background: transparent;
   color: var(--ink);
   font-family: var(--font-sans);
   font-size: var(--font-secondary);
-  cursor: pointer;
 }
 /* 日付の欄は固定幅にして名前の頭を縦にそろえる。 */
 .diary-book-toc-date {
@@ -521,10 +516,6 @@
   font-family: var(--font-diary);
   color: var(--ink);
 }
-.diary-book-toc-day:hover {
-  background: var(--rule-quiet);
-}
-
 .diary-book {
   border: none;
   padding: 0;

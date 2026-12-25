@@ -112,13 +112,7 @@
   text-align: left;
 }
 button.task-detail-dependency {
-  border: none;
   border-radius: var(--radius-md);
-  background: transparent;
-  cursor: pointer;
-}
-button.task-detail-dependency:hover {
-  background: color-mix(in srgb, var(--ground), var(--ink) 6%);
 }
 .task-detail-dependency .task-state {
   flex: none;

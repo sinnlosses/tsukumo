@@ -2,6 +2,7 @@ import type { ReactElement } from "react"
 
 import type { DateKey } from "../../../../../../shared/diary/date-key.ts"
 import { Heading } from "../../../../ui/heading/heading.tsx"
+import { RowButton } from "../../../../ui/row-button/row-button.tsx"
 import { Surface } from "../../../../ui/surface/surface.tsx"
 import { Text } from "../../../../ui/text/text.tsx"
 import type { DiaryBookTocMonth } from "../../hooks/use-diary-book.ts"
@@ -39,8 +40,8 @@ export function Toc(props: {
               <ul className={styles["diary-book-toc-list"]}>
                 {month.days.map((day) => (
                   <li key={day.date}>
-                    <button
-                      type="button"
+                    <RowButton
+                      hover="self"
                       className={styles["diary-book-toc-day"]}
                       onClick={() => {
                         props.onSelect(day.date)
@@ -50,7 +51,7 @@ export function Toc(props: {
                       {day.name !== undefined && (
                         <span className={styles["diary-book-toc-name"]}>{day.name}</span>
                       )}
-                    </button>
+                    </RowButton>
                   </li>
                 ))}
               </ul>

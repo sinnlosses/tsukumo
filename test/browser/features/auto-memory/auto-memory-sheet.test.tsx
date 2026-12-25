@@ -4,6 +4,7 @@ import { afterEach, beforeAll, describe, expect, it } from "vitest"
 import { AutoMemorySection } from "../../../../src/browser/components/frame/sidebar/components/auto-memory-section.tsx"
 import { TaskSection } from "../../../../src/browser/components/frame/sidebar/components/task-section.tsx"
 import { RequestedSideSheet } from "../../../../src/browser/components/page/conversation/components/requested-task-board/requested-task-board.tsx"
+import { AUTO_MEMORY_SHEET_DOM_ID } from "../../../../src/browser/features/auto-memory/domain/auto-memory-row-dom-id.ts"
 import { loadTaskBody } from "../../../../src/browser/features/task-board/deferred-task-body.tsx"
 import { tabbableIn } from "../../../../src/browser/utils/tab-order.ts"
 import type {
@@ -98,6 +99,29 @@ describe("記憶の面", () => {
     fireEvent.click(screen.getByRole("button", { name: /架空の課題/ }))
     expect(document.querySelectorAll("aside[aria-labelledby]")).toHaveLength(1)
     expect(sheetTitle()).toContain("架空の課題")
+  })
+
+  it("行は閉じているあいだ aria-controls を持たず、開くと開いた面を指す", async () => {
+    renderScreen(ready(ENTRIES))
+    const row = await screen.findByRole("button", { name: /架空のアルファ/ })
+    expect(row.getAttribute("aria-expanded")).toBe("false")
+    expect(row.hasAttribute("aria-controls")).toBe(false)
+
+    fireEvent.click(row)
+
+    expect(row.getAttribute("aria-expanded")).toBe("true")
+    expect(row.getAttribute("aria-controls")).toBe(AUTO_MEMORY_SHEET_DOM_ID)
+    expect(document.getElementById(AUTO_MEMORY_SHEET_DOM_ID)).not.toBeNull()
+  })
+
+  it("探す欄の ↓ で選んだ行だけが aria-selected を持つ", async () => {
+    renderScreen(ready(ENTRIES))
+    await screen.findByRole("button", { name: /架空のアルファ/ })
+
+    fireEvent.keyDown(screen.getByLabelText("記憶を探す"), { key: "ArrowDown" })
+
+    expect(memoryRow("alpha.md").getAttribute("aria-selected")).toBe("true")
+    expect(memoryRow("beta.md").hasAttribute("aria-selected")).toBe(false)
   })
 
   it("本文の .md へのリンクでその記憶へ移り、パンくずで戻る", async () => {

@@ -36,30 +36,12 @@
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
   gap: var(--stack-tight) var(--inline-group);
-  width: 100%;
-  margin: 0;
   padding: var(--inset-control);
-  border: 0;
   border-radius: var(--radius-md);
-  background: transparent;
-  font: inherit;
-  text-align: start;
-  color: inherit;
-  cursor: pointer;
-}
-.achievement-ability:hover {
-  background: color-mix(in srgb, var(--ink) 6%, transparent);
-}
-.achievement-ability:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
 }
 /* しおりのタスクの行は、しおりの金色を地に敷く。 */
 .achievement-ability[data-bookmark="true"] {
   background: color-mix(in srgb, var(--diary-gold) 10%, transparent);
-}
-.achievement-ability[data-bookmark="true"]:hover {
-  background: color-mix(in srgb, var(--diary-gold) 16%, transparent);
 }
 .achievement-ability-text {
   grid-column: 1;

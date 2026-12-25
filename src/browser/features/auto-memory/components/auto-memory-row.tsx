@@ -1,12 +1,11 @@
 // 記憶の概要の行1件。行全体が1つのボタンで、押すとサイドシートに記憶の面が開く（狭い画面では記憶の一覧モード）。
 // 1段目は種類の札と題、2段目は更新日（月-日）と説明。
 
-import clsx from "clsx"
 import type { ReactElement } from "react"
 
 import type { AutoMemoryEntry } from "../../../../shared/auto-memory/auto-memory.ts"
 import { Badge } from "../../../components/ui/badge/badge.tsx"
-import { focusPressedOpener } from "../../../utils/focus-return.ts"
+import { RowButton } from "../../../components/ui/row-button/row-button.tsx"
 import { autoMemoryTypeLabel, autoMemoryUpdatedOn } from "../domain/auto-memory-overview.ts"
 import { AUTO_MEMORY_SHEET_DOM_ID, autoMemoryRowDomId } from "../domain/auto-memory-row-dom-id.ts"
 import styles from "./auto-memory-row.module.css"
@@ -26,22 +25,15 @@ export function AutoMemoryRow(props: {
   const monthDay = autoMemoryUpdatedOn(entry, props.timeZone).slice("YYYY-".length)
   return (
     <li>
-      <button
-        type="button"
+      <RowButton
+        hover="self"
+        className={styles["auto-memory-row"]}
         id={autoMemoryRowDomId(entry.fileName)}
         tabIndex={props.tabIndex}
-        aria-expanded={open}
-        aria-controls={open ? AUTO_MEMORY_SHEET_DOM_ID : undefined}
-        aria-selected={props.active ? true : undefined}
-        ref={props.active ? scrollIntoNearest : undefined}
-        className={clsx(
-          styles["auto-memory-row"],
-          props.active && styles["auto-memory-row-active"],
-        )}
-        onClick={(event) => {
-          focusPressedOpener(event.currentTarget)
-          props.onOpen(entry.fileName)
-        }}
+        disclosure={{ kind: "sheet", expanded: open, controls: AUTO_MEMORY_SHEET_DOM_ID }}
+        selected={props.active}
+        buttonRef={props.active ? scrollIntoNearest : undefined}
+        onClick={() => props.onOpen(entry.fileName)}
       >
         <span className={styles["auto-memory-row-head"]}>
           <Badge tone="neutral" className={styles["auto-memory-row-type"]}>
@@ -52,7 +44,7 @@ export function AutoMemoryRow(props: {
         <span className={styles["auto-memory-row-meta"]}>
           {entry.description === undefined ? monthDay : `${monthDay} · ${entry.description}`}
         </span>
-      </button>
+      </RowButton>
     </li>
   )
 }
