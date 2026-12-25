@@ -25,6 +25,7 @@ import {
   heatLevelOf,
   isHeatColumn,
   isHeatPeak,
+  isShortCellText,
   NUMERIC_CELL_PATTERN,
   type TableHeat,
   type TableTotals,
@@ -364,6 +365,11 @@ function CellContent(props: {
           <InlineMarkdown text={cell} />
         </span>
       </span>
+    ) : isShortCellText(cell) ? (
+      <span className={tableLeafClassNames.cellShort}>
+        {mark}
+        <InlineMarkdown text={cell} />
+      </span>
     ) : (
       <>
         {mark}
@@ -375,7 +381,12 @@ function CellContent(props: {
     return (
       <>
         {mark}
-        <span className={tableLeafClassNames.changeFrom}>
+        <span
+          className={clsx(
+            tableLeafClassNames.changeFrom,
+            isShortCellText(cell.from) && tableLeafClassNames.cellShort,
+          )}
+        >
           <InlineMarkdown text={`${flatInline(cell.from)} →`} />
         </span>
         <span
@@ -384,6 +395,7 @@ function CellContent(props: {
             NUMERIC_CELL_PATTERN.test(cell.from.trim()) &&
               NUMERIC_CELL_PATTERN.test(cell.to.trim()) &&
               tableLeafClassNames.changeToNumeric,
+            isShortCellText(cell.to) && tableLeafClassNames.cellKeepWord,
           )}
         >
           <ChangeTo text={cell.to} />
@@ -409,7 +421,12 @@ function CellContent(props: {
       <span className={tableLeafClassNames.cellGlyphIcon}>
         <StatusIcon status={cell.status} label={statusMark.label} />
       </span>
-      <span className={tableLeafClassNames.cellStatusText}>
+      <span
+        className={clsx(
+          tableLeafClassNames.cellStatusText,
+          isShortCellText(text) && tableLeafClassNames.cellShort,
+        )}
+      >
         <InlineMarkdown text={text === "" ? statusMark.label : text} />
       </span>
     </span>

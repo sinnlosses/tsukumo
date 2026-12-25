@@ -114,6 +114,8 @@ export const tableLeafClassNames = {
   cellGlyphIcon: notationStyles["report-cell-glyph-icon"],
   cellStatusText: notationStyles["report-cell-status-text"],
   cellStatusNone: notationStyles["report-cell-status-none"],
+  cellShort: notationStyles["report-cell-short"],
+  cellKeepWord: notationStyles["report-cell-keep-word"],
   changeFrom: notationStyles["report-change-from"],
   changeTo: notationStyles["report-change-to"],
   changeToNumeric: notationStyles["report-change-to-numeric"],
@@ -152,6 +154,7 @@ export const matrixLeafClassNames = {
   matrixLegend: notationStyles["report-matrix-legend"],
   matrixLegendItem: notationStyles["report-matrix-legend-item"],
   matrixNote: notationStyles["report-matrix-note"],
+  matrixName: notationStyles["report-matrix-name"],
 } as const
 
 /** 内容部品を直接描く見比べの部品が付ける class 名（Markdown の `compare` と同じ見た目）。 */

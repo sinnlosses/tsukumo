@@ -53,6 +53,13 @@ export const MATRIX_MARKS = {
 /** 見た目だけの数字（符号・桁区切り・小数点・末尾の % を許す）。単位付きの数字は左揃えのまま。 */
 export const NUMERIC_CELL_PATTERN = /^-?\d[\d,]*(?:\.\d+)?%?$/
 
+const SHORT_CELL_MAX_CHARS = 8
+
+/** 列が狭くても語の途中で割らないセルの字か。 */
+export function isShortCellText(text: string): boolean {
+  return [...text.trim()].length <= SHORT_CELL_MAX_CHARS
+}
+
 /** `NUMERIC_CELL_PATTERN` に合う文字列を数値にする（桁区切りの `,` を除き、`%` は数値のまま読む）。 */
 export function numericCellMagnitude(text: string): number {
   return Number.parseFloat(text.replaceAll(",", ""))

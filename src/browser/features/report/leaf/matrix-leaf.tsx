@@ -8,12 +8,13 @@ import type { A2uiReportPart } from "../../../../shared/report/a2ui-report-outli
 import { Badge } from "../../../components/ui/badge/badge.tsx"
 import type { LeafValue } from "../../../domain/report/report-leaf-value.ts"
 import {
+  isShortCellText,
   MATRIX_MARKS,
   type MatrixStatus,
   matrixCellOf,
   matrixLegendStatuses,
 } from "../domain/table-layout.ts"
-import { InlineMarkdown, matrixLeafClassNames } from "../markdown.tsx"
+import { InlineMarkdown, matrixLeafClassNames, tableLeafClassNames } from "../markdown.tsx"
 import { ColumnMarked, LeafTable, type LeafTableRow } from "./leaf-table.tsx"
 import styles from "./leaf.module.css"
 import { FoldedLeafFrame } from "./report-leaf-frame.tsx"
@@ -76,7 +77,16 @@ function bodyRows(part: MatrixPart): readonly LeafTableRow[] {
   return part.rows.map((row, rowIndex) => ({
     key: `${String(rowIndex)}:${row.name}`,
     cells: [
-      <InlineMarkdown key="name" text={row.name} />,
+      <span
+        key="name"
+        className={
+          isShortCellText(row.name)
+            ? tableLeafClassNames.cellShort
+            : matrixLeafClassNames.matrixName
+        }
+      >
+        <InlineMarkdown text={row.name} />
+      </span>,
       ...row.cells.map((cell, index) => {
         const { status, note } = matrixCellOf(cell)
         return (

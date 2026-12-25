@@ -138,6 +138,26 @@
         transparent
       );
     }
+    /* 右端のぼかしだけでは数 px のはみ出しを見落とすので、横に転がせる表と格子の下に字の手がかりを出す。
+     転がらない表は走査の時間軸が働かず、高さ 0 の見えないまま。左端に貼り付け、横に送っても動かさない。 */
+    & .table-scroll::after {
+      content: "⇆ 横に送れます";
+      display: block;
+      position: sticky;
+      inset-inline-start: 0;
+      block-size: 0;
+      overflow: hidden;
+      visibility: hidden;
+      animation: table-scroll-hint linear both;
+      animation-timeline: scroll(nearest inline);
+    }
+  }
+}
+@keyframes table-scroll-hint {
+  0%,
+  100% {
+    block-size: 1lh;
+    visibility: visible;
   }
 }
 @property --table-scroll-fade {
@@ -180,13 +200,31 @@
     display: block;
     color: var(--ink-soft);
   }
+  /* 短い字のセルは列が詰まっても割らない。変更後の字は矢印との間の空白で折り返せるよう、語の途中だけを止める。 */
+  & .report-cell-short {
+    white-space: nowrap;
+  }
+  & .report-cell-keep-word {
+    word-break: keep-all;
+  }
+  /* 対応表の長い行の名前。8em は列が1〜2字の幅まで潰れないための下限で、上限ではない
+   （列に余白があれば1行）。短い名前は下限を持たず `.report-cell-short` が止める。 */
+  & .report-matrix-name {
+    display: inline-block;
+    min-inline-size: 8em;
+    overflow-wrap: break-word;
+    word-break: auto-phrase;
+  }
+  /* 名前の中のリンクと inline code も語の途中で割らない（表のセル向けの `anywhere` より勝たせる）。 */
+  & .table-scroll .report-matrix-name :is(a, code) {
+    overflow-wrap: break-word;
+  }
   /* 内容部品の表の状態のセル。図柄は文の1行目の高さに留まり、文は折り返しても図柄の下へ回り込まない。 */
   & .report-cell-glyph {
     display: inline-flex;
     align-items: flex-start;
     gap: 0.35em;
     white-space: normal;
-    word-break: keep-all;
     overflow-wrap: break-word;
   }
   & .report-cell-glyph-icon {
@@ -217,8 +255,15 @@
   & .report-cell-status-ng {
     color: var(--state-ng);
   }
+  /* 長い状態の文は文節で折り返す。`auto-phrase` を持たない WebKit は字の間で折り返す
+   （`keep-all` は WebKit で「。」の後も折り返さず、状態の列が表を押し広げる）。短い語は `.report-cell-short` が止める。 */
   & .report-cell-status-text {
     min-width: 0;
+    word-break: auto-phrase;
+  }
+  /* 長い状態の文の列は、ほかの列に押されて数字ずつ折り返す幅まで潰さない。 */
+  & .report-cell-status-text:not(.report-cell-short) {
+    min-width: 5.5em;
   }
   /* 列挙型のバッジ。色は書き手が表の凡例に書いた色の字（a〜e → 1〜5）だけで、凡例の無い札は灰。字が常に見えるので色だけで意味を言わない。 */
   & .report-tag {
@@ -497,6 +542,9 @@
     flex-wrap: wrap;
     justify-content: center;
     gap: var(--space-sm) var(--space-lg);
+  }
+  & .report-matrix-legend,
+  & .table-scroll::after {
     font-size: var(--font-secondary);
     color: var(--ink-quiet);
   }
