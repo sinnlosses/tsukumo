@@ -3,13 +3,10 @@
 import clsx from "clsx"
 import { createContext, type ReactElement, use } from "react"
 
-import {
-  REPORT_CHECK_PROBLEM_MARKS,
-  REPORT_CHECK_PROBLEM_WORDS,
-  type ReportCheckPassedRow,
-  type ReportCheckProblemRow,
-  type ReportFavorTarget,
-  type ReportChecksView,
+import type {
+  ReportCheckPassedRow,
+  ReportFavorTarget,
+  ReportChecksView,
 } from "../../../../shared/report/report-check-view.ts"
 import { plainInline } from "../../../../shared/report/report-inline-markdown.ts"
 import { Badge } from "../../../components/ui/badge/badge.tsx"
@@ -18,15 +15,9 @@ import type { ReportProofView } from "../domain/report-proof.ts"
 import { checksClassName } from "../markdown.tsx"
 import { reportExportMark } from "../report-export-copy.ts"
 import styles from "./leaf.module.css"
-import { ChecksTotalLine, RecordedMark } from "./proof-band.tsx"
+import { ChecksTotalLine, ProblemRow, RecordedMark } from "./proof-band.tsx"
 
 type Checks = Extract<ReportChecksView, { readonly kind: "checks" }>
-
-const PROBLEM_TONE = {
-  ng: "ng",
-  unobserved: "warn",
-  blocked: "neutral",
-} as const satisfies Record<keyof typeof REPORT_CHECK_PROBLEM_WORDS, "ng" | "warn" | "neutral">
 
 export function ChecksVerdict(props: {
   readonly view: Checks
@@ -104,43 +95,6 @@ function ChecksSummary(props: { readonly summary: Checks["summary"] }): ReactEle
     <div className={checksClassName("checks-summary")}>
       <ChecksTotalLine summary={props.summary} />
       <FavorJump favor={props.summary.favor} />
-    </div>
-  )
-}
-
-function ProblemRow(props: { readonly row: ReportCheckProblemRow }): ReactElement {
-  const { row } = props
-  return (
-    <div className={checksClassName("checks-problem")} role="row">
-      <span className={checksClassName("checks-problem-mark")}>
-        <Badge tone={PROBLEM_TONE[row.status]} className={styles["verdict-badge"]}>
-          {`${REPORT_CHECK_PROBLEM_MARKS[row.status]} ${REPORT_CHECK_PROBLEM_WORDS[row.status]}`}
-        </Badge>
-      </span>
-      <div className={checksClassName("checks-problem-body")}>
-        <div className={checksClassName("checks-problem-head")}>
-          <span className={checksClassName("checks-problem-label")}>{plainInline(row.label)}</span>
-          <span className={checksClassName("checks-problem-figure")}>
-            {plainInline(row.figure)}
-          </span>
-          <span className={checksClassName("checks-problem-time")}>{row.time}</span>
-          {row.recorded && (
-            <RecordedMark
-              runCount={row.runCount}
-              className={checksClassName("checks-problem-source")}
-            />
-          )}
-        </div>
-        {row.detail !== "" && (
-          <div className={checksClassName("checks-problem-detail")}>{plainInline(row.detail)}</div>
-        )}
-        {row.howToVerify !== "" && (
-          <div className={checksClassName("checks-problem-how")}>
-            <span className={checksClassName("checks-problem-how-label")}>確かめ方:</span>
-            {` ${plainInline(row.howToVerify)}`}
-          </div>
-        )}
-      </div>
     </div>
   )
 }

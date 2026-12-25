@@ -118,8 +118,8 @@ describe("検証のまとめ", () => {
       sectionId: "a",
       mark: "recorded",
       runCount: 3,
-      rows: [],
-      receipts: [],
+      problems: [],
+      passed: [passed("架空の通過", ["a"])],
     } as const
     const { rerender } = render(<SectionProof section={section} />)
 
@@ -127,7 +127,9 @@ describe("検証のまとめ", () => {
     expect(seal.getAttribute("title")).toContain("実行の記録と照合できた確認")
     expect(seal.getAttribute("aria-description")).toContain("実行の記録と照合できた確認")
 
-    rerender(<SectionProof section={{ ...section, mark: "declared" }} />)
+    const unrecorded = { ...passed("架空の照らせない通過", ["a"]), recorded: false, runCount: 0 }
+    rerender(<SectionProof section={{ ...section, mark: "declared", passed: [unrecorded] }} />)
+    expect(screen.getByText("架空の照らせない通過")).toBeTruthy()
     expect(screen.queryByText(/記録あり|申告のみ/u)).toBeNull()
   })
 

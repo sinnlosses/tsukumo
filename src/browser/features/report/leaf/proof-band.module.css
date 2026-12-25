@@ -18,7 +18,13 @@
   color: var(--ink);
 }
 
-/* 節の末尾の印と記録。落ちたは検証結果の欄と同じ塗りの印、記録ありは枠だけの線の印にする。 */
+/* 節の末尾の検証の行。問題の行は冒頭の一覧と同じ形、通った行は1行に並べる。記録ありは枠だけの線の印にする。 */
+.section-proof {
+  display: flex;
+  flex-direction: column;
+  gap: var(--stack-tight);
+}
+
 .proof {
   display: flex;
   flex-wrap: wrap;

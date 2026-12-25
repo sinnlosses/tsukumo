@@ -1,19 +1,29 @@
-// 冒頭の検証のまとめ（字の1行）と、節の末尾の印と記録。状態の印は行ごと・節ごとに1個だけ持つ。
+// 冒頭の検証のまとめ（字の1行）と、検証の問題の行と、節の末尾の検証の行。
 
 import type { ReactElement } from "react"
 
 import {
   REPORT_CHECK_PROBLEM_MARKS,
   REPORT_CHECK_PROBLEM_WORDS,
+  type ReportCheckProblemRow,
+  type ReportCheckProblemStatus,
   type ReportChecksView,
 } from "../../../../shared/report/report-check-view.ts"
 import { plainInline } from "../../../../shared/report/report-inline-markdown.ts"
 import { Badge } from "../../../components/ui/badge/badge.tsx"
 import { FIRST_NOTE_TEXT } from "../../../domain/first-note.ts"
 import type { ReportSectionProof } from "../domain/report-proof.ts"
+import { checksClassName } from "../markdown.tsx"
+import leafStyles from "./leaf.module.css"
 import styles from "./proof-band.module.css"
 
 type Summary = Extract<ReportChecksView, { readonly kind: "checks" }>["summary"]
+
+const PROBLEM_TONE = {
+  ng: "ng",
+  unobserved: "warn",
+  blocked: "neutral",
+} as const satisfies Record<ReportCheckProblemStatus, "ng" | "warn" | "neutral">
 
 /**
  * 打ったコマンドの記録と照らせた行の印。照らせない行には印を付けない。
@@ -63,26 +73,82 @@ export function ChecksTotalLine(props: {
   )
 }
 
-/** 節の末尾の印と記録。記録は同じやり取りで打ったコマンドと照らせた行だけを並べる。 */
-export function SectionProof(props: { readonly section: ReportSectionProof }): ReactElement {
-  const { mark, receipts, runCount } = props.section
+/** 検証結果の問題の1行。冒頭の一覧と節の末尾が同じ形で描く。 */
+export function ProblemRow(props: { readonly row: ReportCheckProblemRow }): ReactElement {
+  const { row } = props
   return (
-    <p className={styles.proof} data-proof={mark}>
-      {mark === "ng" && (
-        <Badge tone="ng" className={styles["seal"]}>
-          {`${REPORT_CHECK_PROBLEM_MARKS.ng} ${REPORT_CHECK_PROBLEM_WORDS.ng}`}
+    <div className={checksClassName("checks-problem")} role="row">
+      <span className={checksClassName("checks-problem-mark")}>
+        <Badge tone={PROBLEM_TONE[row.status]} className={leafStyles["verdict-badge"]}>
+          {`${REPORT_CHECK_PROBLEM_MARKS[row.status]} ${REPORT_CHECK_PROBLEM_WORDS[row.status]}`}
         </Badge>
+      </span>
+      <div className={checksClassName("checks-problem-body")}>
+        <div className={checksClassName("checks-problem-head")}>
+          <span className={checksClassName("checks-problem-label")}>{plainInline(row.label)}</span>
+          <span className={checksClassName("checks-problem-figure")}>
+            {plainInline(row.figure)}
+          </span>
+          <span className={checksClassName("checks-problem-time")}>{row.time}</span>
+          {row.recorded && (
+            <RecordedMark
+              runCount={row.runCount}
+              className={checksClassName("checks-problem-source")}
+            />
+          )}
+        </div>
+        {row.detail !== "" && (
+          <div className={checksClassName("checks-problem-detail")}>{plainInline(row.detail)}</div>
+        )}
+        {row.howToVerify !== "" && (
+          <div className={checksClassName("checks-problem-how")}>
+            <span className={checksClassName("checks-problem-how-label")}>確かめ方:</span>
+            {` ${plainInline(row.howToVerify)}`}
+          </div>
+        )}
+      </div>
+    </div>
+  )
+}
+
+/** 節の末尾の検証の行。 */
+export function SectionProof(props: { readonly section: ReportSectionProof }): ReactElement {
+  const { mark, problems, passed, runCount } = props.section
+  return (
+    <div className={styles["section-proof"]} data-proof={mark}>
+      {problems.length > 0 && (
+        <div className={checksClassName("checks")}>
+          <div role="table" aria-label="検証結果の問題">
+            {problems.map((row, index) => (
+              <ProblemRow key={`${String(index)}:${row.label}`} row={row} />
+            ))}
+          </div>
+        </div>
       )}
-      {mark === "recorded" && (
-        <RecordedMark runCount={runCount} className={styles["seal-outline"]} />
+      {passed.length > 0 && (
+        <p className={styles.proof}>
+          {mark === "recorded" ? (
+            <RecordedMark runCount={runCount} className={styles["seal-outline"]} />
+          ) : (
+            <Badge tone="ok" className={styles["seal"]}>
+              ✓ 通った
+            </Badge>
+          )}
+          {passed.map((row, index) => (
+            <span key={`${String(index)}:${row.label}`} className={styles.receipt}>
+              {[plainInline(row.label), plainInline(row.figure), row.time]
+                .filter((part) => part !== "")
+                .join(" ")}
+              {mark !== "recorded" && row.recorded && (
+                <>
+                  {" "}
+                  <RecordedMark runCount={row.runCount} className={styles["seal-outline"]} />
+                </>
+              )}
+            </span>
+          ))}
+        </p>
       )}
-      {receipts.map((row, index) => (
-        <span key={`${String(index)}:${row.label}`} className={styles.receipt}>
-          {[plainInline(row.label), plainInline(row.figure), row.time]
-            .filter((part) => part !== "")
-            .join(" ")}
-        </span>
-      ))}
-    </p>
+    </div>
   )
 }

@@ -1,31 +1,21 @@
-// 検証の行を節（主張）ごとの印にまとめる。印の導き方はここだけが持つ。
+// 検証の行を節（主張）ごとに割り振って印にまとめる。割り振りと印の導き方はここだけが持つ。
 
 import type {
   ReportCheckPassedRow,
   ReportCheckProblemRow,
-  ReportCheckStatus,
   ReportChecksView,
 } from "../../../../shared/report/report-check-view.ts"
 
 export type ReportProofMark = "ng" | "declared" | "recorded"
 
-export type ReportProofRow = {
-  readonly status: ReportCheckStatus
-  readonly label: string
-  readonly figure: string
-  readonly time: string
-  readonly recorded: boolean
-  readonly runCount: number
-}
-
 export type ReportSectionProof = {
   readonly sectionId: string
   readonly mark: ReportProofMark
-  /** 節に結ばれた行すべて（入力の並び）。 */
-  readonly rows: readonly ReportProofRow[]
-  /** `rows` のうち同じやり取りで打ったコマンドと照らせた行。記録に出す。 */
-  readonly receipts: readonly ReportProofRow[]
-  /** `receipts` の打った回数の合計。 */
+  /** この節に出す落ちた・止まっている・確かめていない行。 */
+  readonly problems: readonly ReportCheckProblemRow[]
+  /** この節に出す通った行。照らせない行も含む。 */
+  readonly passed: readonly ReportCheckPassedRow[]
+  /** `passed` のうち照らせた行の打った回数の合計。 */
   readonly runCount: number
 }
 
@@ -38,7 +28,10 @@ export type ReportProofView =
       readonly unboundPassed: readonly ReportCheckPassedRow[]
     }
 
-/** `sectionIds` は根の直下の節の id。これに当たる `supports` を持つ行が1つも無ければ `plain`。 */
+/**
+ * `sectionIds` は根の直下の節の id（本文の並び）。これに当たる `supports` を持つ行が1つも無ければ `plain`。
+ * 行はどれも1か所にだけ出すので、複数の節を指す行は本文の並びで最初の節に割り振る。
+ */
 export function reportProofView(
   checks: ReportChecksView,
   sectionIds: readonly string[],
@@ -46,27 +39,21 @@ export function reportProofView(
   if (checks.kind === "none") {
     return { kind: "plain" }
   }
-  const known = new Set(sectionIds)
-  const isBound = (supports: readonly string[]): boolean => supports.some((id) => known.has(id))
-  const rows = [
-    ...checks.problems.map((row) => ({ row, supports: row.supports })),
-    ...checks.passed.map((row) => ({ row, supports: row.supports })),
-  ]
+  const homeOf = (row: { readonly supports: readonly string[] }): string | undefined =>
+    sectionIds.find((id) => row.supports.includes(id))
   const sections = sectionIds.flatMap((sectionId) => {
-    const linked = rows
-      .filter(({ supports }) => supports.includes(sectionId))
-      .map(({ row }) => toProofRow(row))
-    if (linked.length === 0) {
+    const problems = checks.problems.filter((row) => homeOf(row) === sectionId)
+    const passed = checks.passed.filter((row) => homeOf(row) === sectionId)
+    if (problems.length === 0 && passed.length === 0) {
       return []
     }
-    const receipts = linked.filter((row) => row.recorded)
     return [
       {
         sectionId,
-        mark: markOf(linked),
-        rows: linked,
-        receipts,
-        runCount: receipts.reduce((sum, row) => sum + row.runCount, 0),
+        mark: markOf(problems, passed),
+        problems,
+        passed,
+        runCount: passed.reduce((sum, row) => sum + row.runCount, 0),
       },
     ]
   })
@@ -76,25 +63,17 @@ export function reportProofView(
   return {
     kind: "band",
     sections,
-    unboundProblems: checks.problems.filter((row) => !isBound(row.supports)),
-    unboundPassed: checks.passed.filter((row) => !isBound(row.supports)),
+    unboundProblems: checks.problems.filter((row) => homeOf(row) === undefined),
+    unboundPassed: checks.passed.filter((row) => homeOf(row) === undefined),
   }
 }
 
-function toProofRow(row: ReportCheckProblemRow | ReportCheckPassedRow): ReportProofRow {
-  return {
-    status: "status" in row ? row.status : "ok",
-    label: row.label,
-    figure: row.figure,
-    time: row.time,
-    recorded: row.recorded,
-    runCount: row.runCount,
-  }
-}
-
-function markOf(rows: readonly ReportProofRow[]): ReportProofMark {
-  if (rows.some((row) => row.status === "ng")) {
+function markOf(
+  problems: readonly ReportCheckProblemRow[],
+  passed: readonly ReportCheckPassedRow[],
+): ReportProofMark {
+  if (problems.some((row) => row.status === "ng")) {
     return "ng"
   }
-  return rows.every((row) => row.status === "ok" && row.recorded) ? "recorded" : "declared"
+  return problems.length === 0 && passed.every((row) => row.recorded) ? "recorded" : "declared"
 }

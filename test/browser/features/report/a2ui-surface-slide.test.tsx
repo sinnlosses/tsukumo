@@ -109,7 +109,7 @@ describe("Slide のレポート", () => {
       "架空の1枚目の結論",
       expect.stringContaining("架空の表"),
       "架空の1枚目の本文。",
-      "✕ 落ちた",
+      "✕ 落ちた架空の検証",
       expect.stringContaining("詳しく"),
     ])
     expect(children[0]?.tagName).toBe("H3")
@@ -145,7 +145,7 @@ describe("Slide のレポート", () => {
       "架空の節",
       "架空の節の本文。",
       expect.stringContaining("架空の表"),
-      "✕ 落ちた",
+      "✕ 落ちた架空の検証",
     ])
   })
 

@@ -51,7 +51,7 @@ describe("reportProofView", () => {
       proofOf([check("ok", "架空の一", ["a"], true), check("ok", "架空の二", ["b"], true)]),
     )
     expect(view.sections.map((section) => section.mark)).toEqual(["recorded", "recorded"])
-    expect(view.sections[0]?.receipts).toHaveLength(1)
+    expect(view.sections[0]?.passed).toHaveLength(1)
   })
 
   it("目盛りの帯のための値（ticks・counts・claimCount）は持たない", () => {
@@ -70,7 +70,7 @@ describe("reportProofView", () => {
   it("照らせない ok がある節は declared", () => {
     const view = bandOf(proofOf([check("ok", "架空の一", ["a"], false)]))
     expect(view.sections[0]?.mark).toBe("declared")
-    expect(view.sections[0]?.receipts).toEqual([])
+    expect(view.sections[0]?.passed.map((row) => row.label)).toEqual(["架空の一"])
   })
 
   it("declared と記録ありが混ざると、節ごとの印は節の並びのまま持つ", () => {
@@ -105,9 +105,9 @@ describe("reportProofView", () => {
     expect(view.sections[0]?.mark).toBe("ng")
   })
 
-  it("1つの行が複数の節に結ばれると、どちらの記録にも載る", () => {
-    const view = bandOf(proofOf([check("ok", "架空の一", ["a", "b"], true)]))
-    expect(view.sections.map((section) => section.receipts.length)).toEqual([1, 1])
+  it("複数の節を指す行は、本文の並びで最初の節にだけ載る", () => {
+    const view = bandOf(proofOf([check("ok", "架空の一", ["b", "a"], true)]))
+    expect(view.sections.map((section) => section.sectionId)).toEqual(["a"])
   })
 
   it("supports が空・当たらない id の行は結ばれていない行に残り、当たる行が無ければ plain", () => {
@@ -124,21 +124,21 @@ describe("reportProofView", () => {
     expect(proofOf([check("ok", "架空の二", ["zzz"], true)]).kind).toBe("plain")
   })
 
-  it("結ばれた行は、どれかの節の行か結ばれていない行に必ず現れる", () => {
+  it("どの行も、節の行か結ばれていない行にちょうど1回現れ、件数が総括と一致する", () => {
     const checks = [
       check("ok", "架空の一", ["a"], true),
+      check("ok", "架空の照らせない通過", ["a", "b"]),
       check("ng", "架空の落ち", ["b"]),
+      check("blocked", "架空の止まり", ["c", "a"]),
       check("ok", "架空の二", [], true),
       check("unobserved", "架空の未確認", ["zzz"]),
     ]
     const view = bandOf(proofOf(checks))
     const seen = [
-      ...view.sections.flatMap((section) => section.rows.map((row) => row.label)),
-      ...view.unboundProblems.map((row) => row.label),
-      ...view.unboundPassed.map((row) => row.label),
-    ]
-    for (const input of checks) {
-      expect(seen).toContain(input.label)
-    }
+      ...view.sections.flatMap((section) => [...section.problems, ...section.passed]),
+      ...view.unboundProblems,
+      ...view.unboundPassed,
+    ].map((row) => row.label)
+    expect(seen.toSorted()).toEqual(checks.map((input) => input.label).toSorted())
   })
 })

@@ -50,6 +50,37 @@ describe("節の末尾の印とやっていないことの欄", () => {
     expect(sections[1]?.querySelector("[data-proof]")).toBeNull()
   })
 
+  it("節に結んだ行は4状態とも中身が画面に1回だけ出る", () => {
+    const container = renderProof({
+      checks: [
+        { ...PROOF_CHECK, status: "ok", label: "架空の通過", figure: "3 件", supports: ["s1"] },
+        { ...PROOF_CHECK, label: "架空の失敗", detail: "架空の理由甲", supports: ["s1", "s2"] },
+        {
+          ...PROOF_CHECK,
+          status: "unobserved",
+          label: "架空の未確認",
+          detail: "架空の理由乙",
+          howToVerify: "架空の手順",
+          supports: ["s2"],
+        },
+        { ...PROOF_CHECK, status: "blocked", label: "架空の止まり", supports: ["s2"] },
+      ],
+    })
+
+    const text = container.textContent ?? ""
+    const parts = [
+      "架空の通過",
+      "3 件",
+      "架空の失敗",
+      "架空の理由甲",
+      "架空の未確認",
+      "架空の理由乙",
+      "架空の手順",
+      "架空の止まり",
+    ]
+    expect(parts.map((part) => text.split(part).length - 1)).toEqual(parts.map(() => 1))
+  })
+
   it("supports を持たないレポートの節に印は出ない", () => {
     const container = renderProof({ checks: [PROOF_CHECK] })
 
