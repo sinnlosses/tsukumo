@@ -70,7 +70,7 @@ export type StepProps = {
   readonly step: number
   readonly label: string
   readonly children?: ReactNode
-  /** 題の行の右端に置く札。 */
+  /** 番号の丸の行で、題の後ろに置くもの。 */
   readonly end?: ReactNode
   /** 済み・今・これからに関わらず、いつも番号の丸で描くか。省くと進み具合で変わる。 */
   readonly alwaysNumbered?: boolean

@@ -92,15 +92,26 @@ describe("ItemList の部品", () => {
     expect(long).toContain('data-orientation="vertical"')
   })
 
-  it("flow の分岐はフェーズの右端に札で残る", () => {
+  it("flow の名前が番号そのままなら丸と二重に出さない", () => {
+    const { container } = renderDirectLeaf(
+      pair("flow", [
+        { label: "1", text: "架空の一段目" },
+        { label: "甲", text: "架空の二段目" },
+      ]).part,
+    )
+
+    expect([...container.querySelectorAll("strong")].map((el) => el.textContent)).toEqual(["甲"])
+  })
+
+  it("flow の分岐はフェーズの本文の後ろに札で残る", () => {
     const fresh = leafHtml("flow", [
       { label: "名前", text: "架空の一段目", source: "src/a.ts" },
       { text: "架空の二段目", branch: "違反あり → 差し戻し", branchTone: "ng" },
       { text: "三段目", branch: "通る", branchTone: "ok" },
     ])
 
-    expect(fresh).toContain('<span class="verdict-badge">違反あり → 差し戻し')
-    expect(fresh).toContain('<span class="verdict-badge">通る')
+    expect(fresh).toContain('架空の二段目 <span class="flow-branch">違反あり → 差し戻し')
+    expect(fresh).toContain('三段目 <span class="flow-branch">通る')
     expect(fresh).toContain("src/a.ts")
   })
 

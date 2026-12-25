@@ -1,6 +1,6 @@
 // `ItemList`（箇条・番号・チェック・流れ・カード・名前つきの並び）を Markdown に戻さず直接描く。
 
-import type { ReactElement, ReactNode } from "react"
+import { type ReactElement, type ReactNode, useRef } from "react"
 
 import type { A2uiReportComponent } from "../../../../shared/report/a2ui-report-catalog.ts"
 import type { A2uiReportPart } from "../../../../shared/report/a2ui-report-outline.ts"
@@ -10,6 +10,7 @@ import { List, ListItem } from "../../../components/ui/list/list.tsx"
 import { Step, Stepper } from "../../../components/ui/stepper/stepper.tsx"
 import type { LeafValue } from "../../../domain/report/report-leaf-value.ts"
 import { flowFitsRow } from "../domain/flow-row-fit.ts"
+import { useStepRowFit } from "../hooks/use-step-row-fit.ts"
 import { FoldedList, InlineCodeText, InlineMarkdown, textLeafClassNames } from "../markdown.tsx"
 import styles from "./leaf.module.css"
 import { LeafFold, ReportLeafFrame } from "./report-leaf-frame.tsx"
@@ -107,37 +108,61 @@ function CheckMark(props: { readonly done: boolean }): ReactElement {
 }
 
 function FlowList(props: { readonly items: readonly Item[] }): ReactElement {
+  const rowRef = useRef<HTMLDivElement>(null)
+  // 横の並びは器が狭いと Astryx が畳んで中身を描かないので、収まらない幅では縦に並べる。
+  const fitsRow = useStepRowFit(rowRef, props.items.length)
   return (
-    <Stepper
-      progress={{ kind: "sequence" }}
-      label="流れ"
-      density="balanced"
-      textSize="standard"
-      orientation={flowFitsRow(props.items) ? "horizontal" : "vertical"}
-    >
-      {props.items.map((item, index) => (
-        <Step
-          key={`${String(index)}:${item.text}`}
-          step={index}
-          label={item.label}
-          alwaysNumbered
-          end={
-            item.branch.trim() !== "" && (
-              <Badge tone={item.branchTone} className={styles["verdict-badge"]}>
-                <InlineCodeText text={item.branch} />
-              </Badge>
-            )
-          }
-        >
-          <InlineCodeText text={item.text} />
-          {item.source.trim() !== "" && (
-            <span className={styles["flow-source"]}>
-              <InlineCodeText text={item.source} />
-            </span>
-          )}
-        </Step>
-      ))}
-    </Stepper>
+    <div ref={rowRef} data-report-flow>
+      <Stepper
+        progress={{ kind: "sequence" }}
+        label="流れ"
+        density="balanced"
+        textSize="standard"
+        orientation={fitsRow && flowFitsRow(props.items) ? "horizontal" : "vertical"}
+      >
+        {props.items.map((item, index) => (
+          <Step
+            key={`${String(index)}:${item.text}`}
+            step={index}
+            label=""
+            alwaysNumbered
+            end={<FlowStepBody item={item} number={index + 1} />}
+          />
+        ))}
+      </Stepper>
+    </div>
+  )
+}
+
+/**
+ * 番号の丸と同じ行に置くフェーズの中身。Astryx の題は字だけで折り返さないので、名前も本文もここに置く。
+ * 名前がフェーズの番号そのままのときは、丸と二重になるので出さない。
+ */
+function FlowStepBody(props: { readonly item: Item; readonly number: number }): ReactElement {
+  const { item } = props
+  const name = item.label.trim()
+  return (
+    <span className={styles["flow-body"]}>
+      {name !== "" && name !== String(props.number) && (
+        <strong className={styles["item-name"]}>
+          <InlineCodeText text={item.label} />
+        </strong>
+      )}
+      <InlineCodeText text={item.text} />
+      {item.branch.trim() !== "" && (
+        <>
+          {" "}
+          <Badge tone={item.branchTone} className={styles["flow-branch"]}>
+            <InlineCodeText text={item.branch} />
+          </Badge>
+        </>
+      )}
+      {item.source.trim() !== "" && (
+        <span className={styles["flow-source"]}>
+          <InlineCodeText text={item.source} />
+        </span>
+      )}
+    </span>
   )
 }
 

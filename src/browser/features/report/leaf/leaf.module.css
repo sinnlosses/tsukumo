@@ -35,6 +35,24 @@
   padding-inline-end: 0.75em;
 }
 
+/* 流れのフェーズの中身。番号の丸の行で、残りの幅を占めて折り返す。 */
+.flow-body {
+  flex: 1;
+  align-self: flex-start;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+/* 分岐の札はフェーズの本文の後ろに続け、長い語は省かずに折り返す。 */
+.flow-branch {
+  max-width: 100%;
+  height: auto;
+  white-space: normal;
+  vertical-align: baseline;
+}
+.flow-branch > span {
+  white-space: normal;
+}
+
 /* 流れのフェーズの本文の下に添える出どころ。 */
 .flow-source {
   display: block;
