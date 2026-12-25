@@ -1,4 +1,4 @@
-/* 操作できる表の並べ替えと、絞り込みの選択肢。押せるボタンを枠で見せ、選択中は押された状態（`pressed`）の顔にする。 */
+/* 操作できる表の並べ替えと、絞り込みの選択肢。選択肢は枠つきのボタン（`outline`）で、選択中は押された状態（`pressed`）の顔にする。 */
 .interactive-view-group {
   display: flex;
   flex-wrap: wrap;
@@ -14,10 +14,31 @@
   padding: var(--space-xs) var(--space-md);
   border-radius: var(--radius-md);
 }
+.interactive-view-label {
+  align-self: center;
+}
 
 /* 操作できる表の見出しの並べ替えボタン。見出しの字をそのまま押せるようにし、箱は字の周りだけ取る。 */
 .table-sort-button {
+  position: relative;
   padding: 0;
+}
+
+/* 並べ替えの向きの印。列の幅を変えないように、ボタンの外のセルの余白へ出す。
+   字の幅（約14px まで）はセルの余白（`--inline-control`）より広いので横に縮める。はみ出すと隣の印に重なり、表の器が横に転がる扱いになる。 */
+.table-sort-mark {
+  position: absolute;
+  inset-inline-start: 100%;
+  line-height: inherit;
+  scale: 0.55 1;
+  transform-origin: left;
+}
+.table-sort-mark-start {
+  inset-inline: auto 100%;
+  transform-origin: right;
+}
+.table-sort-mark > :empty::after {
+  content: "⇅";
 }
 
 /* 表の題の行。題を左に、絞り込みのバッジを右の端に置く。 */

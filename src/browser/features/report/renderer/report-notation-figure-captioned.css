@@ -19,6 +19,19 @@
   & .report-captioned-fit:has(> :is(.report-image-zoom, .report-image-missing)) {
     min-inline-size: min(100%, var(--report-caption-min));
   }
+  /* 題の行に操作（絞り込み）を持つ表の包みは表の幅にし、題と操作を表の左右の端にそろえる。
+   凡例と残りの行は幅の計算から外し、表の幅で折り返す。 */
+  & .report-captioned-fit:has(> .report-caption > [role="group"]) {
+    min-inline-size: 0;
+
+    & > :is(.report-table-status-legend, .report-table-rest, .report-heat-legend) {
+      contain: inline-size;
+    }
+    /* 幅の計算から外した行は中身の幅を持たないので、包みの幅へ伸ばす。 */
+    & > :is(.report-table-rest, .report-heat-legend) {
+      align-self: stretch;
+    }
+  }
   & .report-captioned:has(> :is(.report-compare, .report-compare-figure)) {
     align-items: stretch;
   }

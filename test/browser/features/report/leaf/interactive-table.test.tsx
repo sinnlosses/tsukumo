@@ -72,6 +72,26 @@ describe("操作できる Table", () => {
     expect(heading().textContent).not.toMatch(/[▲▼]/)
   })
 
+  it("絞り込みの群は列の名前を字で持ち、札は枠つきのボタン", () => {
+    renderRegions(regionsOfParts(reportParts({ ...INTERACTIVE, filterColumn: 1 }, false)))
+    const group = screen.getByRole("group", { name: "絞り込み" })
+
+    expect(within(group).getByText("架空の種別")).toBeTruthy()
+    expect(
+      within(group)
+        .getAllByRole("button")
+        .map((button) => button.getAttribute("data-button-variant")),
+    ).toEqual(["outline", "outline"])
+  })
+
+  it("並べ替えていない見出しも読み上げない印の要素を持ち、見出しの字は増えない", () => {
+    renderRegions(regionsOfParts(reportParts(INTERACTIVE)))
+    const heading = screen.getByRole("columnheader", { name: /架空の数/ })
+
+    expect(within(heading).getByRole("button").querySelector("[aria-hidden='true']")).not.toBeNull()
+    expect(heading.textContent).toBe("架空の数")
+  })
+
   it("6 行の表は sortable を書かなくても見出しのボタンで並べ替えられ、false なら付かない", () => {
     const rows = ["ぼ", "あ", "ん", "う", "え", "お"].map((name, i) => [name, "甲", String(i)])
     const { container } = renderRegions(regionsOfParts(reportParts({ rows }, false)))

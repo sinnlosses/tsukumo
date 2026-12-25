@@ -16,6 +16,7 @@ import {
 import { flatInline } from "../../../../shared/report/report-inline-markdown.ts"
 import { Button } from "../../../components/ui/button/button.tsx"
 import { StatusIcon } from "../../../components/ui/status-icon/status-icon.tsx"
+import { Text } from "../../../components/ui/text/text.tsx"
 import type { LeafValue } from "../../../domain/report/report-leaf-value.ts"
 import { type TableSort, visibleTableTotals } from "../domain/a2ui-table-view.ts"
 import {
@@ -40,6 +41,7 @@ import {
   tableLeafClassNames,
   tagToneClassName,
 } from "../markdown.tsx"
+import { reportExportMark } from "../report-export-copy.ts"
 import { ColumnMarked, type HeadSort, LeafTable, type LeafTableRow } from "./leaf-table.tsx"
 import styles from "./leaf.module.css"
 import { FoldedLeafFrame } from "./report-leaf-frame.tsx"
@@ -125,7 +127,11 @@ export function TableFigure(props: {
         </div>
       )}
       <TableGrid
-        head={totalled ? [...headCells(part, sorting), TOTAL_LABEL] : headCells(part, sorting)}
+        head={
+          totalled
+            ? [...headCells(part, layout.aligns, sorting), TOTAL_LABEL]
+            : headCells(part, layout.aligns, sorting)
+        }
         headSorts={sorting === undefined ? undefined : headSortsOf(part, sorting, totalled)}
         aligns={totalled ? [...layout.aligns, "right"] : layout.aligns}
         foot={totals.kind === "totals" ? footRows(part.columns.length, heat, totals) : []}
@@ -155,7 +161,12 @@ function TableGrid(
   return <LeafTable {...tableProps} rows={bodyRows(part, figure, rowOrder)} />
 }
 
-function headCells(part: TablePart, sorting?: TableSorting): readonly ReactNode[] {
+/** 並べ替えの印は字の外側へはみ出させるので、右寄せの列は字の左、ほかは字の右に置く。 */
+function headCells(
+  part: TablePart,
+  aligns: ReturnType<typeof tableLayoutOf>["aligns"],
+  sorting?: TableSorting,
+): readonly ReactNode[] {
   return part.columns.map((column, index) => {
     const label = (
       <CellContent cell={column} bar={NO_BAR} statusColumn={false} legend={part.legend} />
@@ -178,9 +189,24 @@ function headCells(part: TablePart, sorting?: TableSorting): readonly ReactNode[
             }}
           >
             {label}
-            {direction !== undefined && (
-              <span aria-hidden="true">{direction === "asc" ? " ▲" : " ▼"}</span>
-            )}
+            <span
+              aria-hidden="true"
+              className={clsx(
+                styles["table-sort-mark"],
+                aligns[index] === "right" && styles["table-sort-mark-start"],
+              )}
+              {...(direction === undefined && reportExportMark.drop)}
+            >
+              <Text
+                element="span"
+                size="label"
+                tone={direction === undefined ? "ink-quiet" : "inherit"}
+                weight="inherit"
+                className=""
+              >
+                {direction !== undefined && (direction === "asc" ? "▲" : "▼")}
+              </Text>
+            </span>
           </Button>
         )}
       </ColumnMarked>

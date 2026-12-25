@@ -293,6 +293,17 @@ describe("Table の行の詳しい中身", () => {
       (element) => element instanceof HTMLButtonElement,
     )
 
+  it("detail のある行を持つ表は見出しの1列目にも空きを置き、無い表には置かない", () => {
+    const headSpacers = (rows: TablePart["rows"]) =>
+      renderPart(pair(rows).part).container.querySelectorAll(
+        "thead th:first-child [class*='table-detail-spacer']",
+      ).length
+
+    expect(headSpacers(DETAILED)).toBe(1)
+    cleanup()
+    expect(headSpacers(SIMPLE)).toBe(0)
+  })
+
   it("detail のある行だけに閉じた状態の押しボタンが出て、中身はまだ出ない", () => {
     const { container } = renderPart(pair(DETAILED).part)
 

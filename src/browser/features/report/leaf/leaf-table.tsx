@@ -48,6 +48,7 @@ export type HeadSort = "ascending" | "descending" | "none"
 /** 行が 0 件なら本体を出さない。 */
 export function LeafTable(props: LeafTableProps): ReactElement {
   const alignOf = (index: number): LeafTableAlign => props.aligns[index] ?? "left"
+  const spaced = props.rows.some((row) => row.detail !== undefined)
   return (
     <div className={tableLeafClassNames.tableScroll}>
       <Table>
@@ -61,6 +62,9 @@ export function LeafTable(props: LeafTableProps): ReactElement {
                 hidden={false}
                 scope="col"
               >
+                {index === 0 && spaced && (
+                  <span className={styles["table-detail-spacer"]} aria-hidden="true" />
+                )}
                 {cell}
               </TableHeaderCell>
             ))}
@@ -73,12 +77,7 @@ export function LeafTable(props: LeafTableProps): ReactElement {
             columnCount={Math.max(1, ...props.rows.map((row) => row.cells.length))}
           >
             {props.rows.map((row) => (
-              <BodyRow
-                key={row.key}
-                row={row}
-                alignOf={alignOf}
-                spaced={props.rows.some((other) => other.detail !== undefined)}
-              />
+              <BodyRow key={row.key} row={row} alignOf={alignOf} spaced={spaced} />
             ))}
           </FoldedTableBody>
         )}
