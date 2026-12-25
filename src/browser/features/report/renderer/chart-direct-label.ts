@@ -62,6 +62,8 @@ const VALUE_HALO_WIDTH = 5
 const PIE_SIDE_PADDING = 90
 const PIE_VERTICAL_PADDING = 24
 const SLOPE_SIDE_PADDING = 130
+/** slope の左右の余白の上限（図の幅に対する割合）。狭い図でも線の区間を残す。 */
+const SLOPE_SIDE_SHARE = 0.3
 const NAME_COLUMN_SHARE = 0.4
 const SHARE_ROW_HEIGHT = 18
 const SHARE_ROW_GAP = 8
@@ -140,7 +142,7 @@ function paddingFor(chart: ChartInstance): Padding {
     }
   }
   if (option?.mode === "slope") {
-    return { ...none, left: SLOPE_SIDE_PADDING, right: SLOPE_SIDE_PADDING }
+    return { ...none, ...slopePadding(chart) }
   }
   const seriesCount = chart.data.datasets.length
   switch (chart.config.type) {
@@ -474,6 +476,43 @@ function barEndTextWidth(chart: ChartInstance): number {
   return width
 }
 
+// 左右の字（項目名と値）が入る幅を測り、上限で頭打ちにする。
+function slopePadding(chart: ChartInstance): { readonly left: number; readonly right: number } {
+  const limit = Math.min(SLOPE_SIDE_PADDING, chart.width * SLOPE_SIDE_SHARE)
+  const { ctx } = chart
+  ctx.save()
+  ctx.font = labelFont()
+  const sideOf = (texts: readonly string[]): number =>
+    Math.min(limit, widestText(ctx, texts) + LABEL_OFFSET)
+  const { datasets } = chart.data
+  const padding = {
+    left: sideOf(datasets.map(({ label, data }) => slopeStartText(label, String(data[0])))),
+    right: sideOf(datasets.map(({ label, data }) => slopeEndText(label, String(data[1])))),
+  }
+  ctx.restore()
+  return padding
+}
+
+function slopeStartText(name: string, value: string): string {
+  return `${name}  ${value}`
+}
+
+function slopeEndText(name: string, value: string): string {
+  return `${value}  ${name}`
+}
+
+// `text` が `room` に収まらないときは、値を残して項目名を省略記号で切る。
+function fittedSlopeText(
+  ctx: CanvasRenderingContext2D,
+  textOf: (name: string, value: string) => string,
+  name: string,
+  value: string,
+  room: number,
+): string {
+  const width = (text: string): number => ctx.measureText(text).width
+  return textOf(truncateToWidth(name, width, room - width(textOf("", value))), value)
+}
+
 function drawSlope(chart: ChartInstance): void {
   const rows = chart.data.datasets.flatMap((dataset, index) => {
     const [start, end] = chart.getDatasetMeta(index).data
@@ -493,7 +532,7 @@ function drawSlope(chart: ChartInstance): void {
   rows.forEach(({ name, start, end, before, after }, index) => {
     drawText(
       chart.ctx,
-      `${name}  ${before}`,
+      fittedSlopeText(chart.ctx, slopeStartText, name, before, start.x - LABEL_OFFSET),
       start.x - LABEL_OFFSET,
       startYs[index] ?? start.y,
       "right",
@@ -501,7 +540,7 @@ function drawSlope(chart: ChartInstance): void {
     )
     drawText(
       chart.ctx,
-      `${after}  ${name}`,
+      fittedSlopeText(chart.ctx, slopeEndText, name, after, chart.width - end.x - LABEL_OFFSET),
       end.x + LABEL_OFFSET,
       endYs[index] ?? end.y,
       "left",

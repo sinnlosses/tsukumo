@@ -29,6 +29,8 @@ const CHART_SRC = vendorAssetPath("chart.umd.min.js")
 const MAX_BAR_THICKNESS = 56
 const BAR_RADIUS = 3
 const MUTED_BAR_PERCENT = 26
+/** share の灰の部分が2つ以上あるときの濃さ（`--ink` を混ぜる割合）。 */
+const MUTED_PART_PERCENTS = [MUTED_BAR_PERCENT, 46, 66] as const
 const DIMMED_SERIES_LIGHTNESS = 0.7
 
 const seriesOptionsSchema = z.object({
@@ -109,6 +111,7 @@ export function themeChart(element: HTMLElement): void {
     ),
     dimmedOther: resolveHexDimmed(element, "--chart-series-other", DIMMED_SERIES_LIGHTNESS),
     muted: resolveColorMix(element, "--ink", MUTED_BAR_PERCENT),
+    mutedParts: MUTED_PART_PERCENTS.map((percent) => resolveColorMix(element, "--ink", percent)),
     states: {
       ok: resolveColor(element, "--state-ok"),
       warn: resolveColor(element, "--state-warn"),

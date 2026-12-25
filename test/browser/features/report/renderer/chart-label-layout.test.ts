@@ -153,49 +153,39 @@ describe("shareLabelRows", () => {
     ])
   })
 
-  it("字が幅に収まらない部分は棒の下の行へ出し、色の四角（13px）と字を合わせた中心を部分の中心に置く", () => {
+  it("字が幅に収まらない部分は棒の下の凡例にし、値の大きい順に左端から並べる", () => {
     expect(
       shareLabelRows(
         [
           { width: 200, textWidth: 100 },
+          { width: 10, textWidth: 40 },
           { width: 40, textWidth: 60 },
         ],
         300,
       ),
     ).toEqual([
       { row: -1, left: 50 },
-      { row: 0, left: 183.5 },
+      { row: 0, left: 83 },
+      { row: 0, left: 0 },
     ])
   })
 
-  it("下の字どうしが横で重なるなら次の行へ分け、離れていれば同じ行に置く", () => {
-    const rows = shareLabelRows(
-      [
-        { width: 300, textWidth: 50 },
-        { width: 10, textWidth: 40 },
-        { width: 10, textWidth: 40 },
-        { width: 200, textWidth: 50 },
-        { width: 10, textWidth: 40 },
-      ],
-      530,
-    )
-    expect(rows.map(({ row }) => row)).toEqual([-1, 0, 1, -1, 0])
-  })
-
-  it("端の部分や幅0の部分でも、字は棒の左右の端からはみ出さない", () => {
+  it("凡例は棒の幅を超える手前で次の行へ折り、値の順を崩さない", () => {
     expect(
       shareLabelRows(
         [
-          { width: 0, textWidth: 30 },
-          { width: 96, textWidth: 50 },
-          { width: 4, textWidth: 40 },
+          { width: 40, textWidth: 60 },
+          { width: 30, textWidth: 60 },
+          { width: 20, textWidth: 60 },
+          { width: 0, textWidth: 60 },
         ],
-        100,
+        160,
       ),
     ).toEqual([
       { row: 0, left: 0 },
-      { row: -1, left: 23 },
-      { row: 1, left: 47 },
+      { row: 0, left: 83 },
+      { row: 1, left: 0 },
+      { row: 1, left: 83 },
     ])
   })
 })

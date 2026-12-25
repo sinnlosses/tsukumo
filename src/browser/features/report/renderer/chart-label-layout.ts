@@ -443,33 +443,33 @@ export function barEndPadding(
 }
 
 /**
- * share の部分ごとの字の位置。幅に収まる部分は棒の中、収まらない部分（幅0を含む）は部分の色の四角と字を
- * 部分の中心に置いて棒の下の行へ出し、先に置いたものと横で重ならない最小の行にする。`total` は棒の全幅で、四角と字は端からはみ出さない。
+ * share の部分ごとの字の位置。幅に収まる部分は棒の中で部分の中心、収まらない部分（幅0を含む）は棒の下の凡例にする。
+ * 凡例は部分の色の四角と字を、値（幅）の大きい順に左端から並べ、`total`（棒の全幅）を超える手前で次の行へ折る。
  */
 export function shareLabelRows(
   segments: readonly ShareSegment[],
   total: number,
 ): ShareLabelPlace[] {
-  const rows: { readonly left: number; readonly right: number }[][] = []
   let start = 0
-  return segments.map(({ width, textWidth }) => {
+  const places: ShareLabelPlace[] = segments.map(({ width, textWidth }) => {
     const center = start + width / 2
     start += width
-    if (textWidth + SHARE_INSIDE_PADDING * 2 <= width) {
-      return { row: -1, left: center - textWidth / 2 }
-    }
-    const unitWidth = SHARE_MARK_WIDTH + textWidth
-    const left = Math.max(0, Math.min(center - unitWidth / 2, total - unitWidth))
-    const right = left + unitWidth
-    let row = 0
-    while (
-      (rows[row] ?? []).some(
-        (placed) => left < placed.right + SHARE_TEXT_GAP && placed.left < right + SHARE_TEXT_GAP,
-      )
-    ) {
-      row += 1
-    }
-    rows[row] = [...(rows[row] ?? []), { left, right }]
-    return { row, left }
+    return { row: -1, left: center - textWidth / 2 }
   })
+  const legend = segments
+    .map((segment, index) => ({ ...segment, index }))
+    .filter(({ width, textWidth }) => textWidth + SHARE_INSIDE_PADDING * 2 > width)
+    .toSorted((a, b) => b.width - a.width)
+  let row = 0
+  let next = 0
+  for (const { index, textWidth } of legend) {
+    const unitWidth = SHARE_MARK_WIDTH + textWidth
+    if (next > 0 && next + unitWidth > total) {
+      row += 1
+      next = 0
+    }
+    places[index] = { row, left: next }
+    next += unitWidth + SHARE_TEXT_GAP
+  }
+  return places
 }

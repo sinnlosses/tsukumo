@@ -12,6 +12,7 @@ const PALETTE = {
   dimmedSeries: ["#550001", "#550002"],
   dimmedOther: "#111111",
   muted: "#777777",
+  mutedParts: ["#777777", "#888888"],
   states: { ok: "#00aa01", warn: "#00aa02", ng: "#00aa03", info: "#00aa04" },
 }
 
@@ -52,7 +53,15 @@ describe("tonedColorsForDataset", () => {
   })
 
   it("語の無い位置は muted", () => {
-    expect(colorOf(5)).toBe("#777777")
+    expect(colorOf(5)).toBe("#888888")
+  })
+
+  it("share の灰の部分が並ぶときは、前から順に濃さを変え、使い切ったら先頭へ戻る", () => {
+    const grayOf = (index: number): unknown =>
+      tonedColorsForDataset({ data: [20] }, index, PALETTE, { tones: [], axis: "series" })
+        ?.backgroundColor
+
+    expect([0, 1, 2].map(grayOf)).toEqual(["#777777", "#888888", "#777777"])
   })
 
   it("bar は項目（データ点）ごとに同じ位置の語の状態の色にし、none は muted", () => {

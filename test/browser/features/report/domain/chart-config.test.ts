@@ -151,6 +151,7 @@ describe("chartConfigOf", () => {
           scales: { y: { display: false } },
           plugins: direct("arrow"),
         },
+        tsukumo: { height: 144 },
       },
     ],
     [
@@ -195,6 +196,7 @@ describe("chartConfigOf", () => {
           scales: { y: { display: false } },
           plugins: direct("span"),
         },
+        tsukumo: { height: 144 },
       },
     ],
     [
@@ -256,6 +258,23 @@ describe("chartConfigOf", () => {
         },
         tsukumo: { height },
       }),
+    )
+  })
+
+  it.each([
+    [1, 100],
+    [6, 320],
+    [20, 608],
+  ])("arrow の項目 %i 件の高さは %i px（横棒の高さで頭打ち）", (count, height) => {
+    const names = Array.from({ length: count }, (_, index) => `架空${String(index)}`)
+    const series = [
+      { name: "架空の前", values: names.map(() => 1) },
+      { name: "架空の後", values: names.map(() => 2) },
+    ]
+
+    expect(chartConfigOf(chartOf("arrow", series, false, names))).toHaveProperty(
+      "tsukumo.height",
+      height,
     )
   })
 
@@ -418,6 +437,10 @@ describe("chartGrid の値の軸", () => {
       expect(range?.max).toBeGreaterThanOrEqual(Math.max(...allValues(valuesList)))
       expect(configs.map((panel) => panel.heading)).toEqual(["架空の図0", "架空の図1", "架空の図2"])
     }
+  })
+
+  it("目盛りの刻みを範囲から決めて渡し、0〜10 なら線は6本になる", () => {
+    expect(rangeOf("bar", [[0, 4, 10]])).toEqual({ min: 0, max: 10, ticks: { stepSize: 2 } })
   })
 
   it("bar は 0 を含み、line は最小値の手前から始まる", () => {

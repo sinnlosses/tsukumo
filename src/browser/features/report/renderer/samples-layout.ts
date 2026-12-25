@@ -15,6 +15,9 @@ type SamplesPart = Extract<A2uiReportComponent, { readonly component: "Samples" 
 /** 目盛りの数の目安。刻みは軸の幅をこれで割った値を 1・2・5 の 10 の冪倍に丸めて決める。 */
 const TICK_TARGET = 5
 
+/** 回の目盛りの数の上限の目安。これ以下の回数なら全部の回に目盛りを置く。 */
+const RUN_TICK_MAX = 10
+
 const DOT_RADIUS = 5
 
 /** 幅 390 の画で図が取る幅（px）。 */
@@ -178,7 +181,7 @@ type OrderAxisLayout = SamplesFrame & {
     readonly textY: number
     readonly text: string
   }[]
-  /** 回の目盛り（1・刻みの倍数・最後の回・外れた回）。外れた回の字と重なる目盛りは外す。 */
+  /** 回の目盛り（刻みの倍数・外れた回）。外れた回の字と重なる目盛りは外す。 */
   readonly runTicks: readonly RunTick[]
   readonly offLabels: readonly OffLabel[]
   readonly runTickY: number
@@ -636,12 +639,8 @@ function runTicksWithOffOf(
   }))
 }
 
-/** 回の目盛り。1 と最後の回に、刻みの倍数のうち最後の回から刻みの半分以上離れたものを挟む。 */
+/** 回の目盛り。等間隔に並ぶよう、刻みの倍数だけを置く（刻みが 1 なら全部の回）。 */
 function runTicksOf(count: number): readonly number[] {
-  const step = Math.max(1, niceStep(count / TICK_TARGET))
-  const multiples = Array.from(
-    { length: Math.floor((count - 1) / step) },
-    (_, index) => (index + 1) * step,
-  ).filter((run) => run > 1 && count - run >= step / 2)
-  return [1, ...multiples, count]
+  const step = Math.max(1, niceStep(count / RUN_TICK_MAX))
+  return Array.from({ length: Math.floor(count / step) }, (_, index) => (index + 1) * step)
 }

@@ -121,6 +121,10 @@ export const SHARE_BAR_THICKNESS = 36
 const CHART_MIN_HEIGHT = 320
 const CHART_ROW_HEIGHT = 28
 const CHART_FRAME_HEIGHT = 48
+/** arrow・span の1項目の帯の高さと、軸・系列名の分の高さ。 */
+const PAIR_ROW_HEIGHT = 44
+const PAIR_FRAME_HEIGHT = 56
+const CHART_GRID_HEIGHT = 220
 
 /**
  * `chart` の塊から Chart.js の設定を組む。色は書かない。`pie` は `series` の先頭だけを描く。
@@ -186,6 +190,7 @@ export function chartConfigOf(
             ],
           },
           options: { indexAxis: "y", scales: { y: { display: false } }, plugins },
+          tsukumo: { height: pairHeightOf(block.labels.length) },
         }
       : {
           type: "line",
@@ -217,12 +222,7 @@ export function chartConfigOf(
         scales: { y: { ticks: { autoSkip: false } }, ...(integers ? { x: INTEGER_AXIS } : {}) },
         ...seriesAndMarksOf(block),
       },
-      tsukumo: {
-        height: Math.max(
-          CHART_MIN_HEIGHT,
-          block.labels.length * CHART_ROW_HEIGHT + CHART_FRAME_HEIGHT,
-        ),
-      },
+      tsukumo: { height: horizontalBarHeightOf(block.labels.length) },
     }
   }
   if (block.chartKind === "line") {
@@ -264,25 +264,10 @@ export function chartConfigOf(
   }
 }
 
-type ChartGridBlock = Extract<LeafComponent, { readonly kind: "chartGrid" }>
-
-type ChartValueRange = { readonly min: number; readonly max: number }
-
-/** 格子の図1つの設定。値の軸（`y`）の範囲は格子で共通。 */
-type ChartGridPanelConfig = {
-  readonly heading: string
-  readonly config: Omit<ChartBody, "options"> & {
-    readonly options: { readonly scales: { readonly y: ChartValueRange } }
-  }
-}
-
-const CHART_GRID_TICK_COUNT = 5
-const CHART_LINE_PADDING_RATE = 0.08
-const CHART_GRID_NEGATIVE_LABEL_RATE = 0.12
-
 /** `chartGrid` の塊から、図ごとの Chart.js の設定を組む。値の軸の範囲は {@link sharedValueRange} で揃える。 */
 export function chartGridConfigsOf(block: ChartGridBlock): readonly ChartGridPanelConfig[] {
-  const range = sharedValueRange(block.chartKind, block.panels)
+  const { min, max, step } = sharedValueRange(block.chartKind, block.panels)
+  const y = { min, max, ticks: { stepSize: step } }
   return block.panels.map((panel) => {
     const { type, data } = chartConfigOf({
       kind: "chart",
@@ -295,7 +280,13 @@ export function chartGridConfigsOf(block: ChartGridBlock): readonly ChartGridPan
       fold: "",
       aside: "",
     })
-    return { heading: panel.heading, config: { type, data, options: { scales: { y: range } } } }
+    const config = {
+      type,
+      data,
+      options: { scales: { y } },
+      tsukumo: { height: CHART_GRID_HEIGHT },
+    }
+    return { heading: panel.heading, config }
   })
 }
 
@@ -307,9 +298,43 @@ export function niceStep(raw: number): number {
   return nice * exponent
 }
 
+type ChartGridBlock = Extract<LeafComponent, { readonly kind: "chartGrid" }>
+
+type ChartValueRange = { readonly min: number; readonly max: number; readonly step: number }
+
+/** 格子の図1つの設定。値の軸（`y`）の範囲と目盛りの刻みは格子で共通。 */
+type ChartGridPanelConfig = {
+  readonly heading: string
+  readonly config: Omit<ChartBody, "options"> & {
+    readonly options: {
+      readonly scales: {
+        readonly y: {
+          readonly min: number
+          readonly max: number
+          readonly ticks: { readonly stepSize: number }
+        }
+      }
+    }
+    readonly tsukumo: { readonly height: number }
+  }
+}
+
+const CHART_GRID_TICK_COUNT = 5
+const CHART_LINE_PADDING_RATE = 0.08
+const CHART_GRID_NEGATIVE_LABEL_RATE = 0.12
+
 /** 刻みの掛け算で出る 0.30000000000000004 のような端数を落とす。 */
 export function roundedTick(value: number): number {
   return Number(value.toPrecision(12))
+}
+
+function horizontalBarHeightOf(rows: number): number {
+  return Math.max(CHART_MIN_HEIGHT, rows * CHART_ROW_HEIGHT + CHART_FRAME_HEIGHT)
+}
+
+/** arrow・span の高さ。項目が少なければ項目数に合わせて詰め、多ければ横棒と同じ高さで頭打ちにする。 */
+function pairHeightOf(rows: number): number {
+  return Math.min(rows * PAIR_ROW_HEIGHT + PAIR_FRAME_HEIGHT, horizontalBarHeightOf(rows))
 }
 
 function hasOnlyIntegers(block: Extract<LeafComponent, { readonly kind: "chart" }>): boolean {
@@ -386,7 +411,7 @@ function sharedValueRange(
 ): ChartValueRange {
   const values = panels.flatMap((panel) => panel.series.flatMap((series) => series.values))
   if (values.length === 0) {
-    return { min: 0, max: 1 }
+    return { min: 0, max: 1, step: 1 }
   }
   const low = Math.min(...values)
   const high = Math.max(...values)
@@ -398,7 +423,7 @@ function sharedValueRange(
   const step = niceStep(width / CHART_GRID_TICK_COUNT)
   const min = roundedTick(Math.floor(from / step) * step)
   const max = roundedTick(Math.ceil(to / step) * step)
-  return { min, max: max > min ? max : roundedTick(min + step) }
+  return { min, max: max > min ? max : roundedTick(min + step), step }
 }
 
 // 格子の棒は負の値の字を棒の端の下に書く。字の分（描く領域に対する割合の見込み）を最小値の外へ空ける。

@@ -9,6 +9,8 @@ export type ChartPalette = {
   readonly dimmedSeries: readonly string[]
   readonly dimmedOther: string
   readonly muted: string
+  /** 色を持たない部分が隣り合っても見分けるための、`muted` から順に濃くした灰の並び（share の部分だけが使う）。 */
+  readonly mutedParts: readonly string[]
   readonly states: Readonly<Record<Exclude<ReportChartTone, "none">, string>>
 }
 
@@ -52,6 +54,7 @@ export type EmphasisAxis = "point" | "series"
 /**
  * 強調する項目だけ先頭の系列色、ほかは `muted` にする。色を持つ系列は `undefined`。
  * 系列が2つ以上の bar（`point` で `seriesCount` が2以上）は系列を色相で分けたまま、強調する項目を系列 `index` の色、ほかを同じ系列の暗い色にする。
+ * share（`series`）の `muted` の部分は、前にある `muted` の部分の数で `mutedParts` の濃さを変える。
  * 強調が無いときは {@link colorsForDataset} を使う。
  */
 export function emphasisColorsForDataset(
@@ -68,7 +71,11 @@ export function emphasisColorsForDataset(
   const emphasized = perSeries
     ? (palette.series[index] ?? palette.other)
     : (palette.series[0] ?? palette.other)
-  const rest = perSeries ? (palette.dimmedSeries[index] ?? palette.dimmedOther) : palette.muted
+  const rest = perSeries
+    ? (palette.dimmedSeries[index] ?? palette.dimmedOther)
+    : emphasis.axis === "series"
+      ? mutedPartColor(palette, index, (position) => !emphasis.positions.includes(position))
+      : palette.muted
   return colorsByAxis(dataset, index, emphasis.axis, (position) =>
     emphasis.positions.includes(position) ? emphasized : rest,
   )
@@ -76,7 +83,7 @@ export function emphasisColorsForDataset(
 
 /**
  * `axis` が series なら系列 `index`（share の部分）、point ならデータ点（bar の項目）を、`tones` の同じ位置の状態の色にする。
- * `none` と語の無い位置は `muted`。
+ * `none` と語の無い位置は `muted`（share の部分は、前にある `none` の部分の数で `mutedParts` の濃さを変える）。
  * 色を持つ系列は `undefined`。
  */
 export function tonedColorsForDataset(
@@ -85,10 +92,25 @@ export function tonedColorsForDataset(
   palette: ChartPalette,
   toning: { readonly tones: readonly ReportChartTone[]; readonly axis: EmphasisAxis },
 ): DatasetColors | undefined {
+  const toneAt = (position: number): ReportChartTone => toning.tones[position] ?? "none"
+  const muted =
+    toning.axis === "series"
+      ? mutedPartColor(palette, index, (position) => toneAt(position) === "none")
+      : palette.muted
   return colorsByAxis(dataset, index, toning.axis, (position) => {
-    const tone = toning.tones[position] ?? "none"
-    return tone === "none" ? palette.muted : palette.states[tone]
+    const tone = toneAt(position)
+    return tone === "none" ? muted : palette.states[tone]
   })
+}
+
+/** 部分 `index` の灰。前にある灰の部分（`isMuted`）の数で濃さを選び、使い切ったら先頭へ戻る。 */
+function mutedPartColor(
+  palette: ChartPalette,
+  index: number,
+  isMuted: (position: number) => boolean,
+): string {
+  const before = Array.from({ length: index }, (_, position) => position).filter(isMuted).length
+  return palette.mutedParts[before % palette.mutedParts.length] ?? palette.muted
 }
 
 /** 位置から色を返す関数を、axis が series なら系列 `index` に1色、point ならデータ点ごとに配る。色を持つ系列は `undefined`。 */

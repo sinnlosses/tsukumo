@@ -353,10 +353,10 @@ describe("samplesLayoutOf の測った順の軸", () => {
   })
 
   it.each([
-    [20, ["1", "5", "10", "15", "20"]],
-    [21, ["1", "5", "10", "15", "21"]],
     [3, ["1", "2", "3"]],
-  ])("%i 回の目盛りは 1・刻みの倍数・最後の回", (count, texts) => {
+    [8, ["1", "2", "3", "4", "5", "6", "7", "8"]],
+    [21, ["5", "10", "15", "20"]],
+  ])("%i 回の目盛りは等間隔", (count, texts) => {
     const layout = orderLayout(Array.from({ length: count }, (_, index) => index))
 
     expect(layout.runTicks.map((tick) => tick.text)).toEqual(texts)
@@ -408,11 +408,13 @@ describe("samplesLayoutOf の外れた点", () => {
       "18",
     ])
     expect(layout.runTicks.map((tick) => tick.text)).toEqual([
-      "1",
+      "2",
       "5",
+      "8",
       "10",
       "12",
-      "15",
+      "14",
+      "16",
       "18",
       "20",
     ])
