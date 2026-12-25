@@ -2,6 +2,7 @@ import { Search } from "lucide-react"
 import { useState, type ReactElement } from "react"
 
 import { useExternalSync } from "../../../../hooks/use-external-sync.ts"
+import { Button } from "../../../ui/button/button.tsx"
 import styles from "./screen-nav-settings-dialog.module.css"
 import { SettingsSearchField } from "./settings-search-field.tsx"
 
@@ -24,16 +25,20 @@ export function SettingsHeadSearch(props: {
 
   if (!open) {
     return (
-      <button
-        type="button"
+      <Button
+        variant="ghost"
+        size="subheading"
+        pressed="none"
+        disabled={false}
+        disclosure={{ kind: "none" }}
+        ariaLabel="設定を探す"
         className={styles["head-search"]}
-        aria-label="設定を探す"
         onClick={() => {
           setOpen(true)
         }}
       >
         <Search size={18} strokeWidth={1.8} />
-      </button>
+      </Button>
     )
   }
   return (

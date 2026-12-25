@@ -4,6 +4,7 @@
 import { RotateCcw } from "lucide-react"
 import type { ReactElement, ReactNode, Ref } from "react"
 
+import { Button } from "../../../ui/button/button.tsx"
 import { Text } from "../../../ui/text/text.tsx"
 import styles from "./screen-nav-settings.module.css"
 
@@ -48,15 +49,19 @@ export function ScreenNavSettingsRowFrame({
       >
         <div className={styles["screen-nav-settings-control-main"]}>{props.children}</div>
         {reset.kind === "shown" && (
-          <button
-            type="button"
-            className={styles["screen-nav-settings-item-reset"]}
-            aria-label={reset.title}
+          <Button
+            variant="ghost"
+            size="label"
+            pressed="none"
+            disabled={false}
+            disclosure={{ kind: "none" }}
+            ariaLabel={reset.title}
             title={reset.title}
+            className={styles["screen-nav-settings-item-reset"]}
             onClick={reset.onReset}
           >
             <RotateCcw size={14} strokeWidth={1.8} />
-          </button>
+          </Button>
         )}
       </div>
       {props.marked && (

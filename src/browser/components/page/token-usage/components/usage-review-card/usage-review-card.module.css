@@ -468,16 +468,7 @@
   cursor: default;
 }
 .usage-review-proposal-dismiss {
-  padding: var(--space-sm);
-  border: none;
-  background: none;
-  color: var(--usage-ink-faint);
-  font-size: var(--font-label);
-  white-space: nowrap;
-  cursor: pointer;
-}
-.usage-review-proposal-dismiss:hover {
-  color: var(--usage-ink-cell);
+  padding-inline: var(--inline-control);
 }
 @media (max-width: 760px) {
   /* フェーズの一覧は2列だと1件が狭すぎて右の数が詰まるので1列にする。 */

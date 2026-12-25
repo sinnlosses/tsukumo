@@ -15,6 +15,7 @@ import type {
 } from "../../../../../../shared/usage/usage-proposal.ts"
 import type { UsageProposalRunOutcome } from "../../../../../../shared/usage/usage-review.ts"
 import { formatCount } from "../../../../../utils/format-count.ts"
+import { Button } from "../../../../ui/button/button.tsx"
 import { Collapsible } from "../../../../ui/collapsible/collapsible.tsx"
 import { Text } from "../../../../ui/text/text.tsx"
 import type {
@@ -131,13 +132,17 @@ export function UsageProposalCard(props: {
         >
           {FOLLOW_UP_LABELS[proposal.followUp]}
         </button>
-        <button
-          type="button"
+        <Button
+          variant="ghost"
+          size="label"
+          pressed="none"
+          disabled={false}
+          disclosure={{ kind: "none" }}
           className={styles["usage-review-proposal-dismiss"]}
           onClick={proposal.onDismiss}
         >
           {DISMISS_LABEL}
-        </button>
+        </Button>
       </div>
     </article>
   )

@@ -210,8 +210,15 @@ describe("タスクのモーダルの作業先の絞り込み", () => {
   it("作業先の札を押すとその作業先の行だけに絞れ、閉じて開き直すと全部に戻る", () => {
     const board = renderSelectionBoard(REPO_TASKS, OPEN_FIRST)
     const group = within(screen.getByRole("group", { name: "作業先で絞る" }))
+    const pressed = (name: string | RegExp): string | null =>
+      group.getByRole("button", { name }).getAttribute("aria-pressed")
+
+    expect(pressed("すべて")).toBe("true")
 
     fireEvent.click(group.getByRole("button", { name: /^repo-b/ }))
+
+    expect(pressed(/^repo-b/)).toBe("true")
+    expect(pressed("すべて")).toBe("false")
 
     const optionIds = (): readonly string[] =>
       screen.getAllByRole("option").map((option) => option.id)

@@ -5,6 +5,7 @@
 import type { ReactElement } from "react"
 
 import { BoardFilterBar } from "../../../components/ui/board-dialog/board-dialog.tsx"
+import { Button } from "../../../components/ui/button/button.tsx"
 import { ListChecksIcon } from "../../../components/ui/icon/icon.tsx"
 import type {
   TaskBoardDraftSort,
@@ -55,25 +56,31 @@ export function TaskBoardFilterBar(props: {
       )}
       {props.workRepos.length > 0 && (
         <div role="group" aria-label="作業先で絞る" className={styles["task-board-work-repos"]}>
-          <button
-            type="button"
+          <Button
+            variant="ghost"
+            size="label"
+            pressed={props.workRepos.every((chip) => !chip.pressed) ? "on" : "off"}
+            disabled={false}
+            disclosure={{ kind: "none" }}
             className={styles["task-board-chip"]}
-            aria-pressed={props.workRepos.every((chip) => !chip.pressed)}
             onClick={() => props.onWorkRepo(undefined)}
           >
             すべて
-          </button>
+          </Button>
           {props.workRepos.map((chip) => (
-            <button
+            <Button
               key={chip.name}
-              type="button"
+              variant="ghost"
+              size="label"
+              pressed={chip.pressed ? "on" : "off"}
+              disabled={false}
+              disclosure={{ kind: "none" }}
               className={styles["task-board-chip"]}
-              aria-pressed={chip.pressed}
               onClick={() => props.onWorkRepo(chip.name)}
             >
               {chip.name}{" "}
               <span className={styles["task-board-chip-count"]}>{String(chip.count)}</span>
-            </button>
+            </Button>
           ))}
         </div>
       )}

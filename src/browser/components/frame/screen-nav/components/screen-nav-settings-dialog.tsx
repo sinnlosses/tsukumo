@@ -6,7 +6,6 @@ import { Settings, X } from "lucide-react"
 import { useState, type ReactElement } from "react"
 
 import { useSettingsRequest } from "../../../../stores/settings-request.ts"
-import { focusPressedOpener } from "../../../../utils/focus-return.ts"
 import { Button } from "../../../ui/button/button.tsx"
 import { Dialog } from "../../../ui/dialog/dialog.tsx"
 import { Text } from "../../../ui/text/text.tsx"
@@ -44,20 +43,20 @@ export function ScreenNavSettingsGear(props: {
   // `shellStyles` の class は見た目を持たず、`screen-nav.module.css` の `@media` の選択子を当てるためだけに重ねる。
   return (
     <div className={clsx(gearStyles["screen-nav-settings"], shellStyles["screen-nav-settings"])}>
-      <button
-        type="button"
+      <Button
+        variant="ghost"
+        size="body"
+        pressed="none"
+        disabled={false}
+        disclosure={{ kind: "dialog" }}
         id={SETTINGS_GEAR_DOM_ID}
-        className={gearStyles["screen-nav-settings-toggle"]}
-        aria-haspopup="dialog"
-        aria-label={SETTINGS_LABEL}
+        ariaLabel={SETTINGS_LABEL}
         title={SETTINGS_LABEL}
-        onClick={(event) => {
-          focusPressedOpener(event.currentTarget)
-          gear.onOpen()
-        }}
+        className={gearStyles["screen-nav-settings-toggle"]}
+        onClick={gear.onOpen}
       >
         <Settings size={18} strokeWidth={1.8} />
-      </button>
+      </Button>
       <Dialog
         open={gear.open}
         ariaLabel={SETTINGS_LABEL}
@@ -100,14 +99,18 @@ function ScreenNavSettingsDialogBody(props: { readonly guard: DraftGuard }): Rea
           設定
         </Text>
         {layout === "chip-low" && <SettingsHeadSearch value={query} onChange={setQuery} />}
-        <button
-          type="button"
+        <Button
+          variant="ghost"
+          size="subheading"
+          pressed="none"
+          disabled={false}
+          disclosure={{ kind: "none" }}
+          ariaLabel="閉じる（Esc）"
           className={styles["close"]}
-          aria-label="閉じる（Esc）"
           onClick={guard.requestClose}
         >
           <X size={18} strokeWidth={1.8} />
-        </button>
+        </Button>
       </header>
       <div className={styles["main"]}>
         {layout === "side" ? (

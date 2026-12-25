@@ -1,6 +1,7 @@
 import clsx from "clsx"
 import { Fragment, type ReactElement } from "react"
 
+import { Button } from "../../../ui/button/button.tsx"
 import { Text } from "../../../ui/text/text.tsx"
 import type { NavMark } from "../domain/settings-nav-mark.ts"
 import styles from "./screen-nav-settings-dialog.module.css"
@@ -63,13 +64,17 @@ export function SettingsFaceList(props: {
         )
       })}
       <span className={styles["nav-spacer"]} />
-      <button
-        type="button"
-        className={clsx(styles["nav-item"], styles["nav-foot"])}
+      <Button
+        variant="ghost"
+        size="body"
+        pressed="none"
+        disabled={false}
+        disclosure={{ kind: "none" }}
+        className={styles["nav-foot"]}
         onClick={onReplayFirstNotes}
       >
         初回の説明をもう一度出す
-      </button>
+      </Button>
     </>
   )
 }

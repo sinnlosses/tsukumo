@@ -9,29 +9,9 @@
   scrollbar-width: none;
 }
 .task-board-chip {
-  display: inline-flex;
   flex: none;
-  align-items: center;
-  gap: var(--inline-control);
-  height: 28px;
   padding: 0 var(--inline-control);
-  border: 1px solid transparent;
   border-radius: var(--radius-md);
-  background: transparent;
-  color: var(--ink-quiet);
-  font: inherit;
-  font-size: var(--font-label);
-  white-space: nowrap;
-  cursor: pointer;
-}
-.task-board-chip:hover {
-  color: var(--ink);
-}
-/* 選んでいる札は一段明るい地と字。色だけに頼らないよう枠も一段明るくする。 */
-.task-board-chip[aria-pressed="true"] {
-  border-color: color-mix(in srgb, var(--rule), var(--ink) 20%);
-  background: var(--surface-raised);
-  color: var(--ink);
 }
 .task-board-chip-count {
   color: var(--ink-soft);

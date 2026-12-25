@@ -34,21 +34,11 @@
   margin: 0;
 }
 .close {
-  display: flex;
-  align-items: center;
-  justify-content: center;
   width: 32px;
   height: 32px;
   margin-left: auto;
   padding: 0;
-  border: none;
   border-radius: var(--radius-md);
-  background: transparent;
-  color: var(--ink-quiet);
-  cursor: pointer;
-}
-.close:hover {
-  color: var(--ink);
 }
 .main {
   display: flex;
@@ -145,7 +135,9 @@
   flex: 1;
 }
 .nav-foot {
-  font-size: var(--font-label);
+  justify-content: flex-start;
+  padding-inline: var(--gutter-region);
+  border-radius: var(--radius-md);
 }
 .nav-item:hover {
   color: var(--ink);
@@ -210,18 +202,11 @@
 }
 /* 背の低い窓で頭に寄せる、探す欄の虫眼鏡。 */
 .head-search {
-  display: flex;
   flex: none;
-  align-items: center;
-  justify-content: center;
   width: 32px;
   height: 32px;
   padding: 0;
-  border: none;
   border-radius: var(--radius-md);
-  background: transparent;
-  color: var(--ink-quiet);
-  cursor: pointer;
 }
 .head-title:not(:has(+ .head-field)) {
   flex: 1;

@@ -3,6 +3,7 @@
 import { X } from "lucide-react"
 import type { ReactElement } from "react"
 
+import { Button } from "../../components/ui/button/button.tsx"
 import styles from "./map-box-badge.module.css"
 import { MAP_LEVEL_TEXT, type MapBoxBadgeValue } from "./map-box-mention.ts"
 
@@ -17,14 +18,18 @@ export function MapBoxBadge({ badge, onRemove }: MapBoxBadgeProps): ReactElement
       <span className={styles["badge-title"]}>{badge.title}</span>
       <span className={styles["badge-level"]}>{MAP_LEVEL_TEXT[badge.level]}</span>
       {onRemove !== undefined && (
-        <button
-          type="button"
+        <Button
+          variant="ghost"
+          size="label"
+          pressed="none"
+          disabled={false}
+          disclosure={{ kind: "none" }}
+          ariaLabel="このモジュールのバッジを外す"
           className={styles["badge-remove"]}
-          aria-label="このモジュールのバッジを外す"
           onClick={onRemove}
         >
           <X size={12} strokeWidth={2.5} aria-hidden="true" />
-        </button>
+        </Button>
       )}
     </span>
   )
