@@ -108,7 +108,7 @@
 
 **背景**: 仕事の画面にも雑談と同じキャラクターの背景（`--character-background-image`）と覆い（`--character-veil`。既定 0.75・下限 0.7）を画面全体に敷く
 （`docs/architecture/adr/0105-phone-work-screen-parity-second.md` ①）。
-頭はすりガラスの帯 `--panel-glass-strip`、本文は覆いの上にそのまま字を置く。旗 `narrowGround` は左の列を出さないことだけを決める。
+頭はすりガラスの帯 `--panel-glass-strip`。仕事の画面の本文は、覆いの上に領域の紙（濃く敷いた `surface`。`docs/architecture/display/main-view.md`）を敷いて字を置き、雑談は覆いの上にそのまま置く。旗 `narrowGround` は左の列を出さないことだけを決める。
 
 **部品の行き先**（いまの狭い画面の部品を1つずつ）:
 

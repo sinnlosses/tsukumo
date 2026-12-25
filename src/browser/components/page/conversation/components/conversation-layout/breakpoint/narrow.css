@@ -42,6 +42,11 @@
     border-radius: 0;
     background-color: transparent;
   }
+  /* 仕事の画面は本文の領域が紙になる。背景の絵の上で細い線と弱い字が沈まないよう、`surface` を濃く敷く（雑談は背景を見せる）。
+     `ink` は混ぜない。地が明るくなると `--rule-quiet` の格子線と行の罫線が地の色に重なって消える。 */
+  .layout-grid:not([data-collapse-character="true"]) .layout-region.layout-main {
+    background-color: color-mix(in srgb, var(--surface) calc(var(--panel-fill) + 43%), transparent);
+  }
   .layout-region.layout-left {
     order: 2;
   }
