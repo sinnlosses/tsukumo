@@ -6,6 +6,7 @@ import {
   SETTING_GROUP_HEADING,
   type SettingEntry,
 } from "../../../../domain/setting-entry.ts"
+import { RowButton } from "../../../ui/row-button/row-button.tsx"
 import { Text } from "../../../ui/text/text.tsx"
 import styles from "./screen-nav-settings-dialog.module.css"
 
@@ -49,8 +50,8 @@ export function SettingsSearchResultList(props: {
         <ul className={styles["result-list"]}>
           {hits.map((entry) => (
             <li key={entry.itemKey}>
-              <button
-                type="button"
+              <RowButton
+                hover="self"
                 className={styles["result"]}
                 onClick={() => {
                   onPick({ faceKey: entry.faceKey, itemKey: entry.itemKey })
@@ -70,7 +71,7 @@ export function SettingsSearchResultList(props: {
                   {" — "}
                   <Highlighted text={entry.description} word={word} />
                 </span>
-              </button>
+              </RowButton>
             </li>
           ))}
         </ul>

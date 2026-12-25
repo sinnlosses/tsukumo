@@ -1,7 +1,7 @@
-import clsx from "clsx"
 import { Fragment, type ReactElement } from "react"
 
 import { Button } from "../../../ui/button/button.tsx"
+import { RowButton } from "../../../ui/row-button/row-button.tsx"
 import { Text } from "../../../ui/text/text.tsx"
 import type { NavMark } from "../domain/settings-nav-mark.ts"
 import styles from "./screen-nav-settings-dialog.module.css"
@@ -38,8 +38,8 @@ export function SettingsFaceList(props: {
               const isSelected = face.key === selectedKey
               const mark = marks.get(face.key) ?? { unsaved: false, changedCount: 0 }
               return (
-                <button
-                  type="button"
+                <RowButton
+                  hover="self"
                   key={face.key}
                   title={
                     mark.unsaved
@@ -48,8 +48,8 @@ export function SettingsFaceList(props: {
                         ? `既定と違う項目が ${String(mark.changedCount)} 件ある`
                         : undefined
                   }
-                  className={clsx(styles["nav-item"], isSelected && styles["nav-item-selected"])}
-                  aria-current={isSelected ? "page" : undefined}
+                  className={styles["nav-item"]}
+                  current={isSelected ? "page" : undefined}
                   onClick={() => {
                     onPickFace(face.key)
                   }}
@@ -57,7 +57,7 @@ export function SettingsFaceList(props: {
                   <Icon size={16} strokeWidth={1.8} />
                   {face.label}
                   <NavMarkBadges mark={mark} />
-                </button>
+                </RowButton>
               )
             })}
           </Fragment>

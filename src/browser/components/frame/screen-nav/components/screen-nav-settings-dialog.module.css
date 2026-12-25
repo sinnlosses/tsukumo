@@ -84,18 +84,9 @@
   display: flex;
   flex-direction: column;
   gap: var(--stack-tight);
-  width: 100%;
   padding: var(--inset-control);
-  border: none;
   border-radius: var(--radius-md);
-  background: transparent;
   color: var(--ink);
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-}
-.result:hover {
-  background: color-mix(in srgb, var(--accent) 12%, transparent);
 }
 .result-name {
   font-weight: 700;
@@ -115,20 +106,14 @@
   margin: var(--stack-group) var(--inline-control) var(--stack-block);
 }
 .nav-item {
-  position: relative;
   display: flex;
   align-items: center;
   gap: var(--space-sm);
   height: 36px;
   padding: 0 var(--space-md);
-  border: none;
   border-radius: var(--radius-md);
-  background: transparent;
   color: var(--ink-quiet);
-  font: inherit;
   font-size: var(--font-secondary);
-  text-align: left;
-  cursor: pointer;
 }
 /* ページではなく操作なので、ナビの下端に寄せて並びと切り離す。 */
 .nav-spacer {
@@ -142,15 +127,15 @@
 .nav-item:hover {
   color: var(--ink);
 }
-.nav-item-selected {
+.nav-item[aria-current="page"] {
   background: color-mix(in srgb, var(--accent) 12%, transparent);
   color: var(--ink);
   font-weight: 700;
 }
-.nav-item-selected svg {
+.nav-item[aria-current="page"] svg {
   color: var(--accent);
 }
-.nav-item-selected::before {
+.nav-item[aria-current="page"]::before {
   content: "";
   position: absolute;
   top: 8px;

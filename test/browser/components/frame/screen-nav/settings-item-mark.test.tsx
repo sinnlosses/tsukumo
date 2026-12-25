@@ -69,5 +69,9 @@ describe("設定の既定と違う項目の印", () => {
       "新しいセッション3",
     )
     expect(within(nav).getByRole("button", { name: "見た目" }).textContent).toBe("見た目")
+    expect(
+      within(nav).getByRole("button", { name: "新しいセッション" }).getAttribute("title"),
+    ).toBe("既定と違う項目が 3 件ある")
+    expect(within(nav).getByRole("button", { name: "見た目" }).getAttribute("title")).toBeNull()
   })
 })

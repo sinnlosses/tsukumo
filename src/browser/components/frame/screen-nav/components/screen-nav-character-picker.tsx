@@ -4,6 +4,7 @@ import clsx from "clsx"
 import { useId, type ReactElement } from "react"
 
 import { Button } from "../../../ui/button/button.tsx"
+import { RowButton } from "../../../ui/row-button/row-button.tsx"
 import { Surface } from "../../../ui/surface/surface.tsx"
 import { Text } from "../../../ui/text/text.tsx"
 import { CharacterFace } from "../../character-face.tsx"
@@ -80,10 +81,10 @@ export function ScreenNavCharacterPicker(props: ScreenNavCharacterPickerProps): 
           >
             {picker.options.map((option) => (
               <li key={option.name}>
-                <button
-                  type="button"
+                <RowButton
+                  hover="self"
                   className={styles["screen-nav-character-picker-option"]}
-                  aria-current={option.inUse}
+                  current={option.inUse}
                   disabled={picker.blocked && !option.inUse}
                   title={option.inUse ? undefined : picker.blockedTitle}
                   onClick={() => picker.onPick(option.name)}
@@ -114,7 +115,7 @@ export function ScreenNavCharacterPicker(props: ScreenNavCharacterPickerProps): 
                       {IN_USE_MARK}
                     </Text>
                   )}
-                </button>
+                </RowButton>
               </li>
             ))}
           </ul>

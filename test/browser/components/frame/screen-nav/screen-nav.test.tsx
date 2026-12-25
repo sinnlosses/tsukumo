@@ -161,10 +161,18 @@ describe("ScreenNav", () => {
       }
       fireEvent.click(face)
 
-      expect(screen.getByRole("button", { name: "架空の同居人" }).hasAttribute("disabled")).toBe(
-        true,
-      )
-      fireEvent.click(screen.getByRole("button", { name: /^架空の精霊/u }))
+      const other = screen.getByRole("button", { name: "架空の同居人" })
+      const current = screen.getByRole("button", { name: /^架空の精霊/u })
+      expect(other.getAttribute("aria-disabled")).toBe("true")
+      expect(other.getAttribute("title")).toBe(FRAME_ERROR_REASON.switchDuringTurn)
+      expect(other.getAttribute("aria-current")).toBe("false")
+      expect(current.getAttribute("aria-current")).toBe("true")
+
+      fireEvent.click(other)
+      expect(screen.getByRole("list", { name: "キャラクター" })).toBeDefined()
+      expect(sent).toEqual([])
+
+      fireEvent.click(current)
       expect(sent).toEqual([])
     })
 
