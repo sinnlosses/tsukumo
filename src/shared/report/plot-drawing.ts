@@ -1,7 +1,7 @@
 // `plot` を描く形（図の値か、表に落とすか）を1回だけ決める。
 
-import type { ReportPlot } from "../../../shared/report/figure-grammar.ts"
 import { plotFormOf } from "./figure-decision.ts"
+import type { ReportPlot } from "./figure-grammar.ts"
 import { plotChartOf } from "./plot-chart.ts"
 import { plotGaugeOf } from "./plot-gauge.ts"
 import { plotHistogramOf } from "./plot-histogram.ts"

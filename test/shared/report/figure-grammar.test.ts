@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest"
 
-import { plotDrawingOf } from "../../../src/browser/domain/report/plot-drawing.ts"
 import { reportLeafLayoutOf } from "../../../src/browser/domain/report/report-leaf-value.ts"
 import { reportUsageEntryOf } from "../../../src/server/report/core/usage/report-usage.ts"
 import { plotRows } from "../../../src/shared/report/figure-grammar.ts"
+import { plotDrawingOf } from "../../../src/shared/report/plot-drawing.ts"
 import { parseLeafComponents, type LeafComponent } from "../../../src/shared/report/report-block.ts"
 import { reportOfSections } from "../../fixture/report-event.ts"
 

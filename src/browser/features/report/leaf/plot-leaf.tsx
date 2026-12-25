@@ -4,7 +4,7 @@ import type { ReactElement } from "react"
 
 import type { A2uiReportPart } from "../../../../shared/report/a2ui-report-outline.ts"
 import { plotRows } from "../../../../shared/report/figure-grammar.ts"
-import { plotDrawingOf, type PlotDrawing } from "../../../domain/report/plot-drawing.ts"
+import { plotDrawingOf, type PlotDrawing } from "../../../../shared/report/plot-drawing.ts"
 import type { LeafValue } from "../../../domain/report/report-leaf-value.ts"
 import { chartConfigOf } from "../domain/chart-config.ts"
 import { FigureFence } from "../markdown.tsx"

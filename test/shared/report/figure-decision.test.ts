@@ -7,9 +7,9 @@ import {
   type FigureDeclaration,
   type FigureDecision,
   plotFormOf,
-} from "../../../../src/browser/domain/report/figure-decision.ts"
-import type { FigureForm } from "../../../../src/shared/report/figure-grammar.ts"
-import type { FigurePreference } from "../../../../src/shared/session/session-default.ts"
+} from "../../../src/shared/report/figure-decision.ts"
+import type { FigureForm } from "../../../src/shared/report/figure-grammar.ts"
+import type { FigurePreference } from "../../../src/shared/session/session-default.ts"
 
 const FIGURE_PREFERENCES: readonly FigurePreference[] = ["chart", "text"]
 

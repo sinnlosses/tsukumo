@@ -3,8 +3,8 @@
 // 番号は節をまたいで並びの順に通しで数える。
 
 import { LEAF_COMPONENTS } from "../../../shared/report/leaf-component-table.ts"
+import { plotDrawingOf } from "../../../shared/report/plot-drawing.ts"
 import type { LeafComponent, ReportSection } from "../../../shared/report/report-block.ts"
-import { plotDrawingOf } from "./plot-drawing.ts"
 import type { CaptionKind } from "./report-caption.ts"
 import { REPORT_NOTE_KINDS } from "./report-notation.ts"
 

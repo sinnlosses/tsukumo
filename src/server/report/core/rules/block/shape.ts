@@ -54,6 +54,20 @@ export function drawsShape(leaf: ReportOutlineLeaf): boolean {
   }
 }
 
+/** `totals` は `heat` の範囲の合計なので、`heat` の無い表では何も描かれない。 */
+export function hasTotalsWithoutHeat(leaf: ReportOutlineLeaf): boolean {
+  return leaf.component === "Table" && leaf.totals === true && leaf.heat === undefined
+}
+
+/** 項目の `source` は `flow` だけが描く。 */
+export function hasUndrawnSource(leaf: ReportOutlineLeaf): boolean {
+  return (
+    leaf.component === "ItemList" &&
+    leaf.style !== "flow" &&
+    leaf.items.some((item) => item.source.trim() !== "")
+  )
+}
+
 const MIN_CARDS = 2
 const MAX_CARDS = 4
 

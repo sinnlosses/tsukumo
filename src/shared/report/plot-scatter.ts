@@ -2,8 +2,8 @@
 
 import { z } from "zod"
 
-import type { ReportPlot } from "../../../shared/report/figure-grammar.ts"
 import type { PlotFormResolution } from "./figure-decision.ts"
+import type { ReportPlot } from "./figure-grammar.ts"
 import { quantileOf } from "./plot-quantile.ts"
 
 /** 四分位範囲のこの倍数より外にある値を外れ値とする。 */

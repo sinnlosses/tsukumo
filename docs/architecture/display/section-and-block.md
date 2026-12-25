@@ -216,8 +216,8 @@
 - **図の形を書き手が選ばず、問い・データ・関係を申告するのは `plot` の部品**（`src/shared/report/figure-grammar.ts`。`Section` の子にも `Report.figure` にも置ける）。
   申告は `question`（全角60字以内の1文）・`data`（列の並び。`name`・`type`〔`N`・`O`・`T`・`Q`〕・`values`）・`relation`（8語）の3つで、色・座標は書けない。
   型と値の整合（列の長さの一致・`Q` の列は数だけ）は schema が見て、外れた呼び出しは `report` の入力の検査で弾かれる。
-  形は決定表（`src/browser/domain/report/figure-decision.ts` の `plotFormOf`。行と境は `docs/architecture/display/block-criteria.md`「図の決定表」）が申告から決める。
-  書き手は任意の欄 `form` で形を上書きでき、置いてはならない形は採らずに決定表の形で描き、図派・文派のどちらの既定で決めた形とも違う形は通す（どちらも差し戻さず、数えもしない）。
+  形は決定表（`src/shared/report/figure-decision.ts` の `plotFormOf`。行と境は `docs/architecture/display/block-criteria.md`「図の決定表」）が申告から決める。
+  書き手は任意の欄 `form` で形を上書きでき、置いてはならない形は採らずに決定表の形で描き、図派・文派のどちらの既定で決めた形とも違う形は描ければ通す。指定どおりに描けない `form`（置いてはならない形・表に落ちる形）は `undrawn-plot-form` で差し戻す。
   形ごとの描き方はまだ無く、どの形も `data` を `table` と同じ表として描く（題は `question`）。
 - **座標で見せる図は `svg` の部品で書く**（`docs/architecture/adr/0028-report-block-priority.md`「SVG（論点3）」）。
   書き手は題・viewBox の大きさ・図形（`rect`・`line`・`text`）を渡し、SVG の文字列は書かず、描く側が図形から組む。

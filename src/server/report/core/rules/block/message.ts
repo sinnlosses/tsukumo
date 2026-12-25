@@ -25,6 +25,10 @@ export function blockViolationMessage(violation: BlockViolation): string {
       return `行のセルの数が \`columns\` と揃わない表（\`Matrix\` とその \`footer\` の行を含む）が${violation.count}個ある。セルの数を一致させる`
     case "unlegended-table-tone":
       return `\`Table\` の \`tag\` のセルの \`tone\` が \`legend\` に無い（${toneFaultPositions(violation.faults)}）。\`legend\` に \`tone\` と名前を追加するか、\`tone\` を削除して1色にする（色だけで意味を言わない）`
+    case "totals-without-heat":
+      return `\`heat\` の無い \`Table\` に \`totals\` があるものが${violation.count}個ある。合計の行と列は \`heat\` の範囲にだけ足るので、\`heat\` を指定するか \`totals\` を削除する`
+    case "source-without-flow":
+      return `\`flow\` でない \`ItemList\` の項目に \`source\` があるものが${violation.count}個ある。\`source\` は描かれないので、\`text\` に書くか \`style\` を \`flow\` にする`
     case "long-table":
       return `行が${String(MAX_TABLE_ROWS + 1)}以上で \`rest\` が空の表が${violation.count}個ある。上位${String(MAX_TABLE_ROWS)}行までを残し、残りを \`rest\` に書く`
     case "sentence-table":

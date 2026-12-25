@@ -1,8 +1,8 @@
 // 決定表が bar・line・pie を返した `plot` を、`chart` の塊へ写す。写せない申告は表に落とすので `undefined`。
 
-import type { ReportPlot } from "../../../shared/report/figure-grammar.ts"
-import type { LeafComponent } from "../../../shared/report/report-block.ts"
 import type { PlotFormResolution } from "./figure-decision.ts"
+import type { ReportPlot } from "./figure-grammar.ts"
+import type { LeafComponent } from "./report-block.ts"
 
 type ReportChart = Extract<LeafComponent, { readonly kind: "chart" }>
 

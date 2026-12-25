@@ -1,5 +1,6 @@
 // 図の検査の家族。違反の型・検出・差し戻し文を持つ。
 
+import type { FigureForm } from "../../../../shared/report/figure-grammar.ts"
 import {
   drawnLeaves,
   type ReportOutline,
@@ -22,6 +23,7 @@ import {
   unknownMermaidCount,
 } from "./figure/diagram.ts"
 import { type FigureEscapeFault, figureEscapeFaults, figureEscapeMessage } from "./figure/escape.ts"
+import { undrawnPlotFormMessage, undrawnPlotForms } from "./figure/plot.ts"
 import {
   type TimelineBlockFault,
   timelineFaultPositions,
@@ -73,6 +75,12 @@ export type FigureViolation =
       readonly faults: readonly FigureEscapeFault[]
       readonly reportBodyForm: ReportBodyForm
     }
+  /** `plot` の `form` の指定どおりに描けず、表か別の形になる。`forms` は指定された形の名前だけ。 */
+  | {
+      readonly kind: "undrawn-plot-form"
+      readonly count: number
+      readonly forms: readonly FigureForm[]
+    }
 
 /** 図の違反を、当てはまらないもの（`count` が 0）も含めて並べる。 */
 export function detectFigureViolations(
@@ -86,8 +94,10 @@ export function detectFigureViolations(
   const graphToneFaults = graphToneFaultsInLeaves(drawn)
   const timelineFaultList = timelineFaults(timelinesOfLeaves(drawn))
   const escapeFaults = figureEscapeFaults(report, outline)
+  const undrawnForms = undrawnPlotForms(drawn)
 
   return [
+    { kind: "undrawn-plot-form", count: undrawnForms.length, forms: undrawnForms },
     { kind: "unknown-mermaid", count: unknownMermaidCount(drawn) },
     { kind: "broken-svg", count: svgFaults.length, faults: svgFaults },
     { kind: "unlegended-svg-tone", count: svgToneFaults.length, faults: svgToneFaults },
@@ -113,6 +123,7 @@ const FIGURE_KINDS: ReadonlySet<string> = new Set<FigureViolation["kind"]>([
   "mermaid-graph-notation",
   "broken-timeline",
   "figure-escape",
+  "undrawn-plot-form",
 ])
 
 export function isFigureViolation(violation: {
@@ -140,5 +151,7 @@ export function figureViolationMessage(violation: FigureViolation): string {
       return `\`Timeline\` の時刻に誤りがある（${timelineFaultPositions(violation.faults)}）。時刻は HH:MM・ISO の日時・分の数のどれか1つに統一し（日をまたぐなら ISO）、同じ lane の行は start の昇順、extra は昇順、end は start より後、出来事は at の昇順にし、\`emphasis\` と \`after\` は行の \`name\` と同じ字にする（\`after\` で待つ行は1つに特定できる名前にし、循環させない）。\`uncertain.until\` は終了（\`extra\` があればその最後）より後にし、一点の行には書かない`
     case "figure-escape":
       return figureEscapeMessage(violation.faults, violation.reportBodyForm)
+    case "undrawn-plot-form":
+      return undrawnPlotFormMessage(violation.forms)
   }
 }

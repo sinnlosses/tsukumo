@@ -1,7 +1,7 @@
 // 数直線と bullet の入力から、軸の範囲と各印の位置（0〜1 の割合）を決める。座標は書き手から受け取らない。
 
+import type { GaugeSpec } from "../../../../shared/report/plot-gauge.ts"
 import { clipText, clipWithEllipsis } from "../../../../shared/utils/clip-text.ts"
-import type { GaugeSpec } from "../../../domain/report/plot-gauge.ts"
 
 /** 軸の両端に空ける割合。端の印と字が枠から切れないようにする。 */
 const EDGE = 0.04

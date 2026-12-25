@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest"
 
-import { plotFormOf } from "../../../../src/browser/domain/report/figure-decision.ts"
-import { plotChartOf } from "../../../../src/browser/domain/report/plot-chart.ts"
-import { plotBlockSchema } from "../../../../src/shared/report/figure-grammar.ts"
+import { plotFormOf } from "../../../src/shared/report/figure-decision.ts"
+import { plotBlockSchema } from "../../../src/shared/report/figure-grammar.ts"
+import { plotChartOf } from "../../../src/shared/report/plot-chart.ts"
 
 type Column = { name: string; type: "N" | "O" | "T" | "Q"; values: (string | number)[] }
 

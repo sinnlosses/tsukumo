@@ -213,14 +213,14 @@ HTML の字として埋める部品（`htmlInline`）と、結論を 1 行の平
 ## 図の決定表
 
 `plot` の申告（列の型・行の数・`relation`）と利用者の図の既定から形と必須の注記を決める行の並びは、
-`src/browser/domain/report/figure-decision.ts` の `FIGURE_DECISION_ROWS` が正典で、上から当てて最初に当たった行を採り、どれにも当たらなければ `table`（注記は `unitInHeader`）にする。
+`src/shared/report/figure-decision.ts` の `FIGURE_DECISION_ROWS` が正典で、上から当てて最初に当たった行を採り、どれにも当たらなければ `table`（注記は `unitInHeader`）にする。
 図派は「図派」の列、文派は「文派」の列の形を採る。必須の注記は種類だけで、差や割合の値は組まない。
-書き手の `form` が下の「置かない形」に当たれば採らずに決定表の形で描く。図派・文派のどちらの既定で決めた形とも違う形は通す（どちらも差し戻さず、数えもしない）。
+書き手の `form` が下の「置かない形」に当たれば採らずに決定表の形で描く。図派・文派のどちらの既定で決めた形とも違う形は、描ければ通す。`auto`・`table` でない `form` が「置かない形」に当たるか、写せずに表に落ちるときは `undrawn-plot-form` で差し戻す。
 基数の境は `CARDINALITY_BOUNDS` の 1 か所に集めた目安で、実証された閾値ではない。
-決定表が `bar`・`line`・`pie` を返した `plot` は、`plotChartOf`（`src/browser/domain/report/plot-chart.ts`）が既存の `chart` の部品へ写して描く（始まりと終わりの量の `range` は `span`、前と後の量の `change` の `line` は `slope`、写せない申告は表）。
-`numberLine`・`bullet` を返した `plot` は、`plotGaugeOf`（`src/browser/domain/report/plot-gauge.ts`）が `number-line`・`bullet` のフェンスへ写す（bullet の区間は申告に無いので 0 から目標までの 1 つ。写せない申告は表）。座標と色は書き手に開かず、描画側が決める。値の列の名前は軸の端の単位として出る。目標・上限に対する値は、場面 `report-plot-target` で 1 対ずつの形が読めると確かめた（2 つの値の合計と上限は 1 枚の bullet に積めないので、書き手が合計を値の 1 行にする）。
+決定表が `bar`・`line`・`pie` を返した `plot` は、`plotChartOf`（`src/shared/report/plot-chart.ts`）が既存の `chart` の部品へ写して描く（始まりと終わりの量の `range` は `span`、前と後の量の `change` の `line` は `slope`、写せない申告は表）。
+`numberLine`・`bullet` を返した `plot` は、`plotGaugeOf`（`src/shared/report/plot-gauge.ts`）が `number-line`・`bullet` のフェンスへ写す（bullet の区間は申告に無いので 0 から目標までの 1 つ。写せない申告は表）。座標と色は書き手に開かず、描画側が決める。値の列の名前は軸の端の単位として出る。目標・上限に対する値は、場面 `report-plot-target` で 1 対ずつの形が読めると確かめた（2 つの値の合計と上限は 1 枚の bullet に積めないので、書き手が合計を値の 1 行にする）。
 ブラウザは `GaugeBlock`（`gauge-block.tsx`）が自前の SVG で描く。位置は `gauge-layout.ts` が軸の範囲から割合で決め、色は値・点が `--chart-series-1`、区間の帯が `--ink` の 26% の濃淡だけ（定性区間は 1〜5 個で、濃いほうから薄いほうへ）。
-`scatter`・`histogram` を返した `plot` は、`plotScatterOf`（`src/browser/domain/report/plot-scatter.ts`）・`plotHistogramOf`（`src/browser/domain/report/plot-histogram.ts`）が `scatter`・`histogram` のフェンスへ写す。
+`scatter`・`histogram` を返した `plot` は、`plotScatterOf`（`src/shared/report/plot-scatter.ts`）・`plotHistogramOf`（`src/shared/report/plot-histogram.ts`）が `scatter`・`histogram` のフェンスへ写す。
 散布は先頭の量を x、次を y にし、x か y が四分位範囲の 1.5 倍の柵の外にある点を外れ値として名前を添える（外れ値があるのに名前の列が無い申告は表）。
 ヒストグラムの階級幅は Freedman–Diaconis の規則（2 × 四分位範囲 × 個数の -1/3 乗）で、階級数は 1〜20、四分位範囲が 0 か全部同じ値なら 1 つ。中央値と範囲は必ず添える。数でない値が混ざる申告は表。
 ブラウザは `ScatterBlock`（`scatter-block.tsx`）・`HistogramBlock`（`histogram-block.tsx`）が自前の SVG で描く。横の位置は `scatter-layout.ts`・`histogram-layout.ts` が軸の範囲から割合で決め、色は点・中央値が `--chart-series-1`、ヒストグラムの棒が `--ink` の 26% の濃淡だけ。

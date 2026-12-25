@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest"
 
-import { plotFormOf } from "../../../../src/browser/domain/report/figure-decision.ts"
-import { plotHistogramOf } from "../../../../src/browser/domain/report/plot-histogram.ts"
-import { plotBlockSchema } from "../../../../src/shared/report/figure-grammar.ts"
+import { plotFormOf } from "../../../src/shared/report/figure-decision.ts"
+import { plotBlockSchema } from "../../../src/shared/report/figure-grammar.ts"
+import { plotHistogramOf } from "../../../src/shared/report/plot-histogram.ts"
 
 const ROWS = 25
 

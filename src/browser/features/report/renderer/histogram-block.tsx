@@ -3,8 +3,11 @@
 
 import type { ReactElement } from "react"
 
+import {
+  type HistogramSpec,
+  histogramSpecSchema,
+} from "../../../../shared/report/plot-histogram.ts"
 import { parseJsonWith } from "../../../../shared/utils/parse-json.ts"
-import { type HistogramSpec, histogramSpecSchema } from "../../../domain/report/plot-histogram.ts"
 import { percent } from "./gauge-layout.ts"
 import { histogramLayoutOf } from "./histogram-layout.ts"
 import styles from "./plot-figure.module.css"

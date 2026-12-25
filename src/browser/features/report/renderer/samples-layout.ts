@@ -5,7 +5,7 @@
 import { sortBy, zip } from "remeda"
 
 import type { A2uiReportComponent } from "../../../../shared/report/a2ui-report-catalog.ts"
-import { quantileOf } from "../../../domain/report/plot-quantile.ts"
+import { quantileOf } from "../../../../shared/report/plot-quantile.ts"
 import { niceStep, roundedTick } from "../domain/chart-config.ts"
 import { textWidth } from "../domain/graph-fold-text.ts"
 import { type GaugeAxis, positionOf } from "./gauge-layout.ts"

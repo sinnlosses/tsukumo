@@ -3,8 +3,8 @@
 
 import type { ReactElement } from "react"
 
+import { type GaugeSpec, gaugeSpecSchema } from "../../../../shared/report/plot-gauge.ts"
 import { parseJsonWith } from "../../../../shared/utils/parse-json.ts"
-import { type GaugeSpec, gaugeSpecSchema } from "../../../domain/report/plot-gauge.ts"
 import styles from "./gauge-block.module.css"
 import { gaugeLayoutOf, percent } from "./gauge-layout.ts"
 

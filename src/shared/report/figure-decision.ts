@@ -1,6 +1,6 @@
 // `plot` の申告（列の型・基数・関係）と利用者の図の既定から、形と必須の注記を決める決定表と、置いてはならない形の規則。
 
-import type { FigureForm, ReportPlot } from "../../../shared/report/figure-grammar.ts"
+import type { FigureForm, ReportPlot } from "./figure-grammar.ts"
 
 /**
  * 行の図派・文派のどちらの形を採るか。語は利用者の図の既定（`FigurePreference`）と同じ。

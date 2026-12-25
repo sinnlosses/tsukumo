@@ -1,6 +1,6 @@
 // 散布図の入力から、軸の範囲と各点の位置を決める。横は 0〜1 の割合、縦は画素。外れ値の名前は縦にずらして重ねない。
 
-import type { ScatterSpec } from "../../../domain/report/plot-scatter.ts"
+import type { ScatterSpec } from "../../../../shared/report/plot-scatter.ts"
 import {
   anchorOf,
   axisOf,

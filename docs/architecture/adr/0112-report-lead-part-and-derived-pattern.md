@@ -46,7 +46,7 @@
 | 使用記録は主の図の種類と報告の種類を持つ               | `src/server/report/core/usage/report-usage-record.ts`                                   | 版は 28。`figureKind`・`noneReason`・`taskGenre`・`taskOutcome`・`componentNames` がある                                      |
 | 数のカードは項目の配列                                 | `src/shared/report/report-block-comparison.ts` の `statItemsSchema`                     | 3〜4 項目の配列で、配列そのものに欄は足せない                                                                                 |
 | `Claims` の項目は主張・確度・根拠・確かめ方            | `src/shared/report/report-block-prose.ts` の `claimsBlockSchema`                        | `claim`・`certainty`・`basis`・`howToVerify`。確定でない項目は `howToVerify` を書く（空は `count` で数える）                  |
-| 計測値の並びに合う形は `Plot` に一部だけある           | `src/browser/domain/report/figure-decision.ts` の `FIGURE_DECISION_ROWS`                | 数直線は 2〜6 行、ヒストグラムは 21 行以上。7〜20 行に当たる形と、目標の線を重ねる欄は無い                                    |
+| 計測値の並びに合う形は `Plot` に一部だけある           | `src/shared/report/figure-decision.ts` の `FIGURE_DECISION_ROWS`                        | 数直線は 2〜6 行、ヒストグラムは 21 行以上。7〜20 行に当たる形と、目標の線を重ねる欄は無い                                    |
 | タスクの題・状態・依存はブラウザの状態にある           | `src/shared/repository/task-summary.ts` の `TaskSummaryItem`、`SessionState` の `tasks` | `id`・`summary`・`status`・`dependencies`・`difficulty`・`loopable`。閉じた課題は件数の上限で切られる（`omittedClosedCount`） |
 | 常設の規約と `report` の入力の形は字数の上限に近い     | `node scripts/dev/addition-margin.ts`、`report-notation.test.ts`                        | 上限までの余白は、規約 4 本の合計が 32 字、`report` の入力の形が 562 字、レポートの記法の規約が 3 字（2026-12-05 の実測）     |
 

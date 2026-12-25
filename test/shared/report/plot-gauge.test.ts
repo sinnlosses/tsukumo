@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest"
 
-import { plotFormOf } from "../../../../src/browser/domain/report/figure-decision.ts"
-import { plotGaugeOf } from "../../../../src/browser/domain/report/plot-gauge.ts"
-import { plotBlockSchema } from "../../../../src/shared/report/figure-grammar.ts"
+import { plotFormOf } from "../../../src/shared/report/figure-decision.ts"
+import { plotBlockSchema } from "../../../src/shared/report/figure-grammar.ts"
+import { plotGaugeOf } from "../../../src/shared/report/plot-gauge.ts"
 
 const plotOf = (relation: string, data: unknown[], form?: string) =>
   plotBlockSchema.parse({

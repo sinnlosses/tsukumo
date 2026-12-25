@@ -2,8 +2,8 @@
 
 import { z } from "zod"
 
-import type { ReportPlot } from "../../../shared/report/figure-grammar.ts"
 import type { PlotFormResolution } from "./figure-decision.ts"
+import type { ReportPlot } from "./figure-grammar.ts"
 
 type GaugeBand = {
   /** 区間の上端の値。下端は前の区間の上端（先頭は 0）。 */
