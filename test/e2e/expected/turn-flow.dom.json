@@ -415,10 +415,10 @@
                     {
                       "tag": "button",
                       "attributes": {
+                        "aria-label": "完了: report ツールの描き方を確かめたい（架空の依頼）",
+                        "aria-current": "true",
                         "data-outline-turn": "0",
                         "data-result": "done",
-                        "aria-current": "true",
-                        "aria-label": "完了: report ツールの描き方を確かめたい（架空の依頼）",
                         "type": "button"
                       },
                       "children": [
@@ -437,8 +437,8 @@
                     {
                       "tag": "button",
                       "attributes": {
-                        "data-level": "report",
                         "aria-current": "location",
+                        "data-level": "report",
                         "type": "button"
                       },
                       "children": [

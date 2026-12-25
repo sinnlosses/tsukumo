@@ -75,3 +75,68 @@ describe("やり取りの列のやり取りの行", () => {
     ).toContain("脇 2")
   })
 })
+
+describe("やり取りの列のレポートの行と見出しの行", () => {
+  it("行は data-level と title を持ち、現在地の行だけが aria-current=location を持つ", () => {
+    render(
+      <PresentationalReportOutline
+        visible
+        turnRows={[
+          {
+            id: 0,
+            title: "架空の依頼",
+            result: "done",
+            asideCount: 0,
+            headedSectionIds: [],
+            report: { kind: "none" },
+            isActive: true,
+          },
+        ]}
+        onSelectTurn={() => undefined}
+        reportRow={{ kind: "shown", label: "final", title: "架空の題", isActive: false }}
+        onSelectReport={() => undefined}
+        rows={[
+          {
+            level: "section",
+            text: "架空の節",
+            headingIndex: 0,
+            isActive: false,
+            inActiveSection: true,
+          },
+          {
+            level: "sub",
+            text: "架空の小節",
+            headingIndex: 1,
+            isActive: true,
+            inActiveSection: true,
+          },
+        ]}
+        contentRef={{ current: null }}
+        navRef={{ current: null }}
+        listRef={{ current: null }}
+        onNavKeyDown={() => undefined}
+        onSelect={() => undefined}
+        collapsed={false}
+        onToggleCollapse={() => undefined}
+        side="turns"
+        onSelectSide={() => undefined}
+        sessionCount={0}
+        sessionBody={undefined}
+        hiddenTurnCount={0}
+      />,
+    )
+
+    const rows = [...document.querySelectorAll("button[data-level]")]
+    expect(
+      rows.map((row) => [
+        row.getAttribute("data-level"),
+        row.getAttribute("title"),
+        row.getAttribute("aria-current"),
+      ]),
+    ).toEqual([
+      ["report", "架空の題\nレポートの見出しへは { } キー", null],
+      ["section", "架空の節", null],
+      ["sub", "架空の小節", "location"],
+    ])
+  })
+})

@@ -196,12 +196,29 @@ describe("左の札のセッション側", () => {
     expect(screen.queryByRole("region", { name: /セッション 7B/u })).toBeNull()
   })
 
-  it("末尾の口を押すと切り替え画面を開く", () => {
+  it("末尾の口を押すと切り替え画面を開き、押した口にフォーカスを置く", () => {
     renderOutline()
+    const opener = screen.getByRole("button", { name: /ほかの作業ツリー・探す/ })
 
-    fireEvent.click(screen.getByRole("button", { name: /ほかの作業ツリー・探す/ }))
+    fireEvent.click(opener)
 
     expect(useSessionSwitcherRequest.getState().open).toBe(true)
+    expect(document.activeElement).toBe(opener)
+  })
+
+  it("いまの行だけが aria-current を持ち、aria-expanded は押すと true になる", async () => {
+    renderOutline()
+    const free = await screen.findByRole("button", { name: /架空の昨日の作業/ })
+    const now = screen.getByRole("button", { name: /架空のいまの依頼/ })
+
+    expect([now.getAttribute("aria-current"), free.getAttribute("aria-current")]).toEqual([
+      "true",
+      null,
+    ])
+    expect(free.getAttribute("aria-expanded")).toBe("false")
+    fireEvent.click(free)
+
+    expect(free.getAttribute("aria-expanded")).toBe("true")
   })
 })
 

@@ -10,6 +10,7 @@ import type { ReactElement, ReactNode } from "react"
 
 import { withOccurrenceKeys } from "../../../../../domain/occurrence-key.ts"
 import { Button } from "../../../../ui/button/button.tsx"
+import { RowButton } from "../../../../ui/row-button/row-button.tsx"
 import { TabList } from "../../../../ui/tab-list/tab-list.tsx"
 import { Text } from "../../../../ui/text/text.tsx"
 import { TURN_RESULT_MARKS } from "../../domain/turn-result-mark.ts"
@@ -253,13 +254,12 @@ function TurnRow(props: {
   const { turn } = props
   const result = TURN_RESULT_MARKS[turn.result]
   return (
-    <button
-      type="button"
+    <RowButton
       className={styles["outline-turn"]}
-      {...{ [TURN_ROW_ATTRIBUTE]: turn.id }}
-      data-result={turn.result}
-      aria-current={turn.isActive ? "true" : undefined}
-      aria-label={`${result.label}: ${turn.title}${turn.asideCount > 0 ? `（補足メッセージ ${String(turn.asideCount)}件）` : ""}`}
+      hover="self"
+      attributes={{ [TURN_ROW_ATTRIBUTE]: String(turn.id), "data-result": turn.result }}
+      current={turn.isActive ? true : undefined}
+      ariaLabel={`${result.label}: ${turn.title}${turn.asideCount > 0 ? `（補足メッセージ ${String(turn.asideCount)}件）` : ""}`}
       title={turn.title}
       onClick={() => {
         props.onSelectTurn(turn.id)
@@ -276,7 +276,7 @@ function TurnRow(props: {
           </span>
         )}
       </span>
-    </button>
+    </RowButton>
   )
 }
 
@@ -290,11 +290,11 @@ function HeadingRows(props: {
   return (
     <>
       {reportRow.kind === "shown" && (
-        <button
-          type="button"
+        <RowButton
           className={styles["outline-row"]}
-          data-level="report"
-          aria-current={reportRow.isActive ? "location" : undefined}
+          hover="self"
+          attributes={{ "data-level": "report" }}
+          current={reportRow.isActive ? "location" : undefined}
           title={`${reportRow.title}\n${HEADING_STEP_KEY_HINT}`}
           onClick={props.onSelectReport}
         >
@@ -303,16 +303,19 @@ function HeadingRows(props: {
             {REPORT_LABEL_TEXT[reportRow.label]}
           </span>
           <span className={styles["outline-row-text"]}>{reportRow.title}</span>
-        </button>
+        </RowButton>
       )}
       {withOccurrenceKeys(props.rows, (row) => `${row.level}:${row.text}`).map(
         ({ key, item: row }) => (
-          <button
-            type="button"
+          <RowButton
             key={key}
-            className={clsx(styles["outline-row"], row.inActiveSection && styles["is-in-section"])}
-            data-level={row.level}
-            aria-current={row.isActive ? "location" : undefined}
+            className={styles["outline-row"]}
+            hover="self"
+            attributes={{
+              "data-level": row.level,
+              ...(row.inActiveSection && { "data-in-section": "" }),
+            }}
+            current={row.isActive ? "location" : undefined}
             title={row.text}
             onClick={() => {
               props.onSelect(row.headingIndex)
@@ -320,7 +323,7 @@ function HeadingRows(props: {
           >
             <span className={styles["outline-row-mark"]} aria-hidden="true" />
             <span className={styles["outline-row-text"]}>{row.text}</span>
-          </button>
+          </RowButton>
         ),
       )}
     </>

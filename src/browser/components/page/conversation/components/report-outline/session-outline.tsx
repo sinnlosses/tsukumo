@@ -8,10 +8,10 @@ import type { KeyboardEvent, ReactElement, RefObject } from "react"
 import { SESSION_PIN_REFUSAL_REASON } from "../../../../../../shared/frame-error-reason.ts"
 import type { SessionPinRefusal } from "../../../../../../shared/session/session-choice.ts"
 import type { SessionId } from "../../../../../../shared/session/session-id.ts"
-import { focusPressedOpener } from "../../../../../utils/focus-return.ts"
 import { Button } from "../../../../ui/button/button.tsx"
 import { PinIcon, ReturnIcon } from "../../../../ui/icon/icon.tsx"
 import { Kbd } from "../../../../ui/kbd/kbd.tsx"
+import { RowButton } from "../../../../ui/row-button/row-button.tsx"
 import {
   SESSION_OUTLINE_GROUP_LABELS,
   type SessionOutlineRow,
@@ -88,17 +88,15 @@ export function SessionOutline({
             ))}
           </div>
         ))}
-        <button
-          type="button"
+        <RowButton
           className={styles["outline-session-more"]}
-          onClick={(event) => {
-            focusPressedOpener(event.currentTarget)
-            onOpenSwitcher()
-          }}
+          hover="self"
+          disclosure={{ kind: "opener" }}
+          onClick={onOpenSwitcher}
         >
           <span className={styles["outline-row-text"]}>{OPEN_SWITCHER_LABEL}</span>
           <Kbd keys="mod+j" />
-        </button>
+        </RowButton>
       </div>
       <SessionDetailPanel detail={detail} pop={pop} />
     </>
@@ -138,19 +136,17 @@ function SessionRow(props: {
       data-current={row.current}
       data-pinned={row.pin !== undefined}
     >
-      <button
-        type="button"
-        ref={props.selected ? props.anchorRef : undefined}
+      <RowButton
+        buttonRef={props.selected ? props.anchorRef : undefined}
         className={styles["outline-session"]}
-        data-session-row=""
-        aria-disabled={blocked}
-        aria-current={row.current ? "true" : undefined}
-        aria-expanded={props.selected}
+        hover="container"
+        attributes={{ "data-session-row": "" }}
+        disabled={blocked}
+        current={row.current ? true : undefined}
+        disclosure={{ kind: "expander", expanded: props.selected }}
         title={rowTitle(row)}
         onClick={() => {
-          if (!blocked) {
-            props.onSelectRow(row.key)
-          }
+          props.onSelectRow(row.key)
         }}
         onKeyDown={(event) => {
           // 面は最上層に出るので、順に Tab を送ると詳細へ届くまで後ろの行を通る。開いている行からは直に詳細のボタンへ移す。
@@ -172,7 +168,7 @@ function SessionRow(props: {
         {end.kind !== "return" && (
           <span className={styles["outline-session-time"]}>{row.timeLabel}</span>
         )}
-      </button>
+      </RowButton>
       {end.kind === "return" && (
         <ReturnButton
           sessionId={end.sessionId}
