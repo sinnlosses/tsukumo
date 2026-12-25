@@ -39,6 +39,7 @@
     }
   }
   & .report-stat {
+    container-type: inline-size;
     min-inline-size: 132px;
     padding: var(--space-sm) var(--space-md);
     border: 1px solid var(--report-chunk-rule, var(--rule-quiet));
@@ -49,11 +50,16 @@
     color: var(--ink-soft);
   }
   /* 数の側。
-   `<b>` と `<strong>` の両方を受ける（レポートの HTML を書くのはモデルなので、どちらで書かれても同じ見た目になるようにする）。 */
+   `<b>` と `<strong>` の両方を受ける（レポートの HTML を書くのはモデルなので、どちらで書かれても同じ見た目になるようにする）。
+   長い数は、札の内幅に1行で収まる字の大きさまで縮める（数字の途中で折らない。下限は小見出しの字）。 */
   & .report-stat b,
   & .report-stat strong {
     display: inline;
-    font-size: var(--font-size-xl);
+    --report-stat-size: max(
+      var(--font-subheading),
+      min(var(--font-size-xl), calc(100cqi / (var(--report-stat-digits, 1) * 0.62)))
+    );
+    font-size: var(--report-stat-size);
     font-weight: 700;
     letter-spacing: normal;
     line-height: 1.3;

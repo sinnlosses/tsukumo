@@ -91,6 +91,15 @@ describe("statLayoutOf", () => {
   })
 
   it.each([
+    ["1,234,567,890 件", 13],
+    ["99.99%", 5],
+    ["12.5 秒", 4],
+    ["数なし", 0],
+  ] as const)("値 %s の一番長い数の字は %s", (value, digits) => {
+    expect(statLayoutOf({ ...statItem, value }).valueDigits).toBe(digits)
+  })
+
+  it.each([
     ["3", "12", 25],
     ["12", "12", 100],
     ["13", "12", undefined],

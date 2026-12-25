@@ -10,6 +10,8 @@ type StatItem = Extract<LeafComponent, { readonly kind: "stats" }>["items"][numb
 type Point = { readonly x: number; readonly y: number }
 
 export type StatLayout = {
+  /** 値の中で一番長い数の並びの字数（数が無ければ 0）。長い数の字の大きさを札の幅に合わせる。 */
+  readonly valueDigits: number
   readonly beforeTone: "plain" | "better" | "worse"
   readonly spark:
     | { readonly kind: "none" }
@@ -35,12 +37,19 @@ const STAT_SPARK_MIN_POINTS = 3
 
 export function statLayoutOf(item: StatItem): StatLayout {
   return {
+    valueDigits: valueDigitsOf(item.value),
     beforeTone: beforeToneOf(item),
     spark: sparkOf(item.series),
     meter: meterOf(item.value, item.total),
     target: targetOf(item),
     change: changeOf(item),
   }
+}
+
+/** 値の中の数の並び（`1,234,567,890`・`99.99`）の一番長い字数。数が無ければ 0。 */
+function valueDigitsOf(value: string): number {
+  const runs = value.match(/[0-9][0-9,.]*/g) ?? []
+  return Math.max(0, ...runs.map((run) => run.length))
 }
 
 /** 前と後がどちらも数のときだけ、増えたか減ったか。 */

@@ -78,7 +78,11 @@ function Stat(props: { readonly item: StatItem }): ReactElement {
       </div>
       <div className={statsLeafClassNames.statValueRow}>
         {before}
-        <b>
+        <b
+          style={
+            layout.valueDigits >= 1 ? { "--report-stat-digits": layout.valueDigits } : undefined
+          }
+        >
           <InlineCodeText text={item.value} />
           {item.total.trim() !== "" && (
             <span className={statsLeafClassNames.statTotal}>
