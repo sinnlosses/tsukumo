@@ -112,7 +112,7 @@ function Primitive(props: {
           dominantBaseline={primitive.centered ? "middle" : undefined}
           data-sub={primitive.sub ? "" : undefined}
         >
-          {plainInline(primitive.text)}
+          {primitive.text}
         </text>
       )
   }

@@ -238,9 +238,9 @@
     stroke-width: 1px;
   }
   & .report-svg-figure svg rect[stroke-width] {
-    fill: color-mix(in srgb, var(--chart-series-1) 12%, var(--surface-raised));
+    fill: color-mix(in srgb, var(--chart-series-1) 30%, var(--surface-raised));
     stroke: var(--chart-series-1);
-    stroke-width: 1.5px;
+    stroke-width: 4px;
   }
   /* `tone` の5色と状態の3色。a〜e は系列色・ok・warn・ng は Table の状態セルと同じ色を枠にし、地は面の色へ薄く混ぜる。凡例の見本（`report-svg-legend`）も同じ規則で描く。 */
   & .report-svg-figure svg rect[data-tone],
@@ -250,7 +250,8 @@
     stroke-width: 1.5px;
   }
   & .report-svg-figure svg rect[data-tone][stroke-width] {
-    stroke-width: 2px;
+    fill: color-mix(in srgb, var(--tone-color) 30%, var(--surface-raised));
+    stroke-width: 4px;
   }
   & svg [data-tone="a"] {
     --tone-color: var(--chart-series-1);

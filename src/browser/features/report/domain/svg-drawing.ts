@@ -1,6 +1,10 @@
 // レポートの `svg` の塊を、描く順の図形（矩形・線・字）の並びに組む。
 
+import { range } from "remeda"
+
 import type { LeafComponent } from "../../../../shared/report/report-block.ts"
+import { plainInline } from "../../../../shared/report/report-inline-markdown.ts"
+import { wrapped } from "./graph-fold-text.ts"
 
 type SvgFigure = {
   readonly width: number
@@ -24,11 +28,17 @@ const SVG_SUB_FONT_SIZE = 12
 /** `top-left` の題の下に説明を置くときの、題の基線から説明の基線までの距離。 */
 const SVG_SUB_LINE_GAP = 16
 
-/** `center` で説明があるとき、題を枠の中心から上げる量。 */
-const SVG_SUB_LABEL_SHIFT = 8
+/** `center` で説明があるとき、行の塊を下へずらす量。 */
+const SVG_SUB_NUDGE = 1
 
-/** `center` で説明があるとき、説明を枠の中心から下げる量。 */
-const SVG_SUB_DROP = 10
+/** `center` の題と説明が、箱の左右の枠線との間に空ける幅。 */
+const SVG_LABEL_SIDE_PADDING = 8
+
+/** 題と説明の塊が、箱の高さのうち空けておく量。 */
+const SVG_LABEL_BLOCK_MARGIN = 4
+
+/** 箱の高さに収めるために字を小さくするときの下限。 */
+const SVG_MIN_FONT_SIZE = 10
 
 export type SvgTone = Exclude<Extract<SvgShape, { readonly kind: "rect" }>["tone"], "none">
 
@@ -101,48 +111,7 @@ function svgShapePrimitives(shape: SvgShape): readonly SvgPrimitive[] {
         tone: toneOf(shape.tone),
       }
       if (shape.label.trim() === "") return [rect]
-      const hasSub = shape.sub.trim() !== ""
-      if (shape.labelAt === "top-left") {
-        const labelY = shape.y + SVG_LABEL_FONT_SIZE + SVG_LABEL_TOP_GAP
-        return [
-          rect,
-          svgText(shape.x + SVG_LABEL_INSET, labelY, shape.label, {
-            centered: false,
-            anchor: "start",
-            sub: false,
-          }),
-          ...(hasSub
-            ? [
-                svgText(shape.x + SVG_LABEL_INSET, labelY + SVG_SUB_LINE_GAP, shape.sub, {
-                  centered: false,
-                  anchor: "start",
-                  sub: true,
-                }),
-              ]
-            : []),
-        ]
-      }
-      const centerX = shape.x + shape.width / 2
-      const centerY = shape.y + shape.height / 2
-      if (!hasSub) {
-        return [
-          rect,
-          svgText(centerX, centerY, shape.label, { centered: true, anchor: "middle", sub: false }),
-        ]
-      }
-      return [
-        rect,
-        svgText(centerX, centerY - SVG_SUB_LABEL_SHIFT, shape.label, {
-          centered: true,
-          anchor: "middle",
-          sub: false,
-        }),
-        svgText(centerX, centerY + SVG_SUB_DROP, shape.sub, {
-          centered: true,
-          anchor: "middle",
-          sub: true,
-        }),
-      ]
+      return [rect, ...boxTextPrimitives(shape)]
     }
     case "line": {
       const line: SvgPrimitive = {
@@ -159,16 +128,18 @@ function svgShapePrimitives(shape: SvgShape): readonly SvgPrimitive[] {
         ? [line]
         : [
             line,
-            svgText((shape.x1 + shape.x2) / 2, (shape.y1 + shape.y2) / 2 - 6, shape.label, {
-              centered: true,
-              anchor: "middle",
-              sub: false,
-            }),
+            svgText(
+              (shape.x1 + shape.x2) / 2,
+              (shape.y1 + shape.y2) / 2 - 6,
+              plainInline(shape.label),
+              { fontSize: SVG_LABEL_FONT_SIZE, centered: true, anchor: "middle", sub: false },
+            ),
           ]
     }
     case "text":
       return [
-        svgText(shape.x, shape.y, shape.text, {
+        svgText(shape.x, shape.y, plainInline(shape.text), {
+          fontSize: SVG_LABEL_FONT_SIZE,
           centered: false,
           anchor: shape.anchor,
           sub: false,
@@ -177,16 +148,103 @@ function svgShapePrimitives(shape: SvgShape): readonly SvgPrimitive[] {
   }
 }
 
+type SvgRect = Extract<SvgShape, { readonly kind: "rect" }>
+
+type BoxText = {
+  readonly labelSize: number
+  readonly subSize: number
+  readonly labelLines: readonly string[]
+  readonly subLines: readonly string[]
+}
+
+/** 箱の題と説明。箱の幅で行に折り、`center` は行の塊を枠の中心に、`top-left` は左上から下へ積む。 */
+function boxTextPrimitives(shape: SvgRect): readonly SvgPrimitive[] {
+  const { labelSize, subSize, labelLines, subLines } = fittedBoxText(shape)
+  const topLeft = shape.labelAt === "top-left"
+  const x = topLeft ? shape.x + SVG_LABEL_INSET : shape.x + shape.width / 2
+  const labelPitch = linePitch(labelSize)
+  const subPitch = linePitch(subSize)
+  const subGap = topLeft ? SVG_SUB_LINE_GAP : centeredSubGap(labelSize, subSize)
+  const labelSpan = (labelLines.length - 1) * labelPitch
+  const blockSpan =
+    labelSpan + (subLines.length === 0 ? 0 : subGap + (subLines.length - 1) * subPitch)
+  const firstY = topLeft
+    ? shape.y + SVG_LABEL_TOP_GAP + labelSize
+    : shape.y + shape.height / 2 - blockSpan / 2 + (subLines.length === 0 ? 0 : SVG_SUB_NUDGE)
+  const place = { centered: !topLeft, anchor: topLeft ? "start" : "middle" } as const
+  return [
+    ...labelLines.map((line, index) =>
+      svgText(x, firstY + index * labelPitch, line, { ...place, fontSize: labelSize, sub: false }),
+    ),
+    ...subLines.map((line, index) =>
+      svgText(x, firstY + labelSpan + subGap + index * subPitch, line, {
+        ...place,
+        fontSize: subSize,
+        sub: true,
+      }),
+    ),
+  ]
+}
+
+/** 高さに収まる最大の字の大きさで折る。下限の字でも収まらなければ下限で返し、字は省かない。 */
+function fittedBoxText(shape: SvgRect): BoxText {
+  const label = plainInline(shape.label)
+  const sub = plainInline(shape.sub)
+  const padding = shape.labelAt === "top-left" ? SVG_LABEL_INSET : SVG_LABEL_SIDE_PADDING
+  const maxWidth = shape.width - padding * 2
+  const wrappedAt = (labelSize: number): BoxText => {
+    const subSize = Math.min(SVG_SUB_FONT_SIZE, labelSize)
+    return {
+      labelSize,
+      subSize,
+      labelLines: wrapped(label, labelSize, maxWidth),
+      subLines: wrapped(sub, subSize, maxWidth),
+    }
+  }
+  const sizes = range(SVG_MIN_FONT_SIZE + 1, SVG_LABEL_FONT_SIZE + 1).toReversed()
+  return (
+    sizes.map(wrappedAt).find((text) => boxTextHeight(shape.labelAt, text) <= shape.height) ??
+    wrappedAt(SVG_MIN_FONT_SIZE)
+  )
+}
+
+/** 箱の上端から下端までに要る高さの見積もり。 */
+function boxTextHeight(
+  labelAt: SvgRect["labelAt"],
+  { labelSize, subSize, labelLines, subLines }: BoxText,
+): number {
+  const labelSpan = (labelLines.length - 1) * linePitch(labelSize)
+  const subSpan = (subLines.length - 1) * linePitch(subSize)
+  if (labelAt === "top-left") {
+    const below = subLines.length === 0 ? 0 : SVG_SUB_LINE_GAP + subSpan
+    return SVG_LABEL_TOP_GAP + labelSize + labelSpan + below + SVG_LABEL_BLOCK_MARGIN
+  }
+  const glyphs =
+    subLines.length === 0 ? labelSize : centeredSubGap(labelSize, subSize) + subSpan + labelSize
+  return labelSpan + glyphs + SVG_LABEL_BLOCK_MARGIN
+}
+
+function linePitch(fontSize: number): number {
+  return Math.round(fontSize * 1.2)
+}
+
+/** `center` で、題の最後の行の中心から説明の最初の行の中心までの距離。 */
+function centeredSubGap(labelSize: number, subSize: number): number {
+  return (labelSize + subSize) / 2 + 5
+}
+
 /** `sub` は `rect` の説明の字。`report-notation-figure.css` が `data-sub` を目印に弱い色を当てる。 */
 function svgText(
   x: number,
   y: number,
   text: string,
   {
+    fontSize,
     centered,
     anchor,
     sub,
   }: {
+    readonly fontSize: number
     readonly centered: boolean
     readonly anchor: "start" | "middle" | "end"
     readonly sub: boolean
@@ -197,7 +255,7 @@ function svgText(
     x,
     y,
     text,
-    fontSize: sub ? SVG_SUB_FONT_SIZE : SVG_LABEL_FONT_SIZE,
+    fontSize,
     centered,
     anchor,
     sub,
