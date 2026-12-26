@@ -1,13 +1,17 @@
 import { randomInt } from "node:crypto"
+import { mkdirSync, readdirSync, writeFileSync } from "node:fs"
 import { createServer as createNetServer, type Server as NetServer } from "node:net"
+import { basename, join } from "node:path"
 
 import { describe, expect, it } from "vitest"
 
+import { REPOSITORY_ROOT } from "../scripts/shared/repository-root.ts"
 import { ENV_NAMES } from "../src/server/core/config.ts"
+import { MAX_PORT_NUMBER } from "../src/server/core/view-port.ts"
 import { VIEW_PORT_FALLBACK_ATTEMPTS } from "../src/server/view-server/core/port-resolution.ts"
-import { MAX_PORT_NUMBER } from "../src/shared/view-server/view-port.ts"
 import { closeNetServer, listenOnEphemeralPort, portOf } from "./fixture/net-server.ts"
 import { runSubprocess, type SubprocessResult } from "./fixture/subprocess.ts"
+import { useTempDir } from "./fixture/temp-dir.ts"
 
 // このファイルは CLI を起動しきらないものだけを扱う。
 // 起動経路が transcript の追従から SDK のセッションドライバへ変わり、CLI を最後まで
@@ -37,6 +41,9 @@ const CLI_ENV_NAMES: ReadonlySet<string> = new Set([
   ENV_NAMES.fakeSession.name,
 ])
 
+const dir = useTempDir("cli")
+
+/** ホームは、`env` で差し替えないかぎりテストごとの一時ディレクトリ。 */
 function runCliToExit(
   args: readonly string[],
   env: Readonly<Record<string, string>>,
@@ -46,7 +53,7 @@ function runCliToExit(
   )
 
   return runSubprocess("node", [ENTRY, ...args], {
-    env: { ...Object.fromEntries(inherited), ...env },
+    env: { ...Object.fromEntries(inherited), [ENV_NAMES.home.name]: dir(), ...env },
   })
 }
 
@@ -116,6 +123,29 @@ describe("tsukumo CLI", () => {
 
     expect(result.exitCode).toBe(1)
     expect(result.stderr).toContain(`疑似セッションを読めない: ファイルを読めない（${missing}）`)
+  })
+
+  it("開発用のインスタンスで --stop を打つと、止め方を案内して終了コード1で終わる", async () => {
+    const result = await runCliToExit(["--stop"], {})
+
+    expect(result.exitCode).toBe(1)
+    expect(result.stderr).toContain("scripts/runtime/stop.ts")
+  })
+
+  it("ホームを渡さない開発用のインスタンスは、本体のホームの dev/ の下に設定を写した専用のホームで動く", async () => {
+    const baseHome = join(dir(), ".tsukumo")
+    mkdirSync(baseHome)
+    writeFileSync(join(baseHome, "state.json"), "{}")
+
+    await runCliToExit([], {
+      HOME: dir(),
+      TSUKUMO_HOME: "",
+      TSUKUMO_DRIVER: "fake",
+      TSUKUMO_FAKE_SESSION: "/nonexistent/tsukumo-fake-session.json",
+    })
+
+    expect(readdirSync(baseHome).toSorted()).toEqual(["dev", "state.json"])
+    expect(readdirSync(join(baseHome, "dev", basename(REPOSITORY_ROOT)))).toEqual(["state.json"])
   })
 
   // 以下の2つは「起動時の前提チェックで終わる」経路のまま安全に確かめられる。

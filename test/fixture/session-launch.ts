@@ -27,7 +27,7 @@ const SWITCHED: Pack = { name: "kagami" }
 // 切り替え先の一覧（目印・最終更新時刻・見出し）。
 export const CHOICES = [
   {
-    viewPort: 7328,
+    markNumber: 2,
     sessionId: checkedSessionId("other-session"),
     lastModified: 2_000,
     startedAt: 1_500,
@@ -36,7 +36,7 @@ export const CHOICES = [
     inCurrentWorktree: true,
   },
   {
-    viewPort: 7327,
+    markNumber: 1,
     sessionId: checkedSessionId("prev-work-session"),
     lastModified: 1_000,
     startedAt: 500,

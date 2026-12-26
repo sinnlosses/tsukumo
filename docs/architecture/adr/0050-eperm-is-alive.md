@@ -20,7 +20,7 @@
 ## 決めたこと
 
 - **`EPERM` は生きている。** それ以外の失敗（`ESRCH` ほか）は死んでいる
-- **判定は `src/server/session-driver/adapter/process-alive.ts` の `isProcessAlive` 1つに置く。** 読み手が `session-driver` だけなので、その機能の adapter に置き、`scripts/` はこのファイルを import する
+- **判定は `src/server/adapter/lib/process-alive.ts` の `isProcessAlive` 1つに置く。** 読み手は占有ファイルと常駐のサーバの所在で、`scripts/` もこのファイルを import する
 - **変わる挙動は2つ。**
   - `stop.ts` は、権限の無い相手が居るとき「まだ生きている」を出す
   - 占有ファイルの読みは、`EPERM` の占有を生きている占有として数える（これまでは数えず、消しもしなかった）。死んでいると分かった占有ファイルは消す

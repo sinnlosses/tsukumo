@@ -108,7 +108,12 @@ export function noReportImage(): undefined {
   return undefined
 }
 
-export async function startView(
+/** 端末からの頼みを送らないテストに渡す受け手。 */
+export function unusedResidentReceiver(): Promise<never> {
+  return Promise.reject(new Error("端末からの頼みは使わない"))
+}
+
+export function startView(
   serveCharacterAsset: ServeCharacterAsset = noCharacterAsset,
   findPromptImage: (id: string) => string | undefined = noPromptImage,
   rpcPorts: Partial<RpcRouterPorts> = {},
@@ -119,6 +124,21 @@ export async function startView(
   sessions: ViewServerOptions["sessions"] = createSessionRegistry<SessionReadEndpoint>(),
   findArchivedReportImage: FindArchivedReportImage = noReportImage,
 ): Promise<ViewServer> {
+  return startViewWith({
+    serveCharacterAsset,
+    serveItemAsset,
+    findPromptImage,
+    findReportImage,
+    findArchivedReportImage,
+    sessions,
+    sessionlessRpcRouter: createRpcRouter({ ...EMPTY_RPC_PORTS, ...rpcPorts }),
+    onRuntimeError,
+    readGearPreferences,
+  })
+}
+
+/** 渡した口のほかは代役のまま起こす。 */
+export async function startViewWith(options: Partial<ViewServerOptions>): Promise<ViewServer> {
   const server = await startViewServer(0, {
     ui: () => ({
       kind: "bundle",
@@ -129,16 +149,18 @@ export async function startView(
         etag: TEST_ETAG,
       },
     }),
-    serveCharacterAsset,
-    serveItemAsset,
-    findPromptImage,
-    findReportImage,
-    findArchivedReportImage,
-    sessions,
-    sessionlessRpcRouter: createRpcRouter({ ...EMPTY_RPC_PORTS, ...rpcPorts }),
+    serveCharacterAsset: noCharacterAsset,
+    serveItemAsset: noItemAsset,
+    findPromptImage: noPromptImage,
+    findReportImage: noReportImage,
+    findArchivedReportImage: noReportImage,
+    sessions: createSessionRegistry<SessionReadEndpoint>(),
+    sessionlessRpcRouter: createRpcRouter(EMPTY_RPC_PORTS),
+    receiveResidentRequest: unusedResidentReceiver,
     token: TOKEN,
-    onRuntimeError,
-    readGearPreferences,
+    onRuntimeError: () => {},
+    readGearPreferences: () => foldGearPreferences({}),
+    ...options,
   })
   trackView(server)
   return server

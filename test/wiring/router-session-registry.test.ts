@@ -1,4 +1,4 @@
-// `sessionRegistry` の手続き（セッションを加える・閉じる）を、本物のルータとレジストリと概況の購読ごと見る。
+// `sessionRegistry` の手続き（セッションを加える・閉じる・サーバを終える）を、本物のルータとレジストリと概況の購読ごと見る。
 // 駆動は代役で、claude は起こさない。
 
 import { describe, expect, it } from "vitest"
@@ -22,8 +22,10 @@ type Session = { readonly manager: SessionManager; readonly workplace: SessionWo
 
 const STARTUP_WORKPLACE: SessionWorkplace = {
   cwd: "/架空の作業ツリー",
-  inheritedEnv: { FICTIONAL: "架空の環境" },
+  inheritedEnv: { FICTIONAL: "頼んだ端末の環境" },
 }
+
+const SERVER_ENV = { FICTIONAL: "サーバを起動した環境" }
 
 /** 作業ツリーの一覧に並ぶ、起動時の件とは別のリポジトリ。 */
 const REPOSITORY = fakeWorktreeRepository({
@@ -33,13 +35,13 @@ const REPOSITORY = fakeWorktreeRepository({
   ],
 })
 
-/** 起動時の1件が並んだサーバ。`failing` のあいだは、加える件を起こせない。 */
+/** 起動時の1件が並んだサーバ。`failing` のあいだは、加える件を起こせない。`stopping` は、終了を頼まれたか。 */
 async function start() {
   const sessions = createSessionRegistry<Session>()
   const activities = createWorktreeActivities()
   const launched: { readonly workplace: SessionWorkplace; readonly stub: StubDriver }[] = []
   const failures: unknown[] = []
-  const server = { failing: false }
+  const server = { failing: false, stopping: false }
   const addAt = async (workplace: SessionWorkplace) => {
     const added = await sessions.add(() => {
       if (server.failing) {
@@ -60,13 +62,16 @@ async function start() {
       occupyWorkplace: (cwd) =>
         occupySessionPlace(cwd, {
           activities,
-          openedWorkplace: (opened) =>
-            sessions.entries().find(({ entry }) => entry.workplace.cwd === opened)?.entry.workplace,
+          isOpened: (opened) =>
+            sessions.entries().some(({ entry }) => entry.workplace.cwd === opened),
           readRepositories: () => Promise.resolve([REPOSITORY]),
-          workplaceAt: (listed) => ({ cwd: listed, inheritedEnv: {} }),
+          workplaceAt: (listed) => ({ cwd: listed, inheritedEnv: SERVER_ENV }),
           realPathOf: (path) => Promise.resolve(path),
         }),
       addAt,
+      stopServer: () => {
+        server.stopping = true
+      },
       reportFailure: (error) => failures.push(error),
     }),
   })
@@ -96,7 +101,7 @@ function overviewAt(slot: number) {
 }
 
 describe("sessionRegistry.add", () => {
-  it("レジストリにある cwd なら、同じ作業場所に新規のセッションを起こし、次の番号で概況に並べる", async () => {
+  it("レジストリにある cwd なら、サーバの環境で新規のセッションを起こし、次の番号で概況に並べる", async () => {
     const { client, launched, nextOverview } = await start()
     expect(await nextOverview()).toEqual([overviewAt(1)])
 
@@ -105,7 +110,7 @@ describe("sessionRegistry.add", () => {
     expect(await nextOverview()).toEqual([overviewAt(1), overviewAt(2)])
     expect(launched.map(({ workplace }) => workplace)).toEqual([
       STARTUP_WORKPLACE,
-      STARTUP_WORKPLACE,
+      { cwd: STARTUP_WORKPLACE.cwd, inheritedEnv: SERVER_ENV },
     ])
   })
 
@@ -186,6 +191,17 @@ describe("sessionRegistry.close", () => {
     expect(
       await client.sessionRegistry.close({ slot: checkedSessionSlot(2) }).catch(refusalOf),
     ).toEqual({ ok: false, reason: FRAME_ERROR_REASON.sessionSlotVacant })
+    expect(launched[0]?.stub.calls).toEqual([])
+  })
+})
+
+describe("sessionRegistry.stopServer", () => {
+  it("サーバの終了を始めてから答え、件は自分では外さない", async () => {
+    const { client, server, launched } = await start()
+
+    await client.sessionRegistry.stopServer()
+
+    expect(server.stopping).toBe(true)
     expect(launched[0]?.stub.calls).toEqual([])
   })
 })

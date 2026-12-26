@@ -1,5 +1,6 @@
 // 作業ディレクトリのリポジトリの配線。タスク一覧の見張りと、一覧が届くたびに札を作り直す推薦役を選ぶ。
 
+import { isProcessAlive } from "../server/adapter/lib/process-alive.ts"
 import { queryStructured } from "../server/adapter/sdk-structured-query.ts"
 import { homeShortenedPath, tsukumoHomePath } from "../server/adapter/tsukumo-home.ts"
 import type { DiagnosticLog } from "../server/diagnostic/core/diagnostic.ts"
@@ -34,7 +35,6 @@ import {
   type CheckRecordSource,
   IDLE_CHECK_RECORD_SOURCE,
 } from "../server/repository/core/check-record-source.ts"
-import { isProcessAlive } from "../server/session-driver/adapter/process-alive.ts"
 import { type NextTask, nextTaskOf } from "../server/session-driver/core/present-scene.ts"
 import { readRememberedBackgroundModels } from "../server/session/adapter/remembered-default.ts"
 import type { SessionManagerOptions } from "../server/session/core/session-manager-port.ts"

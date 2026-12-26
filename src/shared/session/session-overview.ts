@@ -88,11 +88,13 @@ export type SessionOverviewInquiry =
  * 全セッションの概況の変化1つ。
  * `all` は全件を行の並びの順に持ち、購読の最初と、件が加わったときに流れる。
  * `changed` は前に流した件の差し替え、`removed` はレジストリから外れた番号。
+ * `selected` は端末から選ばれた番号で、開いているタブが描く件を替える（概況は変わらない）。
  */
 export type SessionOverviewChange =
   | { readonly kind: "all"; readonly overviews: readonly SessionOverview[] }
   | { readonly kind: "changed"; readonly overview: SessionOverview }
   | { readonly kind: "removed"; readonly slot: SessionSlot }
+  | { readonly kind: "selected"; readonly slot: SessionSlot }
 
 const sessionOverviewSchema = z.custom<SessionOverview>(
   (value) => isPlainObject(value) && isSessionSlot(value["slot"]),
@@ -102,6 +104,7 @@ const sessionOverviewChangeSchema = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("all"), overviews: z.array(sessionOverviewSchema) }),
   z.object({ kind: z.literal("changed"), overview: sessionOverviewSchema }),
   z.object({ kind: z.literal("removed"), slot: sessionSlotSchema }),
+  z.object({ kind: z.literal("selected"), slot: sessionSlotSchema }),
 ])
 
 /**
@@ -127,6 +130,8 @@ export function foldSessionOverviews(
       )
     case "removed":
       return overviews.filter((overview) => overview.slot !== change.slot)
+    case "selected":
+      return overviews
   }
 }
 

@@ -6,7 +6,7 @@
 export const DEFAULT_VIEW_PORT = 7327
 
 // ポート番号として読める上限（下限は `0` ＝ OS が空きを選ぶ）。
-// セッションの印の目印もポート番号なので、読み取りの範囲は `Config` と共通にする。
+// 古いセッションの印の目印もポート番号なので、読み取りの範囲は `Config` と共通にする。
 export const MAX_PORT_NUMBER = 65535
 
 /**

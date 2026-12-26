@@ -7,6 +7,7 @@ import { create } from "zustand"
 
 import type { SessionOverview } from "../../shared/session/session-overview.ts"
 import { type SessionSlot, sessionSlotSchema } from "../../shared/session/session-slot.ts"
+import { namedSlotOf } from "../domain/named-slot-url.ts"
 import { isServerWideQuery, queryClient } from "../lib/query-client.ts"
 import { sessionPreference } from "../utils/local-preference.ts"
 import { writeHashRoute } from "./location-hash.ts"
@@ -37,8 +38,19 @@ const shownSlotPreference = sessionPreference<SessionSlot | undefined>(
   undefined,
 )
 
-/** 同じタブで最後に描いていた件。 */
-export const loadShownSlot: () => SessionSlot | undefined = shownSlotPreference.load
+/**
+ * 開いたページが最初に選ぶ件。URL が名指した件か、無ければ同じタブで最後に描いていた件。
+ * 名指しは `sessionStorage` へ移して URL から外す（残すと、あとから選んだ件が読み込み直しで戻る）。
+ */
+export function takeInitialSlot(): SessionSlot | undefined {
+  const named = namedSlotOf(window.location.href)
+  if (named === undefined) {
+    return shownSlotPreference.load()
+  }
+  shownSlotPreference.save(named.slot)
+  window.history.replaceState(window.history.state, "", named.restUrl)
+  return named.slot
+}
 
 export const useSessionOverview = create<SessionOverviewStoreState>()((set, get) => ({
   shown: { kind: "none" },

@@ -10,12 +10,26 @@ import {
   parseHubArguments,
   settleStarts,
 } from "../../../scripts/hub/hub-launch.ts"
+import { hubRoomName } from "../../../scripts/hub/hub-room-name.ts"
 import type { HubChild } from "../../../scripts/hub/room-slot.ts"
-import { roomName } from "../../../src/browser/domain/room.ts"
 import type { InstanceLocation } from "../../../src/server/view-server/adapter/instance-location-file.ts"
 
 const FAKE_TOKEN = "0123456789abcdef".repeat(3)
 const TOKEN_AFTER_T = /t=[0-9a-f]{48}(?![0-9a-f])/gu
+
+describe("hubRoomName", () => {
+  test.each([
+    [7327, "空色の間"],
+    [7328, "若葉の間"],
+    [7338, "墨の間"],
+    [7339, "7339"],
+    [7326, "7326"],
+    [9000, "9000"],
+    [0, "0"],
+  ])("ポート %i の部屋は「%s」", (port, name) => {
+    expect(hubRoomName(port)).toBe(name)
+  })
+})
 
 function child(index: number, pid: number): HubChild {
   return { index, pid, cwd: "/架空/作業場", logPath: `/架空/hub-log/${String(index)}.log` }
@@ -156,8 +170,8 @@ describe("formatRoomList", () => {
 
     expect(formatRoomList(outcome, [7331, 7333])).toBe(
       [
-        `1. ${roomName(7331)}（ポート 7331）  ログ: /架空/hub-log/2.log\n`,
-        `2. ${roomName(7333)}（ポート 7333）  ログ: /架空/hub-log/1.log\n`,
+        `1. ${hubRoomName(7331)}（ポート 7331）  ログ: /架空/hub-log/2.log\n`,
+        `2. ${hubRoomName(7333)}（ポート 7333）  ログ: /架空/hub-log/1.log\n`,
       ].join(""),
     )
   })
@@ -171,8 +185,8 @@ describe("formatRoomList", () => {
 
     expect(formatRoomList(outcome, [7331, 7333])).toBe(
       [
-        `1. ${roomName(7331)}（ポート 7331）  ログ: /架空/hub-log/3.log\n`,
-        `2. ${roomName(7333)}（ポート 7333）  ログ: /架空/hub-log/1.log\n`,
+        `1. ${hubRoomName(7331)}（ポート 7331）  ログ: /架空/hub-log/3.log\n`,
+        `2. ${hubRoomName(7333)}（ポート 7333）  ログ: /架空/hub-log/1.log\n`,
         "- 待っても所在が出なかったので止めた  ログ: /架空/hub-log/2.log\n",
       ].join(""),
     )
@@ -194,8 +208,8 @@ describe("formatRoomList", () => {
 
     expect(formatRoomList(outcome, [7327, 7328, 7329, 7330])).toBe(
       [
-        `2. ${roomName(7328)}（ポート 7328）  ログ: /架空/hub-log/4.log\n`,
-        `4. ${roomName(7330)}（ポート 7330）  ログ: /架空/hub-log/3.log\n`,
+        `2. ${hubRoomName(7328)}（ポート 7328）  ログ: /架空/hub-log/4.log\n`,
+        `4. ${hubRoomName(7330)}（ポート 7330）  ログ: /架空/hub-log/3.log\n`,
       ].join(""),
     )
   })
@@ -205,8 +219,8 @@ describe("formatRoomList", () => {
 
     expect(formatRoomList(outcome, [7328, 7327])).toBe(
       [
-        `1. ${roomName(7328)}（ポート 7328）  ログ: /架空/hub-log/2.log\n`,
-        `2. ${roomName(7327)}（ポート 7327）  ログ: /架空/hub-log/1.log\n`,
+        `1. ${hubRoomName(7328)}（ポート 7328）  ログ: /架空/hub-log/2.log\n`,
+        `2. ${hubRoomName(7327)}（ポート 7327）  ログ: /架空/hub-log/1.log\n`,
       ].join(""),
     )
   })
@@ -220,9 +234,9 @@ describe("formatRoomList", () => {
 
     expect(formatRoomList(outcome, [7329])).toBe(
       [
-        `1. ${roomName(7329)}（ポート 7329）  ログ: /架空/hub-log/3.log\n`,
-        `- ${roomName(7327)}（ポート 7327）  ログ: /架空/hub-log/2.log\n`,
-        `- ${roomName(7331)}（ポート 7331）  ログ: /架空/hub-log/1.log\n`,
+        `1. ${hubRoomName(7329)}（ポート 7329）  ログ: /架空/hub-log/3.log\n`,
+        `- ${hubRoomName(7327)}（ポート 7327）  ログ: /架空/hub-log/2.log\n`,
+        `- ${hubRoomName(7331)}（ポート 7331）  ログ: /架空/hub-log/1.log\n`,
       ].join(""),
     )
   })

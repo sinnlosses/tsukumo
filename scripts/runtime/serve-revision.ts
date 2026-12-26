@@ -52,8 +52,7 @@ import { stdoutPipeWarning } from "./lib/stdout-pipe-warning.ts"
 const SCRATCH_ROOT = "/tmp/tsukumo-revision"
 
 /**
- * 既定のポート。部屋の名前が色名になる範囲（`roomName`）の末尾で、利用者の tsukumo
- * （7327〜7330 あたり）から離れている。かつ `node scripts/runtime/stop.ts` を
+ * 既定のポート。利用者の tsukumo（7327〜7330 あたり）から離し、`node scripts/runtime/stop.ts` を
  * 引数なしで打ったときに一覧する範囲（既定ポートから `VIEW_PORT_FALLBACK_ATTEMPTS` 個ぶん）の
  * 中に収める — 止め忘れたときに一覧から見つかるようにする。
  */

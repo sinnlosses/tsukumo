@@ -4,7 +4,7 @@
 import { readdirSync, readFileSync } from "node:fs"
 import { join } from "node:path"
 
-import { isProcessAlive } from "../../src/server/session-driver/adapter/process-alive.ts"
+import { isProcessAlive } from "../../src/server/adapter/lib/process-alive.ts"
 import {
   instanceLocationSchema,
   type InstanceLocation,

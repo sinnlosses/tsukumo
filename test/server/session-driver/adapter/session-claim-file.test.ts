@@ -114,9 +114,40 @@ describe("readOccupiedSessionIds", () => {
   it("保存先が無ければ空", async () => {
     expect(await readOccupiedSessionIds(place())).toEqual([])
   })
+
+  it("読むだけの保存先は、生きている占有を合わせて返し、もういないプロセスのファイルも消さない", async () => {
+    const ended = await endedPid()
+    const files = [
+      putClaim(process.pid, { pid: process.pid, sessionIds: ["session-a"] }),
+      putClaim(ended, { pid: ended, sessionIds: ["session-b"] }),
+      putLock(ended),
+    ]
+    const devPlace = { dir: join(dir(), "dev-claim"), ownPid, readOnlyDir: place().dir }
+    const store = createSessionClaimFile({ place: devPlace, reportFailure: () => {} })
+
+    expect(await readOccupiedSessionIds(devPlace)).toEqual(["session-a"])
+    expect(await store.readOthers()).toEqual(["session-a"])
+    expect(files.every((path) => existsSync(path))).toBe(true)
+  })
 })
 
 describe.runIf(process.platform === "darwin")("占有ファイルの錠前", () => {
+  it("読むだけの保存先では、PID が使い回された占有ファイルを使用中にせず、消しもしない", async () => {
+    const files = [
+      putClaim(process.pid, { pid: process.pid, sessionIds: ["session-a"] }),
+      putLock(process.pid),
+    ]
+
+    expect(
+      await readOccupiedSessionIds({
+        dir: join(dir(), "dev-claim"),
+        ownPid,
+        readOnlyDir: place().dir,
+      }),
+    ).toEqual([])
+    expect(files.every((path) => existsSync(path))).toBe(true)
+  })
+
   it("PID が tsukumo でないプロセスに使い回された占有ファイルは、使用中にせず、占有ファイルと錠前を消す", async () => {
     const path = putClaim(process.pid, { pid: process.pid, sessionIds: ["session-a"] })
     const lockPath = putLock(process.pid)

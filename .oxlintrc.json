@@ -213,7 +213,7 @@
               {
                 "group": ["{node:,}{http,https,http2,net,tls,dgram}"],
                 "allowTypeImports": true,
-                "message": "ネットワークのモジュールを読み込むのは server/view-server/adapter/server.ts だけ"
+                "message": "ネットワークのモジュールを読み込むのは、受け口の server/view-server/adapter/server.ts と、端末から自分のサーバへ頼む server/resident/adapter/resident-client.ts だけ"
               }
             ]
           }
@@ -337,7 +337,10 @@
     },
     {
       // http 系を許す
-      "files": ["src/server/view-server/adapter/server.ts"],
+      "files": [
+        "src/server/view-server/adapter/server.ts",
+        "src/server/resident/adapter/resident-client.ts"
+      ],
       "rules": {
         "no-restricted-imports": [
           "error",

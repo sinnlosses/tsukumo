@@ -1,9 +1,9 @@
 // ハブが tsukumo を起こして並べるときの、外の世界に触らない判断を置く。
 // 子の process・所在の保存先・ログのファイルを実際に扱うのは `createHubChildren` と `startChild`。
 
-import { roomName } from "../../src/browser/domain/room.ts"
 import type { InstanceLocation } from "../../src/server/view-server/adapter/instance-location-file.ts"
 import { VIEW_PORT_FALLBACK_ATTEMPTS } from "../../src/server/view-server/core/port-resolution.ts"
+import { hubRoomName } from "./hub-room-name.ts"
 import { compareRoomOrder } from "./room-grid.ts"
 import {
   type ChildPlace,
@@ -30,7 +30,7 @@ const MASKED_STARTUP_TOKEN = "t=<伏せ>"
 /** `<YYYY-MM-DD-HHmmss>-<ハブの pid>`。 */
 const HUB_LOG_DIR_NAME_PATTERN = /^(\d{4})-(\d{2})-(\d{2})-(\d{2})(\d{2})(\d{2})-\d+$/u
 
-const USAGE = `使い方: tsukumo-hub [N]
+const USAGE = `使い方: node scripts/hub/open-room-grid.ts [N]
   N の有無にかかわらず、動いている tsukumo の部屋を全部並べる（ハブが起こしていない疑似セッションは並べない）
   N（1〜${String(VIEW_PORT_FALLBACK_ATTEMPTS)} の整数）を渡すと、ここで tsukumo を N 個起こす
   画面を閉じても止まらない。止めるのはページの「全部止めて終わる」か Ctrl-C（ハブが起こした部屋も止まる）
@@ -130,7 +130,7 @@ export function formatRoomList(outcome: HubLaunchOutcome, gridPorts: readonly nu
     .toSorted(compareListedRooms)
     .map(({ start, number }) => {
       const label = number === undefined ? "-" : `${String(number)}.`
-      return `${label} ${roomName(start.location.port)}（ポート ${String(start.location.port)}）  ログ: ${start.child.logPath}\n`
+      return `${label} ${hubRoomName(start.location.port)}（ポート ${String(start.location.port)}）  ログ: ${start.child.logPath}\n`
     })
   const failures = outcome.failed
     .toSorted((a, b) => a.child.index - b.child.index)

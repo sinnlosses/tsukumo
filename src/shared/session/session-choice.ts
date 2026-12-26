@@ -25,10 +25,10 @@ const MAX_SESSION_PINS = 5
 /** 切り替え先のセッション1件。claude 自身の transcript の一覧から、印を読んで作る。 */
 export type SessionChoice = {
   /**
-   * 目印（印を付けた tsukumo のビューのポート番号）。行の見分けには使わない（見分けるのは {@link SessionChoice.worktree} の側）。
-   * 目印の無い印はポートへ戻してある（`readSessionMark`）。
+   * 目印（レジストリの番号か、古い印のビューのポート番号。`readSessionMark`）。
+   * 行の見分けには使わない（見分けるのは {@link SessionChoice.worktree} の側）。
    */
-  readonly viewPort: number
+  readonly markNumber: number
   /** claude 側のセッションのID（続きから始めるときに `resume` へ渡す値）。 */
   readonly sessionId: SessionId
   /** transcript の最終更新時刻（エポックミリ秒）。新しい順に並んで届く。 */

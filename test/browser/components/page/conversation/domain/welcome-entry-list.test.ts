@@ -18,7 +18,7 @@ import { knownTaskSummary, taskStatusOfWord } from "../../../../../fixture/sessi
 
 function choice(sessionId: string, heading?: string, inCurrentWorktree = true): SessionChoice {
   return {
-    viewPort: 1,
+    markNumber: 1,
     sessionId: checkedSessionId(sessionId),
     lastModified: 0,
     startedAt: 0,

@@ -21,4 +21,4 @@ root=$(CDPATH= cd -P -- "$(dirname "$self")/.." && pwd)
 caller=tsukumo
 . "$(dirname "$self")/select-node.sh"
 
-exec "$node" "$root/src/cli.ts" "$@"
+exec "$node" "$root/src/cli.ts" --entry "$@"

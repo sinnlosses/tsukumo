@@ -32,7 +32,9 @@
 **判定の書き方**: `## 注意` の最後に理由を1行で書く。「目視確認が要るため `"N"`」は**理由に
 ならない**（このセクションが否定した形）。書くなら「**どの判断を人に委ねるのか**」を書く。
 
-**起こすときの作法**: `TSUKUMO_VIEW_PORT` を既定（7327）以外に変え、**止めるのは
+**起こすときの作法**: 開発用のインスタンス（`pnpm run start`・`pnpm run dev`・疑似セッション）として起こす。
+グローバルの `tsukumo` は、利用者が使っている常駐のサーバにセッションを加えるので打たない。
+ポートは渡さなければ空きポートになり、固定するなら `TSUKUMO_VIEW_PORT` に既定（7327）以外を渡す。**止めるのは
 `node scripts/runtime/stop.ts --port <ポート>`** にする（一覧は引数なし。名指しした1つにだけ
 SIGTERM が行く）。`pkill` / `killall` で名前やパターンから止めようとすると、
 **PreToolUse hook（`.claude/settings.json` → `scripts/hook/bash-guard.ts` の `findBroadKillDenial`）が実行される前に
@@ -73,7 +75,6 @@ hook が拒むたびに、共有の git dir（`git rev-parse --git-common-dir`�
 数えない。`node scripts/hook/hook-denial-replay.ts [--days N]`（既定7）が拒むはずだった形を一覧する
 （手順は `docs/coding-standards/hook-rollout.md`）。
 
-**自分が直したコードを画面で確かめるときは、直した作業ツリーで起こす**（tsukumo は起こした
-ディレクトリでそのまま動く。グローバルの `tsukumo` も、作業ツリーの中で打てばその作業ツリーの
-`bin/tsukumo` へ委ねる）。ブラウザ側を直したなら、起こす前に `pnpm run build` を1回打つ
+**自分が直したコードを画面で確かめるときは、直した作業ツリーの `pnpm run start` で起こす**（その作業ツリーの版の
+開発用のインスタンスになる。グローバルの `tsukumo` は、作業ツリーの中で打っても本体の版の画面を出す）。ブラウザ側を直したなら、起こす前に `pnpm run build` を1回打つ
 （成果物は作業ツリーごとに別）。

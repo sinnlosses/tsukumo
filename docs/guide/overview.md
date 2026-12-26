@@ -118,19 +118,20 @@ flowchart LR
   session["session"]
   system_prompt["system-prompt"]
   view_server["view-server"]
+  resident["resident"]
   chat["chat"]
   usage["usage"]
   session_driver["session-driver"]
   diary["diary"]
   achievement["achievement"]
   worktree["worktree"]
+  checkout["checkout"]
   subgraph leaves["末端（import しない機能）"]
     diagnostic["diagnostic"]
     character_pack["character-pack"]
     host["host"]
     repository["repository"]
     recommendation["recommendation"]
-    checkout["checkout"]
     welcome_greeting["welcome-greeting"]
     workflow_setting["workflow-setting"]
     report["report"]
@@ -154,6 +155,8 @@ flowchart LR
   system_prompt --> work_plan
   system_prompt --> question
   view_server --> session
+  view_server --> resident
+  resident --> host
   chat --> character_pack
   usage --> session_driver
   session_driver --> report
@@ -164,6 +167,7 @@ flowchart LR
   achievement --> repository
   worktree --> repository
   worktree --> usage
+  checkout --> character_pack
 ```
 
 <!-- feature-edge-graph:end -->

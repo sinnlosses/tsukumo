@@ -1,6 +1,6 @@
 // ホストの配線。設定でホストの実装を選び、レポートのパスを開くコマンドとタブの知らせのコマンドの中身を組む。
 
-import type { HostKind } from "../server/core/config.ts"
+import type { Config } from "../server/core/config.ts"
 import { createBrowserHost } from "../server/host/adapter/browser-host.ts"
 import { createCmuxHost } from "../server/host/adapter/cmux-host.ts"
 import { createNoneHost } from "../server/host/adapter/none-host.ts"
@@ -13,10 +13,12 @@ import { worktreeNameOf } from "../server/session-driver/core/session/session-ca
 import type { SessionWorkplace } from "./session-workplace.ts"
 
 /** `TSUKUMO_HOST` で選んだホストの実装を作る。 */
-export function createHost(kind: HostKind, cmuxWorkspaceId?: string): Host {
-  switch (kind) {
+export function createHost(
+  config: Pick<Config, "host" | "cmuxWorkspaceId" | "inheritedEnv">,
+): Host {
+  switch (config.host) {
     case "cmux":
-      return createCmuxHost({ workspaceId: cmuxWorkspaceId })
+      return createCmuxHost({ workspaceId: config.cmuxWorkspaceId, env: config.inheritedEnv })
     case "browser":
       return createBrowserHost()
     case "none":

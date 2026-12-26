@@ -16,9 +16,9 @@ import { parseArgs } from "node:util"
 
 import { z } from "zod"
 
-import { isProcessAlive } from "../../src/server/session-driver/adapter/process-alive.ts"
+import { isProcessAlive } from "../../src/server/adapter/lib/process-alive.ts"
+import { DEFAULT_VIEW_PORT } from "../../src/server/core/view-port.ts"
 import { VIEW_PORT_FALLBACK_ATTEMPTS } from "../../src/server/view-server/core/port-resolution.ts"
-import { DEFAULT_VIEW_PORT } from "../../src/shared/view-server/view-port.ts"
 import { queryGit } from "../shared/git-query.ts"
 import { candidatePorts } from "../shared/port-listener.ts"
 import { positiveIntegerArgument } from "../shared/positive-integer-argument.ts"

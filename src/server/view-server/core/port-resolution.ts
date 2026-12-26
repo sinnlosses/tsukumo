@@ -4,8 +4,8 @@
 // listen そのもの（node:http）は adapter 側の責務のまま。
 // ここは「どのポートで試すか」の決定と、その決定に沿って `start` を呼び直すことだけを持つ。
 
-import type { ResolvedViewPort } from "../../../shared/view-server/view-port.ts"
 import { hasErrorCode } from "../../core/utils/error-code.ts"
+import type { ResolvedViewPort } from "../../core/view-port.ts"
 
 // 既定ポートから数えて何個先まで試すか（7327〜7346 の20個）。
 // 複数の tsukumo を手元で並べて動かす程度を想定した目安で、無限には伸ばさない（どのポートで待っているか分からない状態を作らないため、上限を持って諦める）。
@@ -13,7 +13,7 @@ export const VIEW_PORT_FALLBACK_ATTEMPTS = 20
 
 /** `start` が失敗したときの結果。成功時は呼び出し元の型 `T` をそのまま持つ。 */
 export type ViewPortStartResult<T> =
-  | { readonly kind: "ok"; readonly server: T; readonly port: number }
+  | { readonly kind: "ok"; readonly server: T }
   | { readonly kind: "failed"; readonly reason: string }
 
 /**
@@ -30,7 +30,7 @@ export async function startOnResolvedPort<T>(
 ): Promise<ViewPortStartResult<T>> {
   if (resolution.kind === "explicit") {
     try {
-      return { kind: "ok", server: await start(resolution.port), port: resolution.port }
+      return { kind: "ok", server: await start(resolution.port) }
     } catch (error) {
       return { kind: "failed", reason: describeStartError(error) }
     }
@@ -40,7 +40,7 @@ export async function startOnResolvedPort<T>(
   const lastPort = firstPort + VIEW_PORT_FALLBACK_ATTEMPTS - 1
   for (let port = firstPort; port <= lastPort; port++) {
     try {
-      return { kind: "ok", server: await start(port), port }
+      return { kind: "ok", server: await start(port) }
     } catch (error) {
       if (!hasErrorCode(error, "EADDRINUSE")) {
         return { kind: "failed", reason: describeStartError(error) }

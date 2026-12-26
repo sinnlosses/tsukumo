@@ -145,6 +145,14 @@ export function roomStatusOf(input: {
   }
 }
 
+/** セッションの状態から直に導く状態の語。 */
+export function sessionStatusOf(state: SessionState): RoomStatus {
+  return roomStatusOf({
+    pendingActive: hasInquiry(state),
+    newestResult: newestTurnResultOf(state),
+  })
+}
+
 /** 部屋の状態の語。判定は {@link roomStatusOf}。`none` は印を出さない。 */
 export type RoomStatus = "awaiting-answer" | "working" | "failed" | "done" | "stopped" | "none"
 

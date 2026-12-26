@@ -4,8 +4,7 @@
 import { basename, dirname } from "node:path"
 import { setTimeout as sleep } from "node:timers/promises"
 
-import type { Config } from "../server/core/config.ts"
-import type { Host } from "../server/host/core/host.ts"
+import { type Config, readConfig } from "../server/core/config.ts"
 import type { ReportArchiveStore } from "../server/report/adapter/report-archive-file.ts"
 import { readReportImageFile } from "../server/report/adapter/report-image-file.ts"
 import type { ReportImageShelf } from "../server/report/core/image/report-image-shelf.ts"
@@ -34,7 +33,7 @@ import { wireChat } from "./chat.ts"
 import type { CurrentCharacter } from "./current-character.ts"
 import { wireDiagnostic } from "./diagnostic.ts"
 import { wireDiary } from "./diary.ts"
-import { wireHost } from "./host.ts"
+import { createHost, wireHost } from "./host.ts"
 import { wireItem } from "./item.ts"
 import { wirePresentScene } from "./present-scene.ts"
 import { wireReportExport } from "./report-export.ts"
@@ -80,12 +79,8 @@ export type SessionStartOptions = {
   /** `image` の部品の画像の格納先。ビューの配信が引く格納先と同じ1つを渡す。 */
   readonly reportImageShelf: ReportImageShelf
   readonly reportArchive: ReportArchiveStore
-  /** ビューが実際に待ち受けているポート。セッションの印の目印がここから決まる（`sessionTag`）。 */
-  readonly viewPort: number
   /** ホストに見せるビューの URL（`showView` に渡すのと同じ値）。タブの知らせの送り先。 */
   readonly viewUrl: string
-  /** レポートのパスを開き、タブの知らせを出すホスト。 */
-  readonly host: Host
   readonly plugins: SessionPlugins
   /** このセッション1件ぶんの占有の書き置き（`SessionClaimShare` の `join`）。 */
   readonly claimStore: SessionClaimStore
@@ -105,6 +100,8 @@ export type SessionReadPorts = Pick<
 export type StartedSession = {
   readonly manager: SessionManager
   readonly workplace: SessionWorkplace
+  /** `/character/<pack>/<file>` に配る1件の出どころ。 */
+  readonly serveCharacterAsset: CurrentCharacter["serveAsset"]
 } & SessionCommandEndpoint &
   SessionReadEndpoint
 
@@ -143,7 +140,6 @@ export async function startSession(options: SessionStartOptions): Promise<Starte
     character,
     itemsEvent: item.itemsEvent,
     claimStore: options.claimStore,
-    viewPort: options.viewPort,
     plugins: options.plugins,
     firstViewer: firstViewer.promise,
     diagnosticLog,
@@ -159,7 +155,7 @@ export async function startSession(options: SessionStartOptions): Promise<Starte
     },
   })
   const chat = wireChat(context, workplace, character)
-  const host = wireHost(workplace, options.host, options.viewUrl)
+  const host = wireHost(workplace, createHost(readConfig(workplace.inheritedEnv)), options.viewUrl)
   const characterPack = wireCharacterPack(context, workplace, character, diagnosticLog)
 
   const project = await archiveProject
@@ -226,6 +222,7 @@ export async function startSession(options: SessionStartOptions): Promise<Starte
       },
     },
     workplace,
+    serveCharacterAsset: character.serveAsset,
     commandHandler: createCommandHandler(commandRouter),
     readHandler: createRpcHandler(
       createRpcRouter({

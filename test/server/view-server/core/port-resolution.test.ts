@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest"
 
+import type { ResolvedViewPort } from "../../../../src/server/core/view-port.ts"
 import type { ViewUi } from "../../../../src/server/view-server/adapter/server-port.ts"
 import {
   startViewServer,
@@ -16,9 +17,9 @@ import { UNAVAILABLE_SESSION_DIGEST } from "../../../../src/shared/session/sessi
 import { UNAVAILABLE_CONTEXT_USAGE } from "../../../../src/shared/usage/context-usage.ts"
 import { UNAVAILABLE_PLAN_USAGE } from "../../../../src/shared/usage/plan-usage.ts"
 import { EMPTY_TOKEN_USAGE_SUMMARY } from "../../../../src/shared/usage/token-usage-summary.ts"
-import type { ResolvedViewPort } from "../../../../src/shared/view-server/view-port.ts"
 import { createRpcRouter } from "../../../../src/wiring/router.ts"
 import { closeNetServer, listenOnEphemeralPort, portOf } from "../../../fixture/net-server.ts"
+import { unusedResidentReceiver } from "../../../fixture/view-server.ts"
 
 /** 配るものの中身はここでは見ない（確かめるのはどのポートで listen したかだけ）。 */
 const emptyViewUi: ViewUi = {
@@ -81,6 +82,7 @@ const emptyViewServerOptions: ViewServerOptions = {
         detail: "PATH の tw",
       }),
   }),
+  receiveResidentRequest: unusedResidentReceiver,
   token: "架空の起動トークン",
   onRuntimeError: () => {},
   readGearPreferences: () => foldGearPreferences({}),
@@ -121,7 +123,7 @@ describe("startOnResolvedPort（決定的：ダミーの start 関数）", () =>
     })
 
     expect(tried).toEqual([20000, 20001, 20002])
-    expect(result).toEqual({ kind: "ok", server: { port: 20002 }, port: 20002 })
+    expect(result).toEqual({ kind: "ok", server: { port: 20002 } })
   })
 
   it("上限まで全部 EADDRINUSE なら、試した範囲を含む理由付きで失敗を返す", async () => {
@@ -156,8 +158,8 @@ describe("startOnResolvedPort（実際に OS のポートを塞いで確かめ�
       expect(result.kind).toBe("ok")
       if (result.kind === "ok") {
         started = result.server
-        expect(result.port).toBeGreaterThan(blockedPort)
-        expect(started.layoutUrl).toContain(`:${String(result.port)}`)
+        expect(started.port).toBeGreaterThan(blockedPort)
+        expect(started.layoutUrl).toContain(`:${String(started.port)}`)
       }
     } finally {
       await started?.close()

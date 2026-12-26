@@ -29,7 +29,7 @@
         "kind": "sessions-changed",
         "sessions": [
           {
-            "viewPort": 7327,
+            "markNumber": 1,
             "sessionId": "fake-session",
             "lastModified": 1768438500000,
             "startedAt": 1768435920000,
@@ -38,7 +38,7 @@
             "inCurrentWorktree": true
           },
           {
-            "viewPort": 7327,
+            "markNumber": 1,
             "sessionId": "7b3f0000-0000-4000-8000-000000000001",
             "lastModified": 1768399500000,
             "startedAt": 1768389000000,

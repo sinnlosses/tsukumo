@@ -64,6 +64,13 @@ describe("SessionSidebar の行", () => {
     expect(second).toContain("2件目の架空のセリフ")
   })
 
+  it("部屋の名前は行ごとの番号から決まり、2行で違う", () => {
+    renderSessionSidebar([fakeSessionOverview(1), fakeSessionOverview(2)])
+
+    expect(sidebarRowAt(0).textContent).toContain("空色の間")
+    expect(sidebarRowAt(1).textContent).toContain("若葉の間")
+  })
+
   it("別の件の行を押すとその番号を選び、描き替わったあとで入力欄へフォーカスを移す", () => {
     const { selected } = renderSessionSidebar([fakeSessionOverview(1), fakeSessionOverview(2)])
     fireEvent.click(rowSurfaceAt(1))

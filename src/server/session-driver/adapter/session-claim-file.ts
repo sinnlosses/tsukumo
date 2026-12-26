@@ -3,32 +3,33 @@
 // 占有ファイルが生きているかは、そのプロセスが生きているか（`isProcessAlive`）と、錠前を握る者がいるかで決める。
 // 錠前が無い（錠前を書かない版の印）・確かめられないときは、そのプロセスが生きているかだけで決める。
 
-import { closeSync, constants, mkdirSync, openSync, rmSync } from "node:fs"
+import { closeSync, mkdirSync, rmSync } from "node:fs"
 import { readdir, readFile } from "node:fs/promises"
 import { join } from "node:path"
 import process from "node:process"
 
+import { isDefined } from "remeda"
+
 import type { SessionId } from "../../../shared/session/session-id.ts"
 import { writeFileAtomic } from "../../adapter/lib/atomic-file.ts"
+import { holdOwnerLock, inspectOwnerLock, ownerLocksWork } from "../../adapter/lib/owner-lock.ts"
+import { isProcessAlive } from "../../adapter/lib/process-alive.ts"
 import { tsukumoHomePath } from "../../adapter/tsukumo-home.ts"
 import {
   readSessionClaimRecord,
   type SessionClaimRecord,
   type SessionClaimStore,
 } from "../core/session/session-claim.ts"
-import { isProcessAlive } from "./process-alive.ts"
 
 /** 占有ファイルの名前（`<pid>.json`）。 */
 const CLAIM_FILE_NAME = /^\d+\.json$/u
-
-/** darwin の `<sys/fcntl.h>` の値。node の `fs.constants` に無く、ほかの OS の open はこのビットを無視する。 */
-const O_SHLOCK = 0x10
-const O_EXLOCK = 0x20
 
 /** 占有ファイルの保存先と、自分として扱う pid。 */
 export type SessionClaimPlace = {
   readonly dir: string
   readonly ownPid: number
+  /** 占有を合わせて読むだけの、ほかのホームの保存先。古い占有ファイルも消さない。 */
+  readonly readOnlyDir?: string
 }
 
 /** 書く側の錠前。占有ファイルがあるあいだは `held` で、fd を閉じない。 */
@@ -47,12 +48,11 @@ export function createSessionClaimFile(options: {
   let lock: OwnLock = { kind: "free" }
 
   const holdLock = (): void => {
-    if (lock.kind === "held" || !locksWork()) {
+    if (lock.kind === "held" || !ownerLocksWork()) {
       return
     }
     try {
-      const fd = openSync(lockPathOf(path), constants.O_RDWR | constants.O_CREAT | O_EXLOCK)
-      lock = { kind: "held", fd }
+      lock = { kind: "held", fd: holdOwnerLock(lockPathOf(path)) }
     } catch (error) {
       options.reportFailure(error)
     }
@@ -88,31 +88,43 @@ export function createSessionClaimFile(options: {
   }
 }
 
-/** 既定の保存先（ホームの下）と、このプロセスの pid。 */
-export function defaultSessionClaimPlace(): SessionClaimPlace {
-  return { dir: tsukumoHomePath("sessionClaim"), ownPid: process.pid }
+/** 既定の保存先（ホームの下）と、このプロセスの pid。`baseHome` を渡すと、そのホームの占有も読むだけで合わせる。 */
+export function defaultSessionClaimPlace(baseHome?: string): SessionClaimPlace {
+  return {
+    dir: tsukumoHomePath("sessionClaim"),
+    ownPid: process.pid,
+    ...(baseHome === undefined ? {} : { readOnlyDir: tsukumoHomePath("sessionClaim", baseHome) }),
+  }
 }
 
 /**
  * 生きているほかの tsukumo が占有ファイルに書いたセッションのID。
- * もういないプロセスの占有ファイルと、錠前を握る者がいない（PID がほかのプロセスに使い回された）占有ファイルは、錠前ごと消して捨てる。
+ * もういないプロセスの占有ファイルと、錠前を握る者がいない（PID がほかのプロセスに使い回された）占有ファイルは、錠前ごと消して捨てる（`readOnlyDir` のものは消さずに除く）。
  * 別の利用者のプロセス（`EPERM`）の占有ファイルは生きている占有として数え、消さない。
  * 保存先が無い・読めないときは空。
  */
 export async function readOccupiedSessionIds(
   place: SessionClaimPlace,
 ): Promise<readonly SessionId[]> {
+  const [own, borrowed] = await Promise.all([
+    readClaimFiles(place.dir),
+    place.readOnlyDir === undefined ? [] : readClaimFiles(place.readOnlyDir),
+  ])
+  return [
+    ...own.filter((claim) => isOthersAlive(claim, place.ownPid, removeStaleClaim)),
+    ...borrowed.filter((claim) => isOthersAlive(claim, place.ownPid, () => {})),
+  ].flatMap((claim) => claim.record.sessionIds)
+}
+
+async function readClaimFiles(dir: string): Promise<readonly ClaimFile[]> {
   // 保存先がまだ無い・読めないのは、占有が無いのと同じ
-  const names = await readdir(place.dir).catch(() => [])
-  const records = await Promise.all(
+  const names = await readdir(dir).catch(() => [])
+  const claims = await Promise.all(
     names
       .filter((name) => CLAIM_FILE_NAME.test(name))
-      .map((name) => readClaimFile(join(place.dir, name))),
+      .map((name) => readClaimFile(join(dir, name))),
   )
-  return records
-    .flatMap((claim) => (claim === undefined || claim.record.pid === place.ownPid ? [] : [claim]))
-    .filter((claim) => isAlive(claim))
-    .flatMap((claim) => claim.record.sessionIds)
+  return claims.filter(isDefined)
 }
 
 function claimPath(dir: string, pid: number): string {
@@ -121,11 +133,6 @@ function claimPath(dir: string, pid: number): string {
 
 function lockPathOf(claimFilePath: string): string {
   return claimFilePath.replace(/\.json$/u, ".lock")
-}
-
-/** open の `O_SHLOCK`・`O_EXLOCK` が効くのは darwin だけ。 */
-function locksWork(): boolean {
-  return process.platform === "darwin"
 }
 
 type ClaimFile = { readonly path: string; readonly record: SessionClaimRecord }
@@ -140,35 +147,27 @@ async function readClaimFile(path: string): Promise<ClaimFile | undefined> {
   }
 }
 
-/** 持ち主の tsukumo がまだ居るか。もういなければ占有ファイルと錠前を消す。 */
-function isAlive(claim: ClaimFile): boolean {
-  if (!isProcessAlive(claim.record.pid)) {
-    removeStaleClaim(claim.path)
-    return false
-  }
-  return !removeIfLockReleased(claim.path)
-}
-
 /**
- * 錠前を握る者がいなければ（PID がほかのプロセスに使い回された）、占有ファイルと錠前を消して true。
- * 錠前を開いたまま消す。同じ PID で起きた tsukumo は錠前を握るまで占有ファイルを書けないので、その占有ファイルを消さない。
+ * 自分でない持ち主の tsukumo がまだ居るか。もう居なければ `handleStale` に占有ファイルのパスを渡す。
+ * 錠前を握る者がいない（PID がほかのプロセスに使い回された）ときは、錠前を開いたまま渡す。
+ * 同じ PID で起きた tsukumo は錠前を握るまで占有ファイルを書けないので、その占有ファイルを消さずに済む。
  */
-function removeIfLockReleased(claimFilePath: string): boolean {
-  if (!locksWork()) {
+function isOthersAlive(
+  claim: ClaimFile,
+  ownPid: number,
+  handleStale: (claimFilePath: string) => void,
+): boolean {
+  if (claim.record.pid === ownPid) {
     return false
   }
-  try {
-    const fd = openSync(
-      lockPathOf(claimFilePath),
-      constants.O_RDONLY | O_SHLOCK | constants.O_NONBLOCK,
-    )
-    removeStaleClaim(claimFilePath)
-    closeSync(fd)
-    return true
-  } catch {
-    // 持ち主が握っている（EAGAIN）か、錠前が無い・開けずに確かめられない。どれもプロセスが生きているかだけで決める
+  if (!isProcessAlive(claim.record.pid)) {
+    handleStale(claim.path)
     return false
   }
+  const lock = inspectOwnerLock(lockPathOf(claim.path), () => {
+    handleStale(claim.path)
+  })
+  return lock !== "released"
 }
 
 /** 消せなくても読むのは止めない（次に読む側がまた消しにくる）。 */

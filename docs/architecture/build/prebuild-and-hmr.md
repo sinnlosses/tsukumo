@@ -49,7 +49,7 @@
   ので `pnpm add --global` のリンク形式へ移した。打つのは `mise run setup`）。`~/Library/pnpm/bin/tsukumo`
   （実体への**シンボリックリンクではなく**、`bin/tsukumo` のシバン行を読んで
   `exec <そのシバンの処理系> <bin/tsukumo のパス>` を生成するシム）と `~/Library/pnpm/global/`
-  配下（pnpm が管理する登録簿。リポジトリへのリンクなので、変更はそのまま次の起動に反映される）。
+  配下（pnpm が管理する登録簿。リポジトリへのリンクなので、変更は常駐のサーバの次の起動に反映される）。
   シェルの設定ファイルは、`$PNPM_HOME/bin` が `PATH` に無いときだけ `mise run setup` が
   `pnpm setup --force` で pnpm の区画（`# pnpm` 〜 `# pnpm end`）を書き直す。消すときは `pnpm remove --global tsukumo`
 - **`bin/tsukumo` は POSIX sh**（`#!/bin/sh`）。自分の実体（シムが渡すパスも、直接の symlink も）を

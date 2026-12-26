@@ -73,7 +73,7 @@ const BROWSER_PATH = "^src/browser/"
 const FEATURE_DIRECTORY_PATH = "^src/server/(?!core/|adapter/)[^/]+/"
 
 const CHILD_PROCESS_FILES = [
-  "src/server/checkout/adapter/checkout-launch.ts",
+  "src/server/resident/adapter/resident-launch.ts",
   "src/server/host/adapter/cmux-host.ts",
   "src/server/host/adapter/browser-host.ts",
   "src/server/view-server/adapter/build/vite-build.ts",

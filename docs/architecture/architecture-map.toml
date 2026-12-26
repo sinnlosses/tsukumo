@@ -1,4 +1,4 @@
-overview = "tsukumo は、Claude Code を子プロセスとして動かし、キャラクターと一緒に仕事をするための画面を1つのプロセスから出すアプリである。サーバが会話の流れを畳み、ブラウザの画面へ WebSocket 1本で配り、両者が読む語彙と契約を共有層が持つ。外の世界とは、Claude Code・同梱のプラグイン・キャラクターパックだけをやり取りする。"
+overview = "tsukumo は、Claude Code を子プロセスとして動かし、キャラクターと一緒に仕事をするための画面を、全セッションを持つ常駐のサーバ1つから出すアプリである。サーバが会話の流れを畳み、ブラウザの画面へ WebSocket 1本で配り、両者が読む語彙と契約を共有層が持つ。外の世界とは、Claude Code・同梱のプラグイン・キャラクターパックだけをやり取りする。"
 forbidden_prefixes = ["server-feature-edge:"]
 
 # 意図したエッジ。server の機能どうしは規則（server-feature-edge:）から読むので書かない。
@@ -119,6 +119,7 @@ edges = [
   { from = "server/chat", to = "server/adapter", reason = "機能の語彙を名乗らない判断・境界は共有に置き、機能から読む" },
   { from = "server/chat", to = "server/core", reason = "機能の語彙を名乗らない判断・境界は共有に置き、機能から読む" },
   { from = "server/checkout", to = "server/adapter", reason = "機能の語彙を名乗らない判断・境界は共有に置き、機能から読む" },
+  { from = "server/checkout", to = "server/core", reason = "機能の語彙を名乗らない判断・境界は共有に置き、機能から読む" },
   { from = "server/diagnostic", to = "server/adapter", reason = "機能の語彙を名乗らない判断・境界は共有に置き、機能から読む" },
   { from = "server/diary", to = "server/adapter", reason = "機能の語彙を名乗らない判断・境界は共有に置き、機能から読む" },
   { from = "server/diary", to = "server/core", reason = "機能の語彙を名乗らない判断・境界は共有に置き、機能から読む" },
@@ -132,6 +133,7 @@ edges = [
   { from = "server/report", to = "server/core", reason = "機能の語彙を名乗らない判断・境界は共有に置き、機能から読む" },
   { from = "server/repository", to = "server/adapter", reason = "機能の語彙を名乗らない判断・境界は共有に置き、機能から読む" },
   { from = "server/repository", to = "server/core", reason = "機能の語彙を名乗らない判断・境界は共有に置き、機能から読む" },
+  { from = "server/resident", to = "server/adapter", reason = "機能の語彙を名乗らない判断・境界は共有に置き、機能から読む" },
   { from = "server/session", to = "server/adapter", reason = "機能の語彙を名乗らない判断・境界は共有に置き、機能から読む" },
   { from = "server/session", to = "server/core", reason = "機能の語彙を名乗らない判断・境界は共有に置き、機能から読む" },
   { from = "server/session-driver", to = "server/adapter", reason = "機能の語彙を名乗らない判断・境界は共有に置き、機能から読む" },
@@ -158,6 +160,7 @@ edges = [
   { from = "server/wiring", to = "server/recommendation", reason = "配線が機能ごとに組み立て、外の世界の実装を選んで渡す" },
   { from = "server/wiring", to = "server/report", reason = "配線が機能ごとに組み立て、外の世界の実装を選んで渡す" },
   { from = "server/wiring", to = "server/repository", reason = "配線が機能ごとに組み立て、外の世界の実装を選んで渡す" },
+  { from = "server/wiring", to = "server/resident", reason = "配線が機能ごとに組み立て、外の世界の実装を選んで渡す" },
   { from = "server/wiring", to = "server/session", reason = "配線が機能ごとに組み立て、外の世界の実装を選んで渡す" },
   { from = "server/wiring", to = "server/session-driver", reason = "配線が機能ごとに組み立て、外の世界の実装を選んで渡す" },
   { from = "server/wiring", to = "server/system-prompt", reason = "配線が機能ごとに組み立て、外の世界の実装を選んで渡す" },
@@ -521,11 +524,25 @@ paths = ["src/server/welcome-greeting/**"]
 [[boxes.children]]
 id = "server/checkout"
 title = "チェックアウト"
-summary = "打った場所と自分の根を比べ、違えば打った側へ委ねる"
-purpose = "別の作業ツリーの起動を取り違えない仕組みを、起動の入口だけに閉じ込める"
-overview = "起動の入口が呼ぶ判断で、チェックアウトの違いを見つけたときだけ働く。判断と、外へ委ねる境界を分けて持つ。"
+summary = "本体のチェックアウトかを見て、常駐のサーバへの入口か開発用のインスタンスかを決める"
+purpose = "どの版をどのホームで動かすかの判断を、起動の入口だけに閉じ込める"
+overview = "起動の入口が呼ぶ判断と、自分と本体のチェックアウトの根の読み、開発用のインスタンスのホームの用意を分けて持つ。ホームへ写すのは設定とキャラクターパックだけ。"
 paths = ["src/server/checkout/**"]
-links = { adr = ["docs/architecture/adr/0176-drop-orca-from-host-and-worktree.md"] }
+links = { adr = [
+  "docs/architecture/adr/0174-resident-server-holds-all-sessions.md",
+  "docs/architecture/adr/0176-drop-orca-from-host-and-worktree.md",
+], terms = ["チェックアウト", "開発用のインスタンス"] }
+
+[[boxes.children]]
+id = "server/resident"
+title = "常駐のサーバ"
+summary = "常駐のサーバを1つに保って起動し、端末からの頼みを受け渡す"
+purpose = "サーバの寿命と端末との受け渡しを、セッションの起動や画面の配信から切り離す"
+overview = "錠前と所在でホームごとに1つだけ動くことを守り、無ければ端末から切り離して起動する。端末の入口は、セッションの追加・件数の問い合わせ・終了を1つの経路で頼む。"
+paths = ["src/server/resident/**"]
+links = { adr = ["docs/architecture/adr/0174-resident-server-holds-all-sessions.md"], terms = [
+  "常駐のサーバ",
+] }
 
 [[boxes.children]]
 id = "server/workflow-setting"

@@ -90,7 +90,7 @@ describe("createSessionManager", () => {
       kind: "sessions-changed",
       sessions: [
         {
-          viewPort: 7327,
+          markNumber: 1,
           sessionId: checkedSessionId("fake-listed"),
           lastModified: 2_000,
           startedAt: 1_000,

@@ -1,0 +1,124 @@
+import { describe, expect, it } from "vitest"
+
+import {
+  createResidentReceiver,
+  type ResidentCommandPorts,
+} from "../../../../src/server/resident/core/resident-command.ts"
+import { checkedSessionSlot } from "../../../fixture/session-slot.ts"
+
+const SLOT = checkedSessionSlot(3)
+const ADD = { kind: "add", cwd: "/架空の作業ツリー", env: { FICTIONAL: "架空の環境" } } as const
+const PRESENTED = { url: "http://127.0.0.1:4321/", view: { kind: "presented" } } as const
+
+function receiver(overrides: Partial<ResidentCommandPorts> = {}) {
+  const calls: string[] = []
+  const failures: unknown[] = []
+  const receive = createResidentReceiver({
+    isExistingDirectory: () => Promise.resolve(true),
+    occupyForOpening: (cwd) => {
+      calls.push(`occupy ${cwd}`)
+      return Promise.resolve(() => {
+        calls.push("release")
+      })
+    },
+    addSession: ({ cwd, env }) => {
+      calls.push(`add ${cwd} ${JSON.stringify(env)}`)
+      return Promise.resolve(SLOT)
+    },
+    selectSlot: (slot) => {
+      calls.push(`select ${String(slot)}`)
+    },
+    present: (slot, env) => {
+      calls.push(`present ${String(slot)} ${JSON.stringify(env)}`)
+      return Promise.resolve(PRESENTED)
+    },
+    census: () => ({ working: 2, awaiting: 1 }),
+    isStopping: () => false,
+    stop: () => {
+      calls.push("stop")
+    },
+    reportFailure: (error) => {
+      failures.push(error)
+    },
+    ...overrides,
+  })
+  return { receive, calls, failures }
+}
+
+describe("createResidentReceiver", () => {
+  it("add は、場所を占有して加え、選ばせ、頼んだ端末の環境で前に出してから答える", async () => {
+    const { receive, calls } = receiver()
+
+    expect(await receive(ADD)).toEqual({ kind: "added", slot: SLOT, ...PRESENTED })
+
+    const env = JSON.stringify(ADD.env)
+    expect(calls).toEqual([
+      `occupy ${ADD.cwd}`,
+      `add ${ADD.cwd} ${env}`,
+      "select 3",
+      `present 3 ${env}`,
+      "release",
+    ])
+  })
+
+  it.each([
+    {
+      name: "実在しないディレクトリ",
+      overrides: { isExistingDirectory: () => Promise.resolve(false) },
+      reason: "作業ディレクトリが無い（実在するディレクトリの絶対パスだけを受ける）",
+    },
+    {
+      name: "消している途中の作業ツリー",
+      overrides: { occupyForOpening: () => Promise.resolve(undefined) },
+      reason: "作業ツリーを作っているか消している最中は、セッションを加えられない",
+    },
+  ])("add は、$name なら加えずに断る", async ({ overrides, reason }) => {
+    const { receive, calls } = receiver(overrides)
+
+    expect(await receive(ADD)).toEqual({ kind: "refused", reason })
+    expect(calls).toEqual([])
+  })
+
+  it("add は、起こせなければ定型文で断って失敗を記録の口へ渡し、占有を放す", async () => {
+    const failure = new Error("架空の起動の失敗")
+    const { receive, calls, failures } = receiver({ addSession: () => Promise.reject(failure) })
+
+    expect(await receive(ADD)).toEqual({
+      kind: "refused",
+      reason: "セッションを起こせなかった",
+    })
+
+    expect(failures).toEqual([failure])
+    expect(calls).toEqual([`occupy ${ADD.cwd}`, "release"])
+  })
+
+  it("add は、サーバが終わりかけていれば加えずに、起こすあいだに終わり始めれば選ばせずに、終わる途中だと答える", async () => {
+    const stopping = receiver({ isStopping: () => true })
+    expect(await stopping.receive(ADD)).toEqual({ kind: "stopping" })
+    expect(stopping.calls).toEqual([])
+
+    const server = { stopping: false }
+    const overtaken = receiver({
+      isStopping: () => server.stopping,
+      addSession: () => {
+        server.stopping = true
+        return Promise.resolve(SLOT)
+      },
+    })
+    expect(await overtaken.receive(ADD)).toEqual({ kind: "stopping" })
+    expect(overtaken.calls).toEqual([`occupy ${ADD.cwd}`, "release"])
+  })
+
+  it("survey は件数を返し、stop は終了を始めて答える", async () => {
+    const { receive, calls } = receiver()
+
+    expect(await receive({ kind: "survey" })).toEqual({
+      kind: "surveyed",
+      census: { working: 2, awaiting: 1 },
+    })
+    expect(calls).toEqual([])
+
+    expect(await receive({ kind: "stop" })).toEqual({ kind: "stopping" })
+    expect(calls).toEqual(["stop"])
+  })
+})

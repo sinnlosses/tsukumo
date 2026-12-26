@@ -13,11 +13,11 @@ import { useTempDir } from "../../../fixture/temp-dir.ts"
 
 const dir = useTempDir("instance-location-reader")
 
-function put(name: string, content: unknown): string {
-  mkdirSync(dir(), { recursive: true })
-  const path = join(dir(), name)
-  writeFileSync(path, typeof content === "string" ? content : JSON.stringify(content))
-  return path
+/** `home` は、テストのホームからの相対パス。 */
+function put(pid: number, content: unknown, home = "."): void {
+  const locationDir = join(dir(), home, "instance-location")
+  mkdirSync(locationDir, { recursive: true })
+  writeFileSync(join(locationDir, `${String(pid)}.json`), JSON.stringify(content))
 }
 
 function location(pid: number): Record<string, unknown> {
@@ -62,19 +62,28 @@ async function spawnListener(): Promise<{ readonly pid: number; readonly port: n
 describe("findRunningTsukumo", () => {
   test("所在の pid とポートで待っている pid が違うもの（pid の再利用）は採らない", async () => {
     const listener = await spawnListener()
-    put(`${String(process.pid)}.json`, { ...location(process.pid), port: listener.port })
+    put(process.pid, { ...location(process.pid), port: listener.port })
 
     expect(findRunningTsukumo([], dir()).map((found) => found.pid)).toEqual([])
+  })
+
+  test("開発用のホームに所在を書いたものも、チェックアウトごとに拾う", async () => {
+    const first = await spawnListener()
+    const second = await spawnListener()
+    put(first.pid, { ...location(first.pid), port: first.port }, "dev/tsukumo-1")
+    put(second.pid, { ...location(second.pid), port: second.port }, "dev/tsukumo-2")
+
+    expect(
+      findRunningTsukumo([], dir())
+        .map((found) => found.pid)
+        .toSorted(),
+    ).toEqual([first.pid, second.pid].toSorted())
   })
 
   test("所在を確かめた分に、所在に無い pid の走査の分を足して両方返す", async () => {
     const located = await spawnListener()
     const old = await spawnListener()
-    put(`${String(located.pid)}.json`, {
-      ...location(located.pid),
-      port: located.port,
-      head: "abc1234567",
-    })
+    put(located.pid, { ...location(located.pid), port: located.port, head: "abc1234567" })
 
     const found = findRunningTsukumo([located.port, old.port], dir())
 

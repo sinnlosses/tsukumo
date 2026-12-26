@@ -3,14 +3,15 @@
 // レポートの `image` の塊の画像（`GET /report-image/<toolUseId>/<path>?t=<起動トークン>`）と、
 // 保存した最終レポートに写した画像（`GET /report-archive-image/<ID>/<ファイル名>?t=<起動トークン>`）を持つ。画像はどれも `<img src>` で読むので HTTP のまま。
 // 読み取りの手続きは `/rpc` に載せるだけで、照合は `rpcGuard` のミドルウェアが見る。
+// 端末からの頼み（`POST /resident`）は、ページの手続きと分けた1経路で受ける。
 // フレームとコマンドが通る WebSocket は別の境界で、listen 済みのこのサーバに受け口を足す。
 // Vite の開発サーバを差し込んだ起動では、経路の表に無い要求をそちらへ回す（`ViewUi` の `dev`）。
 //
 // 安全のための決まり:
 //   - バインド先は `127.0.0.1` だけ（listen するのはここ）
-//   - 起動トークン（起動ごとの乱数）は `/prompt-image`・`/report-image`・`/report-archive-image` と `/rpc` を守る。
+//   - 起動トークン（起動ごとの乱数）は `/prompt-image`・`/report-image`・`/report-archive-image` と `/rpc` と `/resident` を守る。
 //     ページ・同梱物・素材そのものは会話を含まないので、トークンは求めない。
-//     画像の3つの経路はここの経路の表（`requiresToken`）が、`/rpc` は `rpcGuard` が見る。
+//     画像の3つの経路はここの経路の表（`requiresToken`）が、`/rpc` は `rpcGuard` が、`/resident` はその行の受け手が見る。
 //     同じ1つを WebSocket の upgrade も見る
 
 import { randomBytes } from "node:crypto"
@@ -29,7 +30,11 @@ import { REPORT_ARCHIVE_IMAGE_PATH_PREFIX } from "../../../shared/session/report
 import { BIND_HOST } from "../../../shared/view-server/bind-host.ts"
 import { SESSION_TOKEN_QUERY_NAME } from "../../../shared/view-server/session-socket.ts"
 import { VENDOR_PATH_PREFIX } from "../../../shared/view-server/vendor-asset.ts"
+import { serveResidentRequest } from "../../resident/adapter/resident-route.ts"
+import { type ReceiveResidentRequest, RESIDENT_PATH } from "../../resident/core/resident-request.ts"
+import { isConnectionGranted } from "../core/connection-grant.ts"
 import { createRpcHandler, type RpcDestination, serveRpc } from "./rpc-bridge.ts"
+import { rpcContextOf } from "./rpc/rpc-guard.ts"
 import type {
   FindArchivedReportImage,
   FindPromptImage,
@@ -86,7 +91,9 @@ export type ViewServerOptions = {
   readonly sessions: RpcDestination["sessions"]
   /** セッションが1件も無いあいだの `/rpc` と、照合に落ちた要求に答えるルータ（{@link RpcRouter}）。 */
   readonly sessionlessRpcRouter: RpcRouter
-  /** 起動トークン（{@link createStartupToken}）。会話の中身が写る画像の経路と `/rpc` はこれが合わないと配らない（`/ws` と同じ守り方）。 */
+  /** `POST /resident` の頼みの受け手。 */
+  readonly receiveResidentRequest: ReceiveResidentRequest
+  /** 起動トークン（{@link createStartupToken}）。会話の中身が写る画像の経路と `/rpc` と `/resident` はこれが合わないと受けない（`/ws` と同じ守り方）。 */
   readonly token: string
   /** 動作中（listen のあと）にサーバそのものが失敗したときに呼ぶ。stderr への1行は変えない。 */
   readonly onRuntimeError: (error: unknown) => void
@@ -99,6 +106,8 @@ export type ViewServer = {
   readonly httpServer: Server
   /** ページの URL。利用者が実際に開くのもこれ1つでよい。 */
   readonly layoutUrl: string
+  /** 実際に待ち受けているポート（0 を渡したときは割り当てられた番号）。 */
+  readonly port: number
   readonly close: () => Promise<void>
 }
 
@@ -134,11 +143,12 @@ export function startViewServer(port: number, options: ViewServerOptions): Promi
 
     server.listen(port, BIND_HOST, () => {
       listening = true
-      const origin = originOf(boundPort(server.address(), port))
+      const listeningPort = boundPort(server.address(), port)
 
       resolve({
         httpServer: server,
-        layoutUrl: `${origin}${LAYOUT_PATH}`,
+        layoutUrl: `${originOf(listeningPort)}${LAYOUT_PATH}`,
+        port: listeningPort,
         close: () =>
           new Promise((closed) => {
             server.closeAllConnections()
@@ -177,7 +187,7 @@ type ViewRoute = {
   readonly match: RouteMatch
   /** `"ANY"` は、いまの実装でメソッドを見ていない経路（`LAYOUT_PATH` だけ）のためだけにある。 */
   readonly method: "GET" | "POST" | "ANY"
-  /** `/rpc` は `false`（照合は手続きの前のミドルウェア `rpcGuard` が1つで見る）。 */
+  /** 書き込みを受ける経路は `false`（`Origin` も見る `isConnectionGranted` で、受け手の側が照合する）。 */
   readonly requiresToken: boolean
   readonly handle: ViewRouteHandler
 }
@@ -299,6 +309,23 @@ const ROUTES = [
         serverOrigin,
       }),
   },
+  {
+    match: { kind: "exact", path: RESIDENT_PATH },
+    method: "POST",
+    requiresToken: false,
+    handle: (request, response, _path, { options, serverOrigin }) => {
+      if (
+        !isConnectionGranted(rpcContextOf(request, { startupToken: options.token, serverOrigin }))
+      ) {
+        writeForbidden(response)
+        return
+      }
+      serveResidentRequest(request, response, options.receiveResidentRequest).catch(() => {
+        // 本文を送り終える前に相手が切った。答える相手がいない
+        response.destroy()
+      })
+    },
+  },
 ] as const satisfies readonly ViewRoute[]
 
 function matchesRoute(match: RouteMatch, path: string): boolean {
@@ -330,12 +357,16 @@ function respond(
   }
 
   if (route.requiresToken && !hasStartupToken(request, runtime.options.token)) {
-    response.writeHead(403, { "content-type": "text/plain; charset=utf-8" })
-    response.end("forbidden\n")
+    writeForbidden(response)
     return
   }
 
   route.handle(request, response, path, runtime)
+}
+
+function writeForbidden(response: ServerResponse): void {
+  response.writeHead(403, { "content-type": "text/plain; charset=utf-8" })
+  response.end("forbidden\n")
 }
 
 /** 起動トークン（`?t=<token>`）が合うか。経路の照合は呼び出し側が済ませている。 */

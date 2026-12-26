@@ -28,6 +28,7 @@ import {
   REMEMBERED_LINES,
   settle,
 } from "../../../fixture/session-launch.ts"
+import { checkedSessionSlot } from "../../../fixture/session-slot.ts"
 
 describe("createSessionLaunch", () => {
   it("新規で起こすと、前のセッションを探さず、履歴を流さない", async () => {
@@ -231,13 +232,13 @@ describe("createSessionLaunch", () => {
                 sessionId: "s-work",
                 lastModified: 200,
                 cwd: "/work/fictional",
-                tag: sessionTag("tsukumo-spirit", false, 7327),
+                tag: sessionTag("tsukumo-spirit", false, checkedSessionSlot(1)),
               },
               {
                 sessionId: "s-chat",
                 lastModified: 100,
                 cwd: "/work/fictional",
-                tag: sessionTag("tsukumo-spirit", true, 7327),
+                tag: sessionTag("tsukumo-spirit", true, checkedSessionSlot(1)),
               },
             ])
           : new Promise(() => {})
@@ -247,7 +248,8 @@ describe("createSessionLaunch", () => {
       ...pinlessCatalogPorts(),
     })
     const harness = createHarness({
-      listSessions: (pack, chat) => catalog.listChoices(sessionTag(pack.name, chat, 7327)),
+      listSessions: (pack, chat) =>
+        catalog.listChoices(sessionTag(pack.name, chat, checkedSessionSlot(1))),
       refreshSessions: () => catalog.refresh(),
       startDriver: (seed) => {
         const resumeId = seed.start.kind === "resume" ? seed.start.sessionId : ""
@@ -365,7 +367,8 @@ describe("createSessionLaunch", () => {
       ...pinlessCatalogPorts(),
     })
     const harness = createHarness({
-      listSessions: (pack, chat) => catalog.listChoices(sessionTag(pack.name, chat, 7327)),
+      listSessions: (pack, chat) =>
+        catalog.listChoices(sessionTag(pack.name, chat, checkedSessionSlot(1))),
       refreshSessions: () => catalog.refresh(),
     })
 

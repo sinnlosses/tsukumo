@@ -10,7 +10,7 @@
 import { useRef, type RefObject } from "react"
 
 import { FRAME_ERROR_REASON } from "../../../../../shared/frame-error-reason.ts"
-import { roomNameOfPage } from "../../../../domain/room.ts"
+import { roomName } from "../../../../domain/room.ts"
 import {
   WORK_WORD_LABEL,
   workToneOf,
@@ -23,6 +23,7 @@ import { SCREEN_NAV_ITEMS, type NavScreen, type Screen } from "../../../../store
 import { useNavDrawer, type NavDrawerTab } from "../../../../stores/nav-drawer.ts"
 import { startNewSession } from "../../../../stores/new-session-return.ts"
 import { enterScreen, useScreen, useScreenHref } from "../../../../stores/screen.tsx"
+import { useSessionOverview } from "../../../../stores/session-overview.ts"
 import { useSessionSidebar } from "../../../../stores/session-sidebar.ts"
 import { useRestartRefused, useSession } from "../../../../stores/session.ts"
 import { useSettingsRequest } from "../../../../stores/settings-request.ts"
@@ -204,8 +205,12 @@ export function useScreenNav(): ScreenNavView {
   const work = useCurrentWork(ref)
   const character = useCharacterPicker()
   const namedByRow = useSessionSidebar((state) => state.placement.kind === "beside")
+  // 描いていた件が閉じたあとも、画面にはその件の中身が残っている。
+  const shownSlot = useSessionOverview(({ shown }) =>
+    shown.kind === "none" ? undefined : shown.slot,
+  )
   const { tag: sessionTag, switcher } = useSessionSwitcher({
-    room: roomNameOfPage(window.location),
+    room: shownSlot === undefined ? "" : roomName(shownSlot),
     project: useProjectName(),
     namedByRow,
   })

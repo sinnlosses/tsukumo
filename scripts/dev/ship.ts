@@ -15,7 +15,7 @@ import process from "node:process"
 import { parseArgs } from "node:util"
 
 import { errorMessage } from "../../src/browser/utils/error-message.ts"
-import { isProcessAlive } from "../../src/server/session-driver/adapter/process-alive.ts"
+import { isProcessAlive } from "../../src/server/adapter/lib/process-alive.ts"
 import { queryGit, readGitCommonDirectory } from "../shared/git-query.ts"
 import { readOpenClaim } from "../shared/open-claim.ts"
 import { REPOSITORY_ROOT } from "../shared/repository-root.ts"

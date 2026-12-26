@@ -109,7 +109,7 @@ describe("applySessionEvent", () => {
 
     const sessions = [
       {
-        viewPort: 7328,
+        markNumber: 2,
         sessionId: checkedSessionId("s-fictional-2"),
         lastModified: 2_000,
         startedAt: 1_500,
@@ -118,7 +118,7 @@ describe("applySessionEvent", () => {
         inCurrentWorktree: true,
       },
       {
-        viewPort: 7327,
+        markNumber: 1,
         sessionId: checkedSessionId("s-fictional-1"),
         lastModified: 1_000,
         startedAt: 500,
@@ -154,7 +154,7 @@ describe("applySessionEvent", () => {
         kind: "sessions-changed",
         sessions: [
           {
-            viewPort: 7327,
+            markNumber: 1,
             sessionId: checkedSessionId("s-fictional-new"),
             lastModified: 0,
             startedAt: 0,

@@ -33,12 +33,7 @@ import {
   removeWorktree,
   type WorktreeRemovalPorts,
 } from "../server/worktree/core/worktree-removal-run.ts"
-import {
-  hasInquiry,
-  newestTurnResultOf,
-  type RoomStatus,
-  roomStatusOf,
-} from "../shared/session/conversation-moment.ts"
+import { sessionStatusOf } from "../shared/session/conversation-moment.ts"
 import type { WorktreeRepository } from "../shared/worktree/worktree-list.ts"
 import type { StartedSession } from "./session-start.ts"
 import type { SessionWorkplace } from "./session-workplace.ts"
@@ -48,6 +43,8 @@ type SessionAdder = (workplace: SessionWorkplace) => Promise<unknown>
 export type WiredWorktree = {
   readonly rpc: WorktreeProcedurePorts
   readonly occupyWorkplace: (cwd: string) => Promise<WorkplaceOccupation<SessionWorkplace>>
+  /** 一覧に無い場所も含めて、セッションを起こすあいだ `cwd` を占有する。返すのは解放の関数で、作っているか消している最中なら undefined。 */
+  readonly occupyForOpening: (cwd: string) => Promise<(() => void) | undefined>
   /** 作った作業ツリーにセッションを加える関数を差し込む。ビューを配り始めるまで決まらないので、あとから渡す。 */
   readonly attachSessionAdder: (add: SessionAdder) => void
   /** 作業ツリーを作っているコマンドを止める。サーバの終了のときに呼ぶ。 */
@@ -96,7 +93,7 @@ export function wireWorktree(options: {
       Promise.all(
         sessions.entries().map(async ({ slot, entry }) => ({
           slot,
-          status: statusOf(entry),
+          status: sessionStatusOf(entry.manager.commandSession.state()),
           cwd: await realpathOrSelf(entry.workplace.cwd),
         })),
       ),
@@ -135,11 +132,11 @@ export function wireWorktree(options: {
         activities,
         readRepositories,
         workplaceAt,
-        openedWorkplace: (openedCwd) =>
-          sessions.entries().find(({ entry }) => entry.workplace.cwd === openedCwd)?.entry
-            .workplace,
+        isOpened: (openedCwd) =>
+          sessions.entries().some(({ entry }) => entry.workplace.cwd === openedCwd),
         realPathOf: realpathOrSelf,
       }),
+    occupyForOpening: async (cwd) => activities.occupyForOpening(await realpathOrSelf(cwd)),
     attachSessionAdder: (add) => {
       addSession = add
     },
@@ -147,14 +144,6 @@ export function wireWorktree(options: {
       stopping.abort()
     },
   }
-}
-
-function statusOf({ manager }: StartedSession): RoomStatus {
-  const state = manager.commandSession.state()
-  return roomStatusOf({
-    pendingActive: hasInquiry(state),
-    newestResult: newestTurnResultOf(state),
-  })
 }
 
 function rejectAddition(_workplace: SessionWorkplace): Promise<unknown> {

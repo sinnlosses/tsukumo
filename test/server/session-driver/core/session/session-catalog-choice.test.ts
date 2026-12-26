@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest"
 
 import { MAX_SESSION_CHOICES } from "../../../../../src/shared/session/session-choice.ts"
-import { DEFAULT_VIEW_PORT } from "../../../../../src/shared/view-server/view-port.ts"
 import {
   catalogOf,
   CHAT_TAG,
@@ -11,6 +10,7 @@ import {
   OTHER_CWD,
   OTHER_PACK_TAG,
   OTHER_WORKTREE,
+  PORT_MARKED_TAG,
   SECOND_TAG,
   sessionRecord,
   TAG,
@@ -31,14 +31,16 @@ describe("createSessionCatalog の切り替え先の一覧", () => {
     ])
   })
 
-  it("同じパック・同じモードなら、目印（ポート）の違うセッションも並ぶ", async () => {
+  it("同じパック・同じモードなら、目印の違うセッションも、目印がポートだった頃のセッションも並ぶ", async () => {
     const sessions = [
       sessionRecord({ sessionId: "s-here", lastModified: 100, tag: TAG }),
-      sessionRecord({ sessionId: "s-other-port", lastModified: 300, tag: SECOND_TAG }),
+      sessionRecord({ sessionId: "s-other-slot", lastModified: 300, tag: SECOND_TAG }),
+      sessionRecord({ sessionId: "s-port-marked", lastModified: 200, tag: PORT_MARKED_TAG }),
     ]
 
     const expected = [
-      choiceOf("s-other-port", 300, { viewPort: DEFAULT_VIEW_PORT + 1 }),
+      choiceOf("s-other-slot", 300, { markNumber: 2 }),
+      choiceOf("s-port-marked", 200, { markNumber: 7328 }),
       choiceOf("s-here", 100),
     ]
     expect(await listChoicesOf(sessions, TAG)).toEqual(expected)

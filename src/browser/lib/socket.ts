@@ -202,8 +202,12 @@ export function connectSessionSocket(
       if (retirement.signal.aborted) {
         return
       }
-      overviews = foldSessionOverviews(overviews ?? [], change)
-      handlers.onOverviews(overviews)
+      if (change.kind === "selected") {
+        selectedSlot = change.slot
+      } else {
+        overviews = foldSessionOverviews(overviews ?? [], change)
+        handlers.onOverviews(overviews)
+      }
       followSelection()
     }
 

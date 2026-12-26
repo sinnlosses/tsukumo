@@ -13,7 +13,7 @@ const OTHER = "other-session"
 
 function choiceOf(sessionId: string, heading: string): SessionChoice {
   return {
-    viewPort: 7327,
+    markNumber: 1,
     sessionId: checkedSessionId(sessionId),
     lastModified: 2_000,
     startedAt: 1_500,

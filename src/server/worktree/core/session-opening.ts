@@ -12,8 +12,8 @@ type OpeningOccupation<Workplace> =
 /** どの関数も投げない。 */
 type SessionOpeningPorts<Workplace> = {
   readonly activities: WorktreeActivities
-  /** 開いているセッションの作業場所。同じ cwd の件が無ければ undefined。 */
-  readonly openedWorkplace: (cwd: string) => Workplace | undefined
+  /** 同じ cwd のセッションが開いているか。 */
+  readonly isOpened: (cwd: string) => boolean
   readonly readRepositories: () => Promise<readonly WorktreeRepository[]>
   readonly workplaceAt: (cwd: string) => Workplace
   readonly realPathOf: (cwd: string) => Promise<string>
@@ -24,16 +24,13 @@ export async function occupySessionPlace<Workplace>(
   cwd: string,
   ports: SessionOpeningPorts<Workplace>,
 ): Promise<OpeningOccupation<Workplace>> {
-  const workplace =
-    ports.openedWorkplace(cwd) ??
-    (isOpenableWorktree(await ports.readRepositories(), cwd) ? ports.workplaceAt(cwd) : undefined)
-  if (workplace === undefined) {
+  if (!ports.isOpened(cwd) && !isOpenableWorktree(await ports.readRepositories(), cwd)) {
     return { kind: "refused", reason: FRAME_ERROR_REASON.sessionAddCwdUnlisted }
   }
   const release = ports.activities.occupyForOpening(await ports.realPathOf(cwd))
   return release === undefined
     ? { kind: "refused", reason: FRAME_ERROR_REASON.sessionAddWorktreeBusy }
-    : { kind: "occupied", workplace, release }
+    : { kind: "occupied", workplace: ports.workplaceAt(cwd), release }
 }
 
 function isOpenableWorktree(repositories: readonly WorktreeRepository[], cwd: string): boolean {

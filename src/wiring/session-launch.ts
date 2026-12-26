@@ -98,11 +98,6 @@ export function wireSessionLaunch(options: {
   readonly itemsEvent: () => SessionEvent
   /** このセッション1件ぶんの占有の書き置き（`SessionClaimShare` の `join`）。 */
   readonly claimStore: SessionClaimStore
-  /**
-   * ビューが実際に待ち受けているポート。セッションの印の目印がここから決まる（`sessionTag`）。
-   * 同じディレクトリで2つめを起こすとポートがずれ、目印も分かれるので、互いのセッションを取り合わない。
-   */
-  readonly viewPort: number
   readonly plugins: SessionPlugins
   /** 最初のタブが繋がったら解ける約束。fake driver は疑似セッションをここから流し始める。本物の駆動は待たない。 */
   readonly firstViewer: Promise<void>
@@ -138,7 +133,7 @@ export function wireSessionLaunch(options: {
   /** このセッションのIDを占有ファイルから外す（セッションを閉じるとき）。 */
   readonly releaseSessionClaim: () => void
 } {
-  const { context, workplace, slot, config, character, viewPort } = options
+  const { context, workplace, slot, config, character } = options
   const reportFailure = failureDiagnostic(options.diagnosticLog, context.now)
   // 印の付いたセッションの一覧。ここで1回読み始め、起こし直しはメモリの一覧から切り替え先を出す。
   const sessionCatalog = chooseSessionCatalog(context, workplace, slot, reportFailure)
@@ -157,11 +152,10 @@ export function wireSessionLaunch(options: {
         itemsEvent: options.itemsEvent,
         readChatTopics: (pack) => readChatTopics(chatMemoryOf(pack, context).chatSummary),
         readRememberedLines: (pack) => readRememberedLines(pack),
-        listSessions: (pack, chat) =>
-          sessionCatalog.listChoices(sessionTag(pack.name, chat, viewPort)),
+        listSessions: (pack, chat) => sessionCatalog.listChoices(sessionTag(pack.name, chat, slot)),
         refreshSessions: () => sessionCatalog.refresh(),
         noteSessionMarked: (sessionId, pack, chat) =>
-          sessionCatalog.noteMarked(sessionId, sessionTag(pack.name, chat, viewPort)),
+          sessionCatalog.noteMarked(sessionId, sessionTag(pack.name, chat, slot)),
         startDriver: (seed, onEvent, restored, onSessionMarked) => {
           const observeClaim = sessionClaim.noteLaunched(seed.start)
           const observe = options.onLaunch(seed, onEvent, restored)
@@ -183,7 +177,6 @@ export function wireSessionLaunch(options: {
             turnStepLimit: config.turnStepLimit,
             ...options.plugins,
             firstViewer: options.firstViewer,
-            viewPort,
             onSessionMarked,
             onEvent: watched,
             presentSceneSource: () => presentSceneSource,
@@ -223,9 +216,9 @@ export function wireSessionLaunch(options: {
       reserveSession: (sessionId) => sessionClaim.reserve(sessionId),
       withdrawSessionClaim: () => sessionClaim.withdraw(),
       setSessionPin: ({ sessionId, pinned, pack, chat }) =>
-        sessionCatalog.setPin(sessionId, pinned, sessionTag(pack, chat, viewPort)),
+        sessionCatalog.setPin(sessionId, pinned, sessionTag(pack, chat, slot)),
       renameSession: ({ sessionId, title, pack, chat }) =>
-        sessionCatalog.rename(sessionId, title, sessionTag(pack, chat, viewPort)),
+        sessionCatalog.rename(sessionId, title, sessionTag(pack, chat, slot)),
       isSessionOccupied: (sessionId) => sessionClaim.isOccupied(sessionId),
     },
     releaseSessionClaim: () => sessionClaim.withdraw(),
@@ -284,7 +277,6 @@ function startDriver(options: {
   readonly disallowedTools: readonly string[]
   readonly turnStepLimit: number
   readonly firstViewer: Promise<void>
-  readonly viewPort: number
   /** 印が付いたセッションのIDを受け取る口。 */
   readonly onSessionMarked: (sessionId: SessionId) => void
   readonly onEvent: (event: SessionEvent) => void
@@ -363,7 +355,7 @@ function sdkLauncher(
     options.reportFailure,
     options.presentSceneSource,
   )
-  const tag = sessionTag(seed.pack.name, seed.chat, options.viewPort)
+  const tag = sessionTag(seed.pack.name, seed.chat, options.slot)
   // 代の始めに1回だけ読む。休止から起こすたびに読み直すと、代の始めにだけ立つ `projectSettingsSkipped` と食い違う。
   const folderTrusted = isFolderTrusted({
     cwd,

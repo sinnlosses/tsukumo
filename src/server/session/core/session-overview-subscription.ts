@@ -86,16 +86,22 @@ export function subscribeSessionOverviews(
   }
 
   const unwatchSessions = sessions.watch((change) => {
-    if (change.kind === "added") {
-      watchState(change.added)
-      sendAll()
-      return
+    switch (change.kind) {
+      case "added":
+        watchState(change.added)
+        sendAll()
+        break
+      case "removed":
+        unwatchStates.get(change.slot)?.()
+        unwatchStates.delete(change.slot)
+        changedSlots.delete(change.slot)
+        sent.delete(change.slot)
+        send(change)
+        break
+      case "selected":
+        send(change)
+        break
     }
-    unwatchStates.get(change.slot)?.()
-    unwatchStates.delete(change.slot)
-    changedSlots.delete(change.slot)
-    sent.delete(change.slot)
-    send({ kind: "removed", slot: change.slot })
   })
   sessions.entries().forEach(watchState)
   sendAll()

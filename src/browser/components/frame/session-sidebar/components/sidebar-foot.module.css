@@ -1,0 +1,29 @@
+/* サイドバーの下端。一覧のスクロールに巻き込まず、いつも見えるところに置く。 */
+.sidebar-foot {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  gap: var(--session-sidebar-space);
+  align-items: center;
+  justify-content: flex-end;
+  padding: var(--stack-tight) var(--session-sidebar-inset);
+  border-top: 1px solid var(--rule-soft);
+}
+.stop-notice {
+  flex: 1;
+  color: var(--state-ng);
+  font-size: var(--font-size-xs);
+}
+.stop-server {
+  --size-element-sm: 20px;
+  padding-block: 0;
+  padding-inline: var(--inline-control);
+  border-radius: var(--radius-pill);
+  font-size: var(--font-size-xs);
+  font-weight: normal;
+}
+@media (max-width: 760px) and (pointer: coarse) {
+  .stop-server {
+    --size-element-sm: 32px;
+  }
+}

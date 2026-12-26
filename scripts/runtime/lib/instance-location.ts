@@ -1,7 +1,10 @@
 // 動いている tsukumo を、所在のファイルから見つける、という概念1つを持つ。
 // 所在のファイルを書かない古いプロセスのために、ポートの走査を併用する。
 
-import { defaultInstanceLocationDir } from "../../../src/server/view-server/adapter/instance-location-file.ts"
+import { readdirSync } from "node:fs"
+import { join } from "node:path"
+
+import { tsukumoHomeDir, tsukumoHomePath } from "../../../src/server/adapter/tsukumo-home.ts"
 import { readServingInstanceLocations } from "../../shared/live-instance-location.ts"
 import { findListener, type Listener } from "../../shared/port-listener.ts"
 
@@ -24,28 +27,42 @@ export function describeFreshness(startHead: string, currentHead: string): strin
 }
 
 /**
- * 動いている tsukumo。所在のファイルに書かれたポートで、書いた pid が実際に待ち受けているものに、
+ * 動いている tsukumo。`home` とその下の開発用のホームの所在のファイルに書かれたポートで、書いた pid が実際に待ち受けているものに、
  * 所在を書かない古いプロセスのために `scanPorts` を走査して見つかった、所在に同じ pid が無いものを足す。
  * pid が別のプロセスに再利用された古いファイルは、待ち受けている pid が合わないので採らない。
  */
 export function findRunningTsukumo(
   scanPorts: readonly number[],
-  dir = defaultInstanceLocationDir(),
+  home = tsukumoHomeDir(),
 ): readonly RunningTsukumo[] {
   const scanned = scanPorts.flatMap((port) => findListener(port) ?? [])
-  const confirmed = readServingInstanceLocations(
-    dir,
-    (port) => scanned.find((found) => found.port === port) ?? findListener(port),
-  ).map((location): RunningTsukumo => ({
-    port: location.port,
-    pid: location.pid,
-    command: location.cwd,
-    cwd: location.cwd,
-    startHead: location.head,
-  }))
+  const confirmed = [home, ...devHomesUnder(home)]
+    .flatMap((each) =>
+      readServingInstanceLocations(
+        tsukumoHomePath("instanceLocation", each),
+        (port) => scanned.find((found) => found.port === port) ?? findListener(port),
+      ),
+    )
+    .map((location): RunningTsukumo => ({
+      port: location.port,
+      pid: location.pid,
+      command: location.cwd,
+      cwd: location.cwd,
+      startHead: location.head,
+    }))
   const confirmedPids = new Set(confirmed.map((found) => found.pid))
   const unlocated = scanned
     .filter((found) => !confirmedPids.has(found.pid))
     .map((found): RunningTsukumo => ({ ...found, cwd: undefined, startHead: undefined }))
   return [...confirmed, ...unlocated].toSorted((a, b) => a.port - b.port)
+}
+
+function devHomesUnder(home: string): readonly string[] {
+  const dir = tsukumoHomePath("dev", home)
+  try {
+    return readdirSync(dir).map((name) => join(dir, name))
+  } catch {
+    // 開発用のインスタンスを一度も起動していなければ、置き場ごと無い
+    return []
+  }
 }

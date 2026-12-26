@@ -271,10 +271,8 @@ export async function openRoom(
     ]),
     [REPOSITORY_ROOT, "<root>"],
     [url.searchParams.get("t") ?? "<no-token>", "<token>"],
-    // ポートは `ホスト:ポート` と、ポートだけの文字（帯に出る部屋の名前）の形でだけ置き換える
-    // （数字だけで当てると本文の数に当たりうる）。
+    // ポートは `ホスト:ポート` の形でだけ置き換える（数字だけで当てると本文の数に当たりうる）。
     [url.host, `${url.hostname}:<port>`],
-    [`"${url.port}"`, '"<port>"'],
     // 帯の主の字に出る作業ディレクトリの名前（一時ディレクトリの乱数が入る）。
     [path.basename(cwd.real), "<project>"],
     [`"protocolVersion": ${PROTOCOL_VERSION}`, '"protocolVersion": "<protocol-version>"'],

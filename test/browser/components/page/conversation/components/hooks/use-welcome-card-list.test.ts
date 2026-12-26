@@ -20,7 +20,7 @@ afterEach(() => {
 
 function session(sessionId: string, heading: string): SessionChoice {
   return {
-    viewPort: 7327,
+    markNumber: 1,
     sessionId: checkedSessionId(sessionId),
     lastModified: 2000,
     startedAt: 1000,

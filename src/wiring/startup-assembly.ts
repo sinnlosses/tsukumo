@@ -1,4 +1,4 @@
-// サーバに1つの入れ物（記録の口・画像の棚・ホスト・セッションレジストリ・占有の共有・迎えの覚え）の組み立て。
+// サーバに1つの入れ物（記録の口・画像の棚・セッションレジストリ・占有の共有・迎えの覚え）の組み立て。
 // ビューとセッションの両側へ同じものを渡す。両側が別の入れ物を持つと、片側が置いたものをもう片側が引けない。
 // セッションごとの入れ物は `assembleSession` が作る。
 
@@ -8,9 +8,8 @@ import {
   todayLocalDateKey,
 } from "../server/adapter/local-time.ts"
 import { pruneChatImages } from "../server/chat/adapter/chat-archive.ts"
-import { readOwnCheckoutRoot } from "../server/checkout/adapter/checkout-launch.ts"
+import { readOwnCheckoutRoot } from "../server/checkout/adapter/checkout-root.ts"
 import type { Config } from "../server/core/config.ts"
-import type { Host } from "../server/host/core/host.ts"
 import type { ReportArchiveStore } from "../server/report/adapter/report-archive-file.ts"
 import {
   createReportImageShelf,
@@ -41,7 +40,6 @@ import type { SessionSlot } from "../shared/session/session-slot.ts"
 import { wireAutoMemory } from "./auto-memory.ts"
 import { switchedChatArchive } from "./chat-archive.ts"
 import { failureDiagnostic } from "./failure-diagnostic.ts"
-import { createHost } from "./host.ts"
 import { wireReportArchive } from "./report-archive.ts"
 import { wireSessionClaim } from "./session-claim.ts"
 import type { SessionStartOptions, StartedSession } from "./session-start.ts"
@@ -60,7 +58,6 @@ export type StartupAssembly = {
   readonly reportImageShelf: ReportImageShelf
   /** 書き込みの順を守る列を持つので、プロセスに1つ。 */
   readonly reportArchive: ReportArchiveStore
-  readonly host: Host
   /** サーバに1つの組み立てが返した `/rpc` の読み口を束ねたもの。 */
   readonly rpc: SessionStartOptions["serverRpc"]
   readonly sessions: SessionRegistry<StartedSession>
@@ -70,10 +67,14 @@ export type StartupAssembly = {
   readonly welcomeKeeper: WelcomeKeeper<SessionSlot>
 }
 
-/** サーバに1つの入れ物を組み立てる。雑談の画像を日の始まりごとに消すタイマーもここで仕掛ける。 */
+/**
+ * サーバに1つの入れ物を組み立てる。雑談の画像を日の始まりごとに消すタイマーもここで仕掛ける。
+ * `baseHome` は、セッションの占有を読むだけで合わせる本体のホーム。
+ */
 export function assembleStartup(
   config: Config,
   prerequisites: StartupPrerequisites,
+  baseHome?: string,
 ): StartupAssembly {
   const { driver } = prerequisites
   // 保存先（`~/.tsukumo/` の下）を知っているところを増やさない。
@@ -96,7 +97,8 @@ export function assembleStartup(
   const reportArchive = wireReportArchive(driver, reportFailure)
   const autoMemory = wireAutoMemory(context, usageLogs.diagnostic)
   const tokenUsage = wireTokenUsage(context, usageLogs.tokenUsage)
-  const sessionClaim = wireSessionClaim()
+  const claimPlace = defaultSessionClaimPlace(baseHome)
+  const sessionClaim = wireSessionClaim(claimPlace)
   const sessions = createSessionRegistry<StartedSession>()
   const worktree = wireWorktree({
     sessions,
@@ -115,7 +117,6 @@ export function assembleStartup(
     promptImageShelf: createPromptImageShelf(() => crypto.randomUUID()),
     reportImageShelf: createReportImageShelf(),
     reportArchive,
-    host: createHost(config.host, config.cmuxWorkspaceId),
     rpc: {
       ...tokenUsage.rpc,
       ...sessionClaim.rpc,
@@ -129,7 +130,7 @@ export function assembleStartup(
     worktree,
     sessionClaimShare: createSessionClaimShare(
       createSessionClaimFile({
-        place: defaultSessionClaimPlace(),
+        place: claimPlace,
         reportFailure: (error) => {
           reportFailure({ feature: "session", place: "session-claim" }, error)
         },

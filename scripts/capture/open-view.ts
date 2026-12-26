@@ -24,8 +24,7 @@ if (baseUrl === undefined) {
   process.exit(2)
 }
 
-const config = readConfig(process.env)
-const host = createHost(config.host, config.cmuxWorkspaceId)
+const host = createHost(readConfig(process.env))
 const layoutUrl = new URL(LAYOUT_PATH, baseUrl).toString()
 const result = await host.showView(layoutUrl)
 

@@ -4,14 +4,16 @@
 import { type ReactElement, useState } from "react"
 
 import { tildePath } from "../../../../shared/utils/tilde-path.ts"
-import { roomNameOfPage } from "../../../domain/room.ts"
+import { roomName } from "../../../domain/room.ts"
 import { useNowWhile } from "../../../stores/clock.ts"
 import { shownSlotOf, useSessionOverview } from "../../../stores/session-overview.ts"
 import { useSessionSidebar } from "../../../stores/session-sidebar.ts"
 import { Dialog } from "../../ui/dialog/dialog.tsx"
 import { AddSessionDialog } from "./components/add-session-dialog.tsx"
 import { RemoveWorktreeDialog } from "./components/remove-worktree-dialog.tsx"
+import { ServerStopDialog } from "./components/server-stop-dialog.tsx"
 import { SessionCloseDialog } from "./components/session-close-dialog.tsx"
+import { SidebarFoot } from "./components/sidebar-foot.tsx"
 import { SidebarGroupSection } from "./components/sidebar-group-section.tsx"
 import { SidebarHead } from "./components/sidebar-head.tsx"
 import { SidebarResizer } from "./components/sidebar-resizer.tsx"
@@ -24,6 +26,7 @@ import {
   sidebarGroupsOf,
   vacantRowsOf,
 } from "./domain/sidebar-group.ts"
+import { type ServerStop, useServerStop } from "./hooks/use-server-stop.ts"
 import { type SessionClose, useSessionClose } from "./hooks/use-session-close.ts"
 import { type SessionSelection, useSessionSelection } from "./hooks/use-session-selection.ts"
 import { type SessionStart, useSessionStart } from "./hooks/use-session-start.ts"
@@ -48,6 +51,7 @@ export function SessionSidebar(): ReactElement {
   const selectSession = useSessionSelection()
   const close = useSessionClose()
   const sessionStart = useSessionStart(overviews, selectSession, worktreeList)
+  const serverStop = useServerStop()
   const [dialog, setDialog] = useState<OpenedDialog>({ kind: "none" })
   const closeDialog = (): void => {
     setDialog({ kind: "none" })
@@ -62,6 +66,7 @@ export function SessionSidebar(): ReactElement {
       onSelect={selectSession}
       close={close}
       sessionStart={sessionStart}
+      serverStop={serverStop}
       onAdd={(start) => {
         setDialog({ kind: "add", start })
       }}
@@ -73,6 +78,9 @@ export function SessionSidebar(): ReactElement {
   const dialogs = (
     <>
       <CloseConfirmation close={close} />
+      {serverStop.stopping === "confirming" && (
+        <ServerStopDialog onConfirm={serverStop.send} onCancel={serverStop.cancel} />
+      )}
       {dialog.kind === "add" && (
         <AddSessionDialog
           start={dialog.start}
@@ -130,6 +138,7 @@ function SessionList(props: {
   readonly onSelect: SessionSelection
   readonly close: SessionClose
   readonly sessionStart: SessionStart
+  readonly serverStop: ServerStop
   readonly onAdd: (start: AddSessionStart) => void
   readonly onRemoveWorktree: (path: string) => void
 }): ReactElement {
@@ -137,7 +146,6 @@ function SessionList(props: {
   const shownSlot = useSessionOverview((state) => shownSlotOf(state.shown))
   const now = useNowWhile(countsElapsed(overviews))
   const worktreeStateOf = useWorktreeRefresh(overviews)
-  const name = roomNameOfPage(window.location)
   return (
     <div className={styles["sidebar-frame"]}>
       <SidebarHead
@@ -161,7 +169,7 @@ function SessionList(props: {
             renderSession={(row) => (
               <SidebarRow
                 row={row}
-                name={name}
+                name={roomName(row.overview.slot)}
                 worktreeState={worktreeStateOf(row.worktree?.path)}
                 selected={row.overview.slot === shownSlot}
                 now={now}
@@ -173,6 +181,7 @@ function SessionList(props: {
           />
         ))}
       </div>
+      <SidebarFoot serverStop={props.serverStop} />
     </div>
   )
 }

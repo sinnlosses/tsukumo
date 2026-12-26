@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest"
 
-import { isProcessAlive } from "../../../../src/server/session-driver/adapter/process-alive.ts"
+import { isProcessAlive } from "../../../../src/server/adapter/lib/process-alive.ts"
 
 function errorWithCode(code: string): Error {
   return Object.assign(new Error("架空の失敗"), { code })

@@ -40,7 +40,7 @@ const DAY_MS = 24 * HOUR_MS
 function listed(sessionId: string, heading: string, ageMs: number, worktree = true): SessionChoice {
   const lastModified = Temporal.Now.instant().epochMilliseconds - ageMs
   return {
-    viewPort: 7327,
+    markNumber: 1,
     sessionId: checkedSessionId(sessionId),
     lastModified,
     startedAt: lastModified - HOUR_MS,

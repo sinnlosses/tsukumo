@@ -257,6 +257,20 @@ describe("connectSessionSocket の購読する番号", () => {
     page.close()
   })
 
+  it("サーバが件を選ぶと、接続を閉じずにその件へ替わり、並びの概況は変わらない", async () => {
+    const server = startServer(all(ONE, TWO), { knowsOverviews: true })
+    const page = connect(server)
+    await settle()
+
+    server.changeOverview({ kind: "selected", slot: TWO })
+    await settle()
+
+    expect(page.shown).toEqual([1, 2])
+    expect(page.overviewSlots).toEqual([[1, 2]])
+    expect(page.statuses).toEqual(["connecting", "open"])
+    page.close()
+  })
+
   it("0件になったら購読をやめ、次の1件が加わるとその件を購読する", async () => {
     const server = startServer(all(ONE), { knowsOverviews: true })
     const page = connect(server)

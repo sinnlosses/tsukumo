@@ -13,6 +13,7 @@ export type SessionRegistryEntry<Entry> = {
 export type SessionRegistryChange<Entry> =
   | { readonly kind: "added"; readonly added: SessionRegistryEntry<Entry> }
   | { readonly kind: "removed"; readonly slot: SessionSlot }
+  | { readonly kind: "selected"; readonly slot: SessionSlot }
 
 export type SessionRegistry<Entry> = {
   /** 空いている最小の番号を塞いで `create` に渡し、作れた1件を加える。`create` が投げたら番号を空けて同じ失敗で拒否する。 */
@@ -25,7 +26,9 @@ export type SessionRegistry<Entry> = {
   readonly find: (slot: SessionSlot) => Entry | undefined
   /** 作り終えた1件を外して番号を空ける（閉じるのは呼ぶ側）。無い番号・作り途中の番号には何も返さない。 */
   readonly remove: (slot: SessionSlot) => Entry | undefined
-  /** 作り終えた件が加わった・外れたあとに `listener` を同期で呼ぶ。外すための関数を返す。 */
+  /** 作り終えた1件を選んだことを知らせる。どの件を選んでいるかは持たない。 */
+  readonly select: (slot: SessionSlot) => void
+  /** 作り終えた件が加わった・外れた・選ばれたあとに `listener` を同期で呼ぶ。外すための関数を返す。 */
   readonly watch: (listener: (change: SessionRegistryChange<Entry>) => void) => () => void
 }
 
@@ -85,6 +88,11 @@ export function createSessionRegistry<Entry>(): SessionRegistry<Entry> {
       holdings.delete(slot)
       notify({ kind: "removed", slot })
       return entry
+    },
+    select: (slot) => {
+      if (find(slot) !== undefined) {
+        notify({ kind: "selected", slot })
+      }
     },
     watch: (listener) => {
       listeners.add(listener)

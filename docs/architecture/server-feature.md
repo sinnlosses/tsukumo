@@ -35,11 +35,12 @@
 | `repository/`       | 作業ディレクトリの git リポジトリを読む。`git` を起こす関数・管理下のファイルと行の抜き書き・タスク一覧                                                                            |
 | `recommendation/`   | おすすめのカード。候補・出力の検査・キャッシュ                                                                                                                                     |
 | `welcome-greeting/` | 迎えの挨拶と反応。書き手・覚え・使い捨ての問い合わせの指示文と検査                                                                                                                 |
-| `checkout/`         | 打った場所のチェックアウトと自分の根を比べ、違えば打った側の `bin/tsukumo` へ委ねる                                                                                                |
+| `checkout/`         | チェックアウト。常駐のサーバへの入口か開発用のインスタンスかの判断・開発用のインスタンスのホームの用意                                                                             |
 | `workflow-setting/` | ワークフローの設定。`tw` の設定コマンドを起こす関数と読み書きの手続き                                                                                                              |
 | `item/`             | キャラビューの席に置くアイテム。一覧と席の保存先の読み書き・素材を配る判断                                                                                                         |
 | `architecture-map/` | アーキテクチャの地図。地図のファイルの読み込みと契約の検証・縮尺ごとの箱とエッジの束ね・地図を引く手続き                                                                           |
 | `auto-memory/`      | 自動の記憶。コンテキストの内訳から決めた保存先の読み・頭の読み手と並び・閲覧の手続き                                                                                               |
+| `resident/`         | 常駐のサーバ。錠前と所在・ログの置き場・端末から切り離しての起動・端末からの頼み（`POST /resident`）の受け渡し                                                                     |
 | `worktree/`         | リポジトリの作業ツリー。開いたことのあるリポジトリの覚え・一覧とレーンと様子の読み・作成・消す前の検査と削除・パスごとの進行中の操作の占有                                         |
 
 **機能の下限**: 機能は `core/` と `adapter/` の両方を持つか、`src/shared/<機能>/` を持つ。どちらも
@@ -81,7 +82,7 @@
   サーバに1つのセッションレジストリ（`SessionRegistry`）・占有の共有（`SessionClaimShare`）・迎えの覚え（`WelcomeKeeper`）も `assembleStartup` が作り、
   `startSession` へは共有の `join` が返す1件ぶんの書き置きと、番号の `forSlot` が返す1つぶんの覚えだけを渡す（番号は渡さない）。
   セッションごとの入れ物（キャラクター・成果・リポジトリ・地図・ワークフローの設定・`HEAD`）は、`src/wiring/session-addition.ts` の `assembleSession` が
-  セッションの作業場所（`SessionWorkplace`）の cwd から作る。それを起こしてレジストリに加えるのも同じファイルで、起動時の1件と手続き `sessionRegistry.add` の件が同じ関数を通る。
+  セッションの作業場所（`SessionWorkplace`）の cwd から作る。それを起こしてレジストリに加えるのも同じファイルで、開発用のインスタンスの起動時の1件・`POST /resident` の件・手続き `sessionRegistry.add` の件が同じ関数を通る。
   機能を足すときに触るのは、その機能の組み立てと、結ぶ行だけ。関数の揃いは結ぶ側の型検査が見る。
   2つ以上の組み立てが読むサーバに1つの値（時計・疑似セッション・会話のアーカイブ・使い捨ての問い合わせの足跡）だけを
   `WiringContext`（`src/wiring/wiring-context.ts`）にまとめて渡し、セッションごとの値（作業先・引き継ぐ環境）は
@@ -115,18 +116,20 @@
 
 <!-- feature-edge-table:start -->
 
-| 機能（import する側） | 読んでよい機能                                                                                                                                                                                       |
-| --------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `session`             | `session-driver` `chat` `diary` `usage` `diagnostic` `character-pack` `report` `repository`                                                                                                          |
-| `system-prompt`       | `session-driver` `chat` `report` `work-plan` `question`                                                                                                                                              |
-| `view-server`         | `session`                                                                                                                                                                                            |
-| `chat`                | `character-pack`                                                                                                                                                                                     |
-| `usage`               | `session-driver`                                                                                                                                                                                     |
-| `session-driver`      | `report` `work-plan` `question` `architecture-map`                                                                                                                                                   |
-| `diary`               | `repository`                                                                                                                                                                                         |
-| `achievement`         | `repository`                                                                                                                                                                                         |
-| `worktree`            | `repository` `usage`                                                                                                                                                                                 |
-| そのほか              | —（葉。`diagnostic` `character-pack` `host` `repository` `recommendation` `checkout` `welcome-greeting` `workflow-setting` `report` `item` `architecture-map` `auto-memory` `work-plan` `question`） |
+| 機能（import する側） | 読んでよい機能                                                                                                                                                                            |
+| --------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `session`             | `session-driver` `chat` `diary` `usage` `diagnostic` `character-pack` `report` `repository`                                                                                               |
+| `system-prompt`       | `session-driver` `chat` `report` `work-plan` `question`                                                                                                                                   |
+| `view-server`         | `session` `resident`                                                                                                                                                                      |
+| `resident`            | `host`                                                                                                                                                                                    |
+| `chat`                | `character-pack`                                                                                                                                                                          |
+| `usage`               | `session-driver`                                                                                                                                                                          |
+| `session-driver`      | `report` `work-plan` `question` `architecture-map`                                                                                                                                        |
+| `diary`               | `repository`                                                                                                                                                                              |
+| `achievement`         | `repository`                                                                                                                                                                              |
+| `worktree`            | `repository` `usage`                                                                                                                                                                      |
+| `checkout`            | `character-pack`                                                                                                                                                                          |
+| そのほか              | —（葉。`diagnostic` `character-pack` `host` `repository` `recommendation` `welcome-greeting` `workflow-setting` `report` `item` `architecture-map` `auto-memory` `work-plan` `question`） |
 
 <!-- feature-edge-table:end -->
 

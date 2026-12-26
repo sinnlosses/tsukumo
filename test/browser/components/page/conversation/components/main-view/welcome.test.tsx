@@ -43,7 +43,7 @@ const FILLED: Partial<SessionState> = {
   tasks: { kind: "known", items: [READY_TASK], omittedClosedCount: 0 },
   sessions: [
     {
-      viewPort: 1,
+      markNumber: 1,
       sessionId: checkedSessionId("fake-previous"),
       lastModified: 0,
       startedAt: 0,

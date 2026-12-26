@@ -4,7 +4,6 @@ import { afterEach, describe, expect, it } from "vitest"
 import { useSessionSidebar } from "../../../../../src/browser/stores/session-sidebar.ts"
 import { FRAME_ERROR_REASON } from "../../../../../src/shared/frame-error-reason.ts"
 import { INITIAL_SESSION_STATE } from "../../../../../src/shared/session/session-state.ts"
-import { setPageUrl } from "../../../../dom-setup.ts"
 import { characterInfo, characterPackEntry } from "../../../../fixture/character.ts"
 import { typedElement } from "../../../../typed-element.ts"
 import { rpcOutput, stubRpcFetch, type RpcFetchStub } from "../../../rpc-fetch-stub.ts"
@@ -13,6 +12,7 @@ import {
   FIXTURE_PENDING,
   useScreenNavHarness,
 } from "../../../screen-nav-harness.tsx"
+import { drawSlot } from "../../../session-sidebar-harness.tsx"
 import { putSession, type SentCommand } from "../../../session-store.ts"
 
 useScreenNavHarness()
@@ -59,10 +59,10 @@ describe("ScreenNav", () => {
     expect(screen.getByRole("link", { name: "トークン" }).getAttribute("aria-current")).toBe("page")
   })
 
-  // 部屋の名前は帯の左端（docs/architecture/screen-design.md「画面のナビゲーション」）。ポートの並び順に割り当たる（`roomName`）ので、
-  // 出ている名前でどの tsukumo を見ているかが分かる。
-  it("帯の左端に、このページのポートの部屋の名前を出す", () => {
-    setPageUrl("http://127.0.0.1:7329/")
+  // 部屋の名前は帯の左端（docs/architecture/screen-design.md「画面のナビゲーション」）。レジストリの番号の順に割り当たる（`roomName`）ので、
+  // 出ている名前でどの件を見ているかが分かる。
+  it("帯の左端に、描いている件の部屋の名前を出す", () => {
+    drawSlot(3)
     renderScreenNav()
 
     expect(document.querySelector(".screen-nav-identity .screen-nav-room")?.textContent).toBe(
@@ -71,7 +71,7 @@ describe("ScreenNav", () => {
   })
 
   it("セッションのサイドバーを並べているあいだは、行に出ている部屋の名前を帯に出さない", () => {
-    setPageUrl("http://127.0.0.1:7329/")
+    drawSlot(3)
     useSessionSidebar.getState().follow({ overviewsArrived: true, viewportWidth: 1440 })
     renderScreenNav()
     expect(screen.queryAllByText("菜の花の間")).toEqual([])
@@ -91,7 +91,7 @@ describe("ScreenNav", () => {
     })
 
     it("届くと主の字に出て、部屋の名前は補足に下がり、title で両方読める", async () => {
-      setPageUrl("http://127.0.0.1:7329/")
+      drawSlot(3)
       stub = stubRpcFetch(() => rpcOutput("fictional-project"))
       renderScreenNav()
 
@@ -101,7 +101,7 @@ describe("ScreenNav", () => {
     })
 
     it("届く前と、空で届いたときは、部屋の名前が主の字のまま", async () => {
-      setPageUrl("http://127.0.0.1:7329/")
+      drawSlot(3)
       stub = stubRpcFetch(() => rpcOutput(""))
       renderScreenNav()
 
@@ -192,7 +192,7 @@ describe("ScreenNav", () => {
 
     // 帯から札を落とす幅では、部屋の名前と短縮IDをメニューの頭で読む（出し分けは CSS の @media。ここでは DOM と押した先だけを見る）。
     it("帯の選択メニューの頭に部屋の名前と短縮IDの1行があり、短縮IDを押すとメニューを閉じて切り替え画面を開く", () => {
-      setPageUrl("http://127.0.0.1:7328/")
+      drawSlot(2)
       renderScreenNav({ character: characterInfo({ name: "架空の精霊" }), characterPacks: PACKS })
       const [face] = screen.getAllByRole("button", { name: /キャラクターを選ぶ/u })
       if (face === undefined) {

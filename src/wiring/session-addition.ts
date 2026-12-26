@@ -1,5 +1,5 @@
 // セッションを1件ずつ組み、起こしてレジストリに加えるところ。
-// 起動時の1件はビューを配り始めてから加え、以後の件は手続き `sessionRegistry.add` が同じ道（`addSession`）で加える。
+// 開発用のインスタンスの起動時の1件も、手続き `sessionRegistry.add`・`POST /resident` の件も、同じ道（`addSession`）で加える。
 // サーバに1つの入れ物（`StartupAssembly`）は `assembleStartup` が作ったものを受け取る。
 
 import { createAchievementCache } from "../server/achievement/adapter/closed-issue.ts"
@@ -15,11 +15,13 @@ import { wireAchievement } from "./achievement.ts"
 import { wireArchitectureMap } from "./architecture-map.ts"
 import { createCurrentCharacter } from "./current-character.ts"
 import { wireRepository } from "./repository.ts"
+import { wireResident } from "./resident.ts"
+import type { ServerShutdown } from "./server-shutdown.ts"
 import { type SessionAssembly, type StartedSession, startSession } from "./session-start.ts"
 import type { SessionWorkplace } from "./session-workplace.ts"
 import type { StartupAssembly } from "./startup-assembly.ts"
 import type { SessionPlugins, StartupPrerequisites } from "./startup-prerequisite.ts"
-import { type ServedView, startViewDelivery } from "./view-delivery.ts"
+import { type ServedView, startViewDelivery, type ViewDeliveryResult } from "./view-delivery.ts"
 import { wireWorkflowSetting } from "./workflow-setting.ts"
 
 /** セッションごとの入れ物を、セッションの作業場所の cwd から組み立てる。 */
@@ -65,23 +67,23 @@ export function assembleSession(
 }
 
 /**
- * ビューを配り始め、配れたら起動時のセッションを起こしてレジストリに加える。
- * 先に配れることを確かめてから起こすので、ポートが取れずに終わるときに claude の子プロセスを残さない。
+ * セッションを加える口をつないで、ビューを配り始める。
+ * `sessionAssembly` は、セッションが1件も無いあいだの読み取りに使うだけで、起こさない。
  */
-export async function startViewAndSession(
-  config: Config,
-  startup: StartupAssembly,
-  sessionAssembly: SessionAssembly,
-  prerequisites: StartupPrerequisites,
-  devServer: boolean,
-): Promise<
-  ({ readonly kind: "ok" } & ServedView) | { readonly kind: "failed"; readonly reason: string }
-> {
+export function serveView(options: {
+  readonly config: Config
+  readonly startup: StartupAssembly
+  readonly sessionAssembly: SessionAssembly
+  readonly prerequisites: StartupPrerequisites
+  readonly shutdown: ServerShutdown
+  readonly devServer: boolean
+}): Promise<ViewDeliveryResult> {
+  const { config, startup, sessionAssembly, prerequisites, shutdown } = options
   const { plugins } = prerequisites
-  const view = await startViewDelivery({
+  return startViewDelivery({
     portResolution: prerequisites.portResolution,
     sessions: startup.sessions,
-    sessionRegistryOf: (served) => {
+    receiversOf: (served) => {
       const addAt = async (workplace: SessionWorkplace): Promise<SessionSlot> => {
         const added = await addSession(
           config,
@@ -93,35 +95,38 @@ export async function startViewAndSession(
         return added.slot
       }
       startup.worktree.attachSessionAdder(addAt)
-      return createSessionRegistryCommands<SessionWorkplace>({
-        sessions: startup.sessions,
-        occupyWorkplace: startup.worktree.occupyWorkplace,
-        addAt,
-        reportFailure: (error) => {
-          startup.reportFailure({ feature: "session", place: "session-add" }, error)
-        },
-      })
+      return {
+        sessionRegistry: createSessionRegistryCommands<SessionWorkplace>({
+          sessions: startup.sessions,
+          occupyWorkplace: startup.worktree.occupyWorkplace,
+          addAt,
+          stopServer: () => {
+            shutdown.begin(0)
+          },
+          reportFailure: (error) => {
+            startup.reportFailure({ feature: "session", place: "session-add" }, error)
+          },
+        }),
+        receiveResidentRequest: wireResident({ startup, shutdown, view: served, addAt }),
+      }
     },
     sessionlessRpc: { ...startup.rpc, ...sessionAssembly.rpc },
     bundle: prerequisites.bundle,
-    character: sessionAssembly.character,
     serveItemAsset: (fileName, version) => readItemAsset(fileName, version),
     promptImageShelf: startup.promptImageShelf,
     reportImageShelf: startup.reportImageShelf,
     findArchivedReportImage: startup.reportArchive.findImage,
     diagnosticLog: startup.usageLogs.diagnostic,
     now: startup.context.now,
-    devServer,
+    devServer: options.devServer,
   })
-  if (view.kind === "failed") {
-    return view
-  }
-  await addSession(config, startup, sessionAssembly, plugins, view)
-  return view
 }
 
-/** 組んだ1件を新規のセッションとして起こし、レジストリの並びの末尾に加える。 */
-function addSession(
+/**
+ * 組んだ1件を新規のセッションとして起こし、レジストリの並びの末尾に加える。
+ * 配り始めてから呼ぶ。先に起こすと、ポートが取れずに終わるときに claude の子プロセスが残る。
+ */
+export function addSession(
   config: Config,
   startup: StartupAssembly,
   sessionAssembly: SessionAssembly,
@@ -138,12 +143,7 @@ function addSession(
       promptImageShelf: startup.promptImageShelf,
       reportImageShelf: startup.reportImageShelf,
       reportArchive: startup.reportArchive,
-      // セッションの印の目印は、実際に待ち受けているポートから決まる（`sessionTag`）。
-      // 同じディレクトリで2つめの tsukumo を起こすとポートがずれるので、目印も分かれる。
-      // 設定のポートを渡さないこと。
-      viewPort: view.port,
       viewUrl: view.url,
-      host: startup.host,
       plugins,
       claimStore: startup.sessionClaimShare.join(),
       welcomeKeeper: startup.welcomeKeeper.forSlot(slot),

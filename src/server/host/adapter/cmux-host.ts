@@ -46,28 +46,39 @@ const CMUX_COMMAND = "cmux"
 /** `cmux` コマンド1回に許す時間。応答しない `cmux` を待ち続けないための上限。 */
 const CMUX_COMMAND_TIMEOUT_MS = 5_000
 
+type CommandEnv = Readonly<Record<string, string | undefined>>
+
 /**
  * cmux のアダプタを作る。`cmux` が入っていない環境でも、失敗を返すだけで例外は投げない。
- * `workspaceId` は tsukumo を起こしたワークスペースで、タブの一覧をそこに絞る。
+ * `workspaceId` は tsukumo を打った端末のワークスペースで、タブの一覧をそこに絞る。
+ * `env` はその端末の環境。`cmux` は呼んだペインを環境から決めるので、サーバ自身の環境で呼ぶと別のペインに開く。
  */
-export function createCmuxHost(options: { readonly workspaceId?: string }): Host {
+export function createCmuxHost(options: {
+  readonly workspaceId?: string
+  readonly env: CommandEnv
+}): Host {
   const workspaceArgs =
     options.workspaceId === undefined ? [] : ["--workspace", options.workspaceId]
+  const run: RunCmux = (args, label) => runCmux(options.env, args, label)
   return {
-    showView: (url) => showView(url, workspaceArgs),
-    openFile: (file) => openFile(file),
-    bringViewToFront: (url) => bringViewToFront(url),
+    showView: (url) => showView(run, url, workspaceArgs),
+    openFile: (file) => openFile(run, file),
+    bringViewToFront: (url) => bringViewToFront(run, url),
   }
 }
 
-async function showView(url: string, workspaceArgs: readonly string[]): Promise<ShowViewResult> {
-  const result = await openOrReuseView(url, workspaceArgs)
+async function showView(
+  run: RunCmux,
+  url: string,
+  workspaceArgs: readonly string[],
+): Promise<ShowViewResult> {
+  const result = await openOrReuseView(run, url, workspaceArgs)
   return result.kind === "ok"
     ? {
         kind: "ok",
-        close: () => closeSurface(result.ref),
-        checkShown: () => checkSurfaceShown(result.ref, workspaceArgs),
-        bringToFront: () => focusSurface(result.ref, workspaceArgs),
+        close: () => closeSurface(run, result.ref),
+        checkShown: () => checkSurfaceShown(run, result.ref, workspaceArgs),
+        bringToFront: () => focusSurface(run, result.ref, workspaceArgs),
       }
     : { kind: "failed", reason: result.reason }
 }
@@ -77,20 +88,24 @@ type ViewResult =
   | { readonly kind: "failed"; readonly reason: string }
 
 /** URL のビューを見せ、使い回した・新しく開いたタブの `ref` を返す。 */
-async function openOrReuseView(url: string, workspaceArgs: readonly string[]): Promise<ViewResult> {
-  const [ref] = await findViewSurfaceRefs(url, workspaceArgs)
+async function openOrReuseView(
+  run: RunCmux,
+  url: string,
+  workspaceArgs: readonly string[],
+): Promise<ViewResult> {
+  const [ref] = await findViewSurfaceRefs(run, url, workspaceArgs)
   if (ref !== undefined) {
     // 一覧にあったタブはそのまま使い、URL を貼り直す（トークンが変わっていても同じタブに載る）。
-    const moved = await runCmux(["browser", "--surface", ref, "navigate", url], "ビューを開き直す")
+    const moved = await run(["browser", "--surface", ref, "navigate", url], "ビューを開き直す")
     return moved.kind === "ok" ? { kind: "ok", ref } : { kind: "failed", reason: moved.reason }
   }
 
-  return openSurface(url)
+  return openSurface(run, url)
 }
 
-/** tsukumo を起こしたペインに、新しいブラウザのタブを開いて前に出す。 */
-async function openSurface(url: string): Promise<ViewResult> {
-  const identified = await runCmux(["--json", "identify"], "呼んだペインを調べる")
+/** tsukumo を打ったペインに、新しいブラウザのタブを開いて前に出す。 */
+async function openSurface(run: RunCmux, url: string): Promise<ViewResult> {
+  const identified = await run(["--json", "identify"], "呼んだペインを調べる")
   if (identified.kind === "failed") {
     return { kind: "failed", reason: identified.reason }
   }
@@ -99,7 +114,7 @@ async function openSurface(url: string): Promise<ViewResult> {
     return { kind: "failed", reason: "呼んだペインを読めない" }
   }
 
-  const created = await runCmux(
+  const created = await run(
     [
       "--json",
       "new-surface",
@@ -124,27 +139,32 @@ async function openSurface(url: string): Promise<ViewResult> {
     : { kind: "ok", ref }
 }
 
-async function closeSurface(ref: string): Promise<HostResult> {
-  const result = await runCmux(["close-surface", "--surface", ref], "タブを閉じる")
+async function closeSurface(run: RunCmux, ref: string): Promise<HostResult> {
+  const result = await run(["close-surface", "--surface", ref], "タブを閉じる")
   return result.kind === "ok" ? { kind: "ok" } : { kind: "failed", reason: result.reason }
 }
 
-async function focusSurface(ref: string, workspaceArgs: readonly string[]): Promise<HostResult> {
+async function focusSurface(
+  run: RunCmux,
+  ref: string,
+  workspaceArgs: readonly string[],
+): Promise<HostResult> {
   if (workspaceArgs.length > 0) {
-    const selected = await runCmux(["select-workspace", ...workspaceArgs], "ワークスペースを選ぶ")
+    const selected = await run(["select-workspace", ...workspaceArgs], "ワークスペースを選ぶ")
     if (selected.kind === "failed") {
       return { kind: "failed", reason: selected.reason }
     }
   }
-  const focused = await runCmux(["focus-panel", "--panel", ref, ...workspaceArgs], "タブへ移る")
+  const focused = await run(["focus-panel", "--panel", ref, ...workspaceArgs], "タブへ移る")
   return focused.kind === "ok" ? { kind: "ok" } : { kind: "failed", reason: focused.reason }
 }
 
 async function checkSurfaceShown(
+  run: RunCmux,
   ref: string,
   workspaceArgs: readonly string[],
 ): Promise<ViewPresence> {
-  const listed = await runCmux(["--json", "tree", ...workspaceArgs], "タブ一覧を取得する")
+  const listed = await run(["--json", "tree", ...workspaceArgs], "タブ一覧を取得する")
   return listed.kind === "ok"
     ? parseCmuxSurfacePresence(parseJson(listed.stdout), ref)
     : { kind: "failed", reason: listed.reason }
@@ -154,11 +174,11 @@ async function checkSurfaceShown(
  * ファイルを1つ、cmux のプレビューのタブで開く。
  * 相対パスの解き方は cmux に任せず、`file.cwd` から絶対パスにして渡す（`-` で始まる値を引数と読まれる心配も消える）。
  */
-async function openFile(file: {
-  readonly path: string
-  readonly cwd: string
-}): Promise<HostResult> {
-  const opened = await runCmux(
+async function openFile(
+  run: RunCmux,
+  file: { readonly path: string; readonly cwd: string },
+): Promise<HostResult> {
+  const opened = await run(
     ["open", resolvePath(file.cwd, file.path), "--focus", "true"],
     "ファイルを開く",
   )
@@ -169,8 +189,8 @@ async function openFile(file: {
  * 同じビューを開いているブラウザのタブを、どのワークスペースにあっても探し、そのワークスペースを選んでタブへ移る。
  * 比べるのはオリジンとパスだけ。一覧に無ければ新しく開かない。
  */
-async function bringViewToFront(url: string): Promise<BringViewToFrontResult> {
-  const listed = await runCmux(["--json", "tree"], "タブ一覧を取得する")
+async function bringViewToFront(run: RunCmux, url: string): Promise<BringViewToFrontResult> {
+  const listed = await run(["--json", "tree"], "タブ一覧を取得する")
   if (listed.kind === "failed") {
     return { kind: "failed", reason: listed.reason }
   }
@@ -183,14 +203,14 @@ async function bringViewToFront(url: string): Promise<BringViewToFrontResult> {
     return { kind: "missing" }
   }
 
-  const selected = await runCmux(
+  const selected = await run(
     ["select-workspace", "--workspace", surface.workspaceRef],
     "ワークスペースを選ぶ",
   )
   if (selected.kind === "failed") {
     return { kind: "failed", reason: selected.reason }
   }
-  const focused = await runCmux(
+  const focused = await run(
     ["focus-panel", "--panel", surface.ref, "--workspace", surface.workspaceRef],
     "タブへ移る",
   )
@@ -202,10 +222,11 @@ async function bringViewToFront(url: string): Promise<BringViewToFrontResult> {
  * 一覧が取れないときは空を返し、新しく開く側に倒す。
  */
 async function findViewSurfaceRefs(
+  run: RunCmux,
   url: string,
   workspaceArgs: readonly string[],
 ): Promise<readonly string[]> {
-  const listed = await runCmux(["--json", "tree", ...workspaceArgs], "タブ一覧を取得する")
+  const listed = await run(["--json", "tree", ...workspaceArgs], "タブ一覧を取得する")
   if (listed.kind === "failed") {
     return []
   }
@@ -234,16 +255,18 @@ type CommandOutput =
   | { readonly kind: "ok"; readonly stdout: string }
   | { readonly kind: "failed"; readonly reason: string }
 
+type RunCmux = (args: readonly string[], label: string) => Promise<CommandOutput>
+
 /**
  * `cmux` を1回呼ぶ。`label` は失敗したときの理由に使う、値を含まない固定の日本語。
  * `args` と標準出力・標準エラーは理由の組み立てに使わない（URL の起動トークンやパスが紛れ込むため）。
  */
-function runCmux(args: readonly string[], label: string): Promise<CommandOutput> {
+function runCmux(env: CommandEnv, args: readonly string[], label: string): Promise<CommandOutput> {
   return new Promise((resolve) => {
     execFile(
       CMUX_COMMAND,
       [...args],
-      { encoding: "utf8", timeout: CMUX_COMMAND_TIMEOUT_MS },
+      { encoding: "utf8", timeout: CMUX_COMMAND_TIMEOUT_MS, env: { ...env } },
       (error, stdout) => {
         if (error === null) {
           resolve({ kind: "ok", stdout })

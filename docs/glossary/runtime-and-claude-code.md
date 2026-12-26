@@ -116,23 +116,24 @@
 
 ### 部屋
 
-- **英語識別子**: `room`（名前は `roomName(viewPort)`。`src/browser/domain/room.ts`）
-- **定義**: 起こした tsukumo 1つの居場所。**ビューのポート1つが部屋1つ**で、同じディレクトリで
-  2つめを起こすとポートがずれて別の部屋になる
-- **注記**: 名前は和の色名12個をポートの並び順に割り当てたもの（7327 が「空色の間」。
-  `docs/architecture/screen-design.md` 13.9）で、**語彙の外のポートはポート番号をそのまま名乗る**。
-  **名前は画面（帯の左端）のためだけのもので、セッションの目印はポート番号のまま**。
+- **英語識別子**: `room`（名前は `roomName(slot)`。`src/browser/domain/room.ts`）
+- **定義**: レジストリのセッション1件の居場所。**番号（`SessionSlot`）1つが部屋1つ**で、
+  同じディレクトリで2件めを加えると別の部屋になる
+- **注記**: 名前は和の色名12個を番号の順に割り当てたもの（1番が「空色の間」。
+  `docs/architecture/screen-design.md` 13.9）で、**13番から先は番号をそのまま名乗る**。
+  **名前は画面（帯の左端とサイドバーの行）のためだけのもので、セッションの目印は番号のまま**。
   帯の主の字は作業ディレクトリの名前（`repository.projectName`）で、部屋の名前はその右の補足の字。
   キャラクターの持ち物ではないので、語彙はパックの定義ファイルではなくコード側にある。
-  **切り替え画面の行には出さない**（一覧は部屋で絞らず、部屋はポートで決まる起動順の番号なので
+  **切り替え画面の行には出さない**（一覧は部屋で絞らず、部屋は加えた順の番号なので
   行の見分けに使わない。行を見分けるのは作業ツリーの名前と短縮IDと SDK の見出し。
-  `docs/architecture/screen-design.md`「切り替え画面」）
+  `docs/architecture/screen-design.md`「切り替え画面」）。
+  ハブの部屋は tsukumo のプロセス1つで、名前はポートから決める（`hubRoomName`）
 - **避ける言い方**: ルーム、ワークスペース、インスタンス
 
 ### ハブ
 
-- **英語識別子**: `hub`（bin は `bin/tsukumo-hub`、サーバの置き場は `scripts/hub/`、ページの置き場は `src/browser/components/page/hub/`）
-- **定義**: `tsukumo-hub` の画面と、そのプロセス。部屋を iframe で並べ、部屋と作業ツリーを増減する、tsukumo の外の道具
+- **英語識別子**: `hub`（サーバの置き場は `scripts/hub/`、ページの置き場は `src/browser/components/page/hub/`）
+- **定義**: `node scripts/hub/open-room-grid.ts` で起こす画面と、そのプロセス。部屋を iframe で並べ、部屋と作業ツリーを増減する、tsukumo の外の道具
 - **注記**: 表示の名前の「格子」「一覧」「全面」は、ハブの中の表示として残る。
   旧称は `tsukumo-grid`（`docs/architecture/adr/0157-tsukumo-hub-sidebar-rooms-and-worktrees.md`「論点 1」）。
   画面は左のサイドバー（`hub-sidebar`）と右の舞台（`hub-stage`）の2列で、会話の画面のサイドバー・舞台とは別。
@@ -141,27 +142,28 @@
 
 ### 常駐のサーバ
 
-- **英語識別子（予定）**: `server-location.json`（所在）/ `server-log/`（ログの置き場。どちらも `$TSUKUMO_HOME` の下）
+- **英語識別子**: `ServerStanding`（錠前と所在から読んだ有無。`src/server/resident/`）/ `server-location.json`（所在）/ `server-log/`（ログの置き場。所在とログは `$TSUKUMO_HOME` の下）
 - **定義**: `TSUKUMO_HOME` ごとに1つだけ動き、セッションレジストリで全セッションを持つ tsukumo のプロセス。本体のチェックアウトの `tsukumo` が端末から切り離して起動する
-- **注記**: ページのタブを閉じても止まらず、止まるのは「止めて終わる」・`tsukumo --stop`・OS のログアウトのときだけ。
-  移行の前の今は、部屋ごとに tsukumo のプロセスが立つ（`docs/architecture/adr/0174-resident-server-holds-all-sessions.md`「論点 1」「論点 2」）
+- **注記**: ページのタブを閉じても止まらず、止まるのは「止めて終わる」・`tsukumo --stop`・OS のログアウトのときだけ
+  （`docs/architecture/adr/0174-resident-server-holds-all-sessions.md`「論点 1」「論点 2」）
 - **避ける言い方**: デーモン、バックエンド
 
 ### 開発用のインスタンス
 
-- **英語識別子**: `$TSUKUMO_HOME/dev/<チェックアウトの名前>/`（`TSUKUMO_HOME` を渡さないときのホーム）
+- **英語識別子**: `development`（`LaunchKind`。`src/server/checkout/`）/ `~/.tsukumo/dev/<チェックアウトの名前>/`（`TSUKUMO_HOME` を渡さないときのホーム）
 - **定義**: 本体でないチェックアウトの `bin/tsukumo`・`pnpm run start`・`pnpm run dev` と疑似セッションが、常駐のサーバとは別に前面で動かす1セッションの tsukumo
-- **注記**: ポートは空きポートで、常駐のサーバのセッションレジストリ・所在・錠に触れない。ホームには本体のホームからキャラクターのパックと設定のファイルだけを写し、会話のアーカイブ・あらすじ・記憶は写さない
+- **注記**: ポートは空きポートで、常駐のサーバのセッションレジストリ・所在・錠に触れない。ホームには本体のホームからキャラクターのパックと設定のファイルだけを写し、会話のアーカイブ・あらすじ・記憶は写さない。
+  本体のホームのセッションの占有は、読むだけで照らす
   （`docs/architecture/adr/0174-resident-server-holds-all-sessions.md`「論点 6」）
 - **避ける言い方**: 開発サーバ（Vite の開発サーバと紛れる）、部屋
 
 ### チェックアウト
 
 - **英語識別子**: `checkout`（`src/server/checkout/`）
-- **定義**: tsukumo のリポジトリの作業ツリー1つ。本体の checkout と `tsukumo-N` の作業ツリーが
-  どれもチェックアウトで、**ディレクトリの根の `package.json` の `name` が `tsukumo` のもの**
-- **注記**: グローバルの `tsukumo` は本体のチェックアウトの `bin/tsukumo` を指すが、
-  チェックアウトの中で打ったときは、そのチェックアウトの `bin/tsukumo` へ委ねる。
+- **定義**: tsukumo のリポジトリの作業ツリー1つ。リポジトリの主の作業ツリー（`git worktree list` の先頭）が**本体のチェックアウト**で、
+  `tsukumo-N` の作業ツリーもそれぞれチェックアウト
+- **注記**: グローバルの `tsukumo` は本体のチェックアウトの `bin/tsukumo` で、どこで打っても常駐のサーバへの入口になる。
+  ほかのチェックアウトの `bin/tsukumo` は開発用のインスタンスになる。
   切り替え画面の行に出る**作業ツリーの名前**（`SessionChoice.worktree`）は、セッションの `cwd` の
   末尾のディレクトリ名（無ければ `gitBranch`）で、tsukumo のリポジトリに限らず同じリポジトリの作業ツリーを指す
 - **避ける言い方**: ワークツリー（`git worktree` の語を指すときだけ使う）、クローン

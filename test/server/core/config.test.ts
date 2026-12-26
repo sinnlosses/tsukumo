@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 
-import { readConfig } from "../../../src/server/core/config.ts"
+import { readConfig, readDevelopmentConfig } from "../../../src/server/core/config.ts"
 
 describe("readConfig", () => {
   it("何も無ければ既定（sdk の駆動・タブを開く・キャラクターは同梱）", () => {
@@ -174,5 +174,24 @@ describe("readConfig", () => {
         TSUKUMO_HIBERNATE_AFTER_MS: "500",
       }),
     ).not.toHaveProperty("hibernateAfterMs")
+  })
+})
+
+describe("readDevelopmentConfig", () => {
+  it.each([
+    ["何も渡されなければ空きポート", {}, { kind: "explicit", port: 0 }],
+    ["空白だけなら空きポート", { TSUKUMO_VIEW_PORT: " " }, { kind: "explicit", port: 0 }],
+    [
+      "ポートを渡されればそのポート",
+      { TSUKUMO_VIEW_PORT: "7400" },
+      { kind: "explicit", port: 7400 },
+    ],
+    [
+      "帯の起点を渡されればその帯",
+      { TSUKUMO_VIEW_PORT_FALLBACK_BASE: "7400" },
+      { kind: "default", port: 7400 },
+    ],
+  ] as const)("%s", (_name, env, viewPort) => {
+    expect(readDevelopmentConfig(env)).toEqual({ ...readConfig(env), viewPort })
   })
 })

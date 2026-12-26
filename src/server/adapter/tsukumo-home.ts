@@ -65,6 +65,11 @@ export const TSUKUMO_HOME_PLACES = {
   fakeReportArchive: "fake-report-archive",
   userPlainWords: "user-plain-words.jsonl",
   fakeUserPlainWords: "fake-user-plain-words.jsonl",
+  serverLocation: "server-location.json",
+  serverLocationLock: "server-location.lock",
+  serverLog: "server-log",
+  /** 開発用のインスタンスのホームの置き場。 */
+  dev: "dev",
 } as const satisfies Record<string, string>
 
 export type TsukumoHomePlace = keyof typeof TSUKUMO_HOME_PLACES
@@ -72,6 +77,15 @@ export type TsukumoHomePlace = keyof typeof TSUKUMO_HOME_PLACES
 /** 保存先のパス。`home` を渡すとそれを根にし、省くと {@link tsukumoHomeDir}。 */
 export function tsukumoHomePath(place: TsukumoHomePlace, home: string = tsukumoHomeDir()): string {
   return join(home, TSUKUMO_HOME_PLACES[place])
+}
+
+/** 専用のホームを渡されていない開発用のインスタンスのホームと、その写し元の本体のホーム。 */
+export function devHomePlaces(checkoutName: string): {
+  readonly baseHome: string
+  readonly home: string
+} {
+  const baseHome = tsukumoHomeDir()
+  return { baseHome, home: join(tsukumoHomePath("dev", baseHome), checkoutName) }
 }
 
 /** パスを、ホーム（省くと利用者のホーム）の下なら `~` で縮めた表示にする。 */

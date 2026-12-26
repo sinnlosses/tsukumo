@@ -8,7 +8,7 @@ import { checkedSessionId } from "../fixture/session-id.ts"
 
 const PINNED_CHOICES: readonly SessionChoice[] = [
   {
-    viewPort: 7327,
+    markNumber: 1,
     sessionId: checkedSessionId("pinned-session"),
     lastModified: 2_000,
     startedAt: 1_500,

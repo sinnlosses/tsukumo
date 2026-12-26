@@ -1,0 +1,73 @@
+// 端末から頼んだ件の環境の行き先を、本物のレジストリと概況の購読で見る。
+
+import { describe, expect, it } from "vitest"
+
+import type { SessionManager } from "../../src/server/session/core/session-manager-port.ts"
+import { subscribeSessionOverviews } from "../../src/server/session/core/session-overview-subscription.ts"
+import { createSessionRegistry } from "../../src/server/session/core/session-registry.ts"
+import type { SessionOverviewChange } from "../../src/shared/session/session-overview.ts"
+import { wireResident } from "../../src/wiring/resident.ts"
+import type { SessionWorkplace } from "../../src/wiring/session-workplace.ts"
+import { startManagerWithStub } from "../fixture/session-manager.ts"
+import { useTempDir } from "../fixture/temp-dir.ts"
+
+const cwd = useTempDir("resident-wiring")
+
+type Session = { readonly manager: SessionManager; readonly workplace: SessionWorkplace }
+
+const ENV_MARKER = "fictional-credential-7f3a"
+
+function start() {
+  const sessions = createSessionRegistry<Session>()
+  const overviews: SessionOverviewChange[] = []
+  subscribeSessionOverviews({ sessions, now: () => 0 }, (change) => overviews.push(change))
+  const receive = wireResident({
+    startup: {
+      sessions,
+      worktree: { occupyForOpening: () => Promise.resolve(() => {}) },
+      reportFailure: (_place, error) => {
+        throw error
+      },
+    },
+    shutdown: { begin: () => {}, isStopping: () => false },
+    view: {
+      url: "http://127.0.0.1:4321/?t=fictional-token",
+      port: 4321,
+      hasConnectedPage: () => false,
+    },
+    addAt: async (workplace) =>
+      (
+        await sessions.add(() =>
+          Promise.resolve({ manager: startManagerWithStub().manager, workplace }),
+        )
+      ).slot,
+  })
+  return { sessions, overviews, receive }
+}
+
+describe("wireResident", () => {
+  it.each([
+    ["TSUKUMO_HOST", "none"],
+    ["TSUKUMO_OPEN_VIEW", "0"],
+  ])(
+    "add の環境はその件の作業場所にだけ届き、答えと概況に出ない（%s=%s なら前に出さない）",
+    async (name, value) => {
+      const { sessions, overviews, receive } = start()
+      const env = { [name]: value, FICTIONAL_CREDENTIAL: ENV_MARKER }
+
+      const answer = await receive({ kind: "add", cwd: cwd(), env })
+
+      expect(answer).toEqual({
+        kind: "added",
+        slot: 1,
+        url: "http://127.0.0.1:4321/?t=fictional-token&session=1",
+        view: { kind: "skipped" },
+      })
+      expect(sessions.entries().map(({ entry }) => entry.workplace)).toEqual([
+        { cwd: cwd(), inheritedEnv: env },
+      ])
+      expect(overviews.map(({ kind }) => kind)).toEqual(["all", "all", "selected"])
+      expect(JSON.stringify([answer, overviews])).not.toContain(ENV_MARKER)
+    },
+  )
+})

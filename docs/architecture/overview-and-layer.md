@@ -2,16 +2,18 @@
 
 ステータス: **正典**。入口は `docs/architecture.md`（全体構造の入口と、子のファイルの一覧）。
 
-責務: 全体構成の前置き（1つのプロセス・データの流れ3本・外へ出る経路を作らないこと・層の図）と、層と依存の向きを持つ。
+責務: 全体構成の前置き（常駐のサーバ1つ・データの流れ3本・外へ出る経路を作らないこと・層の図）と、層と依存の向きを持つ。
 読む時: 層（shared / server / browser）や `core` と `adapter` のエッジを確かめたいとき。
 直す時: 層の分け方・層どうしの import の規則を変えたとき。
 
 ## 全体構成
 
-tsukumo は**1つのプロセス**で、Agent SDK（`@anthropic-ai/claude-agent-sdk`）で Claude Code を
-子プロセスとして起こし、受け取ったイベントを `shared` の型で `core` が畳み、WebSocket 1本で
-`browser`（ブラウザの React の部品）へ配る。**Claude Code の TUI は開かない**ので、利用者が見るのは
-tsukumo の画面だけになる。
+tsukumo は、全セッションを持つ**常駐のサーバ1つ**（`TSUKUMO_HOME` ごとに1プロセス）で動く。サーバは Agent SDK
+（`@anthropic-ai/claude-agent-sdk`）で Claude Code をセッションごとに子プロセスとして起こし、受け取ったイベントを `shared` の型で
+`core` が畳み、WebSocket 1本で `browser`（ブラウザの React の部品）へ配る。**Claude Code の TUI は開かない**ので、
+利用者が見るのは tsukumo の画面だけになる。端末から打つ `tsukumo` は、サーバに新しいセッションを頼んで終わる薄い入口
+（`docs/architecture/runtime-flow.md`「起動」）。tsukumo 自身を直すときは、同じコードが**開発用のインスタンス**として、
+打った端末の前面で1セッションを動かす。
 
 データの流れは3本ある。
 

@@ -1,7 +1,7 @@
 // 部屋（tsukumo のビュー）を iframe で格子に並べるハブのページを、いまのホスト（tsukumo と同じ設定で選ぶ）のタブで開く。
 // 並べるのは所在のファイルを書いた動いている tsukumo だけ。
 //
-// 使い方: tsukumo-hub [N]
+// 使い方: node scripts/hub/open-room-grid.ts [N]
 // N の有無にかかわらず動いている部屋を全部並べ、N を渡すと打った cwd で tsukumo を N 個子として起こす。
 // ハブが起こしていない部屋は、ホストが cmux ならマスから部屋の実際のタブへ移れる（子は自分のタブを持たない）。
 // ハブが動いているあいだに打ち直すと、新しく起きずに、動いているハブ（`$TSUKUMO_HOME/hub-location.json` の所在）へ
@@ -19,9 +19,9 @@
 import process from "node:process"
 
 import { errorMessage } from "../../src/browser/utils/error-message.ts"
+import { isProcessAlive } from "../../src/server/adapter/lib/process-alive.ts"
 import { readConfig } from "../../src/server/core/config.ts"
 import type { ShowViewResult } from "../../src/server/host/core/host.ts"
-import { isProcessAlive } from "../../src/server/session-driver/adapter/process-alive.ts"
 import { readRememberedGearPreferences } from "../../src/server/session/adapter/remembered-default.ts"
 import { readUiBundle, type UiBundle } from "../../src/server/view-server/adapter/build/bundle.ts"
 import { createStartupToken } from "../../src/server/view-server/adapter/server.ts"
@@ -56,7 +56,7 @@ async function main(): Promise<void> {
   })
   const pageBundle = await readHubPageBundle()
   const config = readConfig(process.env)
-  const host = createHost(config.host, config.cmuxWorkspaceId)
+  const host = createHost(config)
   const key = createStartupToken()
   const children = createHubChildren()
   let shown: ShowViewResult | undefined

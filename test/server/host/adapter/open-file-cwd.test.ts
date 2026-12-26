@@ -44,10 +44,24 @@ describe("ホストでファイルを開く操作の基点", () => {
     const recorded = fakeCommand("cmux")
     const cwd = sessionCwd()
 
-    const result = await createCmuxHost({}).openFile({ path: RELATIVE_PATH, cwd })
+    const result = await createCmuxHost({ env: process.env }).openFile({ path: RELATIVE_PATH, cwd })
 
     expect(result).toEqual({ kind: "ok" })
     expect(recorded().slice(1)).toEqual(["open", join(cwd, RELATIVE_PATH), "--focus", "true"])
+  })
+
+  test("cmux はサーバ自身の環境でなく、渡した環境で呼ぶ", async () => {
+    const recorded = fakeCommand("cmux")
+    const terminalEnv = { ...process.env }
+    vi.unstubAllEnvs()
+
+    const result = await createCmuxHost({ env: terminalEnv }).openFile({
+      path: RELATIVE_PATH,
+      cwd: sessionCwd(),
+    })
+
+    expect(result).toEqual({ kind: "ok" })
+    expect(recorded()).toContain("open")
   })
 
   test("ブラウザは相対パスを渡した cwd から絶対パスにして `open` に渡す", async () => {

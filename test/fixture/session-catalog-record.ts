@@ -3,16 +3,17 @@
 import { createSessionCatalog } from "../../src/server/session-driver/core/session/session-catalog.ts"
 import { sessionTag } from "../../src/server/session-driver/core/session/session-mark.ts"
 import type { SessionChoice } from "../../src/shared/session/session-choice.ts"
-import { DEFAULT_VIEW_PORT } from "../../src/shared/view-server/view-port.ts"
 import { pinlessCatalogPorts } from "./session-catalog.ts"
+import { checkedSessionSlot } from "./session-slot.ts"
 
-// 印はキャラクターパックごと・雑談かどうか・ビューのポートごとに違う
-// （`tsukumo:<パック名>@7327` と `tsukumo:<パック名>:chat@7327`。目印はポート番号そのもの）。
-export const TAG = sessionTag("架空のパック", false, DEFAULT_VIEW_PORT)
-export const CHAT_TAG = sessionTag("架空のパック", true, DEFAULT_VIEW_PORT)
-export const OTHER_PACK_TAG = sessionTag("別の架空のパック", false, DEFAULT_VIEW_PORT)
-// 2つめの tsukumo（ポートが1つずれたぶん、目印も 7328 になる）。
-export const SECOND_TAG = sessionTag("架空のパック", false, DEFAULT_VIEW_PORT + 1)
+// 印はキャラクターパックごと・雑談かどうか・レジストリの番号ごとに違う
+// （`tsukumo:<パック名>@1` と `tsukumo:<パック名>:chat@1`）。
+export const TAG = sessionTag("架空のパック", false, checkedSessionSlot(1))
+export const CHAT_TAG = sessionTag("架空のパック", true, checkedSessionSlot(1))
+export const OTHER_PACK_TAG = sessionTag("別の架空のパック", false, checkedSessionSlot(1))
+export const SECOND_TAG = sessionTag("架空のパック", false, checkedSessionSlot(2))
+/** 目印がビューのポートだった頃の印。 */
+export const PORT_MARKED_TAG = "tsukumo:架空のパック@7328"
 
 // tsukumo を起こした作業ディレクトリ（いまの作業ツリー）と、同じリポジトリの別の作業ツリー。
 export const CWD = "/work/架空のリポジトリ/main"
@@ -34,14 +35,14 @@ export function sessionRecord(overrides: Readonly<Record<string, unknown>>): unk
   }
 }
 
-/** 一覧に出る行1件の期待。既定はいまの作業ツリーの、既定のポートの行。 */
+/** 一覧に出る行1件の期待。既定はいまの作業ツリーの、番号 1 の行。 */
 export function choiceOf(
   sessionId: string,
   lastModified: number,
   overrides: Partial<SessionChoice> = {},
 ) {
   return {
-    viewPort: DEFAULT_VIEW_PORT,
+    markNumber: 1,
     sessionId,
     lastModified,
     startedAt: lastModified,

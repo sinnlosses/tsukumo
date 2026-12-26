@@ -5,6 +5,7 @@
 import process from "node:process"
 
 import { type Config, type ConfigDriver, ENV_NAMES } from "../server/core/config.ts"
+import type { ResolvedViewPort } from "../server/core/view-port.ts"
 import { readFakeSession } from "../server/session-driver/adapter/fake/fake-session.ts"
 import {
   figurePluginDir,
@@ -15,7 +16,6 @@ import {
 } from "../server/session-driver/adapter/workflow-plugin.ts"
 import type { SessionDriverOptions } from "../server/session-driver/core/session-driver.ts"
 import { readUiBundle, type UiBundle } from "../server/view-server/adapter/build/bundle.ts"
-import type { ResolvedViewPort } from "../shared/view-server/view-port.ts"
 import { readStartupPrerequisites } from "./startup-order.ts"
 import type { WiringDriver } from "./wiring-context.ts"
 import { chooseTw } from "./workflow-setting.ts"

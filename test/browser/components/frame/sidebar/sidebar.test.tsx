@@ -130,7 +130,7 @@ const CHAT_STATE: Partial<SessionState> = {
   session: RUNNING_SESSION,
   sessions: [
     {
-      viewPort: 7327,
+      markNumber: 1,
       sessionId: checkedSessionId("s-fixture"),
       heading: "架空の見出し",
       lastModified: 0,

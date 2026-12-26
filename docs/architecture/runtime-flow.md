@@ -10,33 +10,46 @@
 
 ### 起動
 
-0. `cli.ts` が打った場所（cwd）のチェックアウトと自分の根を比べる。別のチェックアウトの中なら、
-   そこの `bin/tsukumo` を同じ引数で子として起こし、終了コードとシグナルを伝えて終わる
-   （`bin/tsukumo` が無いときと、自分のリポジトリに git が登録した利用者の持ち物の作業ツリーでないときは、
-   委ねずに食い違いを出して止まる。外か同じ根なら下へ進む）
-1. `cli.ts` が `config.ts` で環境変数を読み、`main.ts` の `run(config, launch)` を呼ぶ（`launch` は引数の `--dev`）。
-   `run` は下の段階を呼ぶ順に並べるだけで、各段階の中身は `src/wiring/` にある
-2. `startup-prerequisite.ts` が**即時終了する前提**を4つ確かめる — ポート番号として読めるか（`port-resolution.ts`）、
+端末から打った tsukumo は、**常駐のサーバへの入口**か**開発用のインスタンス**のどちらかになる。入口は 1 で終わり、
+2〜6 を通るのは、入口が切り離して起動した常駐のサーバと、開発用のインスタンス。
+
+0. `cli.ts` が `checkout/` の `decideLaunchKind` で起動の仕方を決める。本体のチェックアウト（`git worktree list` の先頭の作業ツリー）の
+   `bin/tsukumo` から起こされ、`--dev` でも fake driver でもなければ入口、それ以外は開発用のインスタンス。
+   `bin/tsukumo` から起こされたことは、`bin/tsukumo` が足す引数 `--entry` で分かる。打った場所（cwd）は判断に使わない
+1. **入口**（`resident-entry.ts` の `enterResidentServer`）は、錠前と所在（`$TSUKUMO_HOME/server-location.json`）からサーバの有無を読む。
+   - 動いていなければ、`resident-launch.ts` が `cli.ts --resident-server` を自分のプロセスグループで起動し、標準出力と標準エラーを
+     `$TSUKUMO_HOME/server-log/` へ向ける。同時に打たれて2つ起動しても、錠前を取れなかったサーバは自分で終わり、入口は残ったほうへ頼む
+   - 所在が出たら、起動トークンつきの `POST /resident` に、打った cwd と端末の環境を載せて頼む。サーバは 5 の道で新規のセッションを1件加え、
+     開いているタブにその件を選ばせ、頼んだ端末の環境が選ぶホストでページを前に出してから答える
+   - 入口は答えの URL を出して 0 で終わる。サーバが頼みを受ける前に終わったら、ログの末尾を出して 1 で終わる
+2. `main.ts` の `run(config, launch)` が、下の段階を呼ぶ順に並べる（中身は `src/wiring/` にある）。
+   始めに `startup-prerequisite.ts` が**即時終了する前提**を4つ確かめる — ポート番号として読めるか（`port-resolution.ts`）、
    組み立て済みの成果物（`dist/browser/`。`docs/architecture/build.md`）を読めるか（ソースの指紋が組み立て時と違えば、止めずに1行
    知らせる）、取り込んだプラグインを読めるか（成果物とこれは互いに依らないので並べて読む。`startup-order.ts`）、
    fake driver なら疑似セッションを読めるか
 3. `startup-assembly.ts` の `assembleStartup` がサーバに1つの入れ物（記録の口・画像の棚・セッションレジストリ・占有の共有・迎えの覚え）を、
    `session-addition.ts` の `assembleSession` がセッションごとの入れ物（Beads の読み・いま出すキャラクターなど）を作る（占有ファイルはプロセスに1つ）。
    いま出すキャラクターは、`current-character.ts` が組み立てる `character-pack` の持ち主（`current-character-pack.ts`）が
-   初期パック（指定されたもの・覚えていたもの・既定）を決める。**以降このパックの持ち回りはその持ち主に閉じる**
+   初期パック（指定されたもの・覚えていたもの・既定）を決める。**以降このパックの持ち回りはその持ち主に閉じる**。
+   常駐のサーバは、2つの間で所在の錠前を握る（`instance-place.ts`。同じホームで握られていれば、ここで終わる）
 4. `view-delivery.ts` が**起動トークン**を1つ作り、`server.ts` を `127.0.0.1` で listen させ、`/ws` の受け口を1つ足す
    （要求が届くたびにレジストリから宛先の件を引くので、あとから加わった件にも届く。
    `--dev` のときは `src/browser/` の見張りもここで始め、中身が変わったら Vite の開発サーバを差し込む。`docs/architecture/build.md`「作り直しを押す仕組み」）
-5. `session-start.ts` が `session-manager.ts` にセッションを1つ作る。駆動は `TSUKUMO_DRIVER` が
-   `fake` なら fake driver、それ以外は SDK。起動は常に新規のセッション（「セッションの復元と複数化」）
+5. 開発用のインスタンスは、打った cwd のセッションを1件起こす。常駐のサーバは0件で始め、`POST /resident` と手続き `sessionRegistry.add` のたびに
+   1件加える。どれも `session-addition.ts` の `addSession` を通り、`session-start.ts` が `session-manager.ts` にセッションを1つ作ってレジストリに加える
+   （占有の共有の `join` と、番号の迎えの覚えの `forSlot` を渡す）。駆動は `TSUKUMO_DRIVER` が
+   `fake` なら fake driver、それ以外は SDK。常に新規のセッションで始まる（「セッションの復元と複数化」）
    （どちらも起こす組み立ての `src/wiring/session-launch.ts`）。会話のアーカイブの project 名を取る git の問い合わせは
-   組み立てと重ねて先に起こす。`session-addition.ts` が起こしたセッションをレジストリに加える
-   （占有の共有の `join` と、番号の迎えの覚えの `forSlot` を渡す）。手続き `sessionRegistry.add` で加える件も同じ関数を通る
-6. `view-opening.ts` が終了のハンドラを登録し（`startup-order.ts`。タブを開く間に Ctrl-C を受けても claude の子プロセスを残さない。
-   終了ではレジストリの全件を、外さずに閉じ、記録の口を1回閉じる。開いているタブには会話の画面が残り、切断の帯が出る）、
-   起動したことと URL を出し、所在のファイルを書いてから、ホストのポートで
-   `http://127.0.0.1:<port>/?t=<token>` を開く（失敗しても続行）。期限切れの診断ログ・入力の記録・会話の画像は、
+   組み立てと重ねて先に起こす
+6. `view-opening.ts` が終了のハンドラを登録してから（`startup-order.ts`。タブを開く間に Ctrl-C を受けても claude の子プロセスを残さない）、
+   起動したことと URL を出し、所在のファイルを書く（常駐のサーバの標準出力はログなので、URL から起動トークンを除いて出す）。
+   開発用のインスタンスは、ホストのポートで `http://127.0.0.1:<port>/?t=<token>` を開く（失敗しても続行）。期限切れの診断ログ・入力の記録・会話の画像は、
    画面を出すことに要らないので、知らせたあとに回して消す
+
+**終了**は、シグナル・`POST /resident` の `stop`・手続き `stopServer`（「止めて終わる」）のどれも `server-shutdown.ts` の同じ1つを始める。
+順は、所在を消す → 全件を閉じて claude の子を止める → 記録の口を閉じる → プロセスを終える。全件はレジストリから外さずに閉じるので、
+開いているタブには会話の画面が残り、切断の帯が出る。`tsukumo --stop` は、`POST /resident` の `survey` で作業中・答え待ちの件数を読み、
+端末で確かめてから `stop` を頼み、サーバの pid が終わるまで待つ。
 
 **起こし直し**（`session.switchCharacter` / `session.setChatMode` / `session.switchSession`）も、駆動を
 起こす一続き（`session/core/session-launch.ts` の `createSessionLaunch`）は起動時とまったく同じものを
@@ -52,8 +65,8 @@ transcript の一覧を読み直すのは起こし直し（2代目以降）の�
 起こし直しの `hello` にもそれまでの一覧を載せる（画面を初期化しても一覧は空に戻らない）。
 見回りは画面が購読しているあいだだけ回り（起動時の1回は購読なしでも読む）、Beads 方式では課題の変化の印が
 前回と同じなら `bd list` を打たない（印は `bd vc status` の `commit`。印が取れないときは毎回打ち、同じでも60秒ごとに1回は読み直す）。
-この判定は、同じ `.beads` を見る部屋（tsukumo のプロセス）の間でも分ける。どれかの部屋が今の印の下で60秒以内に読み始めた一覧が
-`~/.tsukumo/beads-issue-share/` にあればそれを使い、無ければ錠を取れた部屋だけが `bd list` を打ち、ほかの部屋は記録が書かれるのを待つ（`beads-issue-share.ts`）。
+この判定は、同じ `.beads` を見る部屋の間でも、同じホームの tsukumo のプロセスの間でも分ける。今の印の下で60秒以内に読み始めた一覧が
+プロセスの覚えか `~/.tsukumo/beads-issue-share/` にあればそれを使い、無ければ錠を取れた1つだけが `bd list` を打ち、ほかは記録が書かれるのを待つ（`beads-issue-share.ts`）。
 印そのもの（`bd vc status`）は部屋ごとに見回りのたびに読む。
 印の読み手は成果のキャッシュと共有の1つで、同時に来た読み（起動時の成果の温めと最初の見回りなど）は `bd where`・`bd vc status` を1回にまとめる。
 画面の ↻ は読み取りの手続き `repository.refreshTasks` を呼ぶ。見張りの `refresh` が見回りの周期を待たず1回読み

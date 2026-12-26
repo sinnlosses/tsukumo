@@ -67,7 +67,8 @@ function outlineOf(changes: readonly SessionOverviewChange[]): readonly unknown[
       case "changed":
         return ["changed", change.overview.slot]
       case "removed":
-        return ["removed", change.slot]
+      case "selected":
+        return [change.kind, change.slot]
     }
   })
 }
@@ -151,6 +152,22 @@ describe("subscribeSessionOverviews", () => {
       ["changed", 3],
     ])
     expect(first.listenerCount()).toBe(0)
+  })
+
+  it("加えた件を選ぶと、並びの全件のあとに選んだ番号が流れ、その件の変化も続けて流れる", async () => {
+    const { sessions, received } = await subscribeTwo()
+    const added = createSession("/架空/C")
+    const { slot } = await sessions.add(async () => added.entry)
+
+    sessions.select(slot)
+    added.apply(speech("架空のセリフ"))
+    vi.advanceTimersByTime(EVENT_BATCH_INTERVAL_MS)
+
+    expect(outlineOf(received).slice(1)).toEqual([
+      ["all", [1, 2, 3]],
+      ["selected", 3],
+      ["changed", 3],
+    ])
   })
 
   it("購読を外すと、待っていた変化もそのあとの変化も流れない", async () => {

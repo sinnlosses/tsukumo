@@ -14,13 +14,13 @@ import {
 } from "../../../../fixture/sdk-message.ts"
 import { checkedSessionId } from "../../../../fixture/session-id.ts"
 
-const TAG = "tsukumo:架空のパック@7327"
+const TAG = "tsukumo:架空のパック@1"
 const CWD = "/work/fictional-tree"
 const NOW = (): number => 1_000
 
 const SCRIPTED_CHOICES: readonly SessionChoice[] = [
   {
-    viewPort: 7327,
+    markNumber: 1,
     sessionId: checkedSessionId("listed-1"),
     lastModified: 2_000,
     startedAt: 1_500,
@@ -29,7 +29,7 @@ const SCRIPTED_CHOICES: readonly SessionChoice[] = [
     inCurrentWorktree: true,
   },
   {
-    viewPort: 7327,
+    markNumber: 1,
     sessionId: checkedSessionId("listed-2"),
     lastModified: 1_000,
     startedAt: 500,

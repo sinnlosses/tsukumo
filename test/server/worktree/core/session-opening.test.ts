@@ -18,12 +18,9 @@ function start() {
   const occupy = (cwd: string) =>
     occupySessionPlace(cwd, {
       activities,
-      openedWorkplace: (opened) =>
-        ["/架空/開いている", "/架空/lane-9"].includes(opened)
-          ? { cwd: opened, from: "開いている件" }
-          : undefined,
+      isOpened: (opened) => ["/架空/開いている", "/架空/lane-9"].includes(opened),
       readRepositories: () => Promise.resolve([REPOSITORY]),
-      workplaceAt: (listed) => ({ cwd: listed, from: "一覧" }),
+      workplaceAt: (accepted) => ({ cwd: accepted }),
       realPathOf: (path) => Promise.resolve(path),
     })
   return { activities, occupy }
@@ -31,14 +28,14 @@ function start() {
 
 describe("occupySessionPlace", () => {
   it.each([
-    { cwd: "/架空/開いている", from: "開いている件" },
-    { cwd: "/架空/本体-2", from: "一覧" },
-  ])("$cwd は $from の作業場所で受け、解放するまで占有する", async ({ cwd, from }) => {
+    { name: "セッションが開いている cwd", cwd: "/架空/開いている" },
+    { name: "一覧の作業ツリー", cwd: "/架空/本体-2" },
+  ])("$name は受け、解放するまで占有する", async ({ cwd }) => {
     const { activities, occupy } = start()
 
     const occupation = await occupy(cwd)
 
-    expect(occupation).toMatchObject({ kind: "occupied", workplace: { cwd, from } })
+    expect(occupation).toMatchObject({ kind: "occupied", workplace: { cwd } })
     expect(activities.occupyForRemoval(cwd)).toBeUndefined()
     if (occupation.kind === "occupied") {
       occupation.release()

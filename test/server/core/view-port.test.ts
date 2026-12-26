@@ -4,7 +4,7 @@ import {
   DEFAULT_VIEW_PORT,
   resolveViewPort,
   resolveViewPortFallbackBase,
-} from "../../../src/shared/view-server/view-port.ts"
+} from "../../../src/server/core/view-port.ts"
 
 describe("resolveViewPort", () => {
   it("未設定・空文字は既定ポートを使う", () => {

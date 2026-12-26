@@ -22,6 +22,7 @@ import {
   TEST_UI_SCRIPT,
   TOKEN,
   trackView,
+  unusedResidentReceiver,
   viewOrigin,
 } from "../../../fixture/view-server.ts"
 
@@ -73,6 +74,7 @@ describe("startViewServer", () => {
 
     expect(viewOrigin(server).startsWith("http://127.0.0.1:")).toBe(true)
     expect(server.layoutUrl).toBe(`${viewOrigin(server)}/`)
+    expect(server.layoutUrl).toBe(`http://127.0.0.1:${String(server.port)}/`)
   })
 
   it('/ が <div id="app"> と ui.js への script タグを持つページを返す', async () => {
@@ -227,6 +229,7 @@ describe("startViewServer", () => {
       findArchivedReportImage: noReportImage,
       sessions: { entries: () => [], find: () => undefined },
       sessionlessRpcRouter: createRpcRouter(EMPTY_RPC_PORTS),
+      receiveResidentRequest: unusedResidentReceiver,
       token: TOKEN,
       onRuntimeError: () => {},
       readGearPreferences: () => foldGearPreferences({}),

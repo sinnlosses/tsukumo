@@ -8,6 +8,7 @@ import type { SessionSlot } from "../../../../src/shared/session/session-slot.ts
 import { sessionInfoEvent } from "../../../fixture/session-event.ts"
 import { checkedSessionId } from "../../../fixture/session-id.ts"
 import { startManagerWithStub, waitForBatch } from "../../../fixture/session-manager.ts"
+import { checkedSessionSlot } from "../../../fixture/session-slot.ts"
 
 describe("createSessionRegistry", () => {
   it("加えた件は番号 1・2・3 を取り、加えた順に並ぶ", async () => {
@@ -130,6 +131,18 @@ describe("createSessionRegistry", () => {
     unwatch()
     await registry.add(async () => "二")
     expect(changes).toHaveLength(2)
+  })
+
+  it("select は加えてある件だけを知らせる", async () => {
+    const registry = createSessionRegistry<string>()
+    const { slot } = await registry.add(async () => "一")
+    const changes: SessionRegistryChange<string>[] = []
+    registry.watch((change) => changes.push(change))
+
+    registry.select(slot)
+    registry.select(checkedSessionSlot(2))
+
+    expect(changes).toEqual([{ kind: "selected", slot }])
   })
 
   it("番号1で雑談へ起こし直して覚えた仕事の直前のセッションは、番号2の直前のセッションに出ない", async () => {

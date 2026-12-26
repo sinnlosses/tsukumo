@@ -227,6 +227,29 @@ describe("useSessionConnection（全セッションの概況）", () => {
 
     expect(selectedSlots).toEqual([3])
   })
+
+  it("URL が名指した番号を最初の1回だけ選び、開き直すとあとから描いた番号を選ぶ", () => {
+    window.history.replaceState(null, "", "/?t=architectural-token&session=2#?turn=1")
+    const connected = connect()
+    expect(selectedSlots).toEqual([2])
+    expect(window.location.search + window.location.hash).toBe("?t=architectural-token#?turn=1")
+    act(() => {
+      connected.onSlotShown(checkedSessionSlot(3))
+    })
+    cleanup()
+
+    connect()
+
+    expect(selectedSlots).toEqual([2, 3])
+  })
+
+  it.each(["0", "1.5", "架空", ""])("番号として読めない名指し「%s」は選ばない", (named) => {
+    window.history.replaceState(null, "", `/?t=architectural-token&session=${named}`)
+
+    connect()
+
+    expect(selectedSlots).toEqual([])
+  })
 })
 
 describe("useSessionConnection（日記の書き上がり）", () => {

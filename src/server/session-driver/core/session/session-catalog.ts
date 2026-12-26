@@ -30,7 +30,7 @@ export type TaggedSession = SessionChoice & {
 
 export type SessionCatalog = {
   /**
-   * 渡した印と同じパック・同じモードの、切り替え先として選べるセッション。目印（ポート）では絞らない。
+   * 渡した印と同じパック・同じモードの、切り替え先として選べるセッション。目印では絞らない。
    * 作業ツリーを問わず新しい順に並べ、先頭から {@link MAX_SESSION_CHOICES} 件と、それより古いピンの行を返す。
    * ピンの行には `pin` が付く。最初に読み終わるまでは待つ。
    */
@@ -321,7 +321,7 @@ function withSessionMark(
       : [
           ...sessions,
           {
-            viewPort: mark.viewPort,
+            markNumber: mark.markNumber,
             tag: mark.tag,
             family: mark.family,
             sessionId: marked.sessionId,
@@ -336,7 +336,7 @@ function withSessionMark(
 
   const updated: TaggedSession = {
     ...existing,
-    viewPort: mark.viewPort,
+    markNumber: mark.markNumber,
     tag: mark.tag,
     family: mark.family,
     lastModified: Math.max(existing.lastModified, marked.at),
@@ -399,7 +399,7 @@ function taggedSession(value: unknown, cwd: string): readonly TaggedSession[] {
     Number.isFinite(lastModified)
     ? [
         {
-          viewPort: mark.viewPort,
+          markNumber: mark.markNumber,
           tag: mark.tag,
           family: mark.family,
           sessionId,

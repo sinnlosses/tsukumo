@@ -49,12 +49,12 @@ export function createFakeSessionCatalog(
     if (scripted !== undefined) {
       return scripted
     }
-    const viewPort = readSessionMark(tag)?.viewPort
-    return sessionId === undefined || viewPort === undefined || worktree === undefined
+    const markNumber = readSessionMark(tag)?.markNumber
+    return sessionId === undefined || markNumber === undefined || worktree === undefined
       ? []
       : [
           {
-            viewPort,
+            markNumber,
             sessionId,
             lastModified: 0,
             startedAt: 0,

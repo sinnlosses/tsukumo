@@ -23,8 +23,8 @@ import {
 
 // `node:child_process` を起こすのはホスト（cmux・既定のブラウザ）・ビルド（vite build）・`git` を起こす1つの口
 // （`main` の上のタスク一覧・成果の集計・git 管理下のファイルの列挙のどれもがここを使う）・
-// `bd` を起こす1つの口（Beads 方式のタスク一覧と成果の集計）・別のチェックアウトの
-// `bin/tsukumo` へ委ねる口・取り込んだワークフローの `bin/tw` の hook のサブコマンド（`ask-guard`・`lap-hook`）を起こす関数・
+// `bd` を起こす1つの口（Beads 方式のタスク一覧と成果の集計）・常駐のサーバを切り離して
+// 起動する口・取り込んだワークフローの `bin/tw` の hook のサブコマンド（`ask-guard`・`lap-hook`）を起こす関数・
 // ワークフローの設定コマンド（`tw config`）を起こす関数・着手中のタスクを読む `tw status --claims` を起こす関数・
 // Bash の出力を縮める `rtk rewrite` を起こす関数の9つの境界に閉じ込める（docs/architecture/overview-and-layer.md「1ファイル = 1つの境界」）。
 // そのうち `cmux` コマンドを起こすのは cmux-host.ts だけ、`open` コマンドを起こすのは browser-host.ts だけ。
@@ -98,10 +98,10 @@ const DYNAMIC_COMMAND_SITES = [
       "作業ツリーの読みと操作が打つ git（fetch・worktree add・worktree remove・branch -d・merge-base）・pnpm（install）と、設定から受ける `tw` のパスか名前。コマンド名を受ける1つの起こし手から起こす",
   },
   {
-    file: "src/server/checkout/adapter/checkout-launch.ts",
+    file: "src/server/resident/adapter/resident-launch.ts",
     commands: ["node"],
     reason:
-      "別のチェックアウトの `bin/tsukumo`（sh の薄い包みで、最後に node の `src/cli.ts` を起こす）",
+      "自分を動かしている node の実行ファイル（`process.execPath`）で、自分のチェックアウトの `src/cli.ts` を常駐のサーバとして起こす",
   },
   {
     file: "scripts/hub/child-process.ts",
@@ -290,8 +290,10 @@ function spawnUse(file: string, content: string): SpawnUse {
   return { commands }
 }
 
-// 会話の中身を外へ送る経路を足せないよう、受け口は view-server の server.ts（127.0.0.1 だけに listen する）に限る。
+// 会話の中身を外へ送る経路を足せないよう、受け口は view-server の server.ts（127.0.0.1 だけに listen する）に、
+// 送り口は resident の resident-client.ts（127.0.0.1 だけへ送る）に限る。
 const NETWORK_SERVER_FILE = "server/view-server/adapter/server.ts"
+const NETWORK_CLIENT_FILE = "server/resident/adapter/resident-client.ts"
 
 describe("ネットワークの口", () => {
   it("`listen` の宛先は `BIND_HOST` だけ", () => {
@@ -316,7 +318,66 @@ describe("ネットワークの口", () => {
     expect(listenWithoutBindHost("server.listen(port)")).toBe(true)
     expect(listenWithoutBindHost("const a = 1")).toBe(false)
   })
+
+  it("`node:http` の要求の宛先は `BIND_HOST` だけ", () => {
+    const requests = listSourceFiles(SRC_ROOT).flatMap((relPath) =>
+      importFactsOf(relPath).httpRequestHosts.map((host) => [relPath, host]),
+    )
+
+    expect(requests).toEqual([[NETWORK_CLIENT_FILE, "BIND_HOST"]])
+  })
+
+  it("要求の宛先は、`host` の欄に識別子で書いたものだけを名前で返す", () => {
+    const head = 'import { request as ask } from "node:http"\n'
+
+    expect(httpRequestHosts(`${head}ask({ host: BIND_HOST, port }, cb)`)).toEqual(["BIND_HOST"])
+    expect(httpRequestHosts(`${head}ask({ host: "example.com" })`)).toEqual([undefined])
+    expect(httpRequestHosts(`${head}ask({ ...options, host: BIND_HOST })`)).toEqual([undefined])
+    expect(httpRequestHosts(`${head}ask(url)`)).toEqual([undefined])
+    expect(httpRequestHosts('import { createServer } from "node:http"\ncreateServer()')).toEqual([])
+  })
 })
+
+function httpRequestHosts(content: string): readonly (string | undefined)[] {
+  return httpRequestHostsIn(descendants(parseSourceProgram(content)))
+}
+
+/** `node:http` から取り込んだ、サーバを作る以外の関数の呼び出しごとの宛先の識別子。広げた引数があれば決まらないとみなす。 */
+function httpRequestHostsIn(nodes: readonly AstNode[]): readonly (string | undefined)[] {
+  const names = new Set(
+    nodes
+      .filter(
+        (node) =>
+          stringField(node, "type") === "ImportDeclaration" &&
+          stringField(objectField(node, "source"), "value") === "node:http",
+      )
+      .flatMap((node) => arrayField(node, "specifiers"))
+      .filter(
+        (specifier) => stringField(objectField(specifier, "imported"), "name") !== "createServer",
+      )
+      .map((specifier) => stringField(objectField(specifier, "local"), "name") ?? ""),
+  )
+  return nodes
+    .filter(
+      (node) =>
+        stringField(node, "type") === "CallExpression" &&
+        names.has(stringField(objectField(node, "callee"), "name") ?? ""),
+    )
+    .map((node) => {
+      const properties = arrayField(arrayField(node, "arguments")[0], "properties")
+      return properties.some((property) => stringField(property, "type") !== "Property")
+        ? undefined
+        : stringField(
+            objectField(
+              properties.find(
+                (property) => stringField(objectField(property, "key"), "name") === "host",
+              ),
+              "value",
+            ),
+            "name",
+          )
+    })
+}
 
 describe("~/.tsukumo の保存先", () => {
   it("`TSUKUMO_HOME_PLACES` の値が重複しない", () => {
@@ -392,6 +453,7 @@ function isListenWithoutBindHost(node: AstNode): boolean {
 
 type ImportFacts = {
   readonly listenWithoutBindHost: boolean
+  readonly httpRequestHosts: readonly (string | undefined)[]
   readonly importsProcessUnderOtherName: boolean
 }
 
@@ -406,6 +468,7 @@ function importFactsOf(relPath: string): ImportFacts {
   const nodes = descendants(parseSourceProgram(readSourceFile(relPath)))
   const facts = {
     listenWithoutBindHost: nodes.some(isListenWithoutBindHost),
+    httpRequestHosts: httpRequestHostsIn(nodes),
     importsProcessUnderOtherName: nodes.some(isProcessImportUnderOtherName),
   }
   IMPORT_FACTS.set(relPath, facts)

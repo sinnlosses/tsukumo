@@ -7,7 +7,7 @@ import {
   resolveViewPort,
   resolveViewPortFallbackBase,
   type ViewPortResolution,
-} from "../../shared/view-server/view-port.ts"
+} from "./view-port.ts"
 
 /**
  * tsukumo が読む環境変数の名前の全部。`audience` が `user` の名前は `docs/readme/configuration.md` に載せる。
@@ -17,6 +17,7 @@ export const ENV_NAMES = {
   /**
    * ビューを配るポート（既定は `DEFAULT_VIEW_PORT`）。
    * 既定のまま塞がっていれば +1 ずつ20個まで試し、明示したときはずらさない（`resolveViewPort`）。
+   * 開発用のインスタンスの既定は空きポート（{@link readDevelopmentConfig}）。
    */
   viewPort: { name: "TSUKUMO_VIEW_PORT", audience: "user" },
   /**
@@ -60,8 +61,8 @@ export const ENV_NAMES = {
    */
   fixedClock: { name: "TSUKUMO_FIXED_CLOCK", audience: "test" },
   /**
-   * tsukumo が自分の持ち物を置くホームのパス（相対は cwd 相対、絶対はそのまま。`~` は展開しない。既定は `~/.tsukumo`）。
-   * 渡すのは tsukumo を2つ並行させる人が明示するときだけで、`TSUKUMO_VIEW_PORT` と揃えて分けないとホームは共有されたまま。
+   * tsukumo が自分の持ち物を置くホームのパス（相対は cwd 相対、絶対はそのまま。`~` は展開しない）。
+   * 既定は `~/.tsukumo` で、開発用のインスタンスだけはその下の `dev/<チェックアウトの名前>`（`devHomePlaces`）。
    * 読むのは {@link readConfig} ではなく `tsukumoHomeDir`（配線層から配る道が無い）。
    */
   home: { name: "TSUKUMO_HOME", audience: "user" },
@@ -203,6 +204,15 @@ export function readConfig(env: Readonly<Record<string, string | undefined>>): C
     ...(hibernateAfterMs === undefined ? {} : { hibernateAfterMs }),
     inheritedEnv: env,
   }
+}
+
+/** 開発用のインスタンスの設定。ポートも帯の起点も渡されていなければ、常駐のサーバの帯に入らないよう空きポートにする。 */
+export function readDevelopmentConfig(env: Readonly<Record<string, string | undefined>>): Config {
+  const config = readConfig(env)
+  const portGiven = [ENV_NAMES.viewPort, ENV_NAMES.viewPortFallbackBase].some(
+    ({ name }) => nonBlankString(env[name]) !== undefined,
+  )
+  return portGiven ? config : { ...config, viewPort: { kind: "explicit", port: 0 } }
 }
 
 /** 固定の時計があれば休止しない。次に ms の指定、最後に分の設定（`0` で休止しない）。 */

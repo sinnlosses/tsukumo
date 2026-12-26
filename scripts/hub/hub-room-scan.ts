@@ -2,7 +2,6 @@
 
 import { basename } from "node:path"
 
-import { roomName } from "../../src/browser/domain/room.ts"
 import { userHomeDir } from "../../src/server/adapter/tsukumo-home.ts"
 import {
   defaultInstanceLocationDir,
@@ -10,6 +9,7 @@ import {
 } from "../../src/server/view-server/adapter/instance-location-file.ts"
 import { queryGit } from "../shared/git-query.ts"
 import { readServingInstanceLocations } from "../shared/live-instance-location.ts"
+import { hubRoomName } from "./hub-room-name.ts"
 import type { Room } from "./room-grid.ts"
 import { readRoomRepository, ROOM_GIT_TIMEOUT_MS } from "./room-repository.ts"
 import {
@@ -80,7 +80,7 @@ function buildRoom(location: InstanceLocation): Room {
   const repository = readRoomRepository(location.cwd, userHomeDir())
   return {
     port: location.port,
-    name: roomName(location.port),
+    name: hubRoomName(location.port),
     url: location.url,
     cwd: location.cwd,
     worktree: basename(location.cwd),

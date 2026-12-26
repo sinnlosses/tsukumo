@@ -5,8 +5,10 @@
 import type { IncomingMessage, Server } from "node:http"
 import process from "node:process"
 
+import type { ResolvedViewPort } from "../server/core/view-port.ts"
 import type { DiagnosticLog } from "../server/diagnostic/core/diagnostic.ts"
 import type { ReportImageShelf } from "../server/report/core/image/report-image-shelf.ts"
+import type { ReceiveResidentRequest } from "../server/resident/core/resident-request.ts"
 import type { PromptImageShelf } from "../server/session-driver/core/prompt-image-shelf.ts"
 import { readRememberedGearPreferences } from "../server/session/adapter/remembered-default.ts"
 import { subscribeSessionOverviews } from "../server/session/core/session-overview-subscription.ts"
@@ -24,6 +26,7 @@ import { endpointAt } from "../server/view-server/adapter/rpc/session-endpoint.t
 import { attachSessionSocket } from "../server/view-server/adapter/rpc/session-socket.ts"
 import type {
   FindArchivedReportImage,
+  ServeCharacterAsset,
   ServeItemAsset,
   ViewUi,
 } from "../server/view-server/adapter/server-port.ts"
@@ -39,10 +42,9 @@ import {
 import { swallowedFailureFootprint } from "../shared/diagnostic/swallowed-failure.ts"
 import type { RefreshTarget, ServerFrame } from "../shared/frame.ts"
 import { UNAVAILABLE_SESSION_DIGEST } from "../shared/session/session-digest.ts"
+import type { SessionOverviewChange } from "../shared/session/session-overview.ts"
 import { UNAVAILABLE_CONTEXT_USAGE } from "../shared/usage/context-usage.ts"
 import { UNAVAILABLE_PLAN_USAGE } from "../shared/usage/plan-usage.ts"
-import type { ResolvedViewPort } from "../shared/view-server/view-port.ts"
-import type { CurrentCharacter } from "./current-character.ts"
 import { createRpcRouter, createServerRouter, type RpcRouterPorts } from "./router.ts"
 import type { SessionReadPorts, StartedSession } from "./session-start.ts"
 
@@ -54,14 +56,15 @@ export type ViewDeliveryOptions = {
    * `--dev` でも開発サーバを起こすまではこれを配り、サーバ側のソースが変わったらこれへ戻る。
    */
   readonly bundle: UiBundle
-  /** `/character/<pack>/<file>` に配る1件の出どころ。 */
-  readonly character: CurrentCharacter
   /** `/item/<file>` に配る1件の出どころ。 */
   readonly serveItemAsset: ServeItemAsset
-  /** 購読・コマンド・読み取りを番号で渡す先と、概況の元。配り始めたあとに加わった件にも届く。 */
+  /** 購読・コマンド・読み取りを番号で渡す先と、概況とキャラクターの素材の元。配り始めたあとに加わった件にも届く。 */
   readonly sessions: SessionRegistry<StartedSession>
-  /** レジストリに加える・閉じる手続きの受け手を作る。加える件はビューのポートと URL から起こすので、配り始めてから呼ぶ。 */
-  readonly sessionRegistryOf: (view: ServedView) => SessionRegistryCommands
+  /** レジストリを変える頼みの受け手を作る。加える件はビューの URL から起こすので、配り始めてから呼ぶ。 */
+  readonly receiversOf: (view: ServedView) => {
+    readonly sessionRegistry: SessionRegistryCommands
+    readonly receiveResidentRequest: ReceiveResidentRequest
+  }
   /** セッションが1件も無いあいだに `/rpc` が答える読み口。 */
   readonly sessionlessRpc: Omit<RpcRouterPorts, keyof SessionReadPorts>
   /**
@@ -85,8 +88,10 @@ export type ViewDeliveryOptions = {
 export type ServedView = {
   /** 利用者が開く URL（起動トークン付き）。タブを開き直すときもこれをそのまま使う。 */
   readonly url: string
-  /** 実際に待ち受けているポート。セッションの印の目印（`sessionTag`）がここから決まるので返す。 */
+  /** 実際に待ち受けているポート。 */
   readonly port: number
+  /** いま繋がっているページがあるか。 */
+  readonly hasConnectedPage: () => boolean
 }
 
 /** 配り始めた結果。失敗は起動時の前提不足なので、理由だけを返して呼び出し側が即時終了する。 */
@@ -105,14 +110,17 @@ export async function startViewDelivery(options: ViewDeliveryOptions): Promise<V
   // 開いているタブ。
   // セッションのイベントとは別に押したいもの（`refresh`）があるので、購読をセッションに渡すついでにここでも持つ。
   const viewers = new Set<(frame: ServerFrame) => void>()
+  // 繋がっているページ。概況は1件も無くても購読されるので、`viewers` に出ないページも数えられる。
+  const pages = new Set<(change: SessionOverviewChange) => void>()
   const uiDelivery = options.devServer
     ? deliverUiWithLazyDevServer(options.bundle, viewers)
     : deliverBundledUi(options.bundle)
+  const residentReceiver = Promise.withResolvers<ReceiveResidentRequest>()
 
   const started = await startOnResolvedPort(options.portResolution, (port) =>
     startViewServer(port, {
       ui: uiDelivery.ui,
-      serveCharacterAsset: (location, version) => options.character.serveAsset(location, version),
+      serveCharacterAsset: serveCharacterAssetFrom(options.sessions),
       serveItemAsset: options.serveItemAsset,
       findPromptImage: (id) => options.promptImageShelf.find(id),
       findReportImage: (toolUseId, path) => options.reportImageShelf.find(toolUseId, path),
@@ -125,6 +133,7 @@ export async function startViewDelivery(options: ViewDeliveryOptions): Promise<V
         readPlanUsage: () => Promise.resolve(UNAVAILABLE_PLAN_USAGE),
         readSessionDigest: () => Promise.resolve(UNAVAILABLE_SESSION_DIGEST),
       }),
+      receiveResidentRequest: async (request) => (await residentReceiver.promise)(request),
       token,
       onRuntimeError: (error) => reportSwallowedFailure(options, "http-server-error", error),
       readGearPreferences: () => readRememberedGearPreferences(),
@@ -134,8 +143,14 @@ export async function startViewDelivery(options: ViewDeliveryOptions): Promise<V
     return { kind: "failed", reason: started.reason }
   }
   const server = started.server
-  const view: ServedView = { url: `${server.layoutUrl}?t=${token}`, port: started.port }
+  const view: ServedView = {
+    url: `${server.layoutUrl}?t=${token}`,
+    port: server.port,
+    hasConnectedPage: () => pages.size > 0,
+  }
   uiDelivery.startWatching(server.httpServer)
+  const receivers = options.receiversOf(view)
+  residentReceiver.resolve(receivers.receiveResidentRequest)
 
   attachSessionSocket({
     httpServer: server.httpServer,
@@ -157,14 +172,34 @@ export async function startViewDelivery(options: ViewDeliveryOptions): Promise<V
               }
             }
       },
-      subscribeOverviews: (send) => subscribeSessionOverviews(options, send),
-      sessionRegistry: options.sessionRegistryOf(view),
+      subscribeOverviews: (send) => {
+        pages.add(send)
+        const unsubscribe = subscribeSessionOverviews(options, send)
+        return () => {
+          pages.delete(send)
+          unsubscribe()
+        }
+      },
+      sessionRegistry: receivers.sessionRegistry,
     }),
     sessions: options.sessions,
     yieldsUpgrade: uiDelivery.yieldsUpgrade,
   })
 
   return { kind: "ok", ...view }
+}
+
+/**
+ * 全件のキャラクターから素材を引く。`cwd` の違う件は、同じ名前で中身の違うパックを出していることがある。
+ * 要求の版と一致する件を優先し、無ければ並びの先の件の素材を配る。
+ */
+function serveCharacterAssetFrom(sessions: SessionRegistry<StartedSession>): ServeCharacterAsset {
+  return (location, version) => {
+    const files = sessions
+      .entries()
+      .flatMap(({ entry }) => entry.serveCharacterAsset(location, version) ?? [])
+    return files.find((file) => file.versioned) ?? files[0]
+  }
 }
 
 /** ブラウザ側の配り方と、HMR の WebSocket の upgrade を開発サーバへ譲るか。 */

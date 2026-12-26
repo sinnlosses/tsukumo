@@ -1,5 +1,5 @@
-// レジストリにセッションを加える・閉じるコマンドの受け手。
-// どちらもレジストリそのものへの依頼で、1件のセッションの口（`CommandSession`）は受け取らない。
+// レジストリにセッションを加える・閉じる・全件ごとサーバを終えるコマンドの受け手。
+// どれもレジストリそのものへの依頼で、1件のセッションの口（`CommandSession`）は受け取らない。
 
 import type { CommandRefusalReason } from "../../../shared/command.ts"
 import { FRAME_ERROR_REASON } from "../../../shared/frame-error-reason.ts"
@@ -25,6 +25,8 @@ export type SessionRegistryCommands = {
   readonly add: (cwd: string) => Promise<SessionAddition>
   /** 番号の指す1件を閉じる。閉じ終わりは待たない。 */
   readonly close: (slot: SessionSlot) => DispatchResult
+  /** 全件を閉じてサーバを終える。終わりは待たない。 */
+  readonly stopServer: () => void
 }
 
 export function createSessionRegistryCommands<Workplace>(ports: {
@@ -33,6 +35,7 @@ export function createSessionRegistryCommands<Workplace>(ports: {
   readonly occupyWorkplace: (cwd: string) => Promise<WorkplaceOccupation<Workplace>>
   /** 作業場所に新規のセッションを1件起こしてレジストリに加え、番号を返す。起こせなければ投げる。 */
   readonly addAt: (workplace: Workplace) => Promise<SessionSlot>
+  readonly stopServer: () => void
   readonly reportFailure: (error: unknown) => void
 }): SessionRegistryCommands {
   const { sessions } = ports
@@ -59,6 +62,7 @@ export function createSessionRegistryCommands<Workplace>(ports: {
       void closing
       return { kind: "ok" }
     },
+    stopServer: ports.stopServer,
   }
 }
 

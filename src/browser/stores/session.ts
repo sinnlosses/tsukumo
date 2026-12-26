@@ -27,7 +27,7 @@ import {
 } from "./gear-preference-legacy.ts"
 import { applyGearPreferences } from "./gear-preference-root.ts"
 import { rpc } from "./rpc.ts"
-import { loadShownSlot, useSessionOverview } from "./session-overview.ts"
+import { takeInitialSlot, useSessionOverview } from "./session-overview.ts"
 
 /**
  * コマンドを送る口。契約（`commandContract`）から導いた型付きの client で、`dispatch.session.prompt({ text, images })` のように手続きの名前を辿って呼ぶ。
@@ -266,9 +266,9 @@ export function useSessionConnection(): void {
         confirmRefused,
       },
     )
-    const lastShownSlot = loadShownSlot()
-    if (lastShownSlot !== undefined) {
-      socket.selectSlot(lastShownSlot)
+    const initialSlot = takeInitialSlot()
+    if (initialSlot !== undefined) {
+      socket.selectSlot(initialSlot)
     }
     attachSocket(socket)
     return () => {
