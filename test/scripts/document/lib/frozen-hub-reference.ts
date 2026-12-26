@@ -98,7 +98,7 @@ export const FROZEN_HUB_REFERENCE_COUNTS = {
   "docs/architecture/workflow-contract/skill-sequence.md": 2,
   "docs/coding-standards.md": 1,
   "docs/coding-standards/comment-reference-and-style.md": 2,
-  "docs/coding-standards/conversation-content-read-back-and-boundary.md": 5,
+  "docs/coding-standards/conversation-content-read-back-and-boundary.md": 4,
   "docs/coding-standards/conversation-content.md": 1,
   "docs/coding-standards/error-input-and-absent-value.md": 1,
   "docs/coding-standards/layer-and-dependency.md": 5,
