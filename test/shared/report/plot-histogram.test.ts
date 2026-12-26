@@ -17,6 +17,10 @@ const plotOf = (values: readonly number[]) =>
 const histogramOf = (plot: ReturnType<typeof plotOf>) =>
   plotHistogramOf(plot, plotFormOf(plot, plot.form, "chart"))
 
+/** 行が少なくても階級に分けられるよう、形を申告した図。 */
+const declaredOf = (values: readonly number[]) =>
+  histogramOf({ ...plotOf(values), form: "histogram" })
+
 describe("plotHistogramOf", () => {
   it("全部同じ値なら階級は 1 つで、中央値と範囲が同じ値になる", () => {
     const spec = histogramOf(plotOf(Array.from({ length: ROWS }, () => 7)))
@@ -39,6 +43,28 @@ describe("plotHistogramOf", () => {
     expect(spec?.bins.length).toBeLessThanOrEqual(20)
     expect(spec?.median).toBe(144)
     expect([spec?.min, spec?.max]).toEqual([0, 576])
+  })
+
+  it("階級の境目は切りのよい値に乗り、値の範囲を覆う", () => {
+    const spec = declaredOf([1, 1.2, 1.3, 2, 2.1, 2.2, 2.3, 3, 3.5, 5, 8, 1.1, 1.4, 2.5])
+    const boundaries = [spec?.bins[0]?.from, ...(spec?.bins.map((bin) => bin.to) ?? [])]
+    expect(boundaries).toEqual([0, 2, 4, 6, 8])
+    expect(spec?.bins.reduce((sum, bin) => sum + bin.count, 0)).toBe(14)
+  })
+
+  it("小数の刻みでも境目ちょうどの値は上の階級に数える", () => {
+    const spec = declaredOf([0.1, 0.2, 0.2, 0.2, 0.3, 0.3, 0.3, 0.4])
+    const counted = spec?.bins.map((bin) => [bin.from, bin.count])
+    expect(counted).toEqual([
+      [0.1, 1],
+      [0.2, 3],
+      [0.3, 4],
+    ])
+  })
+
+  it("四分位範囲が 0 の 1 つの階級も、端は切りのよい値になる", () => {
+    const spec = histogramOf(plotOf([1.3, ...Array.from({ length: ROWS }, () => 3.33), 7.7]))
+    expect(spec?.bins).toEqual([{ from: 0, to: 10, count: ROWS + 2 }])
   })
 
   it("形がヒストグラムでなければ undefined", () => {

@@ -31,7 +31,7 @@ import {
   isHeatPeak,
   isShortCellText,
   isShortChange,
-  NUMERIC_CELL_PATTERN,
+  isAlignedNumber,
   type TableHeat,
   type TableTotals,
   tableHeatOf,
@@ -433,8 +433,8 @@ function CellContent(props: {
         <span
           className={clsx(
             tableLeafClassNames.changeTo,
-            NUMERIC_CELL_PATTERN.test(cell.from.trim()) &&
-              NUMERIC_CELL_PATTERN.test(cell.to.trim()) &&
+            isAlignedNumber(cell.from.trim()) &&
+              isAlignedNumber(cell.to.trim()) &&
               tableLeafClassNames.changeToNumeric,
             isShortCellText(cell.to) && tableLeafClassNames.cellKeepWord,
           )}

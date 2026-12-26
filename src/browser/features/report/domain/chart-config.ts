@@ -4,6 +4,7 @@ import { sumBy } from "remeda"
 
 import type { ReportChartTone } from "../../../../shared/report/report-block-diagram.ts"
 import type { LeafComponent } from "../../../../shared/report/report-block.ts"
+import { niceStep, roundedTick } from "../../../../shared/utils/nice-step.ts"
 
 export type ChartConfig =
   | ChartBody
@@ -252,10 +253,14 @@ export function chartConfigOf(
   }
 }
 
-/** `chartGrid` の塊から、図ごとの Chart.js の設定を組む。値の軸の範囲は {@link sharedValueRange} で揃える。 */
+/**
+ * `chartGrid` の塊から、図ごとの Chart.js の設定を組む。値の軸の範囲は {@link sharedValueRange} で揃え、
+ * 値の字の小数の桁をそろえるために全部の図の値を渡す。
+ */
 export function chartGridConfigsOf(block: ChartGridBlock): readonly ChartGridPanelConfig[] {
   const { min, max, step } = sharedValueRange(block.chartKind, block.panels)
   const y = { min, max, ticks: { stepSize: step } }
+  const values = block.panels.flatMap((panel) => panel.series.flatMap((series) => series.values))
   return block.panels.map((panel) => {
     const { type, data } = chartConfigOf({
       kind: "chart",
@@ -271,19 +276,11 @@ export function chartGridConfigsOf(block: ChartGridBlock): readonly ChartGridPan
     const config = {
       type,
       data,
-      options: { scales: { y } },
+      options: { scales: { y }, plugins: { "tsukumo-value-scope": { values } } },
       tsukumo: { height: CHART_GRID_HEIGHT },
     }
     return { heading: panel.heading, config }
   })
-}
-
-/** 刻みを 1・2・5 の 10 の冪倍に丸める。 */
-export function niceStep(raw: number): number {
-  const exponent = 10 ** Math.floor(Math.log10(raw))
-  const fraction = raw / exponent
-  const nice = fraction <= 1 ? 1 : fraction <= 2 ? 2 : fraction <= 5 ? 5 : 10
-  return nice * exponent
 }
 
 type ChartGridBlock = Extract<LeafComponent, { readonly kind: "chartGrid" }>
@@ -302,19 +299,17 @@ type ChartGridPanelConfig = {
           readonly ticks: { readonly stepSize: number }
         }
       }
+      readonly plugins: ValueScopePlugins
     }
     readonly tsukumo: { readonly height: number }
   }
 }
 
+type ValueScopePlugins = { readonly "tsukumo-value-scope": { readonly values: readonly number[] } }
+
 const CHART_GRID_TICK_COUNT = 5
 const CHART_LINE_PADDING_RATE = 0.08
 const CHART_GRID_NEGATIVE_LABEL_RATE = 0.12
-
-/** 刻みの掛け算で出る 0.30000000000000004 のような端数を落とす。 */
-export function roundedTick(value: number): number {
-  return Number(value.toPrecision(12))
-}
 
 /** 横棒の入れ物の高さ（項目名が1行ずつのとき）。 */
 export function horizontalBarHeightOf(rows: number): number {

@@ -1,9 +1,11 @@
 // 折れ線の線端に系列名の札を描く。基準線の名前とは縦に離して並べる。
 // 字を描く・測る道具は directLabelPlugin と共有するので、循環の import にならないようここに置く。
 
+import { z } from "zod"
+
 import {
   barEndText,
-  barValueText,
+  barValueFormatOf,
   LABEL_OFFSET,
   lineEndLabelLines,
   lineEndPadding,
@@ -22,6 +24,16 @@ const FONT_SIZE = 12
 
 export function labelFont(): string {
   return `${String(FONT_SIZE)}px ${Chart.defaults.font.family}`
+}
+
+const valueScopeSchema = z.object({ values: z.array(z.number()) })
+
+/** この図の値の字の作り方。格子の図は `options.plugins["tsukumo-value-scope"]` の全部の図の値で桁をそろえる。 */
+export function chartValueFormatOf(chart: ChartInstance): (value: unknown) => string {
+  const scope = valueScopeSchema.safeParse(chart.options.plugins["tsukumo-value-scope"])
+  return barValueFormatOf(
+    scope.success ? scope.data.values : chart.data.datasets.flatMap(({ data }) => data),
+  )
 }
 
 export function widestText(ctx: CanvasRenderingContext2D, texts: readonly string[]): number {
@@ -102,25 +114,34 @@ export function lineEndSeriesPadding(chart: ChartInstance, withValues: boolean):
 }
 
 function lineEndTexts(chart: ChartInstance, withValues: boolean): string[] {
+  const format = chartValueFormatOf(chart)
   return chart.data.datasets.flatMap((dataset, index) =>
-    chart.isDatasetVisible(index) ? [lineEndLabel(dataset, withValues)] : [],
+    chart.isDatasetVisible(index) ? [lineEndLabel(dataset, withValues, format)] : [],
   )
 }
 
-function lineEndLabel(dataset: ChartInstance["data"]["datasets"][number], withValues: boolean) {
-  return withValues ? lineEndText(dataset) : (dataset.label ?? "")
+function lineEndLabel(
+  dataset: ChartInstance["data"]["datasets"][number],
+  withValues: boolean,
+  format: (value: unknown) => string,
+) {
+  return withValues ? lineEndText(dataset, format) : (dataset.label ?? "")
 }
 
 function visibleEnds(chart: ChartInstance, withValues: boolean) {
+  const format = chartValueFormatOf(chart)
   return chart.data.datasets.flatMap((dataset, index) => {
     const point = chart.getDatasetMeta(index).data.at(-1)
     return point === undefined || !chart.isDatasetVisible(index)
       ? []
-      : [{ point, label: lineEndLabel(dataset, withValues) }]
+      : [{ point, label: lineEndLabel(dataset, withValues, format) }]
   })
 }
 
-function lineEndText(dataset: ChartInstance["data"]["datasets"][number]): string {
+function lineEndText(
+  dataset: ChartInstance["data"]["datasets"][number],
+  format: (value: unknown) => string,
+): string {
   const value = dataset.data.at(-1)
-  return dataset.label === undefined ? barValueText(value) : barEndText(dataset.label, value)
+  return dataset.label === undefined ? format(value) : barEndText(dataset.label, value, format)
 }

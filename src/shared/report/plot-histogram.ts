@@ -2,6 +2,7 @@
 
 import { z } from "zod"
 
+import { niceStep, roundedTick } from "../utils/nice-step.ts"
 import type { PlotFormResolution } from "./figure-decision.ts"
 import type { ReportPlot } from "./figure-grammar.ts"
 import { quantileOf } from "./plot-quantile.ts"
@@ -38,8 +39,9 @@ export const histogramSpecSchema = z.object({
 
 /**
  * 量の列を階級に分け、中央値と範囲を添える。
- * 階級幅は Freedman–Diaconis の規則（2 × 四分位範囲 × 個数の -1/3 乗）で、階級数は 1〜20 に収める。
- * 四分位範囲が 0 か全部同じ値なら階級は 1 つ。写せない申告は表に落とすので `undefined`。
+ * 階級幅は Freedman–Diaconis の規則（2 × 四分位範囲 × 個数の -1/3 乗）を 1・2・5 の 10 の冪倍に切り上げ、
+ * 境目はその倍数に置く。階級数は 1〜20 に収める。
+ * 四分位範囲が 0 なら階級は 1 つ（全部同じ値なら両端はその値）。写せない申告は表に落とすので `undefined`。
  */
 export function plotHistogramOf(
   plot: ReportPlot,
@@ -69,17 +71,28 @@ export function plotHistogramOf(
 function binsOf(sorted: readonly number[], min: number, max: number): readonly HistogramBin[] {
   const iqr = quantileOf(sorted, 0.75) - quantileOf(sorted, 0.25)
   const range = max - min
-  if (range === 0 || iqr === 0) return [{ from: min, to: max, count: sorted.length }]
-  const width = 2 * iqr * Math.pow(sorted.length, -1 / 3)
-  const count = Math.min(BINS_MAX, Math.max(1, Math.ceil(range / width)))
-  const step = range / count
-  return Array.from({ length: count }, (_, index) => ({
-    from: min + step * index,
-    to: min + step * (index + 1),
-    count: sorted.filter((value) => binIndexOf(value, min, step, count) === index).length,
-  }))
+  if (range === 0) return [{ from: min, to: max, count: sorted.length }]
+  const width = iqr === 0 ? range : 2 * iqr * Math.pow(sorted.length, -1 / 3)
+  const boundaries = boundariesOf(min, max, niceStep(Math.max(width, range / BINS_MAX)))
+  // 四分位範囲が 0 のときは、切りのよい値に広げた両端だけの1階級にする
+  const edges =
+    iqr === 0 ? [boundaries[0] ?? min, boundaries[boundaries.length - 1] ?? max] : boundaries
+  const last = edges.length - 2
+  return edges.slice(0, -1).map((from, index) => {
+    const to = edges[index + 1] ?? max
+    return {
+      from,
+      to,
+      // 境目ちょうどの値は上の階級。最後の階級だけ上の端を含む
+      count: sorted.filter((value) => value >= from && (index === last || value < to)).length,
+    }
+  })
 }
 
-function binIndexOf(value: number, min: number, step: number, count: number): number {
-  return Math.min(count - 1, Math.floor((value - min) / step))
+/** `step` の倍数で `min`〜`max` を覆う境目。下の端を倍数に下げた分で上限を超えるときは、次の刻みにする。 */
+function boundariesOf(min: number, max: number, step: number): readonly number[] {
+  const first = Math.floor(roundedTick(min / step))
+  const count = Math.max(1, Math.ceil(roundedTick(max / step)) - first)
+  if (count > BINS_MAX) return boundariesOf(min, max, niceStep(step * 1.5))
+  return Array.from({ length: count + 1 }, (_, index) => roundedTick((first + index) * step))
 }

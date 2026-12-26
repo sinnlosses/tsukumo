@@ -51,8 +51,19 @@ export const MATRIX_MARKS = {
   na: { className: "matrix-mark-na", label: "該当なし" },
 } as const satisfies Record<MatrixStatus, StatusMark>
 
-/** 見た目だけの数字（符号・桁区切り・小数点・末尾の % を許す）。単位付きの数字は左揃えのまま。 */
+/** 値として読める数字（負号・桁区切り・小数点・末尾の % を許す）。棒・濃淡・合計・並べ替えに使う。 */
 export const NUMERIC_CELL_PATTERN = /^-?\d[\d,]*(?:\.\d+)?%?$/
+
+/**
+ * 列の揃えで数とみなす字。`NUMERIC_CELL_PATTERN` に加え、`+`・通貨の記号（`$`・`¥`）と
+ * 末尾の短い単位（`GiB`・`/時`）を持つ数。通貨や単位の違う値が混ざるので、値としては読まない。
+ */
+const ALIGNED_NUMBER_PATTERN =
+  /^[+-]?[$¥]?\d[\d,]*(?:\.\d+)?(?:%|(?: ?\p{L}{1,3})?(?:\/\p{L}{1,3})?)$/u
+
+export function isAlignedNumber(text: string): boolean {
+  return ALIGNED_NUMBER_PATTERN.test(text)
+}
 
 const SHORT_CELL_MAX_CHARS = 8
 
@@ -303,34 +314,40 @@ function columnWidth(rows: CellRows, index: number): ColumnWidth {
   return paths ? "path" : "long"
 }
 
-/** 列の全セルが数（前と後がどちらも数の変化を含む）なら右に揃える。それ以外は左。 */
+/**
+ * 列の全セルが数（前と後がどちらも数の変化を含む）か空の印で、数が1つでもあれば右に揃える。それ以外は左。
+ */
 function columnAlign(rows: CellRows, index: number): ColumnAlign {
   const cells = rows.map((row) => row[index])
-  if (cells.every((cell) => cell !== undefined && isNumericCell(cell))) {
-    return "right"
-  }
-  return "left"
+  const filled = cells.filter((cell) => !isEmptyCell(cell))
+  return filled.length > 0 && filled.every((cell) => cell !== undefined && isNumericCell(cell))
+    ? "right"
+    : "left"
+}
+
+function isEmptyCell(cell?: TableCell): boolean {
+  return typeof cell === "string" && EMPTY_CELL_PATTERN.test(cell)
 }
 
 function isNumericCell(cell: TableCell): boolean {
   if (typeof cell === "string") {
-    return NUMERIC_CELL_PATTERN.test(cell)
+    return isAlignedNumber(cell)
   }
-  return (
-    "from" in cell && NUMERIC_CELL_PATTERN.test(cell.from) && NUMERIC_CELL_PATTERN.test(cell.to)
-  )
+  return "from" in cell && isAlignedNumber(cell.from) && isAlignedNumber(cell.to)
 }
 
 /**
- * 棒の基準にできる列の値。列の全セルが素の文字列で数（`from`/`to` の変化セルを含まない）・行が2つ以上・
- * 列に負の数が無いときだけで、ほかは空。
+ * 棒の基準にできる列の値。列の全セルが値として読める数の文字列（通貨・単位・`from`/`to` の変化セルを含まない）・
+ * 行が2つ以上・列に負の数が無いときだけで、ほかは空。
  */
 function barMagnitudes(rows: CellRows, index: number): readonly number[] {
-  if (rows.length < 2 || columnAlign(rows, index) !== "right") {
-    return []
-  }
   const cells = rows.map((row) => row[index])
-  if (!cells.every((cell): cell is string => typeof cell === "string")) {
+  if (
+    rows.length < 2 ||
+    !cells.every(
+      (cell): cell is string => typeof cell === "string" && NUMERIC_CELL_PATTERN.test(cell),
+    )
+  ) {
     return []
   }
   const magnitudes = cells.map(numericCellMagnitude)

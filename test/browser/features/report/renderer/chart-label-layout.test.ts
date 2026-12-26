@@ -6,7 +6,7 @@ import {
   barEndPlace,
   barEndText,
   barLabelRanks,
-  barValueText,
+  barValueFormatOf,
   clearBoxIndex,
   horizontalBarsHeight,
   lineEndLabelLines,
@@ -238,23 +238,47 @@ describe("spreadLabels", () => {
   })
 })
 
+describe("barValueFormatOf", () => {
+  const format = (value: unknown, values: readonly unknown[] = [value]): string =>
+    barValueFormatOf(values, "en-US")(value)
+
+  it("同じ図の値は小数の桁をそろえ、長い小数は 2 桁に丸める", () => {
+    const values = [4239.696, 2153.333333, 18249]
+    expect(values.map(barValueFormatOf(values, "en-US"))).toEqual([
+      "4,239.70",
+      "2,153.33",
+      "18,249.00",
+    ])
+  })
+
+  it("浮き棒の組の値も含めて桁をそろえる", () => {
+    const pairs = [
+      [1.5, 3],
+      [2, 4],
+    ]
+    expect(format(3, pairs)).toBe("3.0")
+  })
+
+  it("整数だけの図は小数を付けず、桁区切りで書く", () => {
+    expect(format(35)).toBe("35")
+    expect(format(1_000_000_000_000)).toBe("1,000,000,000,000")
+  })
+
+  it("1 より小さい値だけの図は 2 桁より細かく書き、6 桁は出さない", () => {
+    expect(format(0.0042)).toBe("0.0042")
+    expect(format(0.0000123456)).toBe("0.00001")
+  })
+
+  it("数でない値はそのまま書く", () => {
+    expect(format("高い")).toBe("高い")
+  })
+})
+
 describe("barEndText", () => {
   it("系列名が無ければ値だけ、あれば値の前に添える", () => {
-    expect(barValueText(35)).toBe("35")
-    expect(barEndText("架空系列", 35)).toBe("架空系列  35")
-  })
-
-  it("1000000000000 を軸の目盛りと同じ桁区切りで書く", () => {
-    expect(barValueText(1_000_000_000_000, "en-US")).toBe("1,000,000,000,000")
-  })
-
-  it("系列名つきも桁区切りで書く", () => {
-    expect(barEndText("架空系列", 1_000_000_000_000, "en-US")).toBe("架空系列  1,000,000,000,000")
-  })
-
-  it("線端の値（barEndText）も桁区切りで書き、数でない値はそのまま書く", () => {
-    expect(barEndText("", 1234.5, "en-US")).toBe("  1,234.5")
-    expect(barValueText("高い", "en-US")).toBe("高い")
+    const format = barValueFormatOf([1234.5], "en-US")
+    expect(barEndText("", 1234.5, format)).toBe("  1,234.5")
+    expect(barEndText("架空系列", 1234.5, format)).toBe("架空系列  1,234.5")
   })
 })
 

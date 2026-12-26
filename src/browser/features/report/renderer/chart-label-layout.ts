@@ -252,15 +252,46 @@ export function arrowPadding(
 }
 
 /** 線端と円の部分に書く、名前を値の前に添えた字。 */
-export function barEndText(seriesName: string, value: unknown, locale?: string): string {
-  return `${seriesName}  ${barValueText(value, locale)}`
+export function barEndText(
+  seriesName: string,
+  value: unknown,
+  format: (value: unknown) => string,
+): string {
+  return `${seriesName}  ${format(value)}`
 }
 
-/** 数は軸の目盛りと同じ桁区切り（小数は 6 桁まで）で書く。数でない値はそのまま。 */
-export function barValueText(value: unknown, locale?: string): string {
-  return typeof value === "number"
-    ? new Intl.NumberFormat(locale, { maximumFractionDigits: 6 }).format(value)
-    : String(value)
+/** 値の字の小数の桁の、ふだんの上限と、小さい値だけの図で広げる上限。 */
+const VALUE_DIGITS_USUAL = 2
+const VALUE_DIGITS_MAX = 5
+
+/**
+ * 1つの図の値の字を作る。数は軸の目盛りと同じ桁区切りで書き、小数の桁は図の中でいちばん長い値にそろえる
+ * （2 桁まで。いちばん大きい値が 1 未満の図は、その値が 2 桁の有効数字で読める桁まで）。数でない値はそのまま。
+ * `values` は図の全部の値で、浮き棒の組は中の数を数える。
+ */
+export function barValueFormatOf(
+  values: readonly unknown[],
+  locale?: string,
+): (value: unknown) => string {
+  const numbers = values.flat().filter((value) => typeof value === "number")
+  const largest = Math.max(0, ...numbers.map(Math.abs))
+  const limit =
+    largest === 0
+      ? VALUE_DIGITS_USUAL
+      : Math.min(
+          VALUE_DIGITS_MAX,
+          Math.max(VALUE_DIGITS_USUAL, 1 - Math.floor(Math.log10(largest))),
+        )
+  const trimmed = new Intl.NumberFormat("en-US", { maximumFractionDigits: limit })
+  const digits = Math.max(
+    0,
+    ...numbers.map((value) => trimmed.format(value).split(".")[1]?.length ?? 0),
+  )
+  const format = new Intl.NumberFormat(locale, {
+    minimumFractionDigits: digits,
+    maximumFractionDigits: digits,
+  })
+  return (value) => (typeof value === "number" ? format.format(value) : String(value))
 }
 
 /**

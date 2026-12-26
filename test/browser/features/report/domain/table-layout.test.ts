@@ -122,6 +122,38 @@ describe("tableLayoutOf", () => {
     expect(barLengthOf({ kind: "bar", max: 100 }, "20")).toBe(1)
   })
 
+  it.each([
+    ["符号", ["-2.1", "+0.1", "0"]],
+    ["符号と %", ["+0%", "-59%"]],
+    ["通貨", ["$760", "¥0"]],
+    ["単位", ["$1.0416/時", "$0.41/時", "—"]],
+    ["空けた単位", ["64 GiB", "32 GB"]],
+  ])("%s を持つ数の列は右に揃え、棒は出さない", (_, values) => {
+    const layout = tableLayoutOf(
+      table(
+        ["名前", "値"],
+        values.map((value) => ["架空", value]),
+      ),
+    )
+
+    expect(layout.aligns[1]).toBe("right")
+    expect(layout.bars[1]).toEqual({ kind: "none" })
+  })
+
+  it.each([
+    ["2つの量を足した字", ["8 GiB＋32 GiB", "64 GiB"]],
+    ["空の印だけ", ["—", "-"]],
+  ])("%s の列は左に揃える", (_, values) => {
+    const layout = tableLayoutOf(
+      table(
+        ["名前", "値"],
+        values.map((value) => ["架空", value]),
+      ),
+    )
+
+    expect(layout.aligns[1]).toBe("left")
+  })
+
   it("前と後がどちらも数の変化セルだけの列は右に揃え、棒は出さない", () => {
     const layout = tableLayoutOf(
       table(

@@ -11,7 +11,6 @@ import {
   barEndPlace,
   type BarEndPlace,
   barLabelRanks,
-  barValueText,
   horizontalBarsHeight,
   LABEL_OFFSET,
   minForNegativeLabels,
@@ -35,6 +34,7 @@ import {
   wrapToWidth,
 } from "./chart-label-layout.ts"
 import {
+  chartValueFormatOf,
   drawLineEnds,
   drawText,
   labelFont,
@@ -266,10 +266,11 @@ function barEndLabels(chart: ChartInstance, final: boolean) {
   const horizontal = chart.options.indexAxis === "y"
   chart.ctx.save()
   chart.ctx.font = barValueFont()
+  const format = chartValueFormatOf(chart)
   const labels = chart.data.datasets.flatMap((dataset, index) =>
     chart.getDatasetMeta(index).data.map((bar, point) => {
       const value = dataset.data[point]
-      const text = barValueText(value)
+      const text = format(value)
       const place = barEndPlace(horizontal, value)
       const end = final ? bar.getProps(["x", "y"], true) : bar
       const y = end.y + place.dy
@@ -472,9 +473,8 @@ function emphasisOf(chart: ChartInstance): readonly unknown[] {
 
 // 余白は `beforeLayout` で決めるので、描く前の字の幅を測る。
 function barEndTextWidth(chart: ChartInstance): number {
-  const texts = chart.data.datasets.flatMap((dataset) =>
-    dataset.data.map((value) => barValueText(value)),
-  )
+  const format = chartValueFormatOf(chart)
+  const texts = chart.data.datasets.flatMap((dataset) => dataset.data.map(format))
   chart.ctx.save()
   chart.ctx.font = barValueFont()
   const width = widestText(chart.ctx, texts)
@@ -491,9 +491,10 @@ function slopePadding(chart: ChartInstance): { readonly left: number; readonly r
   const sideOf = (texts: readonly string[]): number =>
     Math.min(limit, widestText(ctx, texts) + LABEL_OFFSET)
   const { datasets } = chart.data
+  const format = chartValueFormatOf(chart)
   const padding = {
-    left: sideOf(datasets.map(({ label, data }) => slopeStartText(label, String(data[0])))),
-    right: sideOf(datasets.map(({ label, data }) => slopeEndText(label, String(data[1])))),
+    left: sideOf(datasets.map(({ label, data }) => slopeStartText(label, format(data[0])))),
+    right: sideOf(datasets.map(({ label, data }) => slopeEndText(label, format(data[1])))),
   }
   ctx.restore()
   return padding
@@ -520,12 +521,13 @@ function fittedSlopeText(
 }
 
 function drawSlope(chart: ChartInstance): void {
+  const format = chartValueFormatOf(chart)
   const rows = chart.data.datasets.flatMap((dataset, index) => {
     const [start, end] = chart.getDatasetMeta(index).data
     const [before, after] = dataset.data
     return start === undefined || end === undefined
       ? []
-      : [{ name: dataset.label, start, end, before: String(before), after: String(after) }]
+      : [{ name: dataset.label, start, end, before: format(before), after: format(after) }]
   })
   const startYs = spreadLabels(
     rows.map(({ start }) => start.y),

@@ -9,7 +9,13 @@ import {
   truncateToWidth,
   wrapItems,
 } from "./chart-label-layout.ts"
-import { drawText, LABEL_GAP, labelFont, measuredWidth } from "./chart-line-end.ts"
+import {
+  chartValueFormatOf,
+  drawText,
+  LABEL_GAP,
+  labelFont,
+  measuredWidth,
+} from "./chart-line-end.ts"
 
 const PIE_SIDE_PADDING = 90
 const PIE_VERTICAL_PADDING = 24
@@ -19,9 +25,10 @@ const ZERO_BOTTOM_GAP = 4
 
 /** 左右は円の周りの字の幅まで（上限あり）、下は値0の行の分を足す。 */
 export function piePadding(chart: ChartInstance): Padding {
+  const format = chartValueFormatOf(chart)
   const texts = partsOf(chart)
     .filter(({ value }) => value !== 0)
-    .map(({ name, value }) => barEndText(name, value))
+    .map(({ name, value }) => barEndText(name, value, format))
   const side = Math.min(PIE_SIDE_PADDING, measuredWidth(chart.ctx, texts) + LABEL_OFFSET)
   return {
     left: side,
@@ -59,6 +66,7 @@ export function drawPie(chart: ChartInstance): void {
       },
     ]
   })
+  const format = chartValueFormatOf(chart)
   for (const right of [true, false]) {
     const side = placed.filter((label) => label.right === right)
     const ys = spreadLabels(
@@ -69,7 +77,7 @@ export function drawPie(chart: ChartInstance): void {
       const room = right ? chart.width - x : x
       drawText(
         chart.ctx,
-        fittedPartText(chart.ctx, name, value, room),
+        fittedPartText(chart.ctx, name, value, room, format),
         x,
         ys[at] ?? y,
         right ? "left" : "right",
@@ -86,9 +94,11 @@ function fittedPartText(
   name: string,
   value: unknown,
   room: number,
+  format: (value: unknown) => string,
 ): string {
   const width = (text: string): number => ctx.measureText(text).width
-  return barEndText(truncateToWidth(name, width, room - width(barEndText("", value))), value)
+  const nameRoom = room - width(barEndText("", value, format))
+  return barEndText(truncateToWidth(name, width, nameRoom), value, format)
 }
 
 function drawZeroLines(chart: ChartInstance): void {

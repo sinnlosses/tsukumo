@@ -1,7 +1,7 @@
 // ヒストグラムの入力から、階級の棒の位置（横は 0〜1 の割合、縦は画素）と、中央値と範囲の字を決める。
 
 import type { HistogramSpec } from "../../../../shared/report/plot-histogram.ts"
-import { niceStep, roundedTick } from "../domain/chart-config.ts"
+import { niceStep, roundedTick } from "../../../../shared/utils/nice-step.ts"
 import {
   anchorOf,
   axisOf,
@@ -64,7 +64,11 @@ type HistogramLayout = {
 }
 
 export function histogramLayoutOf(spec: HistogramSpec): HistogramLayout {
-  const axis = axisOf([spec.min, spec.max], false)
+  // 階級の端は値の範囲の外側の切りのよい値なので、軸は階級の端まで取る
+  const axis = axisOf(
+    spec.bins.flatMap((bin) => [bin.from, bin.to]),
+    false,
+  )
   const tallest = Math.max(...spec.bins.map((bin) => bin.count), 1)
   const plotBottom = PLOT_TOP + PLOT_HEIGHT
   const step = Math.max(1, niceStep(tallest / TICK_DIVISIONS))

@@ -8,13 +8,14 @@ import {
   NAME_COLUMN_GAP,
   NAME_COLUMN_SHARE,
 } from "./chart-label-layout.ts"
-import { drawText, measuredWidth } from "./chart-line-end.ts"
+import { chartValueFormatOf, drawText, measuredWidth } from "./chart-line-end.ts"
 
 // 項目名と前後の数字の字の幅から、左右の余白を決める。`beforeLayout` でも呼ぶので、描く領域（`chartArea`）はまだ無く、読まない。
 export function arrowExtent(chart: ChartInstance, head: number) {
   const { ctx } = chart
+  const format = chartValueFormatOf(chart)
   const values = (chart.data.datasets[0]?.data ?? []).flatMap((pair) =>
-    Array.isArray(pair) ? pair.filter((value) => typeof value === "number").map(String) : [],
+    Array.isArray(pair) ? pair.filter((value) => typeof value === "number").map(format) : [],
   )
   const names = measuredWidth(ctx, chart.data.labels)
   const valueWidth = measuredWidth(ctx, values)
@@ -29,6 +30,7 @@ export function drawSpans(chart: ChartInstance): void {
     return
   }
   const { overhang, nameWidth } = arrowExtent(chart, 0)
+  const format = chartValueFormatOf(chart)
   const nameRight = chart.chartArea.left - overhang - NAME_COLUMN_GAP
   chart.getDatasetMeta(0).data.forEach(({ y }, row) => {
     drawNameInColumn(chart.ctx, chart.data.labels[row] ?? "", nameRight, y, nameWidth)
@@ -44,7 +46,7 @@ export function drawSpans(chart: ChartInstance): void {
     const high = Math.max(start, end)
     drawText(
       chart.ctx,
-      String(low),
+      format(low),
       scale.getPixelForValue(low) - LABEL_OFFSET,
       y,
       "right",
@@ -52,7 +54,7 @@ export function drawSpans(chart: ChartInstance): void {
     )
     drawText(
       chart.ctx,
-      String(high),
+      format(high),
       scale.getPixelForValue(high) + LABEL_OFFSET,
       y,
       "left",
@@ -71,6 +73,7 @@ export function drawArrows(chart: ChartInstance, names: readonly string[]): void
   const color =
     typeof dataset.backgroundColor === "string" ? dataset.backgroundColor : Chart.defaults.color
   const { overhang, nameWidth } = arrowExtent(chart, ARROW_HEAD)
+  const format = chartValueFormatOf(chart)
   const nameRight = chart.chartArea.left - overhang - NAME_COLUMN_GAP
   chart.getDatasetMeta(0).data.forEach(({ y }, row) => {
     drawNameInColumn(ctx, chart.data.labels[row] ?? "", nameRight, y, nameWidth)
@@ -95,7 +98,7 @@ export function drawArrows(chart: ChartInstance, names: readonly string[]): void
     ctx.fillStyle = Chart.defaults.color
     drawText(
       ctx,
-      String(before),
+      format(before),
       from - direction * LABEL_OFFSET,
       y,
       direction > 0 ? "right" : "left",
@@ -103,7 +106,7 @@ export function drawArrows(chart: ChartInstance, names: readonly string[]): void
     )
     drawText(
       ctx,
-      String(after),
+      format(after),
       to + direction * (ARROW_HEAD + LABEL_OFFSET),
       y,
       direction > 0 ? "left" : "right",
