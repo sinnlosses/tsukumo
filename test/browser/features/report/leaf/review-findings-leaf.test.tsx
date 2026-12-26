@@ -74,8 +74,8 @@ describe("ReviewFindings の部品", () => {
       ),
     )
 
-    expect(groupNames(container)).toEqual(["重大 2 件", "軽微 2 件", "見送り"])
-    const major = within(container).getByRole("group", { name: "重大 2 件" })
+    expect(groupNames(container)).toEqual(["重大", "軽微", "見送り"])
+    const major = within(container).getByRole("group", { name: "重大" })
     expect(
       within(major)
         .getAllByRole("listitem")
@@ -86,7 +86,7 @@ describe("ReviewFindings の部品", () => {
   it("空の群と 0 件のバッジは出さない", () => {
     const container = drawn(partOf([finding({ severity: "minor" })]))
 
-    expect(groupNames(container)).toEqual(["軽微 1 件"])
+    expect(groupNames(container)).toEqual(["軽微"])
     expect(within(container).queryByText("重大 1")).toBeNull()
     expect(within(container).queryByText("見送り 0")).toBeNull()
     expect(within(container).getByText("軽微 1")).toBeTruthy()
@@ -139,11 +139,21 @@ describe("ReviewFindings の部品", () => {
     expect(within(container).getByText("要件 R-1").tagName).toBe("CODE")
   })
 
-  it("見送りは灰のバッジ「見送り」と「題 — 理由」の 1 行で出る", () => {
+  it("見送りは群の見出し「見送り」の下に「題 — 理由」の 1 行で出る", () => {
     const container = drawn(partOf([finding({})], [{ title: "架空の疑い", reason: "架空の理由" }]))
     const group = within(container).getByRole("group", { name: "見送り" })
     const [row] = within(group).getAllByRole("listitem")
 
-    expect(row?.textContent).toBe("見送り架空の疑い — 架空の理由")
+    expect(within(group).getByText("見送り")).toBeTruthy()
+    expect(row?.textContent).toBe("架空の疑い — 架空の理由")
+  })
+
+  it("重さの件数は頭のバッジだけが持ち、群の見出しとカードは件数もバッジも持たない", () => {
+    const container = drawn(partOf([finding({}), finding({})]))
+    const group = within(container).getByRole("group", { name: "重大" })
+
+    expect(within(container).getByText("重大 2")).toBeTruthy()
+    expect(within(group).getAllByText("重大")).toHaveLength(1)
+    expect(within(group).queryByText(/件/)).toBeNull()
   })
 })

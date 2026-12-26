@@ -52,6 +52,7 @@ export function DraftReport(props: DraftReportProps): ReactElement {
               label={draft.task.kind === "task" || props.hasInterimReport ? "draft" : "none"}
               task={draft.task}
               phase={{ kind: "none" }}
+              latest
             />
             <Report
               body={draft.regions}

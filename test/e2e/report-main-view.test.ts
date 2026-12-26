@@ -155,7 +155,7 @@ test.describe("report → メインビュー", () => {
 
     await room.waitForEvent("turn-finished")
     const section = room.page.getByRole("region", { name: "次の一手" })
-    const button = section.getByRole("button", { name: "続ける を入力欄へ" })
+    const button = section.getByRole("button", { name: "再開する を入力欄へ" })
     await button.waitFor()
     await button.click()
 

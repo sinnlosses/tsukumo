@@ -1,5 +1,6 @@
 // `ReviewFindings`（レビューの指摘）を Markdown に戻さず直接描く。
-// 頭の件数と割合・群の見出し・見送りは `items` と `dismissed` から数え、書き手は件数を書かない。
+// 頭の件数と割合は `items` と `dismissed` から数え、書き手は件数を書かない。
+// 件数は頭だけが言い、重さと見送りの語は群の見出しだけが言う（カードと行には重ねない）。
 // 指摘のカードの中の並びと狭い幅の折り返しは review-findings-leaf.css が決める。
 
 import type { ReactElement } from "react"
@@ -58,12 +59,10 @@ export function ReviewFindingsLeaf(props: {
           <div
             key={group.severity}
             role="group"
-            aria-label={`${SEVERITY_VIEWS[group.severity].label} ${String(group.findings.length)} 件`}
+            aria-label={SEVERITY_VIEWS[group.severity].label}
             className={styles["review-findings-group"]}
           >
-            <Text element="p" size="label" tone="ink-quiet" weight="inherit" className="">
-              {SEVERITY_VIEWS[group.severity].label} {group.findings.length} 件
-            </Text>
+            <GroupHeading label={SEVERITY_VIEWS[group.severity].label} />
             <div role="list" className={styles["review-findings-list"]}>
               {group.findings.map((finding, index) => (
                 <FindingCard key={`${String(index)}:${finding.title}`} finding={finding} />
@@ -77,6 +76,7 @@ export function ReviewFindingsLeaf(props: {
             aria-label={DISMISSED_LABEL}
             className={styles["review-findings-group"]}
           >
+            <GroupHeading label={DISMISSED_LABEL} />
             <div role="list" className={styles["review-findings-list"]}>
               {part.dismissed.map((item, index) => (
                 <DismissedRow key={`${String(index)}:${item.title}`} item={item} />
@@ -137,6 +137,14 @@ function CountHead(props: { readonly counts: ReviewCounts }): ReactElement {
   )
 }
 
+function GroupHeading(props: { readonly label: string }): ReactElement {
+  return (
+    <Text element="p" size="label" tone="ink-quiet" weight="inherit" className="">
+      {props.label}
+    </Text>
+  )
+}
+
 function FindingCard(props: { readonly finding: Finding }): ReactElement {
   const { finding } = props
   const severity = SEVERITY_VIEWS[finding.severity]
@@ -154,9 +162,6 @@ function FindingCard(props: { readonly finding: Finding }): ReactElement {
           <Divider tone={severity.tone} orientation="vertical" className="" />
           <div className={styles["review-findings-body"]}>
             <div className={styles["review-findings-title-row"]}>
-              <Badge tone={severity.tone} className="">
-                {severity.label}
-              </Badge>
               <span className={styles["review-findings-title"]}>
                 <Text element="span" size="inherit" tone="ink" weight="bold" className="">
                   <InlineMarkdown text={finding.title} />
@@ -206,9 +211,6 @@ function DismissedRow(props: { readonly item: Dismissed }): ReactElement {
   const { item } = props
   return (
     <div role="listitem" className={styles["review-findings-dismissed"]}>
-      <Badge tone="neutral" className="">
-        {DISMISSED_LABEL}
-      </Badge>
       <Text element="span" size="inherit" tone="ink-soft" weight="inherit" className="">
         <InlineCodeText text={`${item.title} — ${item.reason}`} />
       </Text>

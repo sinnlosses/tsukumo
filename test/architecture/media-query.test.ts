@@ -65,6 +65,10 @@ const LOCAL_CONDITIONS = {
     "browser/components/page/conversation/components/conversation-layout/breakpoint/wide.css":
       "背の低い広い窓で、答え待ちの札があるあいだ声の帯の席を畳む（inquiry.md「背の低い広い窓の配分」）",
   },
+  "screen and (max-width: 760px)": {
+    "browser/components/page/conversation/components/main-view/turn-card/report-head.css":
+      "狭い画面の上端のチップが終わり方を言うので最新のレポートのバッジを隠す。印刷する紙にはチップが無いので画面に限る",
+  },
   "(min-width: 561px)": {
     "browser/components/frame/screen-nav/components/settings-nav-chip.module.css":
       "狭い幅の設定の札の帯で、札が左・探す欄が右の1行に並べられる幅。これより狭いと探す欄が上・札が下の2段にする",

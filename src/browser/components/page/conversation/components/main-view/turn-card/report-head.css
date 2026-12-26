@@ -177,9 +177,17 @@
 .report-outcome {
   flex-shrink: 0;
 }
-/* 広い画面では、終わり方をプログレスバーのチップとやり取りの列の印が言うので、バッジは出さない（760px 以下は出す）。 */
+/*
+ * 終わり方は、広い画面ではプログレスバーのチップとやり取りの列の印が、狭い画面の最新のやり取りでは上端のチップが言うので、バッジは出さない。
+ * 狭い画面の過去のやり取り（チップは最新のやり取りを言う）と印刷には出す。
+ */
 @media (min-width: 761px) {
   .report-title-row > .report-outcome {
+    display: none;
+  }
+}
+@media screen and (max-width: 760px) {
+  [data-latest] > .report-title-row > .report-outcome {
     display: none;
   }
 }

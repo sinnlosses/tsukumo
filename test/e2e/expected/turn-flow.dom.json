@@ -851,6 +851,9 @@
                                       "children": [
                                         {
                                           "tag": "header",
+                                          "attributes": {
+                                            "data-latest": "true"
+                                          },
                                           "children": [
                                             {
                                               "tag": "p",

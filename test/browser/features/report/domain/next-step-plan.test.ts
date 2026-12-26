@@ -65,27 +65,66 @@ describe("buildNextSteps", () => {
     expect(continueOf(true)).toMatchObject({ label: "続きを進めて。", note: "" })
   })
 
-  it("4つの種類が 再開する → 続ける → 確かめる → 別の案で進める の順に出る", () => {
+  it("種類は 再開する → 確かめる → 別の案で進める の順に出る", () => {
     const steps = buildNextSteps({
       components: [options, claims([claim("inferred", "架空の手順")])],
       sessionRemaining: { kind: "remaining", text: "架空の残り" },
       outcome: "stopped",
     })
 
-    expect(steps.map((step) => step.kind)).toEqual(["resume", "continue", "verify", "alternative"])
-    expect(steps[0]).toMatchObject({ draft: "止めたところから再開して。" })
-    expect(steps[1]).toMatchObject({
-      kindLabel: "続ける",
-      label: "続きを進めて。",
-      note: "架空の残り",
-      draft: "続きを進めて。",
-    })
-    expect(steps[3]).toMatchObject({
+    expect(steps.map((step) => step.kind)).toEqual(["resume", "verify", "alternative"])
+    expect(steps[2]).toMatchObject({
       alternatives: [
         { name: "架空の案B", draft: "「架空の案B」で進めて。" },
         { name: "架空の案C", draft: "「架空の案C」で進めて。" },
       ],
     })
+  })
+
+  it("止めたレポートの残りの作業は「再開する」の1枚にまとめ、添え書きに残りを出す", () => {
+    const stepsOf = (request?: string, remainingVoiced = false) =>
+      buildNextSteps({
+        components: [],
+        sessionRemaining: {
+          kind: "remaining",
+          text: "架空の残り",
+          ...(request === undefined ? {} : { request }),
+        },
+        remainingVoiced,
+        outcome: "stopped",
+      })
+
+    expect(stepsOf()).toEqual([
+      {
+        kind: "resume",
+        kindLabel: "再開する",
+        label: "止めたところから再開して。",
+        note: "架空の残り",
+        draft: "止めたところから再開して。",
+      },
+    ])
+    expect(stepsOf("架空の続きを進めて。")).toMatchObject([
+      { kind: "resume", draft: "架空の続きを進めて。", note: "架空の残り" },
+    ])
+    expect(stepsOf(undefined, true)).toMatchObject([{ kind: "resume", note: "" }])
+  })
+
+  it("止めたレポートで書き手の勧めが「再開する」と同じ下書きなら、勧めの1枚にまとめる", () => {
+    const steps = buildNextSteps({
+      components: [
+        {
+          id: "root",
+          component: "Report",
+          children: [],
+          nextSteps: [{ name: "架空の勧め", draft: "架空の続きを進めて。" }],
+        },
+      ],
+      sessionRemaining: { kind: "remaining", text: "架空の残り", request: "架空の続きを進めて。" },
+      outcome: "stopped",
+    })
+
+    expect(steps).toMatchObject([{ kind: "suggestion", note: "架空の残り" }])
+    expect(steps).toHaveLength(1)
   })
 
   it("どの札も、主の字が押すと入る文の1行目と一致する", () => {
@@ -288,15 +327,14 @@ describe("buildNextSteps の書き手の勧め（根の nextSteps）", () => {
         ]),
       ],
       sessionRemaining: { kind: "remaining", text: "架空の残り", request: "架空の手順を書いて。" },
-      outcome: "stopped",
+      outcome: "finished",
     })
 
     expect(steps.map((step) => [step.kind, step.kindLabel])).toEqual([
-      ["resume", "再開する"],
       ["suggestion", "架空の着手"],
       ["suggestion", "架空の撮影"],
     ])
-    expect(steps[1]).toMatchObject({ draft: "架空の手順を書いて。", reason: "架空の理由。" })
+    expect(steps[0]).toMatchObject({ draft: "架空の手順を書いて。", reason: "架空の理由。" })
   })
 
   it("下書きが「続ける」と違う勧めだけなら、「続ける」も勧めもそのまま出る", () => {
@@ -373,7 +411,6 @@ describe("buildNextSteps の書き手の勧め（根の nextSteps）", () => {
 
     expect(steps.map((step) => step.kind)).toEqual([
       "resume",
-      "continue",
       "suggestion",
       "verify",
       "alternative",

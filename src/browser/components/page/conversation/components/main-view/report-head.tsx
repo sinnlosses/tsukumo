@@ -24,10 +24,12 @@ type ReportHeadProps = {
   readonly task: ReportTask
   /** フェーズのまとめなら、終えたフェーズの見出し。 */
   readonly phase: MainViewPhaseLabel
+  /** いちばん新しいやり取りのレポートか。終わり方を狭い画面の帯が言うかどうかを分ける。 */
+  readonly latest: boolean
 }
 
 export function ReportHead(props: ReportHeadProps): ReactElement | undefined {
-  const { label, task, phase } = props
+  const { label, task, phase, latest } = props
   if (label === "none" && task.kind === "none" && phase.kind === "none") {
     return undefined
   }
@@ -48,7 +50,7 @@ export function ReportHead(props: ReportHeadProps): ReactElement | undefined {
   ]
 
   return (
-    <header className={styles["report-head"]}>
+    <header className={styles["report-head"]} data-latest={latest ? "true" : undefined}>
       {task.kind !== "none" && (
         <div className={styles["report-title-row"]}>
           <TaskId id={task.id} />

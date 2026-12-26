@@ -11,7 +11,7 @@ import { favorOptionsOf } from "./favor-option-list.ts"
 /** 次の一手の元になる、ステップの本文の外の欄。 */
 export type NextStepsOrigin = {
   readonly sessionRemaining: SessionRemaining
-  /** 吹き出しのおかえりが残りを声に出しているか。出していれば「続ける」の札に残りを重ねない。 */
+  /** 吹き出しのおかえりが残りを声に出しているか。出していれば「続ける」（止めたレポートでは「再開する」）の札に残りを重ねない。 */
   readonly remainingVoiced?: boolean
   readonly outcome?: ReportTaskOutcome
   /** 着手できるタスクをおすすめの順に。タスクを終えたレポートだけが先頭から使う。 */
@@ -24,6 +24,9 @@ export type NextTaskCandidate = {
   /** 終えたタスクに依存していた後続のタスクか。 */
   readonly followUp: boolean
 }
+
+/** 依頼の文（`sessionRemaining.request`）が無いときの「再開する」の下書き。 */
+const RESUME_REQUEST = "止めたところから再開して。"
 
 /** タスクを終えたあとに並べる後続のタスクの上限。 */
 const MAX_FOLLOW_UP_TASKS = 3
@@ -86,7 +89,8 @@ type Suggestion = NonNullable<
 /**
  * `suggestion` と `next-task` 以外は種類ごとに最大1つ。並びは 再開する → 続ける → 書き手の勧め（書いた順） → 確かめる → 別の案で進める → 後続のタスク・次のタスク（タスクを終えたときだけ。件数は {@link nextTasksOf}）。元の欄が無い種類は出さない。
  * お願いの選択肢（`favorOptions`）があるレポートは、書き手が次の依頼を札で並べているので「続ける」を足さない。
- * 書き手の勧めのうち下書きが「続ける」と同じものは、「続ける」の代わりにその位置へ置く。
+ * 止めたレポートに残りの作業があれば、「続ける」は「再開する」と同じ意味なので「再開する」の1枚にまとめ、下書きは依頼の文（`request`）があればその文、添え書きは残りにする。
+ * 書き手の勧めのうち下書きが「続ける」（まとめた「再開する」）と同じものは、その札の代わりにその位置へ置く。
  * 書き手の勧めが `taskId` で指すタスクは、勧めがそのタスクの札の代わりになるので、後続のタスク・次のタスクに出さない。
  * 確かめていない検証の行は札にしない（確かめた結果を知らせるだけの依頼は、作業を進めない）。
  */
@@ -101,14 +105,20 @@ export function buildNextSteps(source: NextStepSource): readonly NextStep[] {
   )
   const steps: NextStep[] = []
 
-  if (source.outcome === "stopped") {
-    steps.push(draftStep("resume", "再開する", "止めたところから再開して。", ""))
-  }
-
+  const remainingVoiced = source.remainingVoiced ?? false
   const continued =
     favorOptionsOf(source.components).length === 0
-      ? continueStepOf(source.sessionRemaining, source.remainingVoiced ?? false, options)
+      ? continueStepOf(source.sessionRemaining, remainingVoiced, options)
       : undefined
+  const stopped = source.outcome === "stopped"
+  const resumedWork =
+    stopped && continued !== undefined
+      ? resumedWorkOf(source.sessionRemaining, remainingVoiced)
+      : undefined
+  if (stopped && resumedWork === undefined) {
+    steps.push(draftStep("resume", "再開する", RESUME_REQUEST, ""))
+  }
+
   const suggested = suggestionsOf(source.components)
   const suggestions = suggested.map(suggestionStep)
   const suggestedTaskIds = new Set(
@@ -117,8 +127,14 @@ export function buildNextSteps(source: NextStepSource): readonly NextStep[] {
       return taskId === undefined || taskId === "" ? [] : [taskId]
     }),
   )
-  const echo = suggestions.find((step) => continued !== undefined && step.draft === continued.draft)
-  const lead = echo ?? continued
+  const carried = resumedWork?.step ?? continued
+  const echo = suggestions.find(
+    (step) => step.draft === continued?.draft || step.draft === carried?.draft,
+  )
+  const lead =
+    echo === undefined
+      ? carried
+      : { ...echo, note: [echo.note, resumedWork?.remaining].filter(Boolean).join("\n") }
   steps.push(...(lead === undefined ? [] : [lead]), ...suggestions.filter((step) => step !== echo))
 
   const uncertain = claims.filter((claim) => claim.certainty !== "confirmed")
@@ -232,6 +248,25 @@ function continueStepOf(
   return adopted === ""
     ? undefined
     : draftStep("continue", "続ける", `${quoted(adopted)}で進めて。`, "")
+}
+
+/**
+ * 止めたところから続ける残りの作業を持つ「再開する」。残りの作業が無ければ undefined。
+ * `remaining` は札に添える残りの文で、吹き出しが声に出していれば空。
+ */
+function resumedWorkOf(
+  remaining: SessionRemaining,
+  remainingVoiced: boolean,
+): { readonly step: DraftStep; readonly remaining: string } | undefined {
+  if (remaining.kind !== "remaining" || remaining.text.trim() === "") {
+    return undefined
+  }
+  const request = remaining.request?.trim() ?? ""
+  const shown = remainingVoiced ? "" : remaining.text.trim()
+  return {
+    step: draftStep("resume", "再開する", request === "" ? RESUME_REQUEST : request, shown),
+    remaining: shown,
+  }
 }
 
 function draftStep(

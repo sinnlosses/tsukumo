@@ -92,6 +92,7 @@ export function StepReport(props: StepReportProps): ReactElement | undefined {
       label={label}
       task={step.body.task}
       phase={props.folded ? { kind: "none" } : step.body.finishedPhase}
+      latest={props.latest}
     />
   )
   return (

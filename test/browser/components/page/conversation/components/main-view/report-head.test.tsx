@@ -13,7 +13,9 @@ afterEach(() => {
 })
 
 function catalog(phase: MainViewPhaseLabel): string {
-  const { container } = render(<ReportHead label="interim" task={{ kind: "none" }} phase={phase} />)
+  const { container } = render(
+    <ReportHead label="interim" task={{ kind: "none" }} phase={phase} latest={false} />,
+  )
   return container.querySelector("p")?.textContent ?? ""
 }
 
@@ -74,6 +76,7 @@ describe("ReportHead のタスクID", () => {
           genre: "unspecified",
         }}
         phase={{ kind: "none" }}
+        latest
       />,
     )
   }

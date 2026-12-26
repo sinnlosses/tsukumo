@@ -1,6 +1,10 @@
 # 「続ける」の下書きに、書き手が渡す続きの依頼の文を使えるようにする（2026-11-18）
 
-ステータス: 採用
+ステータス: 一部置き換え（→ `docs/architecture/display/conclusion.md`）
+
+覆された決定:
+
+- `docs/architecture/display/conclusion.md`: 止めたレポートの残りの作業の下書きと札（論点 2: 下書きの決まり）
 
 **`report` の入力に、任意の字の欄 `continueRequest`（続きの依頼の文。利用者がそのまま送る「〜して」の文）を `Report` の直下に足す。`sessionRemaining` の書き方は変えない。受け取った値は、イベントの側で `SessionRemaining` の `remaining` の枝に任意の `request` として畳み、「続ける」の下書きに使う。書かなければ下書きは今の「続きを進めて。」のまま。この ADR は、ADR 0064 の論点 6 の「続ける（残りの作業がある）」の下書きと「残したこと」の1項目を決める。**
 
