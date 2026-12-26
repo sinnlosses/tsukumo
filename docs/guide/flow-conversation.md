@@ -124,7 +124,7 @@ sequenceDiagram
   claude->>tool: report（直す欄だけ渡す）
   tool->>review: 判定を頼む
   review-->>tool: 通る
-  tool->>claude: 結論の1文目を返す（ターンを閉じる）
+  tool->>claude: ok を返す（ターンを閉じる）
   tool-->>view: レポートを描く
 ```
 

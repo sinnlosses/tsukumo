@@ -32,20 +32,10 @@ const COMPLETE = {
 }
 
 describe("report でターンを閉じる", () => {
-  it.each([
-    { name: "1要素", conclusion: ["架空の結論"], text: "架空の結論" },
-    { name: "2要素", conclusion: ["架空の一文目。", "架空の二文目。"], text: "架空の一文目。" },
-    { name: "句点の無い2要素", conclusion: ["架空の結論A", "架空の補足B"], text: "架空の結論A" },
-    {
-      name: "鉤括弧の中に句点がある1要素目",
-      conclusion: ["「架空の設定。」を直した。", "架空の二文目。"],
-      text: "「架空の設定。」を直した。",
-    },
-    { name: "前後に空白のある1要素目", conclusion: ["  架空の結論。 "], text: "架空の結論。" },
-  ])("通った report の結果の文は結論の1要素目になる（$name）", async ({ conclusion, text }) => {
-    const reply = await callReport(workServer(), { ...COMPLETE, conclusion })
+  it("通った report の結果の文は ok", async () => {
+    const reply = await callReport(workServer(), COMPLETE)
 
-    expect(reply).toEqual({ text, isError: false, endsTurn: true })
+    expect(reply).toEqual({ text: "ok", isError: false, endsTurn: true })
   })
 
   it("差し戻した report（isError）には付けない（直して呼び直せる）", async () => {
@@ -72,7 +62,7 @@ describe("report でターンを閉じる", () => {
     )
     const otherKind = await callReport(workServer(), withDiagram('pie\n  "a" : 1'))
 
-    expect(brokenSyntax).toEqual({ text: "架空の結論", isError: false, endsTurn: true })
+    expect(brokenSyntax).toEqual({ text: "ok", isError: false, endsTurn: true })
     expect(otherKind.isError).toBe(true)
     expect(otherKind.text.split("\n")[1]).toBe(UNKNOWN_MERMAID_LINE)
   })
@@ -214,8 +204,8 @@ describe("report でターンを閉じる", () => {
     )
 
     expect(replies.map((reply) => reply.isError)).toEqual([false, true, false, false])
-    expect(replies[0]).toEqual({ text: "架空の結論", isError: false, endsTurn: true })
-    expect(replies[3]).toEqual({ text: "架空の結論", isError: false, endsTurn: true })
+    expect(replies[0]).toEqual({ text: "ok", isError: false, endsTurn: true })
+    expect(replies[3]).toEqual({ text: "ok", isError: false, endsTurn: true })
   })
 
   it("speak はターンを閉じない", async () => {
@@ -321,7 +311,7 @@ describe("report の本文（components）", () => {
       sections: [{ blocks: [{ kind: "mermaid", source: 'pie\n  "a" : 1' }] }],
     })
 
-    expect(accepted).toEqual({ text: "架空の結論", isError: false, endsTurn: true })
+    expect(accepted).toEqual({ text: "ok", isError: false, endsTurn: true })
     expect(events).toEqual([])
     expect(rejected.isError).toBe(true)
     expect(rejected.text.split("\n")[1]).toContain("`Mermaid` の図に規約の2種")

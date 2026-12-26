@@ -28,12 +28,12 @@ const NESTED = [
 ]
 
 describe("a2ui の report の受理と差し戻し", () => {
-  it("正しい一覧は結論の 1 文目で通し、ターンを閉じ、写した節を描く", async () => {
+  it("正しい一覧は ok で通し、ターンを閉じ、写した節を描く", async () => {
     const live = session()
 
     const { reply, drawn } = await live.call(VALID)
 
-    expect(reply).toEqual({ text: "架空の結論。", isError: false, endsTurn: true })
+    expect(reply).toEqual({ text: "ok", isError: false, endsTurn: true })
     expect(reportOutline(staticOf(drawn?.components ?? [])).sections).toMatchObject([
       { heading: "架空のセクション", leaves: [{ component: "Paragraph", text: "架空の本文。" }] },
     ])
