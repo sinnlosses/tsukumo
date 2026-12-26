@@ -226,6 +226,36 @@ describe("Dispatch", () => {
     expect(viewNoticesIn(sent)).toEqual([{ kind: "raise", event: "awaiting-answer" }])
   })
 
+  const DENIED: SessionEvent = {
+    kind: "permission-denied",
+    denial: { toolUseId: "deny-1", toolName: "Bash", reason: "架空の理由" },
+  }
+
+  it("許可のお願いを出したままターンが終わると、タブのタイトルの先頭に「● 」を付ける", () => {
+    document.title = "tsukumo"
+    renderDispatch(
+      [requestEvent(), DENIED, COMPLETED].reduce(
+        (state, event) => applySessionEvent(state, event, 0),
+        INITIAL_SESSION_STATE,
+      ),
+    )
+
+    expect(document.title).toBe("● tsukumo")
+  })
+
+  it("隠れているあいだに許可のお願いが届くと答え待ちの知らせを上げる", () => {
+    const sent: SentCommand[] = []
+    const working = applySessionEvent(INITIAL_SESSION_STATE, requestEvent(), 0)
+    renderDispatch(working, (command) => sent.push(command))
+    vi.spyOn(document, "hidden", "get").mockReturnValue(true)
+
+    act(() => {
+      advanceState(applySessionEvent(working, DENIED, 0))
+    })
+
+    expect(viewNoticesIn(sent)).toEqual([{ kind: "raise", event: "awaiting-answer" }])
+  })
+
   it("見ているあいだに終わると知らせを上げず、そのあと隠れて表に戻っても外す知らせを送らない", () => {
     const sent: SentCommand[] = []
     const working = applySessionEvent(INITIAL_SESSION_STATE, requestEvent(), 0)

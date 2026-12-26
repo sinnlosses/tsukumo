@@ -11,6 +11,7 @@ import { useCurrentTurnSteps } from "../../../../../stores/current-turn-step-lis
 import { useMainViewTurns } from "../../../../../stores/main-view-turn.ts"
 import { useSession } from "../../../../../stores/session.ts"
 import { VStack } from "../../../../ui/v-stack/v-stack.tsx"
+import { hasInquiry } from "../../domain/inquiry-answer.ts"
 import { roomStatusOf } from "../../domain/room-status.ts"
 import {
   endedWhileHiddenOf,
@@ -27,7 +28,7 @@ import styles from "./dispatch.module.css"
 const NO_PLAN = { kind: "none" } as const satisfies LatestWorkPlan
 
 export function Dispatch(): ReactElement {
-  const pendingActive = useSession((session) => session.state.pending.length > 0)
+  const pendingActive = useSession((session) => hasInquiry(session.state))
   const turns = useMainViewTurns()
   const moment = useSession((session) => conversationMoment(session.state))
   const turnStepList = useCurrentTurnSteps()

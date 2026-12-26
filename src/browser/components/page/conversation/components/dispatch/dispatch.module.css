@@ -139,8 +139,10 @@
 }
 /* 狭い画面では答え待ちでも入力欄の枠と余白を変えない（答え待ちのカードが受け持つ）。 */
 @media (max-width: 760px) {
+  /* `.dispatch-form` は後ろに並ぶ `position: relative` と不透明の地を持つので、光は手前に重ねる。補完の候補や面（z-index 5 以上）より下。 */
   .dispatch-pending-glow {
     display: block;
+    z-index: 1;
   }
   .dispatch-form.is-answering {
     padding: var(--space-sm) var(--space-md) calc(var(--space-sm) + env(safe-area-inset-bottom));
