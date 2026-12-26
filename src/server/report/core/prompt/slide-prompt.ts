@@ -55,10 +55,10 @@ export function slideVisualDescription(preference: FigurePreference): string {
   )
 }
 
-const SECTION_PRINCIPLE_LINE = "- **`Section` には見出しを付ける。** 3〜4行の本文は見出しを省略する"
+const SECTION_PRINCIPLE_LINE = "- `Section` には見出しを付ける。 3〜4行の本文は見出しを省略する"
 
 const SLIDE_PRINCIPLE_LINE =
-  `- **\`Slide\` の見出しはそのスライドの結論の1文（${String(MAX_SLIDE_HEADING)}字まで）。** ` +
+  `- \`Slide\` の見出しはそのスライドの結論の1文（${String(MAX_SLIDE_HEADING)}字まで）。 ` +
   `本文は text の \`Paragraph\` 1つで ${String(MAX_SLIDE_TEXT)} 字まで（インラインコードの中も数える）。収まらない根拠は details に置く`
 
 /** `REPORT_NOTATION_PROMPT` の原則の `Section` の行だけを、スライドの行に置き換えた記法。 */

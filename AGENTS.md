@@ -4,13 +4,13 @@
 
 ## プロジェクト概要
 
-**tsukumo** は、**キャラクターと一緒に楽しく仕事をするためのターミナル環境**。
+tsukumo は、キャラクターと一緒に楽しく仕事をするためのターミナル環境。
 機能を足す前に `docs/requirements/purpose-and-scope.md`「1. 概要・目的」と「2.2 対象外とすること」を見る。
 Agent SDK で Claude Code を子プロセスとして動かし、表示はすべて HTML。セリフは MCP ツール `speak`、ターンの本文は `report` で受け取る。
 
 TUI は使わず SDK で動かす。設計を変える前に `docs/requirements/constraint-and-environment.md`「3. 技術制約」と `docs/architecture/adr/0008-sdk-instead-of-tui.md` を読む。
 
-- **キャラクターの中身をコードに書かない**（素材と表情の対応は定義ファイル側）
+- キャラクターの中身をコードに書かない（素材と表情の対応は定義ファイル側）
 
 ## よく使うコマンド
 

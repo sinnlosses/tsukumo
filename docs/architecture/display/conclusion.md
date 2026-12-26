@@ -87,7 +87,7 @@
   入れ、`conclusion` と本文に書かない」と「結論は、したことではなく読み手から見た変化で書く」を、
   図の置き方は `figure` の引数の説明に移した。
   未確認の事項は条4で `claims` に確度つきで記述し、確かめなかった画面の変更は `checks` の `unobserved` に添える。
-  条は見出しの太字の名前で引き、番号は並びの目印で外から参照しない（`src/server/report/core/prompt/report-notation.ts`）
+  条は見出しの名前で引き、番号は並びの目印で外から参照しない（`src/server/report/core/prompt/report-notation.ts`）
 - **タスクの作業のレポートは、結論部を「タスク見出し行・見出し・一文」の3段にする**（見本は `docs/history/mockup/report-conclusion-2026-09-30.html` の案A）。
   - **書き手が `report` の任意の引数 `task`（`id` / `name` / `outcome` / `genre`）で渡す。** `outcome` は `finished`
     （作業を終えた）/ `stopped`（止めた）/ `awaiting-answer`（答え待ち）の3つ。どこへ送ったか（主ブランチ・push）は
