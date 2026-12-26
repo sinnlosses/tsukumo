@@ -74,7 +74,7 @@ export function renderSessionSidebar(
     useSession.getState().setConnection("open")
     useSessionOverview.getState().putOverviews(overviews)
     useSessionOverview.getState().showSlot(checkedSessionSlot(1))
-    useSessionSidebar.getState().follow({ overviewsArrived: true, viewportWidth, embedded })
+    useSessionSidebar.getState().follow({ viewportWidth, embedded })
   })
   render(<SessionSidebar />, { wrapper: queryClientWrapper(queryClient) })
   return { selected, sent, rpcCalls: rpcStub.calls }

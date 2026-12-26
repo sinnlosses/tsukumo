@@ -19,7 +19,7 @@ export type SessionSidebarWidth = {
 }
 
 /**
- * `none` は格子の iframe の中と、概況が届く前。`beside` は会話の画面の左に並べ、`folded` は並べられる幅で畳んだ姿。
+ * `none` は格子の iframe の中。`beside` は会話の画面の左に並べ、`folded` は並べられる幅で畳んだ姿。
  * `overlay` は並べられない幅で、開いたときだけ重ねる引き出し。
  */
 export type SessionSidebarPlacement =
@@ -32,14 +32,13 @@ export type ConversationTier = "wide" | "rail" | "phone"
 
 export function sessionSidebarPlacementOf(input: {
   readonly embedded: boolean
-  readonly overviewsArrived: boolean
   readonly viewportWidth: number
   readonly folded: boolean
   readonly drawerOpen: boolean
   /** 動かした幅。まだ動かしていなければ歯車の既定の幅。 */
   readonly width: number
 }): SessionSidebarPlacement {
-  if (input.embedded || !input.overviewsArrived) {
+  if (input.embedded) {
     return { kind: "none" }
   }
   if (input.viewportWidth < BESIDE_MIN_VIEWPORT_PX) {

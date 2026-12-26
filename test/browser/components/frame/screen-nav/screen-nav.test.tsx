@@ -72,7 +72,7 @@ describe("ScreenNav", () => {
 
   it("セッションのサイドバーを並べているあいだは、行に出ている部屋の名前を帯に出さない", () => {
     drawSlot(3)
-    useSessionSidebar.getState().follow({ overviewsArrived: true, viewportWidth: 1440 })
+    useSessionSidebar.getState().follow({ viewportWidth: 1440 })
     renderScreenNav()
     expect(screen.queryAllByText("菜の花の間")).toEqual([])
 

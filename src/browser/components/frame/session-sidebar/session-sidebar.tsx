@@ -45,8 +45,9 @@ type OpenedDialog =
 export function SessionSidebar(): ReactElement {
   const placement = useSessionSidebar((state) => state.placement)
   const closeDrawer = useSessionSidebar((state) => state.closeDrawer)
+  const arrived = useSessionOverview((state) => state.overviews !== undefined)
   const overviews = useSessionOverview((state) => state.overviews) ?? []
-  const worktreeList = useWorktreeList(overviews, { enabled: placement.kind !== "none" })
+  const worktreeList = useWorktreeList(overviews, { enabled: arrived && placement.kind !== "none" })
   const groups = sidebarGroupsOf(overviews, worktreeList)
   const selectSession = useSessionSelection()
   const close = useSessionClose()
@@ -60,7 +61,8 @@ export function SessionSidebar(): ReactElement {
     worktreeList === undefined ? path : tildePath(path, worktreeList.home)
   useSidebarKey(overviewsInRowOrder(groups), selectSession)
 
-  const list = (
+  // 概況が届くまでは場所だけを取り、中身は描かない（件数 0 と読める行を出さず、作業ツリーも読まない）。
+  const list = arrived && (
     <SessionList
       groups={groups}
       onSelect={selectSession}

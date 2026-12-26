@@ -21,9 +21,8 @@ describe("sessionSidebarPlacementOf", () => {
     expect(placementAt({ viewportWidth: 1000, folded: true }).kind).toBe("overlay")
   })
 
-  it("格子の iframe の中と、概況が届く前は置かない", () => {
+  it("格子の iframe の中では置かない", () => {
     expect(placementAt({ embedded: true })).toEqual({ kind: "none" })
-    expect(placementAt({ overviewsArrived: false })).toEqual({ kind: "none" })
   })
 
   it("幅は 240px から 480px まで、会話の画面に 761px を残す範囲に収める", () => {
@@ -60,7 +59,6 @@ type PlacementInput = Parameters<typeof sessionSidebarPlacementOf>[0]
 function placementAt(change: Partial<PlacementInput>): SessionSidebarPlacement {
   return sessionSidebarPlacementOf({
     embedded: false,
-    overviewsArrived: true,
     viewportWidth: 1440,
     folded: false,
     drawerOpen: false,
