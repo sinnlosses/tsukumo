@@ -108,7 +108,7 @@ function handleStopAll({ response, hub }: HubExchange): void {
   runAfterReply(hub.onStopAll)
 }
 
-/** ページから port だけを受けて所在を読み直し、その部屋の URL と cwd をホストに渡す。 */
+/** ページから port だけを受けて所在を読み直し、その部屋の URL をホストに渡す。 */
 async function handleBringToFront(
   { response, hub, states }: HubExchange,
   route: RouteOf<"bring-to-front">,
@@ -123,9 +123,7 @@ async function handleBringToFront(
     ({ location, owner }) => location.port === route.port && owner.kind === "external",
   )?.location
   const reply = roomBringToFrontReply(
-    room === undefined
-      ? { kind: "room-missing" }
-      : await bringViewToFront({ url: room.url, cwd: room.cwd }),
+    room === undefined ? { kind: "room-missing" } : await bringViewToFront(room.url),
   )
   writeText(response, reply.status, reply.body)
 }

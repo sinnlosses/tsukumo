@@ -6,7 +6,7 @@
 //
 // 操作は「ビューを見せる」と「ファイルを開く」の2つと、持つホストだけが付ける任意の操作「タブの知らせ」（`noticeView`）と「ビューを前に出す」（`bringViewToFront`）。
 // 見せたビューを閉じる手段と、まだ見えているかを問う手段と、そのビューを前に出す手段は「見せる」の結果に付く。
-// 画面も入力もブラウザのページ側で完結するので、ホストに頼るのは「そのページをどこかに出す」「レポートに書かれたファイルをホストのエディタで開く」「隠れているタブに知らせる」「別の tsukumo が配るビューのタブへ移る」に絞ってある。
+// 画面も入力もブラウザのページ側で完結するので、ホストに頼るのは「そのページをどこかに出す」「レポートに書かれたファイルをホストで開く」「隠れているタブに知らせる」「別の tsukumo が配るビューのタブへ移る」に絞ってある。
 
 /** ホストへの依頼の結果。失敗しても呼び出し側は続行できる。 */
 export type HostResult =
@@ -57,7 +57,7 @@ export type Host = {
    */
   readonly showView: (url: string) => Promise<ShowViewResult>
   /**
-   * ファイルを1つ、ホストのエディタで開く。`path` は `cwd` 相対か絶対パスで、`cwd` はそのファイルを開くセッションの作業先。
+   * ファイルを1つ、ホストで開く。`path` は `cwd` 相対か絶対パスで、`cwd` はそのファイルを開くセッションの作業先。
    * 相対パスを tsukumo 自身の `process.cwd()` から解かない。
    * 任意の文字列を通してよいかどうかは判断しないので、呼び出し側が git 管理下にあるかを確かめてから渡す（`openTrackedFile`）。
    * 行番号は渡さない（いまのホストに口が無い）。
@@ -67,11 +67,7 @@ export type Host = {
   readonly noticeView?: (url: string, notice: ViewNotice) => Promise<HostResult>
   /**
    * `url` のビューを開いているタブを探して前に出す。持たないホストには付けない。
-   * `cwd` はそのビューを配る tsukumo を起こしたディレクトリ。
    * 探す範囲は tsukumo を起こした場所に絞らず、タブが無ければ新しく開かない。
    */
-  readonly bringViewToFront?: (view: {
-    readonly url: string
-    readonly cwd: string
-  }) => Promise<BringViewToFrontResult>
+  readonly bringViewToFront?: (url: string) => Promise<BringViewToFrontResult>
 }

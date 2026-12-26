@@ -56,7 +56,7 @@ export function createCmuxHost(options: { readonly workspaceId?: string }): Host
   return {
     showView: (url) => showView(url, workspaceArgs),
     openFile: (file) => openFile(file),
-    bringViewToFront: (view) => bringViewToFront(view.url),
+    bringViewToFront: (url) => bringViewToFront(url),
   }
 }
 

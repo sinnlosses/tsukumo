@@ -27,7 +27,7 @@ export function createBrowserHost(): Host {
 
 /**
  * 書き出した最終レポートを開く（`browser` は `open <パス>`、`finder` は `open -R <パス>`）。
- * ホストの種類に関わらず `open` を使う（Orca のホストの `openFile` はエディタで開くため）。
+ * ホストの種類に関わらず `open` を使う（ホストの `openFile` の開き先は、cmux がファイルのプレビューのタブ、browser が OS の既定のアプリと違うため）。
  * 渡すのは書き出した側が書いたと覚えているパスだけ。
  */
 export async function openExportedFile(path: string, mode: "browser" | "finder"): Promise<boolean> {
