@@ -13,7 +13,7 @@ import {
   writeInstanceLocation,
 } from "../server/view-server/adapter/instance-location-file.ts"
 import type { SwallowedFailurePlace } from "../shared/diagnostic/swallowed-failure.ts"
-import type { SessionAssembly, StartedSession } from "./session-start.ts"
+import type { SessionAssembly } from "./session-start.ts"
 import type { StartupAssembly } from "./startup-assembly.ts"
 import { openViewAfterRegisteringExit } from "./startup-order.ts"
 import type { WiringDriver } from "./wiring-context.ts"
@@ -27,15 +27,11 @@ export async function registerExitAndOpenView(options: {
   readonly devServer: boolean
   readonly startup: StartupAssembly
   readonly sessionAssembly: SessionAssembly
-  readonly started: {
-    readonly url: string
-    readonly port: number
-    readonly session: StartedSession
-  }
+  readonly started: { readonly url: string; readonly port: number }
 }): Promise<void> {
   const { config, startup, sessionAssembly } = options
-  const { session, ...view } = options.started
-  const { reportFailure, usageLogs } = startup
+  const view = options.started
+  const { reportFailure, usageLogs, sessions } = startup
   const clock = startup.context.now
   let removeInstanceLocation = keepInstanceLocation
   let openedView: OpenedFakeView = { tracked: false }
@@ -43,8 +39,12 @@ export async function registerExitAndOpenView(options: {
   openedView = await openViewAfterRegisteringExit({
     registerExit: () => {
       stopSessionOnExit(
-        session.manager.close,
-        session.closeLogs,
+        () => {
+          for (const { slot } of sessions.entries()) {
+            sessions.remove(slot)?.manager.close()
+          }
+        },
+        usageLogs.closeAll,
         () => {
           removeInstanceLocation()
         },

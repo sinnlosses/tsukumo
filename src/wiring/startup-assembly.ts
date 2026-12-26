@@ -1,5 +1,5 @@
 // ビューとセッションの両側が共有する入れ物の組み立てと、両側を起こして繋ぐところ。
-// サーバに1つの入れ物（記録の口・画像の棚・ホスト）は `assembleStartup` が、
+// サーバに1つの入れ物（記録の口・画像の棚・ホスト・セッションレジストリ・占有の共有・迎えの覚え）は `assembleStartup` が、
 // セッションごとの入れ物（Beads の読み・いま出すキャラクター）は `assembleSession` が1つずつ作って両側へ渡す。
 // 両側が別の入れ物を持つと、片側が置いたものをもう片側が引けない。
 
@@ -20,10 +20,27 @@ import {
 import { createBeadsStampReader } from "../server/repository/adapter/beads/beads.ts"
 import { readHeadSha } from "../server/repository/adapter/change-count.ts"
 import {
+  createSessionClaimFile,
+  defaultSessionClaimPlace,
+} from "../server/session-driver/adapter/session-claim-file.ts"
+import {
   createPromptImageShelf,
   type PromptImageShelf,
 } from "../server/session-driver/core/prompt-image-shelf.ts"
+import {
+  createSessionClaimShare,
+  type SessionClaimShare,
+} from "../server/session-driver/core/session/session-claim.ts"
+import {
+  createSessionRegistry,
+  type SessionRegistry,
+  type SessionSlot,
+} from "../server/session/core/session-registry.ts"
 import { createOpenTaskReader, twClaimsRunner } from "../server/usage/adapter/tw-claim-list.ts"
+import {
+  createWelcomeKeeper,
+  type WelcomeKeeper,
+} from "../server/welcome-greeting/core/kept-welcome.ts"
 import type { SwallowedFailurePlace } from "../shared/diagnostic/swallowed-failure.ts"
 import { wireAchievement } from "./achievement.ts"
 import { wireArchitectureMap } from "./architecture-map.ts"
@@ -53,6 +70,10 @@ export type StartupAssembly = {
   readonly host: Host
   /** サーバに1つの組み立てが返した `/rpc` の読み口を束ねたもの。 */
   readonly rpc: Omit<ViewDeliveryOptions["rpc"], keyof SessionAssembly["rpc"]>
+  readonly sessions: SessionRegistry<StartedSession>
+  /** 占有ファイルはプロセスに1つで、レジストリの全セッションがこの共有の `join` 越しに書く。 */
+  readonly sessionClaimShare: SessionClaimShare
+  readonly welcomeKeeper: WelcomeKeeper<SessionSlot>
 }
 
 /** サーバに1つの入れ物を組み立てる。雑談の画像を日の始まりごとに消すタイマーもここで仕掛ける。 */
@@ -96,6 +117,16 @@ export function assembleStartup(
       ...autoMemory.rpc,
       readUserPlainWords: userPlainWordReader(driver),
     },
+    sessions: createSessionRegistry<StartedSession>(),
+    sessionClaimShare: createSessionClaimShare(
+      createSessionClaimFile({
+        place: defaultSessionClaimPlace(),
+        reportFailure: (error) => {
+          reportFailure({ feature: "session", place: "session-claim" }, error)
+        },
+      }),
+    ),
+    welcomeKeeper: createWelcomeKeeper<SessionSlot>(),
   }
 }
 
@@ -142,7 +173,7 @@ export function assembleSession(
 }
 
 /**
- * ビューを配り始め、配れたらセッションを起こして繋ぐ。
+ * ビューを配り始め、配れたら起動時のセッションを起こしてレジストリに加え、ビューに繋ぐ。
  * 先に配れることを確かめてから起こすので、ポートが取れずに終わるときに claude の子プロセスを残さない。
  */
 export async function startViewAndSession(
@@ -152,12 +183,7 @@ export async function startViewAndSession(
   prerequisites: StartupPrerequisites,
   devServer: boolean,
 ): Promise<
-  | {
-      readonly kind: "ok"
-      readonly url: string
-      readonly port: number
-      readonly session: StartedSession
-    }
+  | { readonly kind: "ok"; readonly url: string; readonly port: number }
   | { readonly kind: "failed"; readonly reason: string }
 > {
   const view = await startViewDelivery({
@@ -179,20 +205,24 @@ export async function startViewAndSession(
   // セッションの印の目印は、実際に待ち受けているポートから決まる（`sessionTag`）。
   // 同じディレクトリで2つめを起こすとポートがずれるので、目印も分かれる。
   // 設定のポートではなく `view.port` を渡すこと。
-  const session = await startSession({
-    config,
-    context: startup.context,
-    sessionAssembly,
-    usageLogs: startup.usageLogs,
-    promptImageShelf: startup.promptImageShelf,
-    reportImageShelf: startup.reportImageShelf,
-    viewPort: view.port,
-    viewUrl: view.url,
-    host: startup.host,
-    plugins: prerequisites.plugins,
-  })
-  view.connect(session)
-  return { kind: "ok", url: view.url, port: view.port, session }
+  const { entry } = await startup.sessions.add((slot) =>
+    startSession({
+      config,
+      context: startup.context,
+      sessionAssembly,
+      usageLogs: startup.usageLogs,
+      promptImageShelf: startup.promptImageShelf,
+      reportImageShelf: startup.reportImageShelf,
+      viewPort: view.port,
+      viewUrl: view.url,
+      host: startup.host,
+      plugins: prerequisites.plugins,
+      claimStore: startup.sessionClaimShare.join(),
+      welcomeKeeper: startup.welcomeKeeper.forSlot(slot),
+    }),
+  )
+  view.connect(entry)
+  return { kind: "ok", url: view.url, port: view.port }
 }
 
 /**

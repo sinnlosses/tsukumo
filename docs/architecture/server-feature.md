@@ -77,6 +77,8 @@
   `/rpc` の読む関数を持つ機能は `rpc` も返し、`src/wiring/view-delivery.ts` はそれを spread で結ぶだけにする
   （セッションが繋がってから本物になる読む関数だけは、配信が「取れない」から差し替える形で持つ）。
   `WiringContext` は `src/wiring/startup-assembly.ts` の `assembleStartup` が作り、`startViewDelivery` と `startSession` の両側の組み立てに渡す。
+  サーバに1つのセッションレジストリ（`SessionRegistry`）・占有の共有（`SessionClaimShare`）・迎えの覚え（`WelcomeKeeper`）も `assembleStartup` が作り、
+  `startSession` へは共有の `join` が返す1件ぶんの書き置きと、番号の `forSlot` が返す1つぶんの覚えだけを渡す（番号は渡さない）。
   セッションごとの入れ物（キャラクター・成果・リポジトリ・地図・ワークフローの設定・`HEAD`）は、同じファイルの `assembleSession` が
   セッションの作業場所（`SessionWorkplace`）の cwd から作り、両側へ渡す。
   機能を足すときに触るのは、その機能の組み立てと、結ぶ行だけ。関数の揃いは結ぶ側の型検査が見る。

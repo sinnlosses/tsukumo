@@ -24,10 +24,6 @@ import {
   transcriptPresence,
   writeUserSessionTitle,
 } from "../server/session-driver/adapter/sdk/sdk-session.ts"
-import {
-  createSessionClaimFile,
-  defaultSessionClaimPlace,
-} from "../server/session-driver/adapter/session-claim-file.ts"
 import { createSessionPinFile } from "../server/session-driver/adapter/session-pin-file.ts"
 import {
   createHibernatingDriver,
@@ -44,7 +40,10 @@ import {
   createSessionCatalog,
   type SessionCatalog,
 } from "../server/session-driver/core/session/session-catalog.ts"
-import { createSessionClaim } from "../server/session-driver/core/session/session-claim.ts"
+import {
+  createSessionClaim,
+  type SessionClaimStore,
+} from "../server/session-driver/core/session/session-claim.ts"
 import { sessionTag } from "../server/session-driver/core/session/session-mark.ts"
 import {
   readRememberedBackgroundModels,
@@ -95,6 +94,8 @@ export function wireSessionLaunch(options: {
   readonly character: CurrentCharacter
   /** 起こすたびに流す、いまのアイテムの一覧と席（`wireItem` の `itemsEvent`）。 */
   readonly itemsEvent: () => SessionEvent
+  /** このセッション1件ぶんの占有の書き置き（`SessionClaimShare` の `join`）。 */
+  readonly claimStore: SessionClaimStore
   /**
    * ビューが実際に待ち受けているポート。セッションの印の目印がここから決まる（`sessionTag`）。
    * 同じディレクトリで2つめを起こすとポートがずれ、目印も分かれるので、互いのセッションを取り合わない。
@@ -132,20 +133,14 @@ export function wireSessionLaunch(options: {
     | "renameSession"
     | "isSessionOccupied"
   >
-  /** このプロセスの占有ファイルを消す（プロセスを閉じるとき）。 */
+  /** このセッションのIDを占有ファイルから外す（セッションを閉じるとき）。 */
   readonly releaseSessionClaim: () => void
 } {
   const { context, workplace, config, character, viewPort } = options
   const reportFailure = failureDiagnostic(options.diagnosticLog, context.now)
   // 印の付いたセッションの一覧。ここで1回読み始め、起こし直しはメモリの一覧から切り替え先を出す。
   const sessionCatalog = chooseSessionCatalog(context, workplace, reportFailure)
-  const sessionClaim = createSessionClaim(
-    createSessionClaimFile({
-      place: defaultSessionClaimPlace(),
-      reportFailure: (error) =>
-        reportFailure({ feature: "session", place: "session-claim" }, error),
-    }),
-  )
+  const sessionClaim = createSessionClaim(options.claimStore)
   return {
     manager: {
       launchSession: createSessionLaunch<CharacterPack>({

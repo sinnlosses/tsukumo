@@ -1,4 +1,4 @@
-// 書けた迎えの挨拶と反応の行を、プロセスの中でセッションごとに覚え、同じセッションへ戻る代でそのまま出し直す。
+// 書けた迎えの挨拶と反応の行をサーバに1つの覚えで番号とセッションごとに覚え、同じ番号の同じセッションへ戻る代でそのまま出し直す。
 // 続きから迎える代では、残りの差し込み口を持つ挨拶だけを出し直す（持たなければ書かせる側に回す）。
 // ディスクには書かない。
 
@@ -19,8 +19,14 @@ export type WelcomeWritingEvent = Extract<
   { readonly kind: "welcome-greeting-changed" | "reactions-written" }
 >
 
-/** プロセスに1つ持つ。 */
-export type WelcomeKeeper = {
+/** サーバに1つ持つ。`Slot` はレジストリの番号の型。 */
+export type WelcomeKeeper<Slot> = {
+  /** 番号1つぶんの覚えの口。同じ番号なら何度呼んでも同じ覚えを見る。 */
+  readonly forSlot: (slot: Slot) => SlotWelcomeKeeper
+}
+
+/** 番号1つぶんの覚え。 */
+export type SlotWelcomeKeeper = {
   /** 代を起こすたびに呼ぶ。`emit` はその代で受け取る関数。 */
   readonly noteLaunched: (
     start: WelcomeLaunchStart,
@@ -46,8 +52,18 @@ type KeptWelcome = {
   readonly reactions: WrittenReactionsState
 }
 
-export function createWelcomeKeeper(): WelcomeKeeper {
-  const kept = new Map<SessionId, KeptWelcome>()
+export function createWelcomeKeeper<Slot>(): WelcomeKeeper<Slot> {
+  const keptBySlot = new Map<Slot, Map<SessionId, KeptWelcome>>()
+  return {
+    forSlot: (slot) => {
+      const kept = keptBySlot.get(slot) ?? new Map<SessionId, KeptWelcome>()
+      keptBySlot.set(slot, kept)
+      return slotWelcomeKeeper(kept)
+    },
+  }
+}
+
+function slotWelcomeKeeper(kept: Map<SessionId, KeptWelcome>): SlotWelcomeKeeper {
   return {
     noteLaunched: (start, emit) => {
       let sessionId: SessionId | undefined = start.kind === "resume" ? start.sessionId : undefined

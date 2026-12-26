@@ -1,8 +1,10 @@
-// このプロセスがいま持っているセッションのIDを占有ファイルに書き、ほかの tsukumo の占有ファイルと突き合わせる。
+// このプロセスのレジストリの全セッションがいま持っているセッションのIDを占有ファイルに書き、ほかの tsukumo の占有ファイルと突き合わせる。
+// 占有ファイルはプロセスに1つで、全セッションが `createSessionClaimShare` の1件ぶんの口越しに共有する。
+// レジストリの中の同じセッションの重なりも、この共有がほかの1件のIDとして見せて断る。
 // 占有ファイルに載せるのは pid とセッションIDだけ（会話の中身・見出し・ポート・印は載せない）。
 // 書き置きと生存の確かめは渡された `SessionClaimStore` 越しに頼み、ここは外の世界に触らない。
 
-import { isPlainObject } from "remeda"
+import { isPlainObject, unique } from "remeda"
 
 import type { SessionEvent } from "../../../../shared/session/session-event.ts"
 import { isSessionId, type SessionId } from "../../../../shared/session/session-id.ts"
@@ -15,7 +17,7 @@ export type SessionReservation = "reserved" | "occupied"
 export type SessionClaimStore = {
   /** 自分の占有ファイルを書き換える。空なら自分の占有ファイルを消す。投げない。 */
   readonly write: (sessionIds: readonly SessionId[]) => void
-  /** 生きているほかのプロセスが占有ファイルに書いたセッションのID。読めないときは空。 */
+  /** 生きているほかのプロセスが占有ファイルに書いたセッションのID（共有の1件ぶんの口では、共有の中のほかの1件のIDも）。読めないときは空。 */
   readonly readOthers: () => Promise<readonly SessionId[]>
 }
 
@@ -32,10 +34,41 @@ export type SessionClaim = {
    * ほかに同じIDがあれば足したIDを外して `occupied` を返す（同時に選んだ2つのウィンドウは、少なくとも一方が相手を見る）。
    */
   readonly reserve: (sessionId: SessionId) => Promise<SessionReservation>
-  /** ほかの tsukumo がそのIDを占有ファイルに書いているか。自分の占有ファイルには書かない。 */
+  /** ほかの tsukumo か、共有の中のほかのセッションがそのIDを持っているか。自分の占有ファイルには書かない。 */
   readonly isOccupied: (sessionId: SessionId) => Promise<boolean>
   /** 占有ファイルを消す（起こし直しに失敗したとき・閉じるとき）。 */
   readonly withdraw: () => void
+}
+
+/** 1つの書き置きを、レジストリの全セッションで分けて持つ口。 */
+export type SessionClaimShare = {
+  /** セッション1件ぶんの書き置きを返す。その `readOthers` は、ほかの tsukumo のIDに共有の中のほかの1件のIDを足して返す。 */
+  readonly join: () => SessionClaimStore
+}
+
+export function createSessionClaimShare(store: SessionClaimStore): SessionClaimShare {
+  const members = new Map<symbol, readonly SessionId[]>()
+  const heldIds = (except?: symbol): readonly SessionId[] =>
+    unique([...members].flatMap(([member, ids]) => (member === except ? [] : ids)))
+  return {
+    join: () => {
+      const member = Symbol("session-claim-member")
+      return {
+        write: (sessionIds) => {
+          if (sessionIds.length === 0) {
+            members.delete(member)
+          } else {
+            members.set(member, sessionIds)
+          }
+          store.write(heldIds())
+        },
+        readOthers: async () => {
+          const others = await store.readOthers()
+          return [...others, ...heldIds(member)]
+        },
+      }
+    },
+  }
 }
 
 /** 占有ファイル1つの中身。 */

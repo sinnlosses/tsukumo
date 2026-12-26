@@ -1,7 +1,7 @@
 // 迎えの挨拶と反応の行の配線。代を起こすたびに、起こす代のパックで両方を背景で書かせ
 // （続きから起こした代は組み直した履歴から決めた迎え方で）、
 // その代で受け取る関数に `/clear` が流れるたびに挨拶だけを書き直す。
-// 同じプロセスの中で前に書けたセッションへ続きから戻る代は、書かせずに覚えたものを出し直す
+// 同じ番号で前に書けたセッションへ続きから戻る代は、書かせずにサーバに1つの覚えから出し直す
 // （続きから迎える代では、残りの差し込み口を持つ挨拶だけ）。
 
 import { localCalendarAt } from "../server/adapter/local-time.ts"
@@ -15,7 +15,7 @@ import {
   readRecentWelcomeGreetings,
   writeRecentWelcomeGreetings,
 } from "../server/welcome-greeting/adapter/welcome-greeting-memory.ts"
-import { createWelcomeKeeper } from "../server/welcome-greeting/core/kept-welcome.ts"
+import type { SlotWelcomeKeeper } from "../server/welcome-greeting/core/kept-welcome.ts"
 import { resumedWelcome } from "../server/welcome-greeting/core/resumed-welcome.ts"
 import { createWelcomeGreeter } from "../server/welcome-greeting/core/welcome-greeter.ts"
 import {
@@ -33,6 +33,7 @@ export function wireWelcomeGreeting(
   context: WiringContext,
   { cwd, inheritedEnv }: SessionWorkplace,
   diagnosticLog: DiagnosticLog,
+  keeper: SlotWelcomeKeeper,
 ): {
   /**
    * 代を起こすたびに呼ぶ。`onEvent` はその代で受け取る関数、`restored` はその代で組み直した履歴。
@@ -48,7 +49,6 @@ export function wireWelcomeGreeting(
 } {
   const { throwawayQuery } = context
   const reportFailure = failureDiagnostic(diagnosticLog, context.now)
-  const keeper = createWelcomeKeeper()
   return {
     noteLaunched: (seed, onEvent, restored) => {
       if (context.driver.kind === "fake" || seed.chat) {

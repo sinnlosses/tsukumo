@@ -11,11 +11,13 @@ import type { ReportImageShelf } from "../server/report/core/image/report-image-
 import type { readHeadSha } from "../server/repository/adapter/change-count.ts"
 import { runGit } from "../server/repository/adapter/git.ts"
 import type { PromptImageShelf } from "../server/session-driver/core/prompt-image-shelf.ts"
+import type { SessionClaimStore } from "../server/session-driver/core/session/session-claim.ts"
 import { EVENT_BATCH_INTERVAL_MS } from "../server/session/core/event/event-batch.ts"
 import type { SessionManager } from "../server/session/core/session-manager-port.ts"
 import { createSessionManager } from "../server/session/core/session-manager.ts"
 import type { TokenUsageLog } from "../server/usage/core/token-usage.ts"
 import type { SocketRouter } from "../server/view-server/adapter/rpc/session-socket.ts"
+import type { SlotWelcomeKeeper } from "../server/welcome-greeting/core/kept-welcome.ts"
 import type { wireAchievement } from "./achievement.ts"
 import type { wireArchitectureMap } from "./architecture-map.ts"
 import { wireCharacterPack } from "./character-pack.ts"
@@ -74,6 +76,10 @@ export type SessionStartOptions = {
   /** レポートのパスを開き、タブの知らせを出すホスト。 */
   readonly host: Host
   readonly plugins: SessionPlugins
+  /** このセッション1件ぶんの占有の書き置き（`SessionClaimShare` の `join`）。 */
+  readonly claimStore: SessionClaimStore
+  /** このセッションの番号1つぶんの迎えの覚え（`WelcomeKeeper` の `forSlot`）。 */
+  readonly welcomeKeeper: SlotWelcomeKeeper
 }
 
 /** 起こしたセッションと、開いたタブがそれを触るコマンドの手続き。 */
@@ -81,8 +87,6 @@ export type StartedSession = {
   readonly manager: SessionManager
   /** `/ws` に載せるルータ。書き込みの関数の中身はここで選んで渡す。 */
   readonly socketRouter: SocketRouter
-  /** ここで作った追記の口を閉じ、書き残しがファイルに渡るのを待つ。プロセスを終える前に待つ。 */
-  readonly closeLogs: () => Promise<void>
 }
 
 /** セッションを1つ起こし、開いたタブから触れる窓口を返す。 */
@@ -98,7 +102,12 @@ export async function startSession(options: SessionStartOptions): Promise<Starte
   const firstViewer = Promise.withResolvers<void>()
 
   const diary = wireDiary(context, workplace)
-  const welcomeGreeting = wireWelcomeGreeting(context, workplace, diagnosticLog)
+  const welcomeGreeting = wireWelcomeGreeting(
+    context,
+    workplace,
+    diagnosticLog,
+    options.welcomeKeeper,
+  )
   const usageReview = wireUsageReview(context, workplace, options.plugins.mountWorkflowPlugin)
   const item = wireItem(workplace)
   const presentScene = wirePresentScene({
@@ -113,6 +122,7 @@ export async function startSession(options: SessionStartOptions): Promise<Starte
     config,
     character,
     itemsEvent: item.itemsEvent,
+    claimStore: options.claimStore,
     viewPort: options.viewPort,
     plugins: options.plugins,
     firstViewer: firstViewer.promise,
@@ -193,7 +203,6 @@ export async function startSession(options: SessionStartOptions): Promise<Starte
       },
     },
     socketRouter,
-    closeLogs: usageLogs.closeAll,
   }
 }
 

@@ -21,6 +21,7 @@
    知らせる）、取り込んだプラグインを読めるか（成果物とこれは互いに依らないので並べて読む。`startup-order.ts`）、
    fake driver なら疑似セッションを読めるか
 3. `startup-assembly.ts` がビューとセッションの両側が共有する入れ物（記録の口・画像の棚・Beads の読み）を1つずつ作る。
+   サーバに1つのセッションレジストリ・占有の共有（占有ファイルはプロセスに1つ）・迎えの覚えも `assembleStartup` が作る。
    いま出すキャラクターは、`current-character.ts` が組み立てる `character-pack` の持ち主（`current-character-pack.ts`）が
    初期パック（指定されたもの・覚えていたもの・既定）を決める。**以降このパックの持ち回りはその持ち主に閉じる**
 4. `view-delivery.ts` が**起動トークン**を1つ作り、`server.ts` を `127.0.0.1` で listen させる
@@ -28,8 +29,10 @@
 5. `session-start.ts` が `session-manager.ts` にセッションを1つ作る。駆動は `TSUKUMO_DRIVER` が
    `fake` なら fake driver、それ以外は SDK。起動は常に新規のセッション（「セッションの復元と複数化」）
    （どちらも起こす組み立ての `src/wiring/session-launch.ts`）。会話のアーカイブの project 名を取る git の問い合わせは
-   組み立てと重ねて先に起こす。起こしたセッションは `view-delivery.ts` の `connect` で `/ws` に繋ぐ
-6. `view-opening.ts` が終了のハンドラを登録し（`startup-order.ts`。タブを開く間に Ctrl-C を受けても claude の子プロセスを残さない）、
+   組み立てと重ねて先に起こす。`startViewAndSession` が起こしたセッションをレジストリに加え
+   （占有の共有の `join` と、番号の迎えの覚えの `forSlot` を渡す）、`view-delivery.ts` の `connect` で `/ws` に繋ぐ
+6. `view-opening.ts` が終了のハンドラを登録し（`startup-order.ts`。タブを開く間に Ctrl-C を受けても claude の子プロセスを残さない。
+   終了ではレジストリの全件を外して閉じ、記録の口を1回閉じる）、
    起動したことと URL を出し、所在のファイルを書いてから、ホストのポートで
    `http://127.0.0.1:<port>/?t=<token>` を開く（失敗しても続行）。期限切れの診断ログ・入力の記録・会話の画像は、
    画面を出すことに要らないので、知らせたあとに回して消す

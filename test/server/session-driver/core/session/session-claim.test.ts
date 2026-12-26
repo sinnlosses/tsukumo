@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest"
 
 import {
   createSessionClaim,
+  createSessionClaimShare,
   readSessionClaimRecord,
   type SessionClaimStore,
 } from "../../../../../src/server/session-driver/core/session/session-claim.ts"
@@ -145,6 +146,59 @@ describe("createSessionClaim", () => {
     expect(await claim.isOccupied(SESSION_A)).toBe(false)
     expect(await claim.isOccupied(OTHER_SESSION)).toBe(false)
     expect(written).toEqual([["session-a"]])
+  })
+})
+
+describe("createSessionClaimShare", () => {
+  it("同じ共有から join した2件は、1つの書き置きに両方のIDの和を書く", () => {
+    const { store, written } = fakeStore()
+    const share = createSessionClaimShare(store)
+    const first = createSessionClaim(share.join())
+    const second = createSessionClaim(share.join())
+
+    first.noteLaunched({ kind: "resume", sessionId: SESSION_A })
+    second.noteLaunched({ kind: "resume", sessionId: SESSION_B })
+
+    expect(written).toEqual([["session-a"], ["session-a", "session-b"]])
+  })
+
+  it("片方が持つIDへの他方の reserve は occupied で、他方の isOccupied は真", async () => {
+    const { store, written } = fakeStore()
+    const share = createSessionClaimShare(store)
+    const first = createSessionClaim(share.join())
+    const second = createSessionClaim(share.join())
+    first.noteLaunched({ kind: "resume", sessionId: SESSION_A })
+    second.noteLaunched({ kind: "new" })
+
+    expect(await second.reserve(SESSION_A)).toBe("occupied")
+    expect(await second.isOccupied(SESSION_A)).toBe(true)
+    expect(await first.isOccupied(SESSION_A)).toBe(false)
+    expect(written.at(-1)).toEqual(["session-a"])
+  })
+
+  it("ほかの tsukumo の占有ファイルのIDも、共有の中のほかの1件のIDと並べて見る", async () => {
+    const { store } = fakeStore([OTHER_SESSION])
+    const share = createSessionClaimShare(store)
+    const first = createSessionClaim(share.join())
+    const second = createSessionClaim(share.join())
+    first.noteLaunched({ kind: "resume", sessionId: SESSION_A })
+
+    expect(await second.reserve(OTHER_SESSION)).toBe("occupied")
+    expect(await second.reserve(SESSION_B)).toBe("reserved")
+  })
+
+  it("両方が withdraw すると空を書く", () => {
+    const { store, written } = fakeStore()
+    const share = createSessionClaimShare(store)
+    const first = createSessionClaim(share.join())
+    const second = createSessionClaim(share.join())
+    first.noteLaunched({ kind: "resume", sessionId: SESSION_A })
+    second.noteLaunched({ kind: "resume", sessionId: SESSION_B })
+
+    first.withdraw()
+    second.withdraw()
+
+    expect(written.slice(-2)).toEqual([["session-b"], []])
   })
 })
 

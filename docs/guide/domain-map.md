@@ -42,7 +42,7 @@ classDiagram
 
 | 語             | 1行の意味                                        | 用語集                                              | 主な型                                                                          |
 | -------------- | ------------------------------------------------ | --------------------------------------------------- | ------------------------------------------------------------------------------- |
-| セッション     | SDK の `query` 1つ。tsukumo 1プロセスに1つ       | `docs/glossary/session-and-plan.md`                 | `src/shared/session/session-state.ts`（`SessionState`）                         |
+| セッション     | SDK の `query` 1つ。レジストリが番号つきで持つ   | `docs/glossary/session-and-plan.md`                 | `src/shared/session/session-state.ts`（`SessionState`）                         |
 | ターン         | 利用者の依頼1つに対する応答のまとまり            | `docs/glossary/turn.md`                             | `src/shared/session/turn.ts`（`Turn`）                                          |
 | 依頼           | ターンの頭に立つ、利用者の入力1つ                | `docs/glossary/conversation-phase.md`（依頼の全文） | `src/shared/session/turn.ts`（`TurnRequest`）                                   |
 | セリフ         | `speak` ツールの `text`。会話のための言葉        | `docs/glossary/speech.md`                           | `src/shared/session/turn-speech.ts`（`Speech`）                                 |
