@@ -95,6 +95,7 @@ export function writeTokenColors(node: HTMLPreElement): void {
  * 拡大の面は図を画像にして開き、ページのカスタムプロパティを読めないので、角と色は値に解いて書く。
  * 角は rx の無い箱と、rx が 5 の箱（状態・角の丸い箱）にそろえ、高さの半分の rx（丸い端の箱）は残す。
  * エッジラベルは地の矩形を消し、字の縁取りで線と分ける（群の地の上でも矩形が浮かない）。
+ * 矢印の番号の丸は縮める（mermaid の半径 12 では、矢印の 10px 下から始まる注記に重なる）。
  * mermaid は字の幅を canvas で測るので、字の組みは継いだ値（画面の `pre`・拡大の面の画像の既定）に依らず canvas と同じにする。
  */
 function figureSheet(scope: string, radius: string, surface: string): string {
@@ -103,6 +104,7 @@ function figureSheet(scope: string, radius: string, surface: string): string {
     `${scope} g.node > rect:is(:not([rx]), [rx="5"]), ${scope} rect.actor { rx: ${radius}; ry: ${radius}; }`,
     `${scope} g.edgeLabel > rect { fill: none; stroke: none; }`,
     `${scope} g.edgeLabel > text { stroke: ${surface}; stroke-width: 5px; stroke-linejoin: round; paint-order: stroke fill; }`,
+    `${scope} circle.sequenceNumberCircle { r: 9px; }`,
   ].join("\n")
 }
 

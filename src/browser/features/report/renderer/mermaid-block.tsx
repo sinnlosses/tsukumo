@@ -197,6 +197,8 @@ function initializeFor(themeVariables: FigureTheme["variables"]): void {
     theme: "base",
     themeVariables,
     groupTitlePosition: "top-left",
+    // 本文から「3 の呼び出し」と指せるように、`sequenceDiagram` の矢印に番号を振る
+    sequence: { showSequenceNumbers: true },
     securityLevel: "strict",
     suppressErrorRendering: true,
   })

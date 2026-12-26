@@ -16,6 +16,8 @@ declare global {
       readonly themeVariables: Readonly<Record<string, string | boolean>>
       /** 群の題を置く場所。flowchart・状態図などが読む。 */
       readonly groupTitlePosition: "top-left"
+      /** `sequenceDiagram` だけが読む。真なら `autonumber` を書かない図にも矢印の番号を振る。 */
+      readonly sequence: { readonly showSequenceNumbers: boolean }
       readonly securityLevel: string
       /**
        * 失敗したときに `run()`・`mount()` がエラーの絵を要素へ差すのを止める。

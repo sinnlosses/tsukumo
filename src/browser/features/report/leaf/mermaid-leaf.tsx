@@ -4,7 +4,6 @@ import type { ReactElement } from "react"
 
 import type { A2uiReportPart } from "../../../../shared/report/a2ui-report-outline.ts"
 import type { LeafValue } from "../../../domain/report/report-leaf-value.ts"
-import { withSequenceAutonumber } from "../domain/sequence-autonumber.ts"
 import { MermaidFigure } from "../markdown.tsx"
 import { FoldedLeafFrame } from "./report-leaf-frame.tsx"
 
@@ -15,7 +14,7 @@ export function MermaidLeaf(props: {
   const { part, value } = props
   return (
     <FoldedLeafFrame value={value} title={part.title} fit={false} fold={part.fold} swap={false}>
-      <MermaidFigure source={withSequenceAutonumber(part.source)} />
+      <MermaidFigure source={part.source} />
     </FoldedLeafFrame>
   )
 }

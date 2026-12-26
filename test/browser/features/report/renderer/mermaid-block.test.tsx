@@ -17,7 +17,7 @@ vi.mock("../../../../../src/browser/features/report/renderer/theme-color.ts", ()
 
 const scripts: Node[] = []
 
-const initialize = vi.fn<() => void>()
+const initialize = vi.fn<(config: unknown) => void>()
 const renderDiagram = vi.fn<(id: string, code: string) => Promise<{ svg: string }>>()
 
 let MermaidBlock: typeof MermaidBlockComponent
@@ -120,6 +120,19 @@ describe("MermaidBlock の描いた SVG の使い回し", () => {
     expect(again.container.querySelector("rect")?.getAttribute("fill")).toBe(
       "var(--surface-raised, #aabbcc)",
     )
+  })
+
+  it("sequenceDiagram の矢印の番号は、ソースでなく初期化の設定で振る", async () => {
+    render(<MermaidBlock code="sequenceDiagram N1" />)
+    await finishLoading()
+    await waitFor(() => {
+      expect(renderDiagram).toHaveBeenCalledTimes(1)
+    })
+
+    expect(initialize.mock.calls[0]?.[0]).toMatchObject({
+      sequence: { showSequenceNumbers: true },
+    })
+    expect(renderDiagram.mock.calls[0]?.[1]).toBe("sequenceDiagram N1")
   })
 
   it("違うソースは別々に描くが、初期化は1回のまま", async () => {
@@ -563,7 +576,7 @@ describe("mermaid の図の色をトークンの参照で書く", () => {
   // mermaid 13 の形の箱（rx 無し・状態・丸い端）・エッジラベル・参加者の箱を持つ SVG を2つ並べ、規則ごとに当たった要素の名前を返す
   function sheetHits(): readonly (readonly string[])[] {
     const figure = (id: string): string =>
-      `<svg id="${id}"><g class="node"><rect data-id="${id}-box"></rect><rect data-id="${id}-state" rx="5"></rect><rect data-id="${id}-stadium" rx="17.5"></rect></g><g class="edgeLabel"><rect data-id="${id}-label" rx="6"></rect><text data-id="${id}-text"></text></g><rect class="actor" data-id="${id}-actor" rx="3"></rect></svg>`
+      `<svg id="${id}"><g class="node"><rect data-id="${id}-box"></rect><rect data-id="${id}-state" rx="5"></rect><rect data-id="${id}-stadium" rx="17.5"></rect></g><g class="edgeLabel"><rect data-id="${id}-label" rx="6"></rect><text data-id="${id}-text"></text></g><rect class="actor" data-id="${id}-actor" rx="3"></rect><circle class="sequenceNumberCircle" data-id="${id}-number"></circle></svg>`
     document.body.innerHTML = figure("figure-1") + figure("figure-2")
     const style = document.createElement("style")
     style.textContent = theme.resolveFigureTheme(document.body).sheet("figure-1")
