@@ -79,3 +79,31 @@
     stroke: var(--graph-return);
   }
 }
+
+/* 「広げる」のパネル（`data-report-board`）では、`Graph` の図を等倍を越えてパネルの幅まで広げる。
+   mermaid の SVG は `style` に自然な幅の `max-width` を持つので `!important` で外す。
+   図の高さの上限も外す（残すと縦長の図は絵が広がらない。パネルは縦にスクロールする）。 */
+:global([data-report-board])
+  .detail-block
+  .report-captioned:has(svg[data-graph], pre:global(.mermaid)[data-graph-figure]) {
+  inline-size: 100%;
+}
+:global([data-report-board]) .detail-block pre:global(.mermaid)[data-graph-figure] {
+  inline-size: 100%;
+
+  & svg {
+    width: 100%;
+    max-width: 100% !important;
+    max-height: none;
+  }
+}
+:global([data-report-board]) .detail-block .report-svg-figure svg[data-graph] {
+  width: 100%;
+  height: auto;
+  max-height: none;
+}
+
+/* スライドは地が面の色（`--surface-raised`）で、紙を敷かない幅では箱の塗りと同じ色になる。枠の線を `--rule` に上げて輪郭を残す。 */
+.detail-block .report-slide :is(pre:global(.mermaid), .report-svg-figure) {
+  --rule-soft: var(--rule);
+}

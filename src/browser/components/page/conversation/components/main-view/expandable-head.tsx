@@ -70,7 +70,8 @@ export function ExpandableHead(props: ExpandableHeadProps): ReactElement {
           className={styles["report-board"]}
         >
           <div className={styles["report-board-body"]} tabIndex={-1} data-autofocus>
-            <div className={styles["report-board-column"]} ref={columnRef}>
+            {/* `data-report-board` はパネルの中だけで効く図の規則の目印。 */}
+            <div className={styles["report-board-column"]} ref={columnRef} data-report-board="">
               {props.head}
               <Report
                 body={body.report}

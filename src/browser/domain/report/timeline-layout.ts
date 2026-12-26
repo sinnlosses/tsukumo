@@ -1,6 +1,6 @@
 // `timeline` の塊の本体（時刻の軸・行ごとの帯・延びた分・出来事・凡例）を、位置を % にした値に組む。
 
-import { keys, unique } from "remeda"
+import { keys, sortBy, unique } from "remeda"
 
 import type { ReportTimeline } from "../../../shared/report/timeline-block.ts"
 import {
@@ -184,7 +184,8 @@ export function timelineLayoutOf(
   const percent = (at: number): number => share(at - from)
   const emphasis = new Set(block.emphasis)
 
-  const laneNames = unique(["", ...drawn.map(({ row }) => row.lane)])
+  // 群の無い行は見出しを持たないので、群のある行のあとに置く
+  const laneNames = sortBy(unique(drawn.map(({ row }) => row.lane)), (lane) => lane === "")
   const ordered = laneNames.flatMap((lane) => drawn.filter(({ row }) => row.lane === lane))
   const arrowsOf = arrowLayoutOf(block, ordered, percent)
   const waitOf = waitLayoutOf(block, ordered, percent, reading.scale)

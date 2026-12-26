@@ -169,9 +169,8 @@ export function graphLegendItemsOf(
   const { nodes, edges } = readGraphSource(block.source)
   const shapes = GRAPH_SHAPES.filter(({ shape }) => nodes.some((node) => node.shape === shape))
   const shapeItems = !withShapes || shapes.length < 2 ? [] : shapes
-  const changeItems = [...nodes, ...edges].every(({ change }) => change === "unchanged")
-    ? []
-    : GRAPH_CHANGES
+  const changes = new Set([...nodes, ...edges].map(({ change }) => change))
+  const changeItems = GRAPH_CHANGES.filter(({ change }) => changes.has(change))
   return [
     ...shapeItems.map(({ shape, label }): GraphLegendItem => ({ kind: "shape", shape, label })),
     ...changeItems.map(({ change, label }): GraphLegendItem => ({ kind: "change", change, label })),

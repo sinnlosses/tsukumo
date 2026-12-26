@@ -23,7 +23,7 @@ import { useSeenOnce } from "../hooks/use-seen-once.ts"
 import { figureZoomTriggerProps, SvgZoom } from "./figure-zoom.tsx"
 import styles from "./mermaid-block.module.css"
 import { topDownSource } from "./mermaid-figure-measure.ts"
-import { placeInMeasure, shrinkToFull } from "./mermaid-fit.ts"
+import { diagramTextPx, placeInMeasure, shrinkToFull } from "./mermaid-fit.ts"
 import { mermaidFrameHeight } from "./mermaid-frame-height.ts"
 import {
   type FigureTheme,
@@ -62,6 +62,8 @@ let nextId = 0
 
 type MermaidBlockProps = {
   readonly code: string
+  /** `Graph` の図。「広げる」のパネルでは、自然な大きさを越えてパネルの幅まで広げる（`data-graph-figure`）。 */
+  readonly graph?: boolean
 }
 
 export function MermaidBlock(props: MermaidBlockProps): ReactElement {
@@ -152,6 +154,7 @@ export function MermaidBlock(props: MermaidBlockProps): ReactElement {
         ref={mergeRefs(nodeRef, seenRef)}
         className={clsx("mermaid", styles["figure-frame"])}
         data-pending={seen ? undefined : "unseen"}
+        data-graph-figure={props.graph === true ? "" : undefined}
         style={{ [FRAME_HEIGHT_PROPERTY]: `${mermaidFrameHeight(props.code)}px` }}
         {...figureZoomTriggerProps(setZoomed)}
       />
@@ -259,24 +262,33 @@ type TopDownFit = {
 /**
  * どの段でも下回った図を、TD に置き換えたソースで描き直して段に置く（TD の SVG は置き換えたソースを鍵に覚える）。
  * TD にできない図と、TD でも下回る図は、最も広い段に縮めて置く（拡大の印が付く）。
+ * TD でも下回るときは、元の向きと TD のうち縮めた字が大きい側を置く（横に並ぶノードの多い図は TD のほうが小さくなる）。
  * 初めて描くときも覚えた SVG を差すときも、同じソースと幅なら同じ形になる。
  */
 async function fitTopDown(fit: TopDownFit): Promise<void> {
   const { node, code, themeNode, theme, isCancelled } = fit
   const topDown = topDownSource(code)
-  if (topDown !== undefined) {
-    await loadVendorScript(MERMAID_SRC)
-    const cached = drawn.get(topDown)
-    if (cached === undefined) {
-      const diagram = await renderAndRemember(topDown, themeNode, theme)
-      if (isCancelled() || showRendered(node, diagram)) {
-        return
-      }
-    } else if (!isCancelled() && insertDiagram(node, cached)) {
-      return
+  if (topDown === undefined) {
+    if (!isCancelled()) {
+      shrinkToFull(node)
     }
+    return
   }
-  if (!isCancelled()) {
+  await loadVendorScript(MERMAID_SRC)
+  const turned = drawn.get(topDown) ?? (await renderAndRemember(topDown, themeNode, theme))
+  if (isCancelled() || insertDiagram(node, turned)) {
+    return
+  }
+  shrinkToFull(node)
+  const original = drawn.get(code)
+  if (original === undefined) {
+    return
+  }
+  const turnedTextPx = diagramTextPx(node)
+  insertDiagram(node, original)
+  shrinkToFull(node)
+  if (diagramTextPx(node) < turnedTextPx) {
+    insertDiagram(node, turned)
     shrinkToFull(node)
   }
 }

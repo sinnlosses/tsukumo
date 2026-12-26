@@ -128,11 +128,17 @@ function LaneView(props: {
     <>
       {props.lane !== "" && (
         <div className={figureClassName("timeline-lane")}>
-          <PhrasedText text={plainInline(props.lane)} />
+          <span className={figureClassName("timeline-name-text")}>
+            <PhrasedText text={plainInline(props.lane)} />
+          </span>
         </div>
       )}
       {props.rows.map((row, index) => (
-        <div key={`${String(index)}:${row.name}`} className={figureClassName("timeline-row")}>
+        <div
+          key={`${String(index)}:${row.name}`}
+          className={figureClassName("timeline-row")}
+          data-unlaned={props.lane === "" ? "" : undefined}
+        >
           <span
             className={clsx(
               figureClassName("timeline-name"),

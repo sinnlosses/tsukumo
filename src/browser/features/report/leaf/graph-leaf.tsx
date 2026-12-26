@@ -67,7 +67,7 @@ export function GraphFigure(props: {
     case "mermaid":
       return (
         <>
-          <MermaidFigure source={drawing.source} />
+          <MermaidFigure source={drawing.source} graph />
           <GraphLegend graph={graph} drawnAs="mermaid" />
         </>
       )

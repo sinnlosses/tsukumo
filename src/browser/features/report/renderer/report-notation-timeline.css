@@ -77,6 +77,10 @@
   & .report-timeline-name-text {
     overflow-wrap: anywhere;
   }
+  /* 群の無い行は群のある行のあとに見出しなしで並ぶので、直前の群と線で区切る。高さは変えない（矢印が行の高さの倍数で伸びる）。 */
+  & .report-timeline-row:not([data-unlaned]) + .report-timeline-row[data-unlaned] {
+    box-shadow: 0 -2px 0 var(--rule);
+  }
   & .report-timeline-name-emphasis {
     padding-inline-start: var(--inline-tight);
     border-inline-start: 3px solid var(--chart-series-1);
@@ -159,6 +163,8 @@
     margin-inline-start: 0.5em;
     white-space: nowrap;
     font-size: var(--font-label);
+  }
+  & :is(.report-timeline-duration, .report-timeline-event-label) {
     color: var(--ink-quiet);
   }
   & .report-timeline-arrow,
@@ -203,7 +209,6 @@
     inset-inline-start: 0.25em;
     line-height: 1.3;
     white-space: nowrap;
-    color: var(--ink-quiet);
   }
   /* 右の余白まで使っても収まらないときは線の左へ伸ばす。軸に収まらない長い名前は、塊が書く max-inline-size で省略記号に切る。 */
   & .report-timeline-event-label-end {
@@ -270,6 +275,16 @@
     inline-size: 0;
     background: none;
     border-inline-start: 1px dotted var(--ink-quiet);
+  }
+  /* 帯の上に置く名前は出来事の層（全部の行に縦の点線を引く）と重なるので、字の幅だけ地を敷いて線より前に出す。 */
+  @container report-body (width < 560px) {
+    & .report-timeline-name-text {
+      position: relative;
+      z-index: 1;
+      align-self: flex-start;
+      /* `--report-chunk-ground` は中間レポートで透ける色になり、点線が抜けるので使わない。 */
+      background: var(--surface);
+    }
   }
   @container report-body (min-width: 560px) {
     & .report-timeline {

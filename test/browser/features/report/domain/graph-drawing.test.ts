@@ -83,8 +83,6 @@ describe("graphLegendItemsOf", () => {
 
     expect(graphLegendItemsOf(block, false).map((item) => item.kind)).toEqual([
       "change",
-      "change",
-      "change",
       "return",
       "tone",
     ])

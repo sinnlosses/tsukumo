@@ -303,8 +303,18 @@ export { diffLines, sideLines, type SideLineDiff }
  * mermaid のソースを図に描く。
  * フェンスから読んだ code は末尾に改行が付き、図の枠の高さの見積もりがその行を数えるので、同じ形にして渡す。
  */
-export function MermaidFigure(props: { readonly source: string }): ReactElement {
-  return <MermaidBlock key={props.source} code={`${props.source.replace(/\n$/, "")}\n`} />
+export function MermaidFigure(props: {
+  readonly source: string
+  /** `Graph` の図（`MermaidBlock` の同名の prop）。 */
+  readonly graph?: boolean
+}): ReactElement {
+  return (
+    <MermaidBlock
+      key={props.source}
+      code={`${props.source.replace(/\n$/, "")}\n`}
+      graph={props.graph === true}
+    />
+  )
 }
 
 /** `note` の種別のラベル。 */

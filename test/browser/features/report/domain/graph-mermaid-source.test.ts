@@ -147,8 +147,19 @@ describe("graph の部品の mermaid のソースと凡例", () => {
         "  linkStyle 2 stroke:var(--state-ok),stroke-width:2px,stroke-dasharray:10 4 2 4",
       ].join("\n"),
     )
-    expect(legendOf(source)).toEqual([...CHANGE_LEGEND, ["return", "戻り道"]])
+    expect(legendOf(source)).toEqual([
+      ["added", "足した"],
+      ["return", "戻り道"],
+    ])
     expect(legendOf("A -> B\nA -> C")).toEqual([])
+  })
+
+  it.each([
+    ["ノードの印", "~ A\nA -> B", ["changed"]],
+    ["エッジの印", "- A -> B", ["removed"]],
+    ["足したと変えた", "+ A -> B\n~ C\nB -> C", ["added", "changed"]],
+  ])("graph の印の凡例は図で使った印だけ出す（%s）", (_, source, changes) => {
+    expect(legendOf(source).map(([kind]) => kind)).toEqual(changes)
   })
 
   it.each([
@@ -168,8 +179,6 @@ describe("graph の部品の mermaid のソースと凡例", () => {
       "shape-round",
       "shape-box",
       "added",
-      "removed",
-      "changed",
     ])
   })
 
@@ -236,6 +245,10 @@ describe("graph の部品の mermaid のソースと凡例", () => {
         "  linkStyle 2 stroke-dasharray:2 4",
       ].join("\n"),
     )
-    expect(legendOf(source, legend)).toEqual([...CHANGE_LEGEND, ["tone-a", "甲"], ["tone-b", "乙"]])
+    expect(legendOf(source, legend)).toEqual([
+      ["added", "足した"],
+      ["tone-a", "甲"],
+      ["tone-b", "乙"],
+    ])
   })
 })

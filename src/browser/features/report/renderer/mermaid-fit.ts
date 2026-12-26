@@ -64,6 +64,17 @@ export function fitCompareDiagrams(frame: HTMLElement): void {
   }
 }
 
+/**
+ * 箱の縦横比が `viewBox` と違うとき、絵は箱に収まる大きい側で縮む（高さの上限で幅が縦横比に従わないときがある）ので、縮尺は幅と高さの小さいほうで測る。
+ */
+export function diagramTextPx(node: HTMLPreElement): number {
+  const box = node.querySelector("svg")?.getBoundingClientRect()
+  const [naturalWidth, naturalHeight] = naturalSizeOf(node)
+  return box !== undefined && naturalWidth > 0 && box.width > 0 && box.height > 0
+    ? SVG_TEXT_PX * Math.min(box.width / naturalWidth, box.height / naturalHeight)
+    : Infinity
+}
+
 /** 題と凡例が図の幅の中で中央に並ぶよう、`<pre>` を描いた図の幅に縮める（`svg` の幅は百分率で、包みが図の幅を知れない）。 */
 function holdFigureWidth(node: HTMLPreElement): void {
   const width = node.querySelector("svg")?.getBoundingClientRect().width ?? 0
@@ -82,17 +93,6 @@ function releaseFigureWidth(node: HTMLPreElement): void {
   node.style.removeProperty(FIGURE_WIDTH_PROPERTY)
   delete node.dataset["figureFit"]
   delete node.dataset["figureShrunk"]
-}
-
-/**
- * 箱の縦横比が `viewBox` と違うとき、絵は箱に収まる大きい側で縮む（高さの上限で幅が縦横比に従わないときがある）ので、縮尺は幅と高さの小さいほうで測る。
- */
-function diagramTextPx(node: HTMLPreElement): number {
-  const box = node.querySelector("svg")?.getBoundingClientRect()
-  const [naturalWidth, naturalHeight] = naturalSizeOf(node)
-  return box !== undefined && naturalWidth > 0 && box.width > 0 && box.height > 0
-    ? SVG_TEXT_PX * Math.min(box.width / naturalWidth, box.height / naturalHeight)
-    : Infinity
 }
 
 /** `viewBox="x y 幅 高さ"` の幅と高さ。読めなければ 0。 */

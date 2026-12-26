@@ -375,6 +375,27 @@ const waitsOf = (rows: readonly Record<string, unknown>[]) =>
     track.kind === "bar" && track.wait.kind === "shown" ? track.wait.label : undefined,
   ])
 
+describe("timelineLayoutOf の行の並び", () => {
+  it("群の無い行は、書いた順が先でも群のある行のあとに並べる", () => {
+    const layout = timelineLayoutOf(
+      timelineBlockSchema.parse({
+        kind: "timeline",
+        rows: [
+          { name: "架空の甲", start: 0, end: 5 },
+          { name: "架空の乙", start: 5, end: 10, lane: "架空の役A" },
+          { name: "架空の丙", start: 10, end: 20, lane: "架空の役B" },
+        ],
+      }),
+    )
+
+    expect(layout.lanes.map((lane) => [lane.lane, lane.rows.map((row) => row.name)])).toEqual([
+      ["架空の役A", ["架空の乙"]],
+      ["架空の役B", ["架空の丙"]],
+      ["", ["架空の甲"]],
+    ])
+  })
+})
+
 describe("timelineLayoutOf の行の状態の塗り", () => {
   const incident = (emphasis: readonly string[]) =>
     timelineLayoutOf(
