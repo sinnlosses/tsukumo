@@ -91,12 +91,24 @@ describe("statLayoutOf", () => {
   })
 
   it.each([
-    ["1,234,567,890 件", 13],
-    ["99.99%", 5],
-    ["12.5 秒", 4],
+    ["1,234,567,890 件", 16],
+    ["99.99%", 6],
+    ["12.5 秒", 7],
+    ["1,234,567 か所", 14],
+    ["1,200 MB/s", 10],
+    ["1,200 件増加", 8],
     ["数なし", 0],
-  ] as const)("値 %s の一番長い数の字は %s", (value, digits) => {
-    expect(statLayoutOf({ ...statItem, value }).valueDigits).toBe(digits)
+  ] as const)("値 %s の数と単位の塊の幅は %s", (value, width) => {
+    expect(statLayoutOf({ ...statItem, value }).valueWidth).toBe(width)
+  })
+
+  it.each([
+    ["12.5 秒", "", false],
+    ["1,234,567,890 件", "", true],
+    ["8", "987,654,321 件", true],
+    ["1,234,567 か所", "987,654 か所", true],
+  ] as const)("値 %s・前の値 %s の列を広げるかは %s", (value, before, wide) => {
+    expect(statLayoutOf({ ...statItem, value, before }).wide).toBe(wide)
   })
 
   it.each([

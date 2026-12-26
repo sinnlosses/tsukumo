@@ -176,6 +176,7 @@ export const statsLeafClassNames = {
   keyFigures: notationStyles["report-key-figures"],
   statsOf3: notationStyles["report-stats-of-3"],
   statsOf4: notationStyles["report-stats-of-4"],
+  statsWide: notationStyles["report-stats-wide"],
   stat: notationStyles["report-stat"],
   statName: notationStyles["report-stat-name"],
   statValueRow: notationStyles["report-stat-value-row"],

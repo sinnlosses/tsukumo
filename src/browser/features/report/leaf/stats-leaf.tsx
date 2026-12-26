@@ -54,8 +54,15 @@ export function StatsLeaf(props: {
 }
 
 export function StatCards(props: { readonly items: readonly StatItem[] }): ReactElement {
+  const wide = props.items.some((item) => statLayoutOf(item).wide)
   return (
-    <div className={clsx(statsLeafClassNames.stats, COUNT_CLASS_NAMES.get(props.items.length))}>
+    <div
+      className={clsx(
+        statsLeafClassNames.stats,
+        COUNT_CLASS_NAMES.get(props.items.length),
+        wide && statsLeafClassNames.statsWide,
+      )}
+    >
       {props.items.map((item, index) => (
         <Stat key={`${String(index)}:${item.label}`} item={item} />
       ))}
@@ -80,9 +87,7 @@ function Stat(props: { readonly item: StatItem }): ReactElement {
       <div className={statsLeafClassNames.statValueRow}>
         {before}
         <b
-          style={
-            layout.valueDigits >= 1 ? { "--report-stat-digits": layout.valueDigits } : undefined
-          }
+          style={layout.valueWidth >= 1 ? { "--report-stat-width": layout.valueWidth } : undefined}
         >
           <InlineCodeText text={item.value} />
           {item.total.trim() !== "" && (

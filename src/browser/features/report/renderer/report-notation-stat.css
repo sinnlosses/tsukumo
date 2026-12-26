@@ -10,31 +10,37 @@
     gap: var(--space-md);
     margin: var(--report-block-gap) 0;
   }
-  /* 列は器の幅を等分する。値は札の中で折り返すので、長い値で列が器より広がらない。
-   題つきの `stats` の包みも紙の幅いっぱいに取る（縮めると等分する幅が無くなる）。 */
-  & .report-captioned:has(> .report-stats) {
-    inline-size: 100%;
-    max-inline-size: 100%;
-    min-inline-size: 0;
-  }
-  & .report-captioned > .report-stats {
-    align-self: stretch;
-  }
   /* `stats` の列数は、項目数（`stats-of-<n>`。`NotationBlock` が足す）の全部か約数か1列にする（3＋1 のような半端な段を作らない）。
-   既定は1列で、器の幅が列の最小幅（10rem。折れ線・値・分母の `36 / 48` が1行に収まる幅）とすき間 0.75rem を足した幅に届くたびに、次に大きい約数の列数へ広げる。
+   列は器の幅を等分する。既定は1列で、器の幅が列の最小幅とすき間 0.75rem を足した幅に届くたびに、次に大きい約数の列数へ広げる。
+   最小幅は 10rem（折れ線・値・分母の `36 / 48` が1行に収まる幅）。長い数を持つ並び（`stats-wide`）は、字間を広げても数と単位が割れない 14rem。
    項目数の class が無いもの（2個、5個以上）は1列のまま。 */
   @container report-body (min-width: calc(2 * 10rem + 0.75rem)) {
-    & .report-stats.report-stats-of-4 {
+    & .report-stats.report-stats-of-4:not(.report-stats-wide) {
       grid-template-columns: repeat(2, minmax(0, 1fr));
     }
   }
   @container report-body (min-width: calc(3 * 10rem + 2 * 0.75rem)) {
-    & .report-stats.report-stats-of-3 {
+    & .report-stats.report-stats-of-3:not(.report-stats-wide) {
       grid-template-columns: repeat(3, minmax(0, 1fr));
     }
   }
   @container report-body (min-width: calc(4 * 10rem + 3 * 0.75rem)) {
-    & .report-stats.report-stats-of-4 {
+    & .report-stats.report-stats-of-4:not(.report-stats-wide) {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+  }
+  @container report-body (min-width: calc(2 * 14rem + 0.75rem)) {
+    & .report-stats.report-stats-of-4.report-stats-wide {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+  @container report-body (min-width: calc(3 * 14rem + 2 * 0.75rem)) {
+    & .report-stats.report-stats-of-3.report-stats-wide {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+  }
+  @container report-body (min-width: calc(4 * 14rem + 3 * 0.75rem)) {
+    & .report-stats.report-stats-of-4.report-stats-wide {
       grid-template-columns: repeat(4, minmax(0, 1fr));
     }
   }
@@ -51,13 +57,14 @@
   }
   /* 数の側。
    `<b>` と `<strong>` の両方を受ける（レポートの HTML を書くのはモデルなので、どちらで書かれても同じ見た目になるようにする）。
-   長い数は、札の内幅に1行で収まる字の大きさまで縮める（数字の途中で折らない。下限は小見出しの字）。 */
+   長い数は、札の内幅に1行で収まる字の大きさまで縮める（数字の途中と単位の前で折らない。下限は小見出しの字）。
+   半角1字の幅は、字間を 0.12em 広げた分を含めて 0.68em と見積もる。 */
   & .report-stat b,
   & .report-stat strong {
     display: inline;
     --report-stat-size: max(
       var(--font-subheading),
-      min(var(--font-size-xl), calc(100cqi / (var(--report-stat-digits, 1) * 0.62)))
+      min(var(--font-size-xl), calc(100cqi / (var(--report-stat-width, 1) * 0.68)))
     );
     font-size: var(--report-stat-size);
     font-weight: 700;

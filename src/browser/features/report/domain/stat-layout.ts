@@ -3,6 +3,7 @@
 
 import type { LeafComponent } from "../../../../shared/report/report-block.ts"
 import { UNIT_NUMBER_PATTERN } from "../../../../shared/report/report-unit-number.ts"
+import { phrasesOf } from "../../../domain/report/phrase.ts"
 import { NUMERIC_CELL_PATTERN, numericCellMagnitude } from "./table-layout.ts"
 
 type StatItem = Extract<LeafComponent, { readonly kind: "stats" }>["items"][number]
@@ -10,8 +11,10 @@ type StatItem = Extract<LeafComponent, { readonly kind: "stats" }>["items"][numb
 type Point = { readonly x: number; readonly y: number }
 
 export type StatLayout = {
-  /** 値の中で一番長い数の並びの字数（数が無ければ 0）。長い数の字の大きさを札の幅に合わせる。 */
-  readonly valueDigits: number
+  /** 値の中で一番長い「数と単位」の塊の幅（半角の字数。全角は2。数が無ければ 0）。長い数の字の大きさを札の幅に合わせる。 */
+  readonly valueWidth: number
+  /** 値か前の値の塊が、狭い列に収まらない長さか。札の列の最小幅を広げる。 */
+  readonly wide: boolean
   readonly beforeTone: "plain" | "better" | "worse"
   readonly spark:
     | { readonly kind: "none" }
@@ -34,10 +37,14 @@ export const STAT_SPARK_HEIGHT = 12
 export const STAT_SPARK_RADIUS = 1.2
 const STAT_SPARK_MARGIN = 1.5
 const STAT_SPARK_MIN_POINTS = 3
+/** この幅以上の塊は、10rem の列では字間を広げたときに収まらない。 */
+const STAT_WIDE_WIDTH = 10
 
 export function statLayoutOf(item: StatItem): StatLayout {
+  const valueWidth = chunkWidthOf(item.value)
   return {
-    valueDigits: valueDigitsOf(item.value),
+    valueWidth,
+    wide: Math.max(valueWidth, chunkWidthOf(item.before)) >= STAT_WIDE_WIDTH,
     beforeTone: beforeToneOf(item),
     spark: sparkOf(item.series),
     meter: meterOf(item.value, item.total),
@@ -46,10 +53,15 @@ export function statLayoutOf(item: StatItem): StatLayout {
   }
 }
 
-/** 値の中の数の並び（`1,234,567,890`・`99.99`）の一番長い字数。数が無ければ 0。 */
-function valueDigitsOf(value: string): number {
-  const runs = value.match(/[0-9][0-9,.]*/g) ?? []
-  return Math.max(0, ...runs.map((run) => run.length))
+/** 描画と同じ分け方の塊のうち、数を含むもの（`1,234,567,890 件`・`99.99%`）の一番広い幅。数が無ければ 0。 */
+function chunkWidthOf(text: string): number {
+  const chunks = phrasesOf(text).filter((phrase) => /\d/u.test(phrase))
+  return Math.max(0, ...chunks.map(halfWidthCountOf))
+}
+
+/** 半角を1、全角（U+2E80 以降）を2と数えた字数。 */
+function halfWidthCountOf(text: string): number {
+  return [...text].reduce((sum, char) => sum + (char >= "\u2e80" ? 2 : 1), 0)
 }
 
 /** 前と後がどちらも数のときだけ、増えたか減ったか。 */

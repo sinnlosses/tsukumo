@@ -26,13 +26,13 @@
   並びは親の幅を取るので外枠を縮めない（`notes` が空なら本体の幅に縮める）。画像が読めないときも、並びは
   「画像を出せない」のカードの横に残る。6つ以上は `options`・`compare` と同じ違反で差し戻す
 - **図と表には番号つきの題を付ける**。図（`image`・
-  `compare`・`mermaid`・`graph`・`chart`・`timeline`・`svg`・`stats`）は題を本体の**下**に「図n」、表（`table`・`matrix`・表として描く間の `plot`・`decisions`・`optionCompare`）は
+  `compare`・`mermaid`・`graph`・`chart`・`timeline`・`svg`）は題を本体の**下**に「図n」、表（`table`・`matrix`・表として描く間の `plot`・`decisions`・`optionCompare`）は
   題を本体の**上**に「表n」。番号は図と表を別々に、セクションをまたいで部品の並びの順に1から数える。
   `options` は候補の採否のカードなので数えない。**題が空でも番号は出し**（題の有無で番号の振り方が変わらない）、
   **`fold` で畳んだ中も数える**（畳んでも番号が飛ばない）。引数は `title`（`image` だけ `caption`）で、`mermaid`・`graph`・`chart`・`timeline`・`svg` は
-  `title` を省いてよい。`stats` は `title` を持たないので、番号だけの題の行になる。
+  `title` を省いてよい。`stats` は `title` を持たないので、番号を振らず題の行も置かない。
   **題は本体の幅を超えない**: `image`・`table`・`matrix`・`svg` は外枠が本体の幅に縮み（20rem を下限にして、
-  短い表の題が何行にも折れないようにする）、題の行は外枠の幅で折り返す。親の幅を取る `chart`・`timeline`・`stats`・`compare` と、
+  短い表の題が何行にも折れないようにする）、題の行は外枠の幅で折り返す。親の幅を取る `chart`・`timeline`・`compare` と、
   `pre` に描く `mermaid`・`graph` は、題と凡例の幅を図の幅の段にそろえる（段の選び方は次の項）。題の文字は inline code だけを解く（太字・リンクは効かない）
 - **図の付属の表示（量の名前と単位・凡例）は、部品によらず同じ場所に置く**（`docs/architecture/adr/0181-figure-annotations-one-placement.md`）。
   量の名前と単位は量の軸の端に目盛りの数と別の行で書き、縦の量の軸は上端の上に左寄せ、横の量の軸は右端の下に右寄せにする。順序・時刻の軸の題も同じ置き方にする。

@@ -83,10 +83,8 @@ export const LEAF_COMPONENTS = {
   Matrix: leafComponent("Matrix", matrixBlockSchema, TABLE),
   Compare: leafComponent("Compare", compareBlockSchema, NUMBERED_FIGURE),
   Note: leafComponent("Note", noteBlockSchema, PROSE),
-  Stats: leafComponent("Stats", statsBlockSchema, {
-    ...NUMBERED_FIGURE,
-    definitionId: "StatsBlock",
-  }),
+  // `title` を持たないので番号を振らない（振ると番号だけの題の行になる）
+  Stats: leafComponent("Stats", statsBlockSchema, { ...PROSE, definitionId: "StatsBlock" }),
   Code: leafComponent("Code", codeBlockSchema, PROSE),
   Mermaid: leafComponent("Mermaid", mermaidBlockSchema, {
     ...DIAGRAM,
