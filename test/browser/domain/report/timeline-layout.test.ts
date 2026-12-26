@@ -1,7 +1,12 @@
 import { describe, expect, it } from "vitest"
 
+import {
+  LABEL_FONT_PX,
+  labelWidthPx,
+} from "../../../../src/browser/domain/report/timeline-label-width.ts"
 import { timelineLayoutOf } from "../../../../src/browser/domain/report/timeline-layout.ts"
 import { timelineBlockSchema } from "../../../../src/shared/report/timeline-block.ts"
+import { seededRandom } from "../../../fixture/seeded-random.ts"
 
 const levelsOf = (events: readonly { readonly at: string; readonly label: string }[]) =>
   timelineLayoutOf(
@@ -42,21 +47,57 @@ describe("timelineLayoutOf の出来事の段", () => {
       [1, 0],
     ],
     [
-      "段が全部埋まったら、重ねずに下へ段を足す",
-      at(
-        ...["14:00", "14:01", "14:02", "14:03", "14:04", "14:05"].map(
-          (time) => [time, "架空の長めの出来事"] as const,
-        ),
-      ),
-      [0, 1, 2, 3, 4, 5],
-    ],
-    [
       "名前だけなら収まる近さでも、時刻の字を足した幅で重なるなら次の段へ送る",
       at(["14:00", "ab"], ["14:05", "cd"]),
       [0, 1],
     ],
   ])("%s", (_, events, levels) => {
     expect(levelsOf(events)).toEqual(levels)
+  })
+})
+
+describe("timelineLayoutOf の出来事のラベルと点線の重なり（生成した入力）", () => {
+  const random = seededRandom(3558)
+  const cases = Array.from({ length: 1500 }, () => ({
+    axisPx: random.int(200, 900),
+    events: Array.from({ length: random.int(2, 7) }, () => {
+      const minute = random.int(0, 70)
+      return {
+        at: `${String(10 + Math.floor(minute / 60))}:${String(minute % 60).padStart(2, "0")}`,
+        label: random.pick(["架", "a"]).repeat(random.int(1, 30)),
+      }
+    }),
+  }))
+
+  it("どの点線も同じ段か下の段のほかのラベルの字を通らず、同じ段のラベルは重ならない", () => {
+    const broken = cases.filter(({ axisPx, events }) => {
+      const block = timelineBlockSchema.parse({
+        kind: "timeline",
+        rows: [{ name: "架空の作業", start: "10:00", end: "11:10" }],
+        events,
+      })
+      const placed = timelineLayoutOf(block, axisPx).events.map((event) => {
+        const lineAt = (event.marginLeft / 100) * axisPx
+        const width = event.maxWidthPx ?? labelWidthPx(`${event.time} ${event.label}`)
+        const offset = LABEL_FONT_PX / 4
+        const left = event.side === "start" ? lineAt + offset : lineAt - offset - width
+        return { level: event.level, lineAt, left, right: left + width }
+      })
+      return placed.some((label, at) =>
+        placed.some(
+          (other, otherAt) =>
+            at !== otherAt &&
+            ((label.level >= other.level &&
+              other.lineAt > label.left &&
+              other.lineAt < label.right) ||
+              (label.level === other.level &&
+                label.left < other.right &&
+                other.left < label.right)),
+        ),
+      )
+    })
+
+    expect(broken.slice(0, 1)).toEqual([])
   })
 })
 

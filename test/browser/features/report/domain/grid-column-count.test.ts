@@ -11,6 +11,38 @@ describe("gridColumnCount", () => {
     expect(measure(3, 882, 2)).toBe(2)
   })
 
+  it("列の数は1以上で子の数と上限を超えず、2列以上なら1列の幅が下限（14em）以上（総当たり）", () => {
+    const upTo = (count: number) => Array.from({ length: count }, (_, index) => index)
+    const broken = upTo(8)
+      .flatMap((childAt) =>
+        upTo(8).flatMap((maxAt) =>
+          upTo(201).flatMap((step) =>
+            [12, 14, 18].flatMap((fontSize) =>
+              [0, 12, 24].map((gap) => ({
+                childCount: childAt + 1,
+                maxColumns: maxAt + 1,
+                inlineSize: step * 7,
+                fontSize,
+                gap,
+              })),
+            ),
+          ),
+        ),
+      )
+      .filter((input) => {
+        const columns = gridColumnCount(input)
+        const cell = (input.inlineSize - input.gap * (columns - 1)) / columns
+        return (
+          columns < 1 ||
+          columns > input.childCount ||
+          columns > input.maxColumns ||
+          (columns >= 2 && cell < 14 * input.fontSize)
+        )
+      })
+
+    expect(broken.slice(0, 1)).toEqual([])
+  })
+
   it.each([
     ["1400×900 の紙に子 3 つは 3 列", 3, 724.92, 3],
     ["1400×900 の紙に子 4 つは 3＋1 に割らず 2×2", 4, 724.92, 2],

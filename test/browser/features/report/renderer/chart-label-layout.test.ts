@@ -27,6 +27,7 @@ import {
   wrapItems,
   wrapToWidth,
 } from "../../../../../src/browser/features/report/renderer/chart-label-layout.ts"
+import { seededRandom } from "../../../../fixture/seeded-random.ts"
 
 const measure = (text: string): number => text.length * 12
 
@@ -299,6 +300,46 @@ describe("値のラベルの間引き", () => {
     expect(offsets[values.indexOf(Math.max(...values))]).toBe(0)
     expect(offsets[77]).toBe(0)
     expect(offsets[values.indexOf(Math.min(...values))]).toBe(0)
+  })
+
+  it("生成した入力でも、領域へ寄せて置いた残る字どうしは重ならず、左右と上の限りの内側にある", () => {
+    const random = seededRandom(3558)
+    const broken = Array.from({ length: 1000 }, () => {
+      const area = { left: random.int(0, 60), right: random.int(200, 600) }
+      const items = Array.from({ length: random.int(1, 24) }, () => {
+        const left = random.int(area.left - 40, area.right + 10)
+        const top = random.int(0, 80)
+        const raw = { left, right: left + random.int(10, 90), top, bottom: top + 14 }
+        return { raw, rank: random.int(0, 3), lift: random.int(0, 2) }
+      })
+      return { area, items, ceiling: random.int(-30, 30) }
+    }).filter(({ area, items, ceiling }) => {
+      const boxes = items.map(({ raw }) => {
+        const by = shiftIntoArea(raw, area.left, area.right)
+        return { ...raw, left: raw.left + by, right: raw.right + by }
+      })
+      const offsets = placeSeparated(
+        boxes,
+        items.map(({ rank }) => rank),
+        items.map(({ lift }) => lift),
+        ceiling,
+      )
+      const kept = boxes.flatMap((box, at) => {
+        const offset = offsets[at]
+        return offset === undefined
+          ? []
+          : [{ ...box, offset, top: box.top + offset, bottom: box.bottom + offset }]
+      })
+      return kept.some(
+        (box, at) =>
+          box.left < area.left ||
+          box.right > area.right ||
+          (box.offset < 0 && box.top < ceiling) ||
+          kept.slice(at + 1).some((other) => overlap(box, other)),
+      )
+    })
+
+    expect(broken.slice(0, 1)).toEqual([])
   })
 
   it("幅 390 相当の間隔が十分な 3 項目は全部残る", () => {

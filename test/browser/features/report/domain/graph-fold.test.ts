@@ -13,6 +13,7 @@ import {
 import { graphFoldDrawingOf } from "../../../../../src/browser/features/report/domain/graph-fold-html.ts"
 import { textWidth } from "../../../../../src/browser/features/report/domain/graph-fold-text.ts"
 import { graphFoldFigure } from "../../../../../src/browser/features/report/domain/graph-fold.ts"
+import { seededRandom } from "../../../../fixture/seeded-random.ts"
 
 const LONG = [
   "[甲の群]",
@@ -491,6 +492,78 @@ describe("graphFoldFigure", () => {
         }
       }
     }
+  })
+})
+
+describe("graphFoldFigure の箱（生成した入力）", () => {
+  const random = seededRandom(3558)
+  // どれも `Intl.Segmenter` が1語に区切る。
+  const words = [
+    "確かめる",
+    "絞り込み",
+    "インターフェース",
+    "コミット",
+    "組み合わせる",
+    "受け付け",
+    "設定",
+    "描画",
+    "検査",
+    "手順",
+    "アーキテクチャ",
+    "パフォーマンス",
+    "コンポーネント",
+    "ディレクトリ",
+  ] as const
+  const cases = Array.from({ length: 40 }, () => {
+    const mainLength = random.int(6, 11)
+    // 主経路より後ろの添字は、分岐の先に積む脇のノード。
+    const nodes = Array.from({ length: mainLength + random.int(0, 2) }, (_, index) => {
+      const parts = [
+        ...Array.from({ length: random.int(1, 2) }, () => random.pick(words)),
+        "甲乙丙丁戊己庚辛壬癸子丑寅".charAt(index),
+      ]
+      return { name: parts.join(""), parts }
+    })
+    const nameAt = (index: number): string => nodes[index]?.name ?? ""
+    const chain = nodes
+      .slice(1, mainLength)
+      .map(
+        (node, index) =>
+          `${nameAt(index)} -> ${node.name}${random.pick(["", ": 渡す", ": 設定の場所を渡す"])}`,
+      )
+    const sides = nodes
+      .slice(mainLength)
+      .map((node) => `${nameAt(random.int(0, mainLength - 3))} -> ${node.name}`)
+    const back = random.int(1, mainLength - 1)
+    const returning = `${nameAt(back - 1)} <- ${nameAt(back)}: 戻す`
+    return { nodes, source: [...chain, ...sides, returning].join("\n") }
+  })
+
+  it("箱は重ならず図の内側にあり、箱の字は語の途中で折れない", () => {
+    const placed = cases.flatMap(({ nodes, source }) => {
+      const figure = graphFoldFigure(source)
+      return figure === undefined ? [] : [{ nodes, source, figure }]
+    })
+    const broken = placed.filter(({ nodes, figure }) =>
+      figure.boxes.some((box, at) => {
+        const node = nodes[box.node]
+        const boundaries = new Set(
+          node?.parts.map((_, index) => node.parts.slice(0, index + 1).join("").length),
+        )
+        return (
+          box.x < 0 ||
+          box.y < 0 ||
+          box.x + box.width > figure.width ||
+          box.y + box.height > figure.height ||
+          figure.boxes.slice(at + 1).some((other) => overlaps(box, other)) ||
+          box.lines.join("") !== node?.name ||
+          box.lines.some((_, line) => !boundaries.has(box.lines.slice(0, line + 1).join("").length))
+        )
+      }),
+    )
+
+    expect(placed.length).toBeGreaterThan(cases.length / 2)
+    expect(broken.slice(0, 1).map(({ source }) => source)).toEqual([])
   })
 })
 

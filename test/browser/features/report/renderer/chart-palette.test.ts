@@ -119,26 +119,36 @@ describe("emphasisColorsForDataset", () => {
     })
   })
 
-  const sliceColorsOf = (data: readonly number[]): unknown =>
-    emphasisColorsForDataset(
-      { data },
-      0,
-      { ...PALETTE, mutedParts: ["#777777", "#888888", "#999999"] },
-      { positions: [1], axis: "slice", seriesCount: 1 },
-    )?.backgroundColor
+  it("pie の隣り合う灰の部分は、最後と最初を含めて濃さが違う（値の有無と強調の総当たり）", () => {
+    const palette = { ...PALETTE, mutedParts: ["#777777", "#888888", "#999999"] }
+    const subsets = (count: number): boolean[][] =>
+      Array.from({ length: 2 ** count }, (_, bits) =>
+        Array.from({ length: count }, (__, at) => Math.floor(bits / 2 ** at) % 2 === 1),
+      )
+    const broken = [1, 2, 3, 4, 5, 6, 7]
+      .flatMap((count) =>
+        subsets(count).flatMap((zeros) =>
+          subsets(count).map((emphasized) => ({ zeros, emphasized })),
+        ),
+      )
+      .filter(({ zeros, emphasized }) => {
+        const data = zeros.map((zero) => (zero ? 0 : 1))
+        const positions = emphasized.flatMap((on, at) => (on ? [at] : []))
+        const colors = emphasisColorsForDataset({ data }, 0, palette, {
+          positions,
+          axis: "slice",
+          seriesCount: 1,
+        })?.backgroundColor
+        const drawn = data.flatMap((value, at) => (value === 0 ? [] : [at]))
+        return drawn.some((at, order) => {
+          const next = drawn[(order + 1) % drawn.length] ?? at
+          return (
+            next !== at && !emphasized[at] && !emphasized[next] && colors?.[at] === colors?.[next]
+          )
+        })
+      })
 
-  it("pie の末尾の灰は、先頭の灰と同じ濃さになるときは別の濃さにする", () => {
-    expect(sliceColorsOf([1, 2, 3, 4, 5])).toEqual([
-      "#777777",
-      "#aa0001",
-      "#888888",
-      "#999999",
-      "#888888",
-    ])
-  })
-
-  it("pie の値が 0 の部分は円に現れないので、濃さの順に数えない", () => {
-    expect(sliceColorsOf([1, 2, 3, 0, 0, 4])).toMatchObject({ 2: "#888888", 5: "#999999" })
+    expect(broken.slice(0, 1)).toEqual([])
   })
 
   it("share は部分が2つ以上でも、強調する系列だけ先頭の系列色で、ほかの系列は muted", () => {
