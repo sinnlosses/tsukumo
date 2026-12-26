@@ -10,7 +10,7 @@ import { useTempDir } from "../../../fixture/temp-dir.ts"
 import { FROZEN_DISPLAY_VALUE_COUNTS } from "./frozen-display-value.ts"
 
 describe("表示の値の記述", () => {
-  it("オーナーの外の分野の文書ごとの件数は、凍結した台帳を超えない", () => {
+  it("オーナーの外の分野の文書ごとの件数は、凍結した例外リストを超えない", () => {
     expect(
       describeLedgerDrifts(
         collectDisplayValueCounts(REPOSITORY_ROOT),

@@ -49,7 +49,7 @@ describe("節の参照", () => {
     ).toEqual([])
   })
 
-  it("凍結した迷子の台帳の行は、すべて今も迷子である", () => {
+  it("凍結した迷子の例外リストの行は、すべて今も迷子である", () => {
     const strays = collectStrayReferences(REPOSITORY_ROOT)
     const resolved = FROZEN_STRAY_REFERENCES.filter(
       (frozen) => !strays.some((stray) => isFrozenStrayOf(frozen, stray)),
