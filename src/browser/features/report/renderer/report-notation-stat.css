@@ -175,10 +175,10 @@
     background: color-mix(in srgb, var(--state-ok) 14%, transparent);
   }
   & .report-stat-verdict-missed {
-    color: var(--state-ng);
+    color: var(--report-ng-ink);
     background: color-mix(in srgb, var(--state-ng) 14%, transparent);
   }
-  /* `stats` の前との差の印。値の下に置き、向きが判定できるときだけ良い向きは state-ok・悪い向きは state-ng の字と地を持つ。 */
+  /* `stats` の前との差の印。値の下に置き、向きが判定できるときだけ良い向きは state-ok・悪い向きは report-ng-ink の字と state-ng の地を持つ。 */
   & .report-stat-change {
     display: block;
     inline-size: fit-content;
@@ -193,7 +193,7 @@
     background: color-mix(in srgb, var(--state-ok) 14%, transparent);
   }
   & .report-stat-change-worse {
-    color: var(--state-ng);
+    color: var(--report-ng-ink);
     background: color-mix(in srgb, var(--state-ng) 14%, transparent);
   }
   & .report-stat.report-stat-missed {

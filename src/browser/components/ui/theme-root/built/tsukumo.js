@@ -203,7 +203,7 @@ export const tsukumoTheme = {
     "--color-on-info-muted": "var(--state-info)",
     "--color-on-success-muted": "var(--state-ok)",
     "--color-on-warning-muted": "var(--state-warn)",
-    "--color-on-error-muted": "var(--state-ng)",
+    "--color-on-error-muted": "var(--report-ng-ink)",
     "--color-icon-accent": "var(--accent)",
     "--color-icon-primary": "var(--ink)",
     "--color-icon-secondary": "var(--ink-soft)",

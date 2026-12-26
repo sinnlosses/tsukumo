@@ -47,6 +47,12 @@
   --state-ok: #5fd38a;
   --state-warn: #f2b544;
   --state-ng: #ef6b6b;
+  /* 失敗の色で書く小さな字の色。state-ng のままでは紙の上で 4.5:1 に届かない。罫・塗りは state-ng を使う。 */
+  --report-ng-ink: color-mix(in srgb, var(--state-ng), var(--ink-bright) 35%);
+  /* 表の濃淡の段3・4の、系列色を混ぜる割合と字の色。明るい紙では `report-export-token.ts` が差し替える。 */
+  --report-heat-3-share: 66%;
+  --report-heat-4-share: 82%;
+  --report-heat-middle-ink: var(--ground);
   --state-info: #9cc1ee;
   --state-ask: #c7aef0;
   --state-memo: #e2cc98;

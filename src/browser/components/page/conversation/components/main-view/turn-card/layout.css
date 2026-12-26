@@ -149,6 +149,11 @@
 .main-step-face {
   padding: var(--inset-card);
   border: 1px solid var(--rule-quiet);
+  /* 紙の上の弱い字は一段明るくして 4.5:1 を保つ。下の3つは根で `--ink-quiet` を解決済みの変数なので、ここで打ち直す。 */
+  --ink-quiet: var(--ink-soft);
+  --color-text-disabled: var(--ink-soft);
+  --color-icon-disabled: var(--ink-soft);
+  --report-change-removed: var(--ink-soft);
 }
 /* `a2ui-react-report` は、部品の一覧で描く本文（`A2uiReport`）の根を包む `display: contents` の入れ物で、本文の根が `.main-step` の孫になる。
    `.main-step` の子を指す規則は、この入れ物の子も同じに指す。

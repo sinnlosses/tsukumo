@@ -335,7 +335,7 @@ li.report-fold-more > .report-fold-more-button {
     color: var(--state-warn);
   }
   & .report-cell-status-ng {
-    color: var(--state-ng);
+    color: var(--report-ng-ink);
   }
   /* 長い状態の文は文節で折り返す。`auto-phrase` を持たない WebKit は字の間で折り返す
    （`keep-all` は WebKit で「。」の後も折り返さず、状態の列が表を押し広げる）。短い語は `.report-cell-short` が止める。 */
@@ -388,6 +388,8 @@ li.report-fold-more > .report-fold-more-button {
   & th:has(.report-column-emphasis-mark),
   & td:has(.report-column-emphasis-mark) {
     background: color-mix(in srgb, var(--chart-series-1) 14%, transparent);
+    /* 色を敷いた地の上では弱い字（変更前の値）が 4.5:1 に届かないので一段上げる。 */
+    --ink-quiet: var(--ink);
   }
   & tbody td:has(.report-column-emphasis-mark) .report-cell-bar {
     background: color-mix(in srgb, var(--chart-series-1) 34%, transparent);
@@ -404,8 +406,8 @@ li.report-fold-more > .report-fold-more-button {
     font-size: var(--font-label);
     margin-inline-end: 0.3em;
   }
-  /* 数の列の濃淡（6段）。セルの中の段の印でセルの地を塗り、濃い3段は字を地の色に沈めて読ませる。凡例の見本も同じ段の印を持つ。
-     割合は字と地のコントラストが 4.5:1 以上になる値（36〜60% の地は本文の字でも地の色の字でも届かないので避ける）。 */
+  /* 数の列の濃淡（6段）。セルの中の段の印でセルの地を塗り、濃い段は字の色を替えて読ませる。凡例の見本も同じ段の印を持つ。
+     割合と字の色は、字と地のコントラストが 4.5:1 以上になる値。暗い画面と明るい紙で違う段3・4は変数で持つ。 */
   & td:has(> .report-heat-0),
   & .report-heat-legend-swatch.report-heat-0 {
     background: color-mix(in srgb, var(--ink) 4%, transparent);
@@ -420,20 +422,22 @@ li.report-fold-more > .report-fold-more-button {
   }
   & td:has(> .report-heat-3),
   & .report-heat-legend-swatch.report-heat-3 {
-    background: color-mix(in srgb, var(--chart-series-1) 66%, transparent);
+    background: color-mix(in srgb, var(--chart-series-1) var(--report-heat-3-share), transparent);
   }
   & td:has(> .report-heat-4),
   & .report-heat-legend-swatch.report-heat-4 {
-    background: color-mix(in srgb, var(--chart-series-1) 82%, transparent);
+    background: color-mix(in srgb, var(--chart-series-1) var(--report-heat-4-share), transparent);
   }
   & td:has(> .report-heat-5),
   & .report-heat-legend-swatch.report-heat-5 {
     background: var(--chart-series-1);
+    /* 段5の地はどの配色でも系列色そのままなので、字は地の色。 */
+    --report-heat-middle-ink: var(--ground);
   }
   & td:has(> .report-heat-3),
   & td:has(> .report-heat-4),
   & td:has(> .report-heat-5) {
-    color: var(--ground);
+    color: var(--report-heat-middle-ink);
   }
   /* 範囲の最大のセル。罫に重ならないよう枠をセルの内側に引く。 */
   & td:has(> .report-heat-peak) {
@@ -462,6 +466,9 @@ li.report-fold-more > .report-fold-more-button {
   /* 合計の行と列。合計の行は本体の行と罫で切る。 */
   & .report-table-total {
     font-weight: 700;
+  }
+  /* 棒に重なる数字は、棒の地の上で 4.5:1 になる字の色を合計と同じにする。 */
+  & :is(.report-table-total, .report-cell-bar ~ .report-cell-numeric-value) {
     color: var(--ink-bright);
   }
   & tfoot td {
@@ -628,7 +635,7 @@ li.report-fold-more > .report-fold-more-button {
     background: color-mix(in srgb, var(--state-warn) 14%, transparent);
   }
   & .report-matrix-mark-ng {
-    color: var(--state-ng);
+    color: var(--report-ng-ink);
     background: color-mix(in srgb, var(--state-ng) 14%, transparent);
   }
   & .report-matrix-mark-na {

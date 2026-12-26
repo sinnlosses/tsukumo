@@ -43,6 +43,7 @@
    引用（blockquote）は目立たせないための印なので、灰の縦罫だけで地を染めない。 */
   & .report-note {
     --report-note-tone: var(--state-info);
+    --report-note-label-tone: var(--report-note-tone);
     margin: var(--report-block-gap) 0;
     padding: var(--space-sm) var(--space-md);
     border-left: 3px solid var(--report-note-tone);
@@ -54,6 +55,8 @@
   }
   & .report-note-ng {
     --report-note-tone: var(--state-ng);
+    /* 異常の赤は小さな字では 4.5:1 に届かないので、ラベルの字だけ明るい側を使う（罫は state-ng のまま）。 */
+    --report-note-label-tone: var(--report-ng-ink);
   }
   & .report-note-ask {
     --report-note-tone: var(--state-ask);
@@ -99,7 +102,7 @@
       .report-note-label-ask,
       .report-note-label-memo
     ) {
-    color: var(--report-note-tone);
+    color: var(--report-note-label-tone);
     font-weight: 600;
   }
   &

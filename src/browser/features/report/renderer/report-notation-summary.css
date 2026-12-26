@@ -97,7 +97,7 @@
     color: var(--state-warn);
   }
   & .report-badge-ng {
-    color: var(--state-ng);
+    color: var(--report-ng-ink);
   }
   /* 名前付きの並び（`list` の `label`）。
    ラベルと本文を2列に組み、項目の間を細い横線で区切る。

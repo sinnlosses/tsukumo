@@ -33,7 +33,7 @@
   fill: var(--state-ng);
 }
 [data-report-region] .samples-off-target-label {
-  fill: var(--state-ng);
+  fill: var(--report-ng-ink);
 }
 [data-report-region] .samples-median {
   stroke: var(--chart-series-1);

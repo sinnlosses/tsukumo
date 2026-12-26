@@ -26,6 +26,12 @@ export const REPORT_EXPORT_LIGHT_TOKEN_VALUES: readonly (readonly [name: string,
     ["--state-ok", "#2f7d4f"],
     ["--state-warn", "#8a5a00"],
     ["--state-ng", "#b3261e"],
+    // `:root` の式は書き直し用の要素では計算し直されないので、同じ式を並べる。
+    ["--report-ng-ink", "color-mix(in srgb, var(--state-ng), var(--ink-bright) 35%)"],
+    // 明るい紙では地の色の字が段3・4の地で沈むので、地を薄くして本文の字にする。
+    ["--report-heat-3-share", "54%"],
+    ["--report-heat-4-share", "70%"],
+    ["--report-heat-middle-ink", "var(--ink)"],
     ["--state-info", "#1f5f9e"],
     ["--state-ask", "#6b45b0"],
     ["--state-memo", "var(--ink)"],

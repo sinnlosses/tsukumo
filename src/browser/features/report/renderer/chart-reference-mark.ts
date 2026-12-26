@@ -195,6 +195,7 @@ export function annotationListHeight(chart: ChartInstance): number {
 export function drawAnnotations(chart: ChartInstance, bottomReserve: number): void {
   const { ctx } = chart
   const color = resolveColor(chart.canvas, "--state-ng")
+  const textColor = resolveColor(chart.canvas, "--report-ng-ink")
   ctx.save()
   ctx.strokeStyle = color
   ctx.fillStyle = color
@@ -208,7 +209,7 @@ export function drawAnnotations(chart: ChartInstance, bottomReserve: number): vo
         drawBadge(chart, at + 1, bar.x, bar.y + BADGE_RADIUS + RING_WIDTH)
       }
     })
-    drawNoteList(chart, bottomReserve)
+    drawNoteList(chart, bottomReserve, textColor)
     ctx.restore()
     return
   }
@@ -219,6 +220,7 @@ export function drawAnnotations(chart: ChartInstance, bottomReserve: number): vo
       ctx.stroke()
       ctx.textAlign = place.align
       ctx.textBaseline = place.baseline
+      ctx.fillStyle = textColor
       ctx.fillText(text, place.text.x, place.text.y)
     })
   })
@@ -253,16 +255,19 @@ function drawBadge(chart: ChartInstance, number: number, x: number, y: number): 
   ctx.restore()
 }
 
-function drawNoteList(chart: ChartInstance, bottomReserve: number): void {
+function drawNoteList(chart: ChartInstance, bottomReserve: number, textColor: string): void {
   const { ctx } = chart
   let top = chart.height - bottomReserve - annotationListHeight(chart) + NOTE_LIST_GAP
   noteListOf(chart).forEach((lines, at) => {
     drawBadge(chart, at + 1, BADGE_RADIUS, top + NOTE_LINE_HEIGHT / 2)
     ctx.textAlign = "left"
     ctx.textBaseline = "middle"
+    ctx.save()
+    ctx.fillStyle = textColor
     lines.forEach((line, row) => {
       ctx.fillText(line, BADGE_RADIUS * 2 + NOTE_GAP, top + (row + 0.5) * NOTE_LINE_HEIGHT)
     })
+    ctx.restore()
     top += Math.max(1, lines.length) * NOTE_LINE_HEIGHT
   })
 }

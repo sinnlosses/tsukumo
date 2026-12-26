@@ -102,7 +102,7 @@
     color: var(--state-ok);
   }
   & .report-card-chain-arrow.report-card-chain-removed {
-    color: var(--state-ng);
+    color: var(--report-ng-ink);
   }
   & .report-card-chain-arrow.report-card-chain-changed {
     color: var(--state-warn);

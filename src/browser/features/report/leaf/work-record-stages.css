@@ -31,11 +31,11 @@
 }
 
 .stage-failed {
-  color: var(--state-ng);
+  color: var(--report-ng-ink);
 
   &::before {
     content: "✕";
-    color: var(--state-ng);
+    color: var(--report-ng-ink);
   }
 }
 

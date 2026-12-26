@@ -103,7 +103,7 @@
   white-space: nowrap;
 }
 .report-export-notice[data-failed] .report-export-mark {
-  color: var(--state-ng);
+  color: var(--report-ng-ink);
 }
 /* パスは頭を省き末尾を残す。 */
 .report-export-path {

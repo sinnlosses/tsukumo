@@ -250,7 +250,7 @@
     color: var(--state-warn);
   }
   & .report-work-record-check-mark-ng {
-    color: var(--state-ng);
+    color: var(--report-ng-ink);
   }
   & .report-work-record-check-how {
     grid-column: 2;
