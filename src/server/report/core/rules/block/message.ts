@@ -29,6 +29,8 @@ export function blockViolationMessage(violation: BlockViolation): string {
       return `\`heat\` の無い \`Table\` に \`totals\` があるものが${violation.count}個ある。合計の行と列は \`heat\` の範囲にだけ足るので、\`heat\` を指定するか \`totals\` を削除する`
     case "source-without-flow":
       return `\`flow\` でない \`ItemList\` の項目に \`source\` があるものが${violation.count}個ある。\`source\` は描かれないので、\`text\` に書くか \`style\` を \`flow\` にする`
+    case "branch-without-flow":
+      return `\`flow\` でない \`ItemList\` の項目に \`branch\` があるものが${violation.count}個ある。\`branch\` は \`flow\` でしか描かれないので、\`text\` に書くか \`style\` を \`flow\` にする`
     case "long-table":
       return `行が${String(MAX_TABLE_ROWS + 1)}以上で \`rest\` が空の表が${violation.count}個ある。上位${String(MAX_TABLE_ROWS)}行までを残し、残りを \`rest\` に書く`
     case "sentence-table":

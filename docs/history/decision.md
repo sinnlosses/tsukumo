@@ -231,6 +231,7 @@
 - `undrawn-plot-form`: 導入時は数えていない（GH-3475・2026-12-26。数えずに `reject` で入れた。書き手の `form` が画面で黙って効かないのを返す条で、`count` では書き手に返らない）
 - `totals-without-heat`: 導入時は数えていない（GH-3475・2026-12-26。理由は `undrawn-plot-form` と同じで、対象は描かれない `totals`）
 - `source-without-flow`: 導入時は数えていない（GH-3475・2026-12-26。理由は `undrawn-plot-form` と同じで、対象は描かれない `source`）
+- `branch-without-flow`: 導入時は数えていない（GH-3583・2026-12-26。理由は `undrawn-plot-form` と同じで、対象は描かれない `branch`）
 - `code-mismatch`: 導入時は数えていない（GH-143・2026-09-30）
 - `code-marks-range`: 導入時は数えていない（GH-1073・2026-10-17）
 - `region-range`: 導入時は数えていない（GH-1283・2026-10-19）

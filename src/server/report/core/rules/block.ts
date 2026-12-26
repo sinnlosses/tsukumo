@@ -22,6 +22,7 @@ import {
   hasBadRegion,
   hasShortSeries,
   hasTotalsWithoutHeat,
+  hasUndrawnBranch,
   hasUndrawnSource,
   howToVerifyLackCount,
   isBadChartGrid,
@@ -57,6 +58,8 @@ export type BlockViolation =
   | { readonly kind: "totals-without-heat"; readonly count: number }
   /** `flow` でない `list` の項目に `source` がある。`count` は塊の数。 */
   | { readonly kind: "source-without-flow"; readonly count: number }
+  /** `flow` でない `list` の項目に `branch` がある。`count` は塊の数。 */
+  | { readonly kind: "branch-without-flow"; readonly count: number }
   /** 行が上限を超えるのに `rest` が空の `table` がある。`count` は表の数。 */
   | { readonly kind: "long-table"; readonly count: number }
   /** 行が2つ以上で、ある列のセルの平均が全角 `SENTENCE_CELL_LENGTH` 字以上の `table` がある（インラインコードとリンクの URL は数えない）。`count` は表の数。 */
@@ -129,6 +132,7 @@ export function detectBlockViolations(
     { kind: "unlegended-table-tone", count: tableToneFaults.length, faults: tableToneFaults },
     { kind: "totals-without-heat", count: drawn.filter(hasTotalsWithoutHeat).length },
     { kind: "source-without-flow", count: drawn.filter(hasUndrawnSource).length },
+    { kind: "branch-without-flow", count: drawn.filter(hasUndrawnBranch).length },
     {
       kind: "long-table",
       count: leaves.filter(
@@ -181,6 +185,7 @@ const BLOCK_KINDS: ReadonlySet<string> = new Set<BlockViolation["kind"]>([
   "unlegended-table-tone",
   "totals-without-heat",
   "source-without-flow",
+  "branch-without-flow",
   "long-table",
   "sentence-table",
   "long-list",

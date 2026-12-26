@@ -81,6 +81,7 @@ const VIOLATION_THRESHOLDS = {
   "unlegended-table-tone": 0,
   "totals-without-heat": 0,
   "source-without-flow": 0,
+  "branch-without-flow": 0,
   "undrawn-plot-form": 0,
   "long-table": 0,
   "sentence-table": 0,

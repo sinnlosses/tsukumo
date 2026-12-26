@@ -58,6 +58,15 @@ const list = (style: string) => ({
   ],
 })
 
+const branched = (style: string) => ({
+  kind: "list",
+  style,
+  items: [
+    { label: "架空の観点A", text: "架空の本文。", branch: "架空の分岐" },
+    { label: "架空の観点B", text: "架空の本文。" },
+  ],
+})
+
 const reportOf = (block: unknown) => draft(parseLeafComponents([block]))
 
 describe("reportViolations", () => {
@@ -107,6 +116,22 @@ describe("reportViolations", () => {
     it("flow でない ItemList の source は違反で、flow なら違反でない", () => {
       expect(kinds(reportOf(list("cards")))).toContain("source-without-flow")
       expect(kinds(reportOf(list("flow")))).not.toContain("source-without-flow")
+    })
+
+    it.each(["bullet", "ordered", "check", "cards"])(
+      "%s の ItemList の branch は違反で、差し戻し文は直し方を言う",
+      (style) => {
+        const violations = reportViolations(reportOf(branched(style)))
+
+        expect(violations.map((violation) => violation.kind)).toContain("branch-without-flow")
+        expect(reportRejectionText(violations)).toContain(
+          "`text` に書くか `style` を `flow` にする",
+        )
+      },
+    )
+
+    it("flow の ItemList の branch は違反でない", () => {
+      expect(kinds(reportOf(branched("flow")))).not.toContain("branch-without-flow")
     })
   })
 })

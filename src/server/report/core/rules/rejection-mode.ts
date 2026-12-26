@@ -56,6 +56,7 @@ export const REPORT_REJECTION_MODES = {
   "broken-timeline": "reject",
   "totals-without-heat": "reject",
   "source-without-flow": "reject",
+  "branch-without-flow": "reject",
   "undrawn-plot-form": "reject",
   "code-mismatch": "reject",
   "code-marks-range": "reject",

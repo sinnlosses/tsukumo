@@ -68,6 +68,15 @@ export function hasUndrawnSource(leaf: ReportOutlineLeaf): boolean {
   )
 }
 
+/** 項目の `branch` は `flow` だけが描く。 */
+export function hasUndrawnBranch(leaf: ReportOutlineLeaf): boolean {
+  return (
+    leaf.component === "ItemList" &&
+    leaf.style !== "flow" &&
+    leaf.items.some((item) => item.branch.trim() !== "")
+  )
+}
+
 const MIN_CARDS = 2
 const MAX_CARDS = 4
 
