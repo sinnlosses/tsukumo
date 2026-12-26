@@ -6,8 +6,7 @@ import { use, type JSX, type ReactElement } from "react"
 
 import { readMarkLines, type CodeMark } from "../../../../shared/report/code-mark.ts"
 import { Badge } from "../../../components/ui/badge/badge.tsx"
-import { CodeBlock } from "../../../components/ui/code-block/code-block.tsx"
-import { List, ListItem } from "../../../components/ui/list/list.tsx"
+import { CodeBlock, type CodeLineLabel } from "../../../components/ui/code-block/code-block.tsx"
 import { countBidiControls, markBidiControls } from "../../../utils/bidi-control.ts"
 import { reportExportMark } from "../report-export-copy.ts"
 import {
@@ -63,10 +62,7 @@ function ReportCodeBlock(props: { readonly codeNode: Element }): ReactElement {
         title={fileName}
         startLineNumber={startLine}
         highlightLines={markedLines(marks, startLine ?? 1)}
-        lineLabels={labels.map((label) => ({
-          line: label.line,
-          text: `${label.lines} ${label.text}`,
-        }))}
+        lineLabels={labels}
         isDiff={isDiff}
         hasCopyButton={kinds === undefined}
         endContent={
@@ -77,13 +73,6 @@ function ReportCodeBlock(props: { readonly codeNode: Element }): ReactElement {
           </>
         }
       />
-      {labels.length > 0 && (
-        <List hasDividers={false} numbered={false} textSize="standard">
-          {labels.map((label) => (
-            <ListItem key={`${label.lines}-${label.text}`} mark={label.lines} label={label.text} />
-          ))}
-        </List>
-      )}
     </div>
   )
 }
@@ -102,13 +91,10 @@ function markedLines(marks: readonly CodeMark[], startLine: number): readonly nu
 }
 
 /**
- * 印のラベルを、塊の下の一覧と行の脇の札に出す形にする。ラベルの空な印は出さない。
+ * 印のラベルを、印の先頭の行の上に出す札の形にする。ラベルの空な印は出さない。
  * 行番号は {@link markedLines} と同じく `startLine` から数え、行番号の列と揃える。
  */
-function markLabels(
-  marks: readonly CodeMark[],
-  startLine: number,
-): readonly { readonly line: number; readonly lines: string; readonly text: string }[] {
+function markLabels(marks: readonly CodeMark[], startLine: number): readonly CodeLineLabel[] {
   return marks.flatMap((mark) => {
     const range = readMarkLines(mark.lines)
     if (range === undefined || mark.label.trim() === "") {
@@ -117,7 +103,7 @@ function markLabels(
     const start = startLine + range.start - 1
     const end = startLine + range.end - 1
     const lines = start === end ? `${String(start)} 行` : `${String(start)}–${String(end)} 行`
-    return [{ line: start, lines, text: mark.label }]
+    return [{ line: start, text: `${lines} ${mark.label}` }]
   })
 }
 

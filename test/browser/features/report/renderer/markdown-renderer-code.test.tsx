@@ -111,7 +111,7 @@ describe("Markdown（unified への置き換えが求める記法）", () => {
     expect(title).not.toContain("marks=")
     const [first, second] = codeRows(container)
     expect(first?.className).not.toBe(second?.className)
-    expect(container.querySelector("[role='list']")?.textContent).toContain("架空の印")
+    expect(first?.getAttribute("data-line-label")).toBe("1 行 架空の印")
   })
 
   it("ファイル名は文字として出る（HTML として解釈しない）", () => {
@@ -134,7 +134,7 @@ describe("Markdown（code の marks）", () => {
     marks: readonly { lines: string; label: string }[],
   ): string => `\`\`\`ts marks=${marksToken(marks)}\n${sourceLines.join("\n")}\n\`\`\``
 
-  it("印の行だけに印の地が付き、ラベルは塊の下に行の範囲と並ぶ", () => {
+  it("印の行だけに印の地が付き、ラベルは行の範囲を添えて印の先頭の行だけに出る", () => {
     const { container } = render(
       <Markdown text={fenceWith(lines(6), [{ lines: "2-3", label: "架空の印" }])} />,
     )
@@ -151,7 +151,7 @@ describe("Markdown（code の marks）", () => {
       false,
     ])
     expect(rows[0]?.textContent).toBe("const v1 = 1")
-    expect(container.querySelector("[role='list']")?.textContent).toBe("2–3 行架空の印")
+    expect(container.querySelector("[role='list']")).toBeNull()
     expect(rows.map((row) => row.getAttribute("data-line-label"))).toEqual([
       null,
       "2–3 行 架空の印",
@@ -188,7 +188,7 @@ describe("Markdown（code の marks）", () => {
       expect(rows.map((row) => row.className !== plain)).toEqual([false, true, false, false])
       expect(rows[1]?.getAttribute("data-line")).toBe("11")
       expect(rows[1]?.getAttribute("data-line-label")).toBe("11 行 架空の印")
-      expect(container.querySelector("[role='list']")?.textContent).toBe("11 行架空の印")
+      expect(container.querySelector("[role='list']")).toBeNull()
     } finally {
       stub.restore()
     }
