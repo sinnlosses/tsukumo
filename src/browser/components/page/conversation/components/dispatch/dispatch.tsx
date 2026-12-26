@@ -3,23 +3,23 @@
 
 import { useRef, useState, type ReactElement } from "react"
 
-import { conversationMoment } from "../../../../../../shared/session/conversation-moment.ts"
+import {
+  hasInquiry,
+  newestTurnResultOf,
+  roomStatusOf,
+} from "../../../../../../shared/session/conversation-moment.ts"
 import type { LatestWorkPlan } from "../../../../../../shared/session/work-plan.ts"
 import { useExternalSync } from "../../../../../hooks/use-external-sync.ts"
 import { GRID_ROOM_STATUS_MESSAGE_KIND, toGrid } from "../../../../../lib/grid-key.ts"
 import { useCurrentTurnSteps } from "../../../../../stores/current-turn-step-list.ts"
-import { useMainViewTurns } from "../../../../../stores/main-view-turn.ts"
 import { useSession } from "../../../../../stores/session.ts"
 import { VStack } from "../../../../ui/v-stack/v-stack.tsx"
-import { hasInquiry } from "../../domain/inquiry-answer.ts"
-import { roomStatusOf } from "../../domain/room-status.ts"
 import {
   endedWhileHiddenOf,
   tabTitleMarkOf,
   tabTitleOf,
   tabTitleProgressOf,
 } from "../../domain/tab-title-mark.ts"
-import { turnResultsOf } from "../../domain/turn-result.ts"
 import { viewNoticeOf } from "../../domain/view-notice.ts"
 import { useShownLane } from "../../hooks/use-shown-lane.ts"
 import { Composer } from "./composer.tsx"
@@ -29,13 +29,12 @@ const NO_PLAN = { kind: "none" } as const satisfies LatestWorkPlan
 
 export function Dispatch(): ReactElement {
   const pendingActive = useSession((session) => hasInquiry(session.state))
-  const turns = useMainViewTurns()
-  const moment = useSession((session) => conversationMoment(session.state))
+  const newestTurnResult = useSession((session) => newestTurnResultOf(session.state))
   const turnStepList = useCurrentTurnSteps()
   const shownLane = useShownLane()
   const chatMode = useSession((session) => session.state.chatMode)
   // 雑談モードは答え待ちの印だけ。
-  const newestResult = chatMode ? "no-report" : (turnResultsOf(turns, moment).at(-1) ?? "no-report")
+  const newestResult = chatMode ? "no-report" : newestTurnResult
   // 最初に読んだ元のタイトルへ戻す（読むのは1回だけ）。
   const [originalTitle] = useState(() => document.title)
   // 隠れているあいだに終わったか。結果が変わった時点の `document.hidden` で決め、表に戻ったら外す（保存しない）。

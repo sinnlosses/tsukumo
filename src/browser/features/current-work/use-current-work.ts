@@ -9,10 +9,10 @@
 
 import { useState, type RefCallback, type RefObject } from "react"
 
+import { isTurnCounting, turnCountedUntil } from "../../../shared/session/turn-elapsed.ts"
 import { reportDraftingOf } from "../../../shared/session/turn-progress.ts"
 import { laneViewsOf } from "../../domain/lane-view.ts"
 import { DEFAULT_CHARACTER_NAME } from "../../domain/portrait-appearance.ts"
-import { isTurnCounting, turnCountedUntil } from "../../domain/turn-elapsed.ts"
 import { usePopover } from "../../hooks/use-popover.ts"
 import { useNowWhile } from "../../stores/clock.ts"
 import { useCurrentTurnSteps } from "../../stores/current-turn-step-list.ts"

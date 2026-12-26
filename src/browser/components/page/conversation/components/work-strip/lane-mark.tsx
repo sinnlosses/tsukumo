@@ -3,7 +3,7 @@
 
 import type { ReactElement } from "react"
 
-import type { WorkStripMark } from "../../../../../domain/work-strip-mark.ts"
+import type { WorkStripMark } from "../../../../../../shared/session/work-strip-mark.ts"
 import { CheckIcon, CloseIcon } from "../../../../ui/icon/icon.tsx"
 import styles from "./work-strip.module.css"
 

@@ -3,12 +3,10 @@ import { afterEach, describe, expect, it } from "vitest"
 
 import type { MainViewSurfaceHead } from "../../../../../src/browser/domain/main-view/main-view-surface-shape.ts"
 import { changedFilesView } from "../../../../../src/browser/domain/report/changed-file-section.ts"
-import {
-  type PhaseTimeRow,
-  phaseTimesView,
-} from "../../../../../src/browser/domain/report/report-phase-time.ts"
+import { phaseTimesView } from "../../../../../src/browser/domain/report/report-phase-time.ts"
 import { HeadRegion } from "../../../../../src/browser/features/report/leaf/report-head-region.tsx"
 import type { ReportChecksView } from "../../../../../src/shared/report/report-check-view.ts"
+import type { PhaseTimeRow } from "../../../../../src/shared/session/phase-duration.ts"
 
 afterEach(() => {
   cleanup()

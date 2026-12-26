@@ -3,6 +3,7 @@
 
 import { groupBy } from "remeda"
 
+import { phaseMarkOf } from "./phase-mark.ts"
 import {
   type PhaseNumber,
   phaseNumberOf,
@@ -10,14 +11,8 @@ import {
   PHASE_SPAN_NAMES,
   type PhaseSpan,
   plannedPhaseNumber,
-} from "../../../../../shared/session/work-plan-phase-number.ts"
-import {
-  phaseCount,
-  type LatestWorkPlan,
-  type PlannedPhase,
-  plannedPhasesOf,
-} from "../../../../../shared/session/work-plan.ts"
-import { phaseMarkOf } from "../../../../domain/phase-mark.ts"
+} from "./work-plan-phase-number.ts"
+import { phaseCount, type LatestWorkPlan, type PlannedPhase, plannedPhasesOf } from "./work-plan.ts"
 
 /** ワークプランの無いターンの区間の `key`。フェーズが無いので詳細ではなく手順の一覧を開く。 */
 export const WHOLE_SEGMENT_KEY = "whole"

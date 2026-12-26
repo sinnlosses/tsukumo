@@ -1,16 +1,25 @@
 import { describe, expect, it } from "vitest"
 
+import { turnResultsOf } from "../../../src/browser/components/page/conversation/domain/turn-result.ts"
+import { mainViewTurnsOf } from "../../../src/browser/stores/main-view-turn.ts"
+import type { ReportTask, ReportTaskOutcome } from "../../../src/shared/report/report-task.ts"
 import {
   type ConversationMoment,
   conversationMoment,
+  hasInquiry,
   isExchangeClosed,
+  newestTurnResultOf,
   restartRefused,
+  type RoomStatus,
+  roomStatusOf,
+  type TurnResult,
 } from "../../../src/shared/session/conversation-moment.ts"
 import type { RecordTime, SessionRecord } from "../../../src/shared/session/session-record.ts"
 import {
   INITIAL_SESSION_STATE,
   type SessionState,
 } from "../../../src/shared/session/session-state.ts"
+import { questionPending, question } from "../../fixture/inquiry-pending.ts"
 import { laneOf } from "../../fixture/lane.ts"
 import {
   asideRecord,
@@ -30,7 +39,7 @@ const REQUESTED: SessionState = { ...INITIAL_SESSION_STATE, records: [requestRec
 const RESTORED = { kind: "restored" } as const satisfies RecordTime
 
 /** 同じレーンの、今のフェーズが `current` のワークプラン。 */
-function laneWorkPlanRecord(current: number): SessionRecord {
+function laneWorkPlanRecord(current: number, phaseSummary = ""): SessionRecord {
   return {
     kind: "lane-work-plan",
     lane: laneOf("lane-a", "t1"),
@@ -38,7 +47,7 @@ function laneWorkPlanRecord(current: number): SessionRecord {
     phaseIds: [],
     current,
     finishedInGroup: [],
-    phaseSummary: "",
+    phaseSummary,
     delegatedRange: { kind: "none" },
     skippedPhases: [],
     awaitingSummary: { kind: "none" },
@@ -183,5 +192,110 @@ describe("isExchangeClosed と restartRefused は同じ状況を逆に言う", (
   ] as const)("%s", (_label, state, closed) => {
     expect(isExchangeClosed(state)).toBe(closed)
     expect(restartRefused(state)).toBe(!closed)
+  })
+})
+
+describe("newestTurnResultOf は画面のやり取りの並びの末尾と同じ結果を出す", () => {
+  function taskOf(outcome: ReportTaskOutcome): ReportTask {
+    return { kind: "task", id: "架空-1", name: "架空の作業", outcome, genre: "work" }
+  }
+
+  const FAILURE = { kind: "turn-failure", failure: { kind: "max-turns" } } as const
+  const SHIFT = [
+    workPlanRecord({ current: 0 }),
+    workPlanRecord({ current: 1, phaseSummary: "架空のまとめ" }),
+  ]
+  const LANE_SHIFT: readonly SessionRecord[] = [
+    laneWorkPlanRecord(0),
+    laneWorkPlanRecord(1, "架空のまとめ"),
+  ]
+
+  function requested(...records: readonly SessionRecord[]): SessionState {
+    return withRecords(requestRecord(), ...records)
+  }
+
+  it.each<[string, SessionState, TurnResult]>([
+    ["やり取りが無い", INITIAL_SESSION_STATE, "no-report"],
+    ["依頼だけで閉じた", requested(), "no-report"],
+    ["動いている", { ...requested(), turn: RUNNING }, "working"],
+    [
+      "答え待ちがある",
+      {
+        ...requested(),
+        turn: RUNNING,
+        pending: [{ kind: "permission", id: "p1", toolName: "Bash", input: {}, askedAt: 0 }],
+      },
+      "awaiting-answer",
+    ],
+    ["task の無い report", requested(reportRecord()), "done"],
+    [
+      "答え待ちで締めた report",
+      requested(reportRecord("架空の結論", { task: taskOf("awaiting-answer") })),
+      "awaiting-answer",
+    ],
+    [
+      "止めた report",
+      requested(reportRecord("架空の結論", { task: taskOf("stopped") })),
+      "stopped",
+    ],
+    [
+      "後ろの report が前の結果を上書きする",
+      requested(reportRecord("架空の結論", { task: taskOf("stopped") }), reportRecord()),
+      "done",
+    ],
+    ["失敗の印がある", requested(reportRecord(), FAILURE), "failed"],
+    ["ツールの外の本文だけ", requested(detailRecord()), "done"],
+    ["空白だけの本文", requested(detailRecord(" \n ")), "no-report"],
+    [
+      "閉じたあとに書きかけが残る",
+      { ...requested(detailRecord()), partialUtterance: "架空" },
+      "no-report",
+    ],
+    ["閉じたやり取りに書きかけだけ", { ...requested(), partialUtterance: "架空" }, "no-report"],
+    ["フェーズのまとめだけ", requested(...SHIFT), "done"],
+    [
+      "report のあとにフェーズのまとめ",
+      requested(reportRecord("架空の結論", { task: taskOf("stopped") }), ...SHIFT),
+      "done",
+    ],
+    ["レーンのフェーズのまとめだけ", requested(...LANE_SHIFT), "done"],
+    ["依頼より前の本文だけ", withRecords(detailRecord()), "done"],
+    ["前の依頼の report は数えない", requested(reportRecord(), requestRecord()), "no-report"],
+  ])("%s", (_label, state, expected) => {
+    expect(newestTurnResultOf(state)).toBe(expected)
+    expect(turnResultsOf(mainViewTurnsOf(state), conversationMoment(state)).at(-1)).toBe(
+      state === INITIAL_SESSION_STATE ? undefined : expected,
+    )
+  })
+})
+
+describe("roomStatusOf", () => {
+  it.each<[boolean, TurnResult, RoomStatus]>([
+    [true, "working", "awaiting-answer"],
+    [false, "working", "working"],
+    [false, "failed", "failed"],
+    [false, "done", "done"],
+    [false, "stopped", "stopped"],
+    [false, "awaiting-answer", "none"],
+    [false, "no-report", "none"],
+  ])("答え待ち %s・結果 %s は %s", (pendingActive, newestResult, expected) => {
+    expect(roomStatusOf({ pendingActive, newestResult })).toBe(expected)
+  })
+})
+
+describe("hasInquiry", () => {
+  const DENIAL = {
+    toolUseId: "toolu_denied_1",
+    toolName: "Bash",
+    reason: "架空の理由",
+    deniedAt: 0,
+  }
+
+  it.each([
+    ["答え待ちだけ", { pending: [questionPending([question()])], permissionDenials: [] }, true],
+    ["許可の拒否だけ", { pending: [], permissionDenials: [DENIAL] }, true],
+    ["どちらも無い", { pending: [], permissionDenials: [] }, false],
+  ])("%s は %s", (_label, state, expected) => {
+    expect(hasInquiry(state)).toBe(expected)
   })
 })

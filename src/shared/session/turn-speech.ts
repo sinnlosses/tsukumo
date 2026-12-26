@@ -50,6 +50,22 @@ export function turnSpeeches(records: readonly SessionRecord[]): readonly TurnSp
 
 const TURN_SPEECHES_BY_RECORDS = new WeakMap<readonly SessionRecord[], readonly TurnSpeech[]>()
 
+/** 最新のセリフ。今のターンの吹き出しの最後で、無ければ記録をさかのぼって最後に出した1件。1件も無ければ undefined。 */
+export function latestSpeechOf({
+  speeches,
+  records,
+}: {
+  readonly speeches: readonly { readonly text: string }[]
+  readonly records: readonly SessionRecord[]
+}): string | undefined {
+  return (
+    speeches.at(-1)?.text ??
+    turnSpeeches(records)
+      .findLast((turn) => turn.speeches.length > 0)
+      ?.speeches.at(-1)?.text
+  )
+}
+
 function speechesOfTurns(records: readonly SessionRecord[]): readonly TurnSpeech[] {
   return (
     splitIntoTurns(records)

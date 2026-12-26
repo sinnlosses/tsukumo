@@ -6,7 +6,7 @@
 
 import type { ReactElement } from "react"
 
-import { isTurnCounting, turnElapsedClock } from "../../../../../domain/turn-elapsed.ts"
+import { isTurnCounting, turnElapsedClock } from "../../../../../../shared/session/turn-elapsed.ts"
 import { usePhoneWidth } from "../../../../../hooks/use-phone-width.ts"
 import { useNowWhile } from "../../../../../stores/clock.ts"
 import { useNavDrawer } from "../../../../../stores/nav-drawer.ts"

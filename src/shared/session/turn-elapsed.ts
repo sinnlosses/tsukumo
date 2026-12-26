@@ -2,8 +2,8 @@
 //
 // ターンが終わっていても `backgroundTasks` が残っている間は「経過」のまま数え続け、残っていないターンの終わりで初めてその時刻に止まる。
 
-import type { TurnProgress } from "../../shared/session/turn-progress.ts"
-import { formatElapsed, formatMinutesSeconds } from "../../shared/utils/elapsed-time.ts"
+import { formatElapsed, formatMinutesSeconds } from "../utils/elapsed-time.ts"
+import type { TurnProgress } from "./turn-progress.ts"
 
 const ELAPSED_LABEL = "経過"
 export const FINISHED_LABEL = "所要"
@@ -32,9 +32,40 @@ export function turnElapsedText(
   backgroundTaskCount: number,
   now: number,
 ): string {
-  return turn.kind === "idle"
-    ? "-"
-    : formatElapsed(turnElapsedSeconds(turn, backgroundTaskCount, now))
+  return elapsedTextAt(turnElapsedOriginOf(turn, backgroundTaskCount), now)
+}
+
+/**
+ * 経過の字を組む起点。`counting` は数えているあいだ（字は時計で変わる）、`settled` は数え終えて終えた時刻で固定された経過。
+ * 字は起点と時計から {@link elapsedTextAt} で組むので、起点を持つ側は毎秒組み直さずに済む。
+ */
+export type TurnElapsedOrigin =
+  | { readonly kind: "idle" }
+  | { readonly kind: "counting"; readonly startedAt: number }
+  | { readonly kind: "settled"; readonly startedAt: number; readonly settledAt: number }
+
+export function turnElapsedOriginOf(
+  turn: TurnProgress,
+  backgroundTaskCount: number,
+): TurnElapsedOrigin {
+  if (turn.kind === "idle") {
+    return { kind: "idle" }
+  }
+  return turn.kind === "finished" && backgroundTaskCount === 0
+    ? { kind: "settled", startedAt: turn.startedAt, settledAt: turn.finishedAt }
+    : { kind: "counting", startedAt: turn.startedAt }
+}
+
+/** 起点と `now` から組む経過の字。`now` を使うのは `counting` のときだけ。まだ一度も依頼が無ければ `-`。 */
+export function elapsedTextAt(origin: TurnElapsedOrigin, now: number): string {
+  switch (origin.kind) {
+    case "idle":
+      return "-"
+    case "counting":
+      return formatElapsed(secondsBetween(origin.startedAt, now))
+    case "settled":
+      return formatElapsed(secondsBetween(origin.startedAt, origin.settledAt))
+  }
 }
 
 /**
@@ -68,6 +99,10 @@ export function turnCountedUntil(
   return turn.kind === "finished" && backgroundTaskCount === 0 ? turn.finishedAt : now
 }
 
+function secondsBetween(from: number, until: number): number {
+  return Math.max(0, Math.floor((until - from) / 1000))
+}
+
 /** 依頼を送ってからの秒。数え終わったターンは終わった時刻で固定される。 */
 function turnElapsedSeconds(
   turn: Exclude<TurnProgress, { readonly kind: "idle" }>,
@@ -75,5 +110,5 @@ function turnElapsedSeconds(
   now: number,
 ): number {
   const until = turnCountedUntil(turn, backgroundTaskCount, now)
-  return Math.max(0, Math.floor((until - turn.startedAt) / 1000))
+  return secondsBetween(turn.startedAt, until)
 }

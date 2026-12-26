@@ -7,7 +7,6 @@ import {
   laneTrailOf,
   type LaneWorkPlan,
 } from "../../shared/session/lane-work-plan.ts"
-import { rememberedFold } from "../../shared/session/remembered-fold.ts"
 import {
   type BackgroundEnd,
   type CarriedLane,
@@ -16,11 +15,7 @@ import {
   type SessionRecord,
 } from "../../shared/session/session-record.ts"
 import { isWorkPlanRecord, nextWorkPlan } from "../../shared/session/work-plan-fold.ts"
-import {
-  advanceWorkPlanTrail,
-  EMPTY_WORK_PLAN_TRAIL,
-  type WorkPlanTrail,
-} from "../../shared/session/work-plan-trail.ts"
+import { currentWorkPlanTrail, type WorkPlanTrail } from "../../shared/session/work-plan-trail.ts"
 import {
   currentPhaseOf,
   type LatestWorkPlan,
@@ -92,7 +87,7 @@ export type CarriedTurnLane = CarriedLane & { readonly trail: WorkPlanTrail }
 /**
  * {@link currentTurnSteps} の戻り値。「依頼が一度も無い」と「依頼はあるが手順が0件」を
  * 分ける（帯の一覧では出す文面が違う）。`plan` はその依頼で最後に渡されたワークプラン、
- * `trail` はフェーズの所要を計る記録の並び（{@link advanceWorkPlanTrail}。止めて再開した依頼の記録も引き継ぐ）。
+ * `trail` はフェーズの所要を計る記録の並び（{@link currentWorkPlanTrail}。止めて再開した依頼の記録も引き継ぐ）。
  * `lanes` はその依頼のレーンで、レーンの開始の順。レーンが無ければ空。
  * `carriedLanes` は前の依頼から持ち越したレーンで、`lanes` には入れない。
  */
@@ -126,11 +121,10 @@ export function currentTurnSteps(
   }
 
   const steps: TurnStep[] = []
-  let trail = foldTrail(records, requestIndex + 1)
+  const trail = currentWorkPlanTrail(records)
   let plan: LatestWorkPlan = { kind: "none" }
   const turnRecords = records.slice(requestIndex + 1)
   for (const record of turnRecords) {
-    trail = advanceWorkPlanTrail(trail, record)
     if (isWorkPlanRecord(record)) {
       plan = nextWorkPlan(plan, record)
     } else if (isToolRecord(record) && !(sessionEnded && record.status.kind === "running")) {
@@ -148,8 +142,6 @@ export function currentTurnSteps(
   }))
   return { kind: "turn", steps, plan, trail, lanes, carriedLanes }
 }
-
-const foldTrail = rememberedFold<WorkPlanTrail>(EMPTY_WORK_PLAN_TRAIL, advanceWorkPlanTrail)
 
 /** Bash の入力（外来の値）から、打ったコマンドの文字列を取り出す。読めなければ空文字。 */
 export function bashCommandOf(input: unknown): string {

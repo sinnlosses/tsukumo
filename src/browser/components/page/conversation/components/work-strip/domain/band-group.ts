@@ -1,6 +1,7 @@
 // 1段の図の下段。エージェントを段ごとの帯の群に分け、群の範囲・帯・「ほか n 件」・差し戻しの印を決める。
 
 import type { ModelEffortSupport } from "../../../../../../../shared/session/session-event-setting.ts"
+import type { WorkSegmentState } from "../../../../../../../shared/session/work-segment.ts"
 import type {
   WorkflowRun,
   WorkflowRunAgent,
@@ -13,7 +14,6 @@ import {
   workflowBoxStateOf,
 } from "../../../../../../domain/workflow-box-state.ts"
 import { modelDisplayNameOf } from "../../../../../../features/run-setting/model-label.ts"
-import type { WorkSegmentState } from "../../../domain/work-segment.ts"
 import { agentEdgesOf } from "./workflow-diagram-edge.ts"
 
 /** 帯の末尾の語の材料。`sentBack` は差し戻した済みの帯。 */

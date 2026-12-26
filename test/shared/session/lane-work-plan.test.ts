@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest"
 
-import { phaseDurationOf } from "../../../src/browser/domain/phase-duration.ts"
 import type { TaskSummaryResult } from "../../../src/shared/repository/task-summary.ts"
 import {
   currentLaneWorkPlans,
@@ -15,6 +14,7 @@ import {
   taskMergedIn,
 } from "../../../src/shared/session/lane-work-plan.ts"
 import type { Lane } from "../../../src/shared/session/lane.ts"
+import { phaseDurationOf } from "../../../src/shared/session/phase-duration.ts"
 import type { SessionEvent } from "../../../src/shared/session/session-event.ts"
 import { applySessionEvent } from "../../../src/shared/session/session-fold.ts"
 import type { SessionRecord } from "../../../src/shared/session/session-record.ts"

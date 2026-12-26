@@ -3,8 +3,11 @@
 
 import { useState } from "react"
 
+import type {
+  WorkStripPosition,
+  WorkStripSegment,
+} from "../../../../../../../shared/session/work-segment.ts"
 import { useSession } from "../../../../../../stores/session.ts"
-import type { WorkStripPosition, WorkStripSegment } from "../../../domain/work-segment.ts"
 import { useAwaySeam } from "../../../stores/away-seam.ts"
 import { type ShownPlanSettle, useWorkStripSource } from "./use-work-strip-source.ts"
 

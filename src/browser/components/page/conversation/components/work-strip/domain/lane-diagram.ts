@@ -5,6 +5,7 @@ import type { TaskId } from "../../../../../../../shared/session-driver/task-id.
 import type { LaneTaskId } from "../../../../../../../shared/session/lane.ts"
 import type { ModelEffortSupport } from "../../../../../../../shared/session/session-event-setting.ts"
 import type { LatestWorkPlan } from "../../../../../../../shared/session/work-plan.ts"
+import { workSegmentsOf } from "../../../../../../../shared/session/work-segment.ts"
 import type { WorkflowRun } from "../../../../../../../shared/session/workflow-run.ts"
 import {
   laneCountedUntilOf,
@@ -12,7 +13,6 @@ import {
   type LaneView,
 } from "../../../../../../domain/lane-view.ts"
 import { phaseRecapsOf } from "../../../domain/phase-recap.ts"
-import { workSegmentsOf } from "../../../domain/work-segment.ts"
 import {
   type DiagramScope,
   type SelectedWorkflowAgent,

@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vitest"
 
+import type { PhaseTimeRow } from "../../../src/shared/session/phase-duration.ts"
 import {
   remainingEstimateOf,
   type RemainingEstimate,
-} from "../../../../../../../../src/browser/components/page/conversation/components/work-strip/domain/remaining-estimate.ts"
-import type { PhaseTimeRow } from "../../../../../../../../src/browser/domain/report/report-phase-time.ts"
-import type { MeasuredTime } from "../../../../../../../../src/shared/utils/elapsed-time.ts"
+} from "../../../src/shared/session/remaining-estimate.ts"
+import type { MeasuredTime } from "../../../src/shared/utils/elapsed-time.ts"
 
 const UNKNOWN = { kind: "unknown" } as const satisfies MeasuredTime
 

@@ -1,7 +1,7 @@
 // ハブのページで開いているダイアログ1つと、確認のダイアログの語。
 // 追加の欄の値と削除の段は、開いているあいだだけ描くダイアログの部品が持つ。
 
-import type { RoomStatus } from "../../../../lib/grid-key.ts"
+import type { RoomStatus } from "../../../../../shared/session/conversation-moment.ts"
 import type { HubRowKey, HubWorktreeRef } from "./hub-snapshot.ts"
 
 /** 群の見出しの「＋」は、そのリポジトリを選んだ「新しい作業ツリー」の形で開く。 */

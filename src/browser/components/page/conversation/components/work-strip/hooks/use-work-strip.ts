@@ -2,22 +2,16 @@
 // レーンのある依頼では、見出し・区間・目安の残りは出しているレーンのワークプランで、「手順」の詳細はレーンを並べて出しているレーンだけを開く。
 
 import type { LaneTaskId } from "../../../../../../../shared/session/lane.ts"
+import type { RemainingEstimate } from "../../../../../../../shared/session/remaining-estimate.ts"
 import {
-  currentPhaseOf,
-  NO_DELEGATED_RANGE,
-  plannedPhasesOf,
-} from "../../../../../../../shared/session/work-plan.ts"
-import type { WorkflowRun } from "../../../../../../../shared/session/workflow-run.ts"
-import { finalPhaseTimesOf } from "../../../../../../domain/main-view/main-view-report-body.ts"
-import { phaseDurations } from "../../../../../../domain/phase-duration.ts"
-import type { PhaseTimesView } from "../../../../../../domain/report/report-phase-time.ts"
-import {
-  FINISHED_LABEL,
+  elapsedTextAt,
   turnCountedUntil,
-  turnElapsedLabel,
-  turnElapsedText,
-} from "../../../../../../domain/turn-elapsed.ts"
-import type { WorkStripMark } from "../../../../../../domain/work-strip-mark.ts"
+} from "../../../../../../../shared/session/turn-elapsed.ts"
+import { NO_DELEGATED_RANGE } from "../../../../../../../shared/session/work-plan.ts"
+import type { WorkStripMark } from "../../../../../../../shared/session/work-strip-mark.ts"
+import type { WorkStripResult } from "../../../../../../../shared/session/work-strip-status.ts"
+import { finalPhaseTimesOf } from "../../../../../../domain/main-view/main-view-report-body.ts"
+import type { PhaseTimesView } from "../../../../../../domain/report/report-phase-time.ts"
 import { useNowWhile } from "../../../../../../stores/clock.ts"
 import { useMainViewTurns } from "../../../../../../stores/main-view-turn.ts"
 import {
@@ -28,21 +22,17 @@ import {
 import { useSession } from "../../../../../../stores/session.ts"
 import { type PhaseRecap, phaseRecapsOf } from "../../../domain/phase-recap.ts"
 import { mainRowShownOf, type ShownLane } from "../../../domain/shown-lane.ts"
-import type { WorkStripResult } from "../../../domain/turn-result-mark.ts"
 import { useLanePick } from "../../../stores/lane-pick.ts"
 import { useWorkStripSteps } from "../../../stores/work-strip-step-list.ts"
 import type { WorkStripSectioning } from "../domain/lane-diagram.ts"
 import { type LanePickModel, lanePickModelOf } from "../domain/lane-pick-option.ts"
 import { MAIN_ROW_ID } from "../domain/lane-section.ts"
-import { laneStopReasonOf } from "../domain/lane-stop-reason.ts"
-import { type RemainingEstimate, remainingEstimateOf } from "../domain/remaining-estimate.ts"
-import { type LaneSettle, workStripStatusOf } from "../domain/work-strip-status.ts"
 import {
   type WorkStripSteps,
   type WorkStripStepsLanes,
   workStripStepsOf,
 } from "../domain/work-strip-step-list.ts"
-import { type ShownPlan, useWorkStripSource } from "./use-work-strip-source.ts"
+import { useWorkStripSource } from "./use-work-strip-source.ts"
 
 /**
  * 帯の頭のプルダウン。レーンを出していない依頼（レーンが無い・全部のレーンが決着した）は `none`。`onPick` はレーンを選んだとき（フェーズの詳細を閉じる）。
@@ -132,19 +122,10 @@ export function useWorkStrip(): WorkStripModel {
     return { kind: "none" }
   }
 
-  const { turnStepList, result, pending, turn, backgroundTasks, phoneWidth, working, exchange } =
+  const { turnStepList, result, turn, backgroundTasks, phoneWidth, working, exchange, overview } =
     source
   const { plan } = turnStepList
-  const shown = source.shownPlan.plan
-  const planned = shown.kind === "planned" ? plannedPhasesOf(shown) : []
-  const nowPhase = currentPhaseOf(shown)
-  const status = workStripStatusOf({
-    result,
-    phaseName: nowPhase.kind === "phase" ? nowPhase.name : "",
-    planned: planned.length > 0,
-    pending,
-    laneSettle: laneSettleOf(source.lane, source.shownPlan.settle, workflowRuns),
-  })
+  const { status } = overview
   const list: WorkStripSteps["list"] =
     opened.kind === "steps" && opened.exchange === exchange
       ? {
@@ -157,35 +138,17 @@ export function useWorkStrip(): WorkStripModel {
           selectedWorkflowAgent: opened.selectedWorkflowAgent,
         }
       : { kind: "closed" }
-  const elapsedWord =
-    result === "failed" ? FINISHED_LABEL : turnElapsedLabel(turn, backgroundTasks.length)
-  const elapsedText = turnElapsedText(turn, backgroundTasks.length, now)
+  const elapsedText = elapsedTextAt(overview.elapsed.origin, now)
   // 狭い画面は数えているあいだ「経過」の語を落とし、フェーズ名の幅を空ける（終わったあとの「所要」は残す）。
   const elapsedLabel =
     phoneWidth && result !== "failed" && source.counting
       ? elapsedText
-      : `${elapsedWord} ${elapsedText}`
+      : `${overview.elapsed.word} ${elapsedText}`
   const countedUntil = turnCountedUntil(turn, backgroundTasks.length, now)
   const recaps =
     list.kind === "closed"
       ? NO_RECAPS
       : phaseRecapsOf(turnStepList.trail, { kind: "stamped", at: countedUntil })
-  const estimate =
-    shown.kind === "planned"
-      ? remainingEstimateOf({
-          rows: phaseDurations(
-            source.shownPlan.trail,
-            { kind: "stamped", at: countedUntil },
-            "none",
-          ),
-          current: shown.current,
-          rangePending: shown.delegatedRange.kind === "pending",
-          shown:
-            (result === "working" || result === "background") &&
-            !phoneWidth &&
-            source.shownPlan.settle === "open",
-        })
-      : NO_ESTIMATE
   const { lane } = source
   const mainRow = mainRowShownOf(lane.kind === "none" ? [] : lane.views, plan)
   const originTitleOf = (turnId: number): string =>
@@ -290,27 +253,9 @@ export function useWorkStrip(): WorkStripModel {
     shortHeadLabel: status.shortHeading,
     statement: status.statement,
     statementTone: status.statementTone,
-    estimate,
+    estimate: overview.estimate,
     steps,
     lanePick,
-  }
-}
-
-function laneSettleOf(
-  lane: ShownLane,
-  settle: ShownPlan["settle"],
-  runs: readonly WorkflowRun[],
-): LaneSettle {
-  if (lane.kind !== "lane") {
-    return { kind: "open" }
-  }
-  switch (settle) {
-    case "stopped":
-      return { kind: "stopped", reason: laneStopReasonOf(lane.view, runs) }
-    case "merged":
-      return { kind: "merged" }
-    case "open":
-      return { kind: "open" }
   }
 }
 

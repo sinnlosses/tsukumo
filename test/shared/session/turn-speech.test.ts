@@ -7,7 +7,7 @@ import {
   type SessionRecord,
 } from "../../../src/shared/session/session-record.ts"
 import { INITIAL_SESSION_STATE } from "../../../src/shared/session/session-state.ts"
-import { turnSpeeches } from "../../../src/shared/session/turn-speech.ts"
+import { latestSpeechOf, turnSpeeches } from "../../../src/shared/session/turn-speech.ts"
 import {
   compactBoundaryRecord,
   detailRecord,
@@ -20,6 +20,27 @@ const MAX_MAIN_VIEW_TURNS = MAX_SESSION_STATE_TURNS.work
 
 /** 依頼より前のまとまりの番号。 */
 const PRE_REQUEST_TURN_ID = -1
+
+describe("latestSpeechOf（最新のセリフ）", () => {
+  const PAST = [
+    requestRecord({ turnId: 0 }),
+    speechRecord({ text: "架空のセリフ1" }),
+    requestRecord({ turnId: 1 }),
+  ]
+
+  it("今の吹き出しがあれば、その最後を返す", () => {
+    const speeches = [{ text: "架空の今のセリフ1" }, { text: "架空の今のセリフ2" }]
+    expect(latestSpeechOf({ speeches, records: PAST })).toBe("架空の今のセリフ2")
+  })
+
+  it("今の吹き出しが無ければ、記録をさかのぼって最後に出した1件を返す", () => {
+    expect(latestSpeechOf({ speeches: [], records: PAST })).toBe("架空のセリフ1")
+  })
+
+  it("1件も無ければ undefined", () => {
+    expect(latestSpeechOf({ speeches: [], records: [requestRecord()] })).toBeUndefined()
+  })
+})
 
 describe("turnSpeeches（依頼を境目にセリフを分ける）", () => {
   it("依頼ごとに分かれ、各ターンのセリフだけを古い→新しいの順で返す", () => {

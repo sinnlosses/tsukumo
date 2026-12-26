@@ -4,6 +4,8 @@
 // ⌃ だけと数字は cmux がペインの中のタブの切り替えに使うので、⌥ を足した押し方にする。
 // 一覧の行の様子（`GridRoomDigest`）は会話の中身を含むので、格子が要求で名乗ったオリジンへだけ `toNamedGrid` で送る。
 
+import type { RoomStatus } from "../../shared/session/conversation-moment.ts"
+
 /** 部屋から格子へキーを渡すメッセージの `kind`。 */
 export const GRID_KEY_MESSAGE_KIND = "tsukumo-grid-key"
 
@@ -72,9 +74,6 @@ const GRID_ORIGIN_PATTERN = /^http:\/\/127\.0\.0\.1:\d{1,5}$/u
 
 /** 2度押しとみなす、1回目と2回目の ⌥ の keydown の間隔の上限（ミリ秒）。 */
 const OPTION_DOUBLE_TAP_MS = 400
-
-/** 部屋の状態の語。判定は `roomStatusOf` で、`none` は印を出さない。 */
-export type RoomStatus = "awaiting-answer" | "working" | "failed" | "done" | "stopped" | "none"
 
 /** 答え待ちの部屋へ移る操作の字。部屋が送る知らせと、格子が比べる字は、この1つの定数から来る。 */
 export const GRID_JUMP_AWAITING_COMMAND = "jump-awaiting"

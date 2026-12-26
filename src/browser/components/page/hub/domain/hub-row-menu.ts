@@ -3,7 +3,7 @@
 
 import { entries } from "remeda"
 
-import type { RoomStatus } from "../../../../lib/grid-key.ts"
+import type { RoomStatus } from "../../../../../shared/session/conversation-moment.ts"
 import { type HubDialog, ROOM_CONFIRM_ALERTS, type RoomConfirmDialog } from "./hub-dialog.ts"
 import type { HubOperationRequest } from "./hub-operation.ts"
 import type { HubPageInput, RoomStatusEntry } from "./hub-page.ts"

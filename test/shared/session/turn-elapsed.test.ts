@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest"
 
-import { turnElapsedClock, turnElapsedText } from "../../../src/browser/domain/turn-elapsed.ts"
+import {
+  turnElapsedClock,
+  turnElapsedOriginOf,
+  turnElapsedText,
+} from "../../../src/shared/session/turn-elapsed.ts"
 
 describe("turnElapsedClock", () => {
   it("進行中は「分:秒」、1時間を超えたら「時:分:秒」", () => {
@@ -25,5 +29,26 @@ describe("turnElapsedClock", () => {
 
   it("依頼が一度も無ければ「-」", () => {
     expect(turnElapsedClock({ kind: "idle" }, 0, 0)).toBe("-")
+  })
+
+  it("経過の起点は、数えているあいだは依頼の時刻、数え終えたら終えた時刻も持つ", () => {
+    const finished = {
+      kind: "finished",
+      startedAt: 1_000,
+      finishedAt: 66_000,
+      ending: { kind: "ended" },
+    } as const
+
+    expect(turnElapsedOriginOf({ kind: "idle" }, 0)).toEqual({ kind: "idle" })
+    expect(turnElapsedOriginOf({ kind: "running", startedAt: 1_000 }, 0)).toEqual({
+      kind: "counting",
+      startedAt: 1_000,
+    })
+    expect(turnElapsedOriginOf(finished, 1)).toEqual({ kind: "counting", startedAt: 1_000 })
+    expect(turnElapsedOriginOf(finished, 0)).toEqual({
+      kind: "settled",
+      startedAt: 1_000,
+      settledAt: 66_000,
+    })
   })
 })

@@ -3,18 +3,21 @@
 
 import { type RefObject, useRef, useState } from "react"
 
+import { turnCountedUntil } from "../../../../../../../shared/session/turn-elapsed.ts"
 import {
   type DelegatedRange,
   type LatestWorkPlan,
   NO_DELEGATED_RANGE,
   phaseCount,
 } from "../../../../../../../shared/session/work-plan.ts"
-import { turnCountedUntil } from "../../../../../../domain/turn-elapsed.ts"
+import {
+  WHOLE_SEGMENT_KEY,
+  type WorkStripSegment,
+} from "../../../../../../../shared/session/work-segment.ts"
 import { currentWorkStepGroups } from "../../../../../../features/current-work/current-work-step.ts"
 import { useNowWhile } from "../../../../../../stores/clock.ts"
 import { useSession } from "../../../../../../stores/session.ts"
 import { phaseRecapsOf } from "../../../domain/phase-recap.ts"
-import { WHOLE_SEGMENT_KEY, type WorkStripSegment } from "../../../domain/work-segment.ts"
 import { useWorkStripSteps } from "../../../stores/work-strip-step-list.ts"
 import { type PhaseDetail, phaseDetailOf } from "../domain/phase-detail.ts"
 import { phaseRowSlotOf, stepsPhaseRowsOf } from "../domain/steps-phase-row.ts"

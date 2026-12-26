@@ -1,7 +1,9 @@
 // 一覧のレーン1本（見出しとワークプランのフェーズの並び）を組む。
 
 import type { LaneTaskId } from "../../../shared/session/lane.ts"
+import { phaseDurationOf } from "../../../shared/session/phase-duration.ts"
 import { plannedPhasesOf } from "../../../shared/session/work-plan.ts"
+import type { WorkStripMark } from "../../../shared/session/work-strip-mark.ts"
 import type { WorkflowRun } from "../../../shared/session/workflow-run.ts"
 import { formatMeasured } from "../../../shared/utils/elapsed-time.ts"
 import { handNameOf, type LanePhaseState, lanePhaseStateOf } from "../../domain/lane-phase.ts"
@@ -12,8 +14,6 @@ import {
   type LaneView,
 } from "../../domain/lane-view.ts"
 import { phaseDurationTextOf } from "../../domain/phase-duration-text.ts"
-import { phaseDurationOf } from "../../domain/phase-duration.ts"
-import type { WorkStripMark } from "../../domain/work-strip-mark.ts"
 import { workflowRunElapsedOf } from "../../domain/workflow-run-elapsed.ts"
 
 /** レーンのフェーズ1つ。`duration` は済んだフェーズの所要と今のフェーズの経過、`role` は今のフェーズで走るエージェントの名札（ほかは空）。 */

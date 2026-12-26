@@ -5,16 +5,14 @@ import {
   type CharacterInfo,
   effectiveAccent,
 } from "../../../../../../../shared/character-pack/character.ts"
+import { remainingEstimateTextOf } from "../../../../../../../shared/session/remaining-estimate.ts"
+import type { WorkStripOverview } from "../../../../../../../shared/session/work-strip-overview.ts"
 import type { GridRoomDigest, GridRoomProgress } from "../../../../../../lib/grid-key.ts"
-import type { WorkSegmentState, WorkStripPosition } from "../../../domain/work-segment.ts"
-import type { WorkStripModel } from "../hooks/use-work-strip.ts"
-import { remainingEstimateTextOf } from "./remaining-estimate.ts"
 
-/** `segments`・`position` は帯の下線の区間の状態と位置、`roomOrigin` は顔の URL を絶対にする部屋のオリジン。 */
+/** `overview` は帯の概況、`elapsedLabel` は帯が出している経過の字、`roomOrigin` は顔の URL を絶対にする部屋のオリジン。 */
 type GridRoomDigestInput = {
-  readonly strip: WorkStripModel
-  readonly segments: readonly WorkSegmentState[]
-  readonly position: WorkStripPosition
+  readonly overview: WorkStripOverview
+  readonly elapsedLabel: string
   readonly character: CharacterInfo
   readonly latestSpeech?: string
   readonly chatMode: boolean
@@ -38,18 +36,17 @@ export function gridRoomDigestOf(input: GridRoomDigestInput): GridRoomDigest {
 }
 
 function progressOf(input: GridRoomDigestInput): GridRoomProgress {
-  const { strip, position } = input
-  if (strip.kind === "none" || input.chatMode) {
+  const { overview } = input
+  if (overview.kind === "hidden" || input.chatMode) {
     return NO_PROGRESS
   }
+  const { position, estimate } = overview
   return {
     kind: "shown",
-    segments: input.segments,
+    segments: overview.segments.map((segment) => segment.state),
     ...(position.kind === "shown" ? { position: position.text } : {}),
-    headLabel: strip.headLabel,
-    elapsed: strip.steps.elapsedLabel,
-    ...(strip.estimate.kind === "shown"
-      ? { estimate: remainingEstimateTextOf(strip.estimate) }
-      : {}),
+    headLabel: overview.status.heading,
+    elapsed: input.elapsedLabel,
+    ...(estimate.kind === "shown" ? { estimate: remainingEstimateTextOf(estimate) } : {}),
   }
 }

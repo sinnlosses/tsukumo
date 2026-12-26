@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 
-import { phaseShiftOf } from "../../../src/browser/domain/work-plan-shift.ts"
+import { phaseShiftOf } from "../../../src/shared/session/work-plan-shift.ts"
 import {
   currentPhaseOf,
   type LatestWorkPlan,

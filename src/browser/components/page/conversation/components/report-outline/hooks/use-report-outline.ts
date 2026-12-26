@@ -9,6 +9,7 @@
 
 import { useEffectEvent, useRef, useState, type KeyboardEvent, type RefObject } from "react"
 
+import type { TurnResult } from "../../../../../../../shared/session/conversation-moment.ts"
 import { REVEAL_PENDING_ATTRIBUTE } from "../../../../../../domain/reveal/start-pop.ts"
 import { useBeforePaintSync } from "../../../../../../hooks/use-before-paint-sync.ts"
 import { useMountEffect } from "../../../../../../hooks/use-mount-effect.ts"
@@ -21,7 +22,6 @@ import { MAIN_VIEW_ATTRIBUTE } from "../../../domain/main-view-focus.ts"
 import { outlineReportHeadOf } from "../../../domain/outline-report-head.ts"
 import { isReportTitleHeading, type OutlineReport } from "../../../domain/outline-report-row.ts"
 import { readableOutlineItems, type OutlineItem } from "../../../domain/report-heading.ts"
-import type { TurnResult } from "../../../domain/turn-result.ts"
 import {
   activeLineOf,
   bandRootMargin,

@@ -1,14 +1,11 @@
 import { describe, expect, it } from "vitest"
 
-import {
-  doneSegmentCountOf,
-  workSegmentsOf,
-} from "../../../../../../src/browser/components/page/conversation/domain/work-segment.ts"
 import type {
   LatestWorkPlan,
   WorkPlan,
   WorkPlanEntry,
-} from "../../../../../../src/shared/session/work-plan.ts"
+} from "../../../src/shared/session/work-plan.ts"
+import { doneSegmentCountOf, workSegmentsOf } from "../../../src/shared/session/work-segment.ts"
 
 function planOf(phases: readonly WorkPlanEntry[], rest: Partial<WorkPlan> = {}): LatestWorkPlan {
   return {

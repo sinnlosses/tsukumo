@@ -2,6 +2,7 @@
 
 import { isDeepEqual } from "remeda"
 
+import { rememberedFold } from "./remembered-fold.ts"
 import type { RecordTime, SessionRecord } from "./session-record.ts"
 import { finishedPhaseCount, phaseCount } from "./work-plan.ts"
 
@@ -74,6 +75,13 @@ export function advanceWorkPlanTrail(trail: WorkPlanTrail, record: SessionRecord
     awaiting: [],
     closedAt,
   }
+}
+
+const foldTrail = rememberedFold<WorkPlanTrail>(EMPTY_WORK_PLAN_TRAIL, advanceWorkPlanTrail)
+
+/** 記録の並び全体を {@link advanceWorkPlanTrail} に通した、今の依頼のフェーズの所要を計る並び。 */
+export function currentWorkPlanTrail(records: readonly SessionRecord[]): WorkPlanTrail {
+  return foldTrail(records)
 }
 
 function continuesFrom(awaiting: readonly WorkPlanStretch[], record: WorkPlanRecord): boolean {

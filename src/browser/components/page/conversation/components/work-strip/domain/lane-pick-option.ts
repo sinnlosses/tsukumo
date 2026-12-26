@@ -2,10 +2,10 @@
 
 import type { LaneTaskId } from "../../../../../../../shared/session/lane.ts"
 import type { LatestWorkPlan } from "../../../../../../../shared/session/work-plan.ts"
+import { workSegmentsOf } from "../../../../../../../shared/session/work-segment.ts"
 import type { WorkflowRun } from "../../../../../../../shared/session/workflow-run.ts"
 import { LANE_STATUS_LOOK, type LaneView } from "../../../../../../domain/lane-view.ts"
 import type { ShownLane } from "../../../domain/shown-lane.ts"
-import { workSegmentsOf } from "../../../domain/work-segment.ts"
 import { type LaneRowModel, laneRowOf, mainRowOf } from "./lane-row.ts"
 import { type LaneSectionHead, laneSectionsOf, MAIN_ROW_ID } from "./lane-section.ts"
 

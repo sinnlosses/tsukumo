@@ -19,10 +19,10 @@ import type {
   SessionRecord,
   ToolRunStatus,
 } from "../../../shared/session/session-record.ts"
+import type { PhaseShift } from "../../../shared/session/work-plan-shift.ts"
 import type { MeasuredTime } from "../../../shared/utils/elapsed-time.ts"
 import type { ReportImageSource } from "../report/report-image-source.ts"
 import type { LeafValue } from "../report/report-leaf-value.ts"
-import type { PhaseShift } from "../work-plan-shift.ts"
 import type { MainViewDraftPending } from "./main-view-draft-pending.ts"
 import type { MainViewSurfaceHead, MainViewSurfaceLeafRegion } from "./main-view-surface-shape.ts"
 

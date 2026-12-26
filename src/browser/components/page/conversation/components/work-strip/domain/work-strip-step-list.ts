@@ -5,6 +5,7 @@ import type { TaskId } from "../../../../../../../shared/session-driver/task-id.
 import type { LaneTaskId } from "../../../../../../../shared/session/lane.ts"
 import type { ModelEffortSupport } from "../../../../../../../shared/session/session-event-setting.ts"
 import type { DelegatedRange } from "../../../../../../../shared/session/work-plan.ts"
+import type { WorkStripSegment } from "../../../../../../../shared/session/work-segment.ts"
 import type { WorkflowRun } from "../../../../../../../shared/session/workflow-run.ts"
 import { LANE_STATUS_LOOK, type LaneView } from "../../../../../../domain/lane-view.ts"
 import type { PhaseTimesView } from "../../../../../../domain/report/report-phase-time.ts"
@@ -17,7 +18,6 @@ import {
   type CurrentWorkStepGroup,
 } from "../../../../../../features/current-work/current-work-step.ts"
 import type { PhaseRecap } from "../../../domain/phase-recap.ts"
-import type { WorkStripSegment } from "../../../domain/work-segment.ts"
 import type {
   DiagramScope,
   SelectedWorkflowAgent,

@@ -4,7 +4,7 @@
 import { useRef } from "react"
 import { isDeepEqual } from "remeda"
 
-import { turnSpeeches } from "../../../../../../../shared/session/turn-speech.ts"
+import { latestSpeechOf } from "../../../../../../../shared/session/turn-speech.ts"
 import { useExternalSync } from "../../../../../../hooks/use-external-sync.ts"
 import {
   type GridOrigin,
@@ -31,22 +31,15 @@ export function useGridRoomDigest(
   const character = useSession((session) => session.state.character)
   const chatMode = useSession((session) => session.state.chatMode)
   const awaitingHello = useSession((session) => session.generation === 0)
-  const latestSpeech = useSession(
-    (session) =>
-      session.state.speeches.at(-1)?.text ??
-      turnSpeeches(session.state.records)
-        .findLast((turn) => turn.speeches.length > 0)
-        ?.speeches.at(-1)?.text,
-  )
+  const latestSpeech = useSession((session) => latestSpeechOf(session.state))
   const sent = useRef<SentDigest | undefined>(undefined)
 
   const digest =
     awaitingHello || character === undefined
       ? undefined
       : gridRoomDigestOf({
-          strip,
-          segments: source.kind === "shown" ? source.segments.map((segment) => segment.state) : [],
-          position: source.kind === "shown" ? source.position : { kind: "none" },
+          overview: source.kind === "shown" ? source.overview : { kind: "hidden" },
+          elapsedLabel: strip.kind === "none" ? "" : strip.steps.elapsedLabel,
           character,
           ...(latestSpeech === undefined ? {} : { latestSpeech }),
           chatMode,

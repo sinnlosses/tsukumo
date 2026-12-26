@@ -11,7 +11,7 @@ import type {
   HubRow,
   HubWorktreeRef,
 } from "../../../../../../src/browser/components/page/hub/domain/hub-snapshot.ts"
-import type { RoomStatus } from "../../../../../../src/browser/lib/grid-key.ts"
+import type { RoomStatus } from "../../../../../../src/shared/session/conversation-moment.ts"
 
 function worktree(removal: HubWorktreeRef["removal"]): HubWorktreeRef {
   return { path: "/fake/home/fake-tree", name: "fake-tree", place: "~/fake-tree", removal }

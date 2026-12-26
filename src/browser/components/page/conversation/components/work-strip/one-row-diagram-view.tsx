@@ -3,11 +3,11 @@
 
 import type { ReactElement } from "react"
 
+import type { WorkSegmentState } from "../../../../../../shared/session/work-segment.ts"
 import { Button } from "../../../../ui/button/button.tsx"
 import { ClickableCard } from "../../../../ui/clickable-card/clickable-card.tsx"
 import { CheckIcon } from "../../../../ui/icon/icon.tsx"
 import { Text, type TextTone } from "../../../../ui/text/text.tsx"
-import type { WorkSegmentState } from "../../domain/work-segment.ts"
 import { AgentBandCard } from "./agent-band.tsx"
 import type { AgentBandGroup, OthersBand } from "./domain/band-group.ts"
 import type { DiagramStage, MainBandGroup, OneRowDiagram } from "./domain/one-row-diagram.ts"

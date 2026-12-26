@@ -2,7 +2,11 @@ import { describe, expect, it } from "vitest"
 
 import { FEATURE_REGISTRY } from "../../scripts/shared/feature-registry.ts"
 import { findFeatureCycle } from "./feature-graph.ts"
-import { PENDING_READERS, pendingBrowserReaderFiles } from "./pending-reader-table.ts"
+import {
+  PENDING_READERS,
+  pendingBrowserReaderFiles,
+  pendingServerReaderFiles,
+} from "./pending-reader-table.ts"
 import {
   listSourceFiles,
   readSourceFile,
@@ -35,9 +39,10 @@ const SHARED_DIRECTORIES: ReadonlySet<string> = new Set([
 ])
 
 const PENDING_BROWSER_READER_FILES = pendingBrowserReaderFiles(PENDING_READERS)
+const PENDING_SERVER_READER_FILES = pendingServerReaderFiles(PENDING_READERS)
 
 const PENDING_TABLE_GUIDE =
-  'browser の読み手が後続で付く新部品は test/architecture/pending-reader-table.ts の PENDING_READERS に { file, missingReader: "browser", reason, removeWhen } の行で足す（読み手が付いたら行を外す）'
+  'browser の読み手が後続で付く新部品は test/architecture/pending-reader-table.ts の PENDING_READERS に { file, missingReader: "browser", reason, removeWhen } の行で足す（読み手が付いたら行を外す）。server の読み手が後続で付く新部品は { file, missingReader: "server", reason, removeWhen } の行で足す'
 
 describe("shared/ の機能どうしの import", () => {
   it("shared/ の直下のファイルは frame.ts・frame-error-reason.ts・command.ts・rpc.ts だけ", () => {
@@ -84,7 +89,9 @@ describe("shared/ の機能どうしの import", () => {
       .filter((relPath) => relPath.startsWith("shared/"))
       .flatMap((relPath) => {
         const readers = [
-          ...(reachableFromServer.has(relPath) ? [] : ["server/"]),
+          ...(reachableFromServer.has(relPath) || PENDING_SERVER_READER_FILES.has(relPath)
+            ? []
+            : ["server/"]),
           ...(reachableFromBrowser.has(relPath) || PENDING_BROWSER_READER_FILES.has(relPath)
             ? []
             : ["browser/"]),
@@ -100,6 +107,15 @@ describe("shared/ の機能どうしの import", () => {
 
     expect(
       [...PENDING_BROWSER_READER_FILES].filter((relPath) => reachableFromBrowser.has(relPath)),
+      "読み手が付いた行は test/architecture/pending-reader-table.ts の PENDING_READERS から外す",
+    ).toEqual([])
+  })
+
+  it("期限つきの server の行は、いまも server から読まれない（読み手が付いたら外す）", () => {
+    const reachableFromServer = sharedFilesReachableFrom("server/")
+
+    expect(
+      [...PENDING_SERVER_READER_FILES].filter((relPath) => reachableFromServer.has(relPath)),
       "読み手が付いた行は test/architecture/pending-reader-table.ts の PENDING_READERS から外す",
     ).toEqual([])
   })

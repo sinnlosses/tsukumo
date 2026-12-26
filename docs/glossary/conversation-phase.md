@@ -57,7 +57,7 @@
 
 ### 進み具合のプログレスバー
 
-- **英語識別子**: `WorkStrip`（`src/browser/components/page/conversation/components/work-strip/work-strip.tsx`）、下線の区間 `WorkStripSegment`（`src/browser/components/page/conversation/domain/work-segment.ts`）
+- **英語識別子**: `WorkStrip`（`src/browser/components/page/conversation/components/work-strip/work-strip.tsx`）、下線の区間 `WorkStripSegment`（`src/shared/session/work-segment.ts`）、概況 `WorkStripOverview`・`workStripOverviewOf`（`src/shared/session/work-strip-overview.ts`）
 - **定義**: 会話の画面のメインビューのカードに載せる、状態の印と見出し（作業中は今のフェーズの名前、ほかは「返事を待っています」「止めました」「失敗しました」「できました」）・
   作業中でない状態の一文・下線の区間の並びと位置「今/全体」・経過と、依頼の手順の一覧を開くボタンを持つ1行の横のプログレスバー。作業中は縦線の右にいまの手順の一文を持つ。
   区間を押すと、吹き出しは出さず、押した区間の下にそのフェーズの詳細が重なって出る。
@@ -126,7 +126,7 @@
 
 ### 目安の残り
 
-- **英語識別子**: `RemainingEstimate`・`remainingEstimateOf`（`src/browser/components/page/conversation/components/work-strip/domain/remaining-estimate.ts`）
+- **英語識別子**: `RemainingEstimate`・`remainingEstimateOf`（`src/shared/session/remaining-estimate.ts`）
 - **定義**: 同じ依頼の中で済んだ区間の所要の最短と最長から出した、残りの幅（「あと 3〜5分」）。進み具合のプログレスバーの位置の右に出す
 - **注記**: 済んだ区間が無い・範囲の数が未定・答え待ち・止めた・失敗・完了・ワークプランの無いターンでは出さない
 - **避ける言い方**: ETA、残り時間

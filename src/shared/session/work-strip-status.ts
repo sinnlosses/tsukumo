@@ -1,9 +1,22 @@
 // 進み具合のプログレスバーの左側。状態の印の種類と、見出しと、作業中でない状態の一文を決める。
 
-import type { StampedPendingAsk } from "../../../../../../../shared/session-driver/pending-ask.ts"
-import { MERGED_HEADING, stoppedHeadingOf } from "../../../../../../domain/lane-phase.ts"
-import type { WorkStripMark } from "../../../../../../domain/work-strip-mark.ts"
-import type { WorkStripResult } from "../../../domain/turn-result-mark.ts"
+import type { StampedPendingAsk } from "../session-driver/pending-ask.ts"
+import type { TurnResult } from "./conversation-moment.ts"
+import type { WorkStripMark } from "./work-strip-mark.ts"
+
+/**
+ * 進み具合のプログレスバーの状態の印が言える状態。レポートの無いやり取りは帯がフェーズの進みから決めるか、出さないので入らない。
+ * `background` はターンが終わってバックグラウンドタスクだけが残るときで、やり取りの列の印には無い。
+ */
+export type WorkStripResult = Exclude<TurnResult, "no-report"> | "background"
+
+/** 済んだレーンの見出し。 */
+export const MERGED_HEADING = "マージ済み"
+
+/** 止めたレーンの見出し「<フェーズの名前>で止めた」。名前が無ければ「作業中で止めた」。 */
+export function stoppedHeadingOf(phaseName: string): string {
+  return `${phaseName === "" ? "作業中" : phaseName}で止めた`
+}
 
 export type WorkStripStatus = {
   readonly mark: WorkStripMark

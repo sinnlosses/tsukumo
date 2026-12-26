@@ -1,7 +1,7 @@
 // フェーズの印。済んだフェーズは「✓」（飛ばしたフェーズは「/」）、ほかのフェーズはフェーズの番号の序数、番号を持たないフェーズは「…」。
 
-import { plannedPhaseNumber } from "../../shared/session/work-plan-phase-number.ts"
-import type { LatestWorkPlan, PlannedPhase } from "../../shared/session/work-plan.ts"
+import { plannedPhaseNumber } from "./work-plan-phase-number.ts"
+import type { LatestWorkPlan, PlannedPhase } from "./work-plan.ts"
 
 export const CHECK_MARK = "✓"
 const SKIPPED_MARK = "/"

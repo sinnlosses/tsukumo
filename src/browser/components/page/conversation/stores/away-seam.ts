@@ -4,12 +4,12 @@
 
 import { create } from "zustand"
 
+import { doneSegmentCountOf } from "../../../../../shared/session/work-segment.ts"
 import { currentTurnSteps } from "../../../../domain/turn-step.ts"
 import { conversationStreamRowCountOf, mainViewTurnsOf } from "../../../../stores/main-view-turn.ts"
 import { useSession } from "../../../../stores/session.ts"
 import { nowEpochMilliseconds } from "../../../../utils/clock.ts"
 import { awayLongEnough, type Away } from "../domain/away-seam.ts"
-import { doneSegmentCountOf } from "../domain/work-segment.ts"
 
 type Hidden = {
   readonly generation: number

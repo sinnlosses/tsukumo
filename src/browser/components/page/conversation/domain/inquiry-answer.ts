@@ -1,5 +1,5 @@
 // お伺い（答え待ちの許可要求と質問）を札と入力欄に出す形の型と、
-// フックを介さずに読める純関数（答え待ちの有無・選択肢の札の行・添え書き）。
+// フックを介さずに読める純関数（選択肢の札の行・添え書き）。
 
 import type { FigureBlock } from "../../../../../shared/report/report-block.ts"
 import type { ReportImageSize, UnshelvedImage } from "../../../../../shared/report/report-image.ts"
@@ -16,7 +16,6 @@ import {
   type Question,
   withoutRecommendedMark,
 } from "../../../../../shared/session-driver/question.ts"
-import type { SessionState } from "../../../../../shared/session/session-state.ts"
 
 /**
  * 選択肢1つぶんの札。`label` は SDK へ返す元のラベル（許可要求では「許可」「拒否」）で、`text` は画面に出す字。
@@ -128,11 +127,6 @@ export type AllowOrDenyLabels = readonly [allow: string, deny: string]
 
 export const PERMISSION_LABELS = ["許可", "拒否"] as const satisfies AllowOrDenyLabels
 export const DENIAL_LABELS = ["一度だけ許可", "断る"] as const satisfies AllowOrDenyLabels
-
-/** 答え待ちか自動判定の拒否があり、`useInquiryAnswer` が畳む相手がいるか。 */
-export function hasInquiry(state: Pick<SessionState, "pending" | "permissionDenials">): boolean {
-  return state.pending[0] !== undefined || state.permissionDenials[0] !== undefined
-}
 
 /**
  * 選択肢を札の行へ畳む。並びはおすすめ → それ以外の辞書順（`sortQuestionOptions`）で、番号はその並びで振る。

@@ -2,6 +2,10 @@
 
 import type { ModelEffortSupport } from "../../../../../../../shared/session/session-event-setting.ts"
 import type { DelegatedRange } from "../../../../../../../shared/session/work-plan.ts"
+import type {
+  WorkSegmentState,
+  WorkStripSegment,
+} from "../../../../../../../shared/session/work-segment.ts"
 import type { WorkflowRun } from "../../../../../../../shared/session/workflow-run.ts"
 import {
   formatMeasured,
@@ -11,7 +15,6 @@ import {
 import { phaseDurationTextOf } from "../../../../../../domain/phase-duration-text.ts"
 import type { TurnStep } from "../../../../../../domain/turn-step.ts"
 import type { PhaseRecap } from "../../../domain/phase-recap.ts"
-import type { WorkSegmentState, WorkStripSegment } from "../../../domain/work-segment.ts"
 import { type AgentBandGroup, bandGroupsOf } from "./band-group.ts"
 import { workflowMainStepsOf } from "./workflow-main-step.ts"
 

@@ -10,13 +10,13 @@
 
 import { useRef, useState, type RefObject } from "react"
 
+import { hasInquiry } from "../../../../../../../shared/session/conversation-moment.ts"
 import { useEventListener } from "../../../../../../hooks/use-event-listener.ts"
 import { useExternalSync } from "../../../../../../hooks/use-external-sync.ts"
 import { useMountEffect } from "../../../../../../hooks/use-mount-effect.ts"
 import { useSession } from "../../../../../../stores/session.ts"
 import { subscribeScrollFrame } from "../../../../../../utils/scroll-frame.ts"
 import { scrollerOf, scrollWithinDocument } from "../../../../../../utils/scroller.ts"
-import { hasInquiry } from "../../../domain/inquiry-answer.ts"
 import { readableHeadings } from "../../../domain/report-heading.ts"
 import {
   rememberedPosition,

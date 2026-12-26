@@ -1,10 +1,10 @@
 // 開いた依頼の手順の一覧の、フェーズの行。ワークプランの全フェーズを上から1行ずつにし、そのフェーズで始まった手順の群を行の下に付ける。
 
+import type { WorkStripSegment } from "../../../../../../../shared/session/work-segment.ts"
 import type { MeasuredTime } from "../../../../../../../shared/utils/elapsed-time.ts"
 import { phaseDurationTextOf } from "../../../../../../domain/phase-duration-text.ts"
 import type { CurrentWorkStepGroup } from "../../../../../../features/current-work/current-work-step.ts"
 import type { PhaseRecap } from "../../../domain/phase-recap.ts"
-import type { WorkStripSegment } from "../../../domain/work-segment.ts"
 
 type StepsPhaseState = "done" | "current" | "asking" | "upcoming"
 

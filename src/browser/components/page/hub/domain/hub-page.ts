@@ -1,7 +1,8 @@
 // ハブのページだけが持つ状態（表示・部屋の状態の語と未読・様子・キーの中継・フォーカスの求め）と、入力を畳み込む reducer。
 // 部屋は port で指す（番号は部屋の増減でずれる）。
 
-import type { GridRoomDigest, RoomStatus } from "../../../../lib/grid-key.ts"
+import type { RoomStatus } from "../../../../../shared/session/conversation-moment.ts"
+import type { GridRoomDigest } from "../../../../lib/grid-key.ts"
 import type { HubDialog } from "./hub-dialog.ts"
 import { type HubView, type HubViewInput, nextView, settleView } from "./hub-view.ts"
 

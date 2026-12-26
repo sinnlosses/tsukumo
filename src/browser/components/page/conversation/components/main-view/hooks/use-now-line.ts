@@ -1,7 +1,7 @@
 // 狭い画面のいまの行のロジック。いまのやり取りの手順とバックグラウンドタスクから `nowLineOf` を引く。
 
+import { isTurnCounting } from "../../../../../../../shared/session/turn-elapsed.ts"
 import { reportDraftingOf } from "../../../../../../../shared/session/turn-progress.ts"
-import { isTurnCounting } from "../../../../../../domain/turn-elapsed.ts"
 import { useNowWhile } from "../../../../../../stores/clock.ts"
 import { useCurrentTurnSteps } from "../../../../../../stores/current-turn-step-list.ts"
 import { useSession } from "../../../../../../stores/session.ts"

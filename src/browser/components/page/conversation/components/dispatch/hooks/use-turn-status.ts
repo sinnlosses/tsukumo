@@ -17,12 +17,12 @@ import { useState } from "react"
 
 import type { ApiTrouble } from "../../../../../../../shared/session-driver/api-trouble.ts"
 import type { RateLimit } from "../../../../../../../shared/session-driver/rate-limit.ts"
-import type { TurnProgress } from "../../../../../../../shared/session/turn-progress.ts"
 import {
   isTurnCounting,
   turnElapsedLabel,
   turnElapsedText,
-} from "../../../../../../domain/turn-elapsed.ts"
+} from "../../../../../../../shared/session/turn-elapsed.ts"
+import type { TurnProgress } from "../../../../../../../shared/session/turn-progress.ts"
 import { isTurnInterruptible } from "../../../../../../domain/turn-interrupt.ts"
 import { useExternalSync } from "../../../../../../hooks/use-external-sync.ts"
 import { useNowWhile } from "../../../../../../stores/clock.ts"

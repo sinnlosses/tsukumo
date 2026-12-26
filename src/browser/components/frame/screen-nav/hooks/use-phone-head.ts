@@ -5,7 +5,7 @@
 // ほかの画面は、「‹ 会話へ」・状態の語と経過・画面の名前・≡ の1行（`screen`）。
 
 import { conversationMoment } from "../../../../../shared/session/conversation-moment.ts"
-import { isTurnCounting, turnElapsedClock } from "../../../../domain/turn-elapsed.ts"
+import { isTurnCounting, turnElapsedClock } from "../../../../../shared/session/turn-elapsed.ts"
 import type { CurrentWorkState } from "../../../../features/current-work/current-work-state.ts"
 import type { CurrentWork } from "../../../../features/current-work/use-current-work.ts"
 import { useNowWhile } from "../../../../stores/clock.ts"

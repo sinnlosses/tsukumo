@@ -7,9 +7,12 @@ import {
   phaseNumberOf,
 } from "../../../../../../../shared/session/work-plan-phase-number.ts"
 import type { DelegatedRange } from "../../../../../../../shared/session/work-plan.ts"
+import type {
+  WorkSegmentState,
+  WorkStripSegment,
+} from "../../../../../../../shared/session/work-segment.ts"
 import type { CurrentWorkStepGroup } from "../../../../../../features/current-work/current-work-step.ts"
 import type { PhaseRecap } from "../../../domain/phase-recap.ts"
-import type { WorkSegmentState, WorkStripSegment } from "../../../domain/work-segment.ts"
 import type { StepsPhaseRow } from "./steps-phase-row.ts"
 
 /** 今のフェーズの詳細に出す、走っている手順と直前の手順の数。 */

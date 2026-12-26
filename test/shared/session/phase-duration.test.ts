@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest"
 import {
   finishedPhaseDuration,
   phaseDurations as phaseDurationsClosing,
-} from "../../../src/browser/domain/phase-duration.ts"
+} from "../../../src/shared/session/phase-duration.ts"
 import type { RecordTime, SessionRecord } from "../../../src/shared/session/session-record.ts"
 import {
   EMPTY_WORK_PLAN_TRAIL,

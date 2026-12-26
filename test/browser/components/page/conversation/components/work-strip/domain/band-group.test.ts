@@ -4,8 +4,8 @@ import {
   type AgentBandGroup,
   bandGroupsOf,
 } from "../../../../../../../../src/browser/components/page/conversation/components/work-strip/domain/band-group.ts"
-import type { WorkSegmentState } from "../../../../../../../../src/browser/components/page/conversation/domain/work-segment.ts"
 import type { ModelEffortSupport } from "../../../../../../../../src/shared/session/session-event-setting.ts"
+import type { WorkSegmentState } from "../../../../../../../../src/shared/session/work-segment.ts"
 import type {
   WorkflowRun,
   WorkflowRunAgent,

@@ -5,12 +5,12 @@ import {
   oneRowDiagramOf,
 } from "../../../../../../../../src/browser/components/page/conversation/components/work-strip/domain/one-row-diagram.ts"
 import type { PhaseRecap } from "../../../../../../../../src/browser/components/page/conversation/domain/phase-recap.ts"
+import type { TurnStep } from "../../../../../../../../src/browser/domain/turn-step.ts"
+import type { DelegatedRange } from "../../../../../../../../src/shared/session/work-plan.ts"
 import type {
   WorkSegmentState,
   WorkStripSegment,
-} from "../../../../../../../../src/browser/components/page/conversation/domain/work-segment.ts"
-import type { TurnStep } from "../../../../../../../../src/browser/domain/turn-step.ts"
-import type { DelegatedRange } from "../../../../../../../../src/shared/session/work-plan.ts"
+} from "../../../../../../../../src/shared/session/work-segment.ts"
 import type {
   WorkflowRun,
   WorkflowRunAgent,

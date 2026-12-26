@@ -6,7 +6,9 @@
 import clsx from "clsx"
 import type { ReactElement, Ref, RefObject } from "react"
 
-import type { WorkStripMark } from "../../../../../domain/work-strip-mark.ts"
+import { remainingEstimateTextOf } from "../../../../../../shared/session/remaining-estimate.ts"
+import type { WorkStripMark } from "../../../../../../shared/session/work-strip-mark.ts"
+import type { WorkStripResult } from "../../../../../../shared/session/work-strip-status.ts"
 import { CurrentWorkList } from "../../../../../features/current-work/current-work-list.tsx"
 import type { CurrentWork } from "../../../../../features/current-work/use-current-work.ts"
 import { Badge } from "../../../../ui/badge/badge.tsx"
@@ -23,14 +25,12 @@ import {
 import { Popover } from "../../../../ui/popover/popover.tsx"
 import { StatusDot } from "../../../../ui/status-dot/status-dot.tsx"
 import { Text } from "../../../../ui/text/text.tsx"
-import type { WorkStripResult } from "../../domain/turn-result-mark.ts"
 import {
   nowStepKeyOf,
   targetPartsOf,
   type Doing,
   type NowStepToolKind,
 } from "./domain/now-step-statement.ts"
-import { remainingEstimateTextOf } from "./domain/remaining-estimate.ts"
 import type { WorkStripSteps } from "./domain/work-strip-step-list.ts"
 import type { WorkStripNow } from "./hooks/use-work-strip-now.ts"
 import type { WorkStripPhaseDetail } from "./hooks/use-work-strip-phase-detail.ts"

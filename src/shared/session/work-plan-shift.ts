@@ -1,6 +1,7 @@
 // `work_plan` の呼び出し1つで済んだフェーズと、そのまとめ（メインビューの中間レポート）を導く決まり。
 
-import { phaseLabel } from "../../shared/session/work-plan-phase-number.ts"
+import { isBlankText } from "../utils/blank-text.ts"
+import { phaseLabel } from "./work-plan-phase-number.ts"
 import {
   currentPhaseOf,
   type LatestWorkPlan,
@@ -8,8 +9,7 @@ import {
   type PlannedPhase,
   plannedPhasesOf,
   type WorkPlan,
-} from "../../shared/session/work-plan.ts"
-import { isBlankText } from "../../shared/utils/blank-text.ts"
+} from "./work-plan.ts"
 
 /**
  * `work_plan` の呼び出し1つでフェーズが移ったか。

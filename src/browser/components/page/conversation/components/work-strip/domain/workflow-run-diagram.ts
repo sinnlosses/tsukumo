@@ -4,12 +4,12 @@ import type { BackgroundTask } from "../../../../../../../shared/session-driver/
 import type { TaskId } from "../../../../../../../shared/session-driver/task-id.ts"
 import type { ModelEffortSupport } from "../../../../../../../shared/session/session-event-setting.ts"
 import type { DelegatedRange } from "../../../../../../../shared/session/work-plan.ts"
+import type { WorkStripSegment } from "../../../../../../../shared/session/work-segment.ts"
 import type { WorkflowRun } from "../../../../../../../shared/session/workflow-run.ts"
 import { formatMeasured } from "../../../../../../../shared/utils/elapsed-time.ts"
 import type { TurnStep } from "../../../../../../domain/turn-step.ts"
 import { workflowRunElapsedOf } from "../../../../../../domain/workflow-run-elapsed.ts"
 import type { PhaseRecap } from "../../../domain/phase-recap.ts"
-import type { WorkStripSegment } from "../../../domain/work-segment.ts"
 import {
   MAIN_DIAGRAM_SCOPE,
   type SelectedWorkflowAgent,

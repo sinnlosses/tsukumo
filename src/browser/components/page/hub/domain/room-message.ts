@@ -4,6 +4,7 @@
 import { z } from "zod"
 
 import { isAccentColor } from "../../../../../shared/character-pack/character-definition.ts"
+import type { RoomStatus } from "../../../../../shared/session/conversation-moment.ts"
 import {
   GRID_JUMP_AWAITING_COMMAND,
   GRID_KEY_MESSAGE_KIND,
@@ -13,7 +14,6 @@ import {
   GRID_ROOM_STATUS_MESSAGE_KIND,
   GRID_TOGGLE_MESSAGE_KIND,
   type GridRoomDigest,
-  type RoomStatus,
 } from "../../../../lib/grid-key.ts"
 import type { HubPageInput } from "./hub-page.ts"
 

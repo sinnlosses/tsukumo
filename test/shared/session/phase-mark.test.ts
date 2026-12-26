@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 
-import { phaseMarkOf } from "../../../src/browser/domain/phase-mark.ts"
+import { phaseMarkOf } from "../../../src/shared/session/phase-mark.ts"
 import { plannedPhasesOf, type PlannedWorkPlan } from "../../../src/shared/session/work-plan.ts"
 import { GROUPED, next, PHASES } from "../../fixture/work-plan-draft.ts"
 

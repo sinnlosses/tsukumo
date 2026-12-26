@@ -8,14 +8,6 @@ import { workflowBoxStateOf } from "./workflow-box-state.ts"
 /** レーンのフェーズの状態。`stopped` は止めたレーンの今のフェーズ（走っていない）。 */
 export type LanePhaseState = "done" | "current" | "stopped" | "upcoming"
 
-/** 済んだレーンの見出し。 */
-export const MERGED_HEADING = "マージ済み"
-
-/** 止めたレーンの見出し「<フェーズの名前>で止めた」。名前が無ければ「作業中で止めた」。 */
-export function stoppedHeadingOf(phaseName: string): string {
-  return `${phaseName === "" ? "作業中" : phaseName}で止めた`
-}
-
 /** レーンの決着を写したフェーズの状態。済んだレーンは全部済み、止めたレーンの今のフェーズは止めた形。 */
 export function lanePhaseStateOf(
   status: LaneStatus,

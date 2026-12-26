@@ -2,26 +2,50 @@
 
 import { groupBy } from "remeda"
 
-import {
-  type RecordTime,
-  recordTimeAt,
-  type SessionRecord,
-} from "../../shared/session/session-record.ts"
+import { type MeasuredTime, sumOf, totalOf } from "../utils/elapsed-time.ts"
+import { type RecordTime, recordTimeAt, type SessionRecord } from "./session-record.ts"
 import {
   phaseLabel,
   type PhaseNumber,
   phaseNumberOf,
   phaseOrdinalText,
-} from "../../shared/session/work-plan-phase-number.ts"
-import type { WorkPlanStretch, WorkPlanTrail } from "../../shared/session/work-plan-trail.ts"
+} from "./work-plan-phase-number.ts"
+import type { WorkPlanStretch, WorkPlanTrail } from "./work-plan-trail.ts"
 import {
   finishedPhaseCount,
   type PlannedPhase,
   plannedPhasesOf,
   type WorkPlanClosing,
-} from "../../shared/session/work-plan.ts"
-import { type MeasuredTime, sumOf, totalOf } from "../../shared/utils/elapsed-time.ts"
-import type { PhaseAbsence, PhaseDuration, PhaseTimeRow } from "./report/report-phase-time.ts"
+} from "./work-plan.ts"
+
+/**
+ * 時間を出さない理由。`none` は理由が無い（測れたか、測れなかった「不明」）。
+ * `not-started` は止めて終えた依頼で後のフェーズを呼ばなかったフェーズ、`skipped` は要らず飛ばしたフェーズ。どちらも `duration` は `unknown`。
+ */
+export type PhaseAbsence = "none" | "not-started" | "skipped"
+
+/** フェーズ1つの所要時間。`label` はフェーズの見出しの字（「2/4 フェーズの名前」）、`start` は依頼の頭からの開始。 */
+export type PhaseDuration = {
+  readonly label: string
+  readonly start: MeasuredTime
+  readonly duration: MeasuredTime
+  readonly absence: PhaseAbsence
+}
+
+/**
+ * 帯と一覧の1行ぶん。フェーズの行か、並列のフェーズの行。
+ * 並列のフェーズの行の `label` は「並列 2–3」、`start` と `wall` は並列のフェーズの壁時計の開始と所要、`phases` は中のフェーズ。
+ */
+export type PhaseTimeRow =
+  | ({ readonly kind: "phase" } & PhaseDuration)
+  | {
+      readonly kind: "parallel"
+      readonly label: string
+      readonly start: MeasuredTime
+      readonly wall: MeasuredTime
+      readonly absence: PhaseAbsence
+      readonly phases: readonly PhaseDuration[]
+    }
 
 type WorkPlanRecord = Extract<SessionRecord, { readonly kind: "work-plan" }>
 

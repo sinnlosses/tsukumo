@@ -6,13 +6,13 @@ import {
 } from "../../../../../../../../src/browser/components/page/conversation/components/work-strip/domain/phase-detail.ts"
 import type { StepsPhaseRow } from "../../../../../../../../src/browser/components/page/conversation/components/work-strip/domain/steps-phase-row.ts"
 import type {
-  WorkSegmentState,
-  WorkStripSegment,
-} from "../../../../../../../../src/browser/components/page/conversation/domain/work-segment.ts"
-import type {
   CurrentWorkStep,
   CurrentWorkStepGroup,
 } from "../../../../../../../../src/browser/features/current-work/current-work-step.ts"
+import type {
+  WorkSegmentState,
+  WorkStripSegment,
+} from "../../../../../../../../src/shared/session/work-segment.ts"
 
 function segment(
   position: number,

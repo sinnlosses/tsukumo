@@ -1,7 +1,7 @@
 import clsx from "clsx"
 import type { ReactElement, Ref } from "react"
 
-import { CHECK_MARK } from "../../../../../domain/phase-mark.ts"
+import { CHECK_MARK } from "../../../../../../shared/session/phase-mark.ts"
 import { BottomSheet } from "../../../../ui/bottom-sheet/bottom-sheet.tsx"
 import { Button } from "../../../../ui/button/button.tsx"
 import { Text, type TextTone, type TextWeight } from "../../../../ui/text/text.tsx"

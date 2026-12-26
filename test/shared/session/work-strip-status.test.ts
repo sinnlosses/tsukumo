@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 
-import { workStripStatusOf } from "../../../../../../../../src/browser/components/page/conversation/components/work-strip/domain/work-strip-status.ts"
+import { workStripStatusOf } from "../../../src/shared/session/work-strip-status.ts"
 
 function shortOf(result: Parameters<typeof workStripStatusOf>[0]["result"]): {
   readonly heading: string

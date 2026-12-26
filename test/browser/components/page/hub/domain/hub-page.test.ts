@@ -11,7 +11,8 @@ import {
   shownRoomStatus,
 } from "../../../../../../src/browser/components/page/hub/domain/hub-page.ts"
 import type { HubView } from "../../../../../../src/browser/components/page/hub/domain/hub-view.ts"
-import type { GridRoomDigest, RoomStatus } from "../../../../../../src/browser/lib/grid-key.ts"
+import type { GridRoomDigest } from "../../../../../../src/browser/lib/grid-key.ts"
+import type { RoomStatus } from "../../../../../../src/shared/session/conversation-moment.ts"
 
 const PORTS = [7001, 7002, 7003]
 

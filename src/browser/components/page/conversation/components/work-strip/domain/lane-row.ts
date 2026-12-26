@@ -5,18 +5,21 @@ import {
   currentPhaseOf,
   type LatestWorkPlan,
 } from "../../../../../../../shared/session/work-plan.ts"
-import type { WorkflowRun } from "../../../../../../../shared/session/workflow-run.ts"
-import { formatMeasured } from "../../../../../../../shared/utils/elapsed-time.ts"
 import {
-  handNameOf,
+  type WorkStripSegment,
+  workSegmentsOf,
+} from "../../../../../../../shared/session/work-segment.ts"
+import type { WorkStripMark } from "../../../../../../../shared/session/work-strip-mark.ts"
+import {
   MERGED_HEADING,
   stoppedHeadingOf,
-} from "../../../../../../domain/lane-phase.ts"
+} from "../../../../../../../shared/session/work-strip-status.ts"
+import type { WorkflowRun } from "../../../../../../../shared/session/workflow-run.ts"
+import { formatMeasured } from "../../../../../../../shared/utils/elapsed-time.ts"
+import { handNameOf } from "../../../../../../domain/lane-phase.ts"
 import type { LaneView } from "../../../../../../domain/lane-view.ts"
 import { LANE_STATUS_LOOK } from "../../../../../../domain/lane-view.ts"
-import type { WorkStripMark } from "../../../../../../domain/work-strip-mark.ts"
 import { workflowRunElapsedOf } from "../../../../../../domain/workflow-run-elapsed.ts"
-import { type WorkStripSegment, workSegmentsOf } from "../../../domain/work-segment.ts"
 import { MAIN_ROW_ID } from "./lane-section.ts"
 import { laneStopReasonOf } from "./lane-stop-reason.ts"
 

@@ -1,7 +1,7 @@
 // タブの知らせを上げるか。タブの題の印と同じ入力（お伺いがあるか・最新のやり取りの結果）の変わり目と、ページが隠れているかから決める。
 
 import type { NoticeEvent } from "../../../../../shared/contract/host.ts"
-import type { TurnResult } from "./turn-result.ts"
+import type { TurnResult } from "../../../../../shared/session/conversation-moment.ts"
 
 const NOTICE_EVENT_OF_RESULT = {
   working: "none",

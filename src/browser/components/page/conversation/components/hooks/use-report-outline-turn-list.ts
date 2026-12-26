@@ -3,14 +3,17 @@
 
 import { zip } from "remeda"
 
-import { conversationMoment } from "../../../../../../shared/session/conversation-moment.ts"
+import {
+  conversationMoment,
+  type TurnResult,
+} from "../../../../../../shared/session/conversation-moment.ts"
 import { turnAsides } from "../../../../../domain/main-view/main-view-shape.ts"
 import { mainViewTurnsOf, useMainViewTurns } from "../../../../../stores/main-view-turn.ts"
 import { useSession } from "../../../../../stores/session.ts"
 import { headedSectionIdsOfTurn } from "../../domain/headed-section.ts"
 import { hiddenTurnCount } from "../../domain/hidden-turn-count.ts"
 import { outlineReportOf, type OutlineReport } from "../../domain/outline-report-row.ts"
-import { turnResultsOf, type TurnResult } from "../../domain/turn-result.ts"
+import { turnResultsOf } from "../../domain/turn-result.ts"
 import { turnTitle } from "../../domain/turn-title.ts"
 
 /** やり取り1件。題・結果・脇の話の数。 */

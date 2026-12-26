@@ -7,12 +7,14 @@ import {
   PENDING_READERS,
   pendingBrowserReaderFiles,
   pendingProductionExports,
+  pendingServerReaderFiles,
   type PendingReader,
 } from "./pending-reader-table.ts"
 
 const SAMPLE: readonly PendingReader[] = [
   { file: "src/shared/a.ts", missingReader: "browser", reason: "r1", removeWhen: "w" },
   { file: "src/shared/b.ts", missingReader: "browser", reason: "r2", removeWhen: "w" },
+  { file: "src/shared/e.ts", missingReader: "server", reason: "r5", removeWhen: "w" },
   {
     file: "src/server/c.ts",
     missingReader: "production",
@@ -38,9 +40,11 @@ describe("期限つきの例外の表", () => {
     expect(missing).toEqual([])
   })
 
-  it("browser の行の file は src/shared/ の下", () => {
+  it("browser・server の行の file は src/shared/ の下", () => {
     const offenders = PENDING_READERS.filter(
-      (row) => row.missingReader === "browser" && !row.file.startsWith("src/shared/"),
+      (row) =>
+        (row.missingReader === "browser" || row.missingReader === "server") &&
+        !row.file.startsWith("src/shared/"),
     )
 
     expect(offenders).toEqual([])
@@ -64,6 +68,11 @@ describe("期限つきの例外の表", () => {
 
   it("browser の行から src/ を外した相対パスの集合を作る", () => {
     expect([...pendingBrowserReaderFiles(SAMPLE)]).toEqual(["shared/a.ts", "shared/b.ts"])
-    expect([...pendingBrowserReaderFiles(SAMPLE.slice(2))]).toEqual([])
+    expect([...pendingBrowserReaderFiles(SAMPLE.slice(3))]).toEqual([])
+  })
+
+  it("server の行から src/ を外した相対パスの集合を作る", () => {
+    expect([...pendingServerReaderFiles(SAMPLE)]).toEqual(["shared/e.ts"])
+    expect([...pendingServerReaderFiles(SAMPLE.slice(0, 2))]).toEqual([])
   })
 })

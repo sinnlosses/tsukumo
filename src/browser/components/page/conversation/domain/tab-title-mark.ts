@@ -1,13 +1,15 @@
 // タブの題の頭に付ける状態の印。最新のやり取りの結果と、ページが隠れているあいだに終わったかから決める。
 // 作業中だけは印の後ろに、位置と今のフェーズの名前（「2/4 名前」）を足す。
 
+import { roomStatusOf, type TurnResult } from "../../../../../shared/session/conversation-moment.ts"
 import type { LaneStatus, LaneTaskId } from "../../../../../shared/session/lane.ts"
 import { currentPhaseOf, type LatestWorkPlan } from "../../../../../shared/session/work-plan.ts"
-import { MERGED_HEADING, stoppedHeadingOf } from "../../../../domain/lane-phase.ts"
+import { workSegmentsOf } from "../../../../../shared/session/work-segment.ts"
+import {
+  MERGED_HEADING,
+  stoppedHeadingOf,
+} from "../../../../../shared/session/work-strip-status.ts"
 import { ROOM_STATUS_MARKS } from "../../../../domain/room-status-mark.ts"
-import { roomStatusOf } from "./room-status.ts"
-import type { TurnResult } from "./turn-result.ts"
-import { workSegmentsOf } from "./work-segment.ts"
 
 /** 題の頭の印（無ければ空）。状態の語（`roomStatusOf`）の記号で、完了・止めたは隠れているあいだに終わったときだけ。 */
 export function tabTitleMarkOf(input: {
