@@ -29,7 +29,12 @@ import {
   type FoldPlacement,
   type FoldSlot,
 } from "./graph-fold-layout.ts"
-import { textWidth, wrapped } from "./graph-fold-text.ts"
+import {
+  fullWidthPieces,
+  textWidth,
+  widestFullWidthPieceWidth,
+  wrapped,
+} from "./graph-fold-text.ts"
 
 /** 主経路のノードがこの数以上の図だけを帯に並べる。少ない図は mermaid のままのほうが読める。 */
 const FOLD_MIN_MAIN_NODES = 6
@@ -67,7 +72,8 @@ export function graphFoldFigure(source: string): GraphFoldFigure | undefined {
   if (
     reading.groups.some((group) => group.inner.length > 0) ||
     main === undefined ||
-    main.length < FOLD_MIN_MAIN_NODES
+    main.length < FOLD_MIN_MAIN_NODES ||
+    reading.groups.some((group) => group.nodes.every((at) => !main.includes(at)))
   ) {
     return undefined
   }
@@ -85,12 +91,36 @@ export function graphFoldFigure(source: string): GraphFoldFigure | undefined {
         }
         const metrics = metricsOf(reading, placement, spans, textLimit, labelRows)
         const figure = laidOut(reading, placement, spans, metrics)
-        return figure.width > FOLD_MAX_WIDTH ? [] : [figure]
+        return figure.width > FOLD_MAX_WIDTH || !keepsPieces(reading, figure) ? [] : [figure]
       }),
     ),
   )
   const bestScale = Math.max(0, ...candidates.map(fitScale))
   return candidates.find((figure) => fitScale(figure) === bestScale)
+}
+
+/** 箱の字の幅の候補の上限を越える片は、どの候補でも割れるので数えない。 */
+function keepsWhole(text: string, fontSize: number, lines: readonly string[]): boolean {
+  return fullWidthPieces(text).every(
+    (piece) =>
+      textWidth(piece, fontSize) > Math.max(...BOX_TEXT_WIDTHS) ||
+      lines.some((line) => line.includes(piece)),
+  )
+}
+
+/** 箱と辺の字で、全角の片がどれも1行に残っているか。 */
+function keepsPieces(
+  { nodes, edges }: GraphSourceReading,
+  { boxes, paths }: GraphFoldFigure,
+): boolean {
+  const labelLines = paths.flatMap((path) => path.label)
+  return (
+    boxes.every(
+      (box) =>
+        keepsWhole(nodes[box.node]?.name ?? "", LABEL_FONT_SIZE, box.lines) &&
+        keepsWhole(nodes[box.node]?.note ?? "", NOTE_FONT_SIZE, box.notes),
+    ) && edges.every((edge) => keepsWhole(edge.label, EDGE_FONT_SIZE, labelLines))
+  )
 }
 
 /** 図を器に縦横比を保って収めたときの縮尺。図は等倍より拡大しないので、1 を上限にする。 */
@@ -348,11 +378,12 @@ function metricsOf(
   }
 }
 
-/** ラベルを `rows` 行以内に折れる最も狭い幅。 */
+/** ラベルを `rows` 行以内に、語を割らずに折れる最も狭い幅。 */
 function widthInRows(label: string, rows: number): number {
   const whole = Math.ceil(textWidth(label, EDGE_FONT_SIZE))
+  const piece = Math.ceil(widestFullWidthPieceWidth(label, EDGE_FONT_SIZE))
   const narrowest =
-    range(Math.ceil(whole / rows), whole).find(
+    range(Math.max(Math.ceil(whole / rows), piece), whole).find(
       (width) => wrapped(label, EDGE_FONT_SIZE, width).length <= rows,
     ) ?? whole
   // 行頭に来させない字は前の行に残るので、折った行は試した幅を越えることがある。

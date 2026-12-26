@@ -17,9 +17,12 @@ export function wrapped(text: string, fontSize: number, maxWidth: number): reado
   }
   const lines: string[] = []
   let current = ""
-  const pieces = piecesOf(text).flatMap((piece) =>
-    textWidth(piece.trimEnd(), fontSize) > maxWidth
-      ? splitWord(piece, fontSize, maxWidth)
+  const exceeds = (piece: string): boolean => textWidth(piece.trimEnd(), fontSize) > maxWidth
+  const pieces = piecesOf(text).flatMap(({ text: piece, segments }) =>
+    exceeds(piece)
+      ? segments.flatMap((segment) =>
+          exceeds(segment) ? splitWord(segment, fontSize, maxWidth) : [segment],
+        )
       : [piece],
   )
   for (const piece of pieces) {
@@ -37,6 +40,18 @@ export function wrapped(text: string, fontSize: number, maxWidth: number): reado
   return lines
 }
 
+/** 全角の字を含む、折らずに置きたい片。 */
+export function fullWidthPieces(text: string): readonly string[] {
+  return piecesOf(text)
+    .map((piece) => piece.text.trim())
+    .filter((piece) => [...piece].some(isFullWidth))
+}
+
+/** 全角の片のうち、いちばん広いものの幅。全角の片が無ければ 0。 */
+export function widestFullWidthPieceWidth(text: string, fontSize: number): number {
+  return Math.max(0, ...fullWidthPieces(text).map((piece) => textWidth(piece, fontSize)))
+}
+
 /** 幅を越える1語を、記号の後ろ・小文字に続く大文字の前で割り、それでも越える部分を字の単位で割る。 */
 function splitWord(word: string, fontSize: number, maxWidth: number): readonly string[] {
   return word
@@ -50,20 +65,42 @@ const WORD_SEGMENTER = new Intl.Segmenter("ja", { granularity: "word" })
 /** 行頭に来させない1字（助詞・区切りの記号）。前の語と同じ行に残し、1字ぶんは幅を越えてもよい。 */
 const CLINGING = /^[のをはがにでともへやか、。，．・）」』】]$/u
 
+/** 折らずに置きたい字の片。`segments` は幅を越えるときに戻す切れ目。 */
+type Piece = { readonly text: string; readonly segments: readonly string[] }
+
+/** ひらがなだけの区切りと、末尾の `?` `!` の区切り。直前の全角の片と離さない。 */
+const TRAILING = /^(?:\p{Script=Hiragana}+|[?!？！]+)$/u
+
+/** この字で終わる片には、後ろの区切りをつながない。 */
+const ENDS_WITH_PUNCTUATION = /\p{P}$/u
+
 /**
- * 折ってよい切れ目で分けた字の並び。全角の語は語の単位、半角は空白の後ろで切る。
- * 語が最大幅を越えるときは呼ぶ側が字の単位まで割る。
+ * 折ってよい切れ目で分けた字の並び。全角の語は語の単位（送り仮名と末尾の `?` `!` は前の語につなぐ）、半角は空白の後ろで切る。
+ * 片が最大幅を越えるときは呼ぶ側が `segments`、字の単位の順に割る。
  */
-function piecesOf(text: string): readonly string[] {
-  const pieces: string[] = []
+function piecesOf(text: string): readonly Piece[] {
+  const pieces: Piece[] = []
   let half = ""
   const flush = (): void => {
     if (half !== "") {
-      pieces.push(half)
+      pieces.push({ text: half, segments: [half] })
       half = ""
     }
   }
   for (const { segment } of WORD_SEGMENTER.segment(text)) {
+    const previous = half === "" ? pieces.at(-1) : undefined
+    if (
+      previous !== undefined &&
+      TRAILING.test(segment) &&
+      [...previous.text].some(isFullWidth) &&
+      !ENDS_WITH_PUNCTUATION.test(previous.text)
+    ) {
+      pieces[pieces.length - 1] = {
+        text: previous.text + segment,
+        segments: [...previous.segments, segment],
+      }
+      continue
+    }
     if (![...segment].some(isFullWidth)) {
       for (const char of segment) {
         half += char
@@ -74,7 +111,7 @@ function piecesOf(text: string): readonly string[] {
       continue
     }
     flush()
-    pieces.push(segment)
+    pieces.push({ text: segment, segments: [segment] })
   }
   flush()
   return pieces

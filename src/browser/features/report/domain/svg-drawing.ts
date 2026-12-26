@@ -1,6 +1,6 @@
 // レポートの `svg` の塊を、描く順の図形（矩形・線・字）の並びに組む。
 
-import { range } from "remeda"
+import { range, uniqueBy } from "remeda"
 
 import type { LeafComponent } from "../../../../shared/report/report-block.ts"
 import { plainInline } from "../../../../shared/report/report-inline-markdown.ts"
@@ -59,7 +59,8 @@ export type SvgPrimitive =
       readonly y1: number
       readonly x2: number
       readonly y2: number
-      readonly arrow: boolean
+      /** 矢じりの定義の id。矢じりの無い線は持たない。 */
+      readonly markerId?: string
       readonly dashed: boolean
       readonly tone?: SvgTone
     }
@@ -74,11 +75,21 @@ export type SvgPrimitive =
       readonly sub: boolean
     }
 
+/**
+ * 矢じりの定義1つ。WebKit は `context-stroke` を解さないので、線の色ごとに定義を分けて CSS が色を当てる。
+ * `tone` は色の目印、`head` は変更の印と戻り道。どちらも無ければ線の既定の色。
+ */
+export type ArrowMarker = {
+  readonly id: string
+  readonly tone?: SvgTone
+  readonly head?: "added" | "removed" | "changed" | "return"
+}
+
 export type SvgDrawing = {
   readonly width: number
   readonly height: number
-  /** 矢じりの定義の id。線の矢印はこの id を `url(#…)` で指す。 */
-  readonly arrowMarkerId: string
+  /** 線が `url(#…)` で指す矢じりの定義。 */
+  readonly markers: readonly ArrowMarker[]
   readonly primitives: readonly SvgPrimitive[]
   readonly legend: SvgFigure["legend"]
 }
@@ -88,10 +99,25 @@ export function svgDrawingOf({ width, height, shapes, legend }: SvgFigure): SvgD
   return {
     width,
     height,
-    arrowMarkerId: SVG_ARROW_MARKER_ID,
+    markers: uniqueBy(
+      shapes.flatMap((shape) =>
+        shape.kind === "line" && shape.arrow ? [arrowMarkerOf({ tone: toneOf(shape.tone) })] : [],
+      ),
+      (marker) => marker.id,
+    ),
     primitives: shapes.flatMap(svgShapePrimitives),
     legend,
   }
+}
+
+/** 線の見た目に対応する矢じりの定義。`head` があれば `tone` より先に効く。 */
+export function arrowMarkerOf({ tone, head }: Omit<ArrowMarker, "id">): ArrowMarker {
+  if (head !== undefined) {
+    return { id: `${SVG_ARROW_MARKER_ID}-${head}`, head }
+  }
+  return tone === undefined
+    ? { id: SVG_ARROW_MARKER_ID }
+    : { id: `${SVG_ARROW_MARKER_ID}-tone-${tone}`, tone }
 }
 
 function toneOf(tone: Extract<SvgShape, { readonly kind: "rect" }>["tone"]): SvgTone | undefined {
@@ -120,7 +146,7 @@ function svgShapePrimitives(shape: SvgShape): readonly SvgPrimitive[] {
         y1: shape.y1,
         x2: shape.x2,
         y2: shape.y2,
-        arrow: shape.arrow,
+        markerId: shape.arrow ? arrowMarkerOf({ tone: toneOf(shape.tone) }).id : undefined,
         dashed: shape.dashed,
         tone: toneOf(shape.tone),
       }

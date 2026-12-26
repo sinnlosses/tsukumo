@@ -47,21 +47,21 @@ export function GraphFigure(props: {
       return (
         <>
           <CardChainView chain={drawing.chain} />
-          <GraphLegend graph={graph} withShapes={false} />
+          <GraphLegend graph={graph} drawnAs="chain" />
         </>
       )
     case "fold":
       return (
         <>
           <FoldView drawing={graphFoldDrawingOf(drawing.figure)} />
-          <GraphLegend graph={graph} withShapes />
+          <GraphLegend graph={graph} drawnAs="fold" />
         </>
       )
     case "mermaid":
       return (
         <>
           <MermaidFigure source={drawing.source} />
-          <GraphLegend graph={graph} withShapes />
+          <GraphLegend graph={graph} drawnAs="mermaid" />
         </>
       )
   }
@@ -123,18 +123,21 @@ function FoldView(props: { readonly drawing: GraphFoldDrawing }): ReactElement {
         height={drawing.height}
       >
         <defs>
-          <marker
-            id={drawing.arrowMarkerId}
-            viewBox="0 0 10 10"
-            refX="9"
-            refY="5"
-            markerUnits="userSpaceOnUse"
-            markerWidth="10"
-            markerHeight="10"
-            orient="auto"
-          >
-            <path d="M0,0 L10,5 L0,10 z" />
-          </marker>
+          {drawing.markers.map((marker) => (
+            <marker
+              key={marker.id}
+              id={marker.id}
+              viewBox="0 0 10 10"
+              refX="9"
+              refY="5"
+              markerUnits="userSpaceOnUse"
+              markerWidth="10"
+              markerHeight="10"
+              orient="auto"
+            >
+              <path d="M0,0 L10,5 L0,10 z" data-tone={marker.tone} data-head={marker.head} />
+            </marker>
+          ))}
         </defs>
         {drawing.bands.map((band, index) => (
           <BandView key={`${String(index)}:band`} band={band} />
@@ -143,11 +146,11 @@ function FoldView(props: { readonly drawing: GraphFoldDrawing }): ReactElement {
           <polyline
             key={`${String(index)}:path`}
             points={path.points}
-            markerEnd={`url(#${drawing.arrowMarkerId})`}
+            markerEnd={`url(#${path.markerId})`}
             data-return={path.returns ? "" : undefined}
             data-tone={path.tone}
             data-change={path.change}
-            strokeDasharray={path.dashed ? "6 4" : undefined}
+            strokeDasharray={path.dash}
           />
         ))}
         {drawing.boxes.map((box, index) => (
@@ -224,9 +227,10 @@ function FoldTextView(props: { readonly text: FoldText }): ReactElement {
 
 function GraphLegend(props: {
   readonly graph: ReportGraph
-  readonly withShapes: boolean
+  readonly drawnAs: GraphDrawing["kind"]
 }): ReactElement {
-  const items = graphLegendItemsOf(props.graph, props.withShapes)
+  // カードの連鎖は形を描き分けないので、形の見本を出さない。
+  const items = graphLegendItemsOf(props.graph, props.drawnAs !== "chain")
   return (
     <>
       {items.length > 0 && (
@@ -236,12 +240,35 @@ function GraphLegend(props: {
               key={`${item.kind}:${item.label}`}
               className={figureClassName("graph-legend-item")}
             >
-              <span className={legendMarkClassName(item)} aria-hidden="true" />
+              <LegendMark item={item} hexagon={props.drawnAs === "fold"} />
               {plainInline(item.label)}
             </span>
           ))}
         </div>
       )}
+    </>
+  )
+}
+
+/** 凡例の見本1つ。`hexagon` は分岐を六角形で描く図（帯の配置）の凡例。 */
+function LegendMark(props: {
+  readonly item: ReturnType<typeof graphLegendItemsOf>[number]
+  readonly hexagon: boolean
+}): ReactElement {
+  const { item, hexagon } = props
+  const asHexagon = hexagon && item.kind === "shape" && item.shape === "decision"
+  return (
+    <>
+      {asHexagon && (
+        <svg
+          className={figureClassName("graph-legend-shape-hexagon")}
+          viewBox="0 0 20 12"
+          aria-hidden="true"
+        >
+          <polygon points="4,0.5 16,0.5 19.5,6 16,11.5 4,11.5 0.5,6" />
+        </svg>
+      )}
+      {!asHexagon && <span className={legendMarkClassName(item)} aria-hidden="true" />}
     </>
   )
 }

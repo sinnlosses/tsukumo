@@ -83,12 +83,12 @@ export function graphSource(block: ReportGraph): string {
       style?.color ??
       (edge.returns ? GRAPH_RETURN_COLOR : undefined) ??
       GRAPH_TONES.find(({ tone }) => tone === edge.tone)?.color
-    const dashed = (style?.dashed ?? false) || edge.dashed || edge.returns
+    const dash = graphDashOf(edge)
     const properties = [
       ...(color === undefined
         ? []
         : [`stroke:var(${color})`, `stroke-width:${style === undefined ? "1.25" : "2"}px`]),
-      ...(dashed ? ["stroke-dasharray:5 4"] : []),
+      ...(dash === undefined ? [] : [`stroke-dasharray:${dash}`]),
     ]
     return properties.length === 0 ? [] : [`  linkStyle ${String(index)} ${properties.join(",")}`]
   })
@@ -116,6 +116,13 @@ const GRAPH_CHANGES = [
 }[]
 
 const GRAPH_RETURN_COLOR = "--graph-return"
+
+/** 線の破線の型。凡例の見本（report-notation-body.css）も同じ型で描く。 */
+const GRAPH_DASHES = {
+  removed: "10 5",
+  returns: "10 4 2 4",
+  dotted: "2 4",
+} as const satisfies Record<string, string>
 
 /** 色の目印の無い群に順に当てる地の色の数（`--graph-ground-1` 〜）。 */
 const GRAPH_GROUND_COUNT = 3
@@ -173,6 +180,25 @@ export function graphLegendItemsOf(
       : []),
     ...block.legend.map(({ tone, label }): GraphLegendItem => ({ kind: "tone", tone, label })),
   ]
+}
+
+/** 線の破線の型（`stroke-dasharray`）。重なるときは消した、戻り道、点線の順に先が効く。実線は `undefined`。 */
+export function graphDashOf({
+  change,
+  returns,
+  dashed,
+}: {
+  readonly change: GraphChange
+  readonly returns: boolean
+  readonly dashed: boolean
+}): string | undefined {
+  if (change === "removed") {
+    return GRAPH_DASHES.removed
+  }
+  if (returns) {
+    return GRAPH_DASHES.returns
+  }
+  return dashed ? GRAPH_DASHES.dotted : undefined
 }
 
 /** 群ごとの地の色の番号（1〜）。色の目印のある群は数えず 0。 */

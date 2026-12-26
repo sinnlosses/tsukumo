@@ -66,6 +66,7 @@ const LEAF_COMPONENT_MARK_NAMES = [
   "graph-legend-shape-round",
   "graph-legend-shape-box",
   "graph-legend-shape-decision",
+  "graph-legend-shape-hexagon",
   "card-chain",
   "card-chain-card",
   "card-chain-name",

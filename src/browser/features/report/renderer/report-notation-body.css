@@ -477,19 +477,37 @@
     width: 0.75rem;
     transform: rotate(45deg) scale(0.9);
   }
+  /* 帯の配置の分岐の見本（図と同じ六角形）。`svg` の `polygon` で描くので、枠は線で引く。 */
+  & .report-graph-legend-shape-hexagon {
+    width: 1.25rem;
+    height: 0.75rem;
+    fill: none;
+    stroke: var(--rule);
+    stroke-width: 1px;
+  }
   & .report-graph-legend-added {
     --graph-legend-color: var(--state-ok);
   }
+  /* 破線の見本は、図の線と同じ型（`GRAPH_DASHES`）を背景で描く。 */
+  & .report-graph-legend-removed,
+  & .report-graph-legend-return {
+    height: 3px;
+    border-top: 0;
+    background: repeating-linear-gradient(90deg, var(--graph-legend-dash));
+    print-color-adjust: exact;
+  }
   & .report-graph-legend-removed {
     --graph-legend-color: var(--state-ng);
-    border-top-style: dashed;
+    --graph-legend-dash: var(--graph-legend-color) 0 10px, transparent 10px 15px;
   }
   & .report-graph-legend-changed {
     --graph-legend-color: var(--state-warn);
   }
   & .report-graph-legend-return {
     --graph-legend-color: var(--graph-return);
-    border-top-style: dashed;
+    --graph-legend-dash:
+      var(--graph-legend-color) 0 10px, transparent 10px 14px, var(--graph-legend-color) 14px 16px,
+      transparent 16px 20px;
   }
   & .report-graph-legend-tone-a {
     --graph-legend-color: var(--chart-series-1);

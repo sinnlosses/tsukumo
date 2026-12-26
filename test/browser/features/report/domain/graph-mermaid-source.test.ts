@@ -143,8 +143,8 @@ describe("graph の部品の mermaid のソースと凡例", () => {
         '  n1 -->|"呼び直す"| n0',
         "  n2 --> n1",
         "  classDef added stroke:var(--state-ok),stroke-width:3px",
-        "  linkStyle 1 stroke:var(--graph-return),stroke-width:1.25px,stroke-dasharray:5 4",
-        "  linkStyle 2 stroke:var(--state-ok),stroke-width:2px,stroke-dasharray:5 4",
+        "  linkStyle 1 stroke:var(--graph-return),stroke-width:1.25px,stroke-dasharray:10 4 2 4",
+        "  linkStyle 2 stroke:var(--state-ok),stroke-width:2px,stroke-dasharray:10 4 2 4",
       ].join("\n"),
     )
     expect(legendOf(source)).toEqual([...CHANGE_LEGEND, ["return", "戻り道"]])
@@ -193,7 +193,7 @@ describe("graph の部品の mermaid のソースと凡例", () => {
         "  class n3 changed",
         "  class n4 removed",
         "  linkStyle 0 stroke:var(--state-ok),stroke-width:2px",
-        "  linkStyle 1 stroke:var(--state-ng),stroke-width:2px,stroke-dasharray:5 4",
+        "  linkStyle 1 stroke:var(--state-ng),stroke-width:2px,stroke-dasharray:10 5",
       ].join("\n"),
     )
     expect(legendOf(marked)).toEqual(CHANGE_LEGEND)
@@ -231,9 +231,9 @@ describe("graph の部品の mermaid のソースと凡例", () => {
         "  classDef tone-b fill:var(--graph-tone-fill-b),stroke:var(--chart-series-2),stroke-width:1.5px",
         "  class n0 tone-b",
         "  class n5 added",
-        "  linkStyle 0 stroke:var(--chart-series-3),stroke-width:1.25px,stroke-dasharray:5 4",
+        "  linkStyle 0 stroke:var(--chart-series-3),stroke-width:1.25px,stroke-dasharray:2 4",
         "  linkStyle 1 stroke:var(--chart-series-2),stroke-width:1.25px",
-        "  linkStyle 2 stroke-dasharray:5 4",
+        "  linkStyle 2 stroke-dasharray:2 4",
       ].join("\n"),
     )
     expect(legendOf(source, legend)).toEqual([...CHANGE_LEGEND, ["tone-a", "甲"], ["tone-b", "乙"]])

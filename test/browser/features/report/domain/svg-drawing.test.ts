@@ -46,7 +46,7 @@ describe("svgDrawingOf", () => {
       "line",
       "text",
     ])
-    expect(drawing.arrowMarkerId).toBe("report-svg-arrow")
+    expect(drawing.markers).toEqual([{ id: "report-svg-arrow" }])
   })
 
   const boxTexts = (label: string, sub: string) =>

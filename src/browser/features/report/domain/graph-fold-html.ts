@@ -1,5 +1,7 @@
 // 帯の配置の図を、描く要素ごとの値にする。色は data 属性で運び、見た目は CSS が決める。
 
+import { uniqueBy } from "remeda"
+
 import type { GraphChange } from "../../../../shared/report/graph-source.ts"
 import {
   BAND_LINE_HEIGHT,
@@ -19,8 +21,9 @@ import {
   type GraphFoldFigure,
   type MarkedTone,
 } from "./graph-fold-figure.ts"
+import { graphDashOf } from "./graph-mermaid-source.ts"
+import { type ArrowMarker, arrowMarkerOf } from "./svg-drawing.ts"
 
-const MARKER_ID = "report-svg-arrow"
 const BAND_RADIUS = 10
 
 type MarkedChange = Exclude<GraphChange, "unchanged">
@@ -42,7 +45,7 @@ export type FoldBandDrawing = {
   readonly height: number
   readonly rx: number
   readonly look: FoldBandLook
-  /** 番号、続けて群の名前の行。 */
+  /** 番号（帯が2本以上のとき）、続けて群の名前の行。 */
   readonly texts: readonly FoldText[]
 }
 
@@ -75,14 +78,18 @@ export type FoldPathDrawing = {
   readonly returns: boolean
   readonly tone?: MarkedTone
   readonly change?: MarkedChange
-  readonly dashed: boolean
+  /** `stroke-dasharray`。実線は持たない。 */
+  readonly dash?: string
+  /** 矢じりの定義の id。 */
+  readonly markerId: string
   readonly labels: readonly FoldText[]
 }
 
 export type GraphFoldDrawing = {
   readonly width: number
   readonly height: number
-  readonly arrowMarkerId: string
+  /** 線が `url(#…)` で指す矢じりの定義。 */
+  readonly markers: readonly ArrowMarker[]
   readonly bands: readonly FoldBandDrawing[]
   readonly connectors: readonly FoldConnectorDrawing[]
   readonly paths: readonly FoldPathDrawing[]
@@ -94,8 +101,8 @@ export function graphFoldDrawingOf(figure: GraphFoldFigure): GraphFoldDrawing {
   return {
     width: figure.width,
     height: figure.height,
-    arrowMarkerId: MARKER_ID,
-    bands: figure.bands.map(bandDrawing),
+    markers: uniqueBy(figure.paths.map(pathMarker), (marker) => marker.id),
+    bands: figure.bands.map((band) => bandDrawing(band, figure.bands.length > 1)),
     connectors: figure.connectors.map(connectorDrawing),
     paths: figure.paths.map(pathDrawing),
     boxes: figure.boxes.map(boxDrawing),
@@ -103,8 +110,9 @@ export function graphFoldDrawingOf(figure: GraphFoldFigure): GraphFoldDrawing {
 }
 
 /** 番号と名前の行は、主経路の行の中央にそろえて縦に並べる。 */
-function bandDrawing(band: FoldBand): FoldBandDrawing {
-  const lines = [String(band.number), ...band.nameLines]
+function bandDrawing(band: FoldBand, numbered: boolean): FoldBandDrawing {
+  const number = numbered ? String(band.number) : undefined
+  const lines = [...(number === undefined ? [] : [number]), ...band.nameLines]
   const top = band.rowY - (lines.length * BAND_LINE_HEIGHT) / 2
   return {
     x: rounded(band.x),
@@ -118,7 +126,7 @@ function bandDrawing(band: FoldBand): FoldBandDrawing {
       y: rounded(top + (index + 0.75) * BAND_LINE_HEIGHT),
       fontSize: EDGE_FONT_SIZE,
       anchor: "start",
-      sub: index === 0,
+      sub: index === 0 && number !== undefined,
       text: line,
     })),
   }
@@ -187,7 +195,8 @@ function pathDrawing(path: FoldPath): FoldPathDrawing {
     returns: path.returns,
     tone: path.tone === "none" ? undefined : path.tone,
     change: path.change === "unchanged" ? undefined : path.change,
-    dashed: path.dashed || path.returns || path.change === "removed",
+    dash: graphDashOf(path),
+    markerId: pathMarker(path).id,
     labels: path.label.map((line, index): FoldText => ({
       x: rounded(path.labelX),
       y: rounded(path.labelY + index * EDGE_LINE_HEIGHT),
@@ -197,6 +206,17 @@ function pathDrawing(path: FoldPath): FoldPathDrawing {
       text: line,
     })),
   }
+}
+
+/** 線の色を決める順（変更の印、戻り道、色の目印）にそろえて、矢じりを1つに決める。 */
+function pathMarker({ change, returns, tone }: FoldPath): ArrowMarker {
+  if (change !== "unchanged") {
+    return arrowMarkerOf({ head: change })
+  }
+  if (returns) {
+    return arrowMarkerOf({ head: "return" })
+  }
+  return arrowMarkerOf({ tone: tone === "none" ? undefined : tone })
 }
 
 /** 分岐の箱は左右の端を尖らせた六角形（字の入る幅を菱形より広く取れる）。 */

@@ -372,6 +372,20 @@ describe("graphFoldFigure", () => {
     expect(graphFoldFigure(source)).toBeUndefined()
   })
 
+  it("主経路のノードを持たない群がある図は置かない", () => {
+    const source = `[架空の群]\n脇\n[]\n${chainOf(6)}\n架空の段1 -> 脇`
+
+    expect(graphFoldFigure(source)).toBeUndefined()
+  })
+
+  it("帯が1本の群の無い図は、帯に字を出さない", () => {
+    const figure = graphFoldFigure(chainOf(6))
+    expect(figure).toBeDefined()
+    if (figure === undefined) return
+
+    expect(graphFoldDrawingOf(figure).bands.map((band) => band.texts)).toEqual([[]])
+  })
+
   it("同じ分岐から出た行き先は、主経路の行き先と同じ列に書いた順に上から積む", () => {
     const figure = graphFoldFigure("A -> B\nB -> C\nC -> D\nD -> E\nE -> F\nB -> X\nB -> Y")
     expect(figure).toBeDefined()
@@ -488,10 +502,10 @@ describe("graphFoldDrawingOf", () => {
     if (figure === undefined) return
     const drawing = graphFoldDrawingOf(figure)
 
-    expect(drawing.paths.filter((path) => path.returns).map((path) => path.dashed)).toEqual([
-      true,
-      true,
-      true,
+    expect(drawing.paths.filter((path) => path.returns).map((path) => path.dash)).toEqual([
+      "10 4 2 4",
+      "10 4 2 4",
+      "10 4 2 4",
     ])
     expect(
       uniqueBy(drawing.bands, (band) => JSON.stringify(band.look)).map((band) => band.look),
@@ -539,7 +553,68 @@ const CONFLICT = [
   "main の 3 コミット -> list-view.tsx の衝突: 別の枝の絞り込み",
 ].join("\n")
 
+const WORDS = [
+  "(始点) -> 受付: 届く",
+  "受付 -> {形は正しい?}: 調べる",
+  "{形は正しい?} -> 保存: はい",
+  "{形は正しい?} -> 差し戻し: いいえ",
+  "受付 <- 差し戻し: 直して再送",
+  "保存 -> 外部の API: 写す",
+  "保存 -> 監視: 知らせる",
+  "監視 -> 記録先: 記録する",
+  "保存 -> 古い経路: 消した",
+  "保存 -> (終点): 終わる",
+].join("\n")
+
 describe("graphFoldFigure の字と辺のラベル", () => {
+  it("辺のラベルと分岐の字は語の途中で折れない", () => {
+    const figure = graphFoldFigure(WORDS)
+
+    expect(figure).toBeDefined()
+    const lines = [
+      ...(figure?.paths ?? []).flatMap((path) => path.label),
+      ...(figure?.boxes ?? []).flatMap((box) => box.lines),
+    ]
+    for (const word of ["調べる", "いいえ", "知らせる", "消した", "終わる", "正しい?"]) {
+      expect(lines.join("|")).toContain(word)
+    }
+  })
+
+  it("箱の字は、狭い候補が縮尺で有利な図でも語の途中で折れない", () => {
+    const names = [
+      "{正しいですか?}",
+      "{確かめられましたか?}",
+      "組み合わせる",
+      "受け付けられた",
+      "インターフェース",
+    ]
+    const chain = [...names, "架空の段0", "架空の段1"]
+    const source = chain
+      .slice(1)
+      .map((name, index) => `${chain[index] ?? ""} -> ${name}`)
+      .join("\n")
+
+    const figure = graphFoldFigure(source)
+
+    expect(figure).toBeDefined()
+    const lines = (figure?.boxes ?? []).flatMap((box) => box.lines)
+    for (const word of [
+      "正しいですか?",
+      "確かめられましたか?",
+      "組み合わせる",
+      "受け付けられた",
+      "インターフェース",
+    ]) {
+      expect(lines).toContain(word)
+    }
+  })
+
+  it("辺のラベルの片が列のあいだの上限に収まらない図は置かない", () => {
+    const source = `${chainOf(6)}: インフラストラクチャー`
+
+    expect(graphFoldFigure(source)).toBeUndefined()
+  })
+
   it("節点の名前は語の途中で折れず、折れた行は語の境目で終わる", () => {
     const figure = graphFoldFigure(CONFLICT)
 

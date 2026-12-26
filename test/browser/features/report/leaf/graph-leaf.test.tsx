@@ -86,6 +86,16 @@ describe("Graph の部品", () => {
     expect(foldView.container.textContent).toContain("処理")
   })
 
+  it("帯の配置の凡例の分岐の見本は、図と同じ六角形になる", () => {
+    const source = "甲 -> {乙?}\n{乙?} -> 丙\n丙 -> 丁\n丁 -> 戊\n戊 -> 己"
+    const { container } = renderDirectLeaf(pair(source, []).part)
+
+    expect(
+      screen.getByText("分岐").querySelector("polygon")?.getAttribute("points")?.split(" "),
+    ).toHaveLength(6)
+    expect(container.querySelector("svg[data-graph]")).not.toBeNull()
+  })
+
   it("それ以外は mermaid の描画に回る", () => {
     const { block, part } = pair(BRANCH, [])
 

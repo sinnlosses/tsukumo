@@ -35,24 +35,23 @@ export function SvgFigureView(props: { readonly figure: SvgFigure }): ReactEleme
           height={drawing.height}
         >
           <defs>
-            <marker
-              id={drawing.arrowMarkerId}
-              viewBox="0 0 10 10"
-              refX="9"
-              refY="5"
-              markerWidth="8"
-              markerHeight="8"
-              orient="auto"
-            >
-              <path d="M0,0 L10,5 L0,10 z" />
-            </marker>
+            {drawing.markers.map((marker) => (
+              <marker
+                key={marker.id}
+                id={marker.id}
+                viewBox="0 0 10 10"
+                refX="9"
+                refY="5"
+                markerWidth="8"
+                markerHeight="8"
+                orient="auto"
+              >
+                <path d="M0,0 L10,5 L0,10 z" data-tone={marker.tone} />
+              </marker>
+            ))}
           </defs>
           {drawing.primitives.map((primitive, index) => (
-            <Primitive
-              key={`${String(index)}:${primitive.kind}`}
-              primitive={primitive}
-              arrowMarkerId={drawing.arrowMarkerId}
-            />
+            <Primitive key={`${String(index)}:${primitive.kind}`} primitive={primitive} />
           ))}
         </svg>
       </ZoomableSvgFigure>
@@ -72,10 +71,7 @@ export function SvgFigureView(props: { readonly figure: SvgFigure }): ReactEleme
   )
 }
 
-function Primitive(props: {
-  readonly primitive: SvgPrimitive
-  readonly arrowMarkerId: string
-}): ReactElement {
+function Primitive(props: { readonly primitive: SvgPrimitive }): ReactElement {
   const { primitive } = props
   switch (primitive.kind) {
     case "rect":
@@ -97,7 +93,7 @@ function Primitive(props: {
           y1={primitive.y1}
           x2={primitive.x2}
           y2={primitive.y2}
-          markerEnd={primitive.arrow ? `url(#${props.arrowMarkerId})` : undefined}
+          markerEnd={primitive.markerId === undefined ? undefined : `url(#${primitive.markerId})`}
           strokeDasharray={primitive.dashed ? "6 4" : undefined}
           data-tone={primitive.tone}
         />

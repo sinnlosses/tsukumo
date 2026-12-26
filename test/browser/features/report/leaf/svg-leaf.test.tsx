@@ -76,11 +76,16 @@ describe("Svg の部品", () => {
 
     expect(container.querySelector("svg")).not.toBeNull()
     expect(
-      [...container.querySelectorAll("[data-tone]")].map((el) => el.getAttribute("data-tone")),
+      [...container.querySelectorAll("[data-tone]")]
+        .filter((el) => el.closest("marker") === null)
+        .map((el) => el.getAttribute("data-tone")),
     ).toEqual(["a", "b"])
     expect(container.querySelector("line")?.getAttribute("marker-end")).toBe(
-      "url(#report-svg-arrow)",
+      "url(#report-svg-arrow-tone-b)",
     )
+    expect(
+      container.querySelector("marker#report-svg-arrow-tone-b path")?.getAttribute("data-tone"),
+    ).toBe("b")
     expect(container.textContent).toContain("図1")
   })
 

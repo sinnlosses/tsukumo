@@ -296,8 +296,25 @@
   & .report-svg-figure svg line[data-tone] {
     stroke: var(--tone-color);
   }
+  /* 矢じりの色は線の色にそろえる。`context-stroke` は WebKit が解さないので、定義ごとに当てる。
+   `data-change` を使うと箱と線の枠の太さが矢じりにも掛かるので、`data-head` で指す。 */
   & .report-svg-figure svg marker path {
-    fill: context-stroke;
+    fill: var(--ink-quiet);
+  }
+  & .report-svg-figure svg marker path[data-tone] {
+    fill: var(--tone-color);
+  }
+  & .report-svg-figure svg marker path[data-head="added"] {
+    fill: var(--state-ok);
+  }
+  & .report-svg-figure svg marker path[data-head="removed"] {
+    fill: var(--state-ng);
+  }
+  & .report-svg-figure svg marker path[data-head="changed"] {
+    fill: var(--state-warn);
+  }
+  & .report-svg-figure svg marker path[data-head="return"] {
+    fill: var(--graph-return);
   }
   & .report-svg-figure svg text {
     fill: var(--ink);

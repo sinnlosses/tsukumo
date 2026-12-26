@@ -50,16 +50,20 @@
     stroke: var(--ink-quiet);
     stroke-width: 1.25px;
   }
-  & .report-svg-figure svg [data-change="added"] {
+  /* 属性を重ねて詳細度を上げ、色の目印と戻り道の規則より変更の印を先に効かせる。 */
+  & .report-svg-figure svg [data-change][data-change="added"] {
     stroke: var(--state-ok);
     stroke-width: 3px;
   }
-  & .report-svg-figure svg [data-change="removed"] {
+  & .report-svg-figure svg [data-change][data-change="removed"] {
     stroke: var(--state-ng);
     stroke-width: 3px;
+  }
+  /* 箱の枠だけ。線の破線の型は `stroke-dasharray` の属性が決める（CSS は属性に勝つ）。 */
+  & .report-svg-figure svg :is(rect, polygon)[data-change="removed"] {
     stroke-dasharray: 6 4;
   }
-  & .report-svg-figure svg [data-change="changed"] {
+  & .report-svg-figure svg [data-change][data-change="changed"] {
     stroke: var(--state-warn);
     stroke-width: 3px;
   }
