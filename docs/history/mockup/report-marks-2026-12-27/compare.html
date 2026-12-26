@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8" />
+<title>レポートの状態・採否・おすすめ・開閉の印と語 — 今と3案（2026-12-27・GH-3580）</title>
+<style>
+  :root { color-scheme: dark; }
+  body { margin: 0; padding: 24px 28px 64px; background: #141318; color: #ece9ef; font: 14px/1.7 system-ui, "Hiragino Sans", sans-serif; }
+  h1 { font-size: 22px; margin: 0 0 10px; }
+  h2 { font-size: 18px; margin: 40px 0 8px; padding-top: 14px; border-top: 1px solid #2c2a33; }
+  p, ul { margin: 0 0 12px; color: #b9b4bf; max-width: 1180px; }
+  ul { padding-left: 20px; }
+  code { font-size: 12.5px; color: #d9d3df; }
+  img { display: block; max-width: 100%; height: auto; margin: 8px 0 16px; border: 1px solid #2c2a33; border-radius: 6px; }
+  .rec { display: inline-block; margin-left: 6px; padding: 0 8px; border-radius: 999px; background: rgb(135 186 253 / 0.18); color: #bfd8fa; font-size: 12px; font-weight: 600; line-height: 21px; }
+  .real { max-width: 540px; }
+</style>
+</head>
+<body>
+<h1>レポートの状態・採否・おすすめ・開閉の印と語 — 今と3案</h1>
+<p>2026-12-26 のレポートの品質テスト（2周目）で、システムが付ける印と語が部品ごとに割れていると分かった（GH-3580）。論点ごとに「今」と3案を同じ見本の形で並べる。値はすべて架空。</p>
+<ul>
+  <li>見本の列（<code>q1-now.png</code> など）は、2026-12-27 の画面から測った色と寸法（<code>theme.css</code> のトークン・Astryx の札）で組んだ再現。実の画面は末尾の <code>now-real-1440.png</code>（疑似セッション・1440px）。</li>
+  <li>照らした正典: ADR 0150（状態は図柄と地の字で言い、全部品で状態の図柄のラッパー部品を使う）、<code>docs/architecture/screen-design/color.md</code>（状態の色は ok / warn / ng の固定色。紙の中の採った案は <code>accent</code> を読まず強調の1色・灰・状態の色で描く）。</li>
+  <li>どの案でも、表（Table）と格子（Matrix）の <code>emphasisColumn</code> は同じ描き方にそろえ、check の一覧で状態を書かない項目は丸を付けず中黒で描く（書き手の判断）。</li>
+</ul>
+
+<h2>論点1　ok / warn / ng の語と形</h2>
+<p>今は warn が「要注意」（表・格子）と「注意」（注記・時系列）、ng が「NG」「異常」「落ちた」に割れ、格子だけ塗りの札を使う。</p>
+<img src="board-q1.png" alt="論点1の今と3案" />
+<ul>
+  <li>案A　役割で2組に分ける<span class="rec">推奨</span>：状態（表・格子・注記・時系列）は「正常・注意・異常」と線の図柄、実行の結果（checks・Trace）は「通過・失敗・停止・未確認」と今の札。テストの失敗を「異常」と呼ばずに済み、格子の塗りの札は ADR 0150 §3 のとおり線の図柄へ寄る。</li>
+  <li>案B　全部品で1組：結果も「正常・異常」で言う。語は最少だが、checks の「異常 2件」は何が起きたかを言わない。</li>
+  <li>案C　英字の状態語にそろえる：状態は「OK・注意・NG」、結果は今の語。変更は最小だが、英字と和語の混在と格子の塗りの札が残る。</li>
+</ul>
+
+<h2>論点2　採否と確度の見分け方</h2>
+<p>今は「検討」（Options）と「推測」（Claims）が同じ黄の 〜 で、「？」は checks が黄・Claims が灰。</p>
+<img src="board-q2.png" alt="論点2の今と3案" />
+<ul>
+  <li>案A　採否は状態の色を外し、？は黄<span class="rec">推奨</span>：採否は判断で状態ではないので、検討は灰の枠の ◇ にし、黄の 〜 は推測だけが持つ。未確認は推測より確度が低いのに今は灰で推測より穏やかに見えるので、？はどこでも黄にそろえる。</li>
+  <li>案B　採否は状態の色を外し、？は灰：？を「情報が無い」として灰にそろえる。checks の確かめていない行も灰になり、目を引かなくなる。</li>
+  <li>案C　検討の記号だけ替える：色は今のまま。検討（◇）と推測（〜）は記号だけで見分ける。</li>
+</ul>
+
+<h2>論点3　「おすすめ」と「採った」</h2>
+<p>今は「おすすめ」がお願い（灰の枠）・案の比較（桃の字）・格子（桃の地）で3つの見た目。案の比較の「採用」も「おすすめ」と同じ見た目で、同じ <code>emphasisColumn</code> を格子は札つき、表は地だけで描く。</p>
+<img src="board-q3.png" alt="論点3の今と3案" />
+<ul>
+  <li>案A　形と語で分ける<span class="rec">推奨</span>：決める前の推しは枠の「おすすめ」、決まったものは塗りの「✓ 採用」。読み手は決まったかどうかを札の形で読める。色は color.md のとおり強調の1色。</li>
+  <li>案B　1つの札にまとめる：推しも決まったものも「おすすめ」。札は1種類になるが、決まったかどうかは文脈で読む。</li>
+  <li>案C　形は1つで語だけ分ける：どちらも枠の札で、語が「おすすめ」と「採用」。</li>
+</ul>
+
+<h2>論点4　開閉の印の向きと位置</h2>
+<p>今は畳み（Astryx の Collapsible）が右端で閉 ∨・開 ∧、表の詳細の行（<code>DisclosureMark</code>）が左端で閉 ›・開 ∨。同じ ∨ が逆の意味を持つ。</p>
+<img src="board-q4.png" alt="論点4の今と3案" />
+<ul>
+  <li>案A　全部左端の ›（開くと ∨）<span class="rec">推奨</span>：表の行・ui の <code>Disclosure</code>（タスク一覧・記憶の一覧など）と同じ形になり、印が見出しの語の隣に付く。Collapsible は <code>chevronPosition="start"</code> で描ける。</li>
+  <li>案B　全部右端の ∨（開くと ∧）：Collapsible の既定に寄せ、表の行の印を行末へ移す。広い紙では短い見出しと印が離れる。</li>
+  <li>案C　位置は今のまま、向きだけ ›→∨：意味の逆転だけを解く。畳みと表の行で印の位置は違うまま。</li>
+</ul>
+
+<h2>今の実の画面（疑似セッション・1440px）</h2>
+<img class="real" src="now-real-1440.png" alt="今の実の画面" />
+</body>
+</html>

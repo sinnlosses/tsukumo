@@ -1,6 +1,11 @@
 # レポートの部品は状態を図柄と地の字で言い、状態の色の地に文を載せない（2026-12-19）
 
-ステータス: 採用
+ステータス: 一部置き換え（→ `docs/architecture/screen-design/principle-and-type.md`・`docs/architecture/screen-design/design-token.md`）
+
+覆された決定:
+
+- `docs/architecture/screen-design/principle-and-type.md`: 状態の3値と読み上げの語は OK / 要注意 / NG（変えないもの・1. 図柄と語）。状態の語は「正常・注意・異常」（`na` は「該当なし」）にし、実行の結果の語（通過・失敗・停止・未確認）と2組に分ける
+- `docs/architecture/screen-design/design-token.md`: 対応表（`Matrix`）の格子の印は記号だけの札（変えないもの）。格子も状態の図柄で描き、該当なしに丸の − の図柄を足す
 
 **レポートの部品が状態（`ok`・`warn`・`ng`）を文や語に添えるときは、状態の図柄（`ok` は丸の ✓、`warn` は三角の ！、`ng` は丸の ✕。Astryx の既定の図柄 `success`・`warning`・`error`）を状態の色で描き、文と語は地の字（`ink`）で添える。状態の色の地には、塗りでも淡い地でも、文と inline code を載せない。`Badge` は1〜2語の短い札（件数・重さ・扱いの語）に限る。**
 

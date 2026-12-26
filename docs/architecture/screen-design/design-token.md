@@ -101,13 +101,16 @@ CSS の層の順は、`styles/layer-order.css` が `@layer reset, tsukumo-base, 
 | 部品         | 持つもの                                                                                                                                                                                                              |
 | ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `Surface`    | 地（`tone`: `--surface`・`--surface-raised`・`--surface-accent`）・枠（`--rule-soft` の 1px で固定）・角丸（`radius`: `--radius-*`）・内側の余白（`space`: `--space-*`）・影（`shadow`: `none`・`raised`・`overlay`） |
-| `Badge`      | 小さな印。`tone`（`neutral`・`ok`・`warn`・`ng`・`accent`）・字は `--font-label`。`data-tone` を出す                                                                                                                  |
-| `StatusIcon` | 状態を文や語に添える図柄。`status`（`ok`・`warn`・`ng`）を丸の ✓・三角の ！・丸の ✕ に写し、色は `--state-*`、大きさは `sm`。`role="img"` と状態の語の読み上げを持つ                                                  |
+| `Badge`      | 小さな印。`tone`（`neutral`・`outline-neutral`・`ok`・`warn`・`ng`・`accent`・`emphasis`・`outline-emphasis`）・字は `--font-label`。`data-tone` を出す                                                               |
+| `StatusIcon` | 状態を文や語に添える図柄。`status`（`ok`・`warn`・`ng`・`na`）を丸の ✓・三角の ！・丸の ✕・丸の − に写し、色は `--state-*`（`na` は `--ink-quiet`）、大きさは `sm`。`role="img"` と状態の語の読み上げを持つ           |
 | `Divider`    | 罫。Astryx の `Divider`（`role="separator"` の `div`）で描く。`tone` は `strong`→`strong`、`soft`→`subtle` に写し、`orientation`（`horizontal`・`vertical`）は `aria-orientation` に出る                              |
 
 カタログの部品（`report` の a2ui の面）は、枠を `Surface`・見出しを `Heading`・並べる入れ物を `Stack` 系・印を `Badge` で組む。
 
-**状態を文や語に添える印は全部品で `StatusIcon`（状態の色の図柄）に揃え、文と語は地の字で添える（ADR 0150）。`Badge` は1〜2語の短い札（件数・重さ・扱いの語）に限る。** `Badge` の地は状態の色を 13% 重ねた割合（`color-mix(in srgb, var(--surface), var(--state-*) 13%)`）で、`neutral` は `surface-raised`。種類は今の 5 つ（`neutral`・`ok`・`warn`・`ng`・`accent`）で足りるので足さない。`Note` のラベル（ⓘ・⚠・✕・?）は `Note` が持ち、`Badge` にしない。`flow-detailed` の分岐は Markdown の中なので `Badge` を置けず、CSS のバッジで代え、`Badge` と同じ地（状態の色の 13%、色の無い分岐は `surface-raised`）と角を使う。
+**状態を文や語に添える印は全部品で `StatusIcon`（状態の色の図柄）に揃え、文と語は地の字で添える（ADR 0150）。`Badge` は1〜2語の短い札（件数・重さ・扱いの語）に限る。** 対応表（`Matrix`）の格子のセルも、塗りの札でなく `StatusIcon` で描き、語は凡例が持つ（凡例は図柄と地の字の対）。該当なし（`na`）は丸の − を `--ink-quiet` で描く。
+`Badge` の地は状態の色を 13% 重ねた割合（`color-mix(in srgb, var(--surface), var(--state-*) 13%)`）で、`neutral` は `surface-raised`。種類は8つ。
+`emphasis` は強調の1色（`chart-series-1`）の塗りの札で、字は塗りの上で 4.5:1 を保つ。`outline-emphasis` は強調の1色の枠と字で地を持たない札、`outline-neutral` は灰の枠と字で地を持たない札。
+`emphasis` と `outline-emphasis` は推しと決まった案の札（`color.md`「推しと決まった案の札」）、`outline-neutral` は採否の検討の札が使う。`accent` を読む枠の札（`outline-accent`）は置かない。`Note` のラベル（ⓘ・⚠・✕・?）は `Note` が持ち、`Badge` にしない。`flow-detailed` の分岐は Markdown の中なので `Badge` を置けず、CSS のバッジで代え、`Badge` と同じ地（状態の色の 13%、色の無い分岐は `surface-raised`）と角を使う。
 
 ### 13.17 見本帳
 
@@ -117,9 +120,16 @@ CSS の層の順は、`styles/layer-order.css` が `@layer reset, tsukumo-base, 
 
 **その場で中身を開いて閉じる口は、閉じたままでも「押せる」「押すと中身が出る」と読める形にする。** 次の4つを守る（決めた経緯は ADR 0062 論点 9・ADR 0148）。
 
-1. **印は `ui/disclosure` の `DisclosureMark`。** 右向きの山形が閉、開くと下向きに回る。`<details>` は `Disclosure`、ボタンや表の行は `DisclosureMark` に `open` を渡す。字形の三角（▸・▾・▴ など）は箇条書きの点と見分けにくいので使わない。`test/architecture/disclosure-mark.test.ts` が `src/browser/` の字形の三角を止める（並べ替えの向き・差の印の ▲▼ は開閉ではないので対象の外）
+1. **印は `ui/disclosure` の `DisclosureMark`。** 右向きの山形が閉、開くと下向きに回る。印は見出しの語の左に置く。`<details>` は `Disclosure`、ボタンや表の行は `DisclosureMark` に `open` を渡す。Astryx の `Collapsible` で描く畳み（レポートの畳みなど）も同じ形で、`ui/collapsible` は山形を常に見出しの左端に置き（Astryx の `chevronPosition` は `start`）、呼び出し側に位置を選ばせない。山形を右端に置く畳みは作らない。字形の三角（▸・▾・▴ など）は箇条書きの点と見分けにくいので使わない。`test/architecture/disclosure-mark.test.ts` が `src/browser/` の字形の三角を止める（並べ替えの向き・差の印の ▲▼ は開閉ではないので対象の外）
 2. **押せる範囲は、中身の持ち主の1行全体**（表の行・見出しの行）。指の形のカーソルにし、触れると行の地を `--surface-raised` に上げる。キーボードと読み上げの口（`aria-expanded` の押しボタン）は行の中に残し、行の中のリンク・ボタンと、字を選び終えたときの押下は開け閉めにしない。表の行は `ui/table` の `TableRow` の `opener` が持つ
 3. **開いた中身は、持ち主と同じ地の1つの塊に置く。** 表は `TableDetailRow` が、開いた行と同じ地・あいだの罫なし・左の `--rule-control` の 2px の線で描く
 4. **開いても周りの配置を動かさない。** 表の中身は列の幅の計算に加わらず、表の幅の中で折り返す
 
 面を重ねて開くもの（帯の「手順」のポップオーバー）と、列を畳むもの（`layout.md` のやり取りの列）は、下向きと上向きを入れ替える山形のまま（`work-strip.md`・`layout.md`）。これも字形でなくアイコンで描く。
+
+その場で開く口の印を左端の右向きの山形にそろえた見本は、`docs/history/mockup/report-marks-2026-12-27/compare.html` の論点4 の案A「全部左端の ›（開くと ∨）」（利用者が選択）。
+
+**採らなかった案**（その場で開く口の印）:
+
+- **案B 全部右端の下向きの山形（開くと上向き）。** 表の行の印を行末へ移すことになり、広い紙では短い見出しと印が離れる
+- **案C 位置は今のまま、向きだけ右向きに替える。** 同じ印が逆の意味を持つことは解けるが、畳みと表の行で印の位置が違うまま残る
