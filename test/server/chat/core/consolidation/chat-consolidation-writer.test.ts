@@ -16,6 +16,10 @@ import {
   type StructuredQuery,
   StructuredQueryResultError,
 } from "../../../../../src/server/core/query/structured-query.ts"
+import {
+  createQueryLock,
+  type QueryLockPort,
+} from "../../../../../src/server/core/query/throwaway-query.ts"
 import type { CharacterPackName } from "../../../../../src/shared/character-pack/character.ts"
 import { characterPackName } from "../../../../fixture/character.ts"
 
@@ -64,7 +68,7 @@ const PREVIOUS_SUMMARY = "架空の前のあらすじ"
 function createPorts(
   batch: ChatUnconsolidatedBatch,
   query: (request: StructuredQuery, signal: AbortSignal) => Promise<unknown>,
-  lockAvailable: boolean = true,
+  lockAvailable: boolean | QueryLockPort<CharacterPackName> = true,
   summaryWritable: boolean = true,
   droppedLines: number = 0,
   initialFold: ChatSummaryFold = { kind: "through", at: PREVIOUS_FOLDED_AT },
@@ -102,8 +106,11 @@ function createPorts(
         return batch
       },
     },
-    lockConsolidation: (packName, staleAfterMs, now) => {
-      lockEvents.push(`lock ${packName} ${String(staleAfterMs)} ${now.toString()}`)
+    lockConsolidation: (packName) => {
+      if (typeof lockAvailable === "function") {
+        return lockAvailable(packName)
+      }
+      lockEvents.push(`lock ${packName}`)
       if (!lockAvailable) {
         return undefined
       }
@@ -122,7 +129,6 @@ function createPorts(
       queries.push(request)
       return query(request, signal)
     },
-    now: () => LOCKED_AT.epochMilliseconds,
   })
   return {
     write,
@@ -145,8 +151,6 @@ function createPorts(
 }
 
 const NEVER_ABORTED = new AbortController().signal
-
-const LOCKED_AT = Temporal.Instant.from("2026-09-26T00:00:00Z")
 
 describe("createChatConsolidationWriter", () => {
   it("未定着の行が契機に届かなければ query() を起こさず not-due（コンテキストウィンドウの外を契機の2倍まで読む）", async () => {
@@ -190,7 +194,33 @@ describe("createChatConsolidationWriter", () => {
     expect(await ports.write(PACK, NEVER_ABORTED)).toEqual({ kind: "locked" })
     expect(ports.limits).toEqual([])
     expect(ports.queries).toEqual([])
-    expect(ports.lockEvents).toEqual([`lock fictional 240000 ${LOCKED_AT.toString()}`])
+    expect(ports.lockEvents).toEqual(["lock fictional"])
+  })
+
+  it("同じパックの定着の契機が2つのセッションから重なると、走るのは1本だけで、終われば次が走る", async () => {
+    const lock = createQueryLock<CharacterPackName>()
+    const { promise, resolve } = Promise.withResolvers<unknown>()
+    const first = createPorts(DUE_BATCH, () => promise, lock)
+    const second = createPorts(DUE_BATCH, () => Promise.resolve(VALID_OUTPUT), lock)
+
+    const running = first.write(PACK, NEVER_ABORTED)
+
+    expect(await second.write(PACK, NEVER_ABORTED)).toEqual({ kind: "locked" })
+    resolve(VALID_OUTPUT)
+    expect((await running).kind).toBe("written")
+    expect(second.queries).toEqual([])
+    expect((await second.write(PACK, NEVER_ABORTED)).kind).toBe("written")
+  })
+
+  it("問い合わせが中断に応じなくても、打ち切ったら錠を外す", async () => {
+    const ports = createPorts(DUE_BATCH, () => new Promise(() => {}))
+    const abort = new AbortController()
+
+    const outcome = ports.write(PACK, abort.signal)
+    abort.abort()
+    await outcome
+
+    expect(ports.lockEvents).toEqual(["lock fictional", "release"])
   })
 
   it.each([
@@ -202,7 +232,7 @@ describe("createChatConsolidationWriter", () => {
     const ports = createPorts(batch, query)
 
     expect((await ports.write(PACK, NEVER_ABORTED)).kind).toBe(kind)
-    expect(ports.lockEvents).toEqual([`lock fictional 240000 ${LOCKED_AT.toString()}`, "release"])
+    expect(ports.lockEvents).toEqual(["lock fictional", "release"])
   })
 
   it.each([

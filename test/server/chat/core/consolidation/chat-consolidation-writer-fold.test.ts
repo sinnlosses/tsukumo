@@ -90,7 +90,6 @@ function createHarness() {
         topics: [],
       })
     },
-    now: () => 0,
   })
 
   return {

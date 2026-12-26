@@ -87,7 +87,6 @@ function createHarness() {
           })
       }
     },
-    now: () => 0,
   })
   return {
     run: async (next: Reply, packName: CharacterPackName = PACK) => {

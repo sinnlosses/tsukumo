@@ -12,6 +12,7 @@ import type {
   ReadAchievementCalendarResult,
   ReadAchievementResult,
 } from "../../../../src/server/achievement/core/achievement-read.ts"
+import { createBeadsIssueMemory } from "../../../../src/server/repository/adapter/beads/beads-issue-memory.ts"
 import type {
   BeadsIssuesReader,
   BeadsOutcome,
@@ -26,19 +27,13 @@ import { readBeadsIssues } from "../../../../src/server/repository/adapter/beads
 import { createTaskBeadsSource } from "../../../../src/server/repository/adapter/task/task-beads-source.ts"
 import type { AchievementCalendar } from "../../../../src/shared/achievement/achievement-calendar.ts"
 import type { DailyAchievement } from "../../../../src/shared/achievement/achievement.ts"
-import {
-  createShareClock,
-  testBeadsIssueShare,
-  useShareDir,
-  type ShareClock,
-} from "../../../fixture/beads-issue-share.ts"
 import { dateKey } from "../../../fixture/date-key.ts"
 
 /** 印が動かなくても読み直す間隔（`BEADS_REREAD_INTERVAL_MS`）。 */
 const REREAD_INTERVAL_MS = 60_000
 
 // 取り込み口（`bd list`・`bd where`・印）のフェイク。課題は架空のものだけ。
-// 課題の読みは部屋の間で分ける本物の読みに、数える代役の `bd list` を渡したもの（テストごとに作り直す）。
+// 課題の読みは覚えて束ねる本物の読みに、数える代役の `bd list` を渡したもの（テストごとに作り直す）。
 const fakeIntake = vi.hoisted(
   (): {
     workspace: "found" | "missing"
@@ -57,8 +52,8 @@ vi.mock("../../../../src/server/repository/adapter/beads/beads.ts", async (impor
   return { ...actual, readBeadsIssues: fakeRead }
 })
 
-const shareDir = useShareDir()
-let shareClock: ShareClock = createShareClock()
+/** 覚えの新しさを決める壁時計。手で進める。 */
+const memoryClock = { now: 1_000_000 }
 
 function listFakeIssues(): Promise<BeadsOutcome> {
   fakeIntake.listCalls += 1
@@ -90,11 +85,9 @@ beforeEach(() => {
   fakeIntake.stamp = undefined
   fakeIntake.listCalls = 0
   fakeIntake.issues = []
-  shareClock = createShareClock()
-  fakeIntake.readIssues = testBeadsIssueShare({
-    dir: shareDir,
-    clock: shareClock,
+  fakeIntake.readIssues = createBeadsIssueMemory({
     listIssues: listFakeIssues,
+    now: () => memoryClock.now,
   })
 })
 
@@ -434,7 +427,7 @@ describe("readAchievementCalendar", () => {
         expect(await doneCount(cache)).toBe(1)
         changeIssuesWithoutStamp()
 
-        shareClock.advance(REREAD_INTERVAL_MS - 1)
+        memoryClock.now += REREAD_INTERVAL_MS - 1
 
         expect(await doneCount(cache)).toBe(1)
         expect(fakeIntake.listCalls).toBe(1)
@@ -445,7 +438,7 @@ describe("readAchievementCalendar", () => {
         expect(await doneCount(cache)).toBe(1)
         changeIssuesWithoutStamp()
 
-        shareClock.advance(REREAD_INTERVAL_MS)
+        memoryClock.now += REREAD_INTERVAL_MS
 
         expect(await doneCount(cache)).toBe(1)
         await vi.waitFor(async () => expect(await doneCount(cache)).toBe(2))
@@ -456,7 +449,7 @@ describe("readAchievementCalendar", () => {
         expect(await doneCount(cache)).toBe(1)
         changeIssuesWithoutStamp()
 
-        shareClock.advance(-10_000)
+        memoryClock.now -= 10_000
 
         expect(await doneCount(cache)).toBe(1)
         await vi.waitFor(async () => expect(await doneCount(cache)).toBe(2))

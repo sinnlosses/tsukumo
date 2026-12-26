@@ -119,20 +119,34 @@ export type QueryBackoff<K extends string> = {
 
 /** {@link QueryLockPort} が取れたときの錠。 */
 export type QueryLock = {
-  /** 錠を外す。外せなくても例外は投げない。 */
+  /** 錠を外す。 */
   readonly release: () => void
 }
 
 /**
- * 鍵（呼ぶ側が決める粒。定着ならパック名）ごとの錠を取る口。プロセスをまたいで1本だけが取れる。
- * 取れなければ undefined（ほかの誰かが走らせている）。
- * 書いてから `staleAfterMs` を過ぎた錠は、落ちたプロセスの残りとして消して取り直す。
+ * 鍵（呼ぶ側が決める粒。定着ならパック名）ごとの錠を取る口。
+ * 取れなければ undefined（ほかのセッションが走らせている）。
  */
-export type QueryLockPort<K extends string> = (
-  key: K,
-  staleAfterMs: number,
-  now: Temporal.Instant,
-) => QueryLock | undefined
+export type QueryLockPort<K extends string> = (key: K) => QueryLock | undefined
+
+/**
+ * 鍵ごとの錠をこのプロセスのメモリに作る。サーバは1つで全セッションを持つので、1つを全セッションで分ければ鍵ごとに1本になる。
+ * 返した錠の `release` は1回だけ呼ぶ。
+ */
+export function createQueryLock<K extends string>(): QueryLockPort<K> {
+  const held = new Set<K>()
+  return (key) => {
+    if (held.has(key)) {
+      return undefined
+    }
+    held.add(key)
+    return {
+      release: () => {
+        held.delete(key)
+      },
+    }
+  }
+}
 
 type BackoffTally = {
   readonly failures: number

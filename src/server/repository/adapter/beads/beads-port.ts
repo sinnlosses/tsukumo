@@ -57,7 +57,7 @@ export type BeadsOutcome =
 /** `cwd` の課題のうち、Beads の ID（`ids`）で指した課題を本文つきで読む。 */
 export type BeadsIssuesByIdReader = (cwd: string, ids: readonly string[]) => Promise<BeadsOutcome>
 
-/** 課題の変化の印（`bd vc status` の `commit`）と、それを読んだ `.beads` の場所。部屋の間で分ける記録の鍵。 */
+/** 課題の変化の印（`bd vc status` の `commit`）と、それを読んだ `.beads` の場所。覚えた一覧の鍵。 */
 export type BeadsStampKey = { readonly workspace: string; readonly commit: string }
 
 /**

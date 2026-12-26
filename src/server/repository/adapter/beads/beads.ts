@@ -9,7 +9,6 @@
 
 import { execFile } from "node:child_process"
 import { createHash } from "node:crypto"
-import { setTimeout as delay } from "node:timers/promises"
 
 import { unique } from "remeda"
 import { z } from "zod"
@@ -21,11 +20,9 @@ import {
   TASK_URGENCIES,
 } from "../../../../shared/repository/task-summary.ts"
 import { nonBlankString } from "../../../../shared/utils/non-blank-string.ts"
-import { createQueryLock } from "../../../adapter/lib/query-lock.ts"
 import { createServerClock } from "../../../adapter/local-time.ts"
-import { tsukumoHomePath } from "../../../adapter/tsukumo-home.ts"
 import { GIT_TIMEOUT_MS, MAX_OUTPUT_BYTES } from "../git.ts"
-import { createBeadsIssueShare } from "./beads-issue-share.ts"
+import { createBeadsIssueMemory } from "./beads-issue-memory.ts"
 import type {
   BeadsIssue,
   BeadsIssuesByIdReader,
@@ -39,15 +36,12 @@ export const CLOSED_TASK_DISPLAY_LIMIT = 10
 
 /**
  * 閉じたものも含めて全件を読む。
- * 同じ `.beads` を見る部屋の間と、一覧と成果の間で、同じ印の読みを1回で済ませる（`createBeadsIssueShare`）。
+ * 同じ `.beads` を見るセッションの間と、一覧と成果の間で、同じ印の読みを1回で済ませる（`createBeadsIssueMemory`）。
  * `cwd` はどの作業ツリーでもよい（`bd` が本体の作業ツリーの `.beads` を見つける）。
  */
-export const readBeadsIssues: BeadsIssuesReader = createBeadsIssueShare({
+export const readBeadsIssues: BeadsIssuesReader = createBeadsIssueMemory({
   listIssues: createAllBeadsIssuesLister(),
-  dir: () => tsukumoHomePath("beadsIssueShare"),
-  lock: createQueryLock((path) => path),
   now: createServerClock(),
-  pause: (ms) => delay(ms),
 })
 
 /**

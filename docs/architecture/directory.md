@@ -49,8 +49,8 @@ Beads アダプタ（`server/**/adapter/` の Beads を読むファイル）が�
 見張りの `watchTaskSummary` の読み元（`task-beads-source.ts`）は、変化の印を読む呼び出し（`createBeadsStampReader` の `bd where`）で
 `.beads` の有無を知り、無ければ `bd list` を打たずに `no-beads` を返す。この印の読み手は成果のキャッシュ
 （`closed-issue.ts`）と共有する1つで、`assembleSession` がセッションの cwd から作って両方に渡す（同時の読みは1回に束ねられる）。
-印には `bd where` が返した `.beads` の場所を添え、課題の読み（`beads.ts` の `readBeadsIssues`）はそれを鍵に、同じ `.beads` を見る部屋の間で
-`~/.tsukumo/beads-issue-share/` の記録を分ける（`beads-issue-share.ts`）。読み直すかどうか（印が変わったか・60秒を過ぎたか）を決めるのはこの1か所だけで、
+印には `bd where` が返した `.beads` の場所を添え、課題の読み（`beads.ts` の `readBeadsIssues`）はそれを鍵に、同じ `.beads` を見るセッションの間で
+覚えた一覧を分ける（`beads-issue-memory.ts`）。読み直すかどうか（印が変わったか・60秒を過ぎたか）を決めるのはこの1か所だけで、
 一覧の読み元と成果のキャッシュは返った結果を使うだけ。
 成果は Beads の閉じた課題だけで数える（`server/achievement/adapter/closed-issue.ts`。
 `.beads` が無ければ成果ごと `unknown`。`docs/requirements.md` 4.11 の「数えられない・読めないとき」）。

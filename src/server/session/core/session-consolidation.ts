@@ -1,4 +1,4 @@
-// 定着（会話の見直しの書き込み）を起こす係。プロセスの中で同時に1本だけ走らせ、終わったら結果を足跡と今の代へ流す。
+// 定着（会話の見直しの書き込み）を起こす係。セッションの中で同時に1本だけ走らせ、終わったら結果を足跡と今の代へ流す。
 
 import type { CharacterPackName } from "../../../shared/character-pack/character.ts"
 import { swallowedFailureFootprint } from "../../../shared/diagnostic/swallowed-failure.ts"

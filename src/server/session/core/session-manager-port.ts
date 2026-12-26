@@ -53,7 +53,7 @@ export type SessionManagerOptions = {
   readonly project: string
   /**
    * 定着の出どころ（`ChatConsolidationSource`）。疑似セッションでは `dont-consolidate`。
-   * いつ起こすか（駆動由来のターンの終わり。雑談・仕事とも）と、プロセスの中で1本に絞るのはここ。
+   * いつ起こすか（駆動由来のターンの終わり。雑談・仕事とも）と、セッションの中で1本に絞るのはここ。
    */
   readonly chatConsolidation: ChatConsolidationSource
   /**

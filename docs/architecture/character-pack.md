@@ -188,14 +188,13 @@ characters/<name>/
 入る（記憶は雑談と仕事で1つ）。 仕様（何を・いつ・どんな形で
 書き、どう読み戻すか・上限）は `docs/architecture/chat-mode.md` 4.9 が正典で、ここは保存先と持ち場だけを持つ。
 
-| 何                            | 保存先                                                                                                         | ファイルに触る adapter                                               |
-| ----------------------------- | -------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------- |
-| あらすじ（と渡し済みの印）    | `~/.tsukumo/chat-summary/<pack>.summary.json`（話題の見出しも同じ JSON）                                       | `chat/adapter/chat-summary.ts`                                       |
-| 会話のアーカイブ              | `~/.tsukumo/chat-archive/<pack>/<YYYY-MM-DD>.jsonl`                                                            | `chat/adapter/chat-archive.ts`                                       |
-| 雑談で貼った画像（7日で消す） | `~/.tsukumo/chat-archive/<pack>/images/<YYYY-MM-DD>-<id>.<拡張子>`（依頼の行の `imageFiles` が指す）           | `chat/adapter/chat-archive.ts`（同じ1つ）                            |
-| 定着の錠                      | `~/.tsukumo/chat-archive/<pack>/consolidation.lock`                                                            | `adapter/lib/query-lock.ts`（パスは `chat/adapter/chat-archive.ts`） |
-| 覚えたこと                    | `~/.tsukumo/characters/<pack>/persona.md` の末尾の節（「画面から作るときの保存先と受け取り方」の保存先）       | `chat/adapter/persona-memory.ts`                                     |
-| タスクの最終レポート          | `~/.tsukumo/report-archive/<YYYY-MM-DD>/<HHmmss>-<toolUseId>/`（`report.json` と `images/`。1件1ディレクトリ） | `report` 機能の adapter                                              |
+| 何                            | 保存先                                                                                                         | ファイルに触る adapter                    |
+| ----------------------------- | -------------------------------------------------------------------------------------------------------------- | ----------------------------------------- |
+| あらすじ（と渡し済みの印）    | `~/.tsukumo/chat-summary/<pack>.summary.json`（話題の見出しも同じ JSON）                                       | `chat/adapter/chat-summary.ts`            |
+| 会話のアーカイブ              | `~/.tsukumo/chat-archive/<pack>/<YYYY-MM-DD>.jsonl`                                                            | `chat/adapter/chat-archive.ts`            |
+| 雑談で貼った画像（7日で消す） | `~/.tsukumo/chat-archive/<pack>/images/<YYYY-MM-DD>-<id>.<拡張子>`（依頼の行の `imageFiles` が指す）           | `chat/adapter/chat-archive.ts`（同じ1つ） |
+| 覚えたこと                    | `~/.tsukumo/characters/<pack>/persona.md` の末尾の節（「画面から作るときの保存先と受け取り方」の保存先）       | `chat/adapter/persona-memory.ts`          |
+| タスクの最終レポート          | `~/.tsukumo/report-archive/<YYYY-MM-DD>/<HHmmss>-<toolUseId>/`（`report.json` と `images/`。1件1ディレクトリ） | `report` 機能の adapter                   |
 
 - **最終レポートの保存先はパックの名前を持たず、パックを消しても残る。** タスクの記録で、キャラクターの記憶ではない。
   仕様の正典は `docs/architecture/chat-mode.md` 4.9 でなく `docs/architecture/adr/0180-report-archive.md`
@@ -212,9 +211,9 @@ characters/<name>/
   （`onRestoredEvents`）でまとめて1回で渡し、`session-manager` は駆動から新しく届いたぶんだけを書く。仕事の
   `conclusion` はターンの終わりまで駆動の代の勘定に預ける。読み戻しはセッションを起こすとき1回だけで、配線層が呼ぶ
 - **判断は `chat/core/` の純関数**（載せる判断・定着の指示文と検査・採点。アダプタは読んで渡すだけ）で、
-  **定着の契機（雑談・仕事のターンの終わり・同時に1本）は `session/core/` が持つ**（契機を見つけるのは
-  `session-generation-start.ts` の `receive`、1本に絞るのは `session-consolidation.ts`）。走っているかどうかの1ビットは
+  **定着の契機（雑談・仕事のターンの終わり・セッションの中で同時に1本）は `session/core/` が持つ**（契機を見つけるのは
+  `session-generation-start.ts` の `receive`、セッションの中で1本に絞るのは `session-consolidation.ts`）。走っているかどうかの1ビットは
   駆動の代ではなく `createSessionConsolidation` が持つ（起こし直しで代だけを作り直しても、同じ行を2本で畳まない）。
-  **プロセスをまたいだ1本は錠のファイル**で持つ（形と取り直しは `docs/architecture/chat-mode.md` 4.9
+  **セッションをまたいでパックごとに1本に絞るのはサーバのメモリの錠**（`docs/architecture/chat-mode.md` 4.9
   「ウィンドウから溢れた会話は定着で畳む」）。
   容量の表と採点の係数は `chat` と `system-prompt` が読むので `src/server/chat/core/memory/chat-memory-budget.ts`

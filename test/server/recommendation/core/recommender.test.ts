@@ -1,15 +1,14 @@
-import { afterEach, describe, expect, it, vi } from "vitest"
+import { describe, expect, it } from "vitest"
 
 import type { StructuredQuery } from "../../../../src/server/core/query/structured-query.ts"
 import {
   recommendationCandidates,
   recommendationKey,
 } from "../../../../src/server/recommendation/core/recommendation-candidate.ts"
-import { RECOMMENDATION_TIMEOUT_MS } from "../../../../src/server/recommendation/core/recommendation.ts"
+import { createRecommendationFlight } from "../../../../src/server/recommendation/core/recommendation-flight.ts"
 import {
   createRecommender,
   type RecommendationCacheEntry,
-  type RecommendationRunningMark,
 } from "../../../../src/server/recommendation/core/recommender.ts"
 import type { RecommendationCard } from "../../../../src/shared/recommendation/recommendation-card.ts"
 import type {
@@ -47,15 +46,9 @@ const CARDS: readonly RecommendationCard[] = [
   { kind: "task", taskId: "X-001", reason: "架空の理由" },
 ]
 
-/** 部屋のあいだで共有するファイル（キャッシュと走っている印）と、プロセスの生死・時計。 */
+/** セッションのあいだで分けるキャッシュと、走っている問い合わせの束ね。 */
 function createWorld(initialCache: readonly RecommendationCacheEntry[] = []) {
-  const marks: readonly RecommendationRunningMark[] = []
-  return {
-    cache: initialCache,
-    marks,
-    alive: new Set<number>([1]),
-    nowMs: 1_000_000,
-  }
+  return { cache: initialCache, joinFlight: createRecommendationFlight() }
 }
 
 /** 呼ばれた問い合わせ・配った札・書いたキャッシュを覚える口。問い合わせの結果は外から解く。 */
@@ -77,15 +70,7 @@ function createHarness(
     writeCache: (entries) => {
       world.cache = entries
     },
-    readRunning: () => world.marks,
-    markRunning: (key, startedAt) => {
-      world.marks = [...world.marks.filter((mark) => mark.key !== key), { key, pid: 1, startedAt }]
-    },
-    clearRunning: (key) => {
-      world.marks = world.marks.filter((mark) => mark.key !== key)
-    },
-    isAlive: (pid) => world.alive.has(pid),
-    now: () => world.nowMs,
+    joinFlight: world.joinFlight,
     query: (request, signal) =>
       new Promise((resolve, reject) => {
         queries.push({ request, signal, settle: resolve, fail: () => reject(new Error("架空")) })
@@ -184,21 +169,21 @@ describe("createRecommender", () => {
     },
   )
 
-  describe("同じ鍵を別の部屋が問い合わせているとき", () => {
-    afterEach(() => {
-      vi.useRealTimers()
-    })
-
-    it("問い合わせは1回だけで、待った側も同じ札を配る", async () => {
-      vi.useFakeTimers()
+  describe("同じ鍵の問い合わせが2つのセッションから重なったとき", () => {
+    function createPair() {
       const world = createWorld()
       const first = createHarness([], world)
       const second = createHarness([], world)
-
       first.recommender.observe(tasksOf("X-001"))
       second.recommender.observe(tasksOf("X-001"))
+      return { world, first, second }
+    }
+
+    it("問い合わせは1回だけで、相乗りした側も同じ札を配る", async () => {
+      const { first, second } = createPair()
+
       first.queries[0]?.settle(OUTPUT)
-      await vi.advanceTimersByTimeAsync(1000)
+      await flush()
 
       expect(first.queries).toHaveLength(1)
       expect(second.queries).toHaveLength(0)
@@ -206,44 +191,40 @@ describe("createRecommender", () => {
       expect(second.emitted).toEqual([[], CARDS])
     })
 
-    it("先に起こした側が失敗してキャッシュに鍵が無ければ、待った側が自分で1本起こす", async () => {
-      vi.useFakeTimers()
-      const world = createWorld()
-      const first = createHarness([], world)
-      const second = createHarness([], world)
+    it("起こした側が閉じても、相乗りした側が待つあいだは中断せず、残った側だけが配る", async () => {
+      const { first, second } = createPair()
 
-      first.recommender.observe(tasksOf("X-001"))
-      second.recommender.observe(tasksOf("X-001"))
-      first.queries[0]?.fail()
-      await vi.advanceTimersByTimeAsync(1000)
-      second.queries[0]?.settle(OUTPUT)
-      await vi.advanceTimersByTimeAsync(0)
+      first.recommender.close()
+      expect(first.queries[0]?.signal.aborted).toBe(false)
+      first.queries[0]?.settle(OUTPUT)
+      await flush()
 
-      expect(second.queries).toHaveLength(1)
+      expect(first.emitted).toEqual([[]])
       expect(second.emitted).toEqual([[], CARDS])
     })
 
-    it.each([
-      [
-        "持ち主のプロセスがいない印",
-        (world: ReturnType<typeof createWorld>) => world.alive.clear(),
-      ],
-      [
-        "時間切れを過ぎた印",
-        (world: ReturnType<typeof createWorld>) => {
-          world.nowMs += RECOMMENDATION_TIMEOUT_MS
-        },
-      ],
-    ])("%sは待たずに起こす", (_name, expire) => {
-      const world = createWorld()
-      const key = recommendationKey(recommendationCandidates(tasksOf("X-001")))
-      world.marks = [{ key, pid: 1, startedAt: world.nowMs }]
-      expire(world)
-      const harness = createHarness([], world)
+    it("待つ側がいなくなったら中断し、次の依頼は新しく起こす", () => {
+      const { world, first, second } = createPair()
 
-      harness.recommender.observe(tasksOf("X-001"))
+      first.recommender.close()
+      second.recommender.close()
+      const third = createHarness([], world)
+      third.recommender.observe(tasksOf("X-001"))
 
-      expect(harness.queries).toHaveLength(1)
+      expect(first.queries[0]?.signal.aborted).toBe(true)
+      expect(third.queries).toHaveLength(1)
+    })
+
+    it("失敗したら両方とも何も配らず、知らせるのは起こした側の1回だけ", async () => {
+      const { first, second } = createPair()
+
+      first.queries[0]?.fail()
+      await flush()
+
+      expect(first.emitted).toEqual([[]])
+      expect(second.emitted).toEqual([[]])
+      expect(second.queries).toHaveLength(0)
+      expect([...first.failures, ...second.failures]).toEqual(["recommend-failed"])
     })
   })
 })

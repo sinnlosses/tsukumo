@@ -8,7 +8,7 @@ import type {
   ChatSummaryRecord,
 } from "../../src/server/core/chat-memory.ts"
 
-/** 何も書かず（画像は書けなかったと返す）、読むと空を返し、定着の錠はいつでも取れる `ChatArchive`。 */
+/** 何も書かず（画像は書けなかったと返す）、読むと空を返す `ChatArchive`。 */
 export const NOOP_CHAT_ARCHIVE = {
   append: () => {},
   writeImage: () => Promise.resolve({ kind: "failed", error: undefined }),

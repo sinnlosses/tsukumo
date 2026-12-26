@@ -1,17 +1,12 @@
 import { describe, expect, it } from "vitest"
 
+import { createBeadsIssueMemory } from "../../../../../src/server/repository/adapter/beads/beads-issue-memory.ts"
 import type {
   BeadsOutcome,
   BeadsStampKey,
 } from "../../../../../src/server/repository/adapter/beads/beads-port.ts"
 import type { BeadsStamp } from "../../../../../src/server/repository/adapter/beads/beads.ts"
 import { createTaskBeadsSource } from "../../../../../src/server/repository/adapter/task/task-beads-source.ts"
-import {
-  createShareClock,
-  settle,
-  testBeadsIssueShare,
-  useShareDir,
-} from "../../../../fixture/beads-issue-share.ts"
 
 /** 印が動かなくても読み直す間隔（`BEADS_REREAD_INTERVAL_MS`）。 */
 const REREAD_INTERVAL_MS = 60_000
@@ -22,8 +17,6 @@ const EMPTY_LIST = {
 }
 
 const STAMP: BeadsStampKey = { workspace: "/repo/.beads", commit: "same" }
-
-const dir = useShareDir()
 
 /** 読むたびに `outcomes` を順に返す課題の読み（尽きたら最後を返し続ける）。 */
 function readInTurn(outcomes: readonly BeadsOutcome[]) {
@@ -95,18 +88,17 @@ describe("createTaskBeadsSource", () => {
     expect(calls).toBe(1)
   })
 
-  describe("部屋の間で分ける読みに乗せたときの新しさ", () => {
-    function startWithShare(stamp: () => BeadsStampKey | undefined) {
-      const clock = createShareClock()
+  describe("覚えて束ねる読みに乗せたときの新しさ", () => {
+    function startWithMemory(stamp: () => BeadsStampKey | undefined) {
+      const clock = { now: 1_000_000 }
       const listed = { calls: 0 }
       const source = createTaskBeadsSource("/repo", {
-        readBeadsIssues: testBeadsIssueShare({
-          dir,
-          clock,
+        readBeadsIssues: createBeadsIssueMemory({
           listIssues: () => {
             listed.calls += 1
             return Promise.resolve({ kind: "issues", issues: [] })
           },
+          now: () => clock.now,
         }),
         readBeadsStamp: () => Promise.resolve({ kind: "present", stamp: stamp() }),
       })
@@ -114,25 +106,23 @@ describe("createTaskBeadsSource", () => {
     }
 
     it("印が同じなら60秒の前は読まずに unchanged、60秒を過ぎたら読み直す", async () => {
-      const { source, listed, clock } = startWithShare(() => STAMP)
+      const { source, listed, clock } = startWithMemory(() => STAMP)
 
       await source.read()
-      await settle()
-      clock.advance(REREAD_INTERVAL_MS - 1)
+      clock.now += REREAD_INTERVAL_MS - 1
       expect(await source.read()).toEqual({ kind: "unchanged" })
       expect(listed.calls).toBe(1)
 
-      clock.advance(1)
+      clock.now += 1
       await source.read()
       expect(listed.calls).toBe(2)
     })
 
     it("印が変われば次の読みで読み直す", async () => {
       let commit = "c1"
-      const { source, listed } = startWithShare(() => ({ ...STAMP, commit }))
+      const { source, listed } = startWithMemory(() => ({ ...STAMP, commit }))
 
       await source.read()
-      await settle()
       commit = "c2"
       await source.read()
 
@@ -140,7 +130,7 @@ describe("createTaskBeadsSource", () => {
     })
 
     it("印が取れないときは毎回読む", async () => {
-      const { source, listed } = startWithShare(() => undefined)
+      const { source, listed } = startWithMemory(() => undefined)
 
       await source.read()
       await source.read()

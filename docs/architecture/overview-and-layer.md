@@ -95,4 +95,4 @@ shared（語彙・イベント・状態・reducer・zod スキーマ）は brows
   同じテストが見るのは、ほかに起こす外部コマンドと `listen` の宛先。
   `writeFileSync` を取り込む import は lint の規則 `tsukumo/write-file-sync-import`（`pnpm run lint`）が見て、
   許可は import の行の理由つきの disable で表す（テキストは `server/adapter/lib/atomic-file.ts` の `writeFileAtomic` に任せ、
-  画像・排他作成の錠だけが disable を持つ）
+  画像の書き出しだけが disable を持つ）

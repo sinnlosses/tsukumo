@@ -1,16 +1,13 @@
 // 作業ディレクトリのリポジトリの配線。タスク一覧の見張りと、一覧が届くたびに札を作り直す推薦役を選ぶ。
 
-import { isProcessAlive } from "../server/adapter/lib/process-alive.ts"
 import { queryStructured } from "../server/adapter/sdk-structured-query.ts"
 import { homeShortenedPath, tsukumoHomePath } from "../server/adapter/tsukumo-home.ts"
 import type { DiagnosticLog } from "../server/diagnostic/core/diagnostic.ts"
 import {
-  clearRecommendationRunning,
-  markRecommendationRunning,
   readRecommendationCache,
-  readRecommendationRunning,
   writeRecommendationCache,
 } from "../server/recommendation/adapter/recommendation-cache.ts"
+import { createRecommendationFlight } from "../server/recommendation/core/recommendation-flight.ts"
 import { createRecommender, type Recommender } from "../server/recommendation/core/recommender.ts"
 import { codeBlockStartLine } from "../server/report/core/rules/block/code-match.ts"
 import type { BeadsStamp } from "../server/repository/adapter/beads/beads.ts"
@@ -58,6 +55,9 @@ import { failureDiagnostic } from "./failure-diagnostic.ts"
 import { foldPortFailure } from "./fold-port-failure.ts"
 import type { SessionWorkplace } from "./session-workplace.ts"
 import type { WiringContext } from "./wiring-context.ts"
+
+/** 走っている推薦の問い合わせの束ね。サーバの全セッションで1つを分ける。 */
+const joinRecommendationFlight = createRecommendationFlight()
 
 /** 疑似セッションの推薦役。claude を起こさないので、何も配らない。 */
 const IDLE_RECOMMENDER: Recommender = {
@@ -255,15 +255,7 @@ function startRealRecommender(
     writeCache: (entries) => {
       writeRecommendationCache(entries)
     },
-    readRunning: () => readRecommendationRunning(),
-    markRunning: (key, startedAt) => {
-      markRecommendationRunning(key, startedAt)
-    },
-    clearRunning: (key) => {
-      clearRecommendationRunning(key)
-    },
-    isAlive: isProcessAlive,
-    now,
+    joinFlight: joinRecommendationFlight,
     query: (request, signal) =>
       queryStructured(request, { cwd, env: inheritedEnv, record: throwawayQuery, now }, signal),
     emit: (cards) => {

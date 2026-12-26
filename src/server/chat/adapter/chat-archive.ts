@@ -52,8 +52,6 @@ import {
 import { takeWithinBytes } from "../core/memory/chat-byte-budget.ts"
 import { CHAT_IMAGE_DIR_NAME, writeChatImage } from "./chat-archive-image.ts"
 
-const CONSOLIDATION_LOCK_FILE_NAME = "consolidation.lock"
-
 /** 雑談の画像を残す日数。名前の先頭の日付がこれより古いファイルは消す。 */
 const CHAT_IMAGE_RETENTION_DAYS = 7
 
@@ -82,11 +80,6 @@ const archiveLineSchema = z.object({
   kind: z.enum(["request", "speech", "conclusion"]).optional(),
   project: z.string().optional(),
 })
-
-/** パック1つぶんの定着の錠のパス（保存先の親の下の `<パック名>/consolidation.lock`）。 */
-export function chatConsolidationLockPath(packName: string): string {
-  return join(chatArchiveDir(), packName, CONSOLIDATION_LOCK_FILE_NAME)
-}
 
 /**
  * パック1つぶんのアーカイブ（日ごとの会話と、同じディレクトリのほかのファイル）をディレクトリごと消す。

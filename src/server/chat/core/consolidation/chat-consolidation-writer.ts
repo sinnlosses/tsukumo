@@ -2,7 +2,7 @@
 // 未定着の行を数え、契機に届いていれば使い捨ての `query()` に畳ませ、検査を通ったあらすじと話題を書く。
 // どこまで畳んだかはあらすじの写しの印（取り込んだ最後の行の時刻）が決め、次の回はその後の行から読む。
 // ここは1回ぶんだけを持つ。
-// プロセスをまたいで1本に絞るのは定着の錠で、プロセスの中で1本に絞るのは呼び出し側。
+// セッションをまたいでパックごとに1本に絞るのは定着の錠で、セッションの中で1本に絞るのは呼び出し側。
 //
 // 書く口は決して reject しない（起こせない・中断・時間切れ・形の崩れ・写しの書き込み失敗はどれも理由つきの `failed`）。
 // 行は未定着のまま残り、次の契機で拾い直される。
@@ -47,7 +47,7 @@ import {
  * 1回ぶんの結果。
  *
  * - `not-due`: 未定着の行が契機（`consolidateEveryBytes`）に届いていないので起こさなかった
- * - `locked`: ほかのプロセスが錠を持っているので起こさなかった（その契機は捨てる）
+ * - `locked`: ほかのセッションが錠を持っているので起こさなかった（その契機は捨てる）
  * - `backed-off`: 続けて落ちたので、この契機は錠も取らず行も読まずに飛ばした（`CHAT_CONSOLIDATION_BACKOFF`）
  * - `written`: 書けた。`topics` は書いたあとのファイルから読み直した最近の話題の見出し、`droppedLines` は上限に収めるために落としたあらすじの行数、
  *   `shrinkWaived` は縮みの検査に落ちる続きが {@link CHAT_CONSOLIDATION_LIMITS.synopsisShrinkWaiveAt} 回目に届き、縮んだまま書いたこと
@@ -120,8 +120,6 @@ export type ChatConsolidationWriterPorts = {
   readonly readModel: () => ModelAlias
   /** 使い捨ての `query()`。返すのは `structured_output` のまま（検査はここでする）。 */
   readonly query: (request: StructuredQuery, signal: AbortSignal) => Promise<unknown>
-  /** いまの時刻（エポックミリ秒）。錠の古さを測るのに使う。 */
-  readonly now: () => number
 }
 
 const ABORTED = { kind: "failed", reason: "aborted" } as const satisfies ChatConsolidationOutcome
@@ -129,12 +127,9 @@ const NOT_DUE = { kind: "not-due" } as const satisfies ChatConsolidationOutcome
 const LOCKED = { kind: "locked" } as const satisfies ChatConsolidationOutcome
 const BACKED_OFF = { kind: "backed-off" } as const satisfies ChatConsolidationOutcome
 
-/** 書いてからこれを過ぎた錠は、落ちたプロセスの残りとして取り直す。 */
-const CHAT_CONSOLIDATION_LOCK_STALE_MS = CHAT_CONSOLIDATION_TIMEOUT_MS * 2
-
 /**
  * 続けて落ちたパックの定着の契機を間引く数。勘定はパックごとに、プロセスのメモリにだけ持つ。
- * 錠はプロセスをまたぐが、この勘定はプロセスごとに別。
+ * 錠は全セッションで1つだが、この勘定は書く口（セッション）ごとに別。
  */
 export const CHAT_CONSOLIDATION_BACKOFF = {
   failuresBeforeBackoff: 3,
@@ -169,13 +164,19 @@ export function createChatConsolidationWriter(
     if (dueGate.isTooEarly(packName)) {
       return NOT_DUE
     }
+    const lock = ports.lockConsolidation(packName)
+    if (lock === undefined) {
+      backoff.note(packName, chatConsolidationBackoffEffect(LOCKED))
+      return LOCKED
+    }
+    // 錠は打ち切った時点で外す。中断に応じない問い合わせを待つと、そのパックの定着が止まったままになる。
     const outcome = await runWithDeadline<ChatConsolidationOutcome>(
       signal,
       CHAT_CONSOLIDATION_TIMEOUT_MS,
       (bounded) => consolidate(ports, shrinkTally, dueGate, packName, bounded),
       ABORTED,
-    )
-    if (outcome.kind !== "not-due" && outcome.kind !== "locked") {
+    ).finally(lock.release)
+    if (outcome.kind !== "not-due") {
       dueGate.reset(packName)
     }
     backoff.note(packName, chatConsolidationBackoffEffect(outcome))
@@ -243,28 +244,6 @@ function createDueGate(archive: Pick<ChatArchive, "appendedBytes">): DueGate {
 }
 
 async function consolidate(
-  ports: ChatConsolidationWriterPorts,
-  shrinkTally: ShrinkTally,
-  dueGate: DueGate,
-  packName: CharacterPackName,
-  signal: AbortSignal,
-): Promise<ChatConsolidationOutcome> {
-  const lock = ports.lockConsolidation(
-    packName,
-    CHAT_CONSOLIDATION_LOCK_STALE_MS,
-    Temporal.Instant.fromEpochMilliseconds(ports.now()),
-  )
-  if (lock === undefined) {
-    return LOCKED
-  }
-  try {
-    return await consolidateLocked(ports, shrinkTally, dueGate, packName, signal)
-  } finally {
-    lock.release()
-  }
-}
-
-async function consolidateLocked(
   ports: ChatConsolidationWriterPorts,
   shrinkTally: ShrinkTally,
   dueGate: DueGate,
