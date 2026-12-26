@@ -53,6 +53,11 @@ export const COUNT_LEDGERS = {
         reason:
           "仕分けのカードの頭で、登録からの経過だけを右端へ寄せる auto の余白。部品の中の並びで、親の gap は片側だけの余りを作れない（draft-sort-sheet.module.css の .draft-sort-age）",
       },
+      {
+        count: 1,
+        reason:
+          "区画の格子のセル・パネルの中で、欄外注の手前の塊に置く下の余白。自前の margin を持つ塊と相殺させるので、親の gap では二重になる（report-notation-body.css）",
+      },
     ],
   },
 } as const satisfies Record<string, CountLedger>

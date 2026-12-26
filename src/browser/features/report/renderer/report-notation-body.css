@@ -150,6 +150,14 @@
   > :is(p, ul, ol, [data-report-flow], .report-details, .report-note-banner) {
   margin: var(--report-block-gap) 0;
 }
+/* 区画の格子や横並びのセル・パネルの中の塊（注記・畳み・段落など）は下のあきを持たないので、欄外注の負の上 margin が塊に食い込む。
+   塊に下のあきを置く。詳細度を `:where` で 0 にし、自前の margin を持つ塊と、欄外注を列に出すときの `margin-block: 0` を勝たせる。
+   margin は相殺されるので、自前の下のあきを持つ塊でも二重にならない。 */
+:where(.report-block-row-cell, .report-block-panel)
+  > :where(.report-with-gutter)
+  > :where(:not(.report-gutter)) {
+  margin-block-end: var(--report-block-gap);
+}
 /* 地付きの強調は地の文の段落の直下だけ（欄外注の列の外枠の中の段落を含む）。
    表・箇条書き・`stats`・`note` の中の `strong` は本文の直の子（欄の入れ物の直の子）の `p` の下にならないので掛からない。 */
 :is(.detail-block, [data-report-region]) > p :is(strong, b),
