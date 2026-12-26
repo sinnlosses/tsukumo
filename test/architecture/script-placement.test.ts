@@ -22,6 +22,8 @@ const SINGLE_READER_SHARED_FILES = {
     "台帳の登録簿が使う計測関数で、門のテストと同じ側（test/）の鏡のテストも読む",
   "scripts/shared/raw-button-count.ts":
     "台帳の登録簿が使う計測関数で、門のテストと同じ側（test/）の鏡のテストも読む",
+  "scripts/shared/session-addition.ts":
+    "E2E の足場（test/e2e/scenario-open.ts）と画面の撮影の両方が、起こした tsukumo にセッションを加える口",
 } as const satisfies Record<string, string>
 
 const READERS = sharedFileReaders(readScriptSources())

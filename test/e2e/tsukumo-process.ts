@@ -74,8 +74,11 @@ function groupExists(pgid: number): boolean {
   }
 }
 
-/** 起こしたプロセスグループに、止める（`SIGSTOP`）・動かし直す（`SIGCONT`）合図を送る。 */
-export function signalTsukumo(child: ChildProcess, signal: "SIGSTOP" | "SIGCONT"): void {
+/** 止める（`SIGSTOP`）・動かし直す（`SIGCONT`）・端末の Ctrl-C で終わらせる（`SIGINT`）合図。 */
+export type ServerSignal = "SIGSTOP" | "SIGCONT" | "SIGINT"
+
+/** 起こしたプロセスグループに合図を送る。 */
+export function signalTsukumo(child: ChildProcess, signal: ServerSignal): void {
   if (child.pid !== undefined) {
     process.kill(-child.pid, signal)
   }

@@ -6,6 +6,7 @@ import { create } from "zustand"
 
 import type { SessionId } from "../../shared/session/session-id.ts"
 import type { SessionState } from "../../shared/session/session-state.ts"
+import { onSessionSwitch } from "./session-overview.ts"
 import { useSession } from "./session.ts"
 
 type NewSessionReturn = {
@@ -44,6 +45,10 @@ export const useNewSessionReturn = create<NewSessionReturnState>()((set) => ({
     )
   },
 }))
+
+onSessionSwitch(() => {
+  useNewSessionReturn.getState().dismiss()
+})
 
 /**
  * 新しいセッションを始める。いまのセッションの ID が分かっていてやり取りがあれば、戻る先として店に書いてから始める。

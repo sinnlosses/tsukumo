@@ -1,0 +1,6 @@
+/* サイドバーの右端に置く幅のつまみ。罫線（1px）の外側の端を境界にして、サイドバーの幅と位置をそろえる。 */
+.sidebar-resizer {
+  position: absolute;
+  inset-block: 0;
+  left: calc(100% + 1px);
+}

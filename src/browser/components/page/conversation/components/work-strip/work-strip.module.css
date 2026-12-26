@@ -410,8 +410,8 @@
   border-radius: var(--radius-pill);
   white-space: nowrap;
 }
-/* 狭い幅では、1行に収めるために間隔と余白を詰める。 */
-@media (max-width: 1100px) {
+/* 会話の画面に残る幅が 1100px 以下では、1行に収めるために間隔と余白を詰める。 */
+:global(:where(:root:not([data-conversation-tier="wide"]))) {
   .work-strip-line {
     gap: var(--inline-control);
   }

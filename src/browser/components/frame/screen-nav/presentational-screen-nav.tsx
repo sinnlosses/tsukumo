@@ -25,6 +25,8 @@ import styles from "./screen-nav.module.css"
 
 type PresentationalScreenNavProps = ScreenNavView & {
   readonly slots: NavDrawerSlots
+  /** 帯の左端に置く、セッションのサイドバーを開くボタン。 */
+  readonly sidebarOpener?: ReactNode
   /** 狭い画面の頭で ≡ の左に置く、進み具合のプログレスバー。 */
   readonly workStrip?: ReactNode
   /** 狭い画面の頭で ≡ の左に置く使用量のカード。 */
@@ -44,6 +46,7 @@ export function PresentationalScreenNav({
   headSource,
   ref,
   slots,
+  sidebarOpener,
   workStrip,
   usageCard,
 }: PresentationalScreenNavProps): ReactElement {
@@ -52,6 +55,7 @@ export function PresentationalScreenNav({
   return (
     <>
       <nav className={styles["screen-nav"]} aria-label="画面" data-screen={current} ref={ref}>
+        <div className={styles["screen-nav-sidebar"]}>{sidebarOpener}</div>
         <div className={styles["screen-nav-identity"]}>
           <ScreenNavCharacterPicker picker={parts.character} sessionTag={parts.sessionTag} />
           <ScreenNavSessionTag tag={parts.sessionTag} placement="screen-nav" />

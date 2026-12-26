@@ -21,7 +21,7 @@ const NO_TASK: OpenTaskReader = { prefetch: () => {}, read: () => undefined }
 const FAKE_DRIVER = {
   kind: "fake",
   session: bundledFakeSession(),
-  scene: undefined,
+  scenes: [],
   sceneUntil: undefined,
 } satisfies WiringDriver
 

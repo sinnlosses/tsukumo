@@ -9,6 +9,7 @@ import { effectiveAccent } from "../character-pack/character.ts"
 import type { StampedPendingAsk } from "../session-driver/pending-ask.ts"
 import type { StampedPermissionDenial } from "../session-driver/permission-denial.ts"
 import { summarizeToolInput } from "../session-driver/tool-summary.ts"
+import type { TurnFailure } from "../session-driver/turn-failure.ts"
 import {
   hasInquiry,
   isExchangeClosed,
@@ -28,6 +29,8 @@ export type SessionOverview = {
   readonly status: RoomStatus
   readonly progress: SessionOverviewProgress
   readonly latestSpeech?: string
+  /** 最新のやり取りが失敗で終わったときの理由。 */
+  readonly failure?: TurnFailure
   readonly inquiries: readonly SessionOverviewInquiry[]
   readonly character?: {
     readonly name: string
@@ -66,6 +69,8 @@ export type SessionOverviewInquiry =
         readonly text: string
         readonly multiSelect: boolean
         readonly optionLabels: readonly string[]
+        /** 選ぶとあとで戻せない選択肢を含むか（添え書きが無ければ false）。 */
+        readonly hasIrreversibleOption: boolean
       }[]
     }
   | {
@@ -138,6 +143,10 @@ export function sessionOverviewOf(
     status: roomStatusOf({ pendingActive: hasInquiry(state), newestResult }),
     progress: progressOf(state, newestResult, now),
     latestSpeech: latestSpeechOf(state),
+    failure:
+      newestResult === "failed"
+        ? state.records.findLast((record) => record.kind === "turn-failure")?.failure
+        : undefined,
     inquiries: [
       ...state.pending.map((ask) => inquiryOfPending(ask, cwd)),
       ...state.permissionDenials.map(inquiryOfDenial),
@@ -196,6 +205,11 @@ function inquiryOfPending(ask: StampedPendingAsk, cwd: string): SessionOverviewI
           text: question.text,
           multiSelect: question.multiSelect,
           optionLabels: question.options.map((option) => option.label),
+          hasIrreversibleOption: ask.briefs.some(
+            (brief) =>
+              brief.header === question.header &&
+              brief.options.some((option) => option.irreversible),
+          ),
         })),
       }
   }

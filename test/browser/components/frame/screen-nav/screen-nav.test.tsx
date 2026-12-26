@@ -1,6 +1,7 @@
 import { act, fireEvent, screen, waitFor, within } from "@testing-library/react"
 import { afterEach, describe, expect, it } from "vitest"
 
+import { useSessionSidebar } from "../../../../../src/browser/stores/session-sidebar.ts"
 import { FRAME_ERROR_REASON } from "../../../../../src/shared/frame-error-reason.ts"
 import { INITIAL_SESSION_STATE } from "../../../../../src/shared/session/session-state.ts"
 import { setPageUrl } from "../../../../dom-setup.ts"
@@ -67,6 +68,19 @@ describe("ScreenNav", () => {
     expect(document.querySelector(".screen-nav-identity .screen-nav-room")?.textContent).toBe(
       "菜の花の間",
     )
+  })
+
+  it("セッションのサイドバーを並べているあいだは、行に出ている部屋の名前を帯に出さない", () => {
+    setPageUrl("http://127.0.0.1:7329/")
+    useSessionSidebar.getState().follow({ overviewsArrived: true, viewportWidth: 1440 })
+    renderScreenNav()
+    expect(screen.queryAllByText("菜の花の間")).toEqual([])
+
+    act(() => {
+      useSessionSidebar.getState().toggle()
+    })
+
+    expect(screen.queryAllByText("菜の花の間")).not.toEqual([])
   })
 
   describe("プロジェクト名", () => {

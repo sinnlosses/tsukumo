@@ -23,16 +23,13 @@ import {
   turnElapsedText,
 } from "../../../../../../../shared/session/turn-elapsed.ts"
 import type { TurnProgress } from "../../../../../../../shared/session/turn-progress.ts"
+import { LINK_LOST_TITLE, LINK_REFUSED_TITLE } from "../../../../../../domain/link-lost-title.ts"
+import { turnFailureLabel } from "../../../../../../domain/turn-failure-label.ts"
 import { isTurnInterruptible } from "../../../../../../domain/turn-interrupt.ts"
 import { useExternalSync } from "../../../../../../hooks/use-external-sync.ts"
 import { useNowWhile } from "../../../../../../stores/clock.ts"
 import { useSession } from "../../../../../../stores/session.ts"
-import {
-  apiRetryNotice,
-  turnFailureDetail,
-  turnFailureLabel,
-} from "../../../domain/api-error-label.ts"
-import { LINK_LOST_TITLE, LINK_REFUSED_TITLE } from "../../../domain/link-lost-title.ts"
+import { apiRetryNotice, turnFailureDetail } from "../../../domain/api-error-label.ts"
 import { rateLimitResetText, rateLimitSubject } from "../../../domain/rate-limit-label.ts"
 import { sendableText } from "../../../domain/sendable-text.ts"
 import { useComposerDraft } from "../../../stores/composer-draft.ts"

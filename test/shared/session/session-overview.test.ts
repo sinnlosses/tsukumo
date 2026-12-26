@@ -134,8 +134,21 @@ describe("sessionOverviewOf", () => {
           {
             kind: "question",
             id: "ask-question",
-            questions: [question({ multiSelect: true, options: [option("A案"), option("B案")] })],
-            briefs: [],
+            questions: [
+              question({ multiSelect: true, options: [option("A案"), option("B案")] }),
+              question({ header: "戻せない問い", text: "架空の質問2" }),
+            ],
+            briefs: [
+              {
+                header: "戻せない問い",
+                whyAsk: "架空の理由",
+                facts: [],
+                options: [
+                  { label: "A案", irreversible: false, figures: [] },
+                  { label: "B案", irreversible: true, figures: [] },
+                ],
+              },
+            ],
             imageSizes: [],
             unshelvedImages: [],
           },
@@ -156,7 +169,20 @@ describe("sessionOverviewOf", () => {
         kind: "question",
         id: "ask-question",
         askedAt: 2,
-        questions: [{ text: "架空の質問", multiSelect: true, optionLabels: ["A案", "B案"] }],
+        questions: [
+          {
+            text: "架空の質問",
+            multiSelect: true,
+            optionLabels: ["A案", "B案"],
+            hasIrreversibleOption: false,
+          },
+          {
+            text: "架空の質問2",
+            multiSelect: false,
+            optionLabels: ["A案", "B案"],
+            hasIrreversibleOption: true,
+          },
+        ],
       },
       { kind: "denial", id: "denied-1", askedAt: 1, toolName: "Bash", reason: "架空の理由" },
     ])
@@ -167,6 +193,19 @@ describe("sessionOverviewOf", () => {
 
     expect(overview.status).toBe("awaiting-answer")
     expect(overview.inquiries.map((inquiry) => inquiry.id)).toEqual(["denied-1"])
+  })
+
+  it("最新のやり取りが失敗で終わったときだけ、その理由を持つ", () => {
+    const failed = [
+      requestEvent(),
+      { kind: "turn-finished", outcome: { kind: "failed", cause: { kind: "max-turns" } } },
+    ] as const satisfies readonly SessionEvent[]
+
+    expect(overviewAfter(failed)).toMatchObject({
+      status: "failed",
+      failure: { kind: "max-turns" },
+    })
+    expect(overviewAfter([...failed, requestEvent()]).failure).toBeUndefined()
   })
 
   it("レポートの本文・ツールの入出力・許可の中身・添え書き・依頼の文面を載せない", () => {

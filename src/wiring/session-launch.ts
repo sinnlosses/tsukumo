@@ -78,17 +78,19 @@ import type { GearPreferenceChange } from "../shared/session/gear-preference.ts"
 import type { SessionDefault } from "../shared/session/session-default.ts"
 import type { RestoredEvent, SessionEvent } from "../shared/session/session-event.ts"
 import type { SessionId } from "../shared/session/session-id.ts"
+import type { SessionSlot } from "../shared/session/session-slot.ts"
 import type { SpeakingPace } from "../shared/session/speaking-pace.ts"
 import type { CurrentCharacter } from "./current-character.ts"
 import { failureDiagnostic } from "./failure-diagnostic.ts"
 import type { SessionWorkplace } from "./session-workplace.ts"
 import type { SessionPlugins } from "./startup-prerequisite.ts"
 import { userPlainWordReader } from "./user-plain-word.ts"
-import type { WiringContext } from "./wiring-context.ts"
+import { fakeSceneOf, type WiringContext } from "./wiring-context.ts"
 
 export function wireSessionLaunch(options: {
   readonly context: WiringContext
   readonly workplace: SessionWorkplace
+  readonly slot: SessionSlot
   readonly config: Config
   /** いま出しているキャラクター。起こすパックを決めるのも覚えるのもこれ越し。 */
   readonly character: CurrentCharacter
@@ -136,10 +138,10 @@ export function wireSessionLaunch(options: {
   /** このセッションのIDを占有ファイルから外す（セッションを閉じるとき）。 */
   readonly releaseSessionClaim: () => void
 } {
-  const { context, workplace, config, character, viewPort } = options
+  const { context, workplace, slot, config, character, viewPort } = options
   const reportFailure = failureDiagnostic(options.diagnosticLog, context.now)
   // 印の付いたセッションの一覧。ここで1回読み始め、起こし直しはメモリの一覧から切り替え先を出す。
-  const sessionCatalog = chooseSessionCatalog(context, workplace, reportFailure)
+  const sessionCatalog = chooseSessionCatalog(context, workplace, slot, reportFailure)
   const sessionClaim = createSessionClaim(options.claimStore)
   return {
     manager: {
@@ -175,6 +177,7 @@ export function wireSessionLaunch(options: {
             seed,
             context,
             workplace,
+            slot,
             claudeConfigDir: config.claudeConfigDir,
             disallowedTools: config.disallowedTools,
             turnStepLimit: config.turnStepLimit,
@@ -233,6 +236,7 @@ export function wireSessionLaunch(options: {
 function chooseSessionCatalog(
   context: WiringContext,
   workplace: SessionWorkplace,
+  slot: SessionSlot,
   reportFailure: (place: SwallowedFailurePlace, error: unknown) => void,
 ): SessionCatalog {
   const { driver } = context
@@ -253,7 +257,12 @@ function chooseSessionCatalog(
         cwd: workplace.cwd,
       })
     case "fake":
-      return createFakeSessionCatalog(driver.session, driver.scene, workplace.cwd, context.now)
+      return createFakeSessionCatalog(
+        driver.session,
+        fakeSceneOf(driver.scenes, slot),
+        workplace.cwd,
+        context.now,
+      )
     default:
       return driver satisfies never
   }
@@ -267,6 +276,7 @@ function startDriver(options: {
   readonly seed: SessionLaunchSeed<CharacterPack>
   readonly context: WiringContext
   readonly workplace: SessionWorkplace
+  readonly slot: SessionSlot
   readonly claudeConfigDir?: string
   readonly mountWorkflowPlugin: boolean
   readonly mountFigurePlugin: boolean
@@ -293,7 +303,7 @@ function startDriver(options: {
         options,
         fakeLauncher({
           session: driver.session,
-          scene: driver.scene,
+          scene: fakeSceneOf(driver.scenes, options.slot),
           sceneUntil: driver.sceneUntil,
           firstViewer: options.firstViewer,
           expressions: expressionNames(expressionChoices(options.seed.pack.definition)),

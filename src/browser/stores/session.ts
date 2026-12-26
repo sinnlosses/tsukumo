@@ -8,17 +8,18 @@ import { create } from "zustand"
 
 import { type CommandRefusalReason, isCommandRefusalReason } from "../../shared/command.ts"
 import { PROTOCOL_VERSION, type ServerFrame } from "../../shared/frame.ts"
-import type { CommandClient, CommandDestination } from "../../shared/rpc.ts"
+import type { CommandClient, CommandDestination, ServerClient } from "../../shared/rpc.ts"
 import { restartRefused } from "../../shared/session/conversation-moment.ts"
 import type { SessionEvent, StampedEvent } from "../../shared/session/session-event.ts"
 import { applySessionEvent } from "../../shared/session/session-fold.ts"
+import type { SessionSlot } from "../../shared/session/session-slot.ts"
 import { INITIAL_SESSION_STATE, type SessionState } from "../../shared/session/session-state.ts"
 import { SESSION_SOCKET_PATH } from "../../shared/view-server/session-socket.ts"
 import { invalidateAchievement } from "../domain/achievement-cache.ts"
 import { applyRefresh } from "../domain/refresh.ts"
 import { hasSessionToken, sessionTokenUrl } from "../domain/session-token-url.ts"
 import { useMountEffect } from "../hooks/use-mount-effect.ts"
-import { type CommandLink, connectSessionSocket, type ConnectionStatus } from "../lib/socket.ts"
+import { connectSessionSocket, type ConnectionStatus, type SessionSocket } from "../lib/socket.ts"
 import { nowEpochMilliseconds } from "../utils/clock.ts"
 import {
   sendMigratingGearPreferences,
@@ -26,7 +27,7 @@ import {
 } from "./gear-preference-legacy.ts"
 import { applyGearPreferences } from "./gear-preference-root.ts"
 import { rpc } from "./rpc.ts"
-import { useSessionOverview } from "./session-overview.ts"
+import { loadShownSlot, useSessionOverview } from "./session-overview.ts"
 
 /**
  * コマンドを送る口。契約（`commandContract`）から導いた型付きの client で、`dispatch.session.prompt({ text, images })` のように手続きの名前を辿って呼ぶ。
@@ -47,17 +48,18 @@ export type CommandResult<T> =
   | { readonly kind: "invalid"; readonly reason: CommandRefusalReason }
   | { readonly kind: "failed" }
 
+/** 結果を待つ呼び出しの client。コマンドに、セッションを加える・閉じる手続きを足したもの。 */
+type AwaitedClient = CommandClient & Pick<ServerClient, "sessionRegistry">
+
 /**
- * 手続きの結果を待つ呼び出し専用の送り口。`call` に渡る client は {@link SessionDispatch} と同じ型で、
+ * 手続きの結果を待つ呼び出し専用の送り口。
  * `await dispatchAwaited((client) => client.session.switchSession({ sessionId }))` のように呼ぶ。
  * 投げず、断られたこと・切れたことも {@link CommandResult} で返す。
  */
-type AwaitedDispatch = <T>(call: (client: CommandClient) => Promise<T>) => Promise<CommandResult<T>>
+type AwaitedDispatch = <T>(call: (client: AwaitedClient) => Promise<T>) => Promise<CommandResult<T>>
 
 /** コマンドの送り先。`connectSessionSocket` の接続がそのまま満たす（閉じるのは store の関心ではない）。 */
-type CommandSocket = {
-  readonly commandLink: CommandLink
-}
+type CommandSocket = Pick<SessionSocket, "commandLink" | "selectSlot">
 
 /**
  * サーバの `hello` が名乗った版が、このページの {@link PROTOCOL_VERSION} と合っているか。
@@ -81,6 +83,8 @@ type SessionStoreState = {
   readonly lastSentAt?: number
   readonly dispatch: SessionDispatch
   readonly dispatchAwaited: AwaitedDispatch
+  /** 会話の画面に描く件を選ぶ。替わるのはその件の `hello` が届いたとき（`showSlot`）。 */
+  readonly selectSlot: (slot: SessionSlot) => void
   /** 届いたフレームを畳む。`refresh` は姿を動かさないので呼び出し側が手前で捌く。 */
   readonly receive: (frame: ServerFrame) => void
   /** フレームを手元の姿へ畳むだけで `set` しない。`commit` で1回に差し替える（隠れている間用）。 */
@@ -111,7 +115,7 @@ export const useSession = create<SessionStoreState>()((set, get) => {
     }
   }
   // 断られた・切れたときに投げる client。`dispatchAwaited` が結果に畳む。
-  const awaitedClient: CommandClient = createORPCClient({
+  const awaitedClient: AwaitedClient = createORPCClient({
     call: (path, input, options) => {
       onCommandSent(path, options.context)
       return socket === undefined
@@ -176,6 +180,9 @@ export const useSession = create<SessionStoreState>()((set, get) => {
       } catch (error) {
         return resultOfFailure(error)
       }
+    },
+    selectSlot: (slot) => {
+      socket?.selectSlot(slot)
     },
     receive: (frame) => {
       holdFrame(frame)
@@ -259,6 +266,10 @@ export function useSessionConnection(): void {
         confirmRefused,
       },
     )
+    const lastShownSlot = loadShownSlot()
+    if (lastShownSlot !== undefined) {
+      socket.selectSlot(lastShownSlot)
+    }
     attachSocket(socket)
     return () => {
       socket.close()

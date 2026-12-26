@@ -9,6 +9,8 @@ export type Source =
   | {
       readonly kind: "scene"
       readonly scene: string
+      /** 2件目から後のセッションで流す場面。場面の数だけセッションを加える。 */
+      readonly laterScenes: readonly string[]
       readonly until?: number
       /** `--cwd` で渡されたか、場面に合う作業場所を呼ぶ側が決めるか。 */
       readonly launch: SceneLaunch
@@ -22,18 +24,21 @@ export type SceneLaunch =
 
 /**
  * URL と場面名のどちらか片方だけが要る。
- * 両方・どちらも無いとき、場面の無い `--until-step`・`--cwd`・`--session` は undefined。
+ * 両方・どちらも無いとき、場面の無い `--later-scene`・`--until-step`・`--cwd`・`--session` は undefined。
  */
-export function sourceOf(
-  url?: string,
-  scene?: string,
-  untilStep?: number,
-  cwd?: string,
-  session?: string,
-): Source | undefined {
+export function sourceOf(given: {
+  readonly url?: string
+  readonly scene?: string
+  readonly laterScenes: readonly string[]
+  readonly untilStep?: number
+  readonly cwd?: string
+  readonly session?: string
+}): Source | undefined {
+  const { url, scene, laterScenes, untilStep, cwd, session } = given
   if (
     url !== undefined &&
     scene === undefined &&
+    laterScenes.length === 0 &&
     untilStep === undefined &&
     cwd === undefined &&
     session === undefined
@@ -42,7 +47,7 @@ export function sourceOf(
   }
   if (scene !== undefined && url === undefined) {
     const launch: SceneLaunch = cwd === undefined ? { kind: "by-scene" } : { kind: "given", cwd }
-    return { kind: "scene", scene, until: untilStep, launch, session }
+    return { kind: "scene", scene, laterScenes, until: untilStep, launch, session }
   }
   return undefined
 }

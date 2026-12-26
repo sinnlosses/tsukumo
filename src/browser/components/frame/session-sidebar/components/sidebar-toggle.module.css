@@ -1,0 +1,56 @@
+/* サイドバーを開く・畳むボタン。答え待ちの件数を添えたときだけ、答え待ちの色の枠で囲む。 */
+.toggle-holder {
+  flex: none;
+  display: inline-flex;
+}
+.sidebar-toggle {
+  padding-inline: var(--inline-tight);
+  font-size: var(--font-label);
+  font-weight: normal;
+}
+.toggle-holder[data-awaiting="true"] .sidebar-toggle {
+  --sidebar-toggle-inset: 10px;
+  padding-inline: var(--sidebar-toggle-inset);
+  border: 1px solid var(--state-warn);
+  border-radius: var(--radius-pill);
+}
+.awaiting-mark {
+  color: var(--state-warn);
+}
+/* 狭い画面で答え待ちのカードが出ているあいだは、件数の無いときと同じ大きさのまま、絵の角に点だけを付ける（件数は読み上げ名に残る）。
+   カードの高さは、頭が2段のままであることを前提に決めてある。 */
+@media (max-width: 760px) {
+  :global(body):has([data-inquiry-shown="true"])
+    .toggle-holder[data-awaiting="true"]
+    .sidebar-toggle {
+    --sidebar-toggle-inset: var(--inline-tight);
+    border: 0;
+  }
+  :global(body):has([data-inquiry-shown="true"]) .awaiting-text {
+    display: none;
+  }
+  :global(body):has([data-inquiry-shown="true"])
+    .toggle-holder[data-awaiting="true"]
+    .sidebar-toggle::before {
+    --awaiting-dot-size: 7px;
+    position: absolute;
+    inset-block-start: var(--inline-tight);
+    inset-inline-end: 0;
+    inline-size: var(--awaiting-dot-size);
+    block-size: var(--awaiting-dot-size);
+    border-radius: 50%;
+    background: var(--state-warn);
+    content: "";
+  }
+}
+/* 見た目の幅は変えず、押す範囲だけを隣の顔に重ならない 40px へ広げる。 */
+@media (max-width: 760px) and (pointer: coarse) {
+  .sidebar-toggle {
+    --size-element-sm: 36px;
+  }
+  .sidebar-toggle::after {
+    position: absolute;
+    inset: -2px -4px -2px -12px;
+    content: "";
+  }
+}

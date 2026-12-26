@@ -10,6 +10,7 @@ import {
   isExchangeClosed,
 } from "../../../../../shared/session/conversation-moment.ts"
 import type { SessionState } from "../../../../../shared/session/session-state.ts"
+import { onSessionSwitch } from "../../../../stores/session-overview.ts"
 import { useSession } from "../../../../stores/session.ts"
 
 /**
@@ -27,6 +28,10 @@ type MainViewContentState = {
 }
 
 export const useMainViewContent = create<MainViewContentState>()((set, get) => {
+  // `exchange` はほかの件とも重なるので、続けて届く `hello` の姿から決め直させる。
+  onSessionSwitch(() => {
+    set({ content: { kind: "welcome" } })
+  })
   useSession.subscribe((next, previous) => {
     if (next.state === previous.state) {
       return

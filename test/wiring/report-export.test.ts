@@ -19,7 +19,7 @@ const userHome = useTempDir("report-export-wiring-user-home")
 const FAKE_DRIVER = {
   kind: "fake",
   session: bundledFakeSession(),
-  scene: undefined,
+  scenes: [],
   sceneUntil: undefined,
 } satisfies WiringDriver
 

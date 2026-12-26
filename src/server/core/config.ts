@@ -120,9 +120,9 @@ export type ConfigDriver =
       readonly kind: "fake"
       /** 疑似セッションのファイルのパス。未設定・空なら undefined ＝ 同梱のファイル。 */
       readonly sessionPath?: string
-      /** 名指しする場面。未設定なら undefined ＝ 依頼を受けるまで `opening` だけ。 */
-      readonly scene?: string
-      /** `scene` の手を流す個数の上限。未設定・正の整数でない値なら undefined ＝ 全部流す。 */
+      /** 名指しする場面を、セッションを起こす順に並べたもの。空なら依頼を受けるまで `opening` だけ。 */
+      readonly scenes: readonly string[]
+      /** 名指しした場面の手を流す個数の上限。未設定・正の整数でない値なら undefined ＝ 全部流す。 */
       readonly sceneUntil?: number
     }
 
@@ -178,7 +178,7 @@ export function readConfig(env: Readonly<Record<string, string | undefined>>): C
       ? {
           kind: "fake",
           sessionPath: nonBlankString(env[ENV_NAMES.fakeSession.name])?.trim(),
-          scene: nonBlankString(env[ENV_NAMES.fakeScene.name])?.trim(),
+          scenes: commaSeparated(env[ENV_NAMES.fakeScene.name] ?? ""),
           sceneUntil: parsePositiveInteger(env[ENV_NAMES.fakeSceneUntil.name]),
         }
       : { kind: "sdk" }
@@ -240,10 +240,15 @@ function parseToolNames(value?: string): readonly string[] {
   if (trimmed === "none") {
     return []
   }
-  return trimmed
+  return commaSeparated(trimmed)
+}
+
+/** カンマ区切りの並び。空の項は落とす。 */
+function commaSeparated(value: string): readonly string[] {
+  return value
     .split(",")
-    .map((name) => name.trim())
-    .filter((name) => name !== "")
+    .map((item) => item.trim())
+    .filter((item) => item !== "")
 }
 
 function readHost(env: Readonly<Record<string, string | undefined>>): HostKind {

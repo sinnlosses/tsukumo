@@ -51,6 +51,7 @@ const USAGE = `tsukumo — キャラクターと一緒に仕事をするため�
   TSUKUMO_DRIVER      セッションドライバ（既定 sdk。fake は claude を起こさず疑似セッションを
                       流す）
   TSUKUMO_FAKE_SCENE  fake のとき、起こした直後に流す疑似セッションの場面の名前（既定は流さない。
+                      カンマで並べると n 件目のセッションに n 番目を流し、尽きたら最後を使う。
                       依頼を送らずにその画面を出すための環境変数で、状態のカタログを撮る
                       scripts/capture/capture-catalog.ts が使う）
   TSUKUMO_FAKE_SCENE_UNTIL  名指しした場面の手を先頭から何個まで流すか（正の整数。既定は全部。

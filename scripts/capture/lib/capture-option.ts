@@ -31,6 +31,7 @@ export const USAGE = `使い方:
 
   --scene <場面>        fake driver の tsukumo を自分で起こして撮り、終わったら自分で止める
                         （場面は fixture/fake-session/〔--session があればその索引〕の場面名。URL とは併用しない）
+  --later-scene <場面>  その場面を流すセッションを後ろに1件加えてから開く（何度でも指定でき、書いた順に並ぶ。--scene と一緒にだけ使う。画面に描くのは --scene の件）
   --cwd <dir>           --scene の tsukumo を起こす作業ディレクトリ（.beads や課題ファイルを探す先。既定はこの作業ツリー。場面が参照する画像〔after.png など〕はこの下に置く。無いと --wait-for が上限まで待って失敗する。手元の画像を置く場面は --out の隣に架空の画像入りの作業場所を立てる。件が演出を打ち切る場面は、--cwd の有無に関わらず打ち切ってから撮る。--scene と一緒にだけ使う）
   --session <ファイル>  --scene・--list-scenes が読む疑似セッションの索引を同梱のファイルから差し替える。索引と同じ階層に、索引が名指す場面の json を全部置く（索引だけを写すと場面が読めずに落ちる）。索引がファイルでなければ使い方を出して終わる。読ませるのは架空の会話だけで、実物の会話（transcript・SDK のイベント）は渡さない
   --until-step <n>      --scene の場面を先頭から n 手目で止めた画を撮る（正の整数。--scene と一緒にだけ使う）
@@ -120,6 +121,7 @@ function readOptions(argv: readonly string[]): Options | undefined {
       "wait-for": { type: "string" },
       "scroll-to": { type: "string" },
       scene: { type: "string" },
+      "later-scene": { type: "string", multiple: true },
       cwd: { type: "string" },
       "until-step": { type: "string" },
       "reveal-at": { type: "string" },
@@ -181,13 +183,14 @@ function readOptions(argv: readonly string[]): Options | undefined {
     return undefined
   }
 
-  const source = sourceOf(
-    urls[0],
-    values.scene,
-    untilStep?.data,
-    values.cwd === undefined ? undefined : path.resolve(values.cwd),
+  const source = sourceOf({
+    url: urls[0],
+    scene: values.scene,
+    laterScenes: values["later-scene"] ?? [],
+    untilStep: untilStep?.data,
+    cwd: values.cwd === undefined ? undefined : path.resolve(values.cwd),
     session,
-  )
+  })
   return source === undefined
     ? undefined
     : {

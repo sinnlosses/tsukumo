@@ -30,6 +30,7 @@ import {
   ListChecks,
   Maximize2,
   MessageCircle,
+  PanelLeft,
   Pencil,
   Pin,
   Plus,
@@ -109,6 +110,11 @@ export function SaveFileIcon(): ReactElement {
 /** 一覧から選ぶ（行の並び）。 */
 export function ListIcon(): ReactElement {
   return <Icon icon={List} {...ICON_ATTRIBUTES} />
+}
+
+/** 左の列を開く・畳む（左を仕切った四角）。 */
+export function SidebarIcon(): ReactElement {
+  return <Icon icon={PanelLeft} {...ICON_ATTRIBUTES} />
 }
 
 /** 前のやり取りへ戻る（左回りの矢印）。 */

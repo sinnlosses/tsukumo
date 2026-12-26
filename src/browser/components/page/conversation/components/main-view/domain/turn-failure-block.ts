@@ -1,7 +1,8 @@
 // 失敗・中断の表示に出す語（理由・詳細・残ったもの）と、押せる次の手を決める。
 
 import type { RateLimit } from "../../../../../../../shared/session-driver/rate-limit.ts"
-import { turnFailureDetail, turnFailureLabel } from "../../../domain/api-error-label.ts"
+import { turnFailureLabel } from "../../../../../../domain/turn-failure-label.ts"
+import { turnFailureDetail } from "../../../domain/api-error-label.ts"
 import { rateLimitResetText } from "../../../domain/rate-limit-label.ts"
 import type { FailureEnding, FailureRemains } from "./stream-item-list.ts"
 

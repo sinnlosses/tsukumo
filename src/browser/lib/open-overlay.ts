@@ -18,5 +18,9 @@ export function acquireOverlay(): () => void {
 }
 
 export function isOverlayOpen(): boolean {
-  return useOpenOverlay.getState().count > 0
+  return openOverlayCount() > 0
+}
+
+export function openOverlayCount(): number {
+  return useOpenOverlay.getState().count
 }

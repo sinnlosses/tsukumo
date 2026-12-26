@@ -4,6 +4,7 @@
 import { create } from "zustand"
 
 import { neighborKeyOf } from "../domain/tab-stop-group.ts"
+import { onSessionSwitch } from "./session-overview.ts"
 
 /**
  * 開いている面の種類。`task` はタスク1件の詳細、`sort` はドラフトの全件を分類する場面、`memory` は自動の記憶1件。
@@ -107,6 +108,10 @@ export const useSideSheet = create<SideSheetState>()((set, get) => ({
     set((state) => ({ order: { ...state.order, [kind]: ids } }))
   },
 }))
+
+onSessionSwitch(() => {
+  useSideSheet.getState().close()
+})
 
 /** 前後・飛ぶ・戻るで動ける面（`keyed`）の、並びの種類・鍵・戻る先と、同じ種類の面を作る関数。 */
 type KeyedSheet =

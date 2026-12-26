@@ -79,6 +79,16 @@
 .screen-nav-gate.has-return-mark[data-return-tone="stopped"]::after {
   background: var(--state-ng);
 }
+/* 帯の左端に答え待ちの件数が出ているあいだ、名乗りと並べて1行に収まらない幅では、門の字を見えなくして印だけにする。 */
+@media (min-width: 761px) and (max-width: 900px) {
+  :global(nav:has([data-awaiting="true"])) .screen-nav-gate-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}
 /* 狭い画面の頭の1段目では字を落として印だけにし、押す範囲を 40px の四角にする。
    字は読み上げの名前になるので、消さずに見えなくするだけにとどめる。 */
 @media (max-width: 760px) {
@@ -99,6 +109,13 @@
     overflow: hidden;
     clip-path: inset(50%);
     white-space: nowrap;
+  }
+}
+/* 1段目に収まらない幅でだけ、40px から縮む。 */
+@media (max-width: 379px) {
+  .screen-nav-gate {
+    width: 40px;
+    min-width: 24px;
   }
 }
 @media (forced-colors: active) {

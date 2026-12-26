@@ -3,6 +3,8 @@
 
 import { CommandPalette } from "../frame/command-palette/command-palette.tsx"
 import { ScreenNav } from "../frame/screen-nav/screen-nav.tsx"
+import { SessionSidebarOpener } from "../frame/session-sidebar/components/session-sidebar-opener.tsx"
+import { SessionSidebar } from "../frame/session-sidebar/session-sidebar.tsx"
 import { SidebarMemoryPane } from "../frame/sidebar/components/sidebar-memory-pane.tsx"
 import { SidebarTaskPane } from "../frame/sidebar/components/sidebar-task-pane.tsx"
 import { UsageCard } from "../frame/sidebar/components/usage-card.tsx"
@@ -29,8 +31,10 @@ const Design = deferredScreen(async () => (await import("./design/design.tsx")).
 /** 狭い画面の引き出しに差し込む中身は、サイドバーと会話の画面の部品を含むので、ここで渡す。 */
 export const LAYOUT_SCREENS = {
   skipLink: <SkipLink />,
+  sessionSidebar: <SessionSidebar />,
   nav: (
     <ScreenNav
+      sidebarOpener={<SessionSidebarOpener />}
       drawer={{
         turns: <TurnList />,
         tasks: <SidebarTaskPane />,

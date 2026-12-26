@@ -24,7 +24,8 @@ type RowButtonDisclosure =
   | { readonly kind: "opener" }
 
 export type RowButtonProps = {
-  readonly children: ReactNode
+  /** 中身を上に重ねる行では省く。 */
+  readonly children?: ReactNode
   /** 箱（高さ・余白・中身の並び）と、休みの地・状態の地。状態は `aria-*`・`data-*` の属性選択子で当てる。 */
   readonly className: string
   readonly hover: RowButtonHover
@@ -44,6 +45,8 @@ export type RowButtonProps = {
   /** 止まり場所の群の口として、Tab で止まるか。 */
   readonly tabIndex?: 0 | -1
   readonly ariaLabel?: string
+  /** 名前にする要素の id（空白区切り）。 */
+  readonly ariaLabelledBy?: string
   readonly title?: string
   /** `<button>` へそのまま載せる data 属性。 */
   readonly attributes?: Readonly<Record<`data-${string}`, string>>
@@ -71,6 +74,7 @@ export function RowButton(props: RowButtonProps): ReactElement {
       ref={props.buttonRef}
       autoFocus={props.autoFocus}
       aria-label={props.ariaLabel}
+      aria-labelledby={props.ariaLabelledBy}
       title={props.title}
       aria-disabled={props.disabled}
       aria-current={props.current}

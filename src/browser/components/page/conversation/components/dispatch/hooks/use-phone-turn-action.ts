@@ -3,7 +3,7 @@
 
 import { useState } from "react"
 
-import { LINK_LOST_TITLE } from "../../../domain/link-lost-title.ts"
+import { LINK_LOST_TITLE } from "../../../../../../domain/link-lost-title.ts"
 import { sendableText } from "../../../domain/sendable-text.ts"
 import { useComposerDraft } from "../../../stores/composer-draft.ts"
 import { useSeatHold, useTurnStatus } from "./use-turn-status.ts"

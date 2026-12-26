@@ -1,30 +1,29 @@
-// タブの題の頭に付ける状態の印。最新のやり取りの結果と、ページが隠れているあいだに終わったかから決める。
+// タブの題の組み立て。答え待ちがあるあいだは全セッションのその数、無ければ描いているセッションの状態の印を頭に付ける。
 // 作業中だけは印の後ろに、位置と今のフェーズの名前（「2/4 名前」）を足す。
 
-import { roomStatusOf, type TurnResult } from "../../../../../shared/session/conversation-moment.ts"
-import type { LaneStatus, LaneTaskId } from "../../../../../shared/session/lane.ts"
-import { currentPhaseOf, type LatestWorkPlan } from "../../../../../shared/session/work-plan.ts"
-import { workSegmentsOf } from "../../../../../shared/session/work-segment.ts"
-import {
-  MERGED_HEADING,
-  stoppedHeadingOf,
-} from "../../../../../shared/session/work-strip-status.ts"
-import { ROOM_STATUS_MARKS } from "../../../../domain/room-status-mark.ts"
+import { roomStatusOf, type TurnResult } from "../../../../shared/session/conversation-moment.ts"
+import type { LaneStatus, LaneTaskId } from "../../../../shared/session/lane.ts"
+import { currentPhaseOf, type LatestWorkPlan } from "../../../../shared/session/work-plan.ts"
+import { workSegmentsOf } from "../../../../shared/session/work-segment.ts"
+import { MERGED_HEADING, stoppedHeadingOf } from "../../../../shared/session/work-strip-status.ts"
+import { ROOM_STATUS_MARKS } from "../../../domain/room-status-mark.ts"
 
-/** 題の頭の印（無ければ空）。状態の語（`roomStatusOf`）の記号で、完了・止めたは隠れているあいだに終わったときだけ。 */
+/**
+ * 答え待ちが無いときの、題の頭の印（付けないなら空）。
+ * 状態の語（`roomStatusOf`）の記号で、完了・止めたは隠れているあいだに終わったときだけ。
+ */
 export function tabTitleMarkOf(input: {
-  readonly pendingActive: boolean
   readonly newestResult: TurnResult
   readonly endedWhileHidden: boolean
 }): string {
-  const status = roomStatusOf(input)
+  const status = roomStatusOf({ pendingActive: false, newestResult: input.newestResult })
   switch (status) {
     case "none":
+    case "awaiting-answer":
       return ""
     case "done":
     case "stopped":
       return input.endedWhileHidden ? ROOM_STATUS_MARKS[status].mark : ""
-    case "awaiting-answer":
     case "working":
     case "failed":
       return ROOM_STATUS_MARKS[status].mark
@@ -47,16 +46,15 @@ export function endedWhileHiddenOf(
 
 /**
  * 作業中の題に足す「2/4 今のフェーズの名前」。足さないときは空。
- * 作業中（答え待ちでない）でワークプランがあり、今のフェーズがあるときだけ。位置はプログレスバーと同じ区間の数え方。
+ * 作業中でワークプランがあり、今のフェーズがあるときだけ。位置はプログレスバーと同じ区間の数え方。
  * `lane` はプログレスバーに出ているレーン（無ければ省く）で、あればそのレーンのワークプランで導き、頭にタスク ID を空白で足す。
  */
 export function tabTitleProgressOf(input: {
-  readonly pendingActive: boolean
   readonly newestResult: TurnResult
   readonly plan: LatestWorkPlan
   readonly lane?: TabTitleLane
 }): string {
-  if (input.pendingActive || input.newestResult !== "working") {
+  if (input.newestResult !== "working") {
     return ""
   }
   const { lane } = input
@@ -89,4 +87,9 @@ export function tabTitleOf(originalTitle: string, mark: string, progress = ""): 
     return originalTitle
   }
   return progress === "" ? `${mark} ${originalTitle}` : `${mark} ${progress} · ${originalTitle}`
+}
+
+/** 答え待ちのセッションがあるあいだの題。`awaiting` は1以上。 */
+export function awaitingTabTitleOf(originalTitle: string, awaiting: number): string {
+  return `? ${String(awaiting)} · ${originalTitle}`
 }

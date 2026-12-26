@@ -81,3 +81,6 @@ export type CommandClient = ContractRouterClient<typeof commandContract, Command
 
 /** `/ws` の手続きのうち、番号の指す1件へ渡さずサーバそのものが受けるもの。{@link commandContract} と名前を重ねない（こちらが先に当たる）。 */
 export const serverContract = { frame: frameContract, sessionRegistry: sessionRegistryContract }
+
+/** サーバに1つの手続きを呼ぶ client の型（契約から導く）。 */
+export type ServerClient = ContractRouterClient<typeof serverContract, CommandDestination>

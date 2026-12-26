@@ -11,7 +11,7 @@ import {
   settleStarts,
 } from "../../../scripts/hub/hub-launch.ts"
 import type { HubChild } from "../../../scripts/hub/room-slot.ts"
-import { roomName } from "../../../src/browser/components/frame/screen-nav/domain/room.ts"
+import { roomName } from "../../../src/browser/domain/room.ts"
 import type { InstanceLocation } from "../../../src/server/view-server/adapter/instance-location-file.ts"
 
 const FAKE_TOKEN = "0123456789abcdef".repeat(3)

@@ -124,6 +124,7 @@ function addSession(
 ): Promise<SessionRegistryEntry<StartedSession>> {
   return startup.sessions.add((slot) =>
     startSession({
+      slot,
       config,
       context: startup.context,
       sessionAssembly,

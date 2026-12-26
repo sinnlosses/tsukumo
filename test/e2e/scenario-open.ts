@@ -10,6 +10,7 @@ import path from "node:path"
 import type { Browser, Locator, Page } from "playwright-core"
 
 import { waitForViewUrl } from "../../scripts/shared/fake-tsukumo-process.ts"
+import { addOpenedSessions } from "../../scripts/shared/session-addition.ts"
 import { PROTOCOL_VERSION } from "../../src/shared/frame.ts"
 import { writeBeadsConfig } from "../fixture/beads-repository.ts"
 import { ANNOUNCED_LOG, RECORD_ANNOUNCEMENTS_SCRIPT } from "./announcement-record.ts"
@@ -51,9 +52,18 @@ const SEEN_FIRST_NOTES_SCRIPT = `(() => {
     localStorage.setItem(key, JSON.stringify(["inquiry-terms", "report-terms"]))
   }
 })()`
+
+/** 会話の画面の寸法を測るシナリオが、サイドバーの幅を引かれないようにする（`useSessionSidebar` の畳みの鍵）。 */
+const FOLDED_SESSION_SIDEBAR_SCRIPT = `(() => {
+  const key = "tsukumo-session-sidebar-folded"
+  if (sessionStorage.getItem(key) === null) {
+    sessionStorage.setItem(key, "true")
+  }
+})()`
 import {
   type CwdFile,
   makeTempDirectory,
+  type ServerSignal,
   signalTsukumo,
   spawnTsukumo,
   stopTsukumo,
@@ -71,6 +81,10 @@ export type ScenarioOptions = {
   readonly scenario: string
   /** 疑似セッションの場面の名前（`TSUKUMO_FAKE_SCENE`）。名指ししないときは `none`。 */
   readonly scene: string
+  /** ページを開く前に加えるセッションの場面。書いた順に2件目から並ぶ。ページに描くのは1件目。 */
+  readonly laterScenes?: readonly string[]
+  /** セッションのサイドバーを並べたまま始める。既定は畳んで始め、会話の画面をビューポートの幅で描く。 */
+  readonly showsSessionSidebar?: boolean
   readonly viewport: keyof typeof VIEWPORTS
   /** `*.dom.json` に写す部分木の名前の並び（`docs/architecture/testing.md`「E2E の期待値の範囲」）。 */
   readonly domRoots: readonly DomRootName[]
@@ -116,8 +130,8 @@ export type ScenarioRoom = {
   readonly home: string
   /** 起こした tsukumo の `HOME`（`realpath` を通した絶対パス。テストが終わると消える）。 */
   readonly userHome: string
-  /** 起こした tsukumo のプロセスグループを止める（`SIGSTOP`）・動かし直す（`SIGCONT`）。止めたままでも後始末は終わらせる。 */
-  readonly signalServer: (signal: "SIGSTOP" | "SIGCONT") => void
+  /** 起こした tsukumo のプロセスグループに合図を送る。止めたままでも、終わらせたあとでも、後始末は終わらせる。 */
+  readonly signalServer: (signal: ServerSignal) => void
   /**
    * 凍らせた時計を `elapsedMs` 進めて生存確認を起こし、その応答がページに届くまで待つ。
    * 進める間に生存確認がちょうど1回起きる幅を渡す。サーバが止まっている間は使えない。
@@ -200,9 +214,16 @@ export async function openRoom(
   writeBeadsConfig(userHome.real)
   writeCwdFiles(cwd.real, options.cwdFiles ?? [])
 
-  const child = spawnTsukumo(options.scene, home.real, userHome.real, cwd.real)
+  const laterScenes = options.laterScenes ?? []
+  const child = spawnTsukumo(
+    [options.scene, ...laterScenes].join(","),
+    home.real,
+    userHome.real,
+    cwd.real,
+  )
   addCleanup(() => stopTsukumo(child))
   const viewUrl = await waitForViewUrl(child, home.real, LAUNCH_TIMEOUT_MS)
+  await addOpenedSessions(viewUrl, laterScenes.length)
   const url = new URL(viewUrl)
 
   const context = await browser.newContext({
@@ -228,6 +249,9 @@ export async function openRoom(
   await installFixedClock(page)
   await page.addInitScript(RECORD_ANNOUNCEMENTS_SCRIPT)
   await page.addInitScript(SEEN_FIRST_NOTES_SCRIPT)
+  if (options.showsSessionSidebar !== true) {
+    await page.addInitScript(FOLDED_SESSION_SIDEBAR_SCRIPT)
+  }
 
   const messages = recordMessages(page)
   const responses = recordResponses(page)

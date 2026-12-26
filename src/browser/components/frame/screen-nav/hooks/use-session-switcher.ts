@@ -29,10 +29,14 @@ export type ScreenNavSessionIdentity =
     }
   | { readonly kind: "unknown" }
 
-/** 札の主の字。プロジェクト名が分かるまで（取れなかったときも）は部屋の名前が主になる。 */
+/**
+ * 札の主の字。プロジェクト名が分かるまで（取れなかったときも）は部屋の名前が主になる。
+ * `named-by-row` は、横に並べたサイドバーの行が名乗っているあいだで、帯には出さない。
+ */
 export type ScreenNavSessionTitle =
   | { readonly kind: "project"; readonly project: string; readonly room: string }
   | { readonly kind: "room-only"; readonly room: string }
+  | { readonly kind: "named-by-row"; readonly room: string }
 
 export type ScreenNavSessionTag = {
   readonly title: ScreenNavSessionTitle
@@ -60,7 +64,11 @@ type SessionSwitcherView = {
   readonly switcher: ScreenNavSessionSwitcher
 }
 
-export function useSessionSwitcher(room: string, project: string): SessionSwitcherView {
+export function useSessionSwitcher(naming: {
+  readonly room: string
+  readonly project: string
+  readonly namedByRow: boolean
+}): SessionSwitcherView {
   const open = useSessionSwitcherRequest((state) => state.open)
   const openSwitcher = useSessionSwitcherRequest((state) => state.openSwitcher)
   const openedAt = useSessionSwitcherRequest((state) => state.openedAt)
@@ -87,7 +95,7 @@ export function useSessionSwitcher(room: string, project: string): SessionSwitch
 
   return {
     tag: {
-      title: project === "" ? { kind: "room-only", room } : { kind: "project", project, room },
+      title: titleOf(naming),
       identity:
         currentSessionId === undefined
           ? { kind: "unknown" }
@@ -122,4 +130,15 @@ export function useSessionSwitcher(room: string, project: string): SessionSwitch
       },
     },
   }
+}
+
+function titleOf({
+  room,
+  project,
+  namedByRow,
+}: Parameters<typeof useSessionSwitcher>[0]): ScreenNavSessionTitle {
+  if (namedByRow) {
+    return { kind: "named-by-row", room }
+  }
+  return project === "" ? { kind: "room-only", room } : { kind: "project", project, room }
 }

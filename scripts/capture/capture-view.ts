@@ -103,8 +103,11 @@ async function openSource(source: Source, outDir: string): Promise<OpenedSource 
     process.stderr.write(`${reading.message}\n`)
     return undefined
   }
-  if (!reading.session.turns.some((scene) => scene.name === source.scene)) {
-    process.stderr.write(`知らない場面: ${source.scene}\n`)
+  const unknown = [source.scene, ...source.laterScenes].find(
+    (name) => !reading.session.turns.some((scene) => scene.name === name),
+  )
+  if (unknown !== undefined) {
+    process.stderr.write(`知らない場面: ${unknown}\n`)
     return undefined
   }
 
@@ -125,6 +128,7 @@ async function openSource(source: Source, outDir: string): Promise<OpenedSource 
     const launched = await launchFakeScene({
       cwd,
       scene: source.scene,
+      laterScenes: source.laterScenes,
       home: undefined,
       builtDir: undefined,
       session: source.session,

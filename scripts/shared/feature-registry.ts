@@ -107,6 +107,7 @@ export const FEATURE_REGISTRY = {
   ] satisfies readonly ServerFeature[],
   browserFrames: [
     "components/frame/screen-nav",
+    "components/frame/session-sidebar",
     "components/frame/sidebar",
     "components/frame/command-palette",
   ],

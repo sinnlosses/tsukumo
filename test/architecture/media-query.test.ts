@@ -18,8 +18,7 @@ const GLOBAL_CONDITIONS = {
     "低い窓。頭を画面の外へ送り出せるようにする（narrow-screen.md「背が低いときの配分」）",
   "(max-width: 760px) and (height < 560px)":
     "狭い画面で背が低い。カードがあれば立ち絵の段を畳み、無ければ顔の輪と2行の吹き出しに縮める（narrow-screen.md「背が低いときの配分」）",
-  "(min-width: 761px) and (max-width: 1100px)":
-    "中くらいの幅。サイドバーを右端の柱に畳み、柱の口で重ねて開く",
+  print: "印刷。セッションのサイドバーと、そのぶんの左の余白を出さない",
 } as const satisfies Record<string, string>
 
 const NON_BOUNDARY_FEATURES = new Set([
@@ -30,10 +29,6 @@ const NON_BOUNDARY_FEATURES = new Set([
 ])
 
 const LOCAL_CONDITIONS = {
-  "(max-width: 1100px)": {
-    "browser/components/page/conversation/components/work-strip/work-strip.module.css":
-      "プログレスバーを1行に収めるために間隔と余白を詰める幅。760px 以下でも詰めるので、柱の段の条件には寄せられない",
-  },
   "(max-width: 640px)": {
     "browser/components/page/character/components/character-create/character-create.module.css":
       "キャラクターの作成の格子を1列に折る幅。760px に寄せると 641〜760px で2列が1列に変わる",
@@ -53,10 +48,18 @@ const LOCAL_CONDITIONS = {
       "帯から札を落とす幅。screen-nav-character-picker の頭の1行と組で出し入れする",
     "browser/components/frame/screen-nav/components/screen-nav-character-picker.module.css":
       "帯から落ちた札の代わりに、選択メニューの頭で部屋の名前と短縮IDを出す幅。screen-nav-session-tag と組",
+    "browser/components/frame/screen-nav/screen-nav.module.css":
+      "頭の1段目の列の間を詰め、サイドバーを開くボタン・顔・門を1行に収める幅。screen-nav-gate と組",
+    "browser/components/frame/screen-nav/components/screen-nav-gate.module.css":
+      "頭の1段目に収まらないぶんだけ門を縮める幅。screen-nav と組",
     "browser/components/page/conversation/components/work-strip/work-strip.module.css":
       "頭で使用量のカードと並ぶプログレスバーから「手順」の山形を落とす幅",
     "browser/features/run-setting/run-setting-select.module.css":
       "短い語を足した札を1行に収めるために、開く印を落とす幅",
+  },
+  "(min-width: 761px) and (max-width: 900px)": {
+    "browser/components/frame/screen-nav/components/screen-nav-gate.module.css":
+      "帯の左端の答え待ちの件数・名乗り・字つきの門が1行に収まらない幅。件数が出ているあいだだけ門の字を落とす",
   },
   "(min-width: 761px) and (height < 560px)": {
     "browser/components/page/conversation/components/conversation-layout/breakpoint/wide.css":
@@ -76,8 +79,6 @@ const SCRIPT_COPIES = {
   "browser/hooks/use-phone-width.ts#PHONE_QUERY": "(max-width: 760px)",
   "browser/components/page/conversation/components/dispatch/hooks/use-composer-focus.ts#TOUCH_PHONE_QUERY":
     "(max-width: 760px) and (pointer: coarse)",
-  "browser/components/page/conversation/components/conversation-layout/hooks/use-conversation-layout.ts#RAIL_TIER_QUERY":
-    "(min-width: 761px) and (max-width: 1100px)",
 } as const satisfies Record<string, keyof typeof GLOBAL_CONDITIONS>
 
 const SINGLE_FEATURE = /^\(([a-z-]+): [a-z-]+\)$/

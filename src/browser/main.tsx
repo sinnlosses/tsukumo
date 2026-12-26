@@ -38,6 +38,7 @@ import { currentGearPreferences, holdGearPreferenceSeed } from "./stores/gear-pr
 import { useGridOrigin } from "./stores/grid-origin.ts"
 import { followOsMotionPreference } from "./stores/motion-preference-root.ts"
 import { followViewportForPanelBackdrop } from "./stores/panel-backdrop-root.ts"
+import { followSessionSidebar } from "./stores/session-sidebar-root.ts"
 // ページ全体の下地（トークン・body・要素への規則）。
 import "./styles/theme.css"
 import "./styles/page-base.css"
@@ -57,6 +58,7 @@ holdGearPreferenceSeed(seed)
 holdMigratingGearPreferences(migration.toSend)
 removeLegacyGearPreferences(migration.removeNow)
 followViewportForPanelBackdrop()
+followSessionSidebar()
 applyGearPreferences(currentGearPreferences())
 followOsMotionPreference(() => currentGearPreferences().motionPreference)
 

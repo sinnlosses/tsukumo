@@ -25,6 +25,7 @@ import {
   type SessionCommandEndpoint,
 } from "../server/view-server/adapter/rpc/session-socket.ts"
 import type { SlotWelcomeKeeper } from "../server/welcome-greeting/core/kept-welcome.ts"
+import type { SessionSlot } from "../shared/session/session-slot.ts"
 import type { wireAchievement } from "./achievement.ts"
 import type { wireArchitectureMap } from "./architecture-map.ts"
 import { wireCharacterPack } from "./character-pack.ts"
@@ -67,6 +68,7 @@ export type SessionAssembly = {
 }
 
 export type SessionStartOptions = {
+  readonly slot: SessionSlot
   readonly config: Config
   readonly context: WiringContext
   readonly sessionAssembly: SessionAssembly
@@ -134,6 +136,7 @@ export async function startSession(options: SessionStartOptions): Promise<Starte
   const launch = wireSessionLaunch({
     context,
     workplace,
+    slot: options.slot,
     config,
     character,
     itemsEvent: item.itemsEvent,

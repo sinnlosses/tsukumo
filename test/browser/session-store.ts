@@ -38,6 +38,7 @@ export function putSession(state: SessionState, spy: CommandSpy = () => {}): voi
   act(() => {
     useSession.setState(useSession.getInitialState(), true)
     useSession.getState().attachSocket({
+      selectSlot: () => {},
       commandLink: {
         call: (path, input) => {
           return Promise.resolve(

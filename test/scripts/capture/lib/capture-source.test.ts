@@ -9,16 +9,17 @@ import {
 
 describe("sourceOf", () => {
   test("URL だけなら URL を開く", () => {
-    expect(sourceOf("http://x", undefined, undefined, undefined, undefined)).toEqual({
+    expect(sourceOf({ url: "http://x", laterScenes: [] })).toEqual({
       kind: "url",
       url: "http://x",
     })
   })
 
   test("場面の起動先は --cwd が無ければ決めずに残り、--session が無ければ同梱のファイルを読む", () => {
-    expect(sourceOf(undefined, "report", 3, undefined, undefined)).toEqual({
+    expect(sourceOf({ scene: "report", laterScenes: [], untilStep: 3 })).toEqual({
       kind: "scene",
       scene: "report",
+      laterScenes: [],
       until: 3,
       launch: { kind: "by-scene" },
       session: undefined,
@@ -26,23 +27,35 @@ describe("sourceOf", () => {
   })
 
   test("--cwd は場面の起動先に、--session は場面を読むファイルになる", () => {
-    expect(sourceOf(undefined, "report", undefined, "/scratch/a", "/scratch/s.json")).toEqual({
+    expect(
+      sourceOf({
+        scene: "report",
+        laterScenes: ["question-multi"],
+        cwd: "/scratch/a",
+        session: "/scratch/s.json",
+      }),
+    ).toEqual({
       kind: "scene",
       scene: "report",
+      laterScenes: ["question-multi"],
       until: undefined,
       launch: { kind: "given", cwd: "/scratch/a" },
       session: "/scratch/s.json",
     })
   })
 
-  test("URL と --cwd / --session・場面と URL・場面の無い --until-step / --cwd / --session は読まない", () => {
-    expect(sourceOf("http://x", undefined, undefined, "/a", undefined)).toBeUndefined()
-    expect(sourceOf("http://x", undefined, undefined, undefined, "/s.json")).toBeUndefined()
-    expect(sourceOf("http://x", "report", undefined, undefined, undefined)).toBeUndefined()
-    expect(sourceOf(undefined, undefined, 2, undefined, undefined)).toBeUndefined()
-    expect(sourceOf(undefined, undefined, undefined, "/a", undefined)).toBeUndefined()
-    expect(sourceOf(undefined, undefined, undefined, undefined, "/s.json")).toBeUndefined()
-    expect(sourceOf(undefined, undefined, undefined, undefined, undefined)).toBeUndefined()
+  test("URL と --cwd / --session / --later-scene・場面と URL・場面の無い旗は読まない", () => {
+    const url = "http://x"
+    const laterScenes: readonly string[] = []
+    expect(sourceOf({ url, laterScenes, cwd: "/a" })).toBeUndefined()
+    expect(sourceOf({ url, laterScenes, session: "/s.json" })).toBeUndefined()
+    expect(sourceOf({ url, laterScenes: ["report"] })).toBeUndefined()
+    expect(sourceOf({ url, laterScenes, scene: "report" })).toBeUndefined()
+    expect(sourceOf({ laterScenes, untilStep: 2 })).toBeUndefined()
+    expect(sourceOf({ laterScenes, cwd: "/a" })).toBeUndefined()
+    expect(sourceOf({ laterScenes, session: "/s.json" })).toBeUndefined()
+    expect(sourceOf({ laterScenes: ["report"] })).toBeUndefined()
+    expect(sourceOf({ laterScenes })).toBeUndefined()
   })
 })
 

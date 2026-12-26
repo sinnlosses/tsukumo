@@ -4,6 +4,8 @@
 
 import { create } from "zustand"
 
+import { onSessionSwitch } from "../../../../stores/session-overview.ts"
+
 type NextStepCardsState = {
   readonly shownKey?: string
   /** 依頼を送って消した区画の鍵。 */
@@ -25,6 +27,11 @@ export const useNextStepCards = create<NextStepCardsState>()((set) => ({
     set((state) => ({ dismissedKey: state.shownKey }))
   },
 }))
+
+// 出ている区画の鍵は、区画の部品が付け外しする。
+onSessionSwitch(() => {
+  useNextStepCards.setState({ dismissedKey: undefined })
+})
 
 export function nextStepCardsShown(
   state: Pick<NextStepCardsState, "shownKey" | "dismissedKey">,

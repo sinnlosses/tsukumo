@@ -5,8 +5,8 @@
 // どれも React の外（フレームの受信）で起きるので、読み込み時に1回だけ購読を始める。
 
 import type { SessionState } from "../../../../../shared/session/session-state.ts"
+import { DENIAL_LABELS, PERMISSION_LABELS } from "../../../../domain/allow-or-deny-label.ts"
 import { useSession } from "../../../../stores/session.ts"
-import { DENIAL_LABELS, PERMISSION_LABELS } from "../domain/inquiry-answer.ts"
 import {
   clearInquiryDraft,
   loadInquiryDraft,

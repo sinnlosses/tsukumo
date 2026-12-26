@@ -17,7 +17,7 @@ afterEach(() => {
 
 describe("dispatchAwaited", () => {
   function attach(call: () => Promise<unknown>): void {
-    useSession.getState().attachSocket({ commandLink: { call } })
+    useSession.getState().attachSocket({ commandLink: { call }, selectSlot: () => {} })
   }
 
   it("成功は ok と手続きの戻り値で返る", async () => {
@@ -59,7 +59,9 @@ describe("lastSentAt", () => {
   })
 
   function attach(): void {
-    useSession.getState().attachSocket({ commandLink: { call: () => Promise.resolve({}) } })
+    useSession
+      .getState()
+      .attachSocket({ commandLink: { call: () => Promise.resolve({}) }, selectSlot: () => {} })
   }
 
   it("dispatch で依頼・答えを送ると入る", () => {

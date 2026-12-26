@@ -1,4 +1,4 @@
-// 全画面の外枠（`<Layout>`）。最上部に画面のナビの帯を置き、その下に出している画面を選んで描く。
+// 全画面の外枠（`<Layout>`）。左にセッションのサイドバー、最上部に画面のナビの帯を置き、その下に出している画面を選んで描く。
 //
 // 画面の入れ替えを画面の側に持たせると画面どうしの import になり、構造の検査「browser/ の機能どうしの import」が落とす。
 // だから、すべての画面を知ってよい画面の登録表（`LAYOUT_SCREENS`）が登録表を作り、ここは表を受けて選ぶだけにする。
@@ -8,6 +8,8 @@ import { Activity, type ReactElement } from "react"
 
 import type { Screen } from "../../stores/location-hash.ts"
 import { useScreen } from "../../stores/screen.tsx"
+import { useSessionOverview } from "../../stores/session-overview.ts"
+import { NoSession } from "./no-session.tsx"
 import { ScreenBoundary } from "./screen-boundary.tsx"
 
 /**
@@ -16,6 +18,8 @@ import { ScreenBoundary } from "./screen-boundary.tsx"
  */
 export type LayoutScreens = {
   readonly skipLink: ReactElement
+  /** 全セッションの行。描いている件が替わっても作り直さない。 */
+  readonly sessionSidebar: ReactElement
   /** 画面のナビの帯（狭い画面の引き出しの中身を差し込み済み）。 */
   readonly nav: ReactElement
   /** コマンドパレットと画面全体のショートカットの受け口。どの画面でも効くので、画面を選ぶ分岐の外に置く。 */
@@ -34,10 +38,30 @@ export type LayoutScreens = {
  */
 export function Layout(props: { readonly screens: LayoutScreens }): ReactElement {
   const screen = useScreen()
+  const switchCount = useSessionOverview((state) => state.switchCount)
+  const sessionless = useSessionOverview((state) => state.overviews?.length === 0)
   const { screens } = props
   return (
     <>
-      {screen === "conversation" && screens.skipLink}
+      {screen === "conversation" && !sessionless && screens.skipLink}
+      {screens.sessionSidebar}
+      {sessionless ? (
+        <NoSession />
+      ) : (
+        <SessionScreens key={switchCount} screen={screen} screens={screens} />
+      )}
+    </>
+  )
+}
+
+/** 描いているセッションの画面。部品のローカルの状態を次の件へ持ち越さないよう、件が替わるたびに `key` で作り直す。 */
+function SessionScreens(props: {
+  readonly screen: Screen
+  readonly screens: LayoutScreens
+}): ReactElement {
+  const { screen, screens } = props
+  return (
+    <>
       {/* 画面のナビの帯。どの画面でも最上部に出るので、画面を選ぶ分岐の外に置く。
           会話の画面の `<ConversationLayout>` は、帯が奪う高さを CSS の変数（theme.css）から読んで縮む。 */}
       {screens.nav}

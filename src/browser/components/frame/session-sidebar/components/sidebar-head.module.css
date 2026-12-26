@@ -1,0 +1,55 @@
+/* サイドバーの頭。下の罫線を画面のナビの帯の罫線とそろえる。1行に収まらない狭い幅では、右のボタンの組を次の行へ送る。 */
+.sidebar-head {
+  --session-sidebar-mark-radius: 5px;
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  gap: var(--session-sidebar-space);
+  align-items: center;
+  justify-content: space-between;
+  min-height: var(--screen-nav-height);
+  padding: 0 var(--session-sidebar-inset);
+  border-bottom: var(--screen-nav-rule) solid var(--rule-soft);
+}
+.sidebar-mark {
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  border-radius: var(--session-sidebar-mark-radius);
+  background: var(--accent);
+  color: var(--ground);
+  font-size: var(--font-label);
+  font-weight: 700;
+  line-height: 1;
+}
+.sidebar-name {
+  display: inline-flex;
+  gap: var(--session-sidebar-space);
+  align-items: center;
+  font-size: var(--font-label);
+  font-weight: 700;
+}
+.head-actions {
+  display: inline-flex;
+  gap: var(--session-sidebar-space);
+  align-items: center;
+}
+.awaiting-mark {
+  color: var(--state-warn);
+}
+.jump-awaiting {
+  --size-element-sm: 20px;
+  padding-block: 0;
+  padding-inline: var(--session-sidebar-inset);
+  border: 1px solid var(--state-warn);
+  border-radius: var(--radius-pill);
+  font-size: var(--font-size-xs);
+  font-weight: normal;
+}
+@media (max-width: 760px) and (pointer: coarse) {
+  .jump-awaiting {
+    --size-element-sm: 32px;
+  }
+}

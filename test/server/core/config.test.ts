@@ -60,7 +60,7 @@ describe("readConfig", () => {
       TSUKUMO_OPEN_VIEW: "0",
       TSUKUMO_DRIVER: "fake",
       TSUKUMO_HOST: " none ",
-      TSUKUMO_FAKE_SCENE: " question-multi ",
+      TSUKUMO_FAKE_SCENE: " question-multi, report ",
       TSUKUMO_FAKE_SCENE_UNTIL: " 3 ",
       TSUKUMO_FAKE_SESSION: " /somewhere/session.json ",
       TSUKUMO_TW: " /somewhere/fake-tw ",
@@ -77,7 +77,7 @@ describe("readConfig", () => {
       driver: {
         kind: "fake",
         sessionPath: "/somewhere/session.json",
-        scene: "question-multi",
+        scenes: ["question-multi", "report"],
         sceneUntil: 3,
       },
       host: "none",
@@ -100,7 +100,7 @@ describe("readConfig", () => {
     expect(readConfig({ TSUKUMO_DRIVER: "fake", TSUKUMO_FAKE_SESSION: "  " }).driver).toEqual({
       kind: "fake",
       sessionPath: undefined,
-      scene: undefined,
+      scenes: [],
       sceneUntil: undefined,
     })
     expect(readConfig({ TSUKUMO_FAKE_SESSION: "/somewhere/session.json" }).driver).toEqual({

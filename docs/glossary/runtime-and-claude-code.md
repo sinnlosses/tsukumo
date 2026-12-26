@@ -43,6 +43,20 @@
   雑談の4段は「話題」、目盛りとプラン使用量は「使用量」。`docs/architecture/screen-design.md` 13.9「狭い画面（760px 以下）」）
 - **避ける言い方**: 情報パネル、ステータスペイン、HUD
 
+### セッションのサイドバー
+
+- **英語識別子**: `SessionSidebar`（置き方は `SessionSidebarPlacement`。`none` / `beside` / `folded` / `overlay`）
+- **定義**: 本体のページの左に置く、レジストリの全セッションの行を並べた領域。行を押すと、会話の画面に描くセッションが替わる
+- **注記**: 会話の画面の右の「サイドバー」（`sidebar`）とは別の領域。狭いほうの画面では引き出しになる
+  （`docs/architecture/screen-design/session-sidebar.md`「置き方と段」）
+- **避ける言い方**: 左のサイドバー、セッションの一覧（切り替え画面の一覧と紛れる）
+
+### 会話の画面の段
+
+- **英語識別子**: `ConversationTier`（`wide` / `rail` / `phone`。`:root` の `data-conversation-tier`）
+- **定義**: 会話の画面の並び（3列・サイドバーを柱に畳む・狭い画面）。セッションのサイドバーを引いた残りの幅で決まる
+- **避ける言い方**: ブレークポイント（ビューポートの幅だけで決まるように読める）
+
 ### ホスト
 
 - **英語識別子**: `host`
@@ -66,7 +80,7 @@
 
 ### 部屋
 
-- **英語識別子**: `room`（名前は `roomName(viewPort)`。`src/browser/components/frame/screen-nav/domain/room.ts`）
+- **英語識別子**: `room`（名前は `roomName(viewPort)`。`src/browser/domain/room.ts`）
 - **定義**: 起こした tsukumo 1つの居場所。**ビューのポート1つが部屋1つ**で、同じディレクトリで
   2つめを起こすとポートがずれて別の部屋になる
 - **注記**: 名前は和の色名12個をポートの並び順に割り当てたもの（7327 が「空色の間」。

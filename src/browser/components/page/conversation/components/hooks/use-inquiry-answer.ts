@@ -13,13 +13,16 @@ import type { StampedPendingAsk } from "../../../../../../shared/session-driver/
 import type { StampedPermissionDenial } from "../../../../../../shared/session-driver/permission-denial.ts"
 import type { QuestionAnswer } from "../../../../../../shared/session-driver/question.ts"
 import { toolInputText } from "../../../../../../shared/session-driver/tool-summary.ts"
-import { useSession, type SessionDispatch } from "../../../../../stores/session.ts"
 import {
+  type AllowOrDenyLabels,
   DENIAL_LABELS,
   PERMISSION_LABELS,
+} from "../../../../../domain/allow-or-deny-label.ts"
+import { LINK_LOST_TITLE } from "../../../../../domain/link-lost-title.ts"
+import { useSession, type SessionDispatch } from "../../../../../stores/session.ts"
+import {
   inquiryBriefOf,
   optionRows,
-  type AllowOrDenyLabels,
   type InquiryCommon,
   type InquiryEntrust,
   type InquiryFocusedLabel,
@@ -27,7 +30,6 @@ import {
   type InquiryModel,
   type InquiryOptionRow,
 } from "../../domain/inquiry-answer.ts"
-import { LINK_LOST_TITLE } from "../../domain/link-lost-title.ts"
 import { useComposerDraft } from "../../stores/composer-draft.ts"
 import "../../stores/inquiry-draft-session.ts"
 import {

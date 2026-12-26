@@ -5,17 +5,23 @@
 import type { ChatArchive } from "../server/chat/core/archive/chat-archive-port.ts"
 import type { ThrowawayQueryRecorder } from "../server/core/query/throwaway-query.ts"
 import type { FakeSession } from "../server/session-driver/adapter/fake/fake-session.ts"
+import type { SessionSlot } from "../shared/session/session-slot.ts"
 
 export type WiringDriver =
   | { readonly kind: "sdk" }
   | {
       readonly kind: "fake"
       readonly session: FakeSession
-      /** 名指しする場面。未設定なら undefined ＝ 依頼を受けるまで `opening` だけ。 */
-      readonly scene?: string
-      /** `scene` の手を流す個数の上限。undefined ＝ 全部流す。 */
+      /** 名指しする場面を番号の順に並べたもの（{@link fakeSceneOf}）。空なら依頼を受けるまで `opening` だけ。 */
+      readonly scenes: readonly string[]
+      /** 名指しした場面の手を流す個数の上限。undefined ＝ 全部流す。 */
       readonly sceneUntil?: number
     }
+
+/** 番号のセッションに流す場面。並びより大きい番号は最後の場面を使う。 */
+export function fakeSceneOf(scenes: readonly string[], slot: SessionSlot): string | undefined {
+  return scenes[slot - 1] ?? scenes.at(-1)
+}
 
 export type WiringContext = {
   /** サーバの時計（エポックミリ秒）。 */

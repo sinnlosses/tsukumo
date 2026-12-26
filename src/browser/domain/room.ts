@@ -5,7 +5,7 @@
 //
 // 部屋はキャラクターを入れ替えても変わらない「起こした場所」で、キャラクターの持ち物ではないのでコード側に置く。
 
-import { DEFAULT_VIEW_PORT } from "../../../../../shared/view-server/view-port.ts"
+import { DEFAULT_VIEW_PORT } from "../../shared/view-server/view-port.ts"
 
 /**
  * 部屋の名前に使う色の名前。
@@ -40,4 +40,15 @@ const ROOM_SUFFIX = "の間"
 export function roomName(viewPort: number): string {
   const color = ROOM_COLORS[viewPort - FIRST_ROOM_PORT]
   return color === undefined ? String(viewPort) : `${color}${ROOM_SUFFIX}`
+}
+
+/** `location.port` が空文字のときに補う、http の既定ポート（URL がポートを省いた形のとき）。 */
+const DEFAULT_HTTP_PORT = 80
+
+/**
+ * 開いているページの部屋の名前。
+ * どの部屋かの正典は、このページを配っている URL のポート（サーバがそのポートで待っている）で、サーバから送り直してもらう値ではないので状態には乗せない。
+ */
+export function roomNameOfPage({ port }: Pick<Location, "port">): string {
+  return roomName(port === "" ? DEFAULT_HTTP_PORT : Number(port))
 }

@@ -31,6 +31,10 @@ export const E2E_REGION_ROOTS = {
     "src/browser/components/page/conversation/components/requested-task-board/requested-task-board.tsx",
   ],
   "screen-nav": ["src/browser/components/frame/screen-nav/screen-nav.tsx"],
+  "session-sidebar": [
+    "src/browser/components/frame/session-sidebar/session-sidebar.tsx",
+    "src/browser/components/frame/session-sidebar/components/session-sidebar-opener.tsx",
+  ],
   // 会話の画面を開いたままでも、隠した `<Activity>` の中や画面の切り替えで DOM に入りうる。
   "other-screens": [
     "src/browser/components/page/achievement/achievement.tsx",

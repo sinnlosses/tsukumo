@@ -7,6 +7,7 @@ import { act, cleanup, render, renderHook } from "@testing-library/react"
 import { isPlainObject } from "remeda"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
+import { TabTitle } from "../../../src/browser/components/app/tab-title.tsx"
 import { Dispatch } from "../../../src/browser/components/page/conversation/components/dispatch/dispatch.tsx"
 import { queryClient } from "../../../src/browser/lib/query-client.ts"
 import type { connectSessionSocket } from "../../../src/browser/lib/socket.ts"
@@ -33,11 +34,15 @@ type SentCall = { readonly procedure: string; readonly input: unknown }
 
 let handlers: SessionSocketHandlers | undefined = undefined
 let sentCalls: SentCall[] = []
+let selectedSlots: number[] = []
 
 vi.mock("../../../src/browser/lib/socket.ts", () => ({
   connectSessionSocket: (_path: string, given: SessionSocketHandlers) => {
     handlers = given
     return {
+      selectSlot: (slot: number) => {
+        selectedSlots.push(slot)
+      },
       commandLink: {
         call: (path: readonly string[], input: unknown) => {
           sentCalls.push({ procedure: path.join("."), input })
@@ -61,6 +66,8 @@ beforeEach(() => {
   queryClient.setQueryData(ACHIEVEMENT_DAY_KEY, { kind: "unknown" })
   animationFrames = new Map()
   sentCalls = []
+  selectedSlots = []
+  window.sessionStorage.clear()
   pageHidden = false
   window.history.replaceState(null, "", "/?t=architectural-token")
   vi.spyOn(document, "hidden", "get").mockImplementation(() => pageHidden)
@@ -206,7 +213,19 @@ describe("useSessionConnection（全セッションの概況）", () => {
     })
 
     expect(useSessionOverview.getState().overviews).toEqual([overview])
-    expect(useSessionOverview.getState().shownSlot).toBe(2)
+    expect(useSessionOverview.getState().shown).toEqual({ kind: "drawn", slot: 2 })
+  })
+
+  it("同じタブを開き直すと、最後に描いていた番号を選んでから繋ぐ", () => {
+    const connected = connect()
+    act(() => {
+      connected.onSlotShown(checkedSessionSlot(3))
+    })
+    cleanup()
+
+    connect()
+
+    expect(selectedSlots).toEqual([3])
   })
 })
 
@@ -413,6 +432,7 @@ describe("useSessionConnection（ページが隠れている間）", () => {
       putSession(INITIAL_SESSION_STATE)
       render(
         <QueryClientProvider client={createTestQueryClient()}>
+          <TabTitle />
           <Dispatch />
         </QueryClientProvider>,
       )

@@ -4,6 +4,7 @@
 import { create } from "zustand"
 
 import { isOverlayOpen } from "../lib/open-overlay.ts"
+import { onSessionSwitch } from "./session-overview.ts"
 
 type ComposerFocusState = {
   readonly signal: number
@@ -36,3 +37,8 @@ export const useComposerFocus = create<ComposerFocusState>()((set) => ({
     set((state) => ({ signal: state.signal + 1 }))
   },
 }))
+
+// 入力欄は付いた時点の合図でもフォーカスするので、前の件で出した合図を次の件の入力欄に拾わせない。
+onSessionSwitch(() => {
+  useComposerFocus.setState({ signal: 0 })
+})

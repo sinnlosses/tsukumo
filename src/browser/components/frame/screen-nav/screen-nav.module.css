@@ -43,6 +43,14 @@
     backdrop-filter: none;
   }
 }
+/* 左端の、セッションのサイドバーを開くボタンの置き場。ボタンが出ないあいだは場所を取らない。 */
+.screen-nav-sidebar {
+  flex: none;
+  display: flex;
+}
+.screen-nav-sidebar:empty {
+  display: none;
+}
 /* 名乗り（顔と部屋の名前）。帯の要素どうしの間（20px）より詰めて1つの塊に見せる。 */
 .screen-nav-identity {
   display: flex;
@@ -69,14 +77,15 @@
   min-width: 0;
 }
 @media (max-width: 760px) {
-  /* 帯は2段の頭になる。1段目は広い画面と同じ名乗り・門・歯車の3列、2段目は頭（`<PhoneHead>`）が全幅を取る。
+  /* 帯は2段の頭になる。1段目は広い画面と同じサイドバーを開くボタン・名乗り・門・歯車の4列、2段目は頭（`<PhoneHead>`）が全幅を取る。
+     サイドバーを開くボタンが答え待ちの件数を持つあいだは、字を省かずに1段目の上へ独立させる。会話の画面に答え待ちのカードが出ているあいだは、カードの高さを削らないよう1段目に留める。
      閉じた `<dialog>` は描かれず、開いたものは最上層に出るので、どちらも格子の升を取らない。
      画面の端から端まで出し、下に罫線を引く。
      会話以外の画面は body の余白の中に居るので、帯と同じく負の margin で端まで出す。
      会話の画面は body の余白が 0 で縦の flex の先頭の行になる（page-base.css の @media）。 */
   .screen-nav {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) auto auto;
+    grid-template-columns: auto minmax(0, 1fr) auto auto;
     align-items: center;
     gap: var(--inline-control);
     height: auto;
@@ -95,7 +104,22 @@
   }
   /* 1段目。名乗りが残りの幅を取り、門と歯車は縮めない。 */
   .screen-nav > .screen-nav-identity {
+    grid-column: 1 / 3;
     gap: var(--inline-control);
+  }
+  .screen-nav > .screen-nav-sidebar:not(:empty) + .screen-nav-identity {
+    grid-column: 2;
+  }
+  :global(body):not(:has([data-inquiry-shown="true"]))
+    .screen-nav
+    > .screen-nav-sidebar:has([data-awaiting="true"]) {
+    grid-column: 1 / -1;
+  }
+  :global(body):not(:has([data-inquiry-shown="true"]))
+    .screen-nav
+    > .screen-nav-sidebar:has([data-awaiting="true"])
+    + .screen-nav-identity {
+    grid-column: 1 / 3;
   }
   .screen-nav > .screen-nav-identity .screen-nav-face {
     width: 32px;
@@ -110,11 +134,18 @@
     margin-left: 0;
   }
 }
+/* 1段目にサイドバーを開くボタンも並ぶので、320px の幅では列の間を詰め、顔の幅を残して門を縮める。 */
+@media (max-width: 379px) {
+  .screen-nav {
+    grid-template-columns: auto minmax(32px, 1fr) auto auto;
+    column-gap: var(--inline-tight);
+  }
+}
 /* 触る狭い画面で入力欄にフォーカスがあるあいだ（仮想キーボードが出ている）は1段目を畳み、2段目（プログレスバーと ≡）だけを残す。 */
 @media (max-width: 760px) and (pointer: coarse) {
   :global(body):has([data-region="dispatch"] textarea:focus)
     .screen-nav
-    > :is(.screen-nav-identity, .screen-nav-gates, .screen-nav-settings) {
+    > :is(.screen-nav-sidebar, .screen-nav-identity, .screen-nav-gates, .screen-nav-settings) {
     display: none;
   }
 }

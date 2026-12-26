@@ -95,6 +95,8 @@ WebKit は `capture-view.ts` では開けないので、`scripts/capture/lib/fak
 **幅で画面が切り替わる境目は 1100px と 760px。** 1100px 以下でサイドバーが柱に畳まれ、760px 以下で
 頭・本文・顔と吹き出し・入力欄の縦の1列と引き出しになる。境目は `--size 1100x900` と `--size 1101x900`、`--size 760x900` と `--size 761x900` の両側を撮る
 （`docs/architecture/screen-design.md`「13.4 Layout」「狭い画面（760px 以下）」）。
+1001px 以上ではセッションのサイドバーが左に並び、1100px の境目はそれを引いた残りの幅で決まる（既定の 320px なら 1420px と 1421px の両側）。サイドバーを畳むと、ビューポートの幅で決まる。
+**セッションのサイドバーに2件以上の行を並べた画は、場面を分けて `--scene work-strip-running --later-scene permission --later-scene report` のように渡す**（1件目が `--scene`、2件目からが `--later-scene`）。行の操作は `--click`・`--hover` で行い、`TSUKUMO_HOME` は一時ディレクトリにする。
 **どの場面にどの部品が出るかを引くときは `capture-view.ts --list-scenes`。** 場面ごとに `report`
 に出る部品の `kind` を一覧し、`table` は状態のセル（`{ status, text }` の行）を持つものを
 `table(status)` と区別する。検証結果の表（`report` の `checks`）を持つ場面には `checks` も出る。

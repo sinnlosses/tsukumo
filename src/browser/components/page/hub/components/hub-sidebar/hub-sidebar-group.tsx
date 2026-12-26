@@ -3,6 +3,10 @@
 
 import type { ReactElement } from "react"
 
+import {
+  RowMenu,
+  SlotRow,
+} from "../../../../frame/session-sidebar/components/session-row/session-row.tsx"
 import { Button } from "../../../../ui/button/button.tsx"
 import { PlusIcon } from "../../../../ui/icon/icon.tsx"
 import type { MenuSection } from "../../../../ui/menu/menu.tsx"
@@ -13,7 +17,7 @@ import { type HubGroup, type HubRoom, type HubRow, hubRowKeyOf } from "../../dom
 import { type HubWorktreeStates, worktreeStateText } from "../../domain/hub-worktree-state.ts"
 import type { HubOperationModel, HubRowResult } from "../../hooks/use-hub-operation.ts"
 import type { HubPageModel } from "../../hooks/use-hub-page.ts"
-import { RoomRow, RowMenu, SlotRow } from "../room-row/room-row.tsx"
+import { RoomRow } from "../room-row/room-row.tsx"
 import styles from "./hub-sidebar.module.css"
 
 export type HubSidebarGroupProps = {

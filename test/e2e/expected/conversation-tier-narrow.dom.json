@@ -34,6 +34,44 @@
           },
           "children": [
             {
+              "tag": "span",
+              "attributes": {
+                "data-awaiting": "false"
+              },
+              "children": [
+                {
+                  "tag": "button",
+                  "attributes": {
+                    "data-variant": "ghost",
+                    "data-size": "sm",
+                    "data-elevation": "none",
+                    "data-astryx-pressable": "",
+                    "aria-haspopup": "dialog",
+                    "aria-expanded": "false",
+                    "aria-label": "セッションの一覧を開く",
+                    "data-astryx-edge-comp": "",
+                    "type": "button"
+                  },
+                  "children": [
+                    {
+                      "tag": "svg",
+                      "attributes": {
+                        "data-size": "sm",
+                        "data-color": "inherit"
+                      }
+                    },
+                    {
+                      "tag": "span",
+                      "attributes": {
+                        "role": "status",
+                        "aria-live": "polite"
+                      }
+                    }
+                  ]
+                }
+              ]
+            },
+            {
               "tag": "button",
               "attributes": {
                 "data-variant": "ghost",

@@ -4,6 +4,7 @@
 import { create } from "zustand"
 
 import type { MapView, MapViewBox } from "../../../shared/architecture-map/map-view.ts"
+import { onSessionSwitch } from "../../stores/session-overview.ts"
 import { signAskDraftOf } from "./domain/map-sign-ask.ts"
 import type { MapBoxBadgeValue } from "./map-box-mention.ts"
 
@@ -124,3 +125,16 @@ export const useArchitectureMapSelection = create<ArchitectureMapSelectionState>
     set({ expanded: false })
   },
 }))
+
+// 見ているタブとレイヤーは見方の好みなので、件が替わっても残す。
+onSessionSwitch(() => {
+  useArchitectureMapSelection.setState({
+    selected: undefined,
+    lit: undefined,
+    litView: undefined,
+    expanded: false,
+    unseenPointCount: 0,
+    badge: undefined,
+    signAsk: undefined,
+  })
+})

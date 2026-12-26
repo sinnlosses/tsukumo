@@ -103,7 +103,9 @@ test.describe("ハブのページ", () => {
       throw new Error("部屋のマスの名前を読めない")
     }
     const keptCell = page.getByRole("region", { name: kept, exact: true })
-    const keptRow = sidebar.locator("button[aria-pressed]").filter({ hasText: kept })
+    const keptRow = sidebar
+      .locator("button[aria-pressed]")
+      .and(sidebar.getByRole("button", { name: kept }))
 
     await sidebar.getByRole("radio", { name: "一覧" }).click()
     await keptRow.click()

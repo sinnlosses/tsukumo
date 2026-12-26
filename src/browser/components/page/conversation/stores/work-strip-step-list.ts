@@ -5,6 +5,7 @@ import { isDeepEqual } from "remeda"
 import { create } from "zustand"
 
 import type { TaskId } from "../../../../../shared/session-driver/task-id.ts"
+import { onSessionSwitch } from "../../../../stores/session-overview.ts"
 
 /** 「ほか n 件」を開いた群を覚える図の単位。メインのワークプランで描く図は全部で `main` の1つ、レーンの図は実行ごと。 */
 export type DiagramScope =
@@ -192,6 +193,10 @@ export const useWorkStripSteps = create<WorkStripStepsState>()((set) => ({
     )
   },
 }))
+
+onSessionSwitch(() => {
+  useWorkStripSteps.getState().close()
+})
 
 type OpenedSteps = Extract<WorkStripStepsOpened, { readonly kind: "steps" }>
 

@@ -90,12 +90,12 @@ describe("設定の歯車（初回の説明）", () => {
   })
 })
 
-describe("設定の歯車（ハブのサイドバーの幅）", () => {
-  it("群「ハブ」に範囲入力があり、動かすと幅を覚えさせ、「既定に戻す」で320pxへ戻る", () => {
+describe("設定の歯車（サイドバーの幅）", () => {
+  it("群「セッションのサイドバー」に範囲入力があり、動かすと幅を覚えさせ、「既定に戻す」で320pxへ戻る", () => {
     const sent: SentCommand[] = []
     const dialog = openLookFace(sent)
 
-    expect(within(dialog).getByRole("group", { name: "ハブ" })).toBeTruthy()
+    expect(within(dialog).getByRole("group", { name: "セッションのサイドバー" })).toBeTruthy()
     const attrs = ["aria-valuemin", "aria-valuemax", "aria-valuenow"].map((attr) =>
       slider(dialog, "サイドバーの幅").getAttribute(attr),
     )

@@ -247,19 +247,19 @@ describe("HubSidebar", () => {
       }),
     )
     const sidebar = await renderSidebar()
-    const hidden = roomRowOf(sidebar, "room-2")
-    const done = roomRowOf(sidebar, "room-3")
+    const hidden = rowFrameOf(roomRowOf(sidebar, "room-2"))
+    const done = rowFrameOf(roomRowOf(sidebar, "room-3"))
 
-    expect(roomRowOf(sidebar, "room-1").textContent).toContain("作業中")
+    expect(rowFrameOf(roomRowOf(sidebar, "room-1")).textContent).toContain("作業中")
     expect(hidden.textContent).not.toContain("完了")
     expect(done.textContent).toContain("完了")
-    expect(rowFrameOf(hidden).dataset.status).toBe("hidden")
-    expect(rowFrameOf(done).dataset.status).toBe("done")
+    expect(hidden.dataset.status).toBe("hidden")
+    expect(done.dataset.status).toBe("done")
   })
 
   test("番号の札は中継が整うまで破線の印を持つ", async () => {
     const sidebar = await renderSidebar()
-    const number = within(roomRowOf(sidebar, "room-1")).getByText("1")
+    const number = within(rowFrameOf(roomRowOf(sidebar, "room-1"))).getByText("1")
     expect(number.dataset.keyReady).toBe("false")
 
     const port = frameWindowOf("room-1")
@@ -297,7 +297,7 @@ describe("HubSidebar", () => {
       )
     })
 
-    const row = roomRowOf(sidebar, "room-2")
+    const row = rowFrameOf(roomRowOf(sidebar, "room-2"))
     expect(within(row).getByRole("img", { name: "架空の精霊" })).toBeDefined()
     expect(within(row).getByText("架空のセリフ")).toBeDefined()
   })

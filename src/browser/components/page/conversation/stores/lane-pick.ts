@@ -5,6 +5,7 @@ import { create } from "zustand"
 
 import type { TaskId } from "../../../../../shared/session-driver/task-id.ts"
 import type { LaneTaskId } from "../../../../../shared/session/lane.ts"
+import { onSessionSwitch } from "../../../../stores/session-overview.ts"
 
 /**
  * `follow` は選んでいない（最も新しく手順が始まったレーンに追随する）。
@@ -38,3 +39,7 @@ export const useLanePick = create<LanePickState>()((set) => ({
     set({ pick: { kind: "picked", exchange, taskId, run, settledWhenPicked: settled } })
   },
 }))
+
+onSessionSwitch(() => {
+  useLanePick.setState({ pick: { kind: "follow" } })
+})

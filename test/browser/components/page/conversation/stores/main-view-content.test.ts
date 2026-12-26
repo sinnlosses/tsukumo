@@ -2,12 +2,14 @@ import { act } from "@testing-library/react"
 import { afterEach, describe, expect, it } from "vitest"
 
 import { useMainViewContent } from "../../../../../../src/browser/components/page/conversation/stores/main-view-content.ts"
+import { useSessionOverview } from "../../../../../../src/browser/stores/session-overview.ts"
 import { useSession } from "../../../../../../src/browser/stores/session.ts"
 import type { SessionEvent } from "../../../../../../src/shared/session/session-event.ts"
 import { INITIAL_SESSION_STATE } from "../../../../../../src/shared/session/session-state.ts"
 import { requestEvent } from "../../../../../fixture/session-event.ts"
 import { requestRecord } from "../../../../../fixture/session-record.ts"
-import { putSession } from "../../../../session-store.ts"
+import { checkedSessionSlot } from "../../../../../fixture/session-slot.ts"
+import { putSession, putState } from "../../../../session-store.ts"
 
 afterEach(() => {
   act(() => {
@@ -59,6 +61,21 @@ describe("useMainViewContent", () => {
 
   it("読み込んだ時点で閉じていたやり取りは、入れ替えを経ないレポート", () => {
     putSession({ ...INITIAL_SESSION_STATE, records: [requestRecord()], nextTurnId: 1 })
+    expect(content()).toMatchObject({ kind: "report", arrived: false })
+  })
+
+  it("描く件が替わると、依頼の数が同じ件でも、閉じる瞬間を見ていないレポートとして出す", () => {
+    useSessionOverview.getState().showSlot(checkedSessionSlot(1))
+    putSession(INITIAL_SESSION_STATE)
+    send()
+    finish()
+    expect(content()).toMatchObject({ kind: "report", arrived: true })
+
+    act(() => {
+      useSessionOverview.getState().showSlot(checkedSessionSlot(2))
+      putState({ ...useSession.getState().state })
+    })
+
     expect(content()).toMatchObject({ kind: "report", arrived: false })
   })
 

@@ -16,7 +16,7 @@ const PACK = characterPackName("fictional-pack")
 const FAKE_DRIVER = {
   kind: "fake",
   session: bundledFakeSession(),
-  scene: undefined,
+  scenes: [],
   sceneUntil: undefined,
 } satisfies WiringDriver
 

@@ -1,0 +1,75 @@
+/* 本体のページの左のセッションのサイドバー（頭・行）。
+   寸法と字の段はハブのサイドバーと同じ（`docs/architecture/screen-design/hub-page.md`「サイドバーの頭」）。
+   並べたときは窓の左端に固定し、幅は `:root` の `--session-sidebar-room` を読む。重なりは画面のナビの帯（`z-index: 20`）のすぐ下で、帯から開く面に隠れる。
+   本体 `.sidebar-body` だけが縦にスクロールし、狭い幅の並びはサイドバーの幅のコンテナクエリで決める。 */
+.sidebar-frame {
+  /* 全キャラクターの行が並ぶので、描いている件の差し色でなくハブと同じ灰にする。`:root` で組んだ導出も、ここで組み直す。 */
+  --accent: var(--hub-accent);
+  --surface-accent: color-mix(in srgb, var(--surface), var(--accent) 12%);
+  --shadow-ring-thin: 0 0 0 1px var(--accent);
+  --color-accent: var(--accent);
+  /* 見本の寸法のうち、余白と角丸の段に当たらないもの。 */
+  --session-sidebar-space: 6px;
+  --session-sidebar-row-gap: 1px;
+  --session-sidebar-inset: 10px;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  container: session-sidebar / inline-size;
+  background: var(--surface);
+  color: var(--ink);
+  font-size: var(--font-size-xs);
+  /* 字は省かずに折り返すので、最後の行に1字だけ残る折り返しを避ける。 */
+  text-wrap-style: pretty;
+}
+.session-sidebar {
+  position: fixed;
+  inset-block: 0;
+  inset-inline-start: 0;
+  z-index: 19;
+  box-sizing: border-box;
+  width: var(--session-sidebar-room);
+  border-inline-end: 1px solid var(--rule-soft);
+}
+@media print {
+  .session-sidebar {
+    display: none;
+  }
+}
+
+/* 左から重ねる引き出し。狭い画面でも右に覆いを残し、押して閉じられるようにする。 */
+.session-drawer {
+  position: fixed;
+  inset: 0 auto 0 0;
+  box-sizing: border-box;
+  width: min(320px, 100vw - 48px);
+  max-width: none;
+  height: 100dvh;
+  max-height: none;
+  margin: 0;
+  --session-drawer-safe-top: env(safe-area-inset-top);
+  --session-drawer-safe-bottom: env(safe-area-inset-bottom);
+  padding: var(--session-drawer-safe-top) 0 var(--session-drawer-safe-bottom);
+  overflow: hidden;
+  border: none;
+  border-inline-end: 1px solid var(--rule);
+  background: var(--surface);
+}
+
+.sidebar-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: var(--stack-block) 0 var(--session-sidebar-inset);
+}
+/* 触れる端末では、Astryx のボタンが見えない押す範囲を 44px まで広げ、⋯ の分が一覧の右端を越える。
+   左右の余白をここに持たせて端で切り、`.sidebar-body` が横にスクロールしないようにする。 */
+.sidebar-rows {
+  display: flex;
+  flex-direction: column;
+  gap: var(--session-sidebar-row-gap);
+  margin: 0;
+  padding: 0 var(--session-sidebar-space);
+  overflow-x: clip;
+  list-style: none;
+}

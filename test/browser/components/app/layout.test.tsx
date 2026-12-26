@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
 import { deferredScreen } from "../../../../src/browser/components/app/deferred-screen.tsx"
 import { Layout, type LayoutScreens } from "../../../../src/browser/components/app/layout.tsx"
+import { useSessionOverview } from "../../../../src/browser/stores/session-overview.ts"
 
 // 名前を入れた部品は、描くときに throw する。
 const failing = vi.hoisted(() => ({ names: new Set<string>() }))
@@ -40,6 +41,7 @@ function deferredStub(name: string): ReactElement {
 function stubScreens(): LayoutScreens {
   return {
     skipLink: <div />,
+    sessionSidebar: <aside aria-label="セッション" />,
     nav: <nav aria-label="画面のナビ" />,
     commandPalette: <div />,
     diaryNotice: stubElement("diary-notice"),
@@ -123,5 +125,21 @@ describe("Layout の描画の失敗の受け止め", () => {
     // 書き終わりの知らせは成果の画面でないと隠れているので、隠れた要素も数える。
     expect(screen.getAllByRole("alert", { hidden: true })).toHaveLength(1)
     expect(screen.getByTestId("conversation")).toBeDefined()
+  })
+})
+
+describe("Layout の開いているセッション", () => {
+  it("1件も無いあいだは会話の画面と帯の代わりに知らせを出し、サイドバーは残す", () => {
+    render(<Layout screens={stubScreens()} />)
+    expect(screen.getByTestId("conversation")).toBeDefined()
+
+    act(() => {
+      useSessionOverview.getState().putOverviews([])
+    })
+
+    expect(screen.getByText("開いているセッションはありません。")).toBeDefined()
+    expect(screen.queryByTestId("conversation")).toBeNull()
+    expect(screen.queryByRole("navigation", { name: "画面のナビ" })).toBeNull()
+    expect(screen.getByRole("complementary", { name: "セッション" })).toBeDefined()
   })
 })

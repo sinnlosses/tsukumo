@@ -10,6 +10,7 @@ import { ProtocolMismatch } from "../frame/protocol-mismatch.tsx"
 import { usePackAppearance } from "./hooks/use-pack-appearance.ts"
 import { Layout } from "./layout.tsx"
 import { LAYOUT_SCREENS } from "./screen-registry.tsx"
+import { TabTitle } from "./tab-title.tsx"
 
 export function Root(): ReactElement {
   useSessionConnection()
@@ -22,5 +23,10 @@ export function Root(): ReactElement {
   if (protocol === "mismatched") {
     return <ProtocolMismatch />
   }
-  return <Layout screens={LAYOUT_SCREENS} />
+  return (
+    <>
+      <TabTitle />
+      <Layout screens={LAYOUT_SCREENS} />
+    </>
+  )
 }

@@ -1,0 +1,13 @@
+/* セッションを閉じる前の確認の導入文。注意の文だけを、色つきの線と地で目立たせる。 */
+.close-note {
+  display: flex;
+  flex-direction: column;
+  gap: var(--stack-block);
+}
+.close-alert {
+  padding: var(--stack-tight) var(--inline-control);
+  border-inline-start: 3px solid var(--state-ng);
+  background: var(--surface-raised);
+  color: var(--ink);
+  font-weight: 600;
+}

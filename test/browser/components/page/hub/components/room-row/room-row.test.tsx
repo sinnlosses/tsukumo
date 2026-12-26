@@ -89,16 +89,16 @@ function renderRow(
 
 describe("RoomRow", () => {
   test("ハブが起こした部屋の番号の札は、中継が整う前の印を持つ", () => {
-    const { body } = renderRow(SPAWNED, fakePage({}))
-    const number = within(body).getByText("2")
+    const { row } = renderRow(SPAWNED, fakePage({}))
+    const number = within(row).getByText("2")
 
     expect(number.dataset.owner).toBe("spawned")
     expect(number.dataset.keyReady).toBe("false")
   })
 
   test("外の部屋は番号の札の持ち主で示し、行に「外」の字を出さない", () => {
-    const { row, body } = renderRow(EXTERNAL, fakePage({ keyReady: true }))
-    const number = within(body).getByText("2")
+    const { row } = renderRow(EXTERNAL, fakePage({ keyReady: true }))
+    const number = within(row).getByText("2")
 
     expect(number.dataset.owner).toBe("external")
     expect(number.dataset.keyReady).toBe("true")
@@ -125,9 +125,9 @@ describe("RoomRow", () => {
   })
 
   test("一覧でほかの部屋を選んでいるあいだ、最新のセリフを吹き出しに出す", () => {
-    const { body } = renderRow(SPAWNED, fakePage({ digest: DIGEST }))
+    const { row } = renderRow(SPAWNED, fakePage({ digest: DIGEST }))
 
-    expect(within(body).getByText("架空のセリフ")).toBeDefined()
+    expect(within(row).getByText("架空のセリフ")).toBeDefined()
   })
 
   test("一覧で選んでいる部屋の本体は押されている", () => {

@@ -10,6 +10,7 @@
 import { useRef, type RefObject } from "react"
 
 import { FRAME_ERROR_REASON } from "../../../../../shared/frame-error-reason.ts"
+import { roomNameOfPage } from "../../../../domain/room.ts"
 import {
   WORK_WORD_LABEL,
   workToneOf,
@@ -22,10 +23,10 @@ import { SCREEN_NAV_ITEMS, type NavScreen, type Screen } from "../../../../store
 import { useNavDrawer, type NavDrawerTab } from "../../../../stores/nav-drawer.ts"
 import { startNewSession } from "../../../../stores/new-session-return.ts"
 import { enterScreen, useScreen, useScreenHref } from "../../../../stores/screen.tsx"
+import { useSessionSidebar } from "../../../../stores/session-sidebar.ts"
 import { useRestartRefused, useSession } from "../../../../stores/session.ts"
 import { useSettingsRequest } from "../../../../stores/settings-request.ts"
 import { returnFocus } from "../../../../utils/focus-return.ts"
-import { roomName } from "../domain/room.ts"
 import { SETTINGS_GEAR_DOM_ID } from "../domain/settings-gear-dom-id.ts"
 import { useCharacterPicker, type ScreenNavCharacterPicker } from "./use-character-picker.ts"
 import type { PhoneHeadSource } from "./use-phone-head.ts"
@@ -201,8 +202,12 @@ export function useScreenNav(): ScreenNavView {
   }, [settingsOpen, settingsOpener])
   const work = useCurrentWork(ref)
   const character = useCharacterPicker()
-  const currentRoom = currentRoomName()
-  const { tag: sessionTag, switcher } = useSessionSwitcher(currentRoom, useProjectName())
+  const namedByRow = useSessionSidebar((state) => state.placement.kind === "beside")
+  const { tag: sessionTag, switcher } = useSessionSwitcher({
+    room: roomNameOfPage(window.location),
+    project: useProjectName(),
+    namedByRow,
+  })
   const phoneWidth = usePhoneWidth()
   const headSource: PhoneHeadSource | undefined = phoneWidth
     ? {
@@ -288,18 +293,4 @@ export function useScreenNav(): ScreenNavView {
     headSource,
     ref,
   }
-}
-
-/** `location.port` が空文字のときに補う、http の既定ポート（URL がポートを省いた形のとき）。 */
-const DEFAULT_HTTP_PORT = 80
-
-/**
- * この tsukumo の部屋の名前。
- * どの部屋かの正典は、このページを配っている URL のポート（サーバがそのポートで待っている）で、サーバから送り直してもらう値ではないので状態には乗せない。
- *
- * 購読はしない（ポートはページの一生の間変わらない）。
- */
-function currentRoomName(): string {
-  const port = window.location.port
-  return roomName(port === "" ? DEFAULT_HTTP_PORT : Number(port))
 }

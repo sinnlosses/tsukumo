@@ -1,4 +1,4 @@
-// 帯の左端の部屋の名前と、いまのセッションの短縮IDの札。
+// 帯の左端の部屋の名前と、いまのセッションの短縮IDの札。横に並べたサイドバーの行が名乗るあいだは、短縮IDだけになる。
 // 「浅葱の間 - FA」のうち短縮IDだけがボタンで、押すと切り替え画面が開く（プルダウンにはしない）。
 // ボタンへのホバーかフォーカスで、いまのセッションの一行（ID・始まった時刻・依頼の数・「押して切り替え」）を下に出す。
 //
@@ -44,14 +44,15 @@ export function ScreenNavSessionTag(props: ScreenNavSessionTagProps): ReactEleme
         props.placement === "character-picker" && styles["is-picker"],
       )}
     >
-      {props.placement === "screen-nav" ? (
+      {props.placement === "screen-nav" && tag.title.kind !== "named-by-row" && (
         <>
           <SessionTagTitle title={tag.title} />
           <span className={styles["screen-nav-session-tag-dash"]} aria-hidden="true">
             -
           </span>
         </>
-      ) : (
+      )}
+      {props.placement === "character-picker" && (
         <span className={styles["screen-nav-session-tag-picker-room"]}>{tag.title.room}</span>
       )}
       <Tooltip
@@ -82,7 +83,7 @@ export function ScreenNavSessionTag(props: ScreenNavSessionTagProps): ReactEleme
 }
 
 type SessionTagTitleProps = {
-  readonly title: ScreenNavSessionTitle
+  readonly title: Exclude<ScreenNavSessionTitle, { readonly kind: "named-by-row" }>
 }
 
 function SessionTagTitle(props: SessionTagTitleProps): ReactElement {

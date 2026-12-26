@@ -122,12 +122,6 @@ export type InquiryLink =
   | { readonly kind: "online" }
   | { readonly kind: "offline"; readonly title: string }
 
-/** 許可する側と拒む側の選択肢のラベル。並びがそのまま番号になる。 */
-export type AllowOrDenyLabels = readonly [allow: string, deny: string]
-
-export const PERMISSION_LABELS = ["許可", "拒否"] as const satisfies AllowOrDenyLabels
-export const DENIAL_LABELS = ["一度だけ許可", "断る"] as const satisfies AllowOrDenyLabels
-
 /**
  * 選択肢を札の行へ畳む。並びはおすすめ → それ以外の辞書順（`sortQuestionOptions`）で、番号はその並びで振る。
  *

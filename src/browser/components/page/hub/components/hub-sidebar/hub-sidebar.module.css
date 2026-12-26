@@ -9,7 +9,6 @@
   --hub-sidebar-hairline: 1px;
   --hub-sidebar-row-radius: 6px;
   --hub-sidebar-mark-radius: 5px;
-  --hub-sidebar-badge-radius: 4px;
   /* レーンの行の字を、部屋の行の本文（顔の右）にそろえる。 */
   --hub-sidebar-lane-indent: 40px;
   position: relative;

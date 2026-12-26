@@ -169,7 +169,7 @@ function wiringDriverOf(
         driver: {
           kind: "fake",
           session: reading.session,
-          scene: driver.scene,
+          scenes: driver.scenes,
           sceneUntil: driver.sceneUntil,
         },
       }

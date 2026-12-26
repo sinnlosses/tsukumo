@@ -175,8 +175,10 @@
 .layout-ground::before {
   content: "";
   position: absolute;
+  /* 左は並べたセッションのサイドバーの裏まで広げ、事前にぼかした絵（窓の大きさで作る）と位置をそろえる。 */
   inset: calc(-1 * var(--screen-nav-gap)) calc(-1 * var(--page-padding))
-    calc(-1 * var(--page-padding));
+    calc(-1 * var(--page-padding))
+    calc(-1 * (var(--page-padding) + var(--session-sidebar-room, 0px)));
   z-index: -1;
   background-image:
     linear-gradient(var(--character-veil), var(--character-veil)),
@@ -224,7 +226,7 @@
 .layout-side {
   display: contents;
 }
-/* 中くらいのビューポート幅でだけ出る柱。 */
+/* 会話の画面に残る幅が中くらいのときだけ出る柱。 */
 .layout-rail {
   display: none;
 }

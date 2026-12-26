@@ -15,16 +15,13 @@ import {
   type RefObject,
 } from "react"
 
-import { useEventListener } from "../../../../../../hooks/use-event-listener.ts"
 import { useExternalSync } from "../../../../../../hooks/use-external-sync.ts"
 import { useHeightVariableRef } from "../../../../../../hooks/use-height-variable-ref.ts"
 import { usePopover } from "../../../../../../hooks/use-popover.ts"
 import { useLayoutSplitReset } from "../../../../../../stores/layout-split-reset.ts"
+import { useSessionSidebar } from "../../../../../../stores/session-sidebar.ts"
 import { reportSplitRelease } from "../domain/split-release-report.ts"
 import { DEFAULT_SPLIT, loadSplit, saveSplit, type Split } from "../domain/split.ts"
-
-// 柱を出す中くらいのビューポート幅の `@media` と同じ字にする。
-const RAIL_TIER_QUERY = "(min-width: 761px) and (max-width: 1100px)"
 
 // 幅を持つ CSS カスタムプロパティ。CSS 側のフォールバック値（breakpoint/wide.css と breakpoint/pillar.css）は `DEFAULT_SPLIT` と一致させること。
 const LEFT_WIDTH_VARIABLE = "--layout-left-width"
@@ -60,7 +57,7 @@ export type UseConversationLayoutResult = {
     /** サイドシートの配置先。この中を押しても閉じない。 */
     readonly sheetRef: RefObject<HTMLDivElement | null>
     readonly id: string
-    /** 中くらいのビューポート幅で、柱からサイドバーを重ねて開いているか。 */
+    /** 会話の画面に残る幅が中くらいのとき、柱からサイドバーを重ねて開いているか。 */
     readonly open: boolean
     readonly onToggle: () => void
     readonly toggleRef: RefCallback<HTMLButtonElement>
@@ -83,16 +80,14 @@ export function useConversationLayout(): UseConversationLayoutResult {
   const sidebar = usePopover({ rootRef: sideRef, extraRootRefs: [sheetRef], onReset: () => {} })
   const { open: sidebarOpen, close: closeSidebar } = sidebar
 
-  const [tier] = useState(() => window.matchMedia(RAIL_TIER_QUERY))
-  useEventListener(
-    tier,
-    "change",
-    () => {
-      if (!tier.matches) {
-        closeSidebar()
-      }
-    },
-    { enabled: sidebarOpen },
+  useExternalSync(
+    () =>
+      useSessionSidebar.subscribe((next, previous) => {
+        if (previous.tier === "rail" && next.tier !== "rail") {
+          closeSidebar()
+        }
+      }),
+    [closeSidebar],
   )
 
   // 仕切りを離したとき・既定に戻すときだけ通る、幅の唯一の更新点。

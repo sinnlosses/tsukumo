@@ -40,8 +40,9 @@ export async function registerExitAndOpenView(options: {
     registerExit: () => {
       stopSessionOnExit(
         () => {
-          for (const { slot } of sessions.entries()) {
-            sessions.remove(slot)?.manager.close()
+          // レジストリから外すと、開いているタブが接続の切断より先に0件の一覧を受け取り、会話の画面を消す。
+          for (const { entry } of sessions.entries()) {
+            entry.manager.close()
           }
         },
         usageLogs.closeAll,

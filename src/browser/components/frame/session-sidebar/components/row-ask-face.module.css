@@ -1,0 +1,131 @@
+/* 行の吹き出しに出す答え待ちの問いと、答えるボタン。字の段と字の色は吹き出し（`.speech`）から受け継ぐ。
+   行の中身は押下を下の押せる面へ通すので、ボタンだけが自分で受ける。
+   高さは行に合わせて詰め、指で押す狭い画面では広げる。 */
+.row-ask {
+  --ask-control-height: 22px;
+  --ask-option-radius: 6px;
+  --ask-gap: 6px;
+  --ask-button-inset: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: var(--stack-tight);
+  min-width: 0;
+}
+@media (max-width: 760px) and (pointer: coarse) {
+  .row-ask {
+    --ask-control-height: 36px;
+    --ask-button-inset: 18px;
+  }
+}
+.row-ask button {
+  pointer-events: auto;
+}
+
+.ask-heading {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.ask-heading:empty,
+.ask-notice:empty {
+  display: none;
+}
+.ask-position {
+  color: var(--ink-soft);
+  font-weight: normal;
+  font-variant-numeric: tabular-nums;
+}
+.ask-target {
+  font-family: var(--font-mono);
+  font-size: inherit;
+  font-weight: normal;
+}
+.ask-detail {
+  overflow-wrap: anywhere;
+}
+
+.ask-actions,
+.ask-foot,
+.foot-start {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ask-gap);
+  align-items: center;
+}
+.answer-button {
+  --size-element-sm: var(--ask-control-height);
+  padding-block: 0;
+  padding-inline: var(--ask-button-inset);
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-pill);
+  background: var(--surface);
+  font-size: var(--font-size-xs);
+  font-weight: normal;
+}
+.ask-actions .answer-button:first-child {
+  border-color: var(--state-warn);
+}
+
+.ask-options {
+  display: flex;
+  flex-direction: column;
+  gap: var(--stack-tight);
+}
+.ask-option {
+  display: flex;
+  gap: var(--ask-gap);
+  align-items: center;
+  box-sizing: border-box;
+  min-height: var(--ask-control-height);
+  padding: var(--room-row-line-gap) var(--ask-gap);
+  border: 1px solid var(--rule);
+  border-radius: var(--ask-option-radius);
+  background: var(--surface);
+}
+.ask-option[aria-disabled="true"] {
+  opacity: 0.5;
+}
+.option-number {
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  box-sizing: border-box;
+  width: 14px;
+  height: 14px;
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-round);
+  font-size: var(--room-fine-print-size);
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+.option-text {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.option-badge {
+  flex: none;
+  color: var(--ink-soft);
+  font-size: var(--room-fine-print-size);
+}
+
+.ask-notice {
+  color: var(--state-warn);
+  overflow-wrap: anywhere;
+}
+.ask-foot {
+  justify-content: space-between;
+}
+.foot-button,
+.ask-toggle {
+  --size-element-sm: var(--ask-control-height);
+  padding: 0 var(--inline-tight);
+  font-size: var(--font-size-xs);
+  font-weight: normal;
+}
+.foot-button {
+  color: var(--ink-soft);
+}
+.ask-toggle {
+  padding-inline-start: 0;
+  color: var(--state-warn);
+}

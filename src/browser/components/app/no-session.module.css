@@ -1,0 +1,6 @@
+/* 開いているセッションが無いときの面。残りの幅の中ほどに1行を置く。 */
+.no-session {
+  display: grid;
+  place-items: center;
+  min-height: calc(100dvh - 2 * var(--page-padding));
+}

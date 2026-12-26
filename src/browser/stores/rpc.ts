@@ -3,14 +3,14 @@
 import { RPC_PATH } from "../../shared/rpc.ts"
 import { sessionTokenUrl } from "../domain/session-token-url.ts"
 import { createRpc } from "../lib/rpc.ts"
-import { useSessionOverview } from "./session-overview.ts"
+import { shownSlotOf, useSessionOverview } from "./session-overview.ts"
 
 export const rpc = createRpc({
   resolveUrl: () =>
     new URL(sessionTokenUrl(RPC_PATH, window.location.href), window.location.href).href,
   // `fetch` も呼ぶたびに引く。client はモジュールに1つだけ置くので、握ったままだとページが後から差し替えた `fetch` を使わない。
   fetch: (request, init) => globalThis.fetch(request, init),
-  shownSlot: () => useSessionOverview.getState().shownSlot,
+  shownSlot: () => shownSlotOf(useSessionOverview.getState().shown),
 })
 
 /** `url` を取りに行った応答の状態。届かなければ `"unreachable"`。 */

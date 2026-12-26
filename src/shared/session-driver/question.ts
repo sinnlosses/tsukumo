@@ -54,9 +54,10 @@ export const FREE_TEXT_OPTION_LABEL = "その他"
  * - 自由入力（{@link FREE_TEXT_OPTION_LABEL}）だけは並べ替えに混ぜず、末尾に固定する
  *   （札には出さない選択肢だが、並べ替えの結果が含めてきたかどうかで変わらないようにする）
  */
-export function sortQuestionOptions(options: readonly QuestionOption[]): readonly QuestionOption[] {
-  const byLabel = (a: QuestionOption, b: QuestionOption): number =>
-    a.label.localeCompare(b.label, "ja")
+export function sortQuestionOptions<T extends Pick<QuestionOption, "label">>(
+  options: readonly T[],
+): readonly T[] {
+  const byLabel = (a: T, b: T): number => a.label.localeCompare(b.label, "ja")
   const rest = options.filter((option) => option.label !== FREE_TEXT_OPTION_LABEL)
   return [
     ...rest.filter((option) => isRecommendedLabel(option.label)).toSorted(byLabel),

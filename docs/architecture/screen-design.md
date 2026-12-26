@@ -85,6 +85,7 @@
 | `docs/architecture/screen-design/principle-and-type.md`                      | 画面のデザインの前置き、6つの原則、書体・文字の段・行間と幅。                                                                                                                              |
 | `docs/architecture/screen-design/report-head.md`                             | レポートの頭の合図の行（検証結果・フェーズごとの時間）、ファイルの部品、レポートの部品のあき。                                                                                             |
 | `docs/architecture/screen-design/scene-behavior.md`                          | 場面ごとのキャラビューの吹き出し・表情・動きの早見表と、13.13 の採らなかった案。                                                                                                           |
+| `docs/architecture/screen-design/session-sidebar.md`                         | 本体のページの左に置くセッションのサイドバーの置き方と段、情報の置き場、頭と行、行の中の答え、選択とフォーカス、キー、幅、閉じる操作。                                                     |
 | `docs/architecture/screen-design/setting-place.md`                           | 帯・サイドバー・歯車・キャラクター画面への割り振り、新しいセッションの既定、話しかける間合い、演出の速さ、キャラクターの切り替えの覚え方（13.6 設定の配置先の前半）。                      |
 | `docs/architecture/screen-design/stage-and-paper-yardstick.md`               | 「舞台と紙」（案A）に作り直す画面の6場面（迎える・頼む・待つ・答える・読む・戻る）ごとの合格の画・数の物差しと目標・手本の製品と、作り直す前の画面の値。                                   |
 | `docs/architecture/screen-design/token-usage-review.md`                      | トークン消費の画面の「減らし方を見てもらう」区画の文言・配置・押せない条件・経過時間の書式と、結果の場面。                                                                                 |

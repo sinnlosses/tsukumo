@@ -3,6 +3,7 @@
 
 import { create } from "zustand"
 
+import { onSessionSwitch } from "../../../../stores/session-overview.ts"
 import { useSession } from "../../../../stores/session.ts"
 import { announcementsBetween } from "../domain/session-announcement.ts"
 
@@ -25,6 +26,9 @@ export const useAnnouncement = create<AnnouncementState>()((set, get) => {
     if (texts.length > 0) {
       set({ batch: { id: get().batch.id + 1, texts } })
     }
+  })
+  onSessionSwitch(() => {
+    set({ batch: { id: get().batch.id + 1, texts: [] } })
   })
   return { batch: { id: 0, texts: [] } }
 })

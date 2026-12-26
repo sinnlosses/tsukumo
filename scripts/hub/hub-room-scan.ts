@@ -2,7 +2,7 @@
 
 import { basename } from "node:path"
 
-import { roomName } from "../../src/browser/components/frame/screen-nav/domain/room.ts"
+import { roomName } from "../../src/browser/domain/room.ts"
 import { userHomeDir } from "../../src/server/adapter/tsukumo-home.ts"
 import {
   defaultInstanceLocationDir,
