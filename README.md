@@ -88,13 +88,13 @@ macOS の zsh を前提に書いています（bash なら `~/.zshrc` を `~/.ba
 
 ### 0. 前もって用意するもの
 
-| 用意するもの                                        | 何に使うか                                                                                                              | 確かめ方                     |
-| --------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- | ---------------------------- |
-| [mise](https://mise.jdx.dev/getting-started.html)   | Node 26 と pnpm 12 と D2 を、リポジトリの `mise.toml` が固定した版で入れる（D2 は書き手が図を撮るときだけ使う）         | `mise --version`             |
-| Claude Code へのログイン                            | tsukumo は Claude Code を子プロセスとして起こす。実行ファイルは `pnpm install` で入る Agent SDK に同梱されている        | 普段どおり `claude` が使える |
-| [Orca](https://www.onorca.dev/)（無くても起動する） | 画面を出すホストの1つ。Orca の中で起こすと、起動時に Orca のタブが自動で開く。外で起こすと macOS の既定のブラウザで開く | `which orca`                 |
+| 用意するもの                                      | 何に使うか                                                                                                                                | 確かめ方                     |
+| ------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------- |
+| [mise](https://mise.jdx.dev/getting-started.html) | Node 26 と pnpm 12 と D2 を、リポジトリの `mise.toml` が固定した版で入れる（D2 は書き手が図を撮るときだけ使う）                           | `mise --version`             |
+| Claude Code へのログイン                          | tsukumo は Claude Code を子プロセスとして起こす。実行ファイルは `pnpm install` で入る Agent SDK に同梱されている                          | 普段どおり `claude` が使える |
+| [cmux](https://cmux.com/)（無くても起動する）     | 画面を出すホストの1つ。cmux の中で起こすと、起動時に cmux の埋め込みブラウザのタブが自動で開く。外で起こすと macOS の既定のブラウザで開く | `which cmux`                 |
 
-Orca の外では macOS の `open` で既定のブラウザに開きます。`open` が失敗したときや `TSUKUMO_HOST=none` のときはタブが自動で開かないだけで、配信は続きます。起動時に表示される URL を手で
+cmux の外では macOS の `open` で既定のブラウザに開きます。`open` が失敗したときや `TSUKUMO_HOST=none` のときはタブが自動で開かないだけで、配信は続きます。起動時に表示される URL を手で
 ブラウザに開いてください。`tsukumo` コマンド自身は mise の `node`（手順1で入れた版）を自分で
 見つけて起こすので、`mise activate` などのシェル連携は要りません。
 
@@ -129,7 +129,7 @@ cd ~/path/to/your-project
 tsukumo
 ```
 
-次の表示が出れば起動できています。この URL のページが、Orca の中なら Orca のタブで、cmux の中なら cmux のタブで、外なら既定のブラウザで自動で開きます。
+次の表示が出れば起動できています。この URL のページが、cmux の中なら cmux のタブで、外なら既定のブラウザで自動で開きます。
 
 ```
 tsukumo is running
@@ -243,7 +243,7 @@ pnpm run lint                  # oxlint（lint:fix で直す）
 pnpm run format                # ADR の一覧表と用語集の索引を見出しから書き直し、oxlint の fix（型情報なし）を当てて、oxfmt で自動整形（--check は format:check）
 pnpm run build                 # ブラウザ側（src/browser/）を dist/browser/ に組み立てる（入力が前回と同じなら飛ばす）。起動時には組み立てない
                               #   ので、pnpm install のあとと src/browser/ を直したあとに打つ
-pnpm run start                 # セッションを起こし、ページをホスト（Orca か既定のブラウザ）に開く（`tsukumo` コマンドと同じ。
+pnpm run start                 # セッションを起こし、ページをホスト（cmux か既定のブラウザ）に開く（`tsukumo` コマンドと同じ。
                               #   TSUKUMO_OPEN_VIEW=0 で自動オープンを止める。本物の claude を子プロセスで起こす。
                               #   成果物か vendor/tsukumo-plugins が無ければ前提不足で止まり、ソースの指紋が組み立て時と違えば1行知らせて古いまま配る）
 pnpm run dev                   # pnpm run build のあと、start と同じ経路を --dev で起こす。src/browser/ を変えて保存すると
@@ -258,7 +258,7 @@ tsukumo-hub [N]                # 部屋を iframe の格子に並べていまの
                               #   番号の枠が破線の部屋は古い tsukumo で、中で打ったキーは格子に届かない（起こし直すと効く）
                               #   サイドバーの行に部屋の状態（答え待ち・作業中・失敗）を、タブの題と同じ記号と語で出す。
                               #   完了・止めたは、その部屋を開いていないあいだに終わったときだけ出し、開いたら外す（格子を再読み込みしても残る）
-                              #   外の部屋（「外」の印）は、ホストが orca か cmux ならマスの頭と行のメニューの「元のタブへ」でその部屋の実際のタブ（別の作業ツリー・ワークスペースでも）へ移る。
+                              #   外の部屋（「外」の印）は、ホストが cmux ならマスの頭と行のメニューの「元のタブへ」でその部屋の実際のタブ（別の作業ツリー・ワークスペースでも）へ移る。
                               #   タブが無ければ開かずにそのマスか行へ「タブが見つからない」と出す（cmux は今のウィンドウの中だけを探す）
 pnpm run catalog               # 状態ごとの画面を撮り索引 HTML を書く（--only <名前>・--out・--help。`--` なし）。docs/guide/screen-tour.md
 node scripts/runtime/stop.ts   # 動いている tsukumo を一覧する（--port <n> でそれ1つだけ止める。pkill / killall は
