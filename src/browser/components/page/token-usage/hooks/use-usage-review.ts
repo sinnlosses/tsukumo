@@ -152,6 +152,7 @@ export type UsageReviewResultProposalView = {
 export type UseUsageReviewResult = {
   /** キャラクターの顔（`<CharacterFace>`。ふだん・見直し中・結果のどれにも出す）。 */
   readonly face: CharacterFaceInfo
+  readonly characterName?: string
 } & (
   | {
       readonly kind: "idle"
@@ -210,6 +211,7 @@ export function useUsageReview(): UseUsageReviewResult {
   const now = useNowWhile(ticking)
 
   const face = characterFaceInfo(character)
+  const characterName = character?.name
   const start = () => {
     setViewingPrevious(false)
     void dispatch.usageReview.start()
@@ -231,6 +233,7 @@ export function useUsageReview(): UseUsageReviewResult {
     return {
       kind: "running",
       face,
+      characterName,
       elapsedText: elapsedText(usageReview.startedAt),
       speech: usageReview.speech,
       onInterrupt: interrupt,
@@ -242,6 +245,7 @@ export function useUsageReview(): UseUsageReviewResult {
     return {
       kind: "result",
       face,
+      characterName,
       ...resultView(usageReview.reviewedAt, usageReview.findings, proposalActions),
       retry: availability,
       onRetry: start,
@@ -253,6 +257,7 @@ export function useUsageReview(): UseUsageReviewResult {
     return {
       kind: "result",
       face,
+      characterName,
       ...resultView(previousUsageReview.reviewedAt, previousUsageReview.findings, proposalActions),
       retry: availability,
       onRetry: start,
@@ -263,6 +268,7 @@ export function useUsageReview(): UseUsageReviewResult {
   return {
     kind: "idle",
     face,
+    characterName,
     start: availability,
     onStart: start,
     previousReview: previousReviewView(previousUsageReview, () => setViewingPrevious(true)),

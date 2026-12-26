@@ -98,7 +98,7 @@ export type UsageReview =
 export type UsageProposalRunOutcome = "succeeded" | "failed" | "interrupted"
 
 /**
- * 提案の実行（「tsukumo に頼む」「タスクにする」）の状態。`key` は実行した提案の識別子（{@link usageProposalKey}）。
+ * 提案の実行（「<名前>に頼む」「タスクにする」）の状態。`key` は実行した提案の識別子（{@link usageProposalKey}）。
  *
  * - `idle`: まだ1度も実行していない
  * - `running`: 実行中。`startedAt` は始まった時刻

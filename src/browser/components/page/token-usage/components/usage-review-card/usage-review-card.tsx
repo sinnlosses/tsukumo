@@ -25,7 +25,6 @@ import { UsageProposalCard } from "./usage-proposal-card.tsx"
 import styles from "./usage-review-card.module.css"
 
 const SECTION_LABEL = "減らし方を見てもらう"
-const IDLE_HEADING = "tsukumo に減らし方を見てもらう"
 const IDLE_NOTE =
   "直近の使い方（モデル・ツール・キャッシュ・コンテキスト）から、効きそうな見直しを挙げます。" +
   "見るだけで、設定は変えません。"
@@ -41,12 +40,6 @@ const EFFECTS_LABEL = "前に採用した提案のいま"
 const EFFECT_UNMEASURED_LABEL = "測れなかった"
 const BURST_LABEL = "1 回きりの大口"
 const BURST_EXCLUDED_NOTE = "提案の割合は、これを除いた恒常の消費で数えた"
-
-const ADOPTION_VIA_LABELS = {
-  delegate: "tsukumo に頼んだ",
-  task: "タスクにした",
-  self: "自分でやった",
-} as const satisfies Record<UsageProposalFollowUp, string>
 
 type UsageReviewCardProps = {
   readonly review: UseUsageReviewResult
@@ -88,7 +81,7 @@ function IdleReviewCard(props: {
         wrap="nowrap"
         className={styles["usage-review-body"]}
       >
-        <span className={styles["usage-review-heading"]}>{IDLE_HEADING}</span>
+        <span className={styles["usage-review-heading"]}>{idleHeading(review.characterName)}</span>
         <span className={styles["usage-review-note"]}>{IDLE_NOTE}</span>
       </VStack>
       <div className={styles["usage-review-actions"]}>
@@ -259,15 +252,17 @@ function ResultReviewCard(props: {
           className={styles["usage-review-face"]}
         />
         <div className={styles["usage-review-result-bubble"]}>
-          <Text
-            element="span"
-            size="label"
-            tone="accent"
-            weight="bold"
-            className={styles["usage-review-result-bubble-label"]}
-          >
-            tsukumo
-          </Text>
+          {review.characterName !== undefined && (
+            <Text
+              element="span"
+              size="label"
+              tone="accent"
+              weight="bold"
+              className={styles["usage-review-result-bubble-label"]}
+            >
+              {review.characterName}
+            </Text>
+          )}
           <p className={styles["usage-review-result-bubble-text"]}>{review.headline}</p>
         </div>
         <div className={styles["usage-review-result-meta"]}>
@@ -313,7 +308,9 @@ function ResultReviewCard(props: {
         </div>
       </div>
 
-      {review.effects.length > 0 && <AdoptedEffects effects={review.effects} />}
+      {review.effects.length > 0 && (
+        <AdoptedEffects effects={review.effects} characterName={review.characterName} />
+      )}
 
       {review.proposals.length === 0 ? (
         <p className={styles["usage-review-note"]}>{EMPTY_PROPOSALS_NOTE}</p>
@@ -323,6 +320,7 @@ function ResultReviewCard(props: {
             <UsageProposalCard
               key={proposal.key}
               proposal={proposal}
+              characterName={review.characterName}
               blockedReason={blockedReason}
             />
           ))}
@@ -337,8 +335,12 @@ function ResultReviewCard(props: {
 }
 
 /** 採用した提案の前後。「前に採用した提案のいま」を区画の頭（吹き出しの下）に1か所だけ出す。 */
-function AdoptedEffects(props: { readonly effects: readonly UsageProposalEffect[] }): ReactElement {
-  const { effects } = props
+function AdoptedEffects(props: {
+  readonly effects: readonly UsageProposalEffect[]
+  readonly characterName?: string
+}): ReactElement {
+  const { effects, characterName } = props
+  const viaLabels = adoptionViaLabels(characterName)
 
   return (
     <section className={styles["usage-review-effects"]} aria-label={EFFECTS_LABEL}>
@@ -353,7 +355,7 @@ function AdoptedEffects(props: { readonly effects: readonly UsageProposalEffect[
               : `${String(effect.currentValue)}${effect.adoption.metric.unit}`}
           </span>
           <span className={styles["usage-review-effect-sub"]}>
-            {`${adoptedOnLabel(effect.adoption.adoptedAt)} に${ADOPTION_VIA_LABELS[effect.adoption.via]} · どちらも直近 ${String(effect.days)} 日`}
+            {`${adoptedOnLabel(effect.adoption.adoptedAt)} に${viaLabels[effect.adoption.via]} · どちらも直近 ${String(effect.days)} 日`}
           </span>
         </div>
       ))}
@@ -374,6 +376,22 @@ function BurstNote(props: { readonly burst: UsageReviewBurst }): ReactElement {
       <span>{BURST_EXCLUDED_NOTE}</span>
     </p>
   )
+}
+
+function idleHeading(characterName?: string): string {
+  return characterName === undefined
+    ? "減らし方を見てもらう"
+    : `${characterName}に減らし方を見てもらう`
+}
+
+function adoptionViaLabels(
+  characterName?: string,
+): Readonly<Record<UsageProposalFollowUp, string>> {
+  return {
+    delegate: characterName === undefined ? "頼んだ" : `${characterName}に頼んだ`,
+    task: "タスクにした",
+    self: "自分でやった",
+  }
 }
 
 function adoptedOnLabel(epochMilliseconds: number): string {

@@ -266,7 +266,7 @@ export type SessionState = {
    */
   readonly previousUsageReview: PreviousUsageReview
   /**
-   * 結果の提案の実行（「tsukumo に頼む」「タスクにする」）の状態。源は見直しのイベントだけで、{@link usageReview} と同じく会話のターンでは動かさない。
+   * 結果の提案の実行（「<名前>に頼む」「タスクにする」）の状態。源は見直しのイベントだけで、{@link usageReview} と同じく会話のターンでは動かさない。
    */
   readonly usageProposalRun: UsageProposalRun
   /**

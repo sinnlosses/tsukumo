@@ -93,7 +93,7 @@ const proposalInput = z.object({
   followUp: z
     .enum(USAGE_PROPOSAL_FOLLOW_UPS)
     .describe(
-      "押すボタン。delegate（tsukumo に頼む。その場で設定やファイルを直せば済む）/ task（タスクにする。あとでやる作業）/ self（自分でやった。habit だけ）",
+      "押すボタン。delegate（「頼む」のボタン。その場で設定やファイルを直せば済む）/ task（タスクにする。あとでやる作業）/ self（自分でやった。habit だけ）",
     ),
 })
 

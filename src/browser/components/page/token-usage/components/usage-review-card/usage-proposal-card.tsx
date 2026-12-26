@@ -14,6 +14,7 @@ import type {
   UsageProposalSource,
 } from "../../../../../../shared/usage/usage-proposal.ts"
 import type { UsageProposalRunOutcome } from "../../../../../../shared/usage/usage-review.ts"
+import { askLabel } from "../../../../../domain/ask-label.ts"
 import { formatCount } from "../../../../../utils/format-count.ts"
 import { Button } from "../../../../ui/button/button.tsx"
 import { Collapsible } from "../../../../ui/collapsible/collapsible.tsx"
@@ -72,19 +73,13 @@ const RUN_OUTCOME_LABELS = {
   interrupted: "止めた",
 } as const satisfies Record<UsageProposalRunOutcome, string>
 
-/** 主ボタンの文言（ボタンは3つに固定）。 */
-const FOLLOW_UP_LABELS = {
-  delegate: "tsukumo に頼む",
-  task: "タスクにする",
-  self: "自分でやった",
-} as const satisfies Record<UsageProposalFollowUp, string>
-
 export function UsageProposalCard(props: {
   readonly proposal: UsageReviewResultProposalView
+  readonly characterName?: string
   /** 主ボタンを押せない理由。無ければ押せる（結果の場面の「もう一度見てもらう」と同じ理由。見送るは常に押せる）。 */
   readonly blockedReason?: string
 }): ReactElement {
-  const { proposal, blockedReason } = props
+  const { proposal, characterName, blockedReason } = props
 
   return (
     <article className={styles["usage-review-proposal"]}>
@@ -141,7 +136,7 @@ export function UsageProposalCard(props: {
             weight="normal"
             className={styles["usage-review-proposal-primary-label"]}
           >
-            {FOLLOW_UP_LABELS[proposal.followUp]}
+            {followUpLabels(characterName)[proposal.followUp]}
           </Text>
         </Button>
         <Button
@@ -158,6 +153,15 @@ export function UsageProposalCard(props: {
       </div>
     </article>
   )
+}
+
+/** 主ボタンの文言（ボタンは3つに固定）。 */
+function followUpLabels(characterName?: string): Readonly<Record<UsageProposalFollowUp, string>> {
+  return {
+    delegate: askLabel(characterName),
+    task: "タスクにする",
+    self: "自分でやった",
+  }
 }
 
 function EstimateText(props: { readonly estimate: UsageProposalEstimate }): ReactElement {

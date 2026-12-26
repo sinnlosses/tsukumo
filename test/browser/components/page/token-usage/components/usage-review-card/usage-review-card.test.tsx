@@ -44,6 +44,7 @@ const FIXTURE_PROPOSAL_DETAIL = {
 const IDLE_AVAILABLE: UseUsageReviewResult = {
   kind: "idle",
   face: FIXTURE_FACE,
+  characterName: "唐傘",
   start: { kind: "available" },
   onStart: () => {},
   previousReview: { kind: "none" },
@@ -78,6 +79,12 @@ const FIXTURE_STAGES: readonly UsageReviewStageView[] = [
 ]
 
 describe("UsageReviewCard（ふだん）", () => {
+  it("題はキャラクターの名前で組む", () => {
+    const { getByText } = render(<UsageReviewCard review={IDLE_AVAILABLE} />)
+
+    expect(getByText("唐傘に減らし方を見てもらう")).not.toBeNull()
+  })
+
   it("ボタンを押すと依頼が1回送られる", () => {
     let started = 0
     const review: UseUsageReviewResult = { ...IDLE_AVAILABLE, onStart: () => (started += 1) }
@@ -200,6 +207,7 @@ describe("UsageReviewCard（結果）", () => {
   const resultReview: UseUsageReviewResult = {
     kind: "result",
     face: FIXTURE_FACE,
+    characterName: "唐傘",
     reviewedAtLabel: "09-23 15:40",
     periodLabel: "直近 7 日",
     headline: "見てきたぞ！ 効きそうなのは 2 つ。",
@@ -219,7 +227,8 @@ describe("UsageReviewCard（結果）", () => {
     expect(getByText("長いセッションは区切る")).not.toBeNull()
     expect(getByText("大")).not.toBeNull()
     expect(getByText("中")).not.toBeNull()
-    expect(getByText("tsukumo に頼む")).not.toBeNull()
+    expect(getByText("唐傘に頼む")).not.toBeNull()
+    expect(getByText("唐傘")).not.toBeNull()
     expect(getByText("タスクにする")).not.toBeNull()
     expect(getByText("09-23 15:40 · 直近 7 日")).not.toBeNull()
     expect(getByText("見てきたぞ！ 効きそうなのは 2 つ。")).not.toBeNull()
@@ -256,7 +265,7 @@ describe("UsageReviewCard（結果）", () => {
     const { getByText, queryByText } = render(<UsageReviewCard review={review} />)
 
     expect(getByText("自分でやった")).not.toBeNull()
-    expect(queryByText("tsukumo に頼む")).toBeNull()
+    expect(queryByText("唐傘に頼む")).toBeNull()
     expect(getByText(/使い方の提案なので頼む中身は無い/)).not.toBeNull()
   })
 
@@ -286,6 +295,23 @@ describe("UsageReviewCard（結果）", () => {
 
     expect(getByText("前に採用した提案のいま")).not.toBeNull()
     expect(getByText("9.8% → 3.1%")).not.toBeNull()
+    expect(getByText(/に唐傘に頼んだ/)).not.toBeNull()
+  })
+
+  it("名前が無いパックでは、題・主ボタンを名前なしで組み、名札を出さない", () => {
+    const idle = render(
+      <UsageReviewCard review={{ ...IDLE_AVAILABLE, characterName: undefined }} />,
+    )
+    // 題とボタンが同じ字になる。
+    expect(idle.getAllByText("減らし方を見てもらう")).toHaveLength(2)
+    cleanup()
+
+    const { getByRole, getByText } = render(
+      <UsageReviewCard review={{ ...resultReview, characterName: undefined }} />,
+    )
+    expect(getByRole("button", { name: "頼む" })).not.toBeNull()
+    // 名札があれば、一言の直前に並ぶ。
+    expect(getByText("見てきたぞ！ 効きそうなのは 2 つ。").previousElementSibling).toBeNull()
   })
 
   it("単発の大口が届いていれば末尾に1行出す", () => {
@@ -317,7 +343,7 @@ describe("UsageReviewCard（結果）", () => {
     }
     const { getByRole } = render(<UsageReviewCard review={review} />)
 
-    fireEvent.click(getByRole("button", { name: "tsukumo に頼む" }))
+    fireEvent.click(getByRole("button", { name: "唐傘に頼む" }))
     fireEvent.click(getByRole("button", { name: "見送る" }))
 
     expect(primaryCalled).toBe(1)
@@ -349,7 +375,7 @@ describe("UsageReviewCard（結果）", () => {
     }
     const { getByRole, getByText, getAllByRole } = render(<UsageReviewCard review={review} />)
 
-    for (const name of ["もう一度見てもらう", "tsukumo に頼む"]) {
+    for (const name of ["もう一度見てもらう", "唐傘に頼む"]) {
       expect(getByRole("button", { name }).getAttribute("aria-disabled")).toBe("true")
     }
     expect(getByText("架空の押せない理由。")).not.toBeNull()
@@ -390,6 +416,7 @@ describe("UsageReviewCard（提案の実行の様子）", () => {
   const withRun = (run: UsageReviewResultProposalView["run"]): UseUsageReviewResult => ({
     kind: "result",
     face: FIXTURE_FACE,
+    characterName: "唐傘",
     reviewedAtLabel: "09-23 15:40",
     periodLabel: "直近 7 日",
     headline: "架空の一言。",

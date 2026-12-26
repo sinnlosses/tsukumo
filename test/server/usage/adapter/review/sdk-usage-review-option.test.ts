@@ -210,7 +210,7 @@ describe("usageReviewQueryOptions", () => {
 })
 
 describe("usageProposalQueryOptions", () => {
-  it("tsukumo に頼む口は、ファイルの読み書きと speak だけを許し、Bash もプラグインも載せない", async () => {
+  it("「頼む」の口は、ファイルの読み書きと speak だけを許し、Bash もプラグインも載せない", async () => {
     const options = usageProposalQueryOptions({ ...REQUEST, followUp: "delegate" }, () => {}, true)
 
     expect(await listedToolNames(tsukumoServerOf(options))).toEqual(["speak"])

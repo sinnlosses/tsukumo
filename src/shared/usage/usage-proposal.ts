@@ -71,7 +71,7 @@ export const USAGE_PROPOSAL_IMPACTS = ["large", "medium", "small"] as const
 
 export type UsageProposalImpact = (typeof USAGE_PROPOSAL_IMPACTS)[number]
 
-/** ボタン。`delegate` は「tsukumo に頼む」、`task` は「タスクにする」、`self` は「自分でやった」。 */
+/** ボタン。`delegate` は「<名前>に頼む」、`task` は「タスクにする」、`self` は「自分でやった」。 */
 export const USAGE_PROPOSAL_FOLLOW_UPS = ["delegate", "task", "self"] as const
 
 export type UsageProposalFollowUp = (typeof USAGE_PROPOSAL_FOLLOW_UPS)[number]
