@@ -4,20 +4,30 @@
 // 接続が切れたら、間隔を指数的に伸ばしながら再接続する。読めないフレームは黙って捨てて次のフレームを待つ。
 //
 // 1本の接続の上は、すべて oRPC の手続き。
-// 押し出しも、接続ごとに1回呼ぶ購読の手続き `frame.subscribe` の Event Iterator として届く。
-// 購読が終わったら（投げても）接続を閉じて繋ぎ直す。
-// つなぎ直した購読の最初の `hello` で状態を置き換えるので、途中の取りこぼしを気にしない。
+// 押し出しは2つの購読の Event Iterator として届く。接続ごとに1回呼ぶ全セッションの概況（`frame.overviews`）と、番号の指す1件のフレーム（`frame.subscribe`）。
+// 購読する番号は概況の並びと選んだ番号から決め、変わるたびに古い購読を中断して新しい番号で購読し直す（接続は閉じない）。
+// 中断していない購読が終わったら（投げても）接続を閉じて繋ぎ直す。
+// 購読し直しも繋ぎ直しも最初の `hello` で状態を置き換えるので、途中の取りこぼしを気にしない。
 //
 // サーバは閉じを知らせずに黙りうる（止まった・眠った）ので、開いた接続ごとに `frame.ping` で生存確認を回し、
 // 受信の無い確認が続いたら打ち切る。止まったサーバ相手の close イベントは閉じの手順の時間切れまで来ないので、打ち切りはそれを待たずに切れた扱いへ移る。
 // 打ち切った接続で応答を待っている手続きも、打ち切りの時点で失敗にする（oRPC は close イベントでしか待ちを閉じない）。
 
-import { type ClientContext, type ClientLink, createORPCClient } from "@orpc/client"
+import { type ClientLink, createORPCClient } from "@orpc/client"
 import { RPCLink } from "@orpc/client/websocket"
 import type { ContractRouterClient } from "@orpc/contract"
 
 import type { frameContract } from "../../shared/contract/frame.ts"
 import { parseServerFrame, type ServerFrame } from "../../shared/frame.ts"
+import type { CommandDestination } from "../../shared/rpc.ts"
+import {
+  foldSessionOverviews,
+  parseSessionOverviewChange,
+  type SessionOverview,
+  type SessionOverviewChange,
+} from "../../shared/session/session-overview.ts"
+import type { SessionSlot } from "../../shared/session/session-slot.ts"
+import { slotHeaders } from "../../shared/view-server/session-socket.ts"
 
 const RECONNECT_INITIAL_DELAY_MS = 500
 const RECONNECT_MAX_DELAY_MS = 8000
@@ -29,19 +39,26 @@ const LIVENESS_SILENT_CHECK_LIMIT = 2
 export type ConnectionStatus = "connecting" | "open" | "closed" | "refused"
 
 /** コマンドの手続きを送る口（oRPC の link）。 */
-export type CommandLink = ClientLink<ClientContext>
+export type CommandLink = ClientLink<CommandDestination>
 
 export type SessionSocket = {
   /**
    * コマンドの手続きを送る口。繋ぎ直しても同じもので、その時点の接続へ送る。
    * 接続していない間は送らず、reject する。
+   * 宛先を省けば、最後に `hello` を渡した番号へ送る（付け替えの途中に、まだ描いていない件へ送らない）。
    */
   readonly commandLink: CommandLink
+  /** 購読する件を選ぶ。並びに無い番号なら先頭の件になる。繋がっていなければ、次に繋いだときに効く。 */
+  readonly selectSlot: (slot: SessionSlot) => void
   readonly close: () => void
 }
 
 type SessionSocketHandlers = {
   readonly onFrame: (frame: ServerFrame) => void
+  /** 全セッションの概況が変わるたびに、並びの順の全件で呼ぶ。 */
+  readonly onOverviews: (overviews: readonly SessionOverview[]) => void
+  /** 番号の指す件の `hello` を `onFrame` へ渡す直前に呼ぶ。 */
+  readonly onSlotShown: (slot: SessionSlot) => void
   readonly onStatusChange: (status: ConnectionStatus) => void
   /**
    * 一度も開かずに閉じた接続のあとに呼ぶ。サーバが照合で断ったか（true）。
@@ -50,7 +67,13 @@ type SessionSocketHandlers = {
   readonly confirmRefused: () => Promise<boolean>
 }
 
-type FrameClient = ContractRouterClient<{ readonly frame: typeof frameContract }>
+type FrameClient = ContractRouterClient<
+  { readonly frame: typeof frameContract },
+  CommandDestination
+>
+
+/** 番号の指す1件の購読。`aborter` は付け替えるときだけ鳴らす。 */
+type SlotSubscription = { readonly slot: SessionSlot; readonly aborter: AbortController }
 
 /**
  * 1本の接続。
@@ -62,10 +85,12 @@ type Connection = {
   readonly link: CommandLink
   readonly retire: () => void
   /**
-   * `retire` で abort する打ち切りの合図。
+   * `retire` で abort する打ち切りの合図。以後に届いた値は捨てる。
    * oRPC へ `signal` として渡さない（打ち切ったあとの中断の送信が「WebSocket is not open」で投げ、手続きを閉じない）。
    */
   readonly retired: AbortSignal
+  /** 選んだ番号と並びから購読する番号を決め直し、今の購読と違えば付け替える。 */
+  readonly followSelection: () => void
 }
 
 /** 今のページのホストへ `socketPath`（クエリを含む相対パス）で繋ぎ、切れたら再接続し続ける。 */
@@ -74,6 +99,9 @@ export function connectSessionSocket(
   handlers: SessionSocketHandlers,
 ): SessionSocket {
   let current: Connection | undefined = undefined
+  // 繋ぎ直しても同じ件を購読するために、選んだ番号と、最後に `hello` を渡した番号は接続の外に持つ。
+  let selectedSlot: SessionSlot | undefined = undefined
+  let shownSlot: SessionSlot | undefined = undefined
   let closed = false
   let reconnectDelayMs = RECONNECT_INITIAL_DELAY_MS
   let reconnectTimer: ReturnType<typeof setTimeout> | undefined = undefined
@@ -99,7 +127,13 @@ export function connectSessionSocket(
   const connect = (): void => {
     handlers.onStatusChange("connecting")
     const socket = new WebSocket(socketUrl(socketPath))
-    const link = new RPCLink({ websocket: socket })
+    let subscription: SlotSubscription | undefined = undefined
+    // 最初の全件が届くまでは無い。
+    let overviews: readonly SessionOverview[] | undefined = undefined
+    const link = new RPCLink<CommandDestination>({
+      websocket: socket,
+      headers: ({ context }) => slotHeaders(context.slot ?? shownSlot ?? subscription?.slot),
+    })
     const client: FrameClient = createORPCClient(link)
     let silentChecks = 0
     let opened = false
@@ -123,7 +157,65 @@ export function connectSessionSocket(
       }
       scheduleReconnect()
     }
-    current = { socket, link, retire, retired: retirement.signal }
+
+    const subscribe = (aborter: AbortController, slot?: SessionSlot): void => {
+      const onFrame = (frame: ServerFrame): void => {
+        if (aborter.signal.aborted || retirement.signal.aborted) {
+          return
+        }
+        if (frame.type === "hello" && slot !== undefined) {
+          shownSlot = slot
+          handlers.onSlotShown(slot)
+        }
+        handlers.onFrame(frame)
+      }
+      void receiveFrames(client, { slot, signal: aborter.signal, onFrame }).finally(() => {
+        if (!aborter.signal.aborted) {
+          retire()
+        }
+      })
+    }
+
+    const followSelection = (): void => {
+      // 開いていない接続で中断の合図を鳴らすと、oRPC の中断の送信が投げる。繋ぎ直した接続が選んだ番号を購読する。
+      if (overviews === undefined || socket.readyState !== WebSocket.OPEN) {
+        return
+      }
+      selectedSlot = subscribedSlotOf(
+        overviews.map(({ slot }) => slot),
+        selectedSlot,
+      )
+      if (subscription?.slot === selectedSlot) {
+        return
+      }
+      subscription?.aborter.abort()
+      subscription =
+        selectedSlot === undefined
+          ? undefined
+          : { slot: selectedSlot, aborter: new AbortController() }
+      if (subscription !== undefined) {
+        subscribe(subscription.aborter, subscription.slot)
+      }
+    }
+
+    const onOverviewChange = (change: SessionOverviewChange): void => {
+      if (retirement.signal.aborted) {
+        return
+      }
+      overviews = foldSessionOverviews(overviews ?? [], change)
+      handlers.onOverviews(overviews)
+      followSelection()
+    }
+
+    const followOverviews = async (): Promise<void> => {
+      if (await receiveOverviews(client, onOverviewChange)) {
+        retire()
+        return
+      }
+      // 概況を知らない版のサーバでも、`hello` の版の食い違いだけは画面に出す。
+      subscribe(new AbortController())
+    }
+    current = { socket, link, retire, retired: retirement.signal, followSelection }
 
     socket.addEventListener("open", () => {
       opened = true
@@ -146,7 +238,7 @@ export function connectSessionSocket(
     socket.addEventListener("close", retire)
 
     // 購読の要求は開くまで `RPCLink` が待ってから送る。
-    void receiveFrames(client, handlers.onFrame).finally(retire)
+    void followOverviews()
   }
 
   connect()
@@ -157,6 +249,10 @@ export function connectSessionSocket(
         current !== undefined && current.socket.readyState === WebSocket.OPEN
           ? untilRetired(current.link.call(path, input, options), current.retired)
           : Promise.reject(new Error("サーバに繋がっていない")),
+    },
+    selectSlot: (slot) => {
+      selectedSlot = slot
+      current?.followSelection()
     },
     close: () => {
       closed = true
@@ -190,16 +286,30 @@ function socketUrl(path: string): string {
   return `${protocol}//${here.host}${path}`
 }
 
+/** 購読する番号。選んだ番号が並びに残っていればそれ、無ければ先頭。0件なら無し。 */
+function subscribedSlotOf(
+  slots: readonly SessionSlot[],
+  selected?: SessionSlot,
+): SessionSlot | undefined {
+  return selected !== undefined && slots.includes(selected) ? selected : slots[0]
+}
+
 /**
  * 接続の上で `frame.subscribe` を購読し、読めたフレームを渡し続ける。
- * 購読が終わるか投げたら戻る（接続が切れた・サーバが購読を閉じた）。読めないフレームはその1つだけ捨てる。
+ * 購読が終わるか投げたら戻る（中断した・接続が切れた・サーバが購読を閉じた）。読めないフレームはその1つだけ捨てる。
  */
 async function receiveFrames(
   client: FrameClient,
-  onFrame: (frame: ServerFrame) => void,
+  subscription: {
+    readonly slot?: SessionSlot
+    readonly signal: AbortSignal
+    readonly onFrame: (frame: ServerFrame) => void
+  },
 ): Promise<void> {
+  const { slot, signal, onFrame } = subscription
   try {
-    for await (const value of await client.frame.subscribe()) {
+    const input = slot === undefined ? undefined : { slot }
+    for await (const value of await client.frame.subscribe(input, { signal })) {
       const frame = parseServerFrame(value)
       if (frame !== undefined) {
         onFrame(frame)
@@ -208,4 +318,28 @@ async function receiveFrames(
   } catch {
     // 切れたときの中断（`AbortError`）もここへ来る。繋ぎ直すのは呼び出し側。
   }
+}
+
+/**
+ * 接続の上で `frame.overviews` を購読し、変化を渡し続ける。購読が終わるか投げたら戻る。
+ * 最初の値を読めないまま終わったら false（概況を知らない版か、形の違う版のサーバ）。
+ */
+async function receiveOverviews(
+  client: FrameClient,
+  onChange: (change: SessionOverviewChange) => void,
+): Promise<boolean> {
+  let received = false
+  try {
+    for await (const value of await client.frame.overviews()) {
+      const change = parseSessionOverviewChange(value)
+      if (change === undefined) {
+        break
+      }
+      received = true
+      onChange(change)
+    }
+  } catch {
+    // 切れたときの中断（`AbortError`）もここへ来る。繋ぎ直すのは呼び出し側。
+  }
+  return received
 }

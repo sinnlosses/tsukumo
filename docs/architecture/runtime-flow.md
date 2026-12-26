@@ -20,17 +20,18 @@
    組み立て済みの成果物（`dist/browser/`。`docs/architecture/build.md`）を読めるか（ソースの指紋が組み立て時と違えば、止めずに1行
    知らせる）、取り込んだプラグインを読めるか（成果物とこれは互いに依らないので並べて読む。`startup-order.ts`）、
    fake driver なら疑似セッションを読めるか
-3. `startup-assembly.ts` がビューとセッションの両側が共有する入れ物（記録の口・画像の棚・Beads の読み）を1つずつ作る。
-   サーバに1つのセッションレジストリ・占有の共有（占有ファイルはプロセスに1つ）・迎えの覚えも `assembleStartup` が作る。
+3. `startup-assembly.ts` の `assembleStartup` がサーバに1つの入れ物（記録の口・画像の棚・セッションレジストリ・占有の共有・迎えの覚え）を、
+   `session-addition.ts` の `assembleSession` がセッションごとの入れ物（Beads の読み・いま出すキャラクターなど）を作る（占有ファイルはプロセスに1つ）。
    いま出すキャラクターは、`current-character.ts` が組み立てる `character-pack` の持ち主（`current-character-pack.ts`）が
    初期パック（指定されたもの・覚えていたもの・既定）を決める。**以降このパックの持ち回りはその持ち主に閉じる**
-4. `view-delivery.ts` が**起動トークン**を1つ作り、`server.ts` を `127.0.0.1` で listen させる
-   （`--dev` のときは `src/browser/` の見張りもここで始め、中身が変わったら Vite の開発サーバを差し込む。`docs/architecture/build.md`「作り直しを押す仕組み」）
+4. `view-delivery.ts` が**起動トークン**を1つ作り、`server.ts` を `127.0.0.1` で listen させ、`/ws` の受け口を1つ足す
+   （要求が届くたびにレジストリから宛先の件を引くので、あとから加わった件にも届く。
+   `--dev` のときは `src/browser/` の見張りもここで始め、中身が変わったら Vite の開発サーバを差し込む。`docs/architecture/build.md`「作り直しを押す仕組み」）
 5. `session-start.ts` が `session-manager.ts` にセッションを1つ作る。駆動は `TSUKUMO_DRIVER` が
    `fake` なら fake driver、それ以外は SDK。起動は常に新規のセッション（「セッションの復元と複数化」）
    （どちらも起こす組み立ての `src/wiring/session-launch.ts`）。会話のアーカイブの project 名を取る git の問い合わせは
-   組み立てと重ねて先に起こす。`startViewAndSession` が起こしたセッションをレジストリに加え
-   （占有の共有の `join` と、番号の迎えの覚えの `forSlot` を渡す）、`view-delivery.ts` の `connect` で `/ws` に繋ぐ
+   組み立てと重ねて先に起こす。`session-addition.ts` が起こしたセッションをレジストリに加える
+   （占有の共有の `join` と、番号の迎えの覚えの `forSlot` を渡す）。手続き `sessionRegistry.add` で加える件も同じ関数を通る
 6. `view-opening.ts` が終了のハンドラを登録し（`startup-order.ts`。タブを開く間に Ctrl-C を受けても claude の子プロセスを残さない。
    終了ではレジストリの全件を外して閉じ、記録の口を1回閉じる）、
    起動したことと URL を出し、所在のファイルを書いてから、ホストのポートで
@@ -60,11 +61,13 @@ transcript の一覧を読み直すのは起こし直し（2代目以降）の�
 
 ### 接続
 
-1. ページが組み立て済みのスクリプトを読み、`<App>` が `/ws?t=<token>` へ接続して、購読の手続き
-   `frame.subscribe` を呼ぶ
-2. サーバは upgrade の前に Origin とトークンを確かめ、購読の最初に **`hello` フレーム**
-   （`PROTOCOL_VERSION`・`SessionState` の snapshot・キャラクターの見せ方）を1つ流す
-3. 以降、セッションで起きたイベントを `events` フレームで押す。待ちが無いときの単発（書きかけの本文以外）は
+1. ページが組み立て済みのスクリプトを読み、`<App>` が `/ws?t=<token>` へ接続する。サーバは upgrade の前に Origin とトークンを確かめる
+2. ページは接続ごとに1回、全セッションの概況の購読 `frame.overviews` を呼ぶ。サーバは最初に全件を、以後は変わった件を **100ms ごとにまとめて**流す
+3. 最初の全件が届いたら、ページは概況の並びと選んだ番号から相手にする1件を決め、その番号で購読の手続き `frame.subscribe` を呼ぶ。
+   サーバは最初に **`hello` フレーム**（`PROTOCOL_VERSION`・`SessionState` の snapshot・キャラクターの見せ方）を1つ流す。
+   番号が替わるたび（選び直した・購読中の件が概況から外れた）に、接続は閉じずに古い購読を中断し、新しい番号で購読し直す。
+   新しい `hello` が姿を置き換え、`/rpc` の答えも新しい件から取り直す
+4. 以降、購読した件で起きたイベントを `events` フレームで押す。待ちが無いときの単発（書きかけの本文以外）は
    待たずに押し、続けて届くものと書きかけの本文は **100ms ごとにまとめた `events` フレーム**にする。
    ブラウザは同じ `applySessionEvent` で畳む。**サーバとブラウザの `SessionState` は構造的に同じ**
 
@@ -100,12 +103,15 @@ transcript の一覧を読み直すのは起こし直し（2代目以降）の�
    （畳むときに届いた時刻 `askedAt` を打つ）
 2. お伺いのカード（`Inquiry`）が `pending[0]` を `useInquiryAnswer` で描く。答えたら `session.answer({ id, answer })`
 3. 列が解決 → `pending-changed` → カードが消える。解決済みの id への回答は `REFUSED`
+4. 購読していない件の答え待ちは概況（`SessionOverview` の `inquiries`）に載る。宛先の番号を明示した `session.answer` は、
+   購読を替えずにその件へ届く
 
 ### 再接続
 
-WebSocket が切れたらブラウザは指数バックオフで繋ぎ直し、購読し直して、**新しい `hello` の snapshot で状態を
-置き換える**（差分の取りこぼしを気にしない。`lastEventId` での再開は使わない）。購読が終わった・投げた
-ときも接続を閉じて同じ道で繋ぎ直す。プロセスが落ちている間は「接続が切れている」印を
+WebSocket が切れたらブラウザは指数バックオフで繋ぎ直し、概況を購読し直し、前の番号が残っていれば同じ番号を（無ければ先頭を）購読して、
+**新しい `hello` の snapshot で状態を置き換える**（差分の取りこぼしを気にしない。`lastEventId` での再開は使わない）。
+概況の購読か、中断していない購読が終わった・投げたときも、接続を閉じて同じ道で繋ぎ直す。
+切れているあいだは最後の概況を残す。プロセスが落ちている間は「接続が切れている」印を
 Layout に出す。復帰したときにセッションを続きから起こし直す話は「セッションの復元と複数化」。
 
 サーバは閉じを知らせずに黙ることがある（プロセスが止まった・マシンが眠った）。そのとき WebSocket は

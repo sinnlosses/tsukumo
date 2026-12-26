@@ -5,12 +5,15 @@
 //
 
 import { RPC_PATH } from "../../src/shared/rpc.ts"
+import { SESSION_SLOT_HEADER_NAME } from "../../src/shared/view-server/session-socket.ts"
 
 /** 呼ばれた手続き1回ぶん（`procedure` は `tokenUsage/summary` のような `/rpc/` より後ろ）。 */
 export type RpcCall = {
   readonly procedure: string
   readonly input: unknown
   readonly signal: AbortSignal
+  /** 宛先のセッションの番号のヘッダの値。 */
+  readonly slot?: string
 }
 
 /** 代役の応答。`pending` は戻ってこない応答（「まだ届いていない」を測るため）。 */
@@ -47,6 +50,7 @@ export function stubRpcFetch(reply: (call: RpcCall) => RpcStubReply): RpcFetchSt
       procedure: procedureOf(request.url),
       input: await inputOf(request),
       signal: input instanceof Request ? input.signal : request.signal,
+      slot: request.headers.get(SESSION_SLOT_HEADER_NAME) ?? undefined,
     }
     calls.push(call)
     return responseOf(reply(call))

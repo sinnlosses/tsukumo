@@ -3,9 +3,9 @@
 
 import { isPlainObject } from "remeda"
 
+import { summarizeToolInput } from "../../../../../../../shared/session-driver/tool-summary.ts"
 import { recordTimeAt } from "../../../../../../../shared/session/session-record.ts"
 import { formatElapsed } from "../../../../../../../shared/utils/elapsed-time.ts"
-import { summarizeToolInput } from "../../../../../../domain/tool-summary.ts"
 import { backgroundSummaryLabel } from "../../../../../../features/current-work/current-work-step.ts"
 import { apiRetryNotice } from "../../../domain/api-error-label.ts"
 import { pickWorkSource, type WorkActivitySource } from "../../../domain/work-source-pick.ts"

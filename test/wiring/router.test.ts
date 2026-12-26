@@ -23,7 +23,7 @@ import { checkedTaskId } from "../fixture/task-id.ts"
 
 type RouterCommands = ReturnType<typeof startRouter>["commands"]
 
-describe("createSocketRouter（session）", () => {
+describe("createCommandRouter（session）", () => {
   // 帯のドロップダウンはセッション限り（`docs/architecture/screen-design.md`「設定の配置先」）。既定は書き換わらない。
   it("駆動へそのまま渡す5種は、駆動の口を順に1つずつ呼ぶ", async () => {
     const { commands, stub, remembered } = startRouter()

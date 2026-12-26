@@ -1,0 +1,145 @@
+// セッションを1件ずつ組み、起こしてレジストリに加えるところ。
+// 起動時の1件はビューを配り始めてから加え、以後の件は手続き `sessionRegistry.add` が同じ道（`addSession`）で加える。
+// サーバに1つの入れ物（`StartupAssembly`）は `assembleStartup` が作ったものを受け取る。
+
+import { createAchievementCache } from "../server/achievement/adapter/closed-issue.ts"
+import type { Config } from "../server/core/config.ts"
+import { readItemAsset } from "../server/item/adapter/item-asset.ts"
+import { createBeadsStampReader } from "../server/repository/adapter/beads/beads.ts"
+import { readHeadSha } from "../server/repository/adapter/change-count.ts"
+import { createSessionRegistryCommands } from "../server/session/core/session-registry-command.ts"
+import type { SessionRegistryEntry } from "../server/session/core/session-registry.ts"
+import { createOpenTaskReader, twClaimsRunner } from "../server/usage/adapter/tw-claim-list.ts"
+import { wireAchievement } from "./achievement.ts"
+import { wireArchitectureMap } from "./architecture-map.ts"
+import { createCurrentCharacter } from "./current-character.ts"
+import { wireRepository } from "./repository.ts"
+import { type SessionAssembly, type StartedSession, startSession } from "./session-start.ts"
+import type { SessionWorkplace } from "./session-workplace.ts"
+import type { StartupAssembly } from "./startup-assembly.ts"
+import type { SessionPlugins, StartupPrerequisites } from "./startup-prerequisite.ts"
+import { type ServedView, startViewDelivery } from "./view-delivery.ts"
+import { wireWorkflowSetting } from "./workflow-setting.ts"
+
+/** セッションごとの入れ物を、セッションの作業場所の cwd から組み立てる。 */
+export function assembleSession(
+  config: Config,
+  startup: StartupAssembly,
+  workplace: SessionWorkplace,
+  plugins: SessionPlugins,
+): SessionAssembly {
+  const { context, usageLogs, reportFailure } = startup
+  const { cwd } = workplace
+  const character = createCurrentCharacter(config, cwd, (place, error) => {
+    reportFailure({ feature: "chat", place }, error)
+  })
+
+  // 成果の画面が Beads の読みを覚える入れ物も1つ（温めはセッション側が起こす）。
+  // 印の読み手も1つで、成果のキャッシュとタスク一覧の見張りが同じものを使う（同時の読みは束ねられる）。
+  const readBeadsStamp = createBeadsStampReader(cwd)
+  const achievementCache = createAchievementCache(cwd, readBeadsStamp)
+  const achievement = wireAchievement(context, workplace, achievementCache, usageLogs.diagnostic)
+  const repository = wireRepository(context, workplace, usageLogs.diagnostic, readBeadsStamp)
+  const architectureMap = wireArchitectureMap(context, workplace, usageLogs.diagnostic)
+  const workflowSetting = wireWorkflowSetting(cwd, plugins.workflowTw)
+
+  return {
+    workplace,
+    character,
+    achievement,
+    repository,
+    architectureMap,
+    workflowSetting,
+    tokenUsageLog: usageLogs.tokenUsage.forSession(
+      createOpenTaskReader(twClaimsRunner(plugins.workflowTw, cwd)),
+    ),
+    headSha: readHeadSha(cwd),
+    rpc: {
+      ...repository.rpc,
+      ...achievement.rpc,
+      ...architectureMap.rpc,
+      ...workflowSetting.rpc,
+    },
+  }
+}
+
+/**
+ * ビューを配り始め、配れたら起動時のセッションを起こしてレジストリに加える。
+ * 先に配れることを確かめてから起こすので、ポートが取れずに終わるときに claude の子プロセスを残さない。
+ */
+export async function startViewAndSession(
+  config: Config,
+  startup: StartupAssembly,
+  sessionAssembly: SessionAssembly,
+  prerequisites: StartupPrerequisites,
+  devServer: boolean,
+): Promise<
+  ({ readonly kind: "ok" } & ServedView) | { readonly kind: "failed"; readonly reason: string }
+> {
+  const { plugins } = prerequisites
+  const view = await startViewDelivery({
+    portResolution: prerequisites.portResolution,
+    sessions: startup.sessions,
+    sessionRegistryOf: (served) =>
+      createSessionRegistryCommands<SessionWorkplace>({
+        sessions: startup.sessions,
+        addAt: async (workplace) => {
+          const added = await addSession(
+            config,
+            startup,
+            assembleSession(config, startup, workplace, plugins),
+            plugins,
+            served,
+          )
+          return added.slot
+        },
+        reportFailure: (error) => {
+          startup.reportFailure({ feature: "session", place: "session-add" }, error)
+        },
+      }),
+    sessionlessRpc: { ...startup.rpc, ...sessionAssembly.rpc },
+    bundle: prerequisites.bundle,
+    character: sessionAssembly.character,
+    serveItemAsset: (fileName, version) => readItemAsset(fileName, version),
+    promptImageShelf: startup.promptImageShelf,
+    reportImageShelf: startup.reportImageShelf,
+    diagnosticLog: startup.usageLogs.diagnostic,
+    now: startup.context.now,
+    devServer,
+  })
+  if (view.kind === "failed") {
+    return view
+  }
+  await addSession(config, startup, sessionAssembly, plugins, view)
+  return view
+}
+
+/** 組んだ1件を新規のセッションとして起こし、レジストリの並びの末尾に加える。 */
+function addSession(
+  config: Config,
+  startup: StartupAssembly,
+  sessionAssembly: SessionAssembly,
+  plugins: SessionPlugins,
+  view: ServedView,
+): Promise<SessionRegistryEntry<StartedSession>> {
+  return startup.sessions.add((slot) =>
+    startSession({
+      config,
+      context: startup.context,
+      sessionAssembly,
+      usageLogs: startup.usageLogs,
+      promptImageShelf: startup.promptImageShelf,
+      reportImageShelf: startup.reportImageShelf,
+      // セッションの印の目印は、実際に待ち受けているポートから決まる（`sessionTag`）。
+      // 同じディレクトリで2つめの tsukumo を起こすとポートがずれるので、目印も分かれる。
+      // 設定のポートを渡さないこと。
+      viewPort: view.port,
+      viewUrl: view.url,
+      host: startup.host,
+      plugins,
+      claimStore: startup.sessionClaimShare.join(),
+      welcomeKeeper: startup.welcomeKeeper.forSlot(slot),
+      serverRpc: startup.rpc,
+    }),
+  )
+}

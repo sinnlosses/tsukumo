@@ -5,22 +5,27 @@ import { createRouterClient, ORPCError } from "@orpc/server"
 import { isPlainObject } from "remeda"
 
 import type { CommandSession } from "../../src/server/session/core/command-session-port.ts"
-import { type CommandRouterPorts, createSocketRouter } from "../../src/wiring/router.ts"
+import {
+  type CommandRouterPorts,
+  createCommandRouter,
+  createServerRouter,
+  type ServerRouterPorts,
+} from "../../src/wiring/router.ts"
 
 /** 手続きの照合に使う架空の起動トークンとオリジン（照合そのものは `isConnectionGranted` のテストが見る）。 */
 const TEST_TOKEN = "架空のトークン"
 const TEST_ORIGIN = "http://127.0.0.1:0"
 
+const GRANTED_CONTEXT = {
+  presentedToken: TEST_TOKEN,
+  requestOrigin: undefined,
+  startupToken: TEST_TOKEN,
+  serverOrigin: TEST_ORIGIN,
+}
+
 export function createCommandClient(ports: CommandRouterPorts, session: CommandSession) {
-  return createRouterClient(createSocketRouter(ports), {
-    context: {
-      presentedToken: TEST_TOKEN,
-      requestOrigin: undefined,
-      startupToken: TEST_TOKEN,
-      serverOrigin: TEST_ORIGIN,
-      session,
-      subscribe: () => () => undefined,
-    },
+  return createRouterClient(createCommandRouter(ports), {
+    context: { ...GRANTED_CONTEXT, session },
     interceptors: [
       ({ next }) =>
         next().then(
@@ -31,11 +36,16 @@ export function createCommandClient(ports: CommandRouterPorts, session: CommandS
   })
 }
 
+/** サーバに1つの手続きを、照合の門ごと手元で呼ぶ client。断られた理由は {@link refusalOf} で読む。 */
+export function createServerClient(ports: ServerRouterPorts) {
+  return createRouterClient(createServerRouter(ports), { context: GRANTED_CONTEXT })
+}
+
 /**
  * 断られた手続き（契約に書いた `REFUSED`）を `{ ok: false, reason }` に畳む（それ以外の失敗は
  * テストの誤りなので投げ直す）。
  */
-function refusalOf(error: unknown): { readonly ok: false; readonly reason: unknown } {
+export function refusalOf(error: unknown): { readonly ok: false; readonly reason: unknown } {
   if (
     error instanceof ORPCError &&
     error.code === "REFUSED" &&

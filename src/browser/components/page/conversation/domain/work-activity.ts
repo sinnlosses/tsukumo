@@ -1,9 +1,9 @@
 // いま何をしているかの1行(走っている手順・再試行・バックグラウンドタスク)。狭い画面のいまの行の1行目が読む。
 // 答え待ちは中身を持たない(狭い画面では答え待ちのカードが言う)。どの源を言うかは `pickWorkSource` が選ぶ。
 
+import { summarizeToolInput } from "../../../../../shared/session-driver/tool-summary.ts"
 import { recordTimeAt } from "../../../../../shared/session/session-record.ts"
 import { formatElapsed } from "../../../../../shared/utils/elapsed-time.ts"
-import { summarizeToolInput } from "../../../../domain/tool-summary.ts"
 import type { TurnStep } from "../../../../domain/turn-step.ts"
 import { apiRetryNotice } from "./api-error-label.ts"
 import {

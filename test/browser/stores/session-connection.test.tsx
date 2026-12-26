@@ -11,16 +11,19 @@ import { Dispatch } from "../../../src/browser/components/page/conversation/comp
 import { queryClient } from "../../../src/browser/lib/query-client.ts"
 import type { connectSessionSocket } from "../../../src/browser/lib/socket.ts"
 import { rpc } from "../../../src/browser/stores/rpc.ts"
+import { useSessionOverview } from "../../../src/browser/stores/session-overview.ts"
 import { useSession, useSessionConnection } from "../../../src/browser/stores/session.ts"
 import type { NoticeEvent } from "../../../src/shared/contract/host.ts"
 import { PROTOCOL_VERSION, type ServerFrame } from "../../../src/shared/frame.ts"
 import type { StampedPendingAsk } from "../../../src/shared/session-driver/pending-ask.ts"
 import type { SessionEvent } from "../../../src/shared/session/session-event.ts"
 import { applySessionEvent } from "../../../src/shared/session/session-fold.ts"
+import { sessionOverviewOf } from "../../../src/shared/session/session-overview.ts"
 import { INITIAL_SESSION_STATE } from "../../../src/shared/session/session-state.ts"
 import { dateKey } from "../../fixture/date-key.ts"
 import { reportEvent } from "../../fixture/report-event.ts"
 import { requestEvent } from "../../fixture/session-event.ts"
+import { checkedSessionSlot } from "../../fixture/session-slot.ts"
 import { createTestQueryClient } from "../query-client.tsx"
 import { putSession, stateWith } from "../session-store.ts"
 
@@ -185,6 +188,25 @@ describe("useSessionConnection（断られた URL）", () => {
     })
 
     expect(useSession.getState().connection).toBe("refused")
+  })
+})
+
+describe("useSessionConnection（全セッションの概況）", () => {
+  it("届いた概況と描いている番号を store に残し、接続が切れても消さない", () => {
+    const connected = connect()
+    const overview = sessionOverviewOf(
+      { slot: checkedSessionSlot(2), cwd: "/架空の作業ツリー", state: INITIAL_SESSION_STATE },
+      0,
+    )
+
+    act(() => {
+      connected.onOverviews([overview])
+      connected.onSlotShown(overview.slot)
+      connected.onStatusChange("closed")
+    })
+
+    expect(useSessionOverview.getState().overviews).toEqual([overview])
+    expect(useSessionOverview.getState().shownSlot).toBe(2)
   })
 })
 

@@ -49,7 +49,7 @@ function startListedRouter() {
   return router
 }
 
-describe("createSocketRouter（session.renameSession）", () => {
+describe("createCommandRouter（session.renameSession）", () => {
   it("通ったら、前後の空白を落とした題といま出しているパックとモードで頼み、引き直した一覧を current 無しで流し直す", async () => {
     const { commands, observe, renameRequests, answerRenameWith, emitted, restarts } =
       startListedRouter()

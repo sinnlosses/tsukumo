@@ -33,12 +33,12 @@
 ### フレーム
 
 - **英語識別子**: `ServerFrame`（`hello` / `events` / `refresh`）
-- **定義**: サーバがブラウザへ WebSocket で押す1件。ブラウザが接続ごとに呼ぶ購読の手続き
+- **定義**: サーバがブラウザへ WebSocket で押す1件。ブラウザがセッションの番号を指して呼ぶ購読の手続き
   `frame.subscribe` の Event Iterator の1件として届く。`hello` は購読の最初の snapshot、`events` は
   まとめたイベント、`refresh` は開発中の取り直しの通知。**コマンドの応答はフレームではない**
   （同じ `/ws` に乗る手続きの応答。下の「コマンド」）
-- **注記**: 経路名 `/ws` とトークンのクエリ名は `src/shared/view-server/session-socket.ts` が正典で、
-  `adapter` と `browser` は値を再掲しない
+- **注記**: 経路名 `/ws`・トークンのクエリ名・宛先の番号のヘッダ名は `src/shared/view-server/session-socket.ts` が正典で、
+  `adapter` と `browser` は値を再掲しない。全セッションの概況（`frame.overviews` で届く `SessionOverviewChange`）はフレームではない
 - **避ける言い方**: メッセージ（SDK の `SDKMessage` と紛れる）、パケット
 
 ### 生存確認

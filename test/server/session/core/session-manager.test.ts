@@ -49,6 +49,34 @@ describe("createSessionManager", () => {
     })
   })
 
+  it("watchState は状態が変わると呼ばれ、タスクの見張りを始めず、外すと呼ばれない", async () => {
+    const stub = createStubDriver()
+    const watching: boolean[] = []
+    const manager = createSessionManager({
+      launchSession: (onEvent) => {
+        stub.attach(onEvent)
+        return Promise.resolve(stub.driver)
+      },
+      watchTasks: () => ({
+        close: () => {},
+        setWatching: (next) => watching.push(next),
+        refresh: () => Promise.resolve(),
+      }),
+    })
+    const speechCounts: number[] = []
+
+    const unwatch = manager.watchState(() => {
+      speechCounts.push(manager.commandSession.state().speeches.length)
+    })
+    stub.emit({ kind: "speech", text: "架空のセリフ", expression: "default" })
+    expect(speechCounts.at(-1)).toBe(1)
+
+    unwatch()
+    stub.emit({ kind: "speech", text: "架空の2つめのセリフ", expression: "default" })
+    expect(speechCounts.at(-1)).toBe(1)
+    expect(watching).toEqual([])
+  })
+
   it("コンテキストの内訳は駆動へ問い合わせてそのまま返す", async () => {
     const { manager, stub } = startManagerWithStub()
 

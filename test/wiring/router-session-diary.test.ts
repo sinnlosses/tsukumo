@@ -11,7 +11,7 @@ import { characterChangedEvent, characterPackName } from "../fixture/character.t
 import { REQUEST_EVENT, startRouter } from "../fixture/command-router.ts"
 import { dateKey } from "../fixture/date-key.ts"
 
-describe("createSocketRouter（session）", () => {
+describe("createCommandRouter（session）", () => {
   describe("成果の日記書き（session.reflectAchievement。`docs/requirements.md`「日記」）", () => {
     const KNOWN_DAY: DailyAchievement = {
       kind: "known",

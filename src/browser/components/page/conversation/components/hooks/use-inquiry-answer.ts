@@ -12,7 +12,7 @@
 import type { StampedPendingAsk } from "../../../../../../shared/session-driver/pending-ask.ts"
 import type { StampedPermissionDenial } from "../../../../../../shared/session-driver/permission-denial.ts"
 import type { QuestionAnswer } from "../../../../../../shared/session-driver/question.ts"
-import { toolInputText } from "../../../../../domain/tool-summary.ts"
+import { toolInputText } from "../../../../../../shared/session-driver/tool-summary.ts"
 import { useSession, type SessionDispatch } from "../../../../../stores/session.ts"
 import {
   DENIAL_LABELS,

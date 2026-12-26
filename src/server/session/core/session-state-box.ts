@@ -18,6 +18,8 @@ export type SessionStateBox = {
    * 状態を書き換えるのはここだけにして、格納先の寿命が記録の集計期間から外れないようにする。
    */
   readonly replace: (next: SessionState) => void
+  /** 差し替えたあとに `listener` を同期で呼ぶ。外すための関数を返す。 */
+  readonly watch: (listener: () => void) => () => void
 }
 
 type SessionStateShelves = {
@@ -30,6 +32,7 @@ export function createSessionStateBox(
   shelves: SessionStateShelves,
 ): SessionStateBox {
   let state = initial
+  const listeners = new Set<() => void>()
   return {
     current: () => state,
     replace: (next) => {
@@ -40,6 +43,15 @@ export function createSessionStateBox(
         shelves.reportImageShelf.release(releasedImageToolUseIds(state, next))
       }
       state = next
+      for (const listener of listeners) {
+        listener()
+      }
+    },
+    watch: (listener) => {
+      listeners.add(listener)
+      return () => {
+        listeners.delete(listener)
+      }
     },
   }
 }

@@ -1,5 +1,5 @@
 // セッションを1つ起こす配線。
-// 機能ごとの組み立て（`wire<機能>`）を並べ、`createSessionManager` と `createSocketRouter` へ結ぶ。
+// 機能ごとの組み立て（`wire<機能>`）を並べ、`createSessionManager` と、このセッション1件ぶんのルータ（`createCommandRouter`・`createRpcRouter`）へ結ぶ。
 
 import { basename, dirname } from "node:path"
 import { setTimeout as sleep } from "node:timers/promises"
@@ -16,7 +16,14 @@ import { EVENT_BATCH_INTERVAL_MS } from "../server/session/core/event/event-batc
 import type { SessionManager } from "../server/session/core/session-manager-port.ts"
 import { createSessionManager } from "../server/session/core/session-manager.ts"
 import type { TokenUsageLog } from "../server/usage/core/token-usage.ts"
-import type { SocketRouter } from "../server/view-server/adapter/rpc/session-socket.ts"
+import {
+  createRpcHandler,
+  type SessionReadEndpoint,
+} from "../server/view-server/adapter/rpc-bridge.ts"
+import {
+  createCommandHandler,
+  type SessionCommandEndpoint,
+} from "../server/view-server/adapter/rpc/session-socket.ts"
 import type { SlotWelcomeKeeper } from "../server/welcome-greeting/core/kept-welcome.ts"
 import type { wireAchievement } from "./achievement.ts"
 import type { wireArchitectureMap } from "./architecture-map.ts"
@@ -30,7 +37,7 @@ import { wireItem } from "./item.ts"
 import { wirePresentScene } from "./present-scene.ts"
 import { wireReportExport } from "./report-export.ts"
 import type { wireRepository } from "./repository.ts"
-import { createSocketRouter } from "./router.ts"
+import { createCommandRouter, createRpcRouter, type RpcRouterPorts } from "./router.ts"
 import { wireSessionLaunch } from "./session-launch.ts"
 import type { SessionWorkplace } from "./session-workplace.ts"
 import type { SessionPlugins } from "./startup-prerequisite.ts"
@@ -80,14 +87,22 @@ export type SessionStartOptions = {
   readonly claimStore: SessionClaimStore
   /** このセッションの番号1つぶんの迎えの覚え（`WelcomeKeeper` の `forSlot`）。 */
   readonly welcomeKeeper: SlotWelcomeKeeper
+  /** サーバに1つの組み立てが返した `/rpc` の読み口を束ねたもの。 */
+  readonly serverRpc: Omit<RpcRouterPorts, keyof SessionAssembly["rpc"] | keyof SessionReadPorts>
 }
 
-/** 起こしたセッションと、開いたタブがそれを触るコマンドの手続き。 */
+/** `/rpc` の読み口のうち、起こしたセッションから引くもの。 */
+export type SessionReadPorts = Pick<
+  SessionManager,
+  "refreshTasks" | "readContextUsage" | "readPlanUsage" | "readSessionDigest"
+>
+
+/** 起こしたセッションと、開いたタブがそれを触る手続きの受け口。 */
 export type StartedSession = {
   readonly manager: SessionManager
-  /** `/ws` に載せるルータ。書き込みの関数の中身はここで選んで渡す。 */
-  readonly socketRouter: SocketRouter
-}
+  readonly workplace: SessionWorkplace
+} & SessionCommandEndpoint &
+  SessionReadEndpoint
 
 /** セッションを1つ起こし、開いたタブから触れる窓口を返す。 */
 export async function startSession(options: SessionStartOptions): Promise<StartedSession> {
@@ -167,7 +182,7 @@ export async function startSession(options: SessionStartOptions): Promise<Starte
     ...repository.manager,
     ...sessionAssembly.architectureMap.manager,
   })
-  const socketRouter = createSocketRouter({
+  const commandRouter = createCommandRouter({
     session: {
       promptImageShelf,
       ...launch.sessionCommands,
@@ -202,7 +217,18 @@ export async function startSession(options: SessionStartOptions): Promise<Starte
         return unsubscribe
       },
     },
-    socketRouter,
+    workplace,
+    commandHandler: createCommandHandler(commandRouter),
+    readHandler: createRpcHandler(
+      createRpcRouter({
+        ...options.serverRpc,
+        ...sessionAssembly.rpc,
+        refreshTasks: manager.refreshTasks,
+        readContextUsage: manager.readContextUsage,
+        readPlanUsage: manager.readPlanUsage,
+        readSessionDigest: manager.readSessionDigest,
+      }),
+    ),
   }
 }
 

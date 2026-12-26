@@ -6,6 +6,7 @@ import { plainDateOfDateKey, type DateKey } from "../../../shared/diary/date-key
 import type { DiaryWriting } from "../../../shared/diary/diary.ts"
 import type { BackgroundTask } from "../../../shared/session-driver/background-task.ts"
 import type { PendingAsk } from "../../../shared/session-driver/pending-ask.ts"
+import { toolInputText } from "../../../shared/session-driver/tool-summary.ts"
 import { phaseMarkOf } from "../../../shared/session/phase-mark.ts"
 import type { ReportDrafting } from "../../../shared/session/turn-progress.ts"
 import {
@@ -15,7 +16,6 @@ import {
 } from "../../../shared/session/work-plan-phase-number.ts"
 import { currentPhaseOf, plannedPhasesOf } from "../../../shared/session/work-plan.ts"
 import { monthDayLabel } from "../../../shared/utils/month-day-label.ts"
-import { toolInputText } from "../../domain/tool-summary.ts"
 import type { TurnStep, TurnStepList } from "../../domain/turn-step.ts"
 import type { CurrentWorkLane } from "./current-work-lane.ts"
 import type { CurrentWorkState } from "./current-work-state.ts"

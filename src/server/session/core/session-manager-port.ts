@@ -160,6 +160,11 @@ export type SessionManager = {
   readonly readSessionDigest: (sessionId: SessionId) => Promise<SessionDigest>
   /** 接続を購読に加える。まず `hello` を1つ送ってから加え、外すための関数を返す。 */
   readonly subscribe: (send: (frame: ServerFrame) => void) => () => void
+  /**
+   * 状態が変わるたびに `listener` を同期で呼ぶ。外すための関数を返す。
+   * 画面の購読には数えない（タスク一覧の見張りも、最初のタブを待つ場面も始めない）。
+   */
+  readonly watchState: (listener: () => void) => () => void
   /** 駆動を閉じる（プロセスを終えるとき。claude の子プロセスを残さないため必ず呼ぶ）。 */
   readonly close: () => void
 }

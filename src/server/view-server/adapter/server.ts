@@ -16,7 +16,6 @@ import { randomBytes } from "node:crypto"
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http"
 import process from "node:process"
 
-import type { RPCHandler } from "@orpc/server/fetch"
 import { isPlainObject } from "remeda"
 
 import { CHARACTER_ASSET_PATH_PREFIX } from "../../../shared/character-pack/character-asset.ts"
@@ -28,8 +27,7 @@ import type { FoldedGearPreferences } from "../../../shared/session/gear-prefere
 import { BIND_HOST } from "../../../shared/view-server/bind-host.ts"
 import { SESSION_TOKEN_QUERY_NAME } from "../../../shared/view-server/session-socket.ts"
 import { VENDOR_PATH_PREFIX } from "../../../shared/view-server/vendor-asset.ts"
-import { createRpcHandler, serveRpc } from "./rpc-bridge.ts"
-import type { RpcContext } from "./rpc/rpc-guard.ts"
+import { createRpcHandler, type RpcDestination, serveRpc } from "./rpc-bridge.ts"
 import type {
   FindPromptImage,
   FindReportImage,
@@ -78,8 +76,10 @@ export type ViewServerOptions = {
   readonly findPromptImage: FindPromptImage
   /** `/report-image/<toolUseId>/<path>` に配る画像の引き口（棚の `find`）。 */
   readonly findReportImage: FindReportImage
-  /** `/rpc` に載せるルータ（{@link RpcRouter}）。 */
-  readonly rpcRouter: RpcRouter
+  /** `/rpc` の読み取りを受けるセッションを番号から引く口。 */
+  readonly sessions: RpcDestination["sessions"]
+  /** セッションが1件も無いあいだの `/rpc` と、照合に落ちた要求に答えるルータ（{@link RpcRouter}）。 */
+  readonly sessionlessRpcRouter: RpcRouter
   /** 起動トークン（{@link createStartupToken}）。`/prompt-image`・`/report-image` と `/rpc` はこれが合わないと配らない（`/ws` と同じ守り方）。 */
   readonly token: string
   /** 動作中（listen のあと）にサーバそのものが失敗したときに呼ぶ。stderr への1行は変えない。 */
@@ -101,13 +101,16 @@ export type ViewServer = {
  * ポートが塞がっているときは reject する（起動時の前提不足なので、呼び出し側は即時終了する）。
  */
 export function startViewServer(port: number, options: ViewServerOptions): Promise<ViewServer> {
-  const rpcHandler = createRpcHandler(options.rpcRouter)
+  const rpcDestination: RpcDestination = {
+    sessions: options.sessions,
+    sessionlessHandler: createRpcHandler(options.sessionlessRpcRouter),
+  }
   const readVendorAsset = createVendorAssetReader()
   const server = createServer((request, response) => {
     const path = (request.url ?? "/").split("?")[0] ?? "/"
     // 要求が届くのは listen のあとなので、割り当てられたポートはもう決まっている。
     const serverOrigin = originOf(boundPort(server.address(), port))
-    respond(request, path, response, { options, rpcHandler, serverOrigin, readVendorAsset })
+    respond(request, path, response, { options, rpcDestination, serverOrigin, readVendorAsset })
   })
 
   return new Promise((resolve, reject) => {
@@ -145,10 +148,10 @@ type RouteMatch =
   | { readonly kind: "exact"; readonly path: string }
   | { readonly kind: "prefix"; readonly prefix: string }
 
-/** 受け手が使うもの一式（渡された口と、起動のときに1つだけ作る `/rpc` の受け口）。 */
+/** 受け手が使うもの一式（渡された口と、`/rpc` の要求を受ける先）。 */
 type ViewServerRuntime = {
   readonly options: ViewServerOptions
-  readonly rpcHandler: RPCHandler<RpcContext>
+  readonly rpcDestination: RpcDestination
   /** 自分のオリジン（`http://127.0.0.1:<port>`）。`/rpc` の `Origin` の照合に使う。 */
   readonly serverOrigin: string
   /** 同じプロセスのあいだ、読んだ vendor の素材を覚えている読み手。 */
@@ -272,8 +275,12 @@ const ROUTES = [
     match: { kind: "prefix", prefix: `${RPC_PATH}/` },
     method: "POST",
     requiresToken: false,
-    handle: (request, response, _path, { options, rpcHandler, serverOrigin }) =>
-      serveRpc(request, response, { rpcHandler, startupToken: options.token, serverOrigin }),
+    handle: (request, response, _path, { options, rpcDestination, serverOrigin }) =>
+      serveRpc(request, response, {
+        destination: rpcDestination,
+        startupToken: options.token,
+        serverOrigin,
+      }),
   },
 ] as const satisfies readonly ViewRoute[]
 

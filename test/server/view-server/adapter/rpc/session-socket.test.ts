@@ -7,10 +7,19 @@ import type { ContractRouterClient } from "@orpc/contract"
 import { afterEach, describe, expect, it } from "vitest"
 import WebSocket from "ws"
 
-import { createPromptImageShelf } from "../../../../../src/server/session-driver/core/prompt-image-shelf.ts"
-import type { CommandSession } from "../../../../../src/server/session/core/command-session-port.ts"
+import {
+  createPendingAnswerQueue,
+  type PendingAnswerQueue,
+} from "../../../../../src/server/session-driver/core/pending-answer.ts"
+import {
+  createSessionRegistry,
+  type SessionRegistry,
+} from "../../../../../src/server/session/core/session-registry.ts"
+import { endpointAt } from "../../../../../src/server/view-server/adapter/rpc/session-endpoint.ts"
 import {
   attachSessionSocket,
+  createCommandHandler,
+  type SessionCommandEndpoint,
   type SessionSocket,
 } from "../../../../../src/server/view-server/adapter/rpc/session-socket.ts"
 import { createStartupToken } from "../../../../../src/server/view-server/adapter/server.ts"
@@ -18,12 +27,24 @@ import type { CommandRefusalReason } from "../../../../../src/shared/command.ts"
 import { SOCKET_MESSAGE_LIMIT } from "../../../../../src/shared/contract/session.ts"
 import { FRAME_ERROR_REASON } from "../../../../../src/shared/frame-error-reason.ts"
 import { PROTOCOL_VERSION, type ServerFrame } from "../../../../../src/shared/frame.ts"
-import type { socketContract } from "../../../../../src/shared/rpc.ts"
-import { INITIAL_SESSION_STATE } from "../../../../../src/shared/session/session-state.ts"
-import { SESSION_SOCKET_PATH } from "../../../../../src/shared/view-server/session-socket.ts"
-import { createSocketRouter } from "../../../../../src/wiring/router.ts"
-import { UNUSED_REPORT_EXPORT_PORTS } from "../../../../fixture/report-export.ts"
-import { UNUSED_USER_PLAIN_WORD_PORTS } from "../../../../fixture/user-plain-word.ts"
+import type {
+  commandContract,
+  CommandDestination,
+  serverContract,
+} from "../../../../../src/shared/rpc.ts"
+import type { SessionSlot } from "../../../../../src/shared/session/session-slot.ts"
+import {
+  SESSION_SOCKET_PATH,
+  slotHeaders,
+} from "../../../../../src/shared/view-server/session-socket.ts"
+import { createCommandRouter, createServerRouter } from "../../../../../src/wiring/router.ts"
+import {
+  createFakeSession,
+  createRecordingPorts,
+  NO_DIARY_WRITER,
+} from "../../../../fixture/command-router.ts"
+import { createStubDriver } from "../../../../fixture/session-driver.ts"
+import { UNUSED_SESSION_REGISTRY_COMMANDS } from "../../../../fixture/session-registry-command.ts"
 
 // 会話は流さない（フレームの中身は初期状態と架空のセリフだけ）。
 const TOKEN = createStartupToken()
@@ -31,41 +52,91 @@ const TOKEN = createStartupToken()
 /** ほかの持ち主が受ける upgrade の経路（この経路だけを譲る）。 */
 const YIELDED_UPGRADE_PATH = "/other-socket"
 
+/** 添え書きの要らない（選択肢が1つの）質問。 */
+const CHOICE = {
+  question: "架空の質問",
+  header: "架空",
+  multiSelect: false,
+  options: [{ label: "架空の案", description: "架空の説明" }],
+}
+
 /** WebSocket の close コード「Message Too Big」。 */
 const MESSAGE_TOO_BIG = 1009
 
 let running: { readonly server: Server; readonly socket: SessionSocket } | undefined = undefined
 
-type Started = {
-  readonly origin: string
-  /** 手続き `host.openFile` が受け取ったパス（ほかの手続きの受け手は呼ばれない前提の架空のもの）。 */
+type FakeEndpoint = SessionCommandEndpoint & {
+  readonly subscribe: (send: (frame: ServerFrame) => void) => () => void
+  /** 手続き `host.openFile` が受け取ったパス。 */
   readonly openedFiles: readonly string[]
   readonly pushed: (frame: ServerFrame) => void
   /** いま購読している接続の数。 */
   readonly subscriberCount: () => number
+  /** 駆動が持つ答え待ちの列。 */
+  readonly asks: PendingAnswerQueue
+  /** 駆動が受け取った答えの宛先の答え待ち（受け付けなかったものも含む）。 */
+  readonly answeredIds: readonly string[]
+}
+
+type Started = {
+  readonly origin: string
+  readonly registry: SessionRegistry<FakeEndpoint>
+  readonly first: FakeEndpoint & { readonly slot: SessionSlot }
+  readonly second: FakeEndpoint & { readonly slot: SessionSlot }
   /** `onMessageFailure` に渡った値。 */
   readonly messageFailures: readonly unknown[]
   /** `onConnectionError` に渡った値。 */
   readonly connectionErrors: readonly unknown[]
 }
 
-/**
- * 呼ばれてはいけない口（このテストが送る手続きは `host.openFile` と、断られる `session.nudge` だけ）。
- */
-function unexpected(): never {
-  throw new Error("このテストでは呼ばれない口")
+function createFakeEndpoint(writeResult: "written" | "rejected"): FakeEndpoint {
+  const asks = createPendingAnswerQueue({
+    granted: () => false,
+    onChange: () => {},
+    onAnswered: () => {},
+  })
+  const answeredIds: string[] = []
+  const stub = createStubDriver()
+  const { session } = createFakeSession({
+    ...stub,
+    driver: {
+      ...stub.driver,
+      answer: (id, answer) => {
+        answeredIds.push(id)
+        return asks.answer(id, answer)
+      },
+    },
+  })
+  const { ports, openedFiles } = createRecordingPorts(
+    writeResult,
+    () => Promise.resolve(undefined),
+    NO_DIARY_WRITER,
+  )
+  const subscribers = new Set<(frame: ServerFrame) => void>()
+  return {
+    manager: { commandSession: session },
+    commandHandler: createCommandHandler(createCommandRouter(ports)),
+    subscribe: (send) => {
+      subscribers.add(send)
+      send({ type: "hello", protocolVersion: PROTOCOL_VERSION, state: session.state() })
+      return () => {
+        subscribers.delete(send)
+      }
+    },
+    openedFiles,
+    pushed: (frame) => {
+      for (const send of subscribers) {
+        send(frame)
+      }
+    },
+    subscriberCount: () => subscribers.size,
+    asks,
+    answeredIds,
+  }
 }
 
-/** 仕事のとき・ターンの外にいるセッションの口（受け手へは渡らない前提の架空のもの）。 */
-const IDLE_WORK_SESSION: CommandSession = {
-  state: () => INITIAL_SESSION_STATE,
-  modeSession: unexpected,
-  driver: unexpected,
-  restart: unexpected,
-  generation: () => ({ emit: () => {}, diarySignal: new AbortController().signal }),
-}
-
-async function start(openFileResult = true): Promise<Started> {
+/** 番号 1・2 の2件を並べて起こす。 */
+async function start(writeResult: "written" | "rejected" = "written"): Promise<Started> {
   const server = createServer((_request, response) => {
     response.writeHead(404)
     response.end()
@@ -75,89 +146,35 @@ async function start(openFileResult = true): Promise<Started> {
   const port = address !== null && typeof address !== "string" ? address.port : 0
   const origin = `http://127.0.0.1:${String(port)}`
 
-  const openedFiles: string[] = []
+  const registry = createSessionRegistry<FakeEndpoint>()
+  const first = await registry.add(() => Promise.resolve(createFakeEndpoint(writeResult)))
+  const second = await registry.add(() => Promise.resolve(createFakeEndpoint(writeResult)))
   const messageFailures: unknown[] = []
   const connectionErrors: unknown[] = []
-  const subscribers = new Set<(frame: ServerFrame) => void>()
   const socket = attachSessionSocket({
     httpServer: server,
     token: TOKEN,
     origin,
     onMessageFailure: (error) => messageFailures.push(error),
     onConnectionError: (error) => connectionErrors.push(error),
-    subscribe: (send) => {
-      subscribers.add(send)
-      send({
-        type: "hello",
-        protocolVersion: PROTOCOL_VERSION,
-        state: INITIAL_SESSION_STATE,
-      })
-      return () => {
-        subscribers.delete(send)
-      }
-    },
-    socketRouter: createSocketRouter({
-      session: {
-        promptImageShelf: createPromptImageShelf(() => crypto.randomUUID()),
-        rememberSessionDefault: unexpected,
-        rememberBackgroundModels: unexpected,
-        rememberSpeakingPace: unexpected,
-        rememberGearPreference: unexpected,
-        readRememberedDefaults: unexpected,
-        readAchievementDay: unexpected,
-        diary: { kind: "dont-write" },
-        reserveSession: unexpected,
-        withdrawSessionClaim: unexpected,
-        setSessionPin: unexpected,
-        renameSession: unexpected,
-        isSessionOccupied: unexpected,
+    serverRouter: createServerRouter({
+      subscriptionOf: (slot) => endpointAt(registry, slot)?.subscribe,
+      subscribeOverviews: (send) => {
+        send({ kind: "all", overviews: [] })
+        return () => {}
       },
-      characterPack: {
-        editCharacter: unexpected,
-        createCharacter: unexpected,
-        deleteCharacter: unexpected,
-        refreshCharacters: unexpected,
-        generateFromPortrait: unexpected,
-      },
-      item: {
-        addItem: unexpected,
-        removeItem: unexpected,
-        setSeat: unexpected,
-        clearSeat: unexpected,
-      },
-      chat: { forgetRememberedLine: unexpected },
-      usageReview: {
-        dismissUsageProposal: unexpected,
-        adoptUsageProposal: unexpected,
-        runner: { startReview: unexpected, runProposal: unexpected, interrupt: unexpected },
-      },
-      host: {
-        openFile: (path) => {
-          openedFiles.push(path)
-          return Promise.resolve(openFileResult)
-        },
-        noticeView: unexpected,
-      },
-      reportExport: UNUSED_REPORT_EXPORT_PORTS,
-      userPlainWord: UNUSED_USER_PLAIN_WORD_PORTS,
-      workflowSetting: { changeWorkflowSetting: unexpected },
-      diagnostic: { reportBrowserError: unexpected, reportRecommendationPressed: unexpected },
-      experienceMetric: { recordSplit: unexpected },
+      sessionRegistry: UNUSED_SESSION_REGISTRY_COMMANDS,
     }),
-    commandSession: IDLE_WORK_SESSION,
+    sessions: registry,
     yieldsUpgrade: (request) => request.url === YIELDED_UPGRADE_PATH,
   })
 
   running = { server, socket }
   return {
     origin,
-    openedFiles,
-    pushed: (frame) => {
-      for (const send of subscribers) {
-        send(frame)
-      }
-    },
-    subscriberCount: () => subscribers.size,
+    registry,
+    first: { ...first.entry, slot: first.slot },
+    second: { ...second.entry, slot: second.slot },
     messageFailures,
     connectionErrors,
   }
@@ -224,11 +241,19 @@ function upgradeStatus(origin: string, path: string, headers: Readonly<Record<st
   })
 }
 
-type SocketClient = ContractRouterClient<typeof socketContract>
+type SocketClient = ContractRouterClient<
+  typeof commandContract & typeof serverContract,
+  CommandDestination
+>
 
 /** 接続の上に `/ws` の手続きの client を作る（ブラウザの `connectSessionSocket` と同じく、接続をそのまま `RPCLink` へ渡す）。 */
 function clientOver(client: WebSocket): SocketClient {
-  return createORPCClient(new RPCLink({ websocket: client }))
+  return createORPCClient(
+    new RPCLink<CommandDestination>({
+      websocket: client,
+      headers: ({ context }) => slotHeaders(context.slot),
+    }),
+  )
 }
 
 /**
@@ -252,14 +277,25 @@ function REFUSED(reason: CommandRefusalReason) {
 }
 
 /** 購読して、フレームを1つずつ取り出す口を返す。 */
-async function subscribeOver(client: WebSocket): Promise<AsyncIterator<ServerFrame>> {
-  const frames = await clientOver(client).frame.subscribe()
+async function subscribeOver(
+  client: WebSocket,
+  slot?: SessionSlot,
+): Promise<AsyncIterator<ServerFrame>> {
+  const { frame } = clientOver(client)
+  const frames = await (slot === undefined ? frame.subscribe() : frame.subscribe({ slot }))
   return frames[Symbol.asyncIterator]()
 }
 
 async function nextFrame(frames: AsyncIterator<ServerFrame>): Promise<ServerFrame | undefined> {
   const result = await frames.next()
   return result.done === true ? undefined : result.value
+}
+
+function speechFrame(text: string, at = 1_000): ServerFrame {
+  return {
+    type: "events",
+    events: [{ at, event: { kind: "speech", text, expression: "default" } }],
+  }
 }
 
 /** 条件が成り立つまで待つ（接続が切れたあとの後始末はサーバの側で非同期に走る）。 */
@@ -299,57 +335,125 @@ describe("attachSessionSocket", () => {
     expect(await upgradeStatus(started.origin, path, {})).toBe(101)
   })
 
-  it("正しいトークンで繋いで購読すると、最初に hello が届く", async () => {
-    const started = await start()
-    const client = await connect(socketUrl(started.origin, TOKEN))
+  it("番号を欠いた購読には、並びの先頭の件の hello が最初に届く", async () => {
+    const { origin, first, second } = await start()
+    const client = await connect(socketUrl(origin, TOKEN))
 
     const frame = await nextFrame(await subscribeOver(client))
 
-    expect(frame?.type).toBe("hello")
-    if (frame?.type === "hello") {
-      expect(frame.protocolVersion).toBe(PROTOCOL_VERSION)
-      expect(frame.state).toEqual(INITIAL_SESSION_STATE)
-    }
+    expect(frame).toEqual({
+      type: "hello",
+      protocolVersion: PROTOCOL_VERSION,
+      state: first.manager.commandSession.state(),
+    })
+    expect(first.subscriberCount()).toBe(1)
+    expect(second.subscriberCount()).toBe(0)
+    client.close()
+  })
+
+  it("購読した番号の件の出来事だけが流れる", async () => {
+    const { origin, first, second } = await start()
+    const client = await connect(socketUrl(origin, TOKEN))
+    const frames = await subscribeOver(client, second.slot)
+    expect((await nextFrame(frames))?.type).toBe("hello")
+
+    first.pushed(speechFrame("番号1の架空のセリフ"))
+    second.pushed(speechFrame("番号2の架空のセリフ"))
+
+    expect(await nextFrame(frames)).toEqual(speechFrame("番号2の架空のセリフ"))
+    client.close()
+  })
+
+  it("コマンドは、ヘッダの番号が指す件にだけ届く", async () => {
+    const { origin, first, second } = await start()
+    const client = await connect(socketUrl(origin, TOKEN))
+
+    await clientOver(client).host.openFile(
+      { path: "src/架空.ts" },
+      { context: { slot: second.slot } },
+    )
+
+    expect(first.openedFiles).toEqual([])
+    expect(second.openedFiles).toEqual(["src/架空.ts"])
+    client.close()
+  })
+
+  it("指す件の無い番号の購読とコマンドは、定型文の理由で断る", async () => {
+    const { origin, registry, first, second } = await start()
+    const client = await connect(socketUrl(origin, TOKEN))
+    registry.remove(second.slot)
+
+    const vacant = REFUSED(FRAME_ERROR_REASON.sessionSlotVacant)
+    expect(await refusalOf(subscribeOver(client, second.slot))).toEqual(vacant)
+    expect(
+      await refusalOf(
+        clientOver(client).host.openFile({ path: "a" }, { context: { slot: second.slot } }),
+      ),
+    ).toEqual(vacant)
+
+    registry.remove(first.slot)
+    expect(await refusalOf(subscribeOver(client))).toEqual(vacant)
+    client.close()
+  })
+
+  it("番号の無いコマンドは、どの件にも届けずに断る", async () => {
+    const { origin, first, second } = await start()
+    const client = await connect(socketUrl(origin, TOKEN))
+
+    expect(await refusalOf(clientOver(client).host.openFile({ path: "a" }))).toEqual(
+      REFUSED(FRAME_ERROR_REASON.sessionSlotVacant),
+    )
+    expect([...first.openedFiles, ...second.openedFiles]).toEqual([])
     client.close()
   })
 
   it("受け付けられなかった手続きには、定型文の理由を添えたエラーを返す", async () => {
-    const started = await start(false)
-    const client = await connect(socketUrl(started.origin, TOKEN))
+    const { origin, first } = await start("rejected")
+    const client = await connect(socketUrl(origin, TOKEN))
 
-    expect(await refusalOf(clientOver(client).host.openFile({ path: "src/架空.ts" }))).toEqual(
-      REFUSED(FRAME_ERROR_REASON.openFileFailed),
-    )
+    expect(
+      await refusalOf(
+        clientOver(client).host.openFile(
+          { path: "src/架空.ts" },
+          { context: { slot: first.slot } },
+        ),
+      ),
+    ).toEqual(REFUSED(FRAME_ERROR_REASON.openFileFailed))
     client.close()
   })
 
   it("契約の断る条件（雑談の外の nudge）は受け手を呼ばずに断る", async () => {
-    const started = await start()
-    const client = await connect(socketUrl(started.origin, TOKEN))
+    const { origin, first } = await start()
+    const client = await connect(socketUrl(origin, TOKEN))
 
-    expect(await refusalOf(clientOver(client).session.nudge())).toEqual(
-      REFUSED(FRAME_ERROR_REASON.nudgeOutsideChat),
-    )
+    expect(
+      await refusalOf(
+        clientOver(client).session.nudge(undefined, { context: { slot: first.slot } }),
+      ),
+    ).toEqual(REFUSED(FRAME_ERROR_REASON.nudgeOutsideChat))
     client.close()
   })
 
   it("読めないメッセージは捨て、接続はそのまま使える", async () => {
-    const started = await start()
-    const client = await connect(socketUrl(started.origin, TOKEN))
+    const { origin, first, messageFailures } = await start()
+    const client = await connect(socketUrl(origin, TOKEN))
 
     client.send("これは JSON ではない")
     client.send(JSON.stringify({ type: "prompt", text: "古い形の依頼" }))
-    await clientOver(client).host.openFile({ path: "src/架空.ts" })
+    await clientOver(client).host.openFile(
+      { path: "src/架空.ts" },
+      { context: { slot: first.slot } },
+    )
 
-    expect(started.openedFiles).toEqual(["src/架空.ts"])
-    expect(started.messageFailures).toEqual([])
+    expect(first.openedFiles).toEqual(["src/架空.ts"])
+    expect(messageFailures).toEqual([])
     client.close()
   })
 
   it("上限を超えるメッセージを送った接続だけを閉じ、ほかの接続は使い続けられる", async () => {
-    const started = await start()
-    const oversized = await connect(socketUrl(started.origin, TOKEN))
-    const other = await connect(socketUrl(started.origin, TOKEN))
+    const { origin, first, connectionErrors } = await start()
+    const oversized = await connect(socketUrl(origin, TOKEN))
+    const other = await connect(socketUrl(origin, TOKEN))
     const closeCode = new Promise<number>((resolve) => {
       oversized.on("close", (code) => resolve(code))
     })
@@ -357,25 +461,79 @@ describe("attachSessionSocket", () => {
     oversized.send("x".repeat(SOCKET_MESSAGE_LIMIT.maxBytes + 1))
 
     expect(await closeCode).toBe(MESSAGE_TOO_BIG)
-    await clientOver(other).host.openFile({ path: "src/架空.ts" })
-    expect(started.openedFiles).toEqual(["src/架空.ts"])
-    expect(started.connectionErrors).toHaveLength(1)
+    await clientOver(other).host.openFile(
+      { path: "src/架空.ts" },
+      { context: { slot: first.slot } },
+    )
+    expect(first.openedFiles).toEqual(["src/架空.ts"])
+    expect(connectionErrors).toHaveLength(1)
     other.close()
   })
 
+  it("購読していない番号を宛先にした答えは、その件の答え待ちだけを解決する", async () => {
+    const { origin, first, second } = await start()
+    // 答え待ちの `id` が重なっていても、宛先の番号で届け先が決まる。
+    const askAll = ({ asks }: FakeEndpoint) => [
+      asks.ask({ id: "ask-allow", toolName: "Bash", input: { command: "架空" } }),
+      asks.ask({ id: "ask-deny", toolName: "Bash", input: { command: "架空" } }),
+      asks.ask({ id: "ask-choice", toolName: "AskUserQuestion", input: { questions: [CHOICE] } }),
+    ]
+    void Promise.all(askAll(first))
+    const results = askAll(second)
+    const client = await connect(socketUrl(origin, TOKEN))
+    const { frame, session } = clientOver(client)
+    await nextFrame((await frame.subscribe({ slot: first.slot }))[Symbol.asyncIterator]())
+
+    const toSecond = { context: { slot: second.slot } }
+    await session.answer({ id: "ask-allow", answer: { kind: "allow" } }, toSecond)
+    await session.answer({ id: "ask-deny", answer: { kind: "deny" } }, toSecond)
+    await session.answer(
+      {
+        id: "ask-choice",
+        answer: { kind: "answers", answers: [{ kind: "chosen", labels: ["架空の案"] }] },
+      },
+      toSecond,
+    )
+
+    expect((await Promise.all(results)).map(({ behavior }) => behavior)).toEqual([
+      "allow",
+      "deny",
+      "allow",
+    ])
+    expect(second.asks.list()).toEqual([])
+    expect(first.answeredIds).toEqual([])
+    expect(first.asks.list().map(({ id }) => id)).toEqual(["ask-allow", "ask-deny", "ask-choice"])
+    client.close()
+  })
+
+  it("宛先の件で解決済みの答えは、同じ id の答え待ちが別の件に残っていても断る", async () => {
+    const { origin, first, second } = await start()
+    void first.asks.ask({ id: "ask-1", toolName: "Bash", input: { command: "架空" } })
+    const client = await connect(socketUrl(origin, TOKEN))
+
+    expect(
+      await refusalOf(
+        clientOver(client).session.answer(
+          { id: "ask-1", answer: { kind: "allow" } },
+          { context: { slot: second.slot } },
+        ),
+      ),
+    ).toEqual(REFUSED(FRAME_ERROR_REASON.unresolvedAnswer))
+    expect(first.answeredIds).toEqual([])
+    expect(first.asks.list()).toHaveLength(1)
+    client.close()
+  })
+
   it("購読に押されたフレームが、hello のあとに押した順で取りこぼさず流れる", async () => {
-    const started = await start()
-    const client = await connect(socketUrl(started.origin, TOKEN))
+    const { origin, first } = await start()
+    const client = await connect(socketUrl(origin, TOKEN))
     const frames = await subscribeOver(client)
     expect((await nextFrame(frames))?.type).toBe("hello")
 
     // 読み手が取りに来る前に、oRPC の `EventPublisher` が捨て始める数（100件）より多く押す。
     const pushedAts = Array.from({ length: 150 }, (_, index) => index + 1)
     for (const at of pushedAts) {
-      started.pushed({
-        type: "events",
-        events: [{ at, event: { kind: "speech", text: "架空のセリフ", expression: "default" } }],
-      })
+      first.pushed(speechFrame("架空のセリフ", at))
     }
 
     const receivedAts: number[] = []
@@ -388,14 +546,14 @@ describe("attachSessionSocket", () => {
   })
 
   it("接続が切れると、次のフレームを待たずに購読が外れる", async () => {
-    const started = await start()
-    const client = await connect(socketUrl(started.origin, TOKEN))
+    const { origin, first } = await start()
+    const client = await connect(socketUrl(origin, TOKEN))
     await nextFrame(await subscribeOver(client))
-    expect(started.subscriberCount()).toBe(1)
+    expect(first.subscriberCount()).toBe(1)
 
     client.close()
-    await eventually(() => started.subscriberCount() === 0)
+    await eventually(() => first.subscriberCount() === 0)
 
-    expect(started.subscriberCount()).toBe(0)
+    expect(first.subscriberCount()).toBe(0)
   })
 })

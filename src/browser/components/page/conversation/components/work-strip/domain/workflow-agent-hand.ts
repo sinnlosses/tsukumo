@@ -1,5 +1,6 @@
 // ワークフローの図で選んだエージェントか「メイン」の手元（頭と手順の並び）の材料。引き継ぎは持たない。
 
+import { summarizeToolInput } from "../../../../../../../shared/session-driver/tool-summary.ts"
 import type { ModelEffortSupport } from "../../../../../../../shared/session/session-event-setting.ts"
 import { recordTimeAt } from "../../../../../../../shared/session/session-record.ts"
 import type {
@@ -8,7 +9,6 @@ import type {
 } from "../../../../../../../shared/session/workflow-run.ts"
 import { formatElapsed, formatMeasured } from "../../../../../../../shared/utils/elapsed-time.ts"
 import { handAgentOf } from "../../../../../../domain/lane-phase.ts"
-import { summarizeToolInput } from "../../../../../../domain/tool-summary.ts"
 import { type TurnStep, toolDuration } from "../../../../../../domain/turn-step.ts"
 import { workflowAgentNameOf } from "../../../../../../domain/workflow-agent-name.ts"
 import {

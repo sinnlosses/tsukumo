@@ -7,6 +7,7 @@ import { z } from "zod"
 const SWALLOWED_FAILURE_PLACES = {
   session: [
     "restart",
+    "session-add",
     "read-context-usage",
     "context-usage-threw",
     "context-usage-unreadable",

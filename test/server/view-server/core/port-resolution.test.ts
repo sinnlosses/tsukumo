@@ -38,7 +38,8 @@ const emptyViewServerOptions: ViewServerOptions = {
   serveItemAsset: () => undefined,
   findPromptImage: () => undefined,
   findReportImage: () => undefined,
-  rpcRouter: createRpcRouter({
+  sessions: { entries: () => [], find: () => undefined },
+  sessionlessRpcRouter: createRpcRouter({
     listRepositoryFiles: () => Promise.resolve({ paths: [], omittedCount: 0 }),
     readFileExcerpt: () => Promise.resolve(UNREADABLE_FILE_EXCERPT),
     readCodeBlockStart: () => Promise.resolve({ kind: "unknown" }),

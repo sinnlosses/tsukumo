@@ -72,15 +72,15 @@
   まとめる。**外の世界の実装を選んで渡すのは配線（`src/wiring/`）**、
   渡されたものを使って順序と状態を持つのが `session/`、という境目
 - **セッションの配線は機能ごとに組み立てる。** `src/wiring/<機能>.ts` の `wire<機能>` が、その機能の
-  「`createSessionManager` へ渡す関数の組」（`manager`）と「`createSocketRouter` へ渡す関数の組」（`commands`、
+  「`createSessionManager` へ渡す関数の組」（`manager`）と「`createCommandRouter` へ渡す関数の組」（`commands`、
   `session` の関数の一部なら `sessionCommands`）を返し、`startSession` はそれを spread で結ぶだけにする。
-  `/rpc` の読む関数を持つ機能は `rpc` も返し、`src/wiring/view-delivery.ts` はそれを spread で結ぶだけにする
-  （セッションが繋がってから本物になる読む関数だけは、配信が「取れない」から差し替える形で持つ）。
+  `/rpc` の読む関数を持つ機能は `rpc` も返し、`startSession` がそれを `SessionManager` の読む関数と合わせて、そのセッション1件ぶんのルータに結ぶ。
+  セッションが1件も無いあいだの `/rpc` には、`src/wiring/view-delivery.ts` が同じ組に「取れない」を返す関数を足して結んだルータが答える。
   `WiringContext` は `src/wiring/startup-assembly.ts` の `assembleStartup` が作り、`startViewDelivery` と `startSession` の両側の組み立てに渡す。
   サーバに1つのセッションレジストリ（`SessionRegistry`）・占有の共有（`SessionClaimShare`）・迎えの覚え（`WelcomeKeeper`）も `assembleStartup` が作り、
   `startSession` へは共有の `join` が返す1件ぶんの書き置きと、番号の `forSlot` が返す1つぶんの覚えだけを渡す（番号は渡さない）。
-  セッションごとの入れ物（キャラクター・成果・リポジトリ・地図・ワークフローの設定・`HEAD`）は、同じファイルの `assembleSession` が
-  セッションの作業場所（`SessionWorkplace`）の cwd から作り、両側へ渡す。
+  セッションごとの入れ物（キャラクター・成果・リポジトリ・地図・ワークフローの設定・`HEAD`）は、`src/wiring/session-addition.ts` の `assembleSession` が
+  セッションの作業場所（`SessionWorkplace`）の cwd から作る。それを起こしてレジストリに加えるのも同じファイルで、起動時の1件と手続き `sessionRegistry.add` の件が同じ関数を通る。
   機能を足すときに触るのは、その機能の組み立てと、結ぶ行だけ。関数の揃いは結ぶ側の型検査が見る。
   2つ以上の組み立てが読むサーバに1つの値（時計・疑似セッション・会話のアーカイブ・使い捨ての問い合わせの足跡）だけを
   `WiringContext`（`src/wiring/wiring-context.ts`）にまとめて渡し、セッションごとの値（作業先・引き継ぐ環境）は
@@ -91,10 +91,14 @@
   採らない（`session-manager.ts` は割らない。`docs/architecture/adr/0021-feature-state-fold-in-feature.md`）。
   配線の組み立て（関数の組を返して結ぶこと）には単体テストを持たない（守る振る舞いは E2E が本物のプロセスで、関数の揃いは型検査が守り、
   単体で書くには adapter を差し替える本番に要らない関数が要る）。`test/wiring/` に単体テストを持つのは、配線の中で分岐する判断だけで、
-  種類は次の6つ: ルーターの振り分け（`createSocketRouter` が手続きを機能の関数へ渡し、受け付けない場面を拒否で返す。`router*.test.ts`）・
+  種類は次の6つ: ルーターの振り分け（`createCommandRouter`・`createServerRouter` が手続きを機能の関数へ渡し、受け付けない場面を拒否で返す。`router*.test.ts`）・
   駆動ごとの実装の選択（疑似セッションか本物か・`chooseTw`）・起動の順序（`startup-order.ts`）・失敗の畳み込み（`foldPortFailure`）・
   足跡（`wireDiagnostic`）・待ちの時間切れ（`wirePresentScene`）。どれも本番と同じ口（関数の引数・配線の欄・ホームの保存先の環境変数）で
   外の世界を替えて書け、差し替えのための関数を足さない
+- **番号の指す1件へ渡すのは、`/ws` と `/rpc` の入口だけ。** レジストリの1件（`StartedSession`）は、自分のコマンドのルータと読み取りのルータの受け口を1つずつ持ち、
+  入口（`view-server/adapter/rpc/session-socket.ts`・`rpc-bridge.ts`）がヘッダの番号で1件を引いて要求を渡す。
+  機能の手続きは「自分のセッション」だけを知り、番号を受け取らない。
+  番号を見ない手続き（押し出しの `frame`・レジストリに加える・閉じる `sessionRegistry`）は、サーバに1つのルータ（`createServerRouter`）が先に受ける
 - **Agent SDK を import してよいのは、機能の `adapter/` の直下（または `adapter/sdk/`。`usage/` は `adapter/review/` も）の `sdk-` で始まるファイルだけ**
   （原則3）。1つの箱にはまとめない（「core と adapter」）。
   例外は共有モジュールの `server/adapter/` 直下の `sdk-` で始まる、どの機能の語彙も名乗らない使い捨ての問い合わせの関数

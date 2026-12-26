@@ -57,6 +57,8 @@ export function recordMessages(page: Page): MessageRecord {
   // 押し出しの購読（`frame.subscribe`）の要求番号。購読はコマンドではないので列に載せず、
   // その Event Iterator の中身（`t: 3` の `message`）をフレームとしてほどく。
   const subscriptionIds = new Set<string>()
+  // 全セッションの概況の購読（`frame.overviews`）の要求番号。まとめる間隔で届く回数が変わるので、要求も中身も列に載せない。
+  const overviewSubscriptionIds = new Set<string>()
   // 生存確認（`frame.ping`）の要求番号。時計の進め方で回数が変わるので、要求も応答も列に載せず、`waitForAnswers` は待たない。
   const pingIds = new Set<string>()
   const pingWaiters: (() => void)[] = []
@@ -65,6 +67,9 @@ export function recordMessages(page: Page): MessageRecord {
 
   const receive = (payload: string): void => {
     const envelope = parseRecord(payload)
+    if (overviewSubscriptionIds.has(String(envelope["i"]))) {
+      return
+    }
     if (subscriptionIds.has(String(envelope["i"]))) {
       const message = asRecord(envelope["p"])
       if (envelope["t"] === EVENT_ITERATOR_MESSAGE && message["e"] === "message") {
@@ -146,6 +151,10 @@ export function recordMessages(page: Page): MessageRecord {
     const url = asRecord(request["p"])["u"]
     if (url === FRAME_SUBSCRIBE_URL) {
       subscriptionIds.add(String(request["i"]))
+      return
+    }
+    if (url === FRAME_OVERVIEWS_URL) {
+      overviewSubscriptionIds.add(String(request["i"]))
       return
     }
     if (url === FRAME_PING_URL) {
@@ -344,6 +353,9 @@ export function asRecord(value: unknown): Readonly<Record<string, unknown>> {
 
 /** 購読の手続きの経路（oRPC の要求の `u`）。 */
 const FRAME_SUBSCRIBE_URL = "/frame/subscribe"
+
+/** 全セッションの概況の購読の経路（oRPC の要求の `u`）。 */
+const FRAME_OVERVIEWS_URL = "/frame/overviews"
 
 /** 生存確認の手続きの経路（oRPC の要求の `u`）。 */
 const FRAME_PING_URL = "/frame/ping"

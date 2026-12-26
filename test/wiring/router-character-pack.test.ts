@@ -16,7 +16,7 @@ import { CHARACTER_EVENT, REFRESHED_CHARACTER_EVENT } from "../fixture/session-e
 /** 作る・生成に渡す立ち絵（PNG の署名の8バイトだけ）。 */
 const PORTRAIT_PNG_DATA_URL = "data:image/png;base64,iVBORw0KGgo="
 
-describe("createSocketRouter（characterPack）", () => {
+describe("createCommandRouter（characterPack）", () => {
   it("使用中でないパックを変えるコマンドも起こし直さず、書き込み先へ pack をそのまま渡す", async () => {
     const { commands, stub, edits, restarts } = startRouter()
 
@@ -191,7 +191,7 @@ describe("createSocketRouter（characterPack）", () => {
   })
 })
 
-describe("createSocketRouter（chat。画面の「編集」から覚えたことを1行消す）", () => {
+describe("createCommandRouter（chat。画面の「編集」から覚えたことを1行消す）", () => {
   it("雑談モードなら、消したい行を渡して流し直しを配る（駆動には渡らない）", async () => {
     const { commands, stub, forgottenLines, emitted, observe } = startRouter()
     observe(CHAT_MODE_EVENT)

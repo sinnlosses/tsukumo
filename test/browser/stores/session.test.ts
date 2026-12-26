@@ -9,6 +9,7 @@ import {
   type GearPreferences,
 } from "../../../src/shared/session/gear-preference.ts"
 import { INITIAL_SESSION_STATE } from "../../../src/shared/session/session-state.ts"
+import { checkedSessionSlot } from "../../fixture/session-slot.ts"
 
 afterEach(() => {
   useSession.getState().attachSocket(undefined)
@@ -82,6 +83,18 @@ describe("lastSentAt", () => {
       .dispatchAwaited((client) => client.session.prompt({ text: "架空", images: [] }))
 
     expect(useSession.getState().lastSentAt).toBeTypeOf("number")
+  })
+
+  it("宛先の番号を明示した答えでは入らない（描いているキャラクターへの返事ではない）", async () => {
+    attach()
+    const { dispatch, dispatchAwaited } = useSession.getState()
+    const answer = { id: "ask-1", answer: { kind: "allow" } } as const
+    const elsewhere = { context: { slot: checkedSessionSlot(2) } }
+
+    void dispatch.session.answer(answer, elsewhere)
+    await dispatchAwaited((client) => client.session.answer(answer, elsewhere))
+
+    expect(useSession.getState().lastSentAt).toBeUndefined()
   })
 
   it("ほかの手続きでは入らない", () => {

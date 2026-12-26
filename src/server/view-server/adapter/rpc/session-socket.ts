@@ -2,7 +2,7 @@
 // ここは `listen` 済みのサーバに upgrade の受け口を足すだけで、自分では listen しない。
 //
 // 1本の接続の上は、すべて oRPC の手続きの要求と応答（`RPCHandler`）。
-// 押し出しもブラウザが呼ぶ購読の手続き（`frame.subscribe`）の Event Iterator として流れ、購読の元（`subscribe`）は接続の context に載せる。
+// サーバに1つの手続き（`serverContract`）はここで受け、残り（コマンド）は要求のヘッダの番号が指すセッション1件の受け口へ渡す。
 //
 // 安全のための決まり:
 //   - 起動トークン（`createStartupToken`）が合わないと upgrade をしない
@@ -12,17 +12,20 @@
 import type { IncomingMessage, Server } from "node:http"
 import type { Duplex } from "node:stream"
 
-import type { Router } from "@orpc/server"
+import { createORPCErrorConstructorMap, type Router } from "@orpc/server"
+import { StandardRPCHandler } from "@orpc/server/standard"
 import { RPCHandler } from "@orpc/server/websocket"
 import { type RawData, WebSocketServer } from "ws"
 
+import { COMMAND_ERRORS } from "../../../../shared/command.ts"
 import { SOCKET_MESSAGE_LIMIT } from "../../../../shared/contract/session.ts"
-import type { socketContract } from "../../../../shared/rpc.ts"
+import { FRAME_ERROR_REASON } from "../../../../shared/frame-error-reason.ts"
+import type { commandContract, serverContract } from "../../../../shared/rpc.ts"
 import { SESSION_SOCKET_PATH } from "../../../../shared/view-server/session-socket.ts"
-import type { CommandSession } from "../../../session/core/command-session-port.ts"
+import type { SessionManager } from "../../../session/core/session-manager-port.ts"
 import { isConnectionGranted } from "../../core/connection-grant.ts"
-import type { SubscribeFrames } from "./frame-procedure.ts"
-import { rpcContextOf, type SocketRpcContext } from "./rpc-guard.ts"
+import { type CommandRpcContext, type RpcContext, rpcContextOf } from "./rpc-guard.ts"
+import { addressedEndpoint, type SessionEndpoints } from "./session-endpoint.ts"
 
 /**
  * 受け取るメッセージ1件の上限（バイト）。導き方は `SOCKET_MESSAGE_LIMIT` が持つ。
@@ -37,12 +40,8 @@ export type SessionSocketOptions = {
   readonly token: string
   /** 自分のオリジン（`http://127.0.0.1:<port>`）。`Origin` ヘッダの照合に使う。 */
   readonly origin: string
-  /** 押し出しの購読の元。手続き `frame.subscribe` が読む。 */
-  readonly subscribe: SubscribeFrames
-  /** `/ws` の手続きを束ねたルータ。 */
-  readonly socketRouter: SocketRouter
-  /** 手続きの context に載せるセッションの口。 */
-  readonly commandSession: CommandSession
+  readonly serverRouter: ServerRouter
+  readonly sessions: SessionEndpoints<SessionCommandEndpoint>
   /**
    * 同じサーバに upgrade の受け口を足したほかの持ち主が受ける upgrade か。
    * そうならここは断らずに触らない（断りの 403 を書くと、あちらが繋いだ接続を壊す）。
@@ -54,12 +53,26 @@ export type SessionSocketOptions = {
   readonly onConnectionError: (error: unknown) => void
 }
 
-/** `/ws` に載せるルータ（コマンドと押し出しの購読）。 */
-export type SocketRouter = Router<typeof socketContract, SocketRpcContext>
+/** `/ws` の手続きのうち、サーバに1つのものを束ねたルータ。 */
+type ServerRouter = Router<typeof serverContract, RpcContext>
+
+/** コマンドを受けるセッション1件。 */
+export type SessionCommandEndpoint = {
+  readonly manager: Pick<SessionManager, "commandSession">
+  readonly commandHandler: StandardRPCHandler<CommandRpcContext>
+}
+
+const commandErrors = createORPCErrorConstructorMap(COMMAND_ERRORS)
 
 export type SessionSocket = {
   /** upgrade の受け口を外し、開いている接続を閉じる。 */
   readonly close: () => void
+}
+
+export function createCommandHandler(
+  router: Router<typeof commandContract, CommandRpcContext>,
+): StandardRPCHandler<CommandRpcContext> {
+  return new StandardRPCHandler(router)
 }
 
 /**
@@ -71,7 +84,23 @@ export type SessionSocket = {
  */
 export function attachSessionSocket(options: SessionSocketOptions): SessionSocket {
   const sockets = new WebSocketServer({ noServer: true, maxPayload: MAX_MESSAGE_BYTES })
-  const procedures = new RPCHandler(options.socketRouter)
+  const procedures = new RPCHandler(options.serverRouter, {
+    interceptors: [
+      async ({ next, request, context }) => {
+        const received = await next()
+        if (received.matched) {
+          return received
+        }
+        const endpoint = addressedEndpoint(options.sessions, request.headers)
+        if (endpoint === undefined) {
+          throw commandErrors.REFUSED({ data: { reason: FRAME_ERROR_REASON.sessionSlotVacant } })
+        }
+        return endpoint.commandHandler.handle(request, {
+          context: { ...context, session: endpoint.manager.commandSession },
+        })
+      },
+    ],
+  })
 
   const onUpgrade = (request: IncomingMessage, socket: Duplex, head: Buffer): void => {
     if (options.yieldsUpgrade(request)) {
@@ -93,11 +122,10 @@ export function attachSessionSocket(options: SessionSocketOptions): SessionSocke
 
   sockets.on("connection", (connection, request: IncomingMessage) => {
     // 照合の材料は upgrade の要求から写す（手続きの前のミドルウェア `rpcGuard` がもう一度見る）。
-    const context: SocketRpcContext = {
-      ...rpcContextOf(request, { startupToken: options.token, serverOrigin: options.origin }),
-      session: options.commandSession,
-      subscribe: options.subscribe,
-    }
+    const context = rpcContextOf(request, {
+      startupToken: options.token,
+      serverOrigin: options.origin,
+    })
 
     connection.on("message", (data: RawData) => {
       // 読めないメッセージ（手続きの要求の形でないもの）は oRPC が黙って捨てる。

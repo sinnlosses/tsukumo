@@ -5,8 +5,12 @@ import type { IncomingMessage, ServerResponse } from "node:http"
 import { BodyLimitPlugin, RPCHandler } from "@orpc/server/fetch"
 
 import { RPC_PATH } from "../../../shared/rpc.ts"
+import { SESSION_SLOT_HEADER_NAME } from "../../../shared/view-server/session-socket.ts"
+import { isConnectionGranted } from "../core/connection-grant.ts"
 import { type RpcContext, rpcContextOf } from "./rpc/rpc-guard.ts"
+import { addressedEndpoint, endpointAt, type SessionEndpoints } from "./rpc/session-endpoint.ts"
 import type { RpcRouter } from "./server-port.ts"
+import { writeNotFound } from "./view-response.ts"
 
 /**
  * `/rpc` の要求の本文の上限。手続きの入力は小さい JSON だけ（画像は `/ws` で運ぶ）なので、
@@ -20,10 +24,20 @@ export function createRpcHandler(router: RpcRouter): RPCHandler<RpcContext> {
   })
 }
 
+/** `/rpc` の読み取りを受けるセッション1件。 */
+export type SessionReadEndpoint = { readonly readHandler: RPCHandler<RpcContext> }
+
+/** `/rpc` の要求を受ける先。 */
+export type RpcDestination = {
+  readonly sessions: SessionEndpoints<SessionReadEndpoint>
+  /** 照合に落ちた要求と、セッションが1件も無いあいだの要求を受ける。 */
+  readonly sessionlessHandler: RPCHandler<RpcContext>
+}
+
 /**
- * `/rpc` の要求を手続きへ渡す。
- * 照合（起動トークン・`Origin`）は手続きの前のミドルウェア（`rpcGuard`）が見るので、ここは要求を写して渡し、応答を書き戻すだけ。
- * どの手続きにも当たらなければ 404。
+ * `/rpc` の要求を、ヘッダの番号が指すセッション1件の手続きへ渡す。
+ * 照合（起動トークン・`Origin`）で断るのは手続きの前のミドルウェア（`rpcGuard`）で、ここは要求を写して渡し、応答を書き戻すだけ。
+ * 知らない番号と、どの手続きにも当たらない要求は 404。
  * 応答を書き終える前に接続が閉じたら、`Request` の `signal` を止めて手続きへ中断を伝える。
  *
  * `@orpc/server/node` ではなく `@orpc/server/fetch` の受け口を使い、`node:http` との橋渡しをここで書く。
@@ -33,7 +47,7 @@ export function serveRpc(
   request: IncomingMessage,
   response: ServerResponse,
   rpc: {
-    readonly rpcHandler: RPCHandler<RpcContext>
+    readonly destination: RpcDestination
     readonly startupToken: string
     readonly serverOrigin: string
   },
@@ -42,21 +56,25 @@ export function serveRpc(
     startupToken: rpc.startupToken,
     serverOrigin: rpc.serverOrigin,
   })
+  const handler = receivingHandler(rpc.destination, request, context)
+  if (handler === undefined) {
+    writeNotFound(response)
+    return
+  }
   const aborter = new AbortController()
   response.once("close", () => {
     if (!response.writableFinished) {
       aborter.abort()
     }
   })
-  rpc.rpcHandler
+  handler
     .handle(toFetchRequest(request, rpc.serverOrigin, aborter.signal), {
       prefix: RPC_PATH,
       context,
     })
     .then(async (result) => {
       if (!result.matched) {
-        response.writeHead(404, { "content-type": "text/plain; charset=utf-8" })
-        response.end("not found\n")
+        writeNotFound(response)
         return
       }
       const body = Buffer.from(await result.response.arrayBuffer())
@@ -73,6 +91,25 @@ export function serveRpc(
       }
       response.end()
     })
+}
+
+/**
+ * 要求を受ける受け口。番号の無い要求（最初の `hello` より前の読み取り）は並びの先頭の件が受ける。知らない番号なら undefined。
+ * 照合に落ちた要求は番号を見ずに `sessionlessHandler` の `rpcGuard` に断らせる（番号の有無を教えない）。
+ */
+function receivingHandler(
+  { sessions, sessionlessHandler }: RpcDestination,
+  request: IncomingMessage,
+  context: RpcContext,
+): RPCHandler<RpcContext> | undefined {
+  if (!isConnectionGranted(context) || sessions.entries().length === 0) {
+    return sessionlessHandler
+  }
+  const endpoint =
+    request.headers[SESSION_SLOT_HEADER_NAME] === undefined
+      ? endpointAt(sessions)
+      : addressedEndpoint(sessions, request.headers)
+  return endpoint?.readHandler
 }
 
 /** `node:http` の要求を fetch の `Request` に写す（本文は読み込まずに流れのまま渡す）。 */

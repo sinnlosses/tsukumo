@@ -202,6 +202,7 @@ edges = [
   { from = "shared/session", to = "shared/utils", reason = "語彙を名乗らない道具は utils に置き、機能が読む" },
   { from = "shared/session-driver", to = "shared/report" },
   { from = "shared/session-driver", to = "shared/utils", reason = "語彙を名乗らない道具は utils に置き、機能が読む" },
+  { from = "shared/view-server", to = "shared/session", reason = "要求の宛先の番号は session の語彙で、ビューサーバの語彙はヘッダへの載せ方だけを持つ" },
 ]
 
 [measures]
@@ -1055,6 +1056,6 @@ id = "shared/view-server"
 title = "ビューサーバの語彙"
 summary = "ソケットのやり取りと同梱の素材とポートの型を定義する"
 purpose = "ビューサーバとブラウザが、接続の最初のやり取りで同じ形を使えるようにする"
-overview = "ソケットの接続の型、同梱の外部素材の型、ポートの型を持つ。"
+overview = "ソケットの接続の型と要求の宛先の載せ方、同梱の外部素材の型、ポートの型を持つ。"
 paths = ["src/shared/view-server/**"]
 links = { adr = ["docs/architecture/adr/0012-bundle-vendor-library.md"] }

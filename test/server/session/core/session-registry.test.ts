@@ -2,8 +2,9 @@ import { describe, expect, it } from "vitest"
 
 import {
   createSessionRegistry,
-  type SessionSlot,
+  type SessionRegistryChange,
 } from "../../../../src/server/session/core/session-registry.ts"
+import type { SessionSlot } from "../../../../src/shared/session/session-slot.ts"
 import { sessionInfoEvent } from "../../../fixture/session-event.ts"
 import { checkedSessionId } from "../../../fixture/session-id.ts"
 import { startManagerWithStub, waitForBatch } from "../../../fixture/session-manager.ts"
@@ -90,6 +91,45 @@ describe("createSessionRegistry", () => {
     creating.resolve("一")
     await pending
     expect(registry.entries()).toEqual([{ slot: 1, entry: "一" }])
+  })
+
+  it("find は番号の1件を返し、作り途中・外した番号には何も返さない", async () => {
+    const registry = createSessionRegistry<string>()
+    const creating = Promise.withResolvers<string>()
+    const creatingSlot = Promise.withResolvers<SessionSlot>()
+
+    const pending = registry.add((slot) => {
+      creatingSlot.resolve(slot)
+      return creating.promise
+    })
+    const slot = await creatingSlot.promise
+    expect(registry.find(slot)).toBeUndefined()
+
+    creating.resolve("一")
+    await pending
+    expect(registry.find(slot)).toBe("一")
+
+    registry.remove(slot)
+    expect(registry.find(slot)).toBeUndefined()
+  })
+
+  it("watch は加えた件と外した番号を1回ずつ知らせ、作り損ねた件と、外したあとの変化は知らせない", async () => {
+    const registry = createSessionRegistry<string>()
+    const changes: SessionRegistryChange<string>[] = []
+    const unwatch = registry.watch((change) => changes.push(change))
+
+    const { slot } = await registry.add(async () => "一")
+    await registry.add(() => Promise.reject(new Error("起こせない"))).catch(() => {})
+    registry.remove(slot)
+    registry.remove(slot)
+    expect(changes).toEqual([
+      { kind: "added", added: { slot: 1, entry: "一" } },
+      { kind: "removed", slot: 1 },
+    ])
+
+    unwatch()
+    await registry.add(async () => "二")
+    expect(changes).toHaveLength(2)
   })
 
   it("番号1で雑談へ起こし直して覚えた仕事の直前のセッションは、番号2の直前のセッションに出ない", async () => {

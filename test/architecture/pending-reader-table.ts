@@ -15,60 +15,12 @@ export type PendingReader = PendingReaderBase &
 
 export const PENDING_READERS: readonly PendingReader[] = [
   {
-    file: "src/shared/session/work-strip-overview.ts",
-    missingReader: "server",
-    reason: "進み具合のプログレスバーの概況の導出に使い、server に読み手がまだ無い",
-    removeWhen: "server が全セッションの概況を組んでページへ流す（ADR 0174「後段の切り方」の順 4）",
-  },
-  {
-    file: "src/shared/session/phase-duration.ts",
-    missingReader: "server",
-    reason: "進み具合のプログレスバーの概況の導出に使い、server に読み手がまだ無い",
-    removeWhen: "server が全セッションの概況を組んでページへ流す（ADR 0174「後段の切り方」の順 4）",
-  },
-  {
-    file: "src/shared/session/remaining-estimate.ts",
-    missingReader: "server",
-    reason: "進み具合のプログレスバーの概況の導出に使い、server に読み手がまだ無い",
-    removeWhen: "server が全セッションの概況を組んでページへ流す（ADR 0174「後段の切り方」の順 4）",
-  },
-  {
-    file: "src/shared/session/turn-elapsed.ts",
-    missingReader: "server",
-    reason: "進み具合のプログレスバーの概況の導出に使い、server に読み手がまだ無い",
-    removeWhen: "server が全セッションの概況を組んでページへ流す（ADR 0174「後段の切り方」の順 4）",
-  },
-  {
     file: "src/shared/item/item-asset.ts",
     missingReader: "browser",
     reason:
       "アイテムの素材の URL の作り方・読み方は server の3か所だけが読み、browser に読み手がまだ無い",
     removeWhen:
       "browser がアイテムの素材の URL を組む・読む場面を持つ、または server 専用の配置先に戻す",
-  },
-  {
-    file: "src/shared/session/work-segment.ts",
-    missingReader: "server",
-    reason: "進み具合のプログレスバーの概況の導出に使い、server に読み手がまだ無い",
-    removeWhen: "server が全セッションの概況を組んでページへ流す（ADR 0174「後段の切り方」の順 4）",
-  },
-  {
-    file: "src/shared/session/phase-mark.ts",
-    missingReader: "server",
-    reason: "進み具合のプログレスバーの概況の導出に使い、server に読み手がまだ無い",
-    removeWhen: "server が全セッションの概況を組んでページへ流す（ADR 0174「後段の切り方」の順 4）",
-  },
-  {
-    file: "src/shared/session/work-strip-mark.ts",
-    missingReader: "server",
-    reason: "進み具合のプログレスバーの概況の導出に使い、server に読み手がまだ無い",
-    removeWhen: "server が全セッションの概況を組んでページへ流す（ADR 0174「後段の切り方」の順 4）",
-  },
-  {
-    file: "src/shared/session/work-strip-status.ts",
-    missingReader: "server",
-    reason: "進み具合のプログレスバーの概況の導出に使い、server に読み手がまだ無い",
-    removeWhen: "server が全セッションの概況を組んでページへ流す（ADR 0174「後段の切り方」の順 4）",
   },
   {
     file: "src/browser/components/ui/theme-root/tsukumo-theme.ts",

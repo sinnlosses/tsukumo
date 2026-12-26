@@ -5,6 +5,9 @@
  * 返るのは手続きの応答のエラー（`COMMAND_ERRORS` の `REFUSED`）で、画面は同じ文言を操作子を塞ぐときの説明にも使う。
  */
 export const FRAME_ERROR_REASON = {
+  sessionSlotVacant: "指した番号のセッションが無い",
+  sessionAddCwdUnlisted: "セッションを加えられるのは、開いているセッションと同じ作業ツリーだけ",
+  sessionAddFailed: "セッションを起こせなかった",
   unresolvedAnswer: "解決済み、または知らない答え待ち",
   driverFailed: "セッションドライバが受け付けなかった",
   sessionEnded: "会話が終了している",

@@ -20,7 +20,6 @@ import type { SessionState } from "../../../../shared/session/session-state.ts"
 import { SESSION_TOKEN_QUERY_NAME } from "../../../../shared/view-server/session-socket.ts"
 import type { CommandSession } from "../../../session/core/command-session-port.ts"
 import { isConnectionGranted } from "../../core/connection-grant.ts"
-import type { SubscribeFrames } from "./frame-procedure.ts"
 
 /**
  * 手続き1回ぶんの照合の材料。要求から写した2つ（外の世界を写した直後なので `| undefined`）と、
@@ -37,11 +36,8 @@ export type RpcContext = {
   readonly serverOrigin: string
 }
 
-/** コマンドの手続き1回ぶんの材料。照合の材料に、いまのセッションの口を足したもの（`/ws` の接続ごとに作る）。 */
+/** コマンドの手続き1回ぶんの材料。照合の材料に、要求の番号が指すセッションの口を足したもの。 */
 export type CommandRpcContext = RpcContext & { readonly session: CommandSession }
-
-/** `/ws` の手続き1回ぶんの材料。コマンドの材料に、押し出しの購読の元を足したもの。 */
-export type SocketRpcContext = CommandRpcContext & { readonly subscribe: SubscribeFrames }
 
 /** 要求1件から照合の材料を写す。 */
 export function rpcContextOf(

@@ -2,6 +2,11 @@ import { createORPCClient, ORPCError } from "@orpc/client"
 import { RPCLink } from "@orpc/client/fetch"
 import { afterEach, describe, expect, it, vi } from "vitest"
 
+import { createSessionRegistry } from "../../../../src/server/session/core/session-registry.ts"
+import {
+  createRpcHandler,
+  type SessionReadEndpoint,
+} from "../../../../src/server/view-server/adapter/rpc-bridge.ts"
 import type { ViewServer } from "../../../../src/server/view-server/adapter/server.ts"
 import type { AchievementCalendar } from "../../../../src/shared/achievement/achievement-calendar.ts"
 import type {
@@ -9,8 +14,10 @@ import type {
   DailyAchievement,
 } from "../../../../src/shared/achievement/achievement.ts"
 import { RPC_PATH, type RpcClient } from "../../../../src/shared/rpc.ts"
+import type { SessionSlot } from "../../../../src/shared/session/session-slot.ts"
 import {
   AUTO_MEMORY_SOURCE,
+  type ContextUsageReport,
   UNAVAILABLE_CONTEXT_USAGE,
 } from "../../../../src/shared/usage/context-usage.ts"
 import {
@@ -18,11 +25,13 @@ import {
   type TokenUsageDays,
   type TokenUsageSummary,
 } from "../../../../src/shared/usage/token-usage-summary.ts"
-import type { RpcRouterPorts } from "../../../../src/wiring/router.ts"
+import { SESSION_SLOT_HEADER_NAME } from "../../../../src/shared/view-server/session-socket.ts"
+import { createRpcRouter, type RpcRouterPorts } from "../../../../src/wiring/router.ts"
 import { readyContextUsage } from "../../../fixture/context-usage.ts"
 import { dateKey } from "../../../fixture/date-key.ts"
 import {
   closeRunningView,
+  EMPTY_RPC_PORTS,
   noCharacterAsset,
   noPromptImage,
   startView,
@@ -37,24 +46,68 @@ function startViewWithRpc(rpcPorts: Partial<RpcRouterPorts>): Promise<ViewServer
   return startView(noCharacterAsset, noPromptImage, rpcPorts)
 }
 
-/** ブラウザと同じ型付きの client（起動トークンを `?t=` に載せる。無ければ付けない）。 */
-function rpcClientOf(server: ViewServer, token?: string): RpcClient {
+/** ブラウザと同じ型付きの client（起動トークンを `?t=` に、番号をヘッダに載せる。無ければ付けない）。 */
+function rpcClientOf(server: ViewServer, token?: string, slot?: SessionSlot): RpcClient {
   const url = new URL(`${viewOrigin(server)}${RPC_PATH}`)
   if (token !== undefined) {
     url.searchParams.set("t", token)
   }
-  return createORPCClient(new RPCLink({ url: url.toString() }))
+  return createORPCClient(
+    new RPCLink({
+      url: url.toString(),
+      headers: slot === undefined ? {} : { [SESSION_SLOT_HEADER_NAME]: String(slot) },
+    }),
+  )
+}
+
+/** 番号 1・2 のセッションを並べて起こす。`contextUsage.report` の答えで件を見分ける。 */
+async function startViewWithSessions() {
+  const registry = createSessionRegistry<SessionReadEndpoint>()
+  const add = (contextUsage: ContextUsageReport) =>
+    registry.add(() =>
+      Promise.resolve({
+        readHandler: createRpcHandler(
+          createRpcRouter({
+            ...EMPTY_RPC_PORTS,
+            readContextUsage: () => Promise.resolve(contextUsage),
+          }),
+        ),
+      }),
+    )
+  const firstUsage = readyContextUsage({ totalTokens: 1_000 })
+  const secondUsage = readyContextUsage({ totalTokens: 2_000 })
+  const first = await add(firstUsage)
+  const second = await add(secondUsage)
+  const server = await startView(
+    noCharacterAsset,
+    noPromptImage,
+    {},
+    undefined,
+    undefined,
+    undefined,
+    undefined,
+    registry,
+  )
+  return {
+    server,
+    registry,
+    first: { slot: first.slot, contextUsage: firstUsage },
+    second: { slot: second.slot, contextUsage: secondUsage },
+  }
 }
 
 /** 手続きを生の `POST` で呼ぶ（client が送らない形・ヘッダを確かめるため）。 */
 function postRpc(
   server: ViewServer,
   procedurePath: string,
-  init: { readonly body?: string; readonly origin?: string } = {},
+  init: { readonly body?: string; readonly origin?: string; readonly slot?: string } = {},
 ): Promise<Response> {
   const headers: Record<string, string> = { "content-type": "application/json" }
   if (init.origin !== undefined) {
     headers["origin"] = init.origin
+  }
+  if (init.slot !== undefined) {
+    headers[SESSION_SLOT_HEADER_NAME] = init.slot
   }
   return fetch(`${viewOrigin(server)}${RPC_PATH}/${procedurePath}?t=${TOKEN}`, {
     method: "POST",
@@ -350,6 +403,41 @@ describe("startViewServer", () => {
       expect(own.status).toBe(200)
       expect(none.status).toBe(200)
       expect(asked).toBe(2)
+    })
+
+    it("ヘッダの番号が指す件の手続きが答え、番号を欠けば並びの先頭の件が答える", async () => {
+      const { server, first, second } = await startViewWithSessions()
+
+      expect(await rpcClientOf(server, TOKEN, second.slot).contextUsage.report()).toEqual(
+        second.contextUsage,
+      )
+      expect(await rpcClientOf(server, TOKEN, first.slot).contextUsage.report()).toEqual(
+        first.contextUsage,
+      )
+      expect(await rpcClientOf(server, TOKEN).contextUsage.report()).toEqual(first.contextUsage)
+    })
+
+    it("指す件の無い番号と、番号として読めないヘッダは 404", async () => {
+      const { server, registry, second } = await startViewWithSessions()
+      registry.remove(second.slot)
+
+      for (const slot of [String(second.slot), "0", "いち"]) {
+        const response = await postRpc(server, "contextUsage/report", {
+          slot: encodeURIComponent(slot),
+        })
+        expect(response.status).toBe(404)
+      }
+    })
+
+    it("トークンが違うときは、指す件があってもなくても 403（番号の有無を教えない）", async () => {
+      const { server, registry, first, second } = await startViewWithSessions()
+      registry.remove(second.slot)
+
+      for (const slot of [first.slot, second.slot]) {
+        expect(await rpcErrorOf(rpcClientOf(server, "ちがう", slot).contextUsage.report())).toEqual(
+          { code: "FORBIDDEN", status: 403 },
+        )
+      }
     })
 
     it("知らない手続きは 404", async () => {

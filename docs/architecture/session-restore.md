@@ -38,7 +38,10 @@
 
 **`SessionManager` はセッションを1つ持ち、鍵（`sessionId`）を持たない。複数のセッションは
 セッションレジストリ（`SessionRegistry`）が番号（`SessionSlot`）ごとに `SessionManager` を1件ずつ持つ**
-（いまレジストリに加わるのは起動時の1件だけで、画面で相手にするセッションも1つ。`docs/requirements.md` 2.2）。
+（加わるのは起動時の1件と、手続き `sessionRegistry.add` で加えた件。加えた件も新規のセッションから始まる。
+画面には加える・選ぶ入口がまだ無く、相手にするセッションは1つ。`docs/requirements.md` 2.2）。
+ブラウザの1本の接続は、番号の指す1件だけを購読し、繋ぎ直しても同じ番号を購読する（`docs/architecture/runtime-flow.md`「接続」）。
+どの件の `hello` かは購読した番号で分かるので、`hello` に番号は載せない。
 キャラクター・雑談モード・セッションの切り替えは、同じ `SessionManager` の
 中で駆動を起こし直す（何代目かの印で古い駆動のイベントを捨てる）ので、古い側と新しい側を
 並べて持つ場面が無い。`hello` も `sessionId` を名乗らない（画面に出るセッションのIDは

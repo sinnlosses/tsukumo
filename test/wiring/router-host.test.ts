@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest"
 import { FRAME_ERROR_REASON } from "../../src/shared/frame-error-reason.ts"
 import { REQUEST_EVENT, startRouter } from "../fixture/command-router.ts"
 
-describe("createSocketRouter（host。レポートに書かれたパスを開く）", () => {
+describe("createCommandRouter（host。レポートに書かれたパスを開く）", () => {
   it("開けたら ok を返し、渡したパスが options.openFile に届く", async () => {
     const { commands, stub, openedFiles, restarts } = startRouter()
 
@@ -33,7 +33,7 @@ describe("createSocketRouter（host。レポートに書かれたパスを開く
   })
 })
 
-describe("createSocketRouter（host。タブの知らせ）", () => {
+describe("createCommandRouter（host。タブの知らせ）", () => {
   it("出せたら ok を返し、届いた知らせがそのまま options.noticeView に渡る", async () => {
     const { commands, stub, viewNotices, restarts, emitted } = startRouter()
 

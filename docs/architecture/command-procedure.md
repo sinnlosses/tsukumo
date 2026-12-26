@@ -42,7 +42,9 @@
 - **葉の機能の手続きが context の `session` から見るのは、イベントを流す関数（`CommandEventSink`）だけ。**
   見直しだけは、提案を識別子で引くのと会話のモデルを読むために、`state()` の欄を3つ（モデル・いまの結果・
   前回の結果）だけ型に足して見る（`UsageReviewSession`）。型は `shared` の `SessionState` から選ぶので、エッジは増えない
-- **押し出しも手続き**（購読 `frame.subscribe`）。`/ws` の上は**すべて oRPC の手続きの要求と応答**で、
+- **受けるセッションを決めるのは手続きの手前。** 要求のヘッダの番号が指す1件のルータが受けるので、手続きも表も番号を知らず、
+  断る条件はその件の状態で見る（番号の決まりは `docs/architecture/shared-contract.md`「宛先の番号と概況」）
+- **押し出しも手続き**（セッション1件の購読 `frame.subscribe` と、全セッションの概況の購読 `frame.overviews`）。`/ws` の上は**すべて oRPC の手続きの要求と応答**で、
   `hello` / `events` / `refresh` のフレームは Event Iterator で届く。購読の元を**取りこぼさず・捨てずに**
   写し、接続が切れたら購読を外す。購読には照合（`rpcGuard`）だけを掛け、断る条件は見ない。
   同じ束の生存確認 `frame.ping` も同じく照合だけを掛け、何もせず即答する（`docs/architecture/runtime-flow.md`「再接続」）
@@ -54,7 +56,9 @@
   断られても画面には出さない**（画面は同じ条件で先に操作子を塞いでいる）。
   入力欄から依頼を送る手続き（`session.prompt`）だけは `dispatchAwaited` で結果を見て、断られた・届く前に
   接続が切れたら送った文面・画像・箱のバッジを入力欄に戻す（送った時点で入力欄は空にする）
-- **`/ws` の上で値を返す手続きは `characterPack.generateFromPortrait` と `workflowSetting.set` の2つだけ。**
+- **レジストリに加える・閉じる `sessionRegistry` はコマンドの束に入れない。** 1件のセッションの状態で断るものではなく、番号のヘッダも見ないので、
+  押し出しと同じ束（`serverContract`）に置き、照合だけを掛ける。断るときは同じ `REFUSED` と定型文で、`add` は加えた件の番号を返す
+- **コマンドのうち値を返す手続きは `characterPack.generateFromPortrait` と `workflowSetting.set` の2つだけ。**
   前者は入力の画像が `/rpc` の本文の上限（64 KiB）に入らず、生成した値を返す必要があるため、後者は
   画面からの書き込みで、書いたあとに読み直した欄（か、ワークフローが断った理由）を返す必要があるため。コマンドの契約に `output` を
   持たせ、ブラウザは `dispatchAwaited` で応答を待って受け取る。受け手の行（`write` / `call` / `session`）は

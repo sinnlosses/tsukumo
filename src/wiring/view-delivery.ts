@@ -1,6 +1,6 @@
 // ビューの配信。
 // ブラウザ側の配り方（組み立て済みの対か、Vite の開発サーバか）と、開いているタブを持ち、`127.0.0.1` のサーバ・`/ws`・開発サーバを1つに束ねる。
-// 可変なのは「開発サーバの状態」「開いているタブ」「セッションが繋がるまで差し替えを待つ読み口」の3つで、どれもこのファイルの外へ出ない。
+// 可変なのは「開発サーバの状態」「開いているタブ」の2つで、どちらもこのファイルの外へ出ない。
 
 import type { IncomingMessage, Server } from "node:http"
 import process from "node:process"
@@ -9,6 +9,9 @@ import type { DiagnosticLog } from "../server/diagnostic/core/diagnostic.ts"
 import type { ReportImageShelf } from "../server/report/core/image/report-image-shelf.ts"
 import type { PromptImageShelf } from "../server/session-driver/core/prompt-image-shelf.ts"
 import { readRememberedGearPreferences } from "../server/session/adapter/remembered-default.ts"
+import { subscribeSessionOverviews } from "../server/session/core/session-overview-subscription.ts"
+import type { SessionRegistryCommands } from "../server/session/core/session-registry-command.ts"
+import type { SessionRegistry } from "../server/session/core/session-registry.ts"
 import type { UiBundle } from "../server/view-server/adapter/build/bundle.ts"
 import { watchSource } from "../server/view-server/adapter/build/source-watch.ts"
 import {
@@ -17,6 +20,7 @@ import {
   startUiDevServer,
   type UiDevServer,
 } from "../server/view-server/adapter/build/ui-dev-server.ts"
+import { endpointAt } from "../server/view-server/adapter/rpc/session-endpoint.ts"
 import { attachSessionSocket } from "../server/view-server/adapter/rpc/session-socket.ts"
 import type { ServeItemAsset, ViewUi } from "../server/view-server/adapter/server-port.ts"
 import { createStartupToken, startViewServer } from "../server/view-server/adapter/server.ts"
@@ -30,17 +34,13 @@ import {
 } from "../server/view-server/core/ui-dev-server-lifecycle.ts"
 import { swallowedFailureFootprint } from "../shared/diagnostic/swallowed-failure.ts"
 import type { RefreshTarget, ServerFrame } from "../shared/frame.ts"
-import { type SessionDigest, UNAVAILABLE_SESSION_DIGEST } from "../shared/session/session-digest.ts"
-import type { SessionId } from "../shared/session/session-id.ts"
-import {
-  type ContextUsageReport,
-  UNAVAILABLE_CONTEXT_USAGE,
-} from "../shared/usage/context-usage.ts"
-import { type PlanUsageReport, UNAVAILABLE_PLAN_USAGE } from "../shared/usage/plan-usage.ts"
+import { UNAVAILABLE_SESSION_DIGEST } from "../shared/session/session-digest.ts"
+import { UNAVAILABLE_CONTEXT_USAGE } from "../shared/usage/context-usage.ts"
+import { UNAVAILABLE_PLAN_USAGE } from "../shared/usage/plan-usage.ts"
 import type { ResolvedViewPort } from "../shared/view-server/view-port.ts"
 import type { CurrentCharacter } from "./current-character.ts"
-import { createRpcRouter, type RpcRouterPorts } from "./router.ts"
-import type { StartedSession } from "./session-start.ts"
+import { createRpcRouter, createServerRouter, type RpcRouterPorts } from "./router.ts"
+import type { SessionReadPorts, StartedSession } from "./session-start.ts"
 
 export type ViewDeliveryOptions = {
   /** どのポートで試すか（決めるのは `resolveViewPort`）。 */
@@ -54,11 +54,12 @@ export type ViewDeliveryOptions = {
   readonly character: CurrentCharacter
   /** `/item/<file>` に配る1件の出どころ。 */
   readonly serveItemAsset: ServeItemAsset
-  /** 各機能の組み立て（`wire<機能>`）が返した `/rpc` の読み口。セッションが繋がってから本物になる4本はここに無く、配信が差し替える。 */
-  readonly rpc: Omit<
-    RpcRouterPorts,
-    "refreshTasks" | "readContextUsage" | "readPlanUsage" | "readSessionDigest"
-  >
+  /** 購読・コマンド・読み取りを番号で渡す先と、概況の元。配り始めたあとに加わった件にも届く。 */
+  readonly sessions: SessionRegistry<StartedSession>
+  /** レジストリに加える・閉じる手続きの受け手を作る。加える件はビューのポートと URL から起こすので、配り始めてから呼ぶ。 */
+  readonly sessionRegistryOf: (view: ServedView) => SessionRegistryCommands
+  /** セッションが1件も無いあいだに `/rpc` が答える読み口。 */
+  readonly sessionlessRpc: Omit<RpcRouterPorts, keyof SessionReadPorts>
   /**
    * 依頼に添えた画像の原寸の格納先（`/prompt-image/<id>` に配る原寸の出どころ）。
    * ここは引くだけで、置くのと捨てるのはセッションの側。
@@ -68,28 +69,28 @@ export type ViewDeliveryOptions = {
   readonly reportImageShelf: ReportImageShelf
   /** 診断ログの口。 */
   readonly diagnosticLog: DiagnosticLog
-  /** 診断ログに書く「いま」を読む時計。 */
+  /** 診断ログに書き、概況を組むときの「いま」を読む時計。 */
   readonly now: () => number
   /** `src/browser/` の中身が変わったら Vite の開発サーバを起こし、以後の保存を HMR で当てるか（`--dev`）。 */
   readonly devServer: boolean
 }
 
+/** 配り始めたビュー。 */
+export type ServedView = {
+  /** 利用者が開く URL（起動トークン付き）。タブを開き直すときもこれをそのまま使う。 */
+  readonly url: string
+  /** 実際に待ち受けているポート。セッションの印の目印（`sessionTag`）がここから決まるので返す。 */
+  readonly port: number
+}
+
 /** 配り始めた結果。失敗は起動時の前提不足なので、理由だけを返して呼び出し側が即時終了する。 */
 export type ViewDeliveryResult =
-  | {
-      readonly kind: "ok"
-      /** 利用者が開く URL（起動トークン付き）。タブを開き直すときもこれをそのまま使う。 */
-      readonly url: string
-      /** 実際に待ち受けているポート。セッションの印の目印（`sessionTag`）がここから決まるので返す。 */
-      readonly port: number
-      /** 開いたタブとセッションを繋ぐ（`/ws` の受け口を足し、コマンドの手続きを載せる）。 */
-      readonly connect: (session: StartedSession) => void
-    }
+  | ({ readonly kind: "ok" } & ServedView)
   | { readonly kind: "failed"; readonly reason: string }
 
 /**
  * ビューを配り始める。
- * セッションはまだ繋がない。
+ * セッションがまだ無くても配る。
  * 先に配れることを確かめてから起こすので、ポートが取れずに終わるときに claude の子プロセスを残さない。
  */
 export async function startViewDelivery(options: ViewDeliveryOptions): Promise<ViewDeliveryResult> {
@@ -101,20 +102,6 @@ export async function startViewDelivery(options: ViewDeliveryOptions): Promise<V
   const uiDelivery = options.devServer
     ? deliverUiWithLazyDevServer(options.bundle, viewers)
     : deliverBundledUi(options.bundle)
-  // セッションから引く読み口の4つ。
-  // セッションは配り始めたあとに繋がるので、繋がるまでは「取れない」を返すものを置いておき、`connect` で本物に差し替える。
-  let readContextUsage: () => Promise<ContextUsageReport> = unavailableContextUsage
-  let readPlanUsage: () => Promise<PlanUsageReport> = unavailablePlanUsage
-  let refreshTasks: () => Promise<void> = noTasksToRefresh
-  let readSessionDigest: (sessionId: SessionId) => Promise<SessionDigest> = unavailableSessionDigest
-
-  const rpcRouter = createRpcRouter({
-    ...options.rpc,
-    refreshTasks: () => refreshTasks(),
-    readContextUsage: () => readContextUsage(),
-    readPlanUsage: () => readPlanUsage(),
-    readSessionDigest: (sessionId) => readSessionDigest(sessionId),
-  })
 
   const started = await startOnResolvedPort(options.portResolution, (port) =>
     startViewServer(port, {
@@ -123,7 +110,14 @@ export async function startViewDelivery(options: ViewDeliveryOptions): Promise<V
       serveItemAsset: options.serveItemAsset,
       findPromptImage: (id) => options.promptImageShelf.find(id),
       findReportImage: (toolUseId, path) => options.reportImageShelf.find(toolUseId, path),
-      rpcRouter,
+      sessions: options.sessions,
+      sessionlessRpcRouter: createRpcRouter({
+        ...options.sessionlessRpc,
+        refreshTasks: () => Promise.resolve(),
+        readContextUsage: () => Promise.resolve(UNAVAILABLE_CONTEXT_USAGE),
+        readPlanUsage: () => Promise.resolve(UNAVAILABLE_PLAN_USAGE),
+        readSessionDigest: () => Promise.resolve(UNAVAILABLE_SESSION_DIGEST),
+      }),
       token,
       onRuntimeError: (error) => reportSwallowedFailure(options, "http-server-error", error),
       readGearPreferences: () => readRememberedGearPreferences(),
@@ -133,37 +127,37 @@ export async function startViewDelivery(options: ViewDeliveryOptions): Promise<V
     return { kind: "failed", reason: started.reason }
   }
   const server = started.server
+  const view: ServedView = { url: `${server.layoutUrl}?t=${token}`, port: started.port }
   uiDelivery.startWatching(server.httpServer)
 
-  return {
-    kind: "ok",
-    url: `${server.layoutUrl}?t=${token}`,
-    port: started.port,
-    connect: ({ manager, socketRouter }) => {
-      readContextUsage = manager.readContextUsage
-      readPlanUsage = manager.readPlanUsage
-      refreshTasks = manager.refreshTasks
-      readSessionDigest = manager.readSessionDigest
-      attachSessionSocket({
-        httpServer: server.httpServer,
-        token,
-        origin: new URL(server.layoutUrl).origin,
-        onMessageFailure: (error) => reportSwallowedFailure(options, "socket-message", error),
-        onConnectionError: (error) => reportSwallowedFailure(options, "socket-connection", error),
-        subscribe: (send) => {
-          viewers.add(send)
-          const unsubscribe = manager.subscribe(send)
-          return () => {
-            viewers.delete(send)
-            unsubscribe()
-          }
-        },
-        socketRouter,
-        commandSession: manager.commandSession,
-        yieldsUpgrade: uiDelivery.yieldsUpgrade,
-      })
-    },
-  }
+  attachSessionSocket({
+    httpServer: server.httpServer,
+    token,
+    origin: new URL(server.layoutUrl).origin,
+    onMessageFailure: (error) => reportSwallowedFailure(options, "socket-message", error),
+    onConnectionError: (error) => reportSwallowedFailure(options, "socket-connection", error),
+    serverRouter: createServerRouter({
+      subscriptionOf: (slot) => {
+        const session = endpointAt(options.sessions, slot)
+        return session === undefined
+          ? undefined
+          : (send) => {
+              viewers.add(send)
+              const unsubscribe = session.manager.subscribe(send)
+              return () => {
+                viewers.delete(send)
+                unsubscribe()
+              }
+            }
+      },
+      subscribeOverviews: (send) => subscribeSessionOverviews(options, send),
+      sessionRegistry: options.sessionRegistryOf(view),
+    }),
+    sessions: options.sessions,
+    yieldsUpgrade: uiDelivery.yieldsUpgrade,
+  })
+
+  return { kind: "ok", ...view }
 }
 
 /** ブラウザ側の配り方と、HMR の WebSocket の upgrade を開発サーバへ譲るか。 */
@@ -316,20 +310,4 @@ function pushRefresh(
   for (const send of viewers) {
     send({ type: "refresh", target })
   }
-}
-
-function unavailableContextUsage(): Promise<ContextUsageReport> {
-  return Promise.resolve(UNAVAILABLE_CONTEXT_USAGE)
-}
-
-function unavailablePlanUsage(): Promise<PlanUsageReport> {
-  return Promise.resolve(UNAVAILABLE_PLAN_USAGE)
-}
-
-function noTasksToRefresh(): Promise<void> {
-  return Promise.resolve()
-}
-
-function unavailableSessionDigest(): Promise<SessionDigest> {
-  return Promise.resolve(UNAVAILABLE_SESSION_DIGEST)
 }

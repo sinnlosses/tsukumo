@@ -107,7 +107,7 @@ describe("wireUsageReview の「自分でやった」", () => {
   })
 })
 
-describe("createSocketRouter（usageReview.adoptProposal）", () => {
+describe("createCommandRouter（usageReview.adoptProposal）", () => {
   const resultEvent = {
     kind: "usage-review-result",
     findings: {

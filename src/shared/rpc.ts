@@ -1,5 +1,6 @@
 // 手続きの口の経路名と、全機能の契約を束ねたもの。
-// 束は載せる先ごとに2つで、読み取り（`rpcContract`。HTTP の `/rpc`）と、コマンドに押し出しの購読を足したもの（`socketContract`。WebSocket の `/ws`）。
+// 束は3つで、読み取り（`rpcContract`。HTTP の `/rpc`）と、WebSocket の `/ws` に載るコマンド（`commandContract`）とサーバに1つの手続き（`serverContract`）。
+// 読み取りとコマンドは、ヘッダ（`SESSION_SLOT_HEADER_NAME`）の番号が指すセッション1件が受ける。
 // ここは名前と契約の対応だけを持ち、形は書かない。
 // 束ねた名前がそのまま手続きの経路になる（`/rpc/<機能>/<手続き>`。コマンドは `/ws` の上の同じ名前）。
 //
@@ -26,6 +27,7 @@ import { reportExportContract } from "./contract/report-export.ts"
 import { repositoryContract } from "./contract/repository.ts"
 import { sessionClaimContract } from "./contract/session-claim.ts"
 import { sessionDigestContract } from "./contract/session-digest.ts"
+import { sessionRegistryContract } from "./contract/session-registry.ts"
 import { sessionContract } from "./contract/session.ts"
 import { tokenUsageContract } from "./contract/token-usage.ts"
 import { usageReviewContract } from "./contract/usage-review.ts"
@@ -34,6 +36,7 @@ import {
   workflowSettingCommandContract,
   workflowSettingContract,
 } from "./contract/workflow-setting.ts"
+import type { SessionSlot } from "./session/session-slot.ts"
 
 /** 手続きの口の経路（`POST /rpc/<機能>/<手続き>?t=<起動トークン>`）。 */
 export const RPC_PATH = "/rpc"
@@ -70,14 +73,11 @@ export const commandContract = {
   experienceMetric: experienceMetricContract,
 }
 
-/** ブラウザがコマンドを送る client の型（契約から導く）。 */
-export type CommandClient = ContractRouterClient<typeof commandContract>
+/** コマンド1回ぶんの宛先（client の context）。番号を省けば、画面に描いているセッションへ送る。 */
+export type CommandDestination = { readonly slot?: SessionSlot }
 
-/**
- * `/ws` に載せる束。
- * コマンドに、押し出しの購読（`frame.subscribe`）を足したもの。購読はコマンドではないので {@link commandContract} には入れない。
- */
-export const socketContract = {
-  ...commandContract,
-  frame: frameContract,
-}
+/** ブラウザがコマンドを送る client の型（契約から導く）。 */
+export type CommandClient = ContractRouterClient<typeof commandContract, CommandDestination>
+
+/** `/ws` の手続きのうち、番号の指す1件へ渡さずサーバそのものが受けるもの。{@link commandContract} と名前を重ねない（こちらが先に当たる）。 */
+export const serverContract = { frame: frameContract, sessionRegistry: sessionRegistryContract }

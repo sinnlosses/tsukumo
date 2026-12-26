@@ -19,7 +19,7 @@ const PINNED_CHOICES: readonly SessionChoice[] = [
   },
 ]
 
-describe("createSocketRouter（session.setSessionPin）", () => {
+describe("createCommandRouter（session.setSessionPin）", () => {
   it("通ったら、いま出しているパックとモードで頼み、引き直した一覧を current 無しで流し直す", async () => {
     const { commands, observe, pinRequests, answerPinWith, emitted, restarts } = startRouter()
     observe(CHARACTER_EVENT)

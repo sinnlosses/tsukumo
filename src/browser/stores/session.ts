@@ -8,7 +8,7 @@ import { create } from "zustand"
 
 import { type CommandRefusalReason, isCommandRefusalReason } from "../../shared/command.ts"
 import { PROTOCOL_VERSION, type ServerFrame } from "../../shared/frame.ts"
-import type { CommandClient } from "../../shared/rpc.ts"
+import type { CommandClient, CommandDestination } from "../../shared/rpc.ts"
 import { restartRefused } from "../../shared/session/conversation-moment.ts"
 import type { SessionEvent, StampedEvent } from "../../shared/session/session-event.ts"
 import { applySessionEvent } from "../../shared/session/session-fold.ts"
@@ -26,6 +26,7 @@ import {
 } from "./gear-preference-legacy.ts"
 import { applyGearPreferences } from "./gear-preference-root.ts"
 import { rpc } from "./rpc.ts"
+import { useSessionOverview } from "./session-overview.ts"
 
 /**
  * コマンドを送る口。契約（`commandContract`）から導いた型付きの client で、`dispatch.session.prompt({ text, images })` のように手続きの名前を辿って呼ぶ。
@@ -97,10 +98,12 @@ export const useSession = create<SessionStoreState>()((set, get) => {
   // 繋ぎ直しで入れ替わるが、`dispatch` の参照は変えたくないので閉包に持つ。
   let socket: CommandSocket | undefined = undefined
   // 依頼・補足・答えを送った時刻を残す。立ち絵がうなずく契機で、記録からは導かない（ほかのタブの送りでは変えない）。
-  const onCommandSent = (path: readonly string[]): void => {
+  // 宛先を明示した送りは、描いているキャラクターへの返事ではないので残さない。
+  const onCommandSent = (path: readonly string[], destination: CommandDestination): void => {
     const [group, procedure] = path
     if (
       socket !== undefined &&
+      destination.slot === undefined &&
       group === "session" &&
       SENT_PROCEDURES.some((name) => name === procedure)
     ) {
@@ -110,7 +113,7 @@ export const useSession = create<SessionStoreState>()((set, get) => {
   // 断られた・切れたときに投げる client。`dispatchAwaited` が結果に畳む。
   const awaitedClient: CommandClient = createORPCClient({
     call: (path, input, options) => {
-      onCommandSent(path)
+      onCommandSent(path, options.context)
       return socket === undefined
         ? Promise.reject(new Error("サーバに繋がっていない"))
         : socket.commandLink.call(path, input, options)
@@ -160,7 +163,7 @@ export const useSession = create<SessionStoreState>()((set, get) => {
     // 送った手続きが断られた・接続が切れたときは黙って捨てる（`SessionDispatch`）。
     dispatch: createORPCClient({
       call: (path, input, options) => {
-        onCommandSent(path)
+        onCommandSent(path, options.context)
         return (socket?.commandLink.call(path, input, options) ?? Promise.resolve(undefined)).catch(
           // 断られた・切れたときは黙って捨てる契約
           () => undefined,
@@ -208,6 +211,7 @@ export function useRestartRefused(): boolean {
 export function useSessionConnection(): void {
   useMountEffect(() => {
     const { hold, commit, receive, setConnection, attachSocket } = useSession.getState()
+    const { putOverviews, showSlot } = useSessionOverview.getState()
     if (!hasSessionToken(window.location.href)) {
       // トークンの無い URL はサーバが必ず断るので、繋がずに断られた扱いにする。
       setConnection("refused")
@@ -249,6 +253,8 @@ export function useSessionConnection(): void {
           }
           frames.push(frame)
         },
+        onOverviews: putOverviews,
+        onSlotShown: showSlot,
         onStatusChange: setConnection,
         confirmRefused,
       },

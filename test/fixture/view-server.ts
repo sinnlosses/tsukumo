@@ -1,5 +1,7 @@
 // 会話は流さない（配るのはページ・同梱物・立ち絵と、架空のファイル一覧だけ）。
 
+import { createSessionRegistry } from "../../src/server/session/core/session-registry.ts"
+import type { SessionReadEndpoint } from "../../src/server/view-server/adapter/rpc-bridge.ts"
 import type {
   FindReportImage,
   ServeCharacterAsset,
@@ -9,6 +11,7 @@ import {
   createStartupToken,
   startViewServer,
   type ViewServer,
+  type ViewServerOptions,
 } from "../../src/server/view-server/adapter/server.ts"
 import { UNREADABLE_FILE_EXCERPT } from "../../src/shared/repository/file-excerpt.ts"
 import {
@@ -102,6 +105,7 @@ export async function startView(
   onRuntimeError: (error: unknown) => void = () => {},
   serveItemAsset: ServeItemAsset = noItemAsset,
   readGearPreferences: () => FoldedGearPreferences = () => foldGearPreferences({}),
+  sessions: ViewServerOptions["sessions"] = createSessionRegistry<SessionReadEndpoint>(),
 ): Promise<ViewServer> {
   const server = await startViewServer(0, {
     ui: () => ({
@@ -117,7 +121,8 @@ export async function startView(
     serveItemAsset,
     findPromptImage,
     findReportImage,
-    rpcRouter: createRpcRouter({ ...EMPTY_RPC_PORTS, ...rpcPorts }),
+    sessions,
+    sessionlessRpcRouter: createRpcRouter({ ...EMPTY_RPC_PORTS, ...rpcPorts }),
     token: TOKEN,
     onRuntimeError,
     readGearPreferences,

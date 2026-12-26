@@ -1,8 +1,8 @@
 // 全機能の手続きを束ねる。
 // 持つのは「どの手続きをどの機能が受けるか」の対応と、全部の前に掛けるミドルウェアだけ。
 // 手続きの中身も、照合・断る条件の判定も書かない。
-// 束は載せる先ごとに2つで、読み取り（HTTP の `/rpc`）と、コマンドに押し出しの購読を足したもの（`/ws`）。
-// 形（名前と入出力と断る条件）は `rpcContract` / `commandContract` / `socketContract` が持ち、ここはそれに受け手を付ける。
+// 束は3つで、セッションごとの読み取り（HTTP の `/rpc`）とコマンド（`/ws`）、サーバに1つの手続き（`/ws`）。
+// 形（名前と入出力と断る条件）は `rpcContract` / `commandContract` / `serverContract` が持ち、ここはそれに受け手を付ける。
 
 import { implement } from "@orpc/server"
 
@@ -51,6 +51,10 @@ import {
   sessionDigestProcedure,
 } from "../server/session/adapter/session-digest-procedure.ts"
 import { sessionProcedure } from "../server/session/adapter/session-procedure.ts"
+import {
+  type SessionRegistryProcedurePorts,
+  sessionRegistryProcedure,
+} from "../server/session/adapter/session-registry-procedure.ts"
 import type { SessionCommandPorts } from "../server/session/core/session-command.ts"
 import {
   type ContextUsageProcedurePorts,
@@ -70,21 +74,22 @@ import {
   tokenUsageProcedure,
 } from "../server/usage/adapter/token-usage-procedure.ts"
 import type { UsageReviewCommandPorts } from "../server/usage/core/review/usage-review-command.ts"
-import { frameProcedure } from "../server/view-server/adapter/rpc/frame-procedure.ts"
+import {
+  frameProcedure,
+  type FrameProcedurePorts,
+} from "../server/view-server/adapter/rpc/frame-procedure.ts"
 import {
   commandGuard,
   type CommandRpcContext,
   type RpcContext,
   rpcGuard,
-  type SocketRpcContext,
 } from "../server/view-server/adapter/rpc/rpc-guard.ts"
 import {
   workflowSettingCommandProcedure,
   type WorkflowSettingProcedurePorts,
   workflowSettingProcedure,
 } from "../server/workflow-setting/adapter/workflow-setting-procedure.ts"
-import { frameContract } from "../shared/contract/frame.ts"
-import { commandContract, rpcContract } from "../shared/rpc.ts"
+import { commandContract, rpcContract, serverContract } from "../shared/rpc.ts"
 
 export type RpcRouterPorts = RepositoryProcedurePorts &
   TokenUsageProcedurePorts &
@@ -132,23 +137,18 @@ export type CommandRouterPorts = {
   readonly experienceMetric: ExperienceMetricProcedurePorts
 }
 
-/**
- * `/ws` に載せるルータ。
- * コマンドの手続きに、押し出しの購読（`frame.subscribe`）を足したもの。
- * 購読はコマンドではないので、照合だけを掛けて断る条件（{@link commandGuard}）は見ない。
- */
-export function createSocketRouter(ports: CommandRouterPorts) {
-  return {
-    ...createCommandRouter(ports),
-    frame: implement(frameContract)
-      .$context<SocketRpcContext>()
-      .use(rpcGuard)
-      .router(frameProcedure()),
-  }
+export type ServerRouterPorts = FrameProcedurePorts & SessionRegistryProcedurePorts
+
+/** サーバに1つの手続きを束ね、照合のミドルウェアを全部の前に掛ける（`/ws` に載る）。どのセッションの姿も見ないので、断る条件（{@link commandGuard}）は無い。 */
+export function createServerRouter(ports: ServerRouterPorts) {
+  return implement(serverContract)
+    .$context<RpcContext>()
+    .use(rpcGuard)
+    .router({ frame: frameProcedure(ports), sessionRegistry: sessionRegistryProcedure(ports) })
 }
 
-/** コマンドの手続きを束ね、照合と断る条件のミドルウェアを全部の前に掛ける。 */
-function createCommandRouter(ports: CommandRouterPorts) {
+/** セッション1件ぶんのコマンドの手続きを束ね、照合と断る条件のミドルウェアを全部の前に掛ける（`/ws` に載る）。 */
+export function createCommandRouter(ports: CommandRouterPorts) {
   return implement(commandContract)
     .$context<CommandRpcContext>()
     .use(rpcGuard)

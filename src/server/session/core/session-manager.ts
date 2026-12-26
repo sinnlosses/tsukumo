@@ -179,6 +179,7 @@ export function createSessionManager(options: SessionManagerOptions): SessionMan
         taskWatcher.setWatching(subscribers.size > 0)
       }
     },
+    watchState: stateBox.watch,
     close: () => {
       closed = true
       subscribers.clear()

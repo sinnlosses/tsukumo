@@ -7,7 +7,7 @@ import { type UsageProposal, usageProposalKey } from "../../src/shared/usage/usa
 import { REQUEST_EVENT, startRouter } from "../fixture/command-router.ts"
 import { EMPTY_FINDINGS_EXTRAS, FICTIONAL_PROPOSAL_DETAIL } from "../fixture/usage-proposal.ts"
 
-describe("createSocketRouter（usageReview。トークン消費の画面の見直し）", () => {
+describe("createCommandRouter（usageReview。トークン消費の画面の見直し）", () => {
   const proposal = {
     ...FICTIONAL_PROPOSAL_DETAIL,
     kind: "tool-result",

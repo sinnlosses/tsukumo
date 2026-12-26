@@ -1,9 +1,7 @@
-// ビューとセッションの両側が共有する入れ物の組み立てと、両側を起こして繋ぐところ。
-// サーバに1つの入れ物（記録の口・画像の棚・ホスト・セッションレジストリ・占有の共有・迎えの覚え）は `assembleStartup` が、
-// セッションごとの入れ物（Beads の読み・いま出すキャラクター）は `assembleSession` が1つずつ作って両側へ渡す。
-// 両側が別の入れ物を持つと、片側が置いたものをもう片側が引けない。
+// サーバに1つの入れ物（記録の口・画像の棚・ホスト・セッションレジストリ・占有の共有・迎えの覚え）の組み立て。
+// ビューとセッションの両側へ同じものを渡す。両側が別の入れ物を持つと、片側が置いたものをもう片側が引けない。
+// セッションごとの入れ物は `assembleSession` が作る。
 
-import { createAchievementCache } from "../server/achievement/adapter/closed-issue.ts"
 import {
   createServerClock,
   millisecondsUntilNextLocalDay,
@@ -12,13 +10,10 @@ import {
 import { pruneChatImages } from "../server/chat/adapter/chat-archive.ts"
 import type { Config } from "../server/core/config.ts"
 import type { Host } from "../server/host/core/host.ts"
-import { readItemAsset } from "../server/item/adapter/item-asset.ts"
 import {
   createReportImageShelf,
   type ReportImageShelf,
 } from "../server/report/core/image/report-image-shelf.ts"
-import { createBeadsStampReader } from "../server/repository/adapter/beads/beads.ts"
-import { readHeadSha } from "../server/repository/adapter/change-count.ts"
 import {
   createSessionClaimFile,
   defaultSessionClaimPlace,
@@ -34,31 +29,23 @@ import {
 import {
   createSessionRegistry,
   type SessionRegistry,
-  type SessionSlot,
 } from "../server/session/core/session-registry.ts"
-import { createOpenTaskReader, twClaimsRunner } from "../server/usage/adapter/tw-claim-list.ts"
 import {
   createWelcomeKeeper,
   type WelcomeKeeper,
 } from "../server/welcome-greeting/core/kept-welcome.ts"
 import type { SwallowedFailurePlace } from "../shared/diagnostic/swallowed-failure.ts"
-import { wireAchievement } from "./achievement.ts"
-import { wireArchitectureMap } from "./architecture-map.ts"
+import type { SessionSlot } from "../shared/session/session-slot.ts"
 import { wireAutoMemory } from "./auto-memory.ts"
 import { switchedChatArchive } from "./chat-archive.ts"
-import { createCurrentCharacter } from "./current-character.ts"
 import { failureDiagnostic } from "./failure-diagnostic.ts"
 import { createHost } from "./host.ts"
-import { wireRepository } from "./repository.ts"
 import { wireSessionClaim } from "./session-claim.ts"
-import { type SessionAssembly, type StartedSession, startSession } from "./session-start.ts"
-import type { SessionWorkplace } from "./session-workplace.ts"
-import type { SessionPlugins, StartupPrerequisites } from "./startup-prerequisite.ts"
+import type { SessionStartOptions, StartedSession } from "./session-start.ts"
+import type { StartupPrerequisites } from "./startup-prerequisite.ts"
 import { type WiredUsageLogs, wireTokenUsage, wireUsageLogs } from "./usage.ts"
 import { userPlainWordReader } from "./user-plain-word.ts"
-import { startViewDelivery, type ViewDeliveryOptions } from "./view-delivery.ts"
 import type { WiringContext } from "./wiring-context.ts"
-import { wireWorkflowSetting } from "./workflow-setting.ts"
 
 export type StartupAssembly = {
   readonly context: WiringContext
@@ -69,7 +56,7 @@ export type StartupAssembly = {
   readonly reportImageShelf: ReportImageShelf
   readonly host: Host
   /** サーバに1つの組み立てが返した `/rpc` の読み口を束ねたもの。 */
-  readonly rpc: Omit<ViewDeliveryOptions["rpc"], keyof SessionAssembly["rpc"]>
+  readonly rpc: SessionStartOptions["serverRpc"]
   readonly sessions: SessionRegistry<StartedSession>
   /** 占有ファイルはプロセスに1つで、レジストリの全セッションがこの共有の `join` 越しに書く。 */
   readonly sessionClaimShare: SessionClaimShare
@@ -128,101 +115,6 @@ export function assembleStartup(
     ),
     welcomeKeeper: createWelcomeKeeper<SessionSlot>(),
   }
-}
-
-/** セッションごとの入れ物を、セッションの作業場所の cwd から組み立てる。 */
-export function assembleSession(
-  config: Config,
-  startup: StartupAssembly,
-  workplace: SessionWorkplace,
-  plugins: SessionPlugins,
-): SessionAssembly {
-  const { context, usageLogs, reportFailure } = startup
-  const { cwd } = workplace
-  const character = createCurrentCharacter(config, cwd, (place, error) => {
-    reportFailure({ feature: "chat", place }, error)
-  })
-
-  // 成果の画面が Beads の読みを覚える入れ物も1つ（温めはセッション側が起こす）。
-  // 印の読み手も1つで、成果のキャッシュとタスク一覧の見張りが同じものを使う（同時の読みは束ねられる）。
-  const readBeadsStamp = createBeadsStampReader(cwd)
-  const achievementCache = createAchievementCache(cwd, readBeadsStamp)
-  const achievement = wireAchievement(context, workplace, achievementCache, usageLogs.diagnostic)
-  const repository = wireRepository(context, workplace, usageLogs.diagnostic, readBeadsStamp)
-  const architectureMap = wireArchitectureMap(context, workplace, usageLogs.diagnostic)
-  const workflowSetting = wireWorkflowSetting(cwd, plugins.workflowTw)
-
-  return {
-    workplace,
-    character,
-    achievement,
-    repository,
-    architectureMap,
-    workflowSetting,
-    tokenUsageLog: usageLogs.tokenUsage.forSession(
-      createOpenTaskReader(twClaimsRunner(plugins.workflowTw, cwd)),
-    ),
-    headSha: readHeadSha(cwd),
-    rpc: {
-      ...repository.rpc,
-      ...achievement.rpc,
-      ...architectureMap.rpc,
-      ...workflowSetting.rpc,
-    },
-  }
-}
-
-/**
- * ビューを配り始め、配れたら起動時のセッションを起こしてレジストリに加え、ビューに繋ぐ。
- * 先に配れることを確かめてから起こすので、ポートが取れずに終わるときに claude の子プロセスを残さない。
- */
-export async function startViewAndSession(
-  config: Config,
-  startup: StartupAssembly,
-  sessionAssembly: SessionAssembly,
-  prerequisites: StartupPrerequisites,
-  devServer: boolean,
-): Promise<
-  | { readonly kind: "ok"; readonly url: string; readonly port: number }
-  | { readonly kind: "failed"; readonly reason: string }
-> {
-  const view = await startViewDelivery({
-    portResolution: prerequisites.portResolution,
-    rpc: { ...startup.rpc, ...sessionAssembly.rpc },
-    bundle: prerequisites.bundle,
-    character: sessionAssembly.character,
-    serveItemAsset: (fileName, version) => readItemAsset(fileName, version),
-    promptImageShelf: startup.promptImageShelf,
-    reportImageShelf: startup.reportImageShelf,
-    diagnosticLog: startup.usageLogs.diagnostic,
-    now: startup.context.now,
-    devServer,
-  })
-  if (view.kind === "failed") {
-    return view
-  }
-
-  // セッションの印の目印は、実際に待ち受けているポートから決まる（`sessionTag`）。
-  // 同じディレクトリで2つめを起こすとポートがずれるので、目印も分かれる。
-  // 設定のポートではなく `view.port` を渡すこと。
-  const { entry } = await startup.sessions.add((slot) =>
-    startSession({
-      config,
-      context: startup.context,
-      sessionAssembly,
-      usageLogs: startup.usageLogs,
-      promptImageShelf: startup.promptImageShelf,
-      reportImageShelf: startup.reportImageShelf,
-      viewPort: view.port,
-      viewUrl: view.url,
-      host: startup.host,
-      plugins: prerequisites.plugins,
-      claimStore: startup.sessionClaimShare.join(),
-      welcomeKeeper: startup.welcomeKeeper.forSlot(slot),
-    }),
-  )
-  view.connect(entry)
-  return { kind: "ok", url: view.url, port: view.port }
 }
 
 /**
