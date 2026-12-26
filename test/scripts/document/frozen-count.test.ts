@@ -32,7 +32,7 @@ describe("lowerFrozenCounts", () => {
     )
   })
 
-  it("実数が台帳に無いキーは増やさない", () => {
+  it("実数が例外リストに無いキーは増やさない", () => {
     expect(
       lowerFrozenCounts(SAMPLE, "FROZEN", { "a.md": 3, "b.md": 2, "c.md": 1, bare: 4, "d.md": 7 }),
     ).toBe(SAMPLE)

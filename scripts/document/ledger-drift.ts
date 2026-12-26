@@ -1,5 +1,5 @@
-// ファイルごとの件数を凍結した台帳と実数を照らし、増えた分を1件1行の文にする、という概念1つを持つ。
-// 減った分は `pnpm run format` が台帳を下げる（`lowerFrozenCounts`）ので、ここでは落とさない。
+// ファイルごとの件数を凍結した例外リストと実数を照らし、増えた分を1件1行の文にする、という概念1つを持つ。
+// 減った分は `pnpm run format` が例外リストの件数を下げる（`lowerFrozenCounts`）ので、ここでは落とさない。
 
 import { unique } from "remeda"
 
@@ -7,7 +7,7 @@ import { unique } from "remeda"
 export type LedgerHints = { readonly increased: string }
 
 /**
- * 実数が台帳の件数を超えたパスを、パスの順に1行ずつ返す。新しい記述か、台帳に無いファイル。
+ * 実数が例外リストの件数を超えたパスを、パスの順に1行ずつ返す。新しい記述か、例外リストに無いファイル。
  */
 export function describeLedgerDrifts(
   actual: Readonly<Record<string, number>>,
