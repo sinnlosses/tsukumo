@@ -121,7 +121,7 @@ function markLabels(
   })
 }
 
-/** 管理下のファイル名なら、押すとエディタで開くボタン。一覧に無ければ何も出さない。 */
+/** 管理下のファイル名なら、押すとホストで開くボタン。一覧に無ければ何も出さない。 */
 function FileOpenButton(props: { readonly fileName: string }): ReactElement {
   const link = useRepositoryFileLink()
   const target = repositoryFileTarget(props.fileName, link.files)

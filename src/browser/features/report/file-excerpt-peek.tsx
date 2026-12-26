@@ -182,9 +182,9 @@ function noteOf(excerpt: ShownFileExcerpt, pointed: PointedLines): string | unde
     case "whole-file":
       return undefined
     case "excerpt":
-      return `${limit}を超えるので前後だけ出す。全体は押すとエディタで開く`
+      return `${limit}を超えるので前後だけ出す。全体は押すと開く`
     case "too-many-lines":
-      return `${limit}を超えるので中身は出さない。押すとエディタで開く`
+      return `${limit}を超えるので中身は出さない。押すと開く`
     case "out-of-range":
       return pointed.kind === "lines"
         ? `${String(pointed.startLine)} 行目はいまのファイルに無い`

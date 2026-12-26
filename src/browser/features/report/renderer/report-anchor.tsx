@@ -23,7 +23,7 @@ type AnchorProps = JSX.IntrinsicElements["a"] & ExtraProps
  *
  * スキームの無い相対リンク（`[x](src/foo.ts)`）は `<a>` にしない。
  * `protocols` は相対リンクを素通しするので、`<a>` にすると押したときにページ自身が `/src/foo.ts` へ遷移してしまう。
- * - git 管理下の一覧にあれば、押すと Orca のエディタで開くボタン
+ * - git 管理下の一覧にあれば、押すとホストで開くボタン
  * - 無ければ、ファイルを指さないリンクなので押しても何も起きない素のテキスト（`<span>`）
  */
 export function Anchor(props: AnchorProps): ReactElement {

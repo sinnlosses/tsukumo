@@ -221,7 +221,7 @@ function IntendedEdges(props: {
   )
 }
 
-/** 決定の記録。行（番号と題）を押すと、そのファイルをエディタで開く。 */
+/** 決定の記録。行（番号と題）を押すと、そのファイルをホストで開く。 */
 function AdrList(props: { readonly adrs: readonly MapViewAdr[] }): ReactElement {
   const dispatch = useSession((session) => session.dispatch)
   return (

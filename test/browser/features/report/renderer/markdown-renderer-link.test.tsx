@@ -24,7 +24,7 @@ function pathButton(container: HTMLElement): HTMLElement {
   return typedElement(container.querySelector('[role="button"]'), HTMLElement, "押せるパス")
 }
 
-describe("Markdown（レポートのパスを押して Orca のエディタで開く）", () => {
+describe("Markdown（レポートのパスを押してホストで開く）", () => {
   /** 一覧を `paths` にした Provider で包む。 */
   function withFiles(paths: readonly string[]): RepositoryFileLinkStub {
     stub = stubRepositoryFileLink(paths, UNREADABLE_FILE_EXCERPT)

@@ -19,7 +19,7 @@ import { putSession } from "../browser/session-store.ts"
 export type RepositoryFileLinkStub = {
   /** 描く部品を Provider で包む。 */
   readonly wrap: (children: ReactNode) => ReactElement
-  /** Orca のエディタで開くよう送ったパス（古い順。送られるたびに伸びる）。 */
+  /** ホストで開くよう送ったパス（古い順。送られるたびに伸びる）。 */
   readonly opened: readonly string[]
   /** 抜き書きの手続きに渡った入力（古い順。呼ばれるたびに伸びる）。 */
   readonly excerptRequests: readonly unknown[]

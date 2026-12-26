@@ -38,7 +38,7 @@ describe("openTrackedFile", () => {
   })
 
   it("ホストが開けなかったら false", async () => {
-    const host = recordingOpen({ kind: "failed", reason: "orca が無い" })
+    const host = recordingOpen({ kind: "failed", reason: "ホストのコマンドが無い" })
 
     expect(await openTrackedFile("src/cli.ts", async () => TRACKED, host.open)).toBe(false)
     expect(host.calls).toEqual(["src/cli.ts"])

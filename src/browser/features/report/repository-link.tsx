@@ -1,7 +1,7 @@
-// レポートに書かれたパス（inline code・フェンスのファイル名・相対リンクの3か所。`Code` / `Pre` / `Anchor`）を、押すと Orca のエディタで開ける部品にするための判定と依頼。
+// レポートに書かれたパス（inline code・フェンスのファイル名・相対リンクの3か所。`Code` / `Pre` / `Anchor`）を、押すとホストで開ける部品にするための判定と依頼。
 //
 // 押せるのは git 管理下の一覧にあるパスだけ（任意の文字列を外部コマンドへ渡さないのはサーバ側の `openTrackedFile` でも見る）。
-// 行番号へは飛ばない（Orca に口が無い）ので、`:12` / `:12:5` / `:10-14` の形は末尾を落として照合し、開くのは裸のパスだけ（表示の `:12` はそのまま残る）。
+// 行番号へは飛ばない（`Host.openFile` に行番号の引数が無い）ので、`:12` / `:12:5` / `:10-14` の形は末尾を落として照合し、開くのは裸のパスだけ（表示の `:12` はそのまま残る）。
 // 押せるパスは、重ねるかフォーカスして待つと、ファイルの中身を浮かせて出す（`FileExcerptPeek`）。
 //
 // 一覧と `host.openFile` の送り先と抜き書きの読み口は React Context で配る。
@@ -95,7 +95,7 @@ export function breakPathText(children: ReactNode, glueClassName: string): React
 type RepositoryFileLink = {
   /** git 管理下のファイルのパス（cwd 相対）の一覧。 */
   readonly files: ReadonlySet<string>
-  /** このパスを Orca のエディタで開いてもらう（`host.openFile` を1回送る）。 */
+  /** このパスをホストで開いてもらう（`host.openFile` を1回送る）。 */
   readonly open: (path: string) => void
   /** 浮きに出すファイルの中身を読む（手続き `repository.fileExcerpt`）。 */
   readonly readExcerpt: (request: FileExcerptRequest) => Promise<FileExcerpt>

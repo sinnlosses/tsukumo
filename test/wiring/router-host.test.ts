@@ -14,7 +14,7 @@ describe("createSocketRouter（host。レポートに書かれたパスを開く
     expect(openedFiles).toEqual(["src/foo.ts"])
   })
 
-  it("開けなかったら（一覧に無い・orca が無い・失敗）定型文の理由を返す", async () => {
+  it("開けなかったら（一覧に無い・ホストのコマンドが無い・失敗）定型文の理由を返す", async () => {
     const { commands, openedFiles } = startRouter("rejected")
 
     expect(await commands.host.openFile({ path: "src/nope.ts" })).toEqual({

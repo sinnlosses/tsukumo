@@ -184,7 +184,7 @@ describe("RepositoryFileLinkTarget（ファイルの中身の浮き）", () => {
 
     expect(headOf(peek)).toBe("src/fictional.ts · 12 行（全 1,200 行）")
     expect(lineNumbersOf(peek)).toEqual(["9", "10", "11", "12", "13", "14", "15"])
-    const note = "500 行を超えるので前後だけ出す。全体は押すとエディタで開く"
+    const note = "500 行を超えるので前後だけ出す。全体は押すと開く"
     expect(peek.querySelector("p")?.textContent).toBe(note)
     expect(descriptionOf(link)).toEqual(["src/fictional.ts · 12 行（全 1,200 行）", note])
   })
@@ -197,7 +197,7 @@ describe("RepositoryFileLinkTarget（ファイルの中身の浮き）", () => {
     expect(headOf(peek)).toBe("src/fictional.ts · 全 1,200 行")
     expect(lineNumbersOf(peek)).toEqual([])
     expect(peek.querySelector("p")?.textContent).toBe(
-      "500 行を超えるので中身は出さない。押すとエディタで開く",
+      "500 行を超えるので中身は出さない。押すと開く",
     )
   })
 
