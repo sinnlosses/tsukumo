@@ -129,6 +129,13 @@
   （`docs/architecture/adr/0024-no-skill-dependency.md`）。一覧・成果・おすすめは写したあとのタスク一般の形だけを読む
 - **避ける言い方**: Beads の読み口（Beads アダプタの旧称）、task-model 方式（スキルの名前で、tsukumo はスキルの規則を写さない）、Beads の形
 
+### エピック
+
+- **英語識別子**: `TaskEpic`（子の件数つきは `TaskEpicProgress`。`src/shared/repository/task-summary.ts`）
+- **定義**: タスクを束ねる Beads の型 `epic` の課題。タスクは `parent-child` の依存で0か1つのエピックに属する
+- **注記**: エピックは一覧の行にも終えたタスクにも数えない。label からは読まない
+  （`docs/architecture/workflow-contract/config-and-beads.md`「Beads の欄」）
+
 ## Claude Code 側の仕組み
 
 ### hook

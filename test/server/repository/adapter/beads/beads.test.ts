@@ -53,6 +53,37 @@ function workRepoOf(extra: Record<string, unknown>): string | undefined {
   return outcome.kind === "issues" ? outcome.issues[0]?.workRepo : undefined
 }
 
+describe("beadsOutcomeOf の親子とエピック", () => {
+  it("parent-child の依存は親として読み、blockedBy に混ぜない", () => {
+    const outcome = beadsOutcomeOf(
+      JSON.stringify([
+        issueOf({
+          dependencies: [
+            { depends_on_id: "gh-9", type: "parent-child" },
+            { depends_on_id: "gh-2", type: "blocks" },
+          ],
+        }),
+      ]),
+    )
+
+    expect(outcome).toMatchObject({ issues: [{ parentIds: ["gh-9"], blockedBy: ["gh-2"] }] })
+  })
+
+  it("issue_type が epic の課題だけエピックにする", () => {
+    const outcome = beadsOutcomeOf(
+      JSON.stringify([
+        issueOf({ id: "gh-1", issue_type: "epic" }),
+        issueOf({ id: "gh-2", issue_type: "task" }),
+        issueOf({ id: "gh-3" }),
+      ]),
+    )
+
+    expect(outcome).toMatchObject({
+      issues: [{ isEpic: true }, { isEpic: false }, { isEpic: false }],
+    })
+  })
+})
+
 describe("beadsOutcomeOf の metadata", () => {
   it("work_repo は空でない文字列のときだけ workRepo に載る", () => {
     expect(workRepoOf({ metadata: { work_repo: "架空の作業先" } })).toBe("架空の作業先")

@@ -46,7 +46,7 @@ const WAIT_STEP_MS = 50
 const LOCK_STALE_MS = 4 * GIT_TIMEOUT_MS
 
 /** 記録の形の版。形を変えたら上げ、古い記録と見分ける。 */
-const RECORD_VERSION = 1
+const RECORD_VERSION = 2
 
 // JSON は `undefined` の欄を落とすので、`undefined` を持てる欄は欠けていてもよいものとして読む。
 const beadsIssueSchema = z.object({
@@ -54,6 +54,8 @@ const beadsIssueSchema = z.object({
   title: z.string(),
   status: z.string(),
   blockedBy: z.array(z.string()),
+  parentIds: z.array(z.string()).optional(),
+  isEpic: z.boolean().optional(),
   labels: z.array(z.string()),
   difficulty: z.enum(TASK_DIFFICULTIES).optional(),
   loopable: z.enum(TASK_LOOPABLES).optional(),

@@ -6,6 +6,8 @@ import { sortBy } from "remeda"
 
 import type {
   DoneTask,
+  TaskEpic,
+  TaskEpicProgress,
   TaskLocation,
   TaskStatus,
   TaskSummaryItem,
@@ -16,21 +18,26 @@ import type { BeadsIssue } from "./beads-port.ts"
 import { CLOSED_TASK_DISPLAY_LIMIT } from "./beads.ts"
 
 /**
- * 読めた一覧の結果。{@link taskSummaryItemsOfBeadsIssues} の一覧に、閉じた課題を上限で落とした件数を添える
- * （落としていなければ 0）。
+ * 読めた一覧の結果。{@link taskSummaryItemsOfBeadsIssues} の一覧に、閉じた課題を上限で落とした件数
+ * （落としていなければ 0）とエピックの並びを添える。エピックは一覧の行にも落とした件数にも数えない。
  */
 export function knownTaskSummaryOfBeadsIssues(
   issues: readonly BeadsIssue[],
 ): Extract<TaskSummaryResult, { readonly kind: "known" }> {
-  const items = taskSummaryItemsOfBeadsIssues(issues)
-  const closedCount = issues.filter((issue) => issue.status === CLOSED_STATUS).length
-  const omittedClosedCount = closedCount - shownClosedIssues(issues).length
-  return { kind: "known", items, omittedClosedCount }
+  const tasks = taskIssuesOf(issues)
+  const epicById = new Map<string, TaskEpic>(
+    epicIssuesOf(issues).map((epic) => [epic.id, taskEpicOfBeadsIssue(epic)]),
+  )
+  const items = taskSummaryItemsOfBeadsIssues(issues, epicById)
+  const closedCount = tasks.filter((issue) => issue.status === CLOSED_STATUS).length
+  const omittedClosedCount = closedCount - shownClosedIssues(tasks).length
+  const epics = epicProgressOfBeadsIssues(issues, items, epicById)
+  return { kind: "known", items, omittedClosedCount, ...(epics.length > 0 && { epics }) }
 }
 
 /** 閉じた課題のうち閉じた時刻のあるものを、閉じた時刻の順に（同じ時刻なら ID の順に）並べる。 */
 export function doneTasksOfBeadsIssues(issues: readonly BeadsIssue[]): readonly DoneTask[] {
-  const done = issues.flatMap((issue) =>
+  const done = taskIssuesOf(issues).flatMap((issue) =>
     issue.status === CLOSED_STATUS && issue.closedAtEpochMilliseconds !== undefined
       ? [
           {
@@ -66,10 +73,16 @@ export function beadsIdOfTaskId(taskId: string): string {
  * の新しいものから {@link CLOSED_TASK_DISPLAY_LIMIT} 件と、閉じていない課題の `blockedBy` に入っているものを出す。
  * 並びは ID の番号の昇順で、番号の取れない ID は末尾に作った時刻の順（同じ時刻なら ID の順）。
  */
-function taskSummaryItemsOfBeadsIssues(issues: readonly BeadsIssue[]): readonly TaskSummaryItem[] {
-  const unfinishedIssues = issues.filter((issue) => issue.status !== CLOSED_STATUS)
-  const closed = shownClosedIssues(issues)
-  const unfinished = new Set(unfinishedIssues.map((issue) => issue.id))
+function taskSummaryItemsOfBeadsIssues(
+  issues: readonly BeadsIssue[],
+  epicById: ReadonlyMap<string, TaskEpic>,
+): readonly TaskSummaryItem[] {
+  const tasks = taskIssuesOf(issues)
+  const unfinishedIssues = tasks.filter((issue) => issue.status !== CLOSED_STATUS)
+  const closed = shownClosedIssues(tasks)
+  const unfinished = new Set(
+    issues.filter((issue) => issue.status !== CLOSED_STATUS).map((issue) => issue.id),
+  )
 
   return sortBy(
     [...unfinishedIssues, ...closed],
@@ -77,7 +90,57 @@ function taskSummaryItemsOfBeadsIssues(issues: readonly BeadsIssue[]): readonly 
     [(issue) => numberOfTaskId(issue.id) ?? 0, "asc"],
     [(issue) => issue.createdAtEpochMilliseconds, "asc"],
     [(issue) => issue.id, "asc"],
-  ).map((issue) => taskSummaryItemOfBeadsIssue(issue, unfinished))
+  ).map((issue) => taskSummaryItemOfBeadsIssue(issue, unfinished, epicById))
+}
+
+function taskIssuesOf(issues: readonly BeadsIssue[]): readonly BeadsIssue[] {
+  return issues.filter((issue) => issue.isEpic !== true)
+}
+
+function epicIssuesOf(issues: readonly BeadsIssue[]): readonly BeadsIssue[] {
+  return issues.filter((issue) => issue.isEpic === true)
+}
+
+function taskEpicOfBeadsIssue(epic: BeadsIssue): TaskEpic {
+  return { id: taskIdOfBeadsId(epic.id), title: epic.title }
+}
+
+/** 親のうちエピックであるものの先頭。 */
+function epicOfBeadsIssue(
+  issue: BeadsIssue,
+  epicById: ReadonlyMap<string, TaskEpic>,
+): TaskEpic | undefined {
+  return issue.parentIds?.map((id) => epicById.get(id)).find((epic) => epic !== undefined)
+}
+
+/**
+ * 閉じていないエピックと、一覧の行（`items`）が属する閉じたエピックを、ID の番号の昇順で並べる。
+ * 子の件数は一覧から落とした閉じた子も数える。
+ */
+function epicProgressOfBeadsIssues(
+  issues: readonly BeadsIssue[],
+  items: readonly TaskSummaryItem[],
+  epicById: ReadonlyMap<string, TaskEpic>,
+): readonly TaskEpicProgress[] {
+  const epics = epicIssuesOf(issues)
+  const tasks = taskIssuesOf(issues)
+  const shownEpicIds = new Set(items.map((item) => item.epic?.id))
+
+  return sortBy(
+    epics.filter(
+      (epic) => epic.status !== CLOSED_STATUS || shownEpicIds.has(taskIdOfBeadsId(epic.id)),
+    ),
+    [(epic) => numberOfTaskId(epic.id) ?? Number.POSITIVE_INFINITY, "asc"],
+    [(epic) => epic.id, "asc"],
+  ).map((epic) => {
+    const shown = taskEpicOfBeadsIssue(epic)
+    const children = tasks.filter((task) => epicOfBeadsIssue(task, epicById)?.id === shown.id)
+    return {
+      ...shown,
+      childCount: children.length,
+      doneCount: children.filter((task) => task.status === CLOSED_STATUS).length,
+    }
+  })
 }
 
 /** 一覧に出す閉じた課題。閉じた時刻の新しい上限の件数に、閉じていない課題が依存で指すものを足す。 */
@@ -109,6 +172,7 @@ const NUMBERED_BEADS_ID = /^(?:t-\d{3,}|gh-\d+|[a-z][a-z0-9_]+-\d+)$/
 function taskSummaryItemOfBeadsIssue(
   issue: BeadsIssue,
   unfinished: ReadonlySet<string>,
+  epicById: ReadonlyMap<string, TaskEpic>,
 ): TaskSummaryItem {
   return {
     id: taskIdOfBeadsId(issue.id),
@@ -123,6 +187,7 @@ function taskSummaryItemOfBeadsIssue(
     difficulty: issue.difficulty,
     loopable: issue.loopable,
     workRepo: issue.workRepo,
+    epic: epicOfBeadsIssue(issue, epicById),
     importance: issue.importance,
     urgency: issue.urgency,
     body: bodyOfBeadsIssue(issue),

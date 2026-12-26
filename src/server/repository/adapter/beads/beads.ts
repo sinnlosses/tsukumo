@@ -144,6 +144,7 @@ const beadsIssueSchema = z.object({
   id: z.string(),
   title: z.string(),
   status: z.string(),
+  issue_type: z.string().nullish(),
   dependencies: z.array(z.object({ depends_on_id: z.string(), type: z.string() })).nullish(),
   labels: z.array(z.string()).nullish(),
   metadata: z.unknown().optional(),
@@ -209,9 +210,12 @@ function parsedJsonOf(stdout: string): unknown {
 // `bd list` は `-n 0` を付けないと50件で打ち切る。`--all` を付けないと閉じた課題を出さない。
 const ALL_WITHOUT_BODY_ARGS = ["--all", "-n", "0", "--brief"] as const
 const UNFINISHED_ARGS = ["-n", "0"] as const
+// エピックは一覧の行にならないので、本文を付ける閉じた課題の枠を使わせない。
 const RECENT_CLOSED_ARGS = [
   "--status",
   "closed",
+  "--exclude-type",
+  "epic",
   "--sort",
   "closed",
   "-n",
@@ -359,9 +363,9 @@ function beadsIssueOf(issue: z.infer<typeof beadsIssueSchema>): BeadsIssue {
     id: issue.id,
     title: issue.title,
     status: issue.status,
-    blockedBy: (issue.dependencies ?? [])
-      .filter((dependency) => dependency.type === "blocks")
-      .map((dependency) => dependency.depends_on_id),
+    blockedBy: dependencyTargetsOf(issue, "blocks"),
+    parentIds: dependencyTargetsOf(issue, "parent-child"),
+    isEpic: issue.issue_type === "epic",
     labels: issue.labels ?? [],
     difficulty: difficulty.success ? difficulty.data : undefined,
     loopable: loopable.success ? loopable.data : undefined,
@@ -381,6 +385,15 @@ function beadsIssueOf(issue: z.infer<typeof beadsIssueSchema>): BeadsIssue {
     notes: issue.notes ?? "",
     externalRef: nonBlankString(issue.external_ref),
   }
+}
+
+function dependencyTargetsOf(
+  issue: z.infer<typeof beadsIssueSchema>,
+  type: "blocks" | "parent-child",
+): readonly string[] {
+  return (issue.dependencies ?? [])
+    .filter((dependency) => dependency.type === type)
+    .map((dependency) => dependency.depends_on_id)
 }
 
 function epochMillisecondsOf(isoDateTime: string): number {

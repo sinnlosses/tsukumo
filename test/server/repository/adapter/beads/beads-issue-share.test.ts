@@ -87,6 +87,22 @@ describe("createBeadsIssueShare", () => {
     expect(fromLater).toEqual(fromFirst)
   })
 
+  it("記録を経た読みにも、エピックの印と親が残る", async () => {
+    const issues: readonly BeadsIssue[] = [
+      { ...FICTIONAL_ISSUE, id: "gh-1", isEpic: true },
+      { ...FICTIONAL_ISSUE, id: "gh-2", parentIds: ["gh-1"] },
+    ]
+    const { listIssues, state } = countedList([{ kind: "issues", issues }])
+    const clock = createShareClock()
+
+    await room(listIssues, clock)(CWD, STAMP)
+    await settle()
+    const fromLater = await room(listIssues, clock)(CWD, STAMP)
+
+    expect(state.calls).toBe(1)
+    expect(fromLater).toEqual({ kind: "issues", issues })
+  })
+
   it("中身が変わらないあいだは同じ参照を返し、同時の読みは1回に束ねる", async () => {
     const { listIssues, state } = countedList()
     const read = room(listIssues, createShareClock())

@@ -15,7 +15,7 @@ import { versionedJsonFile } from "../../../adapter/lib/json-file.ts"
 import { tsukumoHomePath } from "../../../adapter/tsukumo-home.ts"
 
 /** ファイルの形の版。形を変えたら上げ、古いファイルと見分ける。 */
-const TASK_SUMMARY_MEMORY_FORMAT_VERSION = 6 satisfies number
+const TASK_SUMMARY_MEMORY_FORMAT_VERSION = 7 satisfies number
 
 /** 覚える作業ディレクトリの数。超えたら古いものから落とす。 */
 const TASK_SUMMARY_MEMORY_LIMIT = 8
@@ -42,6 +42,7 @@ const taskSummaryItemSchema = z.object({
   difficulty: z.enum(TASK_DIFFICULTIES).optional(),
   loopable: z.enum(TASK_LOOPABLES).optional(),
   workRepo: z.string().optional(),
+  epic: z.object({ id: z.string(), title: z.string() }).optional(),
   importance: z.enum(TASK_IMPORTANCES).catch("normal"),
   urgency: z.enum(TASK_URGENCIES).catch("normal"),
   body: z.string(),
@@ -104,6 +105,7 @@ function readEntries(path: string): readonly MemoryEntry[] {
           difficulty: item.difficulty,
           loopable: item.loopable,
           workRepo: item.workRepo,
+          epic: item.epic,
           importance: item.importance,
           urgency: item.urgency,
           body: item.body,

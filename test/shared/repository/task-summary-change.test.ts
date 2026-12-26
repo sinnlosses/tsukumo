@@ -69,6 +69,19 @@ describe("diffTaskSummary", () => {
 })
 
 describe("applyTaskSummaryChange", () => {
+  it("エピックの並びを差分に載せ、当てた一覧に残す", () => {
+    const next: TaskSummaryResult = {
+      kind: "known",
+      items: [item("X-001")],
+      omittedClosedCount: 0,
+      epics: [{ id: "X-100", title: "架空のエピック", childCount: 1, doneCount: 0 }],
+    }
+
+    const applied = applyTaskSummaryChange(known(), diffTaskSummary(known(), next))
+
+    expect(applied).toEqual(next)
+  })
+
   it("差分を当てた一覧は、全件を運んだときと同じになる", () => {
     const sequence: readonly TaskSummaryResult[] = [
       { kind: "loading" },

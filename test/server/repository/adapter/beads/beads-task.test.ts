@@ -300,6 +300,87 @@ describe("knownTaskSummaryOfBeadsIssues の一覧の本文", () => {
   })
 })
 
+describe("knownTaskSummaryOfBeadsIssues のエピック", () => {
+  const epic = (id: string, status = "open"): BeadsIssue =>
+    issue({
+      id,
+      status,
+      isEpic: true,
+      closedAtEpochMilliseconds: status === "closed" ? 100 : undefined,
+    })
+
+  it("エピックに属するタスクの要約だけがエピックの ID と題を持つ", () => {
+    const items = itemsOf([
+      epic("gh-1"),
+      issue({ id: "gh-2", status: "open", parentIds: ["gh-1"] }),
+      issue({ id: "gh-3", status: "open" }),
+      issue({ id: "gh-4", status: "open", parentIds: ["gh-3"] }),
+    ])
+
+    expect(items.map((item) => [item.id, item.epic])).toEqual([
+      ["GH-2", { id: "GH-1", title: "架空のgh-1" }],
+      ["GH-3", undefined],
+      ["GH-4", undefined],
+    ])
+  })
+
+  it("エピックは行に混ぜず、子の件数と済んだ件数を別の並びに載せる（一覧から落とした閉じた子も数える）", () => {
+    const closedChildren = Array.from({ length: 12 }, (_, index) =>
+      issue({
+        id: `gh-${100 + index}`,
+        status: "closed",
+        parentIds: ["gh-1"],
+        closedAtEpochMilliseconds: index,
+      }),
+    )
+
+    const known = knownTaskSummaryOfBeadsIssues([
+      epic("gh-1"),
+      epic("gh-2"),
+      issue({ id: "gh-3", status: "open", parentIds: ["gh-1"] }),
+      ...closedChildren,
+    ])
+
+    expect(known.items.map((item) => item.id)).not.toContain("GH-1")
+    expect(known.items.map((item) => item.id)).not.toContain("GH-2")
+    expect(known.epics).toEqual([
+      { id: "GH-1", title: "架空のgh-1", childCount: 13, doneCount: 12 },
+      { id: "GH-2", title: "架空のgh-2", childCount: 0, doneCount: 0 },
+    ])
+    expect(known.omittedClosedCount).toBe(2)
+  })
+
+  it("閉じたエピックは、一覧に出るタスクが属するときだけ並びに残す", () => {
+    const known = knownTaskSummaryOfBeadsIssues([
+      epic("gh-1", "closed"),
+      epic("gh-2", "closed"),
+      issue({
+        id: "gh-3",
+        status: "closed",
+        parentIds: ["gh-1"],
+        closedAtEpochMilliseconds: 1,
+      }),
+    ])
+
+    expect(known.epics?.map((entry) => entry.id)).toEqual(["GH-1"])
+    expect(known.items.map((item) => item.id)).toEqual(["GH-3"])
+    expect(known.omittedClosedCount).toBe(0)
+  })
+
+  it("親子の辺は dependencies と waitingFor に混ざらない", () => {
+    const [item] = itemsOf([
+      epic("gh-1"),
+      issue({ id: "gh-2", status: "open", parentIds: ["gh-1"] }),
+    ])
+
+    expect(item).toMatchObject({ dependencies: [], waitingFor: [] })
+  })
+
+  it("閉じたエピックは終えたタスクに数えない", () => {
+    expect(doneTasksOfBeadsIssues([epic("gh-1", "closed")])).toEqual([])
+  })
+})
+
 describe("doneTasksOfBeadsIssues", () => {
   it("閉じた課題を閉じた時刻の順に拾い、閉じた時刻の無いものと閉じていないものは入れない", () => {
     const done = doneTasksOfBeadsIssues([

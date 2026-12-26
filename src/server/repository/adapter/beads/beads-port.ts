@@ -19,6 +19,10 @@ export type BeadsIssue = {
   readonly status: string
   /** `blocks` の依存先の Beads ID。 */
   readonly blockedBy: readonly string[]
+  /** `parent-child` の依存先（親）の Beads ID。親がエピックかは指す先の {@link BeadsIssue.isEpic} で決まる。 */
+  readonly parentIds?: readonly string[]
+  /** 型（`issue_type`）が `epic` か。 */
+  readonly isEpic?: boolean
   readonly labels: readonly string[]
   /** metadata の `difficulty`。無い・表に無い値は `undefined`。 */
   readonly difficulty?: TaskDifficulty

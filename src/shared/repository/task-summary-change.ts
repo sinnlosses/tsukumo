@@ -3,7 +3,7 @@
 
 import { isDeepEqual } from "remeda"
 
-import type { TaskSummaryItem, TaskSummaryResult } from "./task-summary.ts"
+import type { TaskEpicProgress, TaskSummaryItem, TaskSummaryResult } from "./task-summary.ts"
 
 /**
  * `tasks-changed` の中身。`known` 以外は {@link TaskSummaryResult} と同じ（一覧を持たない）。
@@ -20,6 +20,8 @@ export type TaskSummaryChange =
       readonly removed: readonly string[]
       readonly order: readonly string[]
       readonly omittedClosedCount: number
+      /** エピックの並びは差分にせず全件を運ぶ。 */
+      readonly epics?: readonly TaskEpicProgress[]
     }
 
 /**
@@ -44,6 +46,7 @@ export function diffTaskSummary(
     removed: [...previousById.keys()].filter((id) => !kept.has(id)),
     order,
     omittedClosedCount: next.omittedClosedCount,
+    ...(next.epics !== undefined && { epics: next.epics }),
   }
 }
 
@@ -71,5 +74,10 @@ export function applyTaskSummaryChange(
       items.push(item)
     }
   }
-  return { kind: "known", items, omittedClosedCount: change.omittedClosedCount }
+  return {
+    kind: "known",
+    items,
+    omittedClosedCount: change.omittedClosedCount,
+    ...(change.epics !== undefined && { epics: change.epics }),
+  }
 }

@@ -28,6 +28,7 @@ function item(id: string, overrides: Partial<TaskSummaryItem> = {}): TaskSummary
     difficulty: undefined,
     loopable: undefined,
     workRepo: undefined,
+    epic: undefined,
     importance: "normal",
     urgency: "normal",
     body: "本文",
@@ -46,6 +47,7 @@ describe("タスク一覧の記憶", () => {
         difficulty: "opus",
         loopable: "N",
         workRepo: "架空の作業先",
+        epic: { id: "t-9", title: "架空のエピック" },
       }),
       item("t-2", { location: { kind: "issue", url: "https://example.test/2" } }),
     ]

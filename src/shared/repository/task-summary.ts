@@ -53,6 +53,8 @@ export type TaskSummaryItem = {
   readonly loopable?: TaskLoopable
   /** metadata の `work_repo`。無ければ `undefined`。 */
   readonly workRepo?: string
+  /** 属するエピック。どのエピックにも属さなければ無い。 */
+  readonly epic?: TaskEpic
   /** 重要度。読み元に無い・語彙の外は `normal`。 */
   readonly importance: TaskImportance
   /** 緊急度。読み元に無い・語彙の外は `normal`。 */
@@ -60,6 +62,18 @@ export type TaskSummaryItem = {
   /** タスクの本文（Markdown）。本文が無い課題でも空文字列で持つ（`undefined` にしない）。 */
   readonly body: string
   readonly location: TaskLocation
+}
+
+/** タスクを束ねるエピック。一覧の行（{@link TaskSummaryItem}）には含まない。 */
+export type TaskEpic = {
+  readonly id: string
+  readonly title: string
+}
+
+/** エピック1件と、子のタスクの件数・そのうち済んだ件数（一覧から落とした閉じた子も数える）。 */
+export type TaskEpicProgress = TaskEpic & {
+  readonly childCount: number
+  readonly doneCount: number
 }
 
 /** タスクの保存先。課題の URL が分かるときだけ `issue`。 */
@@ -72,7 +86,8 @@ export type TaskLocation =
  * - `no-beads`: 起動先に `.beads` が無い（タスク運用なし）。Beads は読まない
  * - `loading`: 最初の見回りの結果がまだ届いていない（状態の初期値。見張りは1回目に必ず `loading` 以外を知らせる）
  * - `unknown`: 読めない（`.beads` はあるが `bd` が読めない）
- * - `known`: 読めた。閉じた課題を件数の上限で切ったときの、落とした件数を `omittedClosedCount` に持つ（切っていなければ 0）
+ * - `known`: 読めた。閉じた課題を件数の上限で切ったときの、落とした件数を `omittedClosedCount` に持つ（切っていなければ 0）。
+ *   `epics` は閉じていないエピックと、一覧の行が属する閉じたエピック（どちらも無ければ欄ごと無い）
  */
 export type TaskSummaryResult =
   | { readonly kind: "no-beads" }
@@ -82,6 +97,7 @@ export type TaskSummaryResult =
       readonly kind: "known"
       readonly items: readonly TaskSummaryItem[]
       readonly omittedClosedCount: number
+      readonly epics?: readonly TaskEpicProgress[]
     }
 
 /** 終えたタスク1件。時刻はエポックミリ秒。 */
