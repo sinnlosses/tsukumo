@@ -8,6 +8,7 @@ import {
 } from "../../../../../../src/browser/components/frame/session-sidebar/domain/sidebar-group.ts"
 import type { WorktreeCreation } from "../../../../../../src/shared/worktree/worktree-creation.ts"
 import type { WorktreeList } from "../../../../../../src/shared/worktree/worktree-list.ts"
+import { checkedLaneTaskId } from "../../../../../fixture/lane.ts"
 import { fakeSessionOverview } from "../../../../../fixture/session-overview.ts"
 import { checkedSessionSlot } from "../../../../../fixture/session-slot.ts"
 
@@ -100,6 +101,30 @@ describe("sidebarGroupsOf", () => {
       },
     ])
     expect(overviewsInRowOrder(groups).map(({ slot }) => slot)).toEqual([2, 4, 3, 1])
+  })
+
+  it("入れ子の行に出ているレーンは、件の無い作業ツリーのレーンの行を出さない", () => {
+    const list = listOf()
+    const nested = fakeSessionOverview(1, {
+      cwd: "/架空/本体",
+      lanes: [{ taskId: checkedLaneTaskId("T-a"), title: "架空の索引", seat: 1, position: "" }],
+    })
+    const groups = sidebarGroupsOf([nested], {
+      ...list,
+      repositories: list.repositories.map((repository) => ({
+        ...repository,
+        worktrees: repository.worktrees.map((worktree) =>
+          worktree.lane === undefined
+            ? worktree
+            : { ...worktree, lane: { task: "T-a", state: "ACTIVE" } },
+        ),
+      })),
+    })
+
+    expect(groups.flatMap(({ rows }) => rows.map(outlineOfRow))).toEqual([
+      "session 1",
+      "vacant 作業-2",
+    ])
   })
 
   it("git の外の件は「ほかのディレクトリ」の群、一覧にまだ無い件は見出しの無い末尾に置く", () => {

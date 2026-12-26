@@ -342,6 +342,7 @@ export const INITIAL_SESSION_STATE: SessionState = {
   workflowSteps: [],
   workflowProgress: [],
   workflowRuns: [],
+  laneSeats: [],
   usageReview: { kind: "idle" },
   previousUsageReview: { kind: "none" },
   usageProposalRun: { kind: "idle" },

@@ -83,6 +83,7 @@ describe("sessionOverviewOf", () => {
       status: "none",
       progress: { kind: "none" },
       inquiries: [],
+      lanes: [],
       cwd: CWD,
     })
   })
@@ -107,6 +108,7 @@ describe("sessionOverviewOf", () => {
       },
       latestSpeech: "架空のセリフ",
       inquiries: [],
+      lanes: [],
       character: { name: "架空の精霊", face: "/character/a/f.png", accent: "#123456" },
       cwd: CWD,
     })

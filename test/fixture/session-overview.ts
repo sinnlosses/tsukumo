@@ -13,6 +13,7 @@ export function fakeSessionOverview(
     status: "none",
     progress: { kind: "none" },
     inquiries: [],
+    lanes: [],
     cwd: `/架空/作業ツリー-${String(slot)}`,
     ...patch,
   }

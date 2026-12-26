@@ -1,5 +1,6 @@
 // ワークフローの手順と写し、レーンと委譲、バックグラウンドタスクのイベントを畳む表。
 
+import { seatStartedLane } from "./lane-seat.ts"
 import { laneWorkPlanRecords } from "./lane-work-plan.ts"
 import { keepState, type SessionEventFoldsOf } from "./session-advance-fold-table.ts"
 import type { SessionEvent } from "./session-event.ts"
@@ -87,5 +88,11 @@ function advanceByLaneEvent(
   at: number,
 ): SessionState {
   const added = laneWorkPlanRecords(state.records, event, at)
-  return { ...state, records: added.length === 0 ? state.records : [...state.records, ...added] }
+  return {
+    ...state,
+    records: added.length === 0 ? state.records : [...state.records, ...added],
+    ...(event.kind === "lane-started" && {
+      laneSeats: seatStartedLane(state, event.lane.taskId),
+    }),
+  }
 }

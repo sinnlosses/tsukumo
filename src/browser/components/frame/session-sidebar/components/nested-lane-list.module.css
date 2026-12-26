@@ -1,0 +1,97 @@
+/* 起点のセッションの行の下の、レーンの入れ子の行。左の縦罫で起点の行にぶら下げ、左端を行の本文（顔の右）にそろえる。
+   寸法は見本の値（`docs/history/mockup/task-epic-2026-12-26/`）。字は省かず折り返す。 */
+.lanes {
+  --lane-indent: 44px;
+  --lane-face-size: 22px;
+  --lane-bubble-radius: 9px;
+  --lane-bubble-tail-radius: 2px;
+  --room-fine-print-size: calc(var(--font-size-xs) * 0.9);
+  --lane-bubble-edge: var(--room-accent, transparent);
+  --lane-bubble-fill: color-mix(in srgb, var(--surface), var(--room-accent, var(--ink)) 12%);
+  margin: 0;
+  padding: 0 0 var(--stack-tight) var(--lane-indent);
+  list-style: none;
+}
+/* 上の余白は行の内側に取り、縦罫を行どうしでつなぐ。 */
+.lane {
+  display: flex;
+  gap: var(--inline-tight);
+  align-items: flex-start;
+  padding: var(--stack-tight) 0 0 var(--inline-control);
+  border-left: 1px solid var(--rule-soft);
+}
+.face {
+  position: relative;
+  flex: none;
+  width: var(--lane-face-size);
+  height: var(--lane-face-size);
+}
+.face-image {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+  border: 1.5px solid var(--room-accent, var(--rule));
+  border-radius: var(--radius-round);
+  background: var(--surface-raised);
+  object-fit: cover;
+}
+/* 席の番号は顔の右下に重ねる。顔が無くても同じ位置に出る。 */
+.seat {
+  --lane-seat-size: 12px;
+  position: absolute;
+  right: -4px;
+  bottom: -3px;
+  display: grid;
+  place-items: center;
+  min-width: var(--lane-seat-size);
+  height: var(--lane-seat-size);
+  border-radius: var(--radius-round);
+  background: var(--ink);
+  color: var(--ground);
+  font-size: var(--room-fine-print-size);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+.main {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: var(--stack-tight);
+  min-width: 0;
+}
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: var(--inline-tight);
+  align-items: baseline;
+  font-size: var(--font-size-xs);
+  line-height: 14px;
+}
+.task {
+  font-family: var(--font-mono);
+  font-weight: 600;
+}
+.title {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  color: var(--ink-soft);
+}
+.position {
+  color: var(--ink-quiet);
+  font-size: var(--room-fine-print-size);
+  font-variant-numeric: tabular-nums;
+}
+.speech {
+  padding: var(--stack-tight) var(--inline-control);
+  border: 1px solid var(--lane-bubble-edge);
+  border-radius: var(--lane-bubble-tail-radius) var(--lane-bubble-radius) var(--lane-bubble-radius)
+    var(--lane-bubble-radius);
+  background: var(--lane-bubble-fill);
+  color: var(--ink);
+  font-size: var(--font-size-xs);
+  line-height: 14px;
+  overflow-wrap: anywhere;
+}

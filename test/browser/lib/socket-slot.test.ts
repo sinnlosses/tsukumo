@@ -37,7 +37,14 @@ function speech(text: string): ServerFrame {
 }
 
 function overview(slot: SessionSlot): SessionOverview {
-  return { slot, status: "none", progress: { kind: "none" }, inquiries: [], cwd: "/架空" }
+  return {
+    slot,
+    status: "none",
+    progress: { kind: "none" },
+    inquiries: [],
+    cwd: "/架空",
+    lanes: [],
+  }
 }
 
 function all(...slots: readonly SessionSlot[]): SessionOverviewChange {

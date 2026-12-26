@@ -1,8 +1,12 @@
 // セッションの状態（`SessionState`）のうち、ワークフロースクリプトの欄。
 // 型とフィールドの doc コメントが契約の配置先。
 
+import type { LaneTaskId } from "./lane.ts"
 import type { WorkflowRun } from "./workflow-run.ts"
 import type { WorkflowProgress, WorkflowStep } from "./workflow-step.ts"
+
+/** レーンの席。番号は 1 からで、レーンが決着するまで変わらない。決着したレーンの番号は次のレーンが引き継ぐ。 */
+export type LaneSeat = { readonly taskId: LaneTaskId; readonly seat: number }
 
 export type SessionWorkflowFields = {
   /**
@@ -25,4 +29,9 @@ export type SessionWorkflowFields = {
    * `background-tasks-changed` で顔ぶれから外れても捨てずに終わった印（`ended`）を付け、`request` で終わった印のものだけを捨て、`session-ended` で空にする。
    */
   readonly workflowRuns: readonly WorkflowRun[]
+  /**
+   * レーンのタスクごとの席の番号。源は `lane-started`（`seatStartedLane`）。
+   * 決着したレーンの分も残し、番号が空いているかは決着していないレーン（`seatedLanesOf`）で判定する。
+   */
+  readonly laneSeats: readonly LaneSeat[]
 }

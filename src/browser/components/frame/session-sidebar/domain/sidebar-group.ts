@@ -73,10 +73,13 @@ export function sidebarGroupsOf(
   list: SidebarWorktrees = EMPTY_LIST,
 ): readonly SidebarGroup[] {
   const placed = overviews.map((overview) => placedOf(overview, list))
+  const nestedTasks: ReadonlySet<string> = new Set(
+    overviews.flatMap(({ lanes }) => lanes.map(({ taskId }) => taskId)),
+  )
   const sessionRowsAt = (kind: "elsewhere" | "unknown"): readonly SidebarGroupRow[] =>
     placed.filter(({ place }) => place.kind === kind).map(({ overview }) => sessionRowOf(overview))
   return [
-    ...list.repositories.map((repository) => repositoryGroupOf(repository, placed)),
+    ...list.repositories.map((repository) => repositoryGroupOf(repository, placed, nestedTasks)),
     groupOf("elsewhere", { kind: "elsewhere" }, sessionRowsAt("elsewhere")),
     groupOf("none", { kind: "none" }, sessionRowsAt("unknown")),
   ].filter(({ rows }) => rows.length > 0)
@@ -119,27 +122,33 @@ function placedOf(overview: SessionOverview, list: SidebarWorktrees): Placed {
 function repositoryGroupOf(
   { name, path, worktrees, creations }: WorktreeRepository,
   placed: readonly Placed[],
+  nestedTasks: ReadonlySet<string>,
 ): SidebarGroup {
   const unlisted = creations.filter(
     ({ place }) => !worktrees.some((worktree) => worktree.path === place),
   )
   return groupOf(path, { kind: "repository", name, path }, [
     ...worktrees.flatMap((worktree) =>
-      worktreeRowsOf(
-        worktree,
-        placed,
-        creations.find(({ place }) => place === worktree.path),
-      ),
+      worktreeRowsOf(worktree, placed, {
+        creation: creations.find(({ place }) => place === worktree.path),
+        nestedTasks,
+      }),
     ),
     ...unlisted.map(creationRowOf),
   ])
 }
 
-/** レーンの行は、その作業ツリーのセッションの行より先に置く。作っている作業ツリーも、セッションが加わったあとはセッションの行だけにする。 */
+/**
+ * レーンの行は、その作業ツリーのセッションの行より先に置く。作っている作業ツリーも、セッションが加わったあとはセッションの行だけにする。
+ * 起点の行の下の入れ子の行に出ているレーンは、セッションの無いあいだレーンの行を出さない（同じレーンを2か所に出さない）。
+ */
 function worktreeRowsOf(
   { path, branch, lane, removable }: RepositoryWorktree,
   placed: readonly Placed[],
-  creation?: WorktreeCreation,
+  {
+    creation,
+    nestedTasks,
+  }: { readonly creation?: WorktreeCreation; readonly nestedTasks: ReadonlySet<string> },
 ): readonly SidebarGroupRow[] {
   const name = worktreeNameOf(path)
   const sessions = placed
@@ -147,10 +156,12 @@ function worktreeRowsOf(
     .map(({ overview }) => ({ ...sessionRowOf(overview), worktree: { path, removable } }))
   if (lane !== undefined) {
     const { task, state } = lane
-    return [
-      { kind: "lane", key: `lane:${path}`, path, name, task, leftover: state === "LEFTOVER" },
-      ...sessions,
-    ]
+    return sessions.length === 0 && nestedTasks.has(task)
+      ? []
+      : [
+          { kind: "lane", key: `lane:${path}`, path, name, task, leftover: state === "LEFTOVER" },
+          ...sessions,
+        ]
   }
   if (sessions.length > 0) {
     return sessions

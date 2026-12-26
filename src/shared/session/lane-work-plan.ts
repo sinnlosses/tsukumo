@@ -120,9 +120,36 @@ export function laneTitleOf(main: LatestWorkPlan, taskId: LaneTaskId): string {
   )
 }
 
+/** 決着していないレーン。`own` は今の依頼のレーンに題を付けたもの。 */
+export type UnsettledLanes = {
+  readonly own: readonly (LaneWorkPlan & { readonly title: string })[]
+  readonly carried: readonly CarriedLane[]
+}
+
+/**
+ * 記録から畳んだレーンのうち、動いている（実行が `runningRuns` にある）か、マージ待ちのもの。
+ * マージは、持ち越したレーンはタスク一覧、今の依頼のレーンはメインのワークプランで読む。
+ */
+export function unsettledLanesOf(
+  records: readonly SessionRecord[],
+  runningRuns: ReadonlySet<TaskId>,
+  tasks: TaskSummaryResult,
+): UnsettledLanes {
+  const { own, carried } = currentLaneWorkPlans(records)
+  const main = currentWorkPlan(records)
+  return {
+    carried: carried.filter(
+      (entry) => !isSettled(entry, runningRuns, taskMergedIn(tasks, entry.lane.taskId)),
+    ),
+    own: own
+      .filter((entry) => !isSettled(entry, runningRuns, laneMergedInMain(main, entry.lane.taskId)))
+      .map((entry) => ({ ...entry, title: laneTitleOf(main, entry.lane.taskId) })),
+  }
+}
+
 /**
  * 新しい依頼の直前の記録から、依頼をまたいで持ち越すレーン。持ち越し済みのレーンが先で、今の依頼のレーンが続く。
- * 動いている（実行が `runningRuns` にある）か、マージ待ちで、タスクがまだ閉じていないレーンだけ。
+ * {@link unsettledLanesOf} のレーンのうち、今の依頼のレーンはタスクがまだ閉じていないものだけ。
  * 持ち越し済みのレーンは題と起点を引き継ぎ、今の依頼のレーンは直前の依頼の `request` の記録を起点にする。
  */
 export function carriedLanesOf(
@@ -130,28 +157,16 @@ export function carriedLanesOf(
   runningRuns: ReadonlySet<TaskId>,
   tasks: TaskSummaryResult,
 ): readonly CarriedLane[] {
-  const { own, carried } = currentLaneWorkPlans(records)
-  const main = currentWorkPlan(records)
+  const { own, carried } = unsettledLanesOf(records, runningRuns, tasks)
   const previousRequest = records.findLast((record) => record.kind === "request")
-  const keptCarried = carried.filter(
-    (entry) => !isSettled(entry, runningRuns, taskMergedIn(tasks, entry.lane.taskId)),
-  )
   if (previousRequest === undefined) {
-    return keptCarried
+    return carried
   }
   const origin = { turnId: previousRequest.turnId, at: previousRequest.time }
   const newlyCarried = own
-    .filter(
-      (entry) =>
-        !isSettled(entry, runningRuns, laneMergedInMain(main, entry.lane.taskId)) &&
-        !taskMergedIn(tasks, entry.lane.taskId),
-    )
-    .map((entry): CarriedLane => ({
-      ...entry,
-      title: laneTitleOf(main, entry.lane.taskId),
-      origin,
-    }))
-  return [...keptCarried, ...newlyCarried]
+    .filter((entry) => !taskMergedIn(tasks, entry.lane.taskId))
+    .map((entry): CarriedLane => ({ ...entry, origin }))
+  return [...carried, ...newlyCarried]
 }
 
 /** 動いているワークフロースクリプトの実行。 */

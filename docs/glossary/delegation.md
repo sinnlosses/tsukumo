@@ -95,3 +95,11 @@
   レーンの返却は、メインのワークプランの返却の数・まとめ・飛ばした印を動かさない（`docs/architecture/adr/0130-lane-progress-contract-and-pill-dropdown.md` 論点 1・2）。
   レーンの委譲先の `speak` も同じ順にレーンへ解き、メインの吹き出しには出さない（`docs/architecture/adr/0178-lane-speech-origin.md`）
 - **避ける言い方**: 並列の実行（**並列のフェーズ**と紛れる）、トラック
+
+### レーンの席
+
+- **英語識別子**: `LaneSeat`（タスクの ID と番号の組）、`laneSeats`（`SessionState` の欄）、`seatStartedLane`（走り出したレーンに番号を割り当てる）、
+  `SeatedLane`・`seatedLanesOf`（走っているかマージ待ちのレーンを、番号の順に表示用の値にする）
+- **定義**: 並行して走るレーンを見分ける番号。走り出したときに空いている最小の番号を取り、決着するまで変えない
+- **注記**: キャラビューにアイテムを置く「席」（`docs/glossary/character.md`「席」）とは別の語
+- **避ける言い方**: レーン番号

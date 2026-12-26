@@ -10,6 +10,7 @@ import { sessionRowViewOf } from "../domain/session-row-view.ts"
 import type { SidebarSessionRow } from "../domain/sidebar-group.ts"
 import type { SessionClose } from "../hooks/use-session-close.ts"
 import type { SessionSelection } from "../hooks/use-session-selection.ts"
+import { NestedLaneList } from "./nested-lane-list.tsx"
 import { RowAllowOrDeny, RowFailure, RowQuestion } from "./row-ask-face.tsx"
 import { SessionRow } from "./session-row/session-row.tsx"
 import { worktreeMenuOf } from "./worktree-menu.ts"
@@ -43,68 +44,76 @@ export function SidebarRow(props: {
   const opened = foldable && openedAskId === ask.id
   const speech = opened ? undefined : view.speech
   return (
-    <SessionRow
-      {...view}
-      name={props.name}
-      worktreeState={props.worktreeState}
-      speech={speech}
-      speechExpanded={speech !== undefined && expandedSpeech === speech}
-      onSpeechExpanded={(next, expanded) => {
-        setExpandedSpeech(expanded ? next : "")
-      }}
-      bubbleContent={askContentOf(ask, {
-        slot,
-        onReturnFocus: () => {
-          surfaceRef.current?.focus({ preventScroll: true })
-        },
-        fold: foldable
-          ? {
-              opened,
-              onToggle: () => {
-                setOpenedAskId(opened ? "" : ask.id)
+    <>
+      <SessionRow
+        {...view}
+        name={props.name}
+        worktreeState={props.worktreeState}
+        speech={speech}
+        speechExpanded={speech !== undefined && expandedSpeech === speech}
+        onSpeechExpanded={(next, expanded) => {
+          setExpandedSpeech(expanded ? next : "")
+        }}
+        bubbleContent={askContentOf(ask, {
+          slot,
+          onReturnFocus: () => {
+            surfaceRef.current?.focus({ preventScroll: true })
+          },
+          fold: foldable
+            ? {
+                opened,
+                onToggle: () => {
+                  setOpenedAskId(opened ? "" : ask.id)
+                },
+              }
+            : undefined,
+          onOpenCard: () => {
+            onSelect({ slot, arrival: "inquiry" })
+          },
+        })}
+        surfaceRef={surfaceRef}
+        onOpen={() => {
+          onSelect({ slot, arrival: "composer" })
+        }}
+        menu={[
+          {
+            kind: "section",
+            key: "session",
+            title: connected ? `セッション ${String(slot)}` : LINK_LOST_TITLE,
+            items: [
+              {
+                key: "close",
+                label: "閉じる",
+                tone: "danger",
+                disabled: !connected,
+                onSelect: () => {
+                  close.request(overview)
+                },
               },
-            }
-          : undefined,
-        onOpenCard: () => {
-          onSelect({ slot, arrival: "inquiry" })
-        },
-      })}
-      surfaceRef={surfaceRef}
-      onOpen={() => {
-        onSelect({ slot, arrival: "composer" })
-      }}
-      menu={[
-        {
-          kind: "section",
-          key: "session",
-          title: connected ? `セッション ${String(slot)}` : LINK_LOST_TITLE,
-          items: [
-            {
-              key: "close",
-              label: "閉じる",
-              tone: "danger",
-              disabled: !connected,
-              onSelect: () => {
-                close.request(overview)
-              },
-            },
-          ],
-        },
-        ...(worktree === undefined
-          ? []
-          : worktreeMenuOf(worktree, {
-              row: "session",
-              disabled: !connected,
-              onRemove: props.onRemoveWorktree,
-            })),
-      ]}
-      busy={close.closing.kind === "sending" && close.closing.slot === slot}
-      notice={
-        close.closing.kind === "refused" && close.closing.slot === slot
-          ? close.closing.notice
-          : undefined
-      }
-    />
+            ],
+          },
+          ...(worktree === undefined
+            ? []
+            : worktreeMenuOf(worktree, {
+                row: "session",
+                disabled: !connected,
+                onRemove: props.onRemoveWorktree,
+              })),
+        ]}
+        busy={close.closing.kind === "sending" && close.closing.slot === slot}
+        notice={
+          close.closing.kind === "refused" && close.closing.slot === slot
+            ? close.closing.notice
+            : undefined
+        }
+      />
+      <NestedLaneList
+        name={props.name}
+        lanes={overview.lanes}
+        character={overview.character}
+        speechFolded={selected}
+      />
+    </>
   )
 }
 

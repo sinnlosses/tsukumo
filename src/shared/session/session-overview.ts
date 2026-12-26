@@ -18,6 +18,7 @@ import {
   roomStatusOf,
   type TurnResult,
 } from "./conversation-moment.ts"
+import { type SeatedLane, seatedLanesOf } from "./lane-seat.ts"
 import { isSessionSlot, type SessionSlot, sessionSlotSchema } from "./session-slot.ts"
 import type { SessionState } from "./session-state.ts"
 import { latestSpeechOf } from "./turn-speech.ts"
@@ -32,6 +33,8 @@ export type SessionOverview = {
   /** 最新のやり取りが失敗で終わったときの理由。 */
   readonly failure?: TurnFailure
   readonly inquiries: readonly SessionOverviewInquiry[]
+  /** このセッションの会話の中で決着していないレーン。席の順。 */
+  readonly lanes: readonly SeatedLane[]
   readonly character?: {
     readonly name: string
     readonly face?: string
@@ -151,6 +154,7 @@ export function sessionOverviewOf(
       ...state.pending.map((ask) => inquiryOfPending(ask, cwd)),
       ...state.permissionDenials.map(inquiryOfDenial),
     ],
+    lanes: seatedLanesOf(state),
     character:
       state.character === undefined
         ? undefined
