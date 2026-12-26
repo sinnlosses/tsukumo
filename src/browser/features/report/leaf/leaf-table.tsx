@@ -228,8 +228,14 @@ function BodyCells(props: {
               : ""
           }
         >
-          {index === 0 && props.lead}
-          {cell}
+          {index === 0 && props.lead !== false ? (
+            <span className={styles["table-lead"]}>
+              {props.lead}
+              <span>{cell}</span>
+            </span>
+          ) : (
+            cell
+          )}
         </TableCell>
       ))}
     </>

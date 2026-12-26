@@ -4,6 +4,7 @@ import {
   barLengthOf,
   heatLevelOf,
   isHeatPeak,
+  isShortChange,
   matrixCellOf,
   matrixLegendStatuses,
   tableHeatOf,
@@ -344,6 +345,40 @@ describe("matrixLegendStatuses", () => {
     }
 
     expect(matrixLegendStatuses(block)).toEqual(["warn"])
+  })
+})
+
+describe("tableLayoutOf の列の幅", () => {
+  const LONG_TEXT = "架空の常駐の1サーバを完成させて、全部のセッションを1つに載せる"
+  const LONG_PATH = "`src/fictional/architecture/resident-server.ts:88`"
+
+  it.each([
+    ["短い語だけの列", ["前提", "コード"], "fit"],
+    ["長い文がある列", ["短い", LONG_TEXT], "long"],
+    ["長い状態の文がある列", ["短い", { status: "ok", text: LONG_TEXT }], "long"],
+    ["inline code のパスと空の印だけの列", [LONG_PATH, "—", "`ARCHIVE_HOST`"], "path"],
+    ["パスに地の文が混じる列", [LONG_PATH, "架空の地の文"], "long"],
+    ["短いパスだけの列", ["`a/b.ts:1`", "—"], "fit"],
+  ] as const)("%s は %s", (_, cells, expected) => {
+    const layout = tableLayoutOf(
+      table(
+        ["列"],
+        cells.map((cell) => [cell]),
+      ),
+    )
+
+    expect(layout.widths).toEqual([expected])
+  })
+})
+
+describe("isShortChange", () => {
+  it.each([
+    ["30", "60", true],
+    ["1.2GB", "0.9GB", true],
+    ["架空の古い長い呼び名", "新", false],
+    ["旧", "架空の新しい長い呼び名", false],
+  ] as const)("%s → %s は %s", (from, to, expected) => {
+    expect(isShortChange(from, to)).toBe(expected)
   })
 })
 

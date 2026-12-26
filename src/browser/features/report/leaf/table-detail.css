@@ -18,6 +18,20 @@
   content: "";
 }
 
+/* 印か空きと行の名前を横に並べる。インラインのままだと、列が詰まったとき名前だけが次の行へ落ちる。 */
+.table-lead {
+  display: flex;
+  align-items: center;
+}
+/* 印は縮めない（書き出した文書の印は input と label の2要素）。 */
+.table-lead > :not(:last-child) {
+  flex-shrink: 0;
+}
+/* 名前に残りの幅を取らせ、数の列の右揃えを効かせる。 */
+.table-lead > :last-child {
+  flex-grow: 1;
+}
+
 /* 詳しい中身のある行を持つ表で、無い行の1列目を開閉の印の幅だけ右へ寄せて揃える。 */
 .table-detail-spacer {
   display: inline-block;

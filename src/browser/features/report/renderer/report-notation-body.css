@@ -297,6 +297,15 @@ li.report-fold-more > .report-fold-more-button {
   & .report-cell-keep-word {
     word-break: keep-all;
   }
+  /* 長い文とパスの列は、短い語の列より狭く潰さない。入りきらない分は表の器が横に転がす。 */
+  & .report-cell-long {
+    display: block;
+    min-inline-size: 12em;
+  }
+  /* パスだけの列は `/` の後の折り目でだけ折り、ファイル名と行番号の途中で割らない（表のセル向けの `anywhere` より勝たせる）。 */
+  & .table-scroll .report-cell-path :is(a, code) {
+    overflow-wrap: break-word;
+  }
   /* 対応表の長い行の名前。8em は列が1〜2字の幅まで潰れないための下限で、上限ではない
    （列に余白があれば1行）。短い名前は下限を持たず `.report-cell-short` が止める。 */
   & .report-matrix-name {

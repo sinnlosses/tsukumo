@@ -15,6 +15,7 @@ import {
   type ReportTone,
 } from "../../../../shared/report/report-block-field.ts"
 import type { LeafComponent } from "../../../../shared/report/report-block.ts"
+import { plainInlineMarkdown } from "../../../../shared/report/report-inline-markdown.ts"
 
 type TableBlock = Extract<LeafComponent, { readonly kind: "table" }>
 type MatrixBlock = Extract<LeafComponent, { readonly kind: "matrix" }>
@@ -60,6 +61,23 @@ export function isShortCellText(text: string): boolean {
   return [...text.trim()].length <= SHORT_CELL_MAX_CHARS
 }
 
+/** 変化のセルの前と後がどちらも短く、矢印の後ろで割らずに1行に置くか。 */
+export function isShortChange(from: string, to: string): boolean {
+  return isShortCellText(from) && isShortCellText(to)
+}
+
+/**
+ * 列の最小幅の段。`long` は長い文のある列で、短い語の列より狭く潰さない。
+ * `path` は長い inline code のパスの列で、`long` に加えてパスを語の途中（行番号の途中）で割らない。
+ */
+export type ColumnWidth = "fit" | "long" | "path"
+
+const LONG_CELL_MIN_CHARS = 24
+
+const SINGLE_CODE_SPAN_PATTERN = /^`[^`]+`$/
+
+const EMPTY_CELL_PATTERN = /^[-—]?$/
+
 /** `NUMERIC_CELL_PATTERN` に合う文字列を数値にする（桁区切りの `,` を除き、`%` は数値のまま読む）。 */
 export function numericCellMagnitude(text: string): number {
   return Number.parseFloat(text.replaceAll(",", ""))
@@ -90,6 +108,7 @@ export function barLengthOf(bar: ColumnBar, cell: string): number | undefined {
 type TableLayout = {
   readonly aligns: readonly ColumnAlign[]
   readonly bars: readonly ColumnBar[]
+  readonly widths: readonly ColumnWidth[]
   /** その列に状態のセルが 1 つでもあるか。ある列の素の字は状態の無いセルとして包む。 */
   readonly statusColumns: readonly boolean[]
   /** 字の無い状態のセルがある状態。凡例の並びで、`REPORT_CELL_STATUSES` の順。字を持つセルは自分の語で読める。 */
@@ -114,6 +133,7 @@ export function tableLayoutOf(
   return {
     aligns: table.columns.map((_, index) => columnAlign(rows, index)),
     bars: table.columns.map((_, index) => columnBar(table.columns, barValues, index)),
+    widths: table.columns.map((_, index) => columnWidth(rows, index)),
     statusColumns: table.columns.map((_, index) =>
       rows.some((cells) => {
         const cell = cells[index]
@@ -261,6 +281,27 @@ function isTagCell(cell: TableCell): cell is TagCell {
 }
 
 type CellRows = readonly (readonly TableCell[])[]
+
+/** 素の字と状態の字の見えている長さで段を決める。札と変化のセルは数えない。 */
+function columnWidth(rows: CellRows, index: number): ColumnWidth {
+  const texts = rows.flatMap((row) => {
+    const cell = row[index]
+    if (cell === undefined) {
+      return []
+    }
+    if (typeof cell === "string") {
+      return [cell.trim()]
+    }
+    return "status" in cell ? [cell.text.trim()] : []
+  })
+  if (!texts.some((text) => [...plainInlineMarkdown(text)].length >= LONG_CELL_MIN_CHARS)) {
+    return "fit"
+  }
+  const paths =
+    texts.every((text) => SINGLE_CODE_SPAN_PATTERN.test(text) || EMPTY_CELL_PATTERN.test(text)) &&
+    texts.some((text) => text.includes("/"))
+  return paths ? "path" : "long"
+}
 
 /** 列の全セルが数（前と後がどちらも数の変化を含む）なら右に揃える。それ以外は左。 */
 function columnAlign(rows: CellRows, index: number): ColumnAlign {

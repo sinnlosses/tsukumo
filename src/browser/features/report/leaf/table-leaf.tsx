@@ -30,6 +30,7 @@ import {
   isHeatColumn,
   isHeatPeak,
   isShortCellText,
+  isShortChange,
   NUMERIC_CELL_PATTERN,
   type TableHeat,
   type TableTotals,
@@ -314,6 +315,7 @@ function bodyRows(
           }
         />
       )
+      const width = layout.widths[column] ?? "fit"
       return (
         <ColumnMarked
           key={`${String(column)}:${tableCellTexts(cell).join("|")}`}
@@ -328,8 +330,17 @@ function bodyRows(
             >
               {content}
             </span>
-          ) : (
+          ) : width === "fit" ? (
             content
+          ) : (
+            <span
+              className={clsx(
+                tableLeafClassNames.cellLong,
+                width === "path" && tableLeafClassNames.cellPath,
+              )}
+            >
+              {content}
+            </span>
           )}
         </ColumnMarked>
       )
@@ -409,9 +420,8 @@ function CellContent(props: {
     )
   }
   if ("from" in cell) {
-    return (
+    const change = (
       <>
-        {mark}
         <span
           className={clsx(
             tableLeafClassNames.changeFrom,
@@ -431,6 +441,16 @@ function CellContent(props: {
         >
           <ChangeTo text={cell.to} />
         </span>
+      </>
+    )
+    return (
+      <>
+        {mark}
+        {isShortChange(cell.from, cell.to) ? (
+          <span className={tableLeafClassNames.cellShort}>{change}</span>
+        ) : (
+          change
+        )}
       </>
     )
   }

@@ -118,6 +118,8 @@ export const tableLeafClassNames = {
   cellStatusNone: notationStyles["report-cell-status-none"],
   cellShort: notationStyles["report-cell-short"],
   cellKeepWord: notationStyles["report-cell-keep-word"],
+  cellLong: notationStyles["report-cell-long"],
+  cellPath: notationStyles["report-cell-path"],
   changeFrom: notationStyles["report-change-from"],
   changeTo: notationStyles["report-change-to"],
   changeToNumeric: notationStyles["report-change-to-numeric"],
