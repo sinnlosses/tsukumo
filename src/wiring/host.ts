@@ -4,7 +4,6 @@ import type { HostKind } from "../server/core/config.ts"
 import { createBrowserHost } from "../server/host/adapter/browser-host.ts"
 import { createCmuxHost } from "../server/host/adapter/cmux-host.ts"
 import { createNoneHost } from "../server/host/adapter/none-host.ts"
-import { createOrcaHost } from "../server/host/adapter/orca-host.ts"
 import type { HostCommandPorts } from "../server/host/core/host-command.ts"
 import type { Host } from "../server/host/core/host.ts"
 import { openTrackedFile } from "../server/host/core/tracked-file.ts"
@@ -16,8 +15,6 @@ import type { SessionWorkplace } from "./session-workplace.ts"
 /** `TSUKUMO_HOST` で選んだホストの実装を作る。 */
 export function createHost(kind: HostKind, cmuxWorkspaceId?: string): Host {
   switch (kind) {
-    case "orca":
-      return createOrcaHost()
     case "cmux":
       return createCmuxHost({ workspaceId: cmuxWorkspaceId })
     case "browser":

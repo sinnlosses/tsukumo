@@ -9,7 +9,7 @@
 - 0176: open-view.ts は Orca 用の道具なので createOrcaHost() を直に呼ぶこと（同じ段）。設定のホストで開く形に替える
 
 **ホスト（Orca か既定のブラウザ）に依存する操作は1つのポートの裏に
-置く**。ポートは `src/server/host/core/host.ts`、アダプタは `src/server/host/adapter/orca-host.ts`・
+置く**。ポートは `src/server/host/core/host.ts`、アダプタは `src/server/host/adapter/` の `orca-host.ts`・
 `src/server/host/adapter/browser-host.ts` と何も開かない `src/server/host/adapter/none-host.ts`。今あるのは次の2つ:
 
 - **ビューを見せる**（`showView`）— URL のビューが無ければ開き、あればその内容を最新にする。

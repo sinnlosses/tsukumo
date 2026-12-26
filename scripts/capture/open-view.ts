@@ -1,4 +1,4 @@
-// 起動中のサイドカーが配っている、3領域をまとめたレイアウトページを、ホスト（Orca）の中に開く。
+// 起動中のサイドカーが配っている、3領域をまとめたレイアウトページを、設定で選んだホスト（`TSUKUMO_HOST`。起動と同じ選び方）に開く。
 //
 // `pnpm run start` は起動時に自分でこのページのタブを開く（`run`）ので、
 // 通常はこの道具を使う必要が無い。 使うのは、サイドカーは動かしたままタブだけ閉じてしまい、
@@ -14,8 +14,9 @@
 
 import process from "node:process"
 
-import { createOrcaHost } from "../../src/server/host/adapter/orca-host.ts"
+import { readConfig } from "../../src/server/core/config.ts"
 import { LAYOUT_PATH } from "../../src/server/view-server/adapter/server.ts"
+import { createHost } from "../../src/wiring/host.ts"
 
 const baseUrl = process.argv[2]
 if (baseUrl === undefined) {
@@ -23,7 +24,8 @@ if (baseUrl === undefined) {
   process.exit(2)
 }
 
-const host = createOrcaHost()
+const config = readConfig(process.env)
+const host = createHost(config.host, config.cmuxWorkspaceId)
 const layoutUrl = new URL(LAYOUT_PATH, baseUrl).toString()
 const result = await host.showView(layoutUrl)
 

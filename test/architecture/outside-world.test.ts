@@ -21,26 +21,23 @@ import {
 
 // ここから、`.oxlintrc.json` の `no-restricted-*` では表せない検査。
 
-// `node:child_process` を起こすのはホスト（orca・cmux）・ビルド（vite build）・`git` を起こす1つの口
+// `node:child_process` を起こすのはホスト（cmux・既定のブラウザ）・ビルド（vite build）・`git` を起こす1つの口
 // （`main` の上のタスク一覧・成果の集計・git 管理下のファイルの列挙のどれもがここを使う）・
 // `bd` を起こす1つの口（Beads 方式のタスク一覧と成果の集計）・別のチェックアウトの
 // `bin/tsukumo` へ委ねる口・取り込んだワークフローの `bin/tw` の hook のサブコマンド（`ask-guard`・`lap-hook`）を起こす関数・
 // ワークフローの設定コマンド（`tw config`）を起こす関数・着手中のタスクを読む `tw status --claims` を起こす関数・
 // Bash の出力を縮める `rtk rewrite` を起こす関数の9つの境界に閉じ込める（docs/architecture/overview-and-layer.md「1ファイル = 1つの境界」）。
-// そのうち `orca` コマンドを起こすのは orca-host.ts だけ、`cmux` コマンドを起こすのは cmux-host.ts だけ、`open` コマンドを起こすのは browser-host.ts だけ。
-// `execFile("orca", …)` のような呼び出しは必ずコマンド名の文字列リテラル "orca" を伴うので、その字面で探す。
+// そのうち `cmux` コマンドを起こすのは cmux-host.ts だけ、`open` コマンドを起こすのは browser-host.ts だけ。
+// `execFile("cmux", …)` のような呼び出しは必ずコマンド名の文字列リテラル "cmux" を伴うので、その字面で探す。
 // ファイル名やバッククォートで囲んだ日本語の説明文はクォートされた文字列リテラルではないので拾わない。
 describe("子プロセスを起こす箇所", () => {
-  it("`orca` コマンドを呼ぶのは orca-host.ts だけ、`cmux` コマンドを呼ぶのは cmux-host.ts だけ、`open` コマンドを呼ぶのは browser-host.ts だけ", () => {
+  it("`cmux` コマンドを呼ぶのは cmux-host.ts だけ、`open` コマンドを呼ぶのは browser-host.ts だけ", () => {
     const spawning = listSourceFiles(SRC_ROOT).filter((relPath) =>
       importSpecifiers(readSourceFile(relPath)).some(
         (specifier) => specifier === "node:child_process" || specifier === "child_process",
       ),
     )
 
-    expect(spawning.filter((relPath) => /["']orca["']/.test(readSourceFile(relPath)))).toEqual([
-      "server/host/adapter/orca-host.ts",
-    ])
     expect(
       spawning.filter((relPath) => /OPEN_COMMAND\s*=\s*["']open["']/.test(readSourceFile(relPath))),
     ).toEqual(["server/host/adapter/browser-host.ts"])
@@ -52,7 +49,6 @@ describe("子プロセスを起こす箇所", () => {
 
 /** `AGENTS.md` の承認の規則の正典。起こしてよい外部コマンドの一覧で、足すときはユーザーの承認を得る。 */
 const ALLOWED_COMMANDS = [
-  "orca",
   "cmux",
   "open",
   "bd",
@@ -175,11 +171,11 @@ describe("起こす外部コマンドの一覧", () => {
   })
 
   it("リテラル・最上位 const は名前を返し、それ以外は `undefined` にする", () => {
-    const head = 'import { execFile } from "node:child_process"\nconst C = "orca"\n'
+    const head = 'import { execFile } from "node:child_process"\nconst C = "cmux"\n'
     const commandsOf = (content: string) => spawnUse("src/a.ts", content).commands
 
     expect(commandsOf(`${head}execFile("git", [])`)).toEqual(["git"])
-    expect(commandsOf(`${head}execFile(C, [])`)).toEqual(["orca"])
+    expect(commandsOf(`${head}execFile(C, [])`)).toEqual(["cmux"])
     expect(commandsOf(`${head}execFile(path, [])`)).toEqual([undefined])
     expect(commandsOf(`${head}function f() { const D = "git"; execFile(D, []) }`)).toEqual([
       undefined,

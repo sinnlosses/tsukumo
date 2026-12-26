@@ -21,28 +21,16 @@ describe("readConfig", () => {
   })
 
   it.each([
-    ["Orca の中で未設定なら orca", { TERM_PROGRAM: "Orca" }, "orca"],
-    ["Orca の外で未設定ならブラウザ", { TERM_PROGRAM: "iTerm.app" }, "browser"],
-    ["TERM_PROGRAM が無ければブラウザ", {}, "browser"],
-    ["Orca の中で知らない値なら orca", { TERM_PROGRAM: "Orca", TSUKUMO_HOST: "emacs" }, "orca"],
-    ["Orca の外で知らない値ならブラウザ", { TSUKUMO_HOST: "emacs" }, "browser"],
-    ["明示の orca は外でも効く", { TERM_PROGRAM: "iTerm.app", TSUKUMO_HOST: " orca " }, "orca"],
     [
-      "明示の browser は Orca の中でも効く",
-      { TERM_PROGRAM: "Orca", TSUKUMO_HOST: "browser" },
-      "browser",
+      "明示の none は cmux の中でも効く",
+      { CMUX_WORKSPACE_ID: "00000000-0000-0000-0000-000000000000", TSUKUMO_HOST: "none" },
+      "none",
     ],
-    ["明示の none は Orca の中でも効く", { TERM_PROGRAM: "Orca", TSUKUMO_HOST: "none" }, "none"],
-    ["明示の cmux は外でも効く", { TERM_PROGRAM: "iTerm.app", TSUKUMO_HOST: " cmux " }, "cmux"],
+    ["明示の cmux は外でも効く", { TSUKUMO_HOST: " cmux " }, "cmux"],
     [
       "cmux の中で未設定なら cmux",
-      { TERM_PROGRAM: "ghostty", CMUX_WORKSPACE_ID: "00000000-0000-0000-0000-000000000000" },
+      { CMUX_WORKSPACE_ID: "00000000-0000-0000-0000-000000000000" },
       "cmux",
-    ],
-    [
-      "Orca の中なら cmux の変数があっても orca",
-      { TERM_PROGRAM: "Orca", CMUX_WORKSPACE_ID: "00000000-0000-0000-0000-000000000000" },
-      "orca",
     ],
     ["CMUX_WORKSPACE_ID が空白だけならブラウザ", { CMUX_WORKSPACE_ID: "  " }, "browser"],
     [

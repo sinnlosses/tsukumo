@@ -38,7 +38,7 @@ export const ENV_NAMES = {
   openView: { name: "TSUKUMO_OPEN_VIEW", audience: "user" },
   /** セッションドライバ（`sdk` / `fake`。既定は `sdk`）。 */
   driver: { name: "TSUKUMO_DRIVER", audience: "user" },
-  /** ビューとファイルを開くホスト（`orca` / `cmux` / `browser` / `none`。未設定・知らない値は Orca の中なら `orca`、cmux の中なら `cmux`、外なら `browser`）。 */
+  /** ビューとファイルを開くホスト（`cmux` / `browser` / `none`。未設定・知らない値は cmux の中なら `cmux`、外なら `browser`）。 */
   host: { name: "TSUKUMO_HOST", audience: "user" },
   /** fake driver で、起こした直後に流す場面の名前（疑似セッションの `turns[].name`）。 */
   fakeScene: { name: "TSUKUMO_FAKE_SCENE", audience: "test" },
@@ -102,9 +102,6 @@ const DEFAULT_TURN_STEP_LIMIT = 200
 
 const DEFAULT_HIBERNATE_AFTER_MINUTES = 30
 
-/** Orca のターミナルが付ける環境変数。この値が {@link ORCA_TERM_PROGRAM} なら Orca の中。 */
-const TERM_PROGRAM_ENV_NAME = "TERM_PROGRAM"
-const ORCA_TERM_PROGRAM = "Orca"
 /** cmux のターミナルが付ける環境変数（cmux の変数で、tsukumo 用ではない）。値はワークスペースの ID で、空でなければ cmux の中。 */
 const CMUX_WORKSPACE_ID_ENV_NAME = "CMUX_WORKSPACE_ID"
 /**
@@ -135,7 +132,7 @@ export type ConfigDriver =
  * `browser` は macOS の既定のブラウザ・アプリで開く。
  * `none` は何も開かない（URL は起動時に出るので手で開く）。
  */
-export type HostKind = "orca" | "cmux" | "browser" | "none"
+export type HostKind = "cmux" | "browser" | "none"
 
 /**
  * キャラクターパックの指し方。
@@ -251,13 +248,10 @@ function parseToolNames(value?: string): readonly string[] {
 
 function readHost(env: Readonly<Record<string, string | undefined>>): HostKind {
   const value = env[ENV_NAMES.host.name]?.trim()
-  if (value === "orca" || value === "cmux" || value === "browser" || value === "none") {
+  if (value === "cmux" || value === "browser" || value === "none") {
     return value
   }
 
-  if (env[TERM_PROGRAM_ENV_NAME]?.trim() === ORCA_TERM_PROGRAM) {
-    return "orca"
-  }
   return nonBlankString(env[CMUX_WORKSPACE_ID_ENV_NAME]) === undefined ? "browser" : "cmux"
 }
 
