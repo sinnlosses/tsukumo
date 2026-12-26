@@ -10,7 +10,7 @@ export type SessionArrival = "composer" | "inquiry"
 
 export type SessionKeyTarget = { readonly slot: SessionSlot; readonly arrival: SessionArrival }
 
-/** ⌃⌥ と数字はその番号の件、⌃⌥A は `shown` の次の答え待ち。ほかのキーと、行き先が無いときは `none`。 */
+/** ⌃⌥ と数字はその番号の件、⌃⌥A は `overviews` の並びで `shown` の次の答え待ち。ほかのキーと、行き先が無いときは `none`。 */
 export function sessionKeyTargetOf(
   event: GridKeyEvent,
   overviews: readonly SessionOverview[],

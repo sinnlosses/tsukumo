@@ -1,0 +1,51 @@
+/* 検査の名前と結果は2列に並べ、結果が収まらない幅では名前の下の行へ送る。 */
+.checks {
+  flex: none;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--rule-soft);
+  border-radius: var(--radius-md);
+  list-style: none;
+}
+.check {
+  display: flex;
+  gap: var(--inline-control);
+  padding: var(--stack-tight) var(--inline-control);
+  font-size: var(--font-size-xs);
+}
+.check + .check {
+  border-top: 1px solid var(--rule-soft);
+}
+.check-mark {
+  flex: none;
+  width: 1em;
+  font-weight: 700;
+}
+.check[data-mark="ok"] .check-mark,
+.check[data-mark="none"] .check-mark {
+  color: var(--state-ok);
+}
+.check[data-mark="warn"] .check-mark {
+  color: var(--state-warn);
+}
+.check[data-mark="ng"] .check-mark {
+  color: var(--state-ng);
+}
+.check-text {
+  --check-label-basis: 9rem;
+  --check-detail-basis: 14rem;
+  flex: 1 1 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--inline-control);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.check-label {
+  flex: 0 0 var(--check-label-basis);
+  color: var(--ink-soft);
+}
+.check-detail {
+  flex: 1 1 var(--check-detail-basis);
+  min-width: 0;
+}

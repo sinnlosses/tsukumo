@@ -1,8 +1,10 @@
 // セッションのサイドバーを、サーバに繋がずに描いて行を操作する口。
 
 import { act, render, screen, within } from "@testing-library/react"
+import { onTestFinished } from "vitest"
 
 import { SessionSidebar } from "../../src/browser/components/frame/session-sidebar/session-sidebar.tsx"
+import { queryClient } from "../../src/browser/lib/query-client.ts"
 import { useSessionOverview } from "../../src/browser/stores/session-overview.ts"
 import { useSessionSidebar } from "../../src/browser/stores/session-sidebar.ts"
 import { useSession } from "../../src/browser/stores/session.ts"
@@ -10,6 +12,8 @@ import type { SessionOverview } from "../../src/shared/session/session-overview.
 import type { SessionSlot } from "../../src/shared/session/session-slot.ts"
 import { fakeSessionOverview } from "../fixture/session-overview.ts"
 import { checkedSessionSlot } from "../fixture/session-slot.ts"
+import { queryClientWrapper } from "./query-client.tsx"
+import { type RpcCall, type RpcStubReply, stubRpcFetch } from "./rpc-fetch-stub.ts"
 
 /** サイドバーを会話の画面と並べて出す幅。 */
 const BESIDE_WIDTH = 1440
@@ -25,16 +29,34 @@ export type RenderedSidebar = {
   /** 選んだ番号（選んだ順）。 */
   readonly selected: readonly SessionSlot[]
   readonly sent: readonly SentToSlot[]
+  /** ここまでに呼んだ `/rpc` の手続き（古い順）。 */
+  readonly rpcCalls: () => readonly RpcCall[]
 }
 
-/** 一覧が届いて1件目を描いている画面。`reply` は送ったコマンドの結果。 */
+/**
+ * 概況が届いて1件目を描いている画面。`reply` は送ったコマンドの結果で、`rpcReply` は `/rpc` の答え。
+ * `rpcReply` を渡さなければ作業ツリーの一覧は届かず、行は概況の順に並ぶ。
+ */
 export function renderSessionSidebar(
   overviews: readonly SessionOverview[],
   {
     viewportWidth = BESIDE_WIDTH,
     reply = () => Promise.resolve(undefined),
-  }: { readonly viewportWidth?: number; readonly reply?: () => Promise<unknown> } = {},
+    rpcReply = () => ({ kind: "pending" }),
+    embedded = false,
+  }: {
+    /** ハブの iframe の中か。 */
+    readonly embedded?: boolean
+    readonly viewportWidth?: number
+    readonly reply?: () => Promise<unknown>
+    readonly rpcReply?: (call: RpcCall) => RpcStubReply
+  } = {},
 ): RenderedSidebar {
+  const rpcStub = stubRpcFetch(rpcReply)
+  onTestFinished(() => {
+    rpcStub.restore()
+    queryClient.clear()
+  })
   const selected: SessionSlot[] = []
   const sent: SentToSlot[] = []
   act(() => {
@@ -52,10 +74,17 @@ export function renderSessionSidebar(
     useSession.getState().setConnection("open")
     useSessionOverview.getState().putOverviews(overviews)
     useSessionOverview.getState().showSlot(checkedSessionSlot(1))
-    useSessionSidebar.getState().follow({ overviewsArrived: true, viewportWidth })
+    useSessionSidebar.getState().follow({ overviewsArrived: true, viewportWidth, embedded })
   })
-  render(<SessionSidebar />)
-  return { selected, sent }
+  render(<SessionSidebar />, { wrapper: queryClientWrapper(queryClient) })
+  return { selected, sent, rpcCalls: rpcStub.calls }
+}
+
+/** 概況が替わって届く。 */
+export function putOverviews(overviews: readonly SessionOverview[]): void {
+  act(() => {
+    useSessionOverview.getState().putOverviews(overviews)
+  })
 }
 
 /** 会話の画面が `slot` の件へ描き替わる。 */

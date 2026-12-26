@@ -1,0 +1,43 @@
+// 作業ツリーの手続き。形は `worktreeContract`。照合は束ねる側のミドルウェアが済ませている。
+
+import { implement } from "@orpc/server"
+
+import { worktreeContract } from "../../../shared/contract/worktree.ts"
+import type {
+  CreateWorktreeReply,
+  CreateWorktreeRequest,
+  CreationChoice,
+} from "../../../shared/worktree/worktree-creation.ts"
+import type { WorktreeList } from "../../../shared/worktree/worktree-list.ts"
+import type {
+  InspectWorktreeReply,
+  RemoveWorktreeReply,
+  RemoveWorktreeRequest,
+} from "../../../shared/worktree/worktree-removal.ts"
+import type { WorktreeState } from "../../../shared/worktree/worktree-state.ts"
+
+/** この機能の手続きが使う関数（中身は配線が渡す）。例外を投げない。 */
+export type WorktreeProcedurePorts = {
+  readonly readWorktreeList: () => Promise<WorktreeList>
+  readonly readWorktreeStates: () => Promise<readonly WorktreeState[]>
+  readonly readCreationChoices: () => Promise<readonly CreationChoice[]>
+  readonly createWorktree: (request: CreateWorktreeRequest) => Promise<CreateWorktreeReply>
+  readonly dismissWorktreeCreation: (place: string) => void
+  readonly inspectWorktree: (path: string) => Promise<InspectWorktreeReply>
+  readonly removeWorktree: (request: RemoveWorktreeRequest) => Promise<RemoveWorktreeReply>
+}
+
+export function worktreeProcedure(ports: WorktreeProcedurePorts) {
+  const procedure = implement(worktreeContract)
+  return procedure.router({
+    list: procedure.list.handler(() => ports.readWorktreeList()),
+    states: procedure.states.handler(() => ports.readWorktreeStates()),
+    creationChoices: procedure.creationChoices.handler(() => ports.readCreationChoices()),
+    create: procedure.create.handler(({ input }) => ports.createWorktree(input)),
+    dismissCreation: procedure.dismissCreation.handler(({ input }) => {
+      ports.dismissWorktreeCreation(input.place)
+    }),
+    inspect: procedure.inspect.handler(({ input }) => ports.inspectWorktree(input.path)),
+    remove: procedure.remove.handler(({ input }) => ports.removeWorktree(input)),
+  })
+}

@@ -7,9 +7,10 @@
 // 読み取り箇所が2つを超えないことは検査が見張る。
 
 import { homedir } from "node:os"
-import { join, resolve, sep } from "node:path"
+import { join, resolve } from "node:path"
 import process from "node:process"
 
+import { tildePath } from "../../shared/utils/tilde-path.ts"
 import { ENV_NAMES } from "../core/config.ts"
 import { sweepStaleTempFiles } from "./lib/atomic-file.ts"
 
@@ -73,9 +74,7 @@ export function tsukumoHomePath(place: TsukumoHomePlace, home: string = tsukumoH
 
 /** パスを、ホーム（省くと利用者のホーム）の下なら `~` で縮めた表示にする。 */
 export function homeShortenedPath(path: string, userHome: string = userHomeDir()): string {
-  return path === userHome || path.startsWith(`${userHome}${sep}`)
-    ? `~${path.slice(userHome.length)}`
-    : path
+  return tildePath(path, userHome)
 }
 
 /** ホームの下に残った古い一時ファイルを消す（起動時に1回）。 */

@@ -39,7 +39,7 @@ describe("fakeLauncher", () => {
           ? startWithoutScene(FAKE_SESSION, sink.onEvent)
           : startOnScene(FAKE_SESSION, sink.onEvent, scene, undefined)
       await tick()
-      driver.close()
+      void driver.close()
 
       expect(sink.events).toEqual(STARTUP_EVENTS)
     },
@@ -54,7 +54,7 @@ describe("fakeLauncher", () => {
     expect(await driver.readSessionDigest(checkedSessionId("fake-missing"))).toEqual({
       kind: "unavailable",
     })
-    driver.close()
+    void driver.close()
   })
 
   it.each([
@@ -75,7 +75,7 @@ describe("fakeLauncher", () => {
     await tick()
     send(driver)
     await tick()
-    driver.close()
+    void driver.close()
 
     expect(sink.events.slice(STARTUP_EVENTS.length)).toEqual([
       head,
@@ -99,7 +99,7 @@ describe("fakeLauncher", () => {
 
     driver.prompt(outgoingPrompt("架空の依頼"), "request")
     await tick()
-    driver.close()
+    void driver.close()
 
     expect(sink.events).toContainEqual({
       kind: "setting-confirmed",
@@ -124,7 +124,7 @@ describe("fakeLauncher", () => {
 
     driver.prompt(outgoingPrompt("架空の問い"), "aside", target)
     await tick()
-    driver.close()
+    void driver.close()
 
     expect(sink.events).toContainEqual({
       kind: "aside",
@@ -162,7 +162,7 @@ describe("fakeLauncher", () => {
       "request",
     )
     await tick()
-    driver.close()
+    void driver.close()
 
     expect(sink.events).toContainEqual({
       kind: "request",
@@ -204,7 +204,7 @@ describe("fakeLauncher", () => {
     )
     await tick()
     await driver.setModel("sonnet")
-    driver.close()
+    void driver.close()
 
     const infos = sink.events.filter((event) => event.kind === "session-info")
     expect(infos).toHaveLength(2)
@@ -242,7 +242,7 @@ describe("fakeLauncher", () => {
     expect(driver.ended()).toBe(false)
     driver.prompt(outgoingPrompt("架空の依頼"), "request")
     await tick()
-    driver.close()
+    void driver.close()
 
     expect(driver.ended()).toBe(true)
   })
@@ -264,7 +264,7 @@ describe("fakeLauncher", () => {
     const beforeViewer = sink.events.length
     viewer.resolve()
     await tick()
-    driver.close()
+    void driver.close()
 
     expect(beforeViewer).toBe(3)
     expect(sink.events.slice(3)).toEqual([
@@ -279,7 +279,7 @@ describe("fakeLauncher", () => {
     await tick()
     driver.prompt(outgoingPrompt("架空の依頼"), "request")
     await tick()
-    driver.close()
+    void driver.close()
 
     expect(sink.events.at(-1)).toEqual({ kind: "utterance", text: "架空の本文2" })
   })
@@ -288,7 +288,7 @@ describe("fakeLauncher", () => {
     const sink = collect()
     const driver = startOnScene(FAKE_SESSION, sink.onEvent, "架空の場面1", 1)
     await tick()
-    driver.close()
+    void driver.close()
 
     expect(sink.events.slice(3)).toEqual([
       { kind: "speech", text: "架空の挨拶", expression: "default" },
@@ -319,7 +319,7 @@ describe("fakeLauncher", () => {
     expect(driver.answer("ask-2", { kind: "allow" })).toBe(false)
     expect(driver.answer("ask-1", { kind: "allow" })).toBe(true)
     expect(driver.pending()).toEqual([])
-    driver.close()
+    void driver.close()
   })
 
   describe("waitForAnswer の手", () => {
@@ -359,7 +359,7 @@ describe("fakeLauncher", () => {
       await new Promise((resolve) => setTimeout(resolve, 60))
 
       expect(sink.events.at(-1)).toEqual({ kind: "utterance", text: "答えのあとの本文" })
-      driver.close()
+      void driver.close()
     })
 
     it("答えを待っているあいだに close したら、答えが届いても流さない", async () => {
@@ -367,7 +367,7 @@ describe("fakeLauncher", () => {
       const driver = startAskThenFollow(sink)
       await tick()
 
-      driver.close()
+      void driver.close()
       driver.answer("ask-1", { kind: "allow" })
       await new Promise((resolve) => setTimeout(resolve, 40))
 
@@ -390,7 +390,7 @@ describe("fakeLauncher", () => {
       ),
       sink.onEvent,
     )
-    driver.close()
+    void driver.close()
     await new Promise((resolve) => setTimeout(resolve, 80))
 
     // プランと effort の対応は opening のタイマーより先、`close` より前に同期で流れる
@@ -438,7 +438,7 @@ describe("fakeLauncher", () => {
     await vi.waitFor(() => {
       expect(sink.events).toContainEqual(finished("fake-r2", false))
     })
-    driver.close()
+    void driver.close()
 
     // 先頭3件は起こした直後の分（プラン・effort の対応・既定の effort。この疑似セッションは opening が空）。
     expect(sink.events.slice(3)).toEqual([
@@ -508,7 +508,7 @@ describe("fakeLauncher", () => {
     await vi.waitFor(() => {
       expect(sink.events.map((event) => event.kind)).toContain("tool-finished")
     })
-    driver.close()
+    void driver.close()
 
     expect(sink.events.filter((event) => event.kind === "report")).toEqual([
       reportEvent({
@@ -554,7 +554,7 @@ describe("fake driver の休止", () => {
     const first = launch({ kind: "new" }, SETTINGS, () => {})
     await tick()
     first.prompt(outgoingPrompt("架空の依頼1"), "request")
-    first.close()
+    void first.close()
 
     const sink = collect()
     const second = launch(
@@ -581,7 +581,7 @@ describe("fake driver の休止", () => {
 
     second.prompt(outgoingPrompt("架空の依頼2"), "request")
     await tick()
-    second.close()
+    void second.close()
 
     expect(sink.events).toContainEqual({ kind: "utterance", text: "架空の本文2" })
     expect(sink.events).not.toContainEqual({ kind: "utterance", text: "架空の本文" })
@@ -596,12 +596,12 @@ describe("fake driver の休止", () => {
       firstViewer: viewer.promise,
       expressions: [],
     })
-    launch({ kind: "new" }, SETTINGS, () => {}).close()
+    void launch({ kind: "new" }, SETTINGS, () => {}).close()
     const sink = collect()
     const again = launch({ kind: "new" }, SETTINGS, sink.onEvent)
     viewer.resolve()
     await tick()
-    again.close()
+    void again.close()
 
     expect(sink.events).toEqual(STARTUP_EVENTS)
   })
@@ -633,7 +633,7 @@ describe("fake driver の休止", () => {
     const beforeWake = sink.events.length
     driver.prompt(outgoingPrompt("架空の依頼2"), "request")
     await tick()
-    driver.close()
+    void driver.close()
 
     const woken = sink.events.slice(beforeWake)
     expect(woken.some((event) => event.kind === "speech")).toBe(false)

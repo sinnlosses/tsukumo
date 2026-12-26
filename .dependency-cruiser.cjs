@@ -83,6 +83,7 @@ const CHILD_PROCESS_FILES = [
   "src/server/session-driver/adapter/sdk/sdk-workflow-tw.ts",
   "src/server/workflow-setting/adapter/tw-config.ts",
   "src/server/usage/adapter/tw-claim-list.ts",
+  "src/server/worktree/adapter/command-run.ts",
 ]
 
 const alternation = (paths) => `(?:${paths.join("|")})`

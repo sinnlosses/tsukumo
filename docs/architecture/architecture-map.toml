@@ -160,6 +160,8 @@ edges = [
   { from = "server/wiring", to = "server/view-server", reason = "配線が機能ごとに組み立て、外の世界の実装を選んで渡す" },
   { from = "server/wiring", to = "server/welcome-greeting", reason = "配線が機能ごとに組み立て、外の世界の実装を選んで渡す" },
   { from = "server/wiring", to = "server/workflow-setting", reason = "配線が機能ごとに組み立て、外の世界の実装を選んで渡す" },
+  { from = "server/wiring", to = "server/worktree", reason = "配線が機能ごとに組み立て、外の世界の実装を選んで渡す" },
+  { from = "server/worktree", to = "server/adapter", reason = "機能の語彙を名乗らない判断・境界は共有に置き、機能から読む" },
   { from = "server/work-plan", to = "server/core", reason = "機能の語彙を名乗らない判断・境界は共有に置き、機能から読む" },
   { from = "server/workflow-setting", to = "server/adapter", reason = "機能の語彙を名乗らない判断・境界は共有に置き、機能から読む" },
   { from = "shared/achievement", to = "shared/diary" },
@@ -180,6 +182,7 @@ edges = [
   { from = "shared/contract", to = "shared/session-driver", reason = "契約が機能の語彙を読む一方向で、機能は contract を読まない" },
   { from = "shared/contract", to = "shared/usage", reason = "契約が機能の語彙を読む一方向で、機能は contract を読まない" },
   { from = "shared/contract", to = "shared/workflow-setting", reason = "契約が機能の語彙を読む一方向で、機能は contract を読まない" },
+  { from = "shared/contract", to = "shared/worktree", reason = "契約が機能の語彙を読む一方向で、機能は contract を読まない" },
   { from = "shared/diagnostic", to = "shared/recommendation" },
   { from = "shared/diagnostic", to = "shared/session", reason = "SessionEvent を扱う機能の語彙は session を読んでよい" },
   { from = "shared/diary", to = "shared/character-pack" },
@@ -203,6 +206,7 @@ edges = [
   { from = "shared/session-driver", to = "shared/report" },
   { from = "shared/session-driver", to = "shared/utils", reason = "語彙を名乗らない道具は utils に置き、機能が読む" },
   { from = "shared/view-server", to = "shared/session", reason = "要求の宛先の番号は session の語彙で、ビューサーバの語彙はヘッダへの載せ方だけを持つ" },
+  { from = "shared/worktree", to = "shared/session", reason = "作業ツリーに置いたセッションの番号と状態は session の語彙" },
 ]
 
 [measures]
@@ -561,6 +565,19 @@ paths = ["src/server/auto-memory/**"]
 links = { adr = ["docs/architecture/adr/0120-auto-memory-viewer-in-sidebar-tab.md"], terms = [
   "自動の記憶",
 ] }
+
+[[boxes.children]]
+id = "server/worktree"
+title = "作業ツリー"
+summary = "開いたことのあるリポジトリの作業ツリーを読み、作成と削除を行う"
+purpose = "作業ツリーを失う操作の検査と占有を、セッションの起動や画面の配信から切り離す"
+overview = "一覧・レーン・様子を git と tw で読む。作成・削除・セッションの追加は、作業ツリーのパスごとの占有を取ってから進める。削除は検査し直し、中のセッションを閉じてからもう一度検査する。"
+paths = ["src/server/worktree/**"]
+links = { adr = [
+  "docs/architecture/adr/0160-hub-creates-worktrees-with-git.md",
+  "docs/architecture/adr/0162-hub-removes-worktrees-with-git.md",
+  "docs/architecture/adr/0174-resident-server-holds-all-sessions.md",
+], terms = ["作業ツリーの進行中の操作", "作業ツリーの検査", "作業ツリーのレーン"] }
 
 # ---------------------------------------------------------------------------
 # ブラウザ
@@ -1033,6 +1050,18 @@ overview = "写しの3つの状態（取れない・読み込まれていない�
 paths = ["src/shared/auto-memory/**"]
 links = { adr = ["docs/architecture/adr/0120-auto-memory-viewer-in-sidebar-tab.md"], terms = [
   "自動の記憶",
+] }
+
+[[boxes.children]]
+id = "shared/worktree"
+title = "作業ツリーの語彙"
+summary = "作業ツリーの一覧・様子・作成・削除の頼みと答えの型を定義する"
+purpose = "作業ツリーの操作の頼みと答えを、サーバとサイドバーが同じ形で扱えるようにする"
+overview = "リポジトリと作業ツリーの一覧、行に出す様子、作る欄の選択肢と作成の段、消す前の検査の結果と画面が見た検査の控えを持つ。"
+paths = ["src/shared/worktree/**"]
+links = { adr = ["docs/architecture/adr/0174-resident-server-holds-all-sessions.md"], terms = [
+  "作業ツリーの検査",
+  "作業ツリーのレーン",
 ] }
 
 [[boxes.children]]

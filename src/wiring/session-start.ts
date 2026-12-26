@@ -210,9 +210,10 @@ export async function startSession(options: SessionStartOptions): Promise<Starte
     manager: {
       ...manager,
       close: () => {
-        manager.close()
+        const closing = manager.close()
         usageReview.close()
         launch.releaseSessionClaim()
+        return closing
       },
       subscribe: (send) => {
         const unsubscribe = manager.subscribe(send)

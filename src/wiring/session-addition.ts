@@ -10,6 +10,7 @@ import { readHeadSha } from "../server/repository/adapter/change-count.ts"
 import { createSessionRegistryCommands } from "../server/session/core/session-registry-command.ts"
 import type { SessionRegistryEntry } from "../server/session/core/session-registry.ts"
 import { createOpenTaskReader, twClaimsRunner } from "../server/usage/adapter/tw-claim-list.ts"
+import type { SessionSlot } from "../shared/session/session-slot.ts"
 import { wireAchievement } from "./achievement.ts"
 import { wireArchitectureMap } from "./architecture-map.ts"
 import { createCurrentCharacter } from "./current-character.ts"
@@ -80,23 +81,27 @@ export async function startViewAndSession(
   const view = await startViewDelivery({
     portResolution: prerequisites.portResolution,
     sessions: startup.sessions,
-    sessionRegistryOf: (served) =>
-      createSessionRegistryCommands<SessionWorkplace>({
+    sessionRegistryOf: (served) => {
+      const addAt = async (workplace: SessionWorkplace): Promise<SessionSlot> => {
+        const added = await addSession(
+          config,
+          startup,
+          assembleSession(config, startup, workplace, plugins),
+          plugins,
+          served,
+        )
+        return added.slot
+      }
+      startup.worktree.attachSessionAdder(addAt)
+      return createSessionRegistryCommands<SessionWorkplace>({
         sessions: startup.sessions,
-        addAt: async (workplace) => {
-          const added = await addSession(
-            config,
-            startup,
-            assembleSession(config, startup, workplace, plugins),
-            plugins,
-            served,
-          )
-          return added.slot
-        },
+        occupyWorkplace: startup.worktree.occupyWorkplace,
+        addAt,
         reportFailure: (error) => {
           startup.reportFailure({ feature: "session", place: "session-add" }, error)
         },
-      }),
+      })
+    },
     sessionlessRpc: { ...startup.rpc, ...sessionAssembly.rpc },
     bundle: prerequisites.bundle,
     character: sessionAssembly.character,

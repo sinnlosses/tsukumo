@@ -1,31 +1,96 @@
-// 本体のページの左に置くセッションのサイドバー。レジストリの全セッションの行を加えた順に並べ、押した行の件を会話の画面に出す。
+// 本体のページの左に置くセッションのサイドバー。レジストリの全セッションの行をリポジトリの群に並べ、押した行の件を会話の画面に出す。
 // 会話の画面と並べる・畳む・引き出しで重ねるのどれにするかは `SessionSidebarPlacement` が決める。
 
-import type { ReactElement } from "react"
+import { type ReactElement, useState } from "react"
 
+import { tildePath } from "../../../../shared/utils/tilde-path.ts"
 import { roomNameOfPage } from "../../../domain/room.ts"
 import { useNowWhile } from "../../../stores/clock.ts"
 import { shownSlotOf, useSessionOverview } from "../../../stores/session-overview.ts"
 import { useSessionSidebar } from "../../../stores/session-sidebar.ts"
 import { Dialog } from "../../ui/dialog/dialog.tsx"
+import { AddSessionDialog } from "./components/add-session-dialog.tsx"
+import { RemoveWorktreeDialog } from "./components/remove-worktree-dialog.tsx"
 import { SessionCloseDialog } from "./components/session-close-dialog.tsx"
+import { SidebarGroupSection } from "./components/sidebar-group-section.tsx"
 import { SidebarHead } from "./components/sidebar-head.tsx"
 import { SidebarResizer } from "./components/sidebar-resizer.tsx"
 import { SidebarRow } from "./components/sidebar-row.tsx"
+import type { AddSessionStart } from "./domain/add-session-form.ts"
 import { countsElapsed } from "./domain/session-row-view.ts"
+import {
+  overviewsInRowOrder,
+  type SidebarGroup,
+  sidebarGroupsOf,
+  vacantRowsOf,
+} from "./domain/sidebar-group.ts"
 import { type SessionClose, useSessionClose } from "./hooks/use-session-close.ts"
 import { type SessionSelection, useSessionSelection } from "./hooks/use-session-selection.ts"
+import { type SessionStart, useSessionStart } from "./hooks/use-session-start.ts"
 import { useSidebarKey } from "./hooks/use-sidebar-key.ts"
+import { useWorktreeList, useWorktreeRefresh } from "./hooks/use-worktree.ts"
 import styles from "./session-sidebar.module.css"
 
 const SIDEBAR_LABEL = "セッション"
 
+/** 作業ツリーの操作の、いま開いているダイアログ。`path` は消す作業ツリー。 */
+type OpenedDialog =
+  | { readonly kind: "none" }
+  | { readonly kind: "add"; readonly start: AddSessionStart }
+  | { readonly kind: "remove"; readonly path: string }
+
 export function SessionSidebar(): ReactElement {
   const placement = useSessionSidebar((state) => state.placement)
   const closeDrawer = useSessionSidebar((state) => state.closeDrawer)
+  const overviews = useSessionOverview((state) => state.overviews) ?? []
+  const worktreeList = useWorktreeList(overviews, { enabled: placement.kind !== "none" })
+  const groups = sidebarGroupsOf(overviews, worktreeList)
   const selectSession = useSessionSelection()
   const close = useSessionClose()
-  useSidebarKey(selectSession)
+  const sessionStart = useSessionStart(overviews, selectSession, worktreeList)
+  const [dialog, setDialog] = useState<OpenedDialog>({ kind: "none" })
+  const closeDialog = (): void => {
+    setDialog({ kind: "none" })
+  }
+  const pathTextOf = (path: string): string =>
+    worktreeList === undefined ? path : tildePath(path, worktreeList.home)
+  useSidebarKey(overviewsInRowOrder(groups), selectSession)
+
+  const list = (
+    <SessionList
+      groups={groups}
+      onSelect={selectSession}
+      close={close}
+      sessionStart={sessionStart}
+      onAdd={(start) => {
+        setDialog({ kind: "add", start })
+      }}
+      onRemoveWorktree={(path) => {
+        setDialog({ kind: "remove", path })
+      }}
+    />
+  )
+  const dialogs = (
+    <>
+      <CloseConfirmation close={close} />
+      {dialog.kind === "add" && (
+        <AddSessionDialog
+          start={dialog.start}
+          vacants={vacantRowsOf(groups)}
+          pathTextOf={pathTextOf}
+          sessionStart={sessionStart}
+          onClose={closeDialog}
+        />
+      )}
+      {dialog.kind === "remove" && (
+        <RemoveWorktreeDialog
+          path={dialog.path}
+          pathText={pathTextOf(dialog.path)}
+          onClose={closeDialog}
+        />
+      )}
+    </>
+  )
 
   switch (placement.kind) {
     case "none":
@@ -35,10 +100,10 @@ export function SessionSidebar(): ReactElement {
       return (
         <>
           <aside className={styles["session-sidebar"]} aria-label={SIDEBAR_LABEL}>
-            <SessionList onSelect={selectSession} close={close} />
+            {list}
             <SidebarResizer width={placement.width} />
           </aside>
-          <CloseConfirmation close={close} />
+          {dialogs}
         </>
       )
     case "overlay":
@@ -52,40 +117,61 @@ export function SessionSidebar(): ReactElement {
             onClose={closeDrawer}
             className={styles["session-drawer"]}
           >
-            {placement.open && <SessionList onSelect={selectSession} close={close} />}
+            {placement.open && list}
           </Dialog>
-          {placement.open && <CloseConfirmation close={close} />}
+          {placement.open && dialogs}
         </>
       )
   }
 }
 
 function SessionList(props: {
+  readonly groups: readonly SidebarGroup[]
   readonly onSelect: SessionSelection
   readonly close: SessionClose
+  readonly sessionStart: SessionStart
+  readonly onAdd: (start: AddSessionStart) => void
+  readonly onRemoveWorktree: (path: string) => void
 }): ReactElement {
   const overviews = useSessionOverview((state) => state.overviews) ?? []
   const shownSlot = useSessionOverview((state) => shownSlotOf(state.shown))
   const now = useNowWhile(countsElapsed(overviews))
+  const worktreeStateOf = useWorktreeRefresh(overviews)
   const name = roomNameOfPage(window.location)
   return (
     <div className={styles["sidebar-frame"]}>
-      <SidebarHead onSelect={props.onSelect} />
+      <SidebarHead
+        overviews={overviewsInRowOrder(props.groups)}
+        onSelect={props.onSelect}
+        onAdd={() => {
+          props.onAdd({ kind: "default" })
+        }}
+      />
       <div className={styles["sidebar-body"]}>
-        <ul className={styles["sidebar-rows"]}>
-          {overviews.map((overview) => (
-            <li key={overview.slot}>
+        {props.groups.map((group) => (
+          <SidebarGroupSection
+            key={group.key}
+            group={group}
+            worktreeStateOf={worktreeStateOf}
+            sessionStart={props.sessionStart}
+            onAdd={(path) => {
+              props.onAdd({ kind: "repository", path })
+            }}
+            onRemoveWorktree={props.onRemoveWorktree}
+            renderSession={(row) => (
               <SidebarRow
-                overview={overview}
+                row={row}
                 name={name}
-                selected={overview.slot === shownSlot}
+                worktreeState={worktreeStateOf(row.worktree?.path)}
+                selected={row.overview.slot === shownSlot}
                 now={now}
                 onSelect={props.onSelect}
                 close={props.close}
+                onRemoveWorktree={props.onRemoveWorktree}
               />
-            </li>
-          ))}
-        </ul>
+            )}
+          />
+        ))}
       </div>
     </div>
   )

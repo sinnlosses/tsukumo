@@ -8,7 +8,7 @@
   align-items: center;
   justify-content: space-between;
   min-height: var(--screen-nav-height);
-  padding: 0 var(--session-sidebar-inset);
+  padding: var(--stack-tight) var(--session-sidebar-inset);
   border-bottom: var(--screen-nav-rule) solid var(--rule-soft);
 }
 .sidebar-mark {
@@ -48,7 +48,17 @@
   font-size: var(--font-size-xs);
   font-weight: normal;
 }
+.add-session {
+  --size-element-sm: 20px;
+  padding-block: 0;
+  padding-inline: var(--inline-control);
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-pill);
+  font-size: var(--font-size-xs);
+  font-weight: normal;
+}
 @media (max-width: 760px) and (pointer: coarse) {
+  .add-session,
   .jump-awaiting {
     --size-element-sm: 32px;
   }

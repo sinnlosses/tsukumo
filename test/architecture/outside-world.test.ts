@@ -92,6 +92,12 @@ const DYNAMIC_COMMAND_SITES = [
     reason: "設定から受ける `tw` のパスか名前",
   },
   {
+    file: "src/server/worktree/adapter/command-run.ts",
+    commands: ["git", "pnpm", "tw"],
+    reason:
+      "作業ツリーの読みと操作が打つ git（fetch・worktree add・worktree remove・branch -d・merge-base）・pnpm（install）と、設定から受ける `tw` のパスか名前。コマンド名を受ける1つの起こし手から起こす",
+  },
+  {
     file: "src/server/checkout/adapter/checkout-launch.ts",
     commands: ["node"],
     reason:

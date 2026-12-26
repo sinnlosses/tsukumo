@@ -15,7 +15,6 @@
   --room-bubble-tail-radius: 2px;
   --room-segment-gap: 2px;
   --room-segment-radius: 2px;
-  --room-menu-radius: 5px;
   --room-fine-print-size: calc(var(--font-size-xs) * 0.9);
   position: relative;
   border-radius: var(--room-row-radius);
@@ -372,11 +371,13 @@
 
 /* ⋯ は行の右上に重ね、行の右に場所を空けない。出ているあいだは1段目の状態を隠す（読み上げからは消さない）。
    Menu の className は開いた面に付くので、口の置き方と枠はこの器が持つ。口の高さは器の中に収める。
-   出す条件は、⋯ を持つ器の `data-menu-host` で読む（部屋の無い作業ツリーの行はサイドバーの部品が描く）。 */
+   出す条件は、⋯ を持つ器の `data-menu-host` で読む（部屋の無い作業ツリーの行はサイドバーの部品が描く）。
+   上端は、⋯ を持つ器が `--row-menu-top` で動かせる。 */
 .row-menu {
   --size-element-md: 16px;
+  --room-menu-radius: 5px;
   position: absolute;
-  top: var(--stack-tight);
+  top: var(--row-menu-top, var(--stack-tight));
   right: var(--inline-tight);
   display: grid;
   place-items: center;
@@ -459,6 +460,7 @@
 .slot-note-text {
   flex: 1;
   min-width: 0;
+  overflow-wrap: anywhere;
 }
 .open-log {
   --size-element-sm: 18px;

@@ -8,6 +8,7 @@ import {
   todayLocalDateKey,
 } from "../server/adapter/local-time.ts"
 import { pruneChatImages } from "../server/chat/adapter/chat-archive.ts"
+import { readOwnCheckoutRoot } from "../server/checkout/adapter/checkout-launch.ts"
 import type { Config } from "../server/core/config.ts"
 import type { Host } from "../server/host/core/host.ts"
 import {
@@ -46,6 +47,7 @@ import type { StartupPrerequisites } from "./startup-prerequisite.ts"
 import { type WiredUsageLogs, wireTokenUsage, wireUsageLogs } from "./usage.ts"
 import { userPlainWordReader } from "./user-plain-word.ts"
 import type { WiringContext } from "./wiring-context.ts"
+import { type WiredWorktree, wireWorktree } from "./worktree.ts"
 
 export type StartupAssembly = {
   readonly context: WiringContext
@@ -58,6 +60,7 @@ export type StartupAssembly = {
   /** サーバに1つの組み立てが返した `/rpc` の読み口を束ねたもの。 */
   readonly rpc: SessionStartOptions["serverRpc"]
   readonly sessions: SessionRegistry<StartedSession>
+  readonly worktree: Omit<WiredWorktree, "rpc">
   /** 占有ファイルはプロセスに1つで、レジストリの全セッションがこの共有の `join` 越しに書く。 */
   readonly sessionClaimShare: SessionClaimShare
   readonly welcomeKeeper: WelcomeKeeper<SessionSlot>
@@ -89,6 +92,15 @@ export function assembleStartup(
   const autoMemory = wireAutoMemory(context, usageLogs.diagnostic)
   const tokenUsage = wireTokenUsage(context, usageLogs.tokenUsage)
   const sessionClaim = wireSessionClaim()
+  const sessions = createSessionRegistry<StartedSession>()
+  const worktree = wireWorktree({
+    sessions,
+    tools: { tw: prerequisites.plugins.workflowTw, env: config.inheritedEnv },
+    ownCheckout: readOwnCheckoutRoot(),
+    reportAddFailure: (error) => {
+      reportFailure({ feature: "session", place: "session-add" }, error)
+    },
+  })
 
   return {
     context,
@@ -102,9 +114,11 @@ export function assembleStartup(
       ...tokenUsage.rpc,
       ...sessionClaim.rpc,
       ...autoMemory.rpc,
+      ...worktree.rpc,
       readUserPlainWords: userPlainWordReader(driver),
     },
-    sessions: createSessionRegistry<StartedSession>(),
+    sessions,
+    worktree,
     sessionClaimShare: createSessionClaimShare(
       createSessionClaimFile({
         place: defaultSessionClaimPlace(),

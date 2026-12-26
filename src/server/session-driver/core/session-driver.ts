@@ -210,8 +210,11 @@ export type SessionDriver = {
   readonly noteUserTitle: () => void
   /** 会話が終わったか（`session-ended` を流したあと）。終わったあとの依頼は登録しても誰も読まない。 */
   readonly ended: () => boolean
-  /** 入力を閉じてセッションを終える。子プロセスも止まる。 */
-  readonly close: () => void
+  /**
+   * 入力を閉じてセッションを終える。子プロセスも止まる。閉じる動作は呼んだその場で済ませる。
+   * 返す約束は、子からの読み取りが終わると解け、拒否しない。
+   */
+  readonly close: () => Promise<void>
   /**
    * 子プロセスを終わらせ、次の `prompt`・`promptWithoutRecord` で同じセッションを `resume` で起こす（休止）。
    * `carry` は起こすときに渡し直す実行設定。SDK の駆動も疑似セッションの駆動も、同じ `createHibernatingDriver` が起こし直す。

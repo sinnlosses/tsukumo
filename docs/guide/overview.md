@@ -123,6 +123,7 @@ flowchart LR
   session_driver["session-driver"]
   diary["diary"]
   achievement["achievement"]
+  worktree["worktree"]
   subgraph leaves["末端（import しない機能）"]
     diagnostic["diagnostic"]
     character_pack["character-pack"]
@@ -161,6 +162,8 @@ flowchart LR
   session_driver --> architecture_map
   diary --> repository
   achievement --> repository
+  worktree --> repository
+  worktree --> usage
 ```
 
 <!-- feature-edge-graph:end -->

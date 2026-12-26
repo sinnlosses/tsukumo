@@ -19,6 +19,7 @@ const SERVER_FEATURE_IMPORTS = {
   "session-driver": ["report", "work-plan", "question", "architecture-map"],
   diary: ["repository"],
   achievement: ["repository"],
+  worktree: ["repository", "usage"],
   diagnostic: [],
   "character-pack": [],
   host: [],
@@ -104,6 +105,7 @@ export const FEATURE_REGISTRY = {
     "usage",
     "view-server",
     "workflow-setting",
+    "worktree",
   ] satisfies readonly ServerFeature[],
   browserFrames: [
     "components/frame/screen-nav",

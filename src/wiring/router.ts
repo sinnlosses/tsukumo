@@ -1,7 +1,7 @@
 // 全機能の手続きを束ねる。
 // 持つのは「どの手続きをどの機能が受けるか」の対応と、全部の前に掛けるミドルウェアだけ。
 // 手続きの中身も、照合・断る条件の判定も書かない。
-// 束は3つで、セッションごとの読み取り（HTTP の `/rpc`）とコマンド（`/ws`）、サーバに1つの手続き（`/ws`）。
+// 束は3つで、読み取りと作業ツリーの操作（HTTP の `/rpc`）、セッションごとのコマンド（`/ws`）、サーバに1つの手続き（`/ws`）。
 // 形（名前と入出力と断る条件）は `rpcContract` / `commandContract` / `serverContract` が持ち、ここはそれに受け手を付ける。
 
 import { implement } from "@orpc/server"
@@ -89,6 +89,10 @@ import {
   type WorkflowSettingProcedurePorts,
   workflowSettingProcedure,
 } from "../server/workflow-setting/adapter/workflow-setting-procedure.ts"
+import {
+  type WorktreeProcedurePorts,
+  worktreeProcedure,
+} from "../server/worktree/adapter/worktree-procedure.ts"
 import { commandContract, rpcContract, serverContract } from "../shared/rpc.ts"
 
 export type RpcRouterPorts = RepositoryProcedurePorts &
@@ -100,10 +104,11 @@ export type RpcRouterPorts = RepositoryProcedurePorts &
   ArchitectureMapProcedurePorts &
   SessionDigestProcedurePorts &
   SessionClaimProcedurePorts &
+  WorktreeProcedurePorts &
   Pick<UserPlainWordProcedurePorts, "readUserPlainWords"> &
   Pick<WorkflowSettingProcedurePorts, "readWorkflowSetting" | "readWorkflowEntries">
 
-/** 読み取りの手続きを束ね、照合のミドルウェアを全部の前に掛ける（`/rpc` に載る）。 */
+/** 読み取りと作業ツリーの操作の手続きを束ね、照合のミドルウェアを全部の前に掛ける（`/rpc` に載る）。 */
 export function createRpcRouter(ports: RpcRouterPorts) {
   return implement(rpcContract)
     .$context<RpcContext>()
@@ -120,6 +125,7 @@ export function createRpcRouter(ports: RpcRouterPorts) {
       sessionClaim: sessionClaimProcedure(ports),
       userPlainWord: userPlainWordProcedure(ports),
       workflowSetting: workflowSettingProcedure(ports),
+      worktree: worktreeProcedure(ports),
     })
 }
 

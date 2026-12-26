@@ -1,10 +1,12 @@
 import { describe, expect, it } from "vitest"
 
+import type { SessionDriver } from "../../../../src/server/session-driver/core/session-driver.ts"
 import type { SessionLaunchRequest } from "../../../../src/server/session/core/command-session-port.ts"
 import { FRAME_ERROR_REASON } from "../../../../src/shared/frame-error-reason.ts"
 import type { ServerFrame } from "../../../../src/shared/frame.ts"
 import type { SessionEvent } from "../../../../src/shared/session/session-event.ts"
 import { INITIAL_SESSION_STATE } from "../../../../src/shared/session/session-state.ts"
+import { isPending } from "../../../fixture/pending-promise.ts"
 import { createStubDriver, type StubDriver } from "../../../fixture/session-driver.ts"
 import { CHARACTER_EVENT } from "../../../fixture/session-event.ts"
 import {
@@ -248,11 +250,52 @@ describe("createSessionManager", () => {
     const frames: ServerFrame[] = []
     manager.subscribe((frame) => frames.push(frame))
 
-    manager.close()
+    void manager.close()
     stub.emit({ kind: "speech", text: "閉じたあとのセリフ", expression: "default" })
     await waitForBatch()
 
     expect(stub.calls).toContain("close")
     expect(frames.filter((frame) => frame.type === "events")).toHaveLength(0)
+  })
+
+  it("駆動が起き上がる前の close の約束は、起きた駆動を閉じ終えるまで解けない", async () => {
+    const launching = Promise.withResolvers<SessionDriver>()
+    const driverClosing = Promise.withResolvers<void>()
+    const { driver } = createStubDriver()
+    const manager = createSessionManager({ launchSession: () => launching.promise })
+
+    const closing = manager.close()
+
+    expect(await isPending(closing)).toBe(true)
+    launching.resolve({ ...driver, close: () => driverClosing.promise })
+    expect(await isPending(closing)).toBe(true)
+    driverClosing.resolve()
+    expect(await isPending(closing)).toBe(false)
+  })
+
+  it("駆動を起こせなかったときも、close の約束は解ける", async () => {
+    const manager = createSessionManager({
+      launchSession: () => Promise.reject(new Error("架空の起動の失敗")),
+    })
+
+    expect(await isPending(manager.close())).toBe(false)
+  })
+
+  it("close の約束は、起こし直しで閉じた前の駆動の閉じ終わりまで解けない", async () => {
+    const firstClosing = Promise.withResolvers<void>()
+    const closings = [firstClosing.promise, Promise.resolve()]
+    const manager = createSessionManager({
+      launchSession: () => {
+        const closing = closings.shift() ?? Promise.resolve()
+        return Promise.resolve({ ...createStubDriver().driver, close: () => closing })
+      },
+    })
+    await manager.commands.session.switchCharacter({ name: "fictional" })
+
+    const closing = manager.close()
+
+    expect(await isPending(closing)).toBe(true)
+    firstClosing.resolve()
+    expect(await isPending(closing)).toBe(false)
   })
 })

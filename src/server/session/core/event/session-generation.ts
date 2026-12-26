@@ -76,8 +76,8 @@ type PendingConclusion = {
 export type SessionGeneration = GenerationTally & {
   /** 駆動が起き上がるのを待つ口（コマンドを渡す側が待つ）。 */
   readonly driver: Promise<SessionDriver>
-  /** 駆動を閉じ、登録したまま配っていないイベントを捨てる。 */
-  readonly close: () => void
+  /** 駆動を閉じ、登録したまま配っていないイベントを捨てる。返す約束は駆動の閉じ終わりで、起き上がる前なら、起きた駆動を閉じ終えるまで待つ。 */
+  readonly close: () => Promise<void>
   /** 新しい `hello` を配り終えたと知らせ、束を配り始める（起こし直しの代だけが待っている）。 */
   readonly announce: () => void
   /**

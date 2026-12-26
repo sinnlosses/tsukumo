@@ -165,6 +165,9 @@ export type SessionManager = {
    * 画面の購読には数えない（タスク一覧の見張りも、最初のタブを待つ場面も始めない）。
    */
   readonly watchState: (listener: () => void) => () => void
-  /** 駆動を閉じる（プロセスを終えるとき。claude の子プロセスを残さないため必ず呼ぶ）。 */
-  readonly close: () => void
+  /**
+   * 駆動を閉じる（claude の子プロセスを残さないため、使い終わったら必ず呼ぶ）。閉じる動作は呼んだその場で済ませる。
+   * 返す約束は、起こし直しで閉じた前の駆動も含めた閉じ終わりで、拒否しない。
+   */
+  readonly close: () => Promise<void>
 }

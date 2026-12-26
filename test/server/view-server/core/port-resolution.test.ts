@@ -60,6 +60,14 @@ const emptyViewServerOptions: ViewServerOptions = {
     readArchitectureMapBoxes: () => Promise.resolve({ kind: "absent" }),
     readArchitectureMapChanges: () => Promise.resolve({ kind: "absent" }),
     markArchitectureMapViewed: () => Promise.resolve({ kind: "failed" }),
+    readWorktreeList: () =>
+      Promise.resolve({ home: "/架空のホーム", repositories: [], placements: [] }),
+    readWorktreeStates: () => Promise.resolve([]),
+    readCreationChoices: () => Promise.resolve([]),
+    createWorktree: () => Promise.resolve({ kind: "refused", reason: "架空の断り" }),
+    dismissWorktreeCreation: () => {},
+    inspectWorktree: () => Promise.resolve({ kind: "refused", reason: "架空の断り" }),
+    removeWorktree: () => Promise.resolve({ kind: "kept", reason: "架空の断り" }),
     readUserPlainWords: () => [],
     readWorkflowEntries: () => Promise.resolve([]),
     readWorkflowSetting: () =>

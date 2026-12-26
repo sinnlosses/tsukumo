@@ -86,7 +86,10 @@ export function createStubDriver(): StubDriver {
       },
       noteUserTitle: () => calls.push("noteUserTitle"),
       ended: () => stub.ended,
-      close: () => calls.push("close"),
+      close: () => {
+        calls.push("close")
+        return Promise.resolve()
+      },
       hibernate: (carry: HibernationCarry) =>
         calls.push(
           `hibernate:${carry.model ?? ""}:${carry.effort ?? ""}:${carry.permissionMode ?? ""}`,

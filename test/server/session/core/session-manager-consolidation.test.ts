@@ -129,7 +129,7 @@ describe("createSessionManager", () => {
       expect(consolidation.calls).toHaveLength(2)
       expect(consolidation.calls[1]?.signal.aborted).toBe(false)
 
-      manager.close()
+      void manager.close()
       expect(consolidation.calls[1]?.signal.aborted).toBe(true)
     })
 

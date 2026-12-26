@@ -188,7 +188,7 @@ describe("タスク一覧の見張り", () => {
     await manager.commands.session.setChatMode({ chat: false })
     expect(watch).toMatchObject({ started: 1, closed: 0 })
 
-    manager.close()
+    void manager.close()
     expect(watch).toMatchObject({ started: 1, closed: 1 })
   })
 

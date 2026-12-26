@@ -225,11 +225,11 @@ export function createGenerationStart(deps: GenerationStartDeps): StartGeneratio
       },
       request,
     )
-    void driver.then(
-      (started) => {
+    const settled = driver.then(
+      async (started) => {
         // 起き上がる前に閉じた・起こし直したときは、その場で閉じる（駆動を取り残さない）。
         if (deps.isClosed() || born !== bornCount) {
-          started.close()
+          await started.close()
           return
         }
         live = started
@@ -243,11 +243,12 @@ export function createGenerationStart(deps: GenerationStartDeps): StartGeneratio
       ...tally,
       driver,
       close: () => {
-        live?.close()
+        const closing = live?.close() ?? settled
         tally.batch.discard()
         tally.waitingLineAlarm.cancel()
         hibernationAlarm?.cancel()
         diaryAbort.abort()
+        return closing
       },
       announce: () => {
         held = false

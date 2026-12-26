@@ -9,24 +9,28 @@ import type { SessionManager } from "./session-manager-port.ts"
 import type { SessionRegistry } from "./session-registry.ts"
 
 /** 受け手がレジストリの1件から読むもの。 */
-type RegisteredSession<Workplace> = {
-  readonly workplace: Workplace
-  readonly manager: Pick<SessionManager, "close">
-}
+type RegisteredSession = { readonly manager: Pick<SessionManager, "close"> }
 
 export type SessionAddition =
   | { readonly kind: "added"; readonly slot: SessionSlot }
   | { readonly kind: "refused"; readonly reason: CommandRefusalReason }
 
+/** 加え終わるまで占有する作業場所。`release` は加え終わったか失敗したら1回だけ呼ぶ。 */
+export type WorkplaceOccupation<Workplace> =
+  | { readonly kind: "occupied"; readonly workplace: Workplace; readonly release: () => void }
+  | { readonly kind: "refused"; readonly reason: CommandRefusalReason }
+
 export type SessionRegistryCommands = {
-  /** レジストリにある件と同じ cwd に、新規のセッションを1件加える。投げない。 */
+  /** 受けてよい cwd に、新規のセッションを1件加える。投げない。 */
   readonly add: (cwd: string) => Promise<SessionAddition>
-  /** 番号の指す1件を外してから閉じる（閉じている途中の件を、購読や概況が引かないように）。 */
+  /** 番号の指す1件を閉じる。閉じ終わりは待たない。 */
   readonly close: (slot: SessionSlot) => DispatchResult
 }
 
-export function createSessionRegistryCommands<Workplace extends { readonly cwd: string }>(ports: {
-  readonly sessions: Pick<SessionRegistry<RegisteredSession<Workplace>>, "entries" | "remove">
+export function createSessionRegistryCommands<Workplace>(ports: {
+  readonly sessions: Pick<SessionRegistry<RegisteredSession>, "remove">
+  /** `cwd` を受けてよいかを決め、受けるなら作業場所を占有する。投げない。 */
+  readonly occupyWorkplace: (cwd: string) => Promise<WorkplaceOccupation<Workplace>>
   /** 作業場所に新規のセッションを1件起こしてレジストリに加え、番号を返す。起こせなければ投げる。 */
   readonly addAt: (workplace: Workplace) => Promise<SessionSlot>
   readonly reportFailure: (error: unknown) => void
@@ -34,24 +38,34 @@ export function createSessionRegistryCommands<Workplace extends { readonly cwd: 
   const { sessions } = ports
   return {
     add: async (cwd) => {
-      const sameCwd = sessions.entries().find(({ entry }) => entry.workplace.cwd === cwd)
-      if (sameCwd === undefined) {
-        return { kind: "refused", reason: FRAME_ERROR_REASON.sessionAddCwdUnlisted }
+      const occupation = await ports.occupyWorkplace(cwd)
+      if (occupation.kind === "refused") {
+        return occupation
       }
       try {
-        return { kind: "added", slot: await ports.addAt(sameCwd.entry.workplace) }
+        return { kind: "added", slot: await ports.addAt(occupation.workplace) }
       } catch (error) {
         ports.reportFailure(error)
         return { kind: "refused", reason: FRAME_ERROR_REASON.sessionAddFailed }
+      } finally {
+        occupation.release()
       }
     },
     close: (slot) => {
-      const session = sessions.remove(slot)
-      if (session === undefined) {
+      const closing = removeAndClose(sessions, slot)
+      if (closing === undefined) {
         return { kind: "invalid", reason: FRAME_ERROR_REASON.sessionSlotVacant }
       }
-      session.manager.close()
+      void closing
       return { kind: "ok" }
     },
   }
+}
+
+/** 番号の指す1件を外してから閉じ、閉じ終わりを返す（閉じている途中の件を、購読や概況が引かないように）。番号が空いていれば undefined。 */
+export function removeAndClose(
+  sessions: Pick<SessionRegistry<RegisteredSession>, "remove">,
+  slot: SessionSlot,
+): Promise<void> | undefined {
+  return sessions.remove(slot)?.manager.close()
 }

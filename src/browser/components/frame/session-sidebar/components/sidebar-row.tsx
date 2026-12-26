@@ -2,29 +2,35 @@
 
 import { type ReactElement, useRef, useState } from "react"
 
-import type { SessionOverview } from "../../../../../shared/session/session-overview.ts"
 import type { SessionSlot } from "../../../../../shared/session/session-slot.ts"
 import { LINK_LOST_TITLE } from "../../../../domain/link-lost-title.ts"
 import { useSession } from "../../../../stores/session.ts"
 import { type RowAsk, rowAskOf } from "../domain/row-ask.ts"
 import { sessionRowViewOf } from "../domain/session-row-view.ts"
+import type { SidebarSessionRow } from "../domain/sidebar-group.ts"
 import type { SessionClose } from "../hooks/use-session-close.ts"
 import type { SessionSelection } from "../hooks/use-session-selection.ts"
 import { RowAllowOrDeny, RowFailure, RowQuestion } from "./row-ask-face.tsx"
 import { SessionRow } from "./session-row/session-row.tsx"
+import { worktreeMenuOf } from "./worktree-menu.ts"
 
 const NO_ASK = { kind: "none" } as const satisfies RowAsk
 
 /** 質問は「問いを見る」で開くまでセリフだけを出し、開いているあいだはセリフの代わりに問いを出す。セリフが無ければ初めから問いを出す。 */
 export function SidebarRow(props: {
-  readonly overview: SessionOverview
+  readonly row: SidebarSessionRow
   readonly name: string
+  /** 作業ツリーの様子の字。空なら出さない。 */
+  readonly worktreeState: string
   readonly selected: boolean
   readonly now: number
   readonly onSelect: SessionSelection
   readonly close: SessionClose
+  /** 作業ツリーのパスを受けて、消すダイアログを開く。 */
+  readonly onRemoveWorktree: (path: string) => void
 }): ReactElement {
-  const { overview, selected, onSelect, close } = props
+  const { selected, onSelect, close } = props
+  const { overview, worktree } = props.row
   const { slot } = overview
   const [expandedSpeech, setExpandedSpeech] = useState("")
   const [openedAskId, setOpenedAskId] = useState("")
@@ -40,7 +46,7 @@ export function SidebarRow(props: {
     <SessionRow
       {...view}
       name={props.name}
-      worktreeState=""
+      worktreeState={props.worktreeState}
       speech={speech}
       speechExpanded={speech !== undefined && expandedSpeech === speech}
       onSpeechExpanded={(next, expanded) => {
@@ -84,6 +90,13 @@ export function SidebarRow(props: {
             },
           ],
         },
+        ...(worktree === undefined
+          ? []
+          : worktreeMenuOf(worktree, {
+              row: "session",
+              disabled: !connected,
+              onRemove: props.onRemoveWorktree,
+            })),
       ]}
       busy={close.closing.kind === "sending" && close.closing.slot === slot}
       notice={

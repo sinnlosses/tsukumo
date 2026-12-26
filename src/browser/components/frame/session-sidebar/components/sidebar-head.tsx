@@ -1,7 +1,8 @@
-// サイドバーの頭。印と名前、次の答え待ちへ移るボタン、サイドバーを畳む（引き出しでは閉じる）ボタンを並べる。
+// サイドバーの頭。印と名前、次の答え待ちへ移るボタン、「＋ セッション」、サイドバーを畳む（引き出しでは閉じる）ボタンを並べる。
 
 import type { ReactElement } from "react"
 
+import type { SessionOverview } from "../../../../../shared/session/session-overview.ts"
 import { awaitingCountOf, nextAwaitingSlot } from "../../../../domain/awaiting-session.ts"
 import { ROOM_STATUS_MARKS } from "../../../../domain/room-status-mark.ts"
 import { shownSlotOf, useSessionOverview } from "../../../../stores/session-overview.ts"
@@ -14,11 +15,16 @@ import { SidebarToggle } from "./sidebar-toggle.tsx"
 const AWAITING = ROOM_STATUS_MARKS["awaiting-answer"]
 
 /** 答え待ちの件が無いときは、移るボタンを出さない。 */
-export function SidebarHead(props: { readonly onSelect: SessionSelection }): ReactElement {
-  const awaiting = useSessionOverview((state) => awaitingCountOf(state.overviews ?? []))
-  const next = useSessionOverview((state) =>
-    nextAwaitingSlot(state.overviews ?? [], shownSlotOf(state.shown)),
-  )
+export function SidebarHead(props: {
+  /** 画面の行の並びの順。 */
+  readonly overviews: readonly SessionOverview[]
+  readonly onSelect: SessionSelection
+  /** 「セッションを追加」のダイアログを開く。 */
+  readonly onAdd: () => void
+}): ReactElement {
+  const shownSlot = useSessionOverview((state) => shownSlotOf(state.shown))
+  const awaiting = awaitingCountOf(props.overviews)
+  const next = nextAwaitingSlot(props.overviews, shownSlot)
   const inDrawer = useSessionSidebar((state) => state.placement.kind === "overlay")
   return (
     <div className={styles["sidebar-head"]}>
@@ -48,6 +54,18 @@ export function SidebarHead(props: { readonly onSelect: SessionSelection }): Rea
             {AWAITING.label} {awaiting}
           </Button>
         )}
+        <Button
+          variant="ghost"
+          size="label"
+          pressed="none"
+          disabled={false}
+          disclosure={{ kind: "none" }}
+          ariaLabel="セッションを追加"
+          className={styles["add-session"]}
+          onClick={props.onAdd}
+        >
+          ＋ セッション
+        </Button>
         <SidebarToggle
           label={inDrawer ? "セッションの一覧を閉じる" : "セッションの一覧を畳む"}
           awaiting={0}

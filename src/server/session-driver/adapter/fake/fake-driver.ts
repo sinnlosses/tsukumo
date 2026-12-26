@@ -334,6 +334,7 @@ function startFakeSession(options: FakeDriverOptions): FakeDriver {
         clearTimeout(timer)
       }
       timers.clear()
+      return Promise.resolve()
     },
     resumePoint: () => (opened ? { kind: "opened", playedTurns, carried } : { kind: "unopened" }),
   }

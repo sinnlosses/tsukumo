@@ -1,13 +1,13 @@
 // 手続きの口の経路名と、全機能の契約を束ねたもの。
-// 束は3つで、読み取り（`rpcContract`。HTTP の `/rpc`）と、WebSocket の `/ws` に載るコマンド（`commandContract`）とサーバに1つの手続き（`serverContract`）。
-// 読み取りとコマンドは、ヘッダ（`SESSION_SLOT_HEADER_NAME`）の番号が指すセッション1件が受ける。
+// 束は3つで、読み取りと作業ツリーの操作（`rpcContract`。HTTP の `/rpc`）と、WebSocket の `/ws` に載るコマンド（`commandContract`）とサーバに1つの手続き（`serverContract`）。
+// `rpcContract` と `commandContract` は、ヘッダ（`SESSION_SLOT_HEADER_NAME`）の番号が指すセッション1件が受ける。`rpcContract` はセッションが1件も無いあいだも答える。
 // ここは名前と契約の対応だけを持ち、形は書かない。
 // 束ねた名前がそのまま手続きの経路になる（`/rpc/<機能>/<手続き>`。コマンドは `/ws` の上の同じ名前）。
 //
 // コマンドを `/rpc` に載せないのは、依頼に添えた画像を運べるのが `/ws` の上限（`SOCKET_MESSAGE_LIMIT`）だけだから（`/rpc` の本文は 64 KiB で断る）。
 //
 // 起動トークンが要る（`/ws` と同じく `?t=<起動トークン>` を付ける）。
-// 配るのは利用者の作業ディレクトリの中身・使った量・セッションの内訳や要約で、誰にでも配ってよい静的な物ではない。
+// 配るのは利用者の作業ディレクトリの中身・使った量・セッションの内訳や要約で、受けるのは作業ツリーの操作。誰にでも開いてよい口ではない。
 
 import type { ContractRouterClient } from "@orpc/contract"
 
@@ -36,6 +36,7 @@ import {
   workflowSettingCommandContract,
   workflowSettingContract,
 } from "./contract/workflow-setting.ts"
+import { worktreeContract } from "./contract/worktree.ts"
 import type { SessionSlot } from "./session/session-slot.ts"
 
 /** 手続きの口の経路（`POST /rpc/<機能>/<手続き>?t=<起動トークン>`）。 */
@@ -53,6 +54,7 @@ export const rpcContract = {
   sessionClaim: sessionClaimContract,
   userPlainWord: userPlainWordContract,
   workflowSetting: workflowSettingContract,
+  worktree: worktreeContract,
 }
 
 /** ブラウザが手続きを呼ぶ client の型（契約から導く）。 */

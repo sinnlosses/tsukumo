@@ -3,6 +3,7 @@
 
 import { useRef } from "react"
 
+import type { SessionOverview } from "../../../../../shared/session/session-overview.ts"
 import { useEventListener } from "../../../../hooks/use-event-listener.ts"
 import { type OptionTapState, readOptionDoubleTap } from "../../../../lib/grid-key.ts"
 import { openOverlayCount } from "../../../../lib/open-overlay.ts"
@@ -11,7 +12,11 @@ import { useSessionSidebar } from "../../../../stores/session-sidebar.ts"
 import { sessionKeyTargetOf } from "../domain/session-key.ts"
 import type { SessionSelection } from "./use-session-selection.ts"
 
-export function useSidebarKey(select: SessionSelection): void {
+/** `overviews` は画面の行の並びの順。 */
+export function useSidebarKey(
+  overviews: readonly SessionOverview[],
+  select: SessionSelection,
+): void {
   const enabled = useSessionSidebar((state) => state.placement.kind !== "none")
   const optionTapRef = useRef<OptionTapState>({})
   useEventListener(
@@ -34,7 +39,7 @@ export function useSidebarKey(select: SessionSelection): void {
       if (event.repeat) {
         return
       }
-      const { overviews = [], shown } = useSessionOverview.getState()
+      const { shown } = useSessionOverview.getState()
       const target = sessionKeyTargetOf(event, overviews, shownSlotOf(shown))
       if (target === "none") {
         return

@@ -1,0 +1,144 @@
+/* サイドバーの群（見出しと行）。寸法と字の段はハブの群と同じ（`docs/architecture/screen-design/hub-page.md`）。
+   字は省かない。収まらない項は次の行へ送り、1行に収まらない字は行の中で折り返す。 */
+/* 触れる端末では、Astryx のボタンが見えない押す範囲を 44px まで広げ、見出しの「＋」と行の ⋯ の分が右端を越える。
+   端で切り、サイドバーの本体が横にスクロールしないようにする。 */
+.group {
+  overflow-x: clip;
+}
+.group-head {
+  --size-element-sm: 18px;
+  display: flex;
+  gap: var(--session-sidebar-space);
+  align-items: baseline;
+  margin: 0;
+  padding: 0 var(--session-sidebar-inset) var(--stack-tight);
+  color: var(--ink-soft);
+  font-size: var(--font-size-xs);
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+.group-name {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+/* 残りの幅を取り、右に置くものを右端へ送る（名前より先には縮まない）。 */
+.group-count {
+  flex: 1 0 auto;
+  color: var(--ink-quiet);
+  font-size: 0.9em;
+  font-weight: normal;
+}
+
+.group-add {
+  flex: none;
+  align-self: center;
+  display: inline-flex;
+}
+
+.group-rows {
+  display: flex;
+  flex-direction: column;
+  gap: var(--session-sidebar-row-gap);
+  margin: 0;
+  padding: 0 var(--session-sidebar-space);
+  list-style: none;
+}
+
+/* 印と字の1行目は基線でそろえる。印は字を持たないので、下端が基線に乗る。
+   右端は、⋯ を持たない行も同じ幅を空けて「始める」をそろえる。 */
+.vacant-row {
+  --vacant-menu-room: 28px;
+  --vacant-pad-block: 3px;
+  --vacant-radius: 6px;
+  position: relative;
+  box-sizing: border-box;
+  display: flex;
+  gap: var(--session-sidebar-space);
+  align-items: baseline;
+  width: 100%;
+  padding: var(--vacant-pad-block) var(--vacant-menu-room) var(--vacant-pad-block)
+    var(--inline-control);
+  border-radius: var(--vacant-radius);
+  color: var(--ink-soft);
+  line-height: 14px;
+}
+.vacant-mark {
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border: 1px dashed var(--ink-quiet);
+  border-radius: var(--radius-round);
+}
+.vacant-text {
+  flex: 1 1 0;
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: var(--session-sidebar-space);
+  align-items: baseline;
+  min-width: 0;
+}
+.vacant-name,
+.vacant-note,
+.vacant-state {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.vacant-name {
+  color: var(--ink);
+}
+.vacant-note {
+  color: var(--ink-quiet);
+  font-size: 0.9em;
+}
+.vacant-state {
+  font-size: 0.9em;
+  font-variant-numeric: tabular-nums;
+}
+
+.vacant-start {
+  --size-element-sm: 18px;
+  flex: none;
+  padding-block: 0;
+  padding-inline: var(--inline-control);
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-pill);
+  font-size: var(--font-size-xs);
+  font-weight: normal;
+}
+/* 高くした「始める」の中央に、⋯ の高さをそろえる。 */
+@media (max-width: 760px) and (pointer: coarse) {
+  .vacant-row {
+    --row-menu-top: 10px;
+  }
+  .vacant-start {
+    --size-element-sm: 32px;
+  }
+}
+.row-notice {
+  margin: 0;
+  padding: 0 var(--inline-control) var(--stack-tight);
+  color: var(--state-ng);
+  overflow-wrap: anywhere;
+}
+
+/* 左端を、セッションの行の本文（顔の右）にそろえる。 */
+.lane-row {
+  --lane-indent: 40px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--inline-tight);
+  align-items: baseline;
+  padding: var(--session-sidebar-row-gap) var(--session-sidebar-space) var(--stack-tight)
+    var(--lane-indent);
+  color: var(--ink-quiet);
+  font-size: 0.9em;
+}
+.lane-task {
+  color: var(--ink-soft);
+  font-weight: 600;
+}
+.lane-note {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}

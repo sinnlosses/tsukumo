@@ -89,7 +89,7 @@ describe("createSessionManager", () => {
       const { manager, stub, entries } = startDiagnosticManagerWithStub()
 
       stub.emit({ kind: "turn-started" })
-      manager.close()
+      void manager.close()
 
       expect(sessionEventEntries(entries).map((entry) => entry.kind)).toEqual(["turn-started"])
     })

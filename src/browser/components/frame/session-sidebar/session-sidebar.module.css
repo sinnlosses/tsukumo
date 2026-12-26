@@ -1,4 +1,4 @@
-/* 本体のページの左のセッションのサイドバー（頭・行）。
+/* 本体のページの左のセッションのサイドバー（頭・群）。
    寸法と字の段はハブのサイドバーと同じ（`docs/architecture/screen-design/hub-page.md`「サイドバーの頭」）。
    並べたときは窓の左端に固定し、幅は `:root` の `--session-sidebar-room` を読む。重なりは画面のナビの帯（`z-index: 20`）のすぐ下で、帯から開く面に隠れる。
    本体 `.sidebar-body` だけが縦にスクロールし、狭い幅の並びはサイドバーの幅のコンテナクエリで決める。 */
@@ -58,18 +58,10 @@
 
 .sidebar-body {
   flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: var(--gutter-region);
   min-height: 0;
   overflow-y: auto;
   padding: var(--stack-block) 0 var(--session-sidebar-inset);
-}
-/* 触れる端末では、Astryx のボタンが見えない押す範囲を 44px まで広げ、⋯ の分が一覧の右端を越える。
-   左右の余白をここに持たせて端で切り、`.sidebar-body` が横にスクロールしないようにする。 */
-.sidebar-rows {
-  display: flex;
-  flex-direction: column;
-  gap: var(--session-sidebar-row-gap);
-  margin: 0;
-  padding: 0 var(--session-sidebar-space);
-  overflow-x: clip;
-  list-style: none;
 }

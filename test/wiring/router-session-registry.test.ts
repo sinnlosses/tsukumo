@@ -7,6 +7,8 @@ import type { SessionManager } from "../../src/server/session/core/session-manag
 import { subscribeSessionOverviews } from "../../src/server/session/core/session-overview-subscription.ts"
 import { createSessionRegistryCommands } from "../../src/server/session/core/session-registry-command.ts"
 import { createSessionRegistry } from "../../src/server/session/core/session-registry.ts"
+import { occupySessionPlace } from "../../src/server/worktree/core/session-opening.ts"
+import { createWorktreeActivities } from "../../src/server/worktree/core/worktree-activity.ts"
 import { FRAME_ERROR_REASON } from "../../src/shared/frame-error-reason.ts"
 import type { SessionOverviewChange } from "../../src/shared/session/session-overview.ts"
 import type { SessionWorkplace } from "../../src/wiring/session-workplace.ts"
@@ -14,6 +16,7 @@ import { createServerClient, refusalOf } from "../fixture/command-client.ts"
 import type { StubDriver } from "../fixture/session-driver.ts"
 import { startManagerWithStub } from "../fixture/session-manager.ts"
 import { checkedSessionSlot } from "../fixture/session-slot.ts"
+import { fakeWorktreeRepository } from "../fixture/worktree-list.ts"
 
 type Session = { readonly manager: SessionManager; readonly workplace: SessionWorkplace }
 
@@ -22,9 +25,18 @@ const STARTUP_WORKPLACE: SessionWorkplace = {
   inheritedEnv: { FICTIONAL: "架空の環境" },
 }
 
+/** 作業ツリーの一覧に並ぶ、起動時の件とは別のリポジトリ。 */
+const REPOSITORY = fakeWorktreeRepository({
+  worktrees: [
+    { path: "/架空/本体", removable: false },
+    { path: "/架空/lane", lane: { task: "架空甲", state: "ACTIVE" }, removable: false },
+  ],
+})
+
 /** 起動時の1件が並んだサーバ。`failing` のあいだは、加える件を起こせない。 */
 async function start() {
   const sessions = createSessionRegistry<Session>()
+  const activities = createWorktreeActivities()
   const launched: { readonly workplace: SessionWorkplace; readonly stub: StubDriver }[] = []
   const failures: unknown[] = []
   const server = { failing: false }
@@ -45,6 +57,15 @@ async function start() {
     subscribeOverviews: (send) => subscribeSessionOverviews({ sessions, now: () => 0 }, send),
     sessionRegistry: createSessionRegistryCommands<SessionWorkplace>({
       sessions,
+      occupyWorkplace: (cwd) =>
+        occupySessionPlace(cwd, {
+          activities,
+          openedWorkplace: (opened) =>
+            sessions.entries().find(({ entry }) => entry.workplace.cwd === opened)?.entry.workplace,
+          readRepositories: () => Promise.resolve([REPOSITORY]),
+          workplaceAt: (listed) => ({ cwd: listed, inheritedEnv: {} }),
+          realPathOf: (path) => Promise.resolve(path),
+        }),
       addAt,
       reportFailure: (error) => failures.push(error),
     }),
@@ -52,6 +73,7 @@ async function start() {
   const overviews = (await client.frame.overviews())[Symbol.asyncIterator]()
   return {
     client,
+    activities,
     launched,
     failures,
     server,
@@ -87,10 +109,21 @@ describe("sessionRegistry.add", () => {
     ])
   })
 
-  it("レジストリに無い cwd は断り、駆動を起こさない", async () => {
+  it("作業ツリーの一覧にある cwd なら、セッションの無い作業ツリーでも起こす", async () => {
     const { client, launched } = await start()
 
-    for (const cwd of ["/別の作業ツリー", `${STARTUP_WORKPLACE.cwd}/`]) {
+    expect(await client.sessionRegistry.add({ cwd: "/架空/本体" })).toBe(2)
+
+    expect(launched.map(({ workplace }) => workplace.cwd)).toEqual([
+      STARTUP_WORKPLACE.cwd,
+      "/架空/本体",
+    ])
+  })
+
+  it("レジストリにも一覧にも無い cwd とレーンは断り、駆動を起こさない", async () => {
+    const { client, launched } = await start()
+
+    for (const cwd of ["/別の作業ツリー", `${STARTUP_WORKPLACE.cwd}/`, "/架空/lane"]) {
       expect(await client.sessionRegistry.add({ cwd }).catch(refusalOf)).toEqual({
         ok: false,
         reason: FRAME_ERROR_REASON.sessionAddCwdUnlisted,
@@ -100,8 +133,8 @@ describe("sessionRegistry.add", () => {
     expect(launched).toHaveLength(1)
   })
 
-  it("起こせなければ定型文で断り、失敗を記録の口へ渡し、番号を空ける", async () => {
-    const { client, failures, server } = await start()
+  it("起こせなければ定型文で断り、失敗を記録の口へ渡し、番号と作業ツリーの占有を空ける", async () => {
+    const { client, activities, failures, server } = await start()
     const { cwd } = STARTUP_WORKPLACE
 
     server.failing = true
@@ -112,6 +145,9 @@ describe("sessionRegistry.add", () => {
     server.failing = false
 
     expect(failures).toHaveLength(1)
+    const releaseRemoval = activities.occupyForRemoval(cwd)
+    expect(releaseRemoval).toBeDefined()
+    releaseRemoval?.()
     expect(await client.sessionRegistry.add({ cwd })).toBe(2)
   })
 })

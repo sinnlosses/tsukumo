@@ -188,7 +188,7 @@ export function startSdkDriver(given: SessionDriverOptions): AwakeDriver {
   }
 
   void applyNeutralOutputStyle(session)
-  void relayMessages({
+  const relayed = relayMessages({
     session,
     options,
     reportGate,
@@ -275,6 +275,7 @@ export function startSdkDriver(given: SessionDriverOptions): AwakeDriver {
       denials.clear()
       input.end()
       session.close()
+      return relayed
     },
   }
 }

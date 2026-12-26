@@ -10,7 +10,8 @@ import { sessionSlotSchema } from "../session/session-slot.ts"
 export const sessionRegistryContract = {
   /**
    * 新規のセッションを1件起こして並びの末尾に加え、その番号を返す。
-   * `cwd` はレジストリにある件の cwd と同じ文字列だけを受け、作業場所（引き継ぐ環境を含む）もその件のものを使う。
+   * `cwd` は、レジストリにある件の cwd と同じ文字列か、`worktree.list` にあるレーンでない作業ツリーのパスだけを受ける。
+   * レジストリにある件と同じなら、作業場所（引き継ぐ環境を含む）もその件のものを使う。
    */
   add: oc
     .errors(COMMAND_ERRORS)

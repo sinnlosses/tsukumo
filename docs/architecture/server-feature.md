@@ -40,6 +40,7 @@
 | `item/`             | キャラビューの席に置くアイテム。一覧と席の保存先の読み書き・素材を配る判断                                                                                                         |
 | `architecture-map/` | アーキテクチャの地図。地図のファイルの読み込みと契約の検証・縮尺ごとの箱とエッジの束ね・地図を引く手続き                                                                           |
 | `auto-memory/`      | 自動の記憶。コンテキストの内訳から決めた保存先の読み・頭の読み手と並び・閲覧の手続き                                                                                               |
+| `worktree/`         | リポジトリの作業ツリー。開いたことのあるリポジトリの覚え・一覧とレーンと様子の読み・作成・消す前の検査と削除・パスごとの進行中の操作の占有                                         |
 
 **機能の下限**: 機能は `core/` と `adapter/` の両方を持つか、`src/shared/<機能>/` を持つ。どちらも
 満たさないまとまりは機能にせず、読み手の機能へ入れる。例外は名指しの3つ（`question`・`system-prompt`・
@@ -124,6 +125,7 @@
 | `session-driver`      | `report` `work-plan` `question` `architecture-map`                                                                                                                                                   |
 | `diary`               | `repository`                                                                                                                                                                                         |
 | `achievement`         | `repository`                                                                                                                                                                                         |
+| `worktree`            | `repository` `usage`                                                                                                                                                                                 |
 | そのほか              | —（葉。`diagnostic` `character-pack` `host` `repository` `recommendation` `checkout` `welcome-greeting` `workflow-setting` `report` `item` `architecture-map` `auto-memory` `work-plan` `question`） |
 
 <!-- feature-edge-table:end -->

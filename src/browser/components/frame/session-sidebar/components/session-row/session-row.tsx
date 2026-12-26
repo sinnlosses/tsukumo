@@ -215,9 +215,11 @@ export function SlotRow(
     readonly busy: boolean
   } & (
     | { readonly status: "starting" }
-    | { readonly status: "failed"; readonly onOpenLog: () => void }
+    /** `onOpenLog` が無ければ「ログを開く」を出さない。 */
+    | { readonly status: "failed"; readonly onOpenLog?: () => void }
   ),
 ): ReactElement {
+  const onOpenLog = props.status === "failed" ? props.onOpenLog : undefined
   return (
     <div
       className={styles["slot-row"]}
@@ -241,7 +243,7 @@ export function SlotRow(
         </span>
         <span className={styles["slot-note"]}>
           <span className={styles["slot-note-text"]}>{props.note}</span>
-          {props.status === "failed" && (
+          {onOpenLog !== undefined && (
             <Button
               variant="ghost"
               size="label"
@@ -250,7 +252,7 @@ export function SlotRow(
               disclosure={{ kind: "none" }}
               ariaLabel={`${props.name}のログを開く`}
               className={styles["open-log"]}
-              onClick={props.onOpenLog}
+              onClick={onOpenLog}
             >
               ログを開く
             </Button>

@@ -1,0 +1,134 @@
+/* 作業ツリーの操作のダイアログ（「セッションを追加」・作業ツリーの削除）。地と枠は確認の部品にそろえる。
+   字は省かない。1行に収まらない添え字は次の行へ送り、長いパスは途中で折り返す。
+   狭い画面で中身が画面より高くなったら、本文だけを縦にスクロールし、題とボタンは残す。 */
+.worktree-dialog {
+  --worktree-dialog-height: calc(100dvh - 3rem);
+  box-sizing: border-box;
+  width: min(35rem, calc(100vw - 3rem));
+  max-height: var(--worktree-dialog-height);
+  padding: 0;
+  border: none;
+  border-radius: var(--radius-lg);
+  background: transparent;
+  color: var(--ink);
+  font-size: var(--font-secondary);
+}
+.surface {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  max-height: var(--worktree-dialog-height);
+  min-width: 0;
+  padding: var(--stack-group);
+}
+.head,
+.body,
+.fields {
+  display: flex;
+  flex-direction: column;
+  gap: var(--stack-block);
+  min-width: 0;
+}
+.head {
+  overflow-wrap: anywhere;
+}
+/* 塊の間は `gap` でなく下の余白で空ける。
+   触れる端末で Astryx の部品が下へ広げる見えない押す範囲を、本文のスクロールの箱の中に収めるため。 */
+.head,
+.body {
+  padding-block-end: var(--stack-group);
+}
+.body {
+  overflow-y: auto;
+}
+.places {
+  display: inline-flex;
+  align-self: flex-start;
+}
+
+.field-row {
+  display: grid;
+  grid-template-columns: 7rem minmax(0, 1fr);
+  gap: var(--inline-control);
+  align-items: center;
+}
+.field-label {
+  color: var(--ink-soft);
+  font-size: var(--font-size-xs);
+}
+.field-control {
+  --field-input-basis: 10rem;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--stack-tight) var(--inline-control);
+  align-items: center;
+  min-width: 0;
+}
+.field-control > :first-child {
+  flex: 1 1 var(--field-input-basis);
+  min-width: 0;
+}
+.field-hint {
+  flex: 0 1 auto;
+  min-width: 0;
+  color: var(--ink-quiet);
+  font-size: var(--font-size-xs);
+  overflow-wrap: anywhere;
+}
+.where {
+  margin: 0;
+  padding: var(--stack-tight) var(--inline-control);
+  border-radius: var(--radius-md);
+  background: var(--surface-raised);
+  color: var(--ink-soft);
+  font-size: var(--font-size-xs);
+  overflow-wrap: anywhere;
+}
+.where-path {
+  color: var(--ink);
+  font-family: var(--font-mono);
+}
+.reason {
+  margin: 0;
+  color: var(--state-ng);
+  font-size: var(--font-size-xs);
+  overflow-wrap: anywhere;
+}
+
+/* 左の罫と太字で、帯の地は面より1段明るい。 */
+.alert {
+  margin: 0;
+  padding: var(--stack-tight) var(--inline-control);
+  border-inline-start: 3px solid var(--state-ng);
+  background: var(--surface-raised);
+  color: var(--ink);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.notice {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+/* ボタンは右寄せで、押すほうを端に置く。注は残りの幅を取って左端に寄り、狭い幅ではボタンの上の行へ移る。 */
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--inline-control);
+  align-items: center;
+  justify-content: flex-end;
+}
+.actions-note {
+  flex: 1 1 auto;
+  color: var(--ink-quiet);
+  font-size: var(--font-size-xs);
+}
+/* 箱だけ（高さ・余白・角丸）。顔は `<Button>` が持つ。 */
+.action {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--inline-control);
+  padding-block: var(--stack-tight);
+  padding-inline: var(--gutter-region);
+  border-radius: var(--radius-md);
+}

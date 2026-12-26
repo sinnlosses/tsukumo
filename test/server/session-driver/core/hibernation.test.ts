@@ -12,6 +12,7 @@ import type { HibernationFootprint } from "../../../../src/shared/diagnostic/hib
 import type { SessionEvent } from "../../../../src/shared/session/session-event.ts"
 import type { PlanUsageReport } from "../../../../src/shared/usage/plan-usage.ts"
 import { readyContextUsage } from "../../../fixture/context-usage.ts"
+import { isPending } from "../../../fixture/pending-promise.ts"
 import { notApplicablePlanUsage, readyPlanUsage } from "../../../fixture/plan-usage.ts"
 import {
   createStubDriver,
@@ -234,6 +235,7 @@ describe("createHibernatingDriver", () => {
         ...createStubDriver().driver,
         close: () => {
           onEvent(SESSION_ENDED)
+          return Promise.resolve()
         },
       }),
       start: { kind: "new" },
@@ -280,11 +282,33 @@ describe("createHibernatingDriver", () => {
     const { driver, launched } = hibernating()
     driver.hibernate({})
 
-    driver.close()
+    void driver.close()
     driver.prompt(outgoingPrompt("架空の依頼"), "request")
 
     expect(launched).toHaveLength(1)
     expect(driver.ended()).toBe(true)
+  })
+
+  it("close の約束は、休止で閉じた駆動の閉じ終わりまで解けない", async () => {
+    const innerClosing = Promise.withResolvers<void>()
+    const driver = createHibernatingDriver({
+      launch: (): AwakeDriver => ({
+        ...createStubDriver().driver,
+        close: () => innerClosing.promise,
+      }),
+      start: { kind: "new" },
+      settings: SETTINGS,
+      onEvent: () => {},
+      now: () => 0,
+      diagnose: () => {},
+    })
+    driver.hibernate({})
+
+    const closing = driver.close()
+
+    expect(await isPending(closing)).toBe(true)
+    innerClosing.resolve()
+    expect(await isPending(closing)).toBe(false)
   })
 
   it("起こすたびに、休止していた ms・最初の session-info までの ms・最初のモデルの出力までの ms を1行の足跡に書く", () => {
@@ -318,7 +342,7 @@ describe("createHibernatingDriver", () => {
     driver.prompt(outgoingPrompt("架空の依頼"), "request")
     advance(800)
 
-    driver.close()
+    void driver.close()
 
     expect(footprints).toEqual([{ flow: "hibernation", at: 5000, hibernatedMs: 5000 }])
   })

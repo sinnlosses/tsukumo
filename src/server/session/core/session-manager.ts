@@ -92,6 +92,8 @@ export function createSessionManager(options: SessionManagerOptions): SessionMan
     },
     "immediate",
   )
+  // 起こし直しで閉じた前の代の、閉じ終わり。
+  let retired: Promise<unknown> = Promise.resolve()
   const taskWatcher = options.watchTasks((event) => {
     generation.emit(event)
   })
@@ -104,7 +106,7 @@ export function createSessionManager(options: SessionManagerOptions): SessionMan
    */
   const restart = async (request: SessionLaunchRequest): Promise<DispatchResult> => {
     try {
-      generation.close()
+      retired = Promise.all([retired, generation.close()])
       experienceMetric.noteRestart()
       const state = stateBox.current()
       modeSessions = rememberedModeSessions(modeSessions, state, request)
@@ -183,10 +185,11 @@ export function createSessionManager(options: SessionManagerOptions): SessionMan
     close: () => {
       closed = true
       subscribers.clear()
-      generation.close()
+      const closing = Promise.all([retired, generation.close()])
       taskWatcher.close()
       consolidation.abort()
       diagnostic.flush()
+      return closing.then(() => {})
     },
   }
 }

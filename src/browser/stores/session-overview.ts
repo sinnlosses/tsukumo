@@ -7,7 +7,7 @@ import { create } from "zustand"
 
 import type { SessionOverview } from "../../shared/session/session-overview.ts"
 import { type SessionSlot, sessionSlotSchema } from "../../shared/session/session-slot.ts"
-import { queryClient } from "../lib/query-client.ts"
+import { isServerWideQuery, queryClient } from "../lib/query-client.ts"
 import { sessionPreference } from "../utils/local-preference.ts"
 import { writeHashRoute } from "./location-hash.ts"
 
@@ -25,7 +25,7 @@ type SessionOverviewStoreState = {
   readonly switchCount: number
   readonly putOverviews: (overviews: readonly SessionOverview[]) => void
   /**
-   * 描く件を替える。別の件に替わったら、出している画面を会話の画面へ戻し、`/rpc` の答えを新しい件から取り直す。
+   * 描く件を替える。別の件に替わったら、出している画面を会話の画面へ戻し、`/rpc` の答えのうちセッションごとのものを新しい件から取り直す。
    * 閉じた番号は次に加えた件が使い回すので、`gone` からは同じ番号でも替わったことにする。
    */
   readonly showSlot: (slot: SessionSlot) => void
@@ -66,7 +66,7 @@ export const useSessionOverview = create<SessionOverviewStoreState>()((set, get)
       pack: { kind: "in-use" },
       achievementDate: { kind: "today" },
     })
-    void queryClient.resetQueries()
+    void queryClient.resetQueries({ predicate: (query) => !isServerWideQuery(query) })
   },
 }))
 

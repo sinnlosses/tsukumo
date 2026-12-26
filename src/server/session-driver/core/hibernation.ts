@@ -80,6 +80,8 @@ export function createHibernatingDriver(options: {
   // 中の駆動は起こされている途中にも同期でイベントを流すので、今の駆動の番号は相の外で数え、相は起こす前に置いておく。
   let epoch = 0
   let phase: HibernationPhase = { kind: "closed" }
+  // 休止で閉じた駆動の子も、休止した直後はまだ動いている。
+  let lastClosing = Promise.resolve()
   let lastContextUsage: ContextUsageReport = UNAVAILABLE_CONTEXT_USAGE
   // 休止中に返すプラン使用量。読めた値には読めた時刻を付けておき、今取った値として見えないようにする。
   let lastPlanUsage: PlanUsageReport = UNAVAILABLE_PLAN_USAGE
@@ -100,7 +102,7 @@ export function createHibernatingDriver(options: {
 
   const leave = (awake: Awake): void => {
     epoch += 1
-    awake.inner.close()
+    lastClosing = awake.inner.close()
     if (awake.wake !== undefined) {
       options.diagnose(footprintOf(awake.wake))
     }
@@ -236,6 +238,7 @@ export function createHibernatingDriver(options: {
         leave(phase)
       }
       phase = { kind: "closed" }
+      return lastClosing
     },
     hibernate: (carry) => {
       // 終わった駆動を休止すると、落ちたセッションが次の依頼で生き返る。

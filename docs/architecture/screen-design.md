@@ -86,7 +86,7 @@
 | `docs/architecture/screen-design/report-head.md`                             | レポートの頭の合図の行（検証結果・フェーズごとの時間）、ファイルの部品、レポートの部品のあき。                                                                                             |
 | `docs/architecture/screen-design/report-review.md`                           | 保存した最終レポートを開き直して読むページ（配置・情報の置き場・一覧と絞り込み・紙・舞台・聞く・消す・狭い幅）。                                                                           |
 | `docs/architecture/screen-design/scene-behavior.md`                          | 場面ごとのキャラビューの吹き出し・表情・動きの早見表と、13.13 の採らなかった案。                                                                                                           |
-| `docs/architecture/screen-design/session-sidebar.md`                         | 本体のページの左に置くセッションのサイドバーの置き方と段、情報の置き場、頭と行、行の中の答え、選択とフォーカス、キー、幅、閉じる操作。                                                     |
+| `docs/architecture/screen-design/session-sidebar.md`                         | 本体のページの左に置くセッションのサイドバーの置き方と段、情報の置き場、頭と群と行、行の中の答え、選択とフォーカス、キー、幅、閉じる操作、作業ツリーの作成と削除。                         |
 | `docs/architecture/screen-design/setting-place.md`                           | 帯・サイドバー・歯車・キャラクター画面への割り振り、新しいセッションの既定、話しかける間合い、演出の速さ、キャラクターの切り替えの覚え方（13.6 設定の配置先の前半）。                      |
 | `docs/architecture/screen-design/stage-and-paper-yardstick.md`               | 「舞台と紙」（案A）に作り直す画面の6場面（迎える・頼む・待つ・答える・読む・戻る）ごとの合格の画・数の物差しと目標・手本の製品と、作り直す前の画面の値。                                   |
 | `docs/architecture/screen-design/task-intake.md`                             | サイドバーの受付の欄（配置・作業先の選択・処理中と失敗の行・狭い幅）と、受付から来たドラフトの印・受け取った時刻・依頼の文の表示位置。                                                     |
