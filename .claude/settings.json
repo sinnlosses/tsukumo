@@ -3,8 +3,10 @@
     "TASK_WORKFLOW_TRACKER_TIMEOUT": "60"
   },
   "skillOverrides": {
+    "anthropic-skills:android-widget-builder": "user-invocable-only",
     "anthropic-skills:computer-use": "name-only",
     "anthropic-skills:deep-research": "name-only",
+    "anthropic-skills:iphone-widget-builder": "user-invocable-only",
     "anthropic-skills:skill-creator": "name-only",
     "archify": "name-only",
     "benchmark-checklist": "name-only",
@@ -19,7 +21,6 @@
     "fewer-permission-prompts": "name-only",
     "google-workspace": "name-only",
     "grilling": "name-only",
-    "html-comparison": "name-only",
     "import-memory": "name-only",
     "init": "name-only",
     "keybindings-help": "name-only",
@@ -33,7 +34,6 @@
     "security-review": "name-only",
     "simplify": "name-only",
     "skill-creator": "name-only",
-    "tsukumo:token-usage-diet": "name-only",
     "update-config": "name-only",
     "writing-for-agents": "name-only",
     "xlsx": "name-only"
