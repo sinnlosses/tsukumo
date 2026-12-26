@@ -19,6 +19,7 @@ describe("taskReadiness", () => {
     urgency: "normal",
     body: "",
     location: { kind: "none" },
+    createdAtEpochMilliseconds: 0,
   })
 
   it("todo 以外は判定しない", () => {

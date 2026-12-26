@@ -116,6 +116,7 @@ describe("Turn（タスク見出し行と見出し）", () => {
             urgency: "normal",
             body: "",
             location: { kind: "none" },
+            createdAtEpochMilliseconds: 0,
           },
         ],
       },

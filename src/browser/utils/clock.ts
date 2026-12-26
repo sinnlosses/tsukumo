@@ -34,6 +34,11 @@ export function clockDateTime(at: Temporal.ZonedDateTime): string {
   return at.toString({ timeZoneName: "never", smallestUnit: "minute" })
 }
 
+/** `M/D HH:MM`（年は出さない）。 */
+export function monthDayTime(at: Temporal.ZonedDateTime): string {
+  return `${String(at.month)}/${String(at.day)} ${clockTime(at)}`
+}
+
 /** 戻る時刻の字。今日なら `HH:MM`、別の日なら `M/D HH:MM`（読む人のタイムゾーンで）。 */
 export function dayAwareClockTime(epochMilliseconds: number, now: number): string {
   const timeZone = localTimeZoneId()

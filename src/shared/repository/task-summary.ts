@@ -62,6 +62,7 @@ export type TaskSummaryItem = {
   /** タスクの本文（Markdown）。本文が無い課題でも空文字列で持つ（`undefined` にしない）。 */
   readonly body: string
   readonly location: TaskLocation
+  readonly createdAtEpochMilliseconds: number
 }
 
 /** タスクを束ねるエピック。一覧の行（{@link TaskSummaryItem}）には含まない。 */

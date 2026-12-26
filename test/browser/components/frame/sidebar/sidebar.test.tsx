@@ -109,6 +109,7 @@ function listTask(id: string, status: string): TaskSummaryItem {
     urgency: "normal",
     body: "",
     location: { kind: "none" },
+    createdAtEpochMilliseconds: 0,
   }
 }
 

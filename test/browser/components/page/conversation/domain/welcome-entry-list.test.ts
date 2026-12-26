@@ -42,6 +42,7 @@ function task(id: string, status: string, waitingFor: readonly string[]): TaskSu
     urgency: "normal",
     body: "",
     location: { kind: "none" },
+    createdAtEpochMilliseconds: 0,
   }
 }
 

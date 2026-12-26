@@ -64,7 +64,8 @@
             "body": "## 目的・背景\n\n架空の本文で、実物のタスクではない。\n",
             "location": {
               "kind": "none"
-            }
+            },
+            "createdAtEpochMilliseconds": 1768348800000
           },
           {
             "id": "T-002",
@@ -81,7 +82,8 @@
             "body": "## 目的・背景\n\n架空の本文で、実物のタスクではない。\n",
             "location": {
               "kind": "none"
-            }
+            },
+            "createdAtEpochMilliseconds": 1768348860000
           },
           {
             "id": "T-003",
@@ -98,7 +100,8 @@
             "body": "## 目的・背景\n\n架空の本文で、実物のタスクではない。\n",
             "location": {
               "kind": "none"
-            }
+            },
+            "createdAtEpochMilliseconds": 1768348920000
           }
         ],
         "removed": [],

@@ -35,6 +35,7 @@ const READY_TASK: TaskSummaryItem = {
   urgency: "normal",
   body: "",
   location: { kind: "none" },
+  createdAtEpochMilliseconds: 0,
 }
 
 /** 着手できるタスクが1件と、いまのセッションの前のセッションが1件ある帳面。 */

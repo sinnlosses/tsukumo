@@ -61,6 +61,7 @@ describe("ReportHead のタスクID", () => {
             urgency: "normal",
             body: "",
             location: { kind: "none" },
+            createdAtEpochMilliseconds: 0,
           },
         ]),
       }),

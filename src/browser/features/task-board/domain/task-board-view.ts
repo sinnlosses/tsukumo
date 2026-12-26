@@ -166,6 +166,12 @@ export type DraftSortCard = {
   readonly choice: DraftSortChoice
   /** 却下の理由（1行）。却下でない札でも持つ。 */
   readonly reason: string
+  /** 登録からの経過（`age` は暦日の差の字、`title` は登録の日時、`dateTime` は `<time>` の属性）。 */
+  readonly registered: {
+    readonly age: string
+    readonly title: string
+    readonly dateTime: string
+  }
 }
 
 /** ドラフトの分類の場面の中身（札と下端の口）。 */

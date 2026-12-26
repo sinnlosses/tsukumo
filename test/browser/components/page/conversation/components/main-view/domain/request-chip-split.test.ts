@@ -25,6 +25,7 @@ function item(id: string, summary: string): TaskSummaryItem {
     urgency: "normal",
     body: "",
     location: { kind: "none" },
+    createdAtEpochMilliseconds: 0,
   }
 }
 

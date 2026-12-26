@@ -91,6 +91,7 @@ const SESSION = {
         urgency: "normal",
         body: "",
         location: { kind: "none" },
+        createdAtEpochMilliseconds: 0,
       },
     ],
   },

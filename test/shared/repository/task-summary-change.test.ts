@@ -26,6 +26,7 @@ const item = (id: string, summary = `架空の${id}`): TaskSummaryItem => ({
   urgency: "normal",
   body: "",
   location: { kind: "none" },
+  createdAtEpochMilliseconds: 0,
 })
 
 const known = (...items: readonly TaskSummaryItem[]): TaskSummaryResult => ({

@@ -84,6 +84,7 @@ describe("ドラフトの分類（サイドシート）", () => {
     expect(sheet()?.textContent).toContain("ドラフトを仕分ける")
     expect(screen.getAllByRole("radiogroup")).toHaveLength(3)
     expect(sheet()?.textContent).toContain("架空の本文の頭")
+    expect(screen.getAllByTitle(/^\d+\/\d+ \d\d:\d\d に登録$/)).toHaveLength(3)
     expect(isLater("X-004")).toBe(true)
     expect(sheet()?.textContent).toContain("あとで 3 件")
     expect(screen.getByRole("button", { name: "頼む" }).getAttribute("aria-disabled")).toBe("true")

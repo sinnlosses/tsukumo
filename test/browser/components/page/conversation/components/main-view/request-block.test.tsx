@@ -29,6 +29,7 @@ const TASK: TaskSummaryItem = {
   urgency: "normal",
   body: "",
   location: { kind: "none" },
+  createdAtEpochMilliseconds: 0,
 }
 
 const KNOWN: TaskSummaryResult = { kind: "known", items: [TASK], omittedClosedCount: 0 }

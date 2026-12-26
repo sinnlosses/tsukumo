@@ -147,6 +147,7 @@ describe("nextTaskOf", () => {
     urgency: "normal",
     body: "",
     location: { kind: "none" },
+    createdAtEpochMilliseconds: 0,
   })
 
   it("一覧が読めていれば、おすすめの順の先頭の着手できる札", () => {

@@ -60,6 +60,7 @@ export function fakeTaskItem(
     urgency: "normal",
     body: "",
     location: { kind: "none" },
+    createdAtEpochMilliseconds: 0,
     ...rest,
   }
 }

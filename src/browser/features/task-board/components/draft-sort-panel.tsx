@@ -115,6 +115,13 @@ function DraftSortCardItem(props: {
         {card.difficulty !== undefined && (
           <TaskDifficultyWord difficulty={card.difficulty} scale={false} />
         )}
+        <time
+          className={styles["draft-sort-age"]}
+          dateTime={card.registered.dateTime}
+          title={card.registered.title}
+        >
+          {card.registered.age}
+        </time>
       </p>
       <h3 className={styles["draft-sort-summary"]}>
         <TaskSummaryText parts={card.summary} />

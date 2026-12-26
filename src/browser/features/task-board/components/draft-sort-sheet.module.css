@@ -41,6 +41,10 @@
   color: var(--ink-soft);
   font-size: var(--font-label);
 }
+.draft-sort-age {
+  margin-left: auto;
+  white-space: nowrap;
+}
 .draft-sort-summary {
   margin: 0;
   font-size: var(--font-secondary);

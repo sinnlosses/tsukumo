@@ -4,16 +4,13 @@
 // 一覧（`SessionState.sessions`）は軽いもの（ID・見出し・時刻）だけで、依頼の数・要約・最後のセリフは選んだ1件ぶんだけ取りに行く（`useSessionDigest`）。
 
 import type { SessionId } from "../../../../../shared/session/session-id.ts"
-import {
-  monthDayTime,
-  type SessionSwitcherRow,
-} from "../../../../features/session-switcher/session-switcher-row.ts"
+import type { SessionSwitcherRow } from "../../../../features/session-switcher/session-switcher-row.ts"
 import { useSessionRows } from "../../../../features/session-switcher/use-session-row-list.ts"
 import { useSessionSwitch } from "../../../../features/session-switcher/use-session-switch.ts"
 import { useExternalSync } from "../../../../hooks/use-external-sync.ts"
 import { startNewSession } from "../../../../stores/new-session-return.ts"
 import { useSessionSwitcherRequest } from "../../../../stores/session-switcher-request.ts"
-import { nowEpochMilliseconds, zonedDateTime } from "../../../../utils/clock.ts"
+import { monthDayTime, nowEpochMilliseconds, zonedDateTime } from "../../../../utils/clock.ts"
 import { returnFocus } from "../../../../utils/focus-return.ts"
 import { SESSION_TAG_DOM_ID } from "../domain/session-tag-dom-id.ts"
 import { useCloseOnScreenChange } from "./use-close-on-screen-change.ts"

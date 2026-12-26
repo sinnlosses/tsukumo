@@ -133,6 +133,8 @@ function plainTodo(id: string, summary: string): Record<string, unknown> {
     urgency: "normal",
     body: "",
     location: { kind: "none" },
+    // `openIssue` が既定で持つ作成時刻。
+    createdAtEpochMilliseconds: Temporal.Instant.from("2026-01-14T00:00:00Z").epochMilliseconds,
   }
 }
 
@@ -164,7 +166,12 @@ describe("watchTaskSummary", () => {
           dependencies: ["T-010"],
           waitingFor: ["T-010"],
         },
-        { ...plainTodo("T-010", "未着手"), labels: ["任意のタグ"] },
+        {
+          ...plainTodo("T-010", "未着手"),
+          labels: ["任意のタグ"],
+          createdAtEpochMilliseconds:
+            Temporal.Instant.from("2026-01-13T00:00:00Z").epochMilliseconds,
+        },
       ),
     ])
   })

@@ -86,6 +86,7 @@ describe("applySessionEvent", () => {
         urgency: "normal",
         body: "",
         location: { kind: "none" },
+        createdAtEpochMilliseconds: 0,
       },
     ]
     const known = { kind: "known", items, omittedClosedCount: 0 } as const

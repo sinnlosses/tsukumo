@@ -192,6 +192,7 @@ function taskSummaryItemOfBeadsIssue(
     urgency: issue.urgency,
     body: bodyOfBeadsIssue(issue),
     location: locationOfBeadsIssue(issue),
+    createdAtEpochMilliseconds: issue.createdAtEpochMilliseconds,
   }
 }
 

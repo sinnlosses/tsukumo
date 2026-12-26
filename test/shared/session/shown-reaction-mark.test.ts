@@ -76,6 +76,7 @@ const READY_TASK = {
   urgency: "normal",
   body: "",
   location: { kind: "none" },
+  createdAtEpochMilliseconds: 0,
 } as const satisfies TaskSummaryItem
 const TASKS = {
   kind: "tasks-changed",

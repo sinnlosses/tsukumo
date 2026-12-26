@@ -5,6 +5,7 @@ import { useState } from "react"
 
 import { FRAME_ERROR_REASON } from "../../../../shared/frame-error-reason.ts"
 import type { TaskSummaryItem } from "../../../../shared/repository/task-summary.ts"
+import { localTimeZoneId, nowEpochMilliseconds } from "../../../utils/clock.ts"
 import { draftSortCardsOf } from "../domain/draft-sort-sheet-content.ts"
 import {
   chooseDraftSort,
@@ -22,8 +23,14 @@ export function useDraftSort(
   turnRunning: boolean,
 ): { readonly panel: DraftSortPanelView; readonly reset: () => void } {
   const [sort, setSort] = useState<DraftSortState>(EMPTY_DRAFT_SORT)
-  const reset = (): void => {
+  // 登録からの経過の基準。場面を開いた時刻で、開いているあいだは動かさない。
+  const [openedAt, setOpenedAt] = useState(nowEpochMilliseconds)
+  const clearChoices = (): void => {
     setSort(EMPTY_DRAFT_SORT)
+  }
+  const onOpen = (): void => {
+    clearChoices()
+    setOpenedAt(nowEpochMilliseconds())
   }
   const tally = tallyDraftSort(
     drafts.map((task) => task.id),
@@ -31,7 +38,7 @@ export function useDraftSort(
   )
   return {
     panel: {
-      cards: draftSortCardsOf(drafts, sort),
+      cards: draftSortCardsOf(drafts, sort, openedAt, localTimeZoneId()),
       band:
         tally.planCount + tally.dropCount === 0
           ? { kind: "none", laterCount: tally.laterCount }
@@ -41,7 +48,7 @@ export function useDraftSort(
               dropCount: tally.dropCount,
               laterCount: tally.laterCount,
               ...(turnRunning ? { blockedReason: FRAME_ERROR_REASON.taskRequestDuringTurn } : {}),
-              onReset: reset,
+              onReset: clearChoices,
               onRequest: () => {
                 onRequest({ kind: "sort", request: tally.request })
               },
@@ -53,6 +60,6 @@ export function useDraftSort(
         setSort((current) => ({ ...current, reasons: { ...current.reasons, [id]: reason } }))
       },
     },
-    reset,
+    reset: onOpen,
   }
 }

@@ -3,7 +3,7 @@
 
 import type { SessionChoice, SessionPin } from "../../../shared/session/session-choice.ts"
 import type { SessionId } from "../../../shared/session/session-id.ts"
-import { clockTime, zonedDateTime } from "../../utils/clock.ts"
+import { clockTime, monthDayTime, zonedDateTime } from "../../utils/clock.ts"
 
 /** 一覧の日の区切り（見本の「今日」「昨日」「それより前」）。 */
 export type SessionSwitcherGroup = "today" | "yesterday" | "earlier"
@@ -63,11 +63,6 @@ export function switcherRow(
     ...(session.pin === undefined ? {} : { pin: session.pin }),
     occupiedElsewhere,
   }
-}
-
-/** `M/D HH:MM`（年は出さない。一覧に並ぶのは直近の作業だけ）。 */
-export function monthDayTime(at: Temporal.ZonedDateTime): string {
-  return `${String(at.month)}/${String(at.day)} ${clockTime(at)}`
 }
 
 function groupOf(date: Temporal.PlainDate, today: Temporal.PlainDate): SessionSwitcherGroup {

@@ -34,6 +34,7 @@ function taskOf(id: string, status: TaskSummaryStatus): TaskSummaryItem {
     urgency: "normal",
     body: "",
     location: { kind: "none" },
+    createdAtEpochMilliseconds: 0,
   }
 }
 

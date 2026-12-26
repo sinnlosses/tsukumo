@@ -27,6 +27,7 @@ function task(
     urgency: "normal",
     body: "",
     location: { kind: "none" },
+    createdAtEpochMilliseconds: 0,
     ...overrides,
   }
 }

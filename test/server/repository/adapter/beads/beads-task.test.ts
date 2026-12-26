@@ -111,10 +111,12 @@ describe("knownTaskSummaryOfBeadsIssues の一覧", () => {
         difficulty: "sonnet",
         loopable: "Y",
         workRepo: "架空の作業先",
+        createdAtEpochMilliseconds: 1_000,
       }),
     ])
 
     expect(item).toEqual({
+      createdAtEpochMilliseconds: 1_000,
       workRepo: "架空の作業先",
       id: "GH-12",
       summary: "架空の題",
