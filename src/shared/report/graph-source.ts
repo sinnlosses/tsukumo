@@ -208,9 +208,12 @@ export function readGraphSource(rawSource: string): GraphSourceReading {
       case "item": {
         const current = stack.at(-1)
         const owner = current?.id ?? -1
+        const ownedElsewhere = (name: string): boolean => (groupOf.get(name) ?? owner) !== owner
+        // ノードだけの行は所属の宣言なので、別の群の箱は書けない。エッジの端には書ける。
         if (
           current !== undefined &&
-          line.names.some(({ name }) => (groupOf.get(name) ?? owner) !== owner)
+          line.names.length === 1 &&
+          line.names.some(({ name }) => ownedElsewhere(name))
         ) {
           brokenLines.push(index + 1)
           return
@@ -221,7 +224,7 @@ export function readGraphSource(rawSource: string): GraphSourceReading {
           }
           for (const { name } of line.names) {
             const at = nodes.findIndex((node) => node.name === name)
-            if (!current.members.includes(at)) {
+            if (!ownedElsewhere(name) && !current.members.includes(at)) {
               current.members.push(at)
               groupOf.set(name, owner)
             }

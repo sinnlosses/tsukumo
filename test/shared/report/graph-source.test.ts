@@ -113,6 +113,20 @@ describe("readGraphSource", () => {
       expect(readGraphSource("[外]\nA\n[内]\nA\n[]\n[]").brokenLines).toEqual([3, 4])
     })
 
+    it("群の中の、別の群の箱へのエッジは読み、箱は最初に出た群のままにする", () => {
+      const reading = readGraphSource("[甲]\nA -> B\n[]\n[乙]\nB -> C: 渡す\n[]")
+
+      expect(reading.groups.map(({ name, nodes }) => [name, nodes])).toEqual([
+        ["甲", [0, 1]],
+        ["乙", [2]],
+      ])
+      expect(reading.edges.map(({ from, to }) => [from, to])).toEqual([
+        [0, 1],
+        [1, 2],
+      ])
+      expect(reading.brokenLines).toEqual([])
+    })
+
     it("閉じ忘れの群は、中にノードがあれば群として読む", () => {
       expect(readGraphSource("[甲]\nA").groups).toEqual([
         { name: "甲", nodes: [0], inner: [], tone: "none" },

@@ -91,6 +91,28 @@ describe("reportViolations", () => {
       expect(reportRejectionText(violations)).toContain("2階層まで")
     })
 
+    it("別の群の箱どうしの矢印だけの囲みは broken-graph にし、理由と直し方を添える", () => {
+      const violations = reportViolations(
+        draft([
+          {
+            kind: "graph",
+            title: "",
+            direction: "TD",
+            legend: [],
+            source: "[甲]\nA -> B\n[]\n[乙]\nA -> B: 語\n[]",
+            fold: "",
+            aside: "",
+          },
+        ]),
+      )
+
+      expect(violations).toEqual([
+        { kind: "broken-graph", count: 1, faults: [{ block: 1, line: 4 }] },
+      ])
+      expect(reportRejectionText(violations)).toContain("別の群の箱どうしの矢印だけ")
+      expect(reportRejectionText(violations)).toContain("囲みの外に書く")
+    })
+
     it("graph の source に読めない行があれば broken-graph にし、位置だけで書き手の行は持たない", () => {
       const graph = (source: string): LeafComponent => ({
         kind: "graph",

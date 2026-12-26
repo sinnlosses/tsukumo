@@ -146,7 +146,7 @@ export function figureViolationMessage(violation: FigureViolation): string {
     case "mermaid-graph-notation":
       return `\`Graph\` の \`source\` に mermaid の記法が${violation.count}行ある。\`-->\`・\`-->|語|\`・\`id[名前]\` は読み替えて描いた。矢印は \`A -> B: 語\` と書く`
     case "broken-graph":
-      return `\`Graph\` の \`source\` に読めない行か、箱が1つも無い部品がある（${graphFaultPositions(violation.faults)}）。1行を \`A -> B: 語\` の形に直す（\`: 語\` は省略できる）。囲みは \`[群の名]\` 〜 \`[]\` で、内側を先に \`[]\` で閉じる入れ子は2階層まで（3階層以上と閉じ忘れは読めない）。箱の説明は \`名前 | 一\\n二\` の \`\\n\` で区切って3行まで（空の行も不可）`
+      return `\`Graph\` の \`source\` に読めない行か、箱が1つも無い部品がある（${graphFaultPositions(violation.faults)}）。1行を \`A -> B: 語\` の形に直す（\`: 語\` は省略できる）。囲みは \`[群の名]\` 〜 \`[]\` で、内側を先に \`[]\` で閉じる入れ子は2階層まで（3階層以上と閉じ忘れは読めない）。囲みには自分の箱が1つ以上要る。箱は最初に出た群に入り、別の群の箱は矢印の端には書けるが箱だけの行では書けない。別の群の箱どうしの矢印だけなら囲みの外に書く。箱の説明は \`名前 | 一\\n二\` の \`\\n\` で区切って3行まで（空の行も不可）`
     case "broken-timeline":
       return `\`Timeline\` の時刻に誤りがある（${timelineFaultPositions(violation.faults)}）。時刻は HH:MM・ISO の日時・分の数のどれか1つに統一し（日をまたぐなら ISO）、同じ lane の行は start の昇順、extra は昇順、end は start より後、出来事は at の昇順にし、\`emphasis\` と \`after\` は行の \`name\` と同じ字にする（\`after\` で待つ行は1つに特定できる名前にし、循環させない）。\`uncertain.until\` は終了（\`extra\` があればその最後）より後にし、一点の行には書かない`
     case "figure-escape":
