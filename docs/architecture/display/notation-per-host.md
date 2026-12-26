@@ -23,7 +23,7 @@
   `systemPrompt: { type: "preset", preset: "claude_code", append }` で足す。正典がリポジトリ内に
   来るので、**描ける記法の一覧が `src/browser/features/report/renderer/sanitize-schema.ts` と同じコミットで動く**
   （レンダラを直したのに規約が古いまま、が起きない）
-- **`~/.claude/settings.json` には触らない**（`outputStyle` も、orca が専有する hooks /
+- **`~/.claude/settings.json` には触らない**（`outputStyle` も、利用者の設定の hooks /
   statusLine も無傷のまま）。書き換えるのは `asuna.md` 1ファイルだけ
 - **毎ターン載る規約の節に何を残すか**: 仕事の append の4節（セリフの間合い・
   ワークプラン・レポートの記法・質問の書き方）と、`report` / `work_plan` の引数・部品の `describe` は同じターンに
