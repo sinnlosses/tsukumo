@@ -1,13 +1,6 @@
 // セッションの記録を、メインビューに時系列で流す記録（`MainViewEntry`）へ変える。
 // セッションの状態から導くだけで、別の状態は持たない。
 
-import { reportChecksView } from "../../../shared/report/report-check-view.ts"
-import {
-  staticReportComponents,
-  writtenReportView,
-} from "../../../shared/report/report-static-component-list.ts"
-import { tidyKeyFigures } from "../../../shared/report/report-tidy.ts"
-import { NO_REPORT_VERIFICATION } from "../../../shared/report/report-verification.ts"
 import { advanceLaneTrail } from "../../../shared/session/lane-work-plan.ts"
 import type { LaneTaskId } from "../../../shared/session/lane.ts"
 import { finishedPhaseDuration } from "../../../shared/session/phase-duration.ts"
@@ -22,12 +15,8 @@ import {
 } from "../../../shared/session/work-plan-trail.ts"
 import { type LatestWorkPlan, plannedPhasesOf } from "../../../shared/session/work-plan.ts"
 import { isBlankText } from "../../../shared/utils/blank-text.ts"
-import { changedFilesView } from "../report/changed-file-section.ts"
-import { sectionDrawsAnything } from "../report/drawn-entry-markdown.ts"
-import { phaseTimesView } from "../report/report-phase-time.ts"
-import { a2uiReportView } from "./a2ui-report-view.ts"
 import type { MainViewEntry, MainViewReportRegions } from "./main-view-shape.ts"
-import { reportDrawnPieces } from "./report-drawn-piece-set.ts"
+import { reportRegionsFrom } from "./report-region-set.ts"
 import {
   advanceTurnContext,
   EMPTY_TURN_CONTEXT,
@@ -228,64 +217,20 @@ function laneEdgeOf(main: LatestWorkPlan, taskId: LaneTaskId): "solid" | "dotted
   return group.indexOf(own) === 0 ? "solid" : "dotted"
 }
 
-/**
- * `report` の引数を欄に組む。節は `components` から導く（`drawnReportOf`）。
- * 面（`a2ui`）には頭を結論・数のカード・合図の行（`checks`）・フェーズごとの所要時間と変更したファイル（`status`・`finalStatus`）に分けた値と、お願い（`favor`）も載せる。
- * 図は見出しの無い先頭の節として描き、図の番号は本文の図と通しで振られる。図が無ければ何も描かない。
- * フェーズごとの所要時間は最終のときの頭にだけ、同じ依頼のワークプランの記録（止めて再開した依頼の記録も引き継ぐ。{@link reportTimingFrom}）と `report` の `workPlanClosing` から描く。
- * `favor` の `id` は `favor-<toolUseId>` で、合図の行の総括行にある印がそこへ飛ぶ。
- * 中身の無い節は欄にしない。
- * `conclusion` は、`task` のあるレポートでは `conclusion`、無いレポートでは `conclusion-lead` の値になる（`task` そのものは本文に組まない）。
- *
- * 節の並びはここで整形する（`tidyReportOutline`。記録は引数のまま持ち、描くたびに導く）。
- */
+/** 会話の画面の本文の欄。所要時間と検証の回数は、同じ依頼の手前の記録から数える。 */
 function reportRegionsOf(
   report: Extract<SessionRecord, { readonly kind: "report" }>,
   context: TurnContext,
 ): MainViewReportRegions {
-  const favorId = `favor-${report.toolUseId}`
-  const leadKind = report.task.kind === "task" ? "conclusion" : "conclusion-lead"
-  const timing = reportTimingFrom(report, context.trail, context.bashTally)
-  const checks = reportChecksView(
-    report.checks,
-    timing.checkRuns,
-    isBlankText(report.favor) ? { kind: "none" } : { kind: "favor", id: favorId },
+  return reportRegionsFrom(
+    report,
+    reportTimingFrom(report, context.trail, context.bashTally),
+    {
+      kind: "shelved",
+      toolUseId: report.toolUseId,
+      sizes: report.imageSizes,
+      unshelved: report.unshelvedImages,
+    },
+    `favor-${report.toolUseId}`,
   )
-  const { drawn, layout, imageSource } = reportDrawnPieces(report)
-  const sections = drawn.sections.filter((section) => section.role !== "retrospective")
-  return {
-    kind: "regions",
-    sections: sections.flatMap((section, id) => {
-      const values = layout.values[id]
-      return values === undefined || !sectionDrawsAnything(section.section, values)
-        ? []
-        : [{ id, heading: section.heading.trim() }]
-    }),
-    a2ui: a2uiReportView(
-      staticReportComponents(report.components).components,
-      writtenReportView(report.components, "operable"),
-      drawn,
-      layout,
-      imageSource,
-      {
-        lead: isBlankText(report.conclusion)
-          ? { kind: "none" }
-          : { kind: leadKind, text: report.conclusion },
-        keyFigures: tidyKeyFigures(report.keyFigures, report.checks),
-        checks,
-        status: {
-          phaseTimes: { kind: "none" },
-          changedFiles: { kind: "none" },
-          verification: NO_REPORT_VERIFICATION,
-        },
-        finalStatus: {
-          phaseTimes: phaseTimesView(timing.phaseTimes),
-          changedFiles: changedFilesView(report.changeSummary),
-          verification: report.verification,
-          ...(report.map === undefined ? {} : { map: report.map }),
-        },
-      },
-      { id: favorId, text: report.favor },
-    ),
-  }
 }

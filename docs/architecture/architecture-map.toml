@@ -13,6 +13,11 @@ edges = [
   { from = "browser/achievement-page", to = "browser/support", reason = "領域をまたいで要る語彙・状態・フックは共有の箱へ上げ、読み手が使う" },
   { from = "browser/achievement-page", to = "browser/ui", reason = "基本の部品は tsukumo の語彙を持たず、値と呼び先を渡して使う" },
   { from = "browser/app", to = "browser/achievement-page", reason = "app は composition root で、すべての画面を知って組み合わせる" },
+  { from = "browser/app", to = "browser/report-archive-page", reason = "app は composition root で、すべての画面を知って組み合わせる" },
+  { from = "browser/report-archive-page", to = "browser/frame", reason = "画面は枠を import してよい。枠は画面を知らず、逆向きは作らない" },
+  { from = "browser/report-archive-page", to = "browser/report", reason = "画面は置かれる機能を import してよく、置かれる機能は画面を知らない末端" },
+  { from = "browser/report-archive-page", to = "browser/support", reason = "領域をまたいで要る語彙・状態・フックは共有の箱へ上げ、読み手が使う" },
+  { from = "browser/report-archive-page", to = "browser/ui", reason = "基本の部品は tsukumo の語彙を持たず、値と呼び先を渡して使う" },
   { from = "browser/app", to = "browser/character-page", reason = "app は composition root で、すべての画面を知って組み合わせる" },
   { from = "browser/app", to = "browser/character-view", reason = "app は composition root で、すべての画面を知って組み合わせる" },
   { from = "browser/app", to = "browser/conversation", reason = "app は composition root で、すべての画面を知って組み合わせる" },
@@ -737,6 +742,14 @@ summary = "終えたタスクを日ごとに数えた成果と日記を描く"
 purpose = "成果の見せ方を会話の画面から切り離し、画面ごとに部品を閉じる"
 overview = "成果の暦と日記の部品からなる1つの画面。状態は画面の中で持ち、サーバの成果の機能が渡す語彙だけを読む。"
 paths = ["src/browser/components/page/achievement/**"]
+
+[[boxes.children]]
+id = "browser/report-archive-page"
+title = "レポートの画面"
+summary = "保存した最終レポートを一覧から開き直して描く"
+purpose = "レポートの見直しを会話の画面から切り離し、画面ごとに部品を閉じる"
+overview = "保存したレポートの一覧と1件の紙からなる1つの画面。紙の描画は会話の画面と同じレポートの部品を使う。"
+paths = ["src/browser/components/page/report-archive/**"]
 
 [[boxes.children]]
 id = "browser/character-page"

@@ -52,6 +52,7 @@ const SCREEN_COMMAND_LABEL = {
   character: "キャラクター",
   "token-usage": "トークン消費",
   achievement: "成果",
+  report: "レポート",
 } satisfies Record<NavScreen, string>
 
 export function useCommandPaletteModel(): CommandPaletteModel {

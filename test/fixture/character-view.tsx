@@ -60,6 +60,7 @@ export function renderCharacterView(
     turn: viewedTurn,
     pack: { kind: "in-use" },
     achievementDate: { kind: "today" },
+    reportArchive: { kind: "unspecified" },
   })
   putSession({ ...INITIAL_SESSION_STATE, ...stateOverrides })
   const queryClient = createTestQueryClient()

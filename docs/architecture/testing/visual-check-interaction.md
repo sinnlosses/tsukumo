@@ -33,7 +33,7 @@
 設定の面は hash では開かないので、歯車を押して開き、並びの欄を待つ（`--click 'button[aria-label="設定"]' --click 'nav[aria-label="設定の項目"] button:has-text("ワークフロー")' --wait-after 'ol[aria-label="並び"]'`）。
 偽の `tw` は `config --schema` に schema 2 の JSON、`config --json` に `config` と `keys` を持つ JSON を返す（形は `workflow-setting-reading.ts` の `configSchemaSchema`・`configOutputSchema`）。形が違うと並びの欄は出ず、「tw が並び（schema 2）の設定コマンドを返さない」などの断りが出る。
 760px 以下でも頭の1段目の歯車から同じ設定のダイアログ（ワークフローの面を含む）が開く。
-狭いビューポート（720px）でセッションの切り替え画面を開くには、頭の1段目の短縮IDを押す（`--click 'nav[aria-label="画面"] button[aria-haspopup="dialog"][aria-label^="セッション"]'`）。379px 以下では顔を押して選択メニューを開き、その頭の1行の短縮IDを押す。
+狭いビューポート（720px）でセッションの切り替え画面を開くには、頭の1段目の短縮IDを押す（`--click 'nav[aria-label="画面"] button[aria-haspopup="dialog"][aria-label^="セッション"]'`）。421px 以下では顔を押して選択メニューを開き、その頭の1行の短縮IDを押す。
 **続きから復元した画面（`session-resume` の過去のやり取り）を撮るには、切り替え画面を開いて要求を選び、「切り替える」を押してから、復元された依頼の文を `--wait-after` で待つ。** 広いビューポート（900px 以上）では次の形で当たる（撮った画で、続きの最終レポートまで出ることを確かめた）。
 
 ```bash

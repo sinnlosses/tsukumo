@@ -48,7 +48,7 @@
 .screen-nav-character-picker-head {
   display: none;
 }
-@media (max-width: 379px) {
+@media (max-width: 421px) {
   .screen-nav-character-picker-head {
     display: flex;
     padding: var(--inset-control);

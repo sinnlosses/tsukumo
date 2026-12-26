@@ -119,6 +119,7 @@ export const FEATURE_REGISTRY = {
     "components/page/character",
     "components/page/token-usage",
     "components/page/achievement",
+    "components/page/report-archive",
     "components/page/hub",
   ],
   browserPlacedFeatures: [

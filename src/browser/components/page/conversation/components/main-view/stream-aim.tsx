@@ -62,7 +62,11 @@ function MeasuredStreamAim(): ReactElement {
     document.addEventListener("animationend", onPortraitSettled)
 
     const observer = new ResizeObserver(aimAgain)
-    for (const target of [svg.parentElement, scroller, document.querySelector(PORTRAIT_SELECTOR)]) {
+    for (const target of [
+      svg.parentElement,
+      scroller,
+      ...document.querySelectorAll(PORTRAIT_SELECTOR),
+    ]) {
       if (target !== null) {
         observer.observe(target)
       }
@@ -112,13 +116,16 @@ const NO_TAIL: TailShape = { fill: "", stroke: "", bubbleHeight: 0 }
 /** 吹き出し（この尾の親）から、立ち絵が今出している表情の顔へ向けた尾の形。立ち絵が見えていない（狭い画面など）なら `NO_TAIL`。 */
 function measuredShape(svg: SVGSVGElement, character?: CharacterInfo): TailShape {
   const bubble = svg.parentElement
-  const portrait = document.querySelector(PORTRAIT_SELECTOR)
+  // 別の画面を出しているあいだも会話の画面の立ち絵は隠れて DOM に残るので、見えている1枚を選ぶ。
+  const portrait = [...document.querySelectorAll(PORTRAIT_SELECTOR)].find(
+    (candidate) => candidate.getBoundingClientRect().width > 0,
+  )
   const image = portrait?.querySelector("img")
-  if (bubble === null || portrait === null || image === null || image === undefined) {
+  if (bubble === null || portrait === undefined || image === null || image === undefined) {
     return NO_TAIL
   }
   const box = portrait.getBoundingClientRect()
-  if (box.width === 0 || box.height === 0) {
+  if (box.height === 0) {
     return NO_TAIL
   }
   const rect = bubble.getBoundingClientRect()

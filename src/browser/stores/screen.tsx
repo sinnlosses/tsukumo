@@ -15,6 +15,7 @@
 
 import type { CharacterPackName } from "../../shared/character-pack/character-pack-name.ts"
 import type { DateKey } from "../../shared/diary/date-key.ts"
+import { parseReportArchiveId, type ReportArchiveId } from "../../shared/session/report-archive.ts"
 import {
   readHashRoute,
   useHashRoute,
@@ -23,12 +24,14 @@ import {
   type AchievementDateSelection,
   type HashRoute,
   type PackSelection,
+  type ReportArchiveSelection,
   type Screen,
   type ViewedTurn,
 } from "./location-hash.ts"
 
 const IN_USE: PackSelection = { kind: "in-use" }
 const TODAY: AchievementDateSelection = { kind: "today" }
+const UNSPECIFIED: ReportArchiveSelection = { kind: "unspecified" }
 
 /** 会話の画面のいちばん新しいやり取りへ入る `<a href>`（見ているやり取りを運ばない）。 */
 export const LATEST_CONVERSATION_HREF = formatHash({
@@ -36,6 +39,7 @@ export const LATEST_CONVERSATION_HREF = formatHash({
   turn: "newest",
   pack: IN_USE,
   achievementDate: TODAY,
+  reportArchive: UNSPECIFIED,
 })
 
 export function useScreen(): Screen {
@@ -77,6 +81,7 @@ export function usePackHref(): (pack: CharacterPackName) => string {
       turn,
       pack: { kind: "named", name: pack },
       achievementDate: TODAY,
+      reportArchive: UNSPECIFIED,
     })
 }
 
@@ -111,10 +116,39 @@ export function selectAchievementToday(): void {
   writeHashRoute({ ...readHashRoute(), screen: "achievement", achievementDate: TODAY })
 }
 
+/** 見直しの画面で指定している1件（hash の `open`）。 */
+export function useOpenReportId(): ReportArchiveId | "none" {
+  const id = useHashRoute((route) =>
+    route.reportArchive.kind === "chosen" ? route.reportArchive.id : "",
+  )
+  return parseReportArchiveId(id) ?? "none"
+}
+
+/** 見直しの画面で指定しているタスクの ID（hash の `task`）。指定が無ければ空文字。 */
+export function useOpenReportTaskId(): string {
+  return useHashRoute((route) =>
+    route.reportArchive.kind === "chosen" ? (route.reportArchive.taskId ?? "") : "",
+  )
+}
+
+/** 見直しの画面でその1件を開く（hash の `open` と `task` を書き換える）。`taskId` が空文字なら `task` は付けない。 */
+export function selectArchivedReport(id: ReportArchiveId, taskId: string): void {
+  writeHashRoute({
+    ...readHashRoute(),
+    screen: "report",
+    reportArchive: taskId === "" ? { kind: "chosen", id } : { kind: "chosen", id, taskId },
+  })
+}
+
+/** 見直しの画面の1件の指定を外す（狭い幅の「一覧へ戻る」）。 */
+export function clearArchivedReport(): void {
+  writeHashRoute({ ...readHashRoute(), screen: "report", reportArchive: UNSPECIFIED })
+}
+
 /**
  * 帯の口から画面へ入るときの行き先。見ているターンは運ぶ。
- * パック・成果の日は使用中/今日に戻す（帯の口はどの画面からでも同じ場所へ移るための入口なので、前に選んでいたものへは戻さない）。
+ * パック・成果の日・開いた1件は使用中/今日/指定なしに戻す（帯の口はどの画面からでも同じ場所へ移るための入口なので、前に選んでいたものへは戻さない）。
  */
 function entranceRoute(screen: Screen, turn: ViewedTurn): HashRoute {
-  return { screen, turn, pack: IN_USE, achievementDate: TODAY }
+  return { screen, turn, pack: IN_USE, achievementDate: TODAY, reportArchive: UNSPECIFIED }
 }

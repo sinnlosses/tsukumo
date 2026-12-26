@@ -1,0 +1,10 @@
+.search {
+  display: flex;
+  flex-direction: column;
+  gap: var(--stack-tight);
+}
+.active {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--stack-tight);
+}

@@ -38,6 +38,8 @@ type ReportProps = {
   readonly pending?: ReportPending
   /** タスクの作業の終わり方。無指定はタスクに紐付かないレポート。 */
   readonly outcome?: ReportTaskOutcome
+  /** 指されたタスクの ID。見出しに含むスライドに枠と札を付けて、そこへ送る。 */
+  readonly openedTaskId?: string
 }
 
 export function Report(props: ReportProps): ReactElement {
@@ -77,6 +79,7 @@ function ReportBody(props: ReportProps): ReactElement {
         favorPressable={props.favorPressable ?? false}
         favorRef={props.favorRef}
         pending={props.pending}
+        openedTaskId={props.openedTaskId}
       />
     )
   }

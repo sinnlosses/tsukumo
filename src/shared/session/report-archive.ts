@@ -84,6 +84,11 @@ export const reportArchiveIdSchema = z.string().refine(isReportArchiveId)
 /** `GET /report-archive-image/<ID>/<番号>.<拡張子>?t=<起動トークン>` の接頭辞。 */
 export const REPORT_ARCHIVE_IMAGE_PATH_PREFIX = "/report-archive-image/"
 
+/** 写した画像1枚の経路（起動トークンは付けない。付けるのは取りに行く側）。 */
+export function reportArchiveImagePath(id: ReportArchiveId, file: string): string {
+  return `${REPORT_ARCHIVE_IMAGE_PATH_PREFIX}${encodeURIComponent(id)}/${file}`
+}
+
 /** 保存した1件の ID の綴りなら検査済みの型にして返す。 */
 export function parseReportArchiveId(value: string): ReportArchiveId | undefined {
   return isReportArchiveId(value) ? value : undefined

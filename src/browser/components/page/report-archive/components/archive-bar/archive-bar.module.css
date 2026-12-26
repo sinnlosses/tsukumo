@@ -1,0 +1,34 @@
+.bar {
+  display: flex;
+  flex: none;
+  align-items: flex-end;
+  gap: var(--inline-group);
+  height: 6rem;
+}
+/* 長いひとことは吹き出しの中だけが転がる。尾は吹き出しの外へ出るので、枠は切り抜かない。 */
+.speech {
+  flex: 1;
+  min-width: 0;
+
+  & [data-speaker="character"] > :first-child {
+    max-height: 5rem;
+    overflow-y: auto;
+  }
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  align-items: center;
+  gap: var(--inline-control);
+}
+@media (max-width: 760px) {
+  .bar {
+    flex-direction: column;
+    align-items: stretch;
+    height: auto;
+  }
+  .speech {
+    flex: none;
+  }
+}

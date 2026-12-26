@@ -40,6 +40,7 @@ export const E2E_REGION_ROOTS = {
     "src/browser/components/page/achievement/achievement.tsx",
     "src/browser/components/page/achievement/components/diary-notice/diary-notice.tsx",
     "src/browser/components/page/character/character.tsx",
+    "src/browser/components/page/report-archive/report-archive.tsx",
     "src/browser/components/page/token-usage/token-usage.tsx",
     "src/browser/components/app/design/design.tsx",
   ],

@@ -24,6 +24,7 @@ import {
   Coins,
   Copy,
   ExternalLink,
+  FileText,
   Hourglass,
   Infinity as InfinityGlyph,
   List,
@@ -145,6 +146,11 @@ export function TokenIcon(): ReactElement {
 /** 成果の口（トロフィー）。 */
 export function AchievementIcon(): ReactElement {
   return <Icon icon={Trophy} {...ICON_ATTRIBUTES} />
+}
+
+/** レポートの口（字の入った紙）。 */
+export function ReportIcon(): ReactElement {
+  return <Icon icon={FileText} {...ICON_ATTRIBUTES} />
 }
 
 /** 輪（空の円）。 */

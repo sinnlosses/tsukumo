@@ -98,6 +98,7 @@ describe("セリフが届いた瞬間の吹き出しの出方", () => {
       turn: 0,
       pack: { kind: "in-use" },
       achievementDate: { kind: "today" },
+      reportArchive: { kind: "unspecified" },
     })
     renderRunning(current)
     act(() => {

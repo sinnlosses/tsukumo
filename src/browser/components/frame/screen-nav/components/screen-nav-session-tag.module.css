@@ -122,8 +122,15 @@
     content: "";
   }
 }
+/* 字つきの門と並べると部屋の名前が短縮IDに重なる幅。名前はセッションのサイドバーの行で読む。 */
+@media (min-width: 761px) and (max-width: 840px) {
+  .screen-nav-session-tag:not(.is-picker)
+    :is(.screen-nav-title, .screen-nav-room, .screen-nav-room-note, .screen-nav-session-tag-dash) {
+    display: none;
+  }
+}
 /* 帯から札を落とす幅。部屋の名前と短縮IDは、顔を押して開く選択メニューの頭の1行で読む。 */
-@media (max-width: 379px) {
+@media (max-width: 421px) {
   .screen-nav-session-tag:not(.is-picker) {
     display: none;
   }

@@ -26,6 +26,8 @@ type ReportHeadProps = {
   readonly phase: MainViewPhaseLabel
   /** いちばん新しいやり取りのレポートか。終わり方を狭い画面の帯が言うかどうかを分ける。 */
   readonly latest: boolean
+  /** タスクIDを字だけで出す（タスクのモーダルを持たない画面）。無指定は、一覧にあるタスクの ID を押せる。 */
+  readonly plainTaskId?: boolean
 }
 
 export function ReportHead(props: ReportHeadProps): ReactElement | undefined {
@@ -53,7 +55,11 @@ export function ReportHead(props: ReportHeadProps): ReactElement | undefined {
     <header className={styles["report-head"]} data-latest={latest ? "true" : undefined}>
       {task.kind !== "none" && (
         <div className={styles["report-title-row"]}>
-          <TaskId id={task.id} />
+          {props.plainTaskId === true ? (
+            <span className={styles["report-task-id"]}>{task.id}</span>
+          ) : (
+            <TaskId id={task.id} />
+          )}
           {task.kind === "task" && (
             <h3 className={styles["report-headline"]}>
               {withOccurrenceKeys(codeSpanParts(task.name), (part) => part.text).map(

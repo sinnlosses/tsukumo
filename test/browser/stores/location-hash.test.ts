@@ -5,6 +5,7 @@ import {
   type NavScreen,
   readHashRoute,
 } from "../../../src/browser/stores/location-hash.ts"
+import { parseReportArchiveId } from "../../../src/shared/session/report-archive.ts"
 import { characterPackName } from "../../fixture/character.ts"
 import { dateKey } from "../../fixture/date-key.ts"
 
@@ -12,6 +13,7 @@ type HashRoute = ReturnType<typeof readHashRoute>
 
 const IN_USE = { kind: "in-use" } as const
 const TODAY = { kind: "today" } as const
+const UNSPECIFIED = { kind: "unspecified" } as const
 
 afterEach(() => {
   window.location.hash = ""
@@ -29,6 +31,7 @@ function route(overrides: Partial<HashRoute>): HashRoute {
     turn: "newest",
     pack: IN_USE,
     achievementDate: TODAY,
+    reportArchive: UNSPECIFIED,
     ...overrides,
   }
 }
@@ -91,6 +94,24 @@ describe("readHashRoute", () => {
     )
     expect(readHash("#achievement?date=あした")).toEqual(route({ screen: "achievement" }))
     expect(readHash("#character?date=2026-09-20")).toEqual(route({ screen: "character" }))
+  })
+
+  it("見直しの画面の open と task は開いている1件とそのタスク、ほかの画面では読まない", () => {
+    const id = parseReportArchiveId("2026-09-20-101500-toolu_01")
+    if (id === undefined) {
+      throw new Error("架空の ID が読めない")
+    }
+    const chosen = { kind: "chosen", id, taskId: "task-a" } as const
+    expect(readHash(`#report?open=${id}&task=task-a`)).toEqual(
+      route({ screen: "report", reportArchive: chosen }),
+    )
+    expect(formatHash(route({ screen: "report", reportArchive: chosen }))).toBe(
+      `#report?open=${id}&task=task-a`,
+    )
+    expect(formatHash(route({ reportArchive: chosen }))).toBe("#")
+    expect(readHash("#report?open=..%2Fx&task=task-a")).toEqual(route({ screen: "report" }))
+    expect(readHash("#report?task=task-a")).toEqual(route({ screen: "report" }))
+    expect(readHash(`#achievement?open=${id}`)).toEqual(route({ screen: "achievement" }))
   })
 })
 

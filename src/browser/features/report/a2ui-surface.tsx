@@ -43,6 +43,7 @@ import {
 } from "./a2ui-surface-model.ts"
 import { loadReportCatalogApis } from "./domain/a2ui-catalog-load.ts"
 import { filterBadges, hasBoundChoicePicker, isSortableTable } from "./domain/a2ui-table-view.ts"
+import { openedSlideId } from "./domain/opened-slide.ts"
 import { beforeAfterPairIdsInOrder, type PairView, pairSwitchLabels } from "./domain/pair-view.ts"
 import { isPlainHeadingText } from "./domain/plain-heading.ts"
 import { reportProofView, type ReportSectionProof } from "./domain/report-proof.ts"
@@ -53,6 +54,7 @@ import { ChartTermLinkScope, chartLinkInputsOf } from "./leaf/chart-term-link.ts
 import { CitationList, CitationScope, reportCitationTable } from "./leaf/citation-list.tsx"
 import { directLeafElement } from "./leaf/direct-leaf-view.tsx"
 import { FavorFollowUp } from "./leaf/favor-follow-up.tsx"
+import { OpenedTaskMark } from "./leaf/opened-task-mark.tsx"
 import { PairViewContext } from "./leaf/pair-view-context.ts"
 import { isKnobId, liveLeafElement, useReevaluatedLeaves } from "./leaf/parameter-knob.tsx"
 import { PendingHeading, PendingPart } from "./leaf/pending-part.tsx"
@@ -159,6 +161,14 @@ function ReportRoot(): ReactElement {
   const firstNotes = useFirstNoteList(hasRecordedRow ? (["report-terms"] as const) : [])
   const citations = reportCitationTable(view.components, report.turnId)
   const termNotes = reportTermNoteTable(view.components, report.turnId)
+  const openedSlide =
+    report.openedTaskId === undefined
+      ? undefined
+      : openedSlideId(
+          report.parts,
+          slots.map((slot) => slot.componentId),
+          report.openedTaskId,
+        )
   return (
     <CitationScope table={citations}>
       <TermNoteScope table={termNotes}>
@@ -198,6 +208,7 @@ function ReportRoot(): ReactElement {
                     : []
                 }
               />
+              {slot.componentId === openedSlide && <OpenedTaskMark />}
             </RegionBox>
           ))}
           <CitationList table={citations} />

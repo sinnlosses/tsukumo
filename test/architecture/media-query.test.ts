@@ -43,7 +43,7 @@ const LOCAL_CONDITIONS = {
     "browser/components/page/token-usage/components/context-usage-card/context-usage-card.module.css":
       "760px 以下で2列に折ったコンテキストの凡例を、さらに1列に折る幅",
   },
-  "(max-width: 379px)": {
+  "(max-width: 421px)": {
     "browser/components/frame/screen-nav/components/screen-nav-session-tag.module.css":
       "帯から札を落とす幅。screen-nav-character-picker の頭の1行と組で出し入れする",
     "browser/components/frame/screen-nav/components/screen-nav-character-picker.module.css":
@@ -52,12 +52,18 @@ const LOCAL_CONDITIONS = {
       "頭の1段目の列の間を詰め、サイドバーを開くボタン・顔・門を1行に収める幅。screen-nav-gate と組",
     "browser/components/frame/screen-nav/components/screen-nav-gate.module.css":
       "頭の1段目に収まらないぶんだけ門を縮める幅。screen-nav と組",
+  },
+  "(max-width: 379px)": {
     "browser/components/page/conversation/components/work-strip/work-strip.module.css":
       "頭で使用量のカードと並ぶプログレスバーから「手順」の山形を落とす幅",
     "browser/features/run-setting/run-setting-select.module.css":
       "短い語を足した札を1行に収めるために、開く印を落とす幅",
   },
-  "(min-width: 761px) and (max-width: 900px)": {
+  "(min-width: 761px) and (max-width: 840px)": {
+    "browser/components/frame/screen-nav/components/screen-nav-session-tag.module.css":
+      "字つきの門と並べると部屋の名前が短縮IDに重なる幅。部屋の名前とプロジェクト名を落とす",
+  },
+  "(min-width: 761px) and (max-width: 940px)": {
     "browser/components/frame/screen-nav/components/screen-nav-gate.module.css":
       "帯の左端の答え待ちの件数・名乗り・字つきの門が1行に収まらない幅。件数が出ているあいだだけ門の字を落とす",
   },

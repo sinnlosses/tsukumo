@@ -34,6 +34,8 @@ export type A2uiReportProps = {
   readonly favorPressable: boolean
   readonly favorRef?: RefCallback<HTMLElement>
   readonly pending?: ReportPending
+  /** 指されたタスクの ID。見出しに含むスライドに枠と札を付けて、そこへ送る。 */
+  readonly openedTaskId?: string
 }
 
 /** 紙の描画順（図・本文の節・振り返り）の、根の子の id。 */

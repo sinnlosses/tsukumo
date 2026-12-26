@@ -1,0 +1,43 @@
+/* 見直しの画面。左の列に一覧と舞台、右の列に紙と帯。
+   ページ全体は転がさず、帯の下の残りの高さに収めて、一覧と紙が別々に転がる（高さの引き算は会話の画面の grid と同じ）。
+   狭い幅は1列に積んで文書が転がる。 */
+.report-archive {
+  display: grid;
+  grid-template-columns: clamp(240px, 27%, 320px) minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  gap: var(--gutter-region);
+  max-width: none;
+  height: calc(
+    100dvh - var(--page-padding) - var(--screen-nav-height) - var(--screen-nav-rule) -
+      var(--screen-nav-gap)
+  );
+}
+.column {
+  display: flex;
+  flex-direction: column;
+  gap: var(--stack-block);
+  min-width: 0;
+  min-height: 0;
+}
+.empty {
+  grid-column: 1 / -1;
+}
+.no-match {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--stack-tight);
+}
+.back {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--inline-control);
+}
+@media (max-width: 760px) {
+  .report-archive {
+    display: flex;
+    flex-direction: column;
+    height: auto;
+  }
+}

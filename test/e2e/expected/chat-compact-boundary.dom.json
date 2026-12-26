@@ -267,6 +267,30 @@
               ]
             },
             {
+              "tag": "a",
+              "attributes": {
+                "href": "/?t=<token>#report"
+              },
+              "children": [
+                {
+                  "tag": "span",
+                  "attributes": {
+                    "aria-hidden": "true"
+                  },
+                  "children": [
+                    {
+                      "tag": "svg",
+                      "attributes": {
+                        "data-size": "sm",
+                        "data-color": "inherit"
+                      }
+                    }
+                  ]
+                },
+                "レポート"
+              ]
+            },
+            {
               "tag": "button",
               "attributes": {
                 "data-variant": "ghost",

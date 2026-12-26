@@ -10,6 +10,7 @@ import {
   AchievementIcon,
   CharacterIcon,
   ChatIcon,
+  ReportIcon,
   TokenIcon,
   WorkIcon,
 } from "../../../ui/icon/icon.tsx"
@@ -22,6 +23,7 @@ const GATE_ICONS = {
   character: <CharacterIcon />,
   token: <TokenIcon />,
   achievement: <AchievementIcon />,
+  report: <ReportIcon />,
 } satisfies Record<Gate["icon"], ReactElement>
 
 /** `MouseEvent.button` の中ボタン。右ボタン（2）の `auxclick` では移らない。 */

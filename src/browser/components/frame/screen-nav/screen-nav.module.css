@@ -135,7 +135,7 @@
   }
 }
 /* 1段目にサイドバーを開くボタンも並ぶので、320px の幅では列の間を詰め、顔の幅を残して門を縮める。 */
-@media (max-width: 379px) {
+@media (max-width: 421px) {
   .screen-nav {
     grid-template-columns: auto minmax(32px, 1fr) auto auto;
     column-gap: var(--inline-tight);

@@ -14,6 +14,7 @@ import {
   type UnshelvedImage,
   type UnshelvedImageCause,
 } from "../../../../shared/report/report-image.ts"
+import { REPORT_ARCHIVE_IMAGE_PATH_PREFIX } from "../../../../shared/session/report-archive.ts"
 import { Button } from "../../../components/ui/button/button.tsx"
 import {
   ImageZoom,
@@ -70,9 +71,11 @@ type OwnZoom = { readonly kind: "closed" } | { readonly kind: "open"; readonly a
  */
 export const ImageGalleryContext = createContext<ImageZoomGallery>({ items: [], start: 0 })
 
-/** 拡大して見せられる画像の `src`（起動トークン付き）。棚の経路でなければ札になる画像なので `undefined`。 */
+const SERVED_PATH_PREFIXES = [REPORT_IMAGE_PATH_PREFIX, REPORT_ARCHIVE_IMAGE_PATH_PREFIX]
+
+/** 拡大して見せられる画像の `src`（起動トークン付き）。棚と保存先の経路でなければ札になる画像なので `undefined`。 */
 export function zoomableImageSrc(src?: string): string | undefined {
-  return src?.startsWith(REPORT_IMAGE_PATH_PREFIX) === true
+  return src !== undefined && SERVED_PATH_PREFIXES.some((prefix) => src.startsWith(prefix))
     ? sessionTokenUrl(src, window.location.href)
     : undefined
 }

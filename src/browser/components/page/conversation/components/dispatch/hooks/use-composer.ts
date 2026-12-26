@@ -46,6 +46,7 @@ import { useComposerDraftEditing } from "./use-composer-draft.ts"
 import { focusMainViewOnEscape, useComposerFocusTiming } from "./use-composer-focus.ts"
 import { useComposerSend } from "./use-composer-send.ts"
 import { useComposerUpward } from "./use-composer-upward.ts"
+import { useDraftLine } from "./use-draft-line.ts"
 import { usePromptAttachment, type PromptAttachmentModel } from "./use-prompt-attachment.ts"
 import { useSuggestion, type ActiveSuggestions, type CompletionTrigger } from "./use-suggestion.ts"
 
@@ -153,6 +154,7 @@ export function useComposer(): ComposerModel {
     resetSuggestion: suggestion.reset,
     dismissDropNotice,
   })
+  useDraftLine(editing.keepDraft)
   const send = useComposerSend({
     draft,
     inquiry,

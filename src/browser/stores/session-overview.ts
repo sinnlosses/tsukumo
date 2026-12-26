@@ -65,6 +65,7 @@ export const useSessionOverview = create<SessionOverviewStoreState>()((set, get)
       turn: "newest",
       pack: { kind: "in-use" },
       achievementDate: { kind: "today" },
+      reportArchive: { kind: "unspecified" },
     })
     void queryClient.resetQueries({ predicate: (query) => !isServerWideQuery(query) })
   },

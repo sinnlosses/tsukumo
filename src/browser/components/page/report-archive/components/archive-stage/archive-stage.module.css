@@ -1,0 +1,16 @@
+.stage {
+  display: flex;
+  flex: none;
+  justify-content: center;
+  align-items: flex-end;
+  height: 200px;
+}
+.portrait {
+  width: 100%;
+  height: 100%;
+}
+@media (max-width: 760px) {
+  .stage {
+    height: 160px;
+  }
+}

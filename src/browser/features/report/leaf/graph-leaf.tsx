@@ -1,7 +1,7 @@
 // `Graph`（名前とつながりの図）を Markdown に戻さず直接描く。
 
 import clsx from "clsx"
-import { Fragment, type ReactElement } from "react"
+import { Fragment, type ReactElement, use } from "react"
 
 import type { A2uiReportPart } from "../../../../shared/report/a2ui-report-outline.ts"
 import type { ReportGraph } from "../../../../shared/report/report-block-diagram.ts"
@@ -21,6 +21,7 @@ import {
   MermaidFigure,
   ZoomableSvgFigure,
 } from "../markdown.tsx"
+import { MarkerScopeContext } from "../marker-scope.ts"
 import { PhrasedText } from "../renderer/phrased-text.tsx"
 import { FoldedLeafFrame } from "./report-leaf-frame.tsx"
 
@@ -126,6 +127,7 @@ function arrowClassName(item: Extract<CardChainItem, { readonly kind: "arrow" }>
 
 function FoldView(props: { readonly drawing: GraphFoldDrawing }): ReactElement {
   const { drawing } = props
+  const markerScope = use(MarkerScopeContext)
   return (
     <ZoomableSvgFigure className={figureClassName("svg-figure")}>
       <svg
@@ -138,7 +140,7 @@ function FoldView(props: { readonly drawing: GraphFoldDrawing }): ReactElement {
           {drawing.markers.map((marker) => (
             <marker
               key={marker.id}
-              id={marker.id}
+              id={`${markerScope}${marker.id}`}
               viewBox="0 0 10 10"
               refX="9"
               refY="5"
@@ -158,7 +160,7 @@ function FoldView(props: { readonly drawing: GraphFoldDrawing }): ReactElement {
           <polyline
             key={`${String(index)}:path`}
             points={path.points}
-            markerEnd={`url(#${path.markerId})`}
+            markerEnd={`url(#${markerScope}${path.markerId})`}
             data-return={path.returns ? "" : undefined}
             data-tone={path.tone}
             data-change={path.change}

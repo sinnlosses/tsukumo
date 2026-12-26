@@ -50,6 +50,7 @@ function stubScreens(): LayoutScreens {
       character: deferredStub("character"),
       "token-usage": deferredStub("token-usage"),
       achievement: deferredStub("achievement"),
+      report: deferredStub("report"),
       design: deferredStub("design"),
     },
   }

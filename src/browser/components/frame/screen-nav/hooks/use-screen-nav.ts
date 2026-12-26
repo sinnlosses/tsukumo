@@ -38,7 +38,7 @@ import {
 } from "./use-session-switcher.ts"
 
 /** 口に添える絵の種類。絵そのものは口の部品が引く。 */
-type ScreenNavGateIcon = "work" | "chat" | "character" | "token" | "achievement"
+type ScreenNavGateIcon = "work" | "chat" | "character" | "token" | "achievement" | "report"
 
 /**
  * 帯に並ぶ口1つ。「いまの画面か」「押せるか」は畳んで渡す（部品は判定を持たない）。
@@ -145,6 +145,7 @@ const OTHER_SCREEN_ICONS = {
   character: "character",
   "token-usage": "token",
   achievement: "achievement",
+  report: "report",
 } satisfies Record<NavScreen, ScreenNavGateIcon>
 
 /**

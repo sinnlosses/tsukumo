@@ -54,6 +54,7 @@ function renderBoth(records: readonly SessionRecord[], viewedTurn: "newest" | nu
     turn: viewedTurn,
     pack: { kind: "in-use" },
     achievementDate: { kind: "today" },
+    reportArchive: { kind: "unspecified" },
   })
   putSession({
     ...INITIAL_SESSION_STATE,

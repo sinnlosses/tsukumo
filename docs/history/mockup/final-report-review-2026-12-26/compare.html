@@ -293,9 +293,9 @@
   <tr><td>360×800</td><td class="num">36px</td><td>収まる。押す範囲の高さは 40px</td></tr>
   <tr><td>390×800</td><td class="num">40px</td><td><span class="ng">短縮ID の札が「仕事」の門に重なる</span></td></tr>
   <tr><td>761×900</td><td class="num">68〜94px</td><td><span class="ng">部屋の名前と短縮ID が重なる</span></td></tr>
-  <tr><td>820×900 以上</td><td class="num">68〜94px</td><td>重なり無し</td></tr>
+  <tr><td>840×900 以上</td><td class="num">68〜94px</td><td>重なり無し（部屋の名前が5字のとき）</td></tr>
 </table>
-<p>短縮ID の札を落とす幅を 421px 以下へ、部屋の名前を落とす幅を 800px 以下へ広げると、320・360・375・385・390・421・422・430・761・800・801px のどれでも重なりと横のはみ出しが無くなった。385px 以上なら門は 40px のまま。決まりは <code>docs/architecture/screen-design/narrow-screen-overflow.md</code>「画面が5枚以上になったら」に書いた。</p>
+<p>短縮ID の札を落とす幅を 421px 以下へ、部屋の名前を落とす幅を 840px 以下へ広げ、答え待ちの件数が出ているあいだ門の字を落とす幅を 940px 以下へ広げると、部屋の名前が「菜の花の間」でも 320〜960px の 19 通りの幅で重なりと横のはみ出しが無くなった。385px 以上なら門は 40px のまま。決まりは <code>docs/architecture/screen-design/narrow-screen-overflow.md</code>「画面が5枚以上になったら」に書いた。</p>
 
 <h3>撮り方の控え</h3>
 <ul>

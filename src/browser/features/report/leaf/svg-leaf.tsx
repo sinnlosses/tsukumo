@@ -1,12 +1,13 @@
 // `Svg`（座標で描く図）を Markdown に戻さず直接描く。図形は型のある値から要素を作り、属性の許可リストは通らない。
 
-import type { ReactElement } from "react"
+import { type ReactElement, use } from "react"
 
 import type { A2uiReportPart } from "../../../../shared/report/a2ui-report-outline.ts"
 import { plainInline } from "../../../../shared/report/report-inline-markdown.ts"
 import type { LeafValue } from "../../../domain/report/report-leaf-value.ts"
 import { type SvgPrimitive, svgDrawingOf } from "../domain/svg-drawing.ts"
 import { figureClassName, figureLegendMark, ZoomableSvgFigure } from "../markdown.tsx"
+import { MarkerScopeContext } from "../marker-scope.ts"
 import { PhrasedText } from "../renderer/phrased-text.tsx"
 import { FoldedLeafFrame } from "./report-leaf-frame.tsx"
 
@@ -27,6 +28,7 @@ export function SvgLeaf(props: {
 /** svg の図と、その凡例を描く。 */
 export function SvgFigureView(props: { readonly figure: SvgFigure }): ReactElement {
   const drawing = svgDrawingOf(props.figure)
+  const markerScope = use(MarkerScopeContext)
   return (
     <>
       <ZoomableSvgFigure className={figureClassName("svg-figure")}>
@@ -39,7 +41,7 @@ export function SvgFigureView(props: { readonly figure: SvgFigure }): ReactEleme
             {drawing.markers.map((marker) => (
               <marker
                 key={marker.id}
-                id={marker.id}
+                id={`${markerScope}${marker.id}`}
                 viewBox="0 0 10 10"
                 refX="9"
                 refY="5"
@@ -52,7 +54,11 @@ export function SvgFigureView(props: { readonly figure: SvgFigure }): ReactEleme
             ))}
           </defs>
           {drawing.primitives.map((primitive, index) => (
-            <Primitive key={`${String(index)}:${primitive.kind}`} primitive={primitive} />
+            <Primitive
+              key={`${String(index)}:${primitive.kind}`}
+              primitive={primitive}
+              markerScope={markerScope}
+            />
           ))}
         </svg>
       </ZoomableSvgFigure>
@@ -72,8 +78,11 @@ export function SvgFigureView(props: { readonly figure: SvgFigure }): ReactEleme
   )
 }
 
-function Primitive(props: { readonly primitive: SvgPrimitive }): ReactElement {
-  const { primitive } = props
+function Primitive(props: {
+  readonly primitive: SvgPrimitive
+  readonly markerScope: string
+}): ReactElement {
+  const { primitive, markerScope } = props
   switch (primitive.kind) {
     case "rect":
       return (
@@ -94,7 +103,11 @@ function Primitive(props: { readonly primitive: SvgPrimitive }): ReactElement {
           y1={primitive.y1}
           x2={primitive.x2}
           y2={primitive.y2}
-          markerEnd={primitive.markerId === undefined ? undefined : `url(#${primitive.markerId})`}
+          markerEnd={
+            primitive.markerId === undefined
+              ? undefined
+              : `url(#${markerScope}${primitive.markerId})`
+          }
           strokeDasharray={primitive.dashed ? "6 4" : undefined}
           data-tone={primitive.tone}
         />

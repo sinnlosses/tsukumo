@@ -1,0 +1,22 @@
+/* 紙の面。中だけが転がる。狭い幅は文書が転がる。 */
+.paper {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: var(--inset-card);
+  border: 1px solid var(--rule-quiet-on-paper);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+}
+.sheet {
+  display: flex;
+  flex-direction: column;
+  gap: var(--stack-block);
+}
+@media (max-width: 760px) {
+  .paper {
+    flex: none;
+    min-height: auto;
+    overflow-y: visible;
+  }
+}

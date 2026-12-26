@@ -38,6 +38,29 @@
     --report-block-gap: var(--report-section-gap);
   }
 }
+
+/* 指されたタスクのスライド。札が枠の右上に載る。 */
+.detail-block .report-slide:has(> .report-slide-opened) {
+  position: relative;
+  /* 元の枠線に重ねて引く（寸法を変えない）。 */
+  outline: var(--report-slide-rule) solid var(--accent);
+  outline-offset: calc(-1 * var(--report-slide-rule));
+  /* 送った先で、枠の上に出る札の半分が切れない。 */
+  scroll-margin-block-start: var(--stack-group);
+
+  & > :has(+ .report-slide-opened) {
+    margin-bottom: 0;
+  }
+}
+.detail-block .report-slide > .report-slide-opened {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-end: var(--inline-control);
+  transform: translateY(-50%);
+}
+.report-slide-opened-badge {
+  white-space: nowrap;
+}
 @media (max-width: 760px) {
   .detail-block .report-slide {
     padding: var(--inset-card);

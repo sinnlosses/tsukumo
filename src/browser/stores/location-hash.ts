@@ -1,18 +1,20 @@
 // `location.hash` の書き方を決める唯一の場所。
 // 1本の hash を2つの store（出している画面・見ているターン）が読むので、片方が書くときにもう片方の部分を消さないよう、読み書きはここの `HashRoute` を通す。
 //
-// 形は `#<画面>?pack=<名前>&date=<日付>&turn=<番号>`。
-// 画面は `?` の前、ターンは `turn` の値、キャラクター画面で選んでいるパックは `pack` の値、成果の画面で見ている日は `date` の値:
+// 形は `#<画面>?pack=<名前>&date=<日付>&open=<1件の ID>&task=<タスクの ID>&turn=<番号>`。
+// 画面は `?` の前、ターンは `turn` の値、キャラクター画面で選んでいるパックは `pack` の値、成果の画面で見ている日は `date` の値、
+// 見直しの画面で開いている1件は `open` と `task` の値:
 //
 // - `#`                           会話の画面・今回に追従（リンクの `href` に空文字を書けないので `#`）
 // - `#?turn=3`                    会話の画面・通し番号 3 のターンに留める
 // - `#character?turn=3`           キャラクター画面（使用中のパック）。ターンは会話の画面へ戻ったときのために運ぶ
 // - `#character?pack=tsukumo`     キャラクター画面で `tsukumo` のパックを選んでいる
 // - `#achievement?date=YYYY-MM-DD` 成果の画面でその日を見ている
+// - `#report?open=<1件の ID>&task=<タスクの ID>` 見直しの画面でその1件を開き、そのタスクの箇所を指している
 // - `#design`                     見本帳（帯に出さない）
 //
 // パックと見ている日を `?` の前に置かないのは、`turn` と同じく画面の上に乗る付随情報だから。
-// `pack` を読むのはキャラクター画面のときだけ、`date` を読むのは成果の画面のときだけで、ほかの画面へ移ると落ちる（戻ると使用中のパック・今日から）。
+// `pack` はキャラクター画面、`date` は成果の画面、`open` と `task` は見直しの画面のときだけ読み、ほかの画面へ移ると落ちる（戻ると使用中のパック・今日・指定なしから）。
 // 新しく作るダイアログは URL を持たない（表示上の状態なので保存しない）。
 //
 // 今回に追従しているときは `turn` を書かない。
@@ -27,6 +29,7 @@ import {
   parseCharacterPackName,
 } from "../../shared/character-pack/character-pack-name.ts"
 import { dateKeyOf, parseDateKey, type DateKey } from "../../shared/diary/date-key.ts"
+import { parseReportArchiveId, type ReportArchiveId } from "../../shared/session/report-archive.ts"
 
 /**
  * 画面の名前とラベルの一覧（唯一の正典）。
@@ -38,6 +41,7 @@ const SCREEN_LIST = [
   { screen: "character", label: "キャラ" },
   { screen: "token-usage", label: "トークン" },
   { screen: "achievement", label: "成果" },
+  { screen: "report", label: "レポート" },
 ] as const satisfies readonly { readonly screen: string; readonly label: string }[]
 
 /** 帯のメニューに出る画面。 */
@@ -79,11 +83,20 @@ export type AchievementDateSelection =
   | { readonly kind: "today" }
   | { readonly kind: "chosen"; readonly date: DateKey }
 
+/**
+ * 見直しの画面で開いている1件。`unspecified` は指定なし（`open` が無いとき）。
+ * `taskId` は、複数のタスクを覆う1件のうち指しているタスク。
+ */
+export type ReportArchiveSelection =
+  | { readonly kind: "unspecified" }
+  | { readonly kind: "chosen"; readonly id: ReportArchiveId; readonly taskId?: string }
+
 export type HashRoute = {
   readonly screen: Screen
   readonly turn: ViewedTurn
   readonly pack: PackSelection
   readonly achievementDate: AchievementDateSelection
+  readonly reportArchive: ReportArchiveSelection
 }
 
 /** hash の値の型。スナップショットが同じ値なら描き直さないよう、プリミティブに限る。 */
@@ -92,8 +105,11 @@ type HashSnapshot = string | number
 const TURN_PARAM = "turn"
 const PACK_PARAM = "pack"
 const DATE_PARAM = "date"
+const OPEN_PARAM = "open"
+const TASK_PARAM = "task"
 const IN_USE: PackSelection = { kind: "in-use" }
 const TODAY: AchievementDateSelection = { kind: "today" }
+const UNSPECIFIED: ReportArchiveSelection = { kind: "unspecified" }
 const TURN_ID_PATTERN = /^-?\d+$/
 
 /**
@@ -125,6 +141,12 @@ export function formatHash(route: HashRoute): string {
   if (route.screen === "achievement" && route.achievementDate.kind === "chosen") {
     params.set(DATE_PARAM, route.achievementDate.date)
   }
+  if (route.screen === "report" && route.reportArchive.kind === "chosen") {
+    params.set(OPEN_PARAM, route.reportArchive.id)
+    if (route.reportArchive.taskId !== undefined) {
+      params.set(TASK_PARAM, route.reportArchive.taskId)
+    }
+  }
   if (route.turn !== "newest") {
     params.set(TURN_PARAM, String(route.turn))
   }
@@ -148,6 +170,10 @@ function parseHash(hash: string): HashRoute {
     turn: turnOf(params.get(TURN_PARAM)),
     pack: screen === "character" ? packOf(params.get(PACK_PARAM)) : IN_USE,
     achievementDate: screen === "achievement" ? achievementDateOf(params.get(DATE_PARAM)) : TODAY,
+    reportArchive:
+      screen === "report"
+        ? reportArchiveOf(params.get(OPEN_PARAM), params.get(TASK_PARAM))
+        : UNSPECIFIED,
   }
 }
 
@@ -184,4 +210,15 @@ function packOf(value: string | null): PackSelection {
 function achievementDateOf(value: string | null): AchievementDateSelection {
   const date = parseDateKey(dateKeyOf(value ?? "")?.toString() ?? "")
   return date === undefined ? TODAY : { kind: "chosen", date }
+}
+
+/** `open` が1件の ID として通らなければ指定なし。`task` は `open` があるときだけ読む。 */
+function reportArchiveOf(open: string | null, task: string | null): ReportArchiveSelection {
+  const id = open === null ? undefined : parseReportArchiveId(open)
+  if (id === undefined) {
+    return UNSPECIFIED
+  }
+  return task === null || task === ""
+    ? { kind: "chosen", id }
+    : { kind: "chosen", id, taskId: task }
 }
