@@ -14,6 +14,7 @@ import { Badge } from "../../../components/ui/badge/badge.tsx"
 import { FIRST_NOTE_TEXT } from "../../../domain/first-note.ts"
 import type { ReportSectionProof } from "../domain/report-proof.ts"
 import { checksClassName } from "../markdown.tsx"
+import { PhrasedText } from "../renderer/phrased-text.tsx"
 import leafStyles from "./leaf.module.css"
 import styles from "./proof-band.module.css"
 
@@ -85,9 +86,11 @@ export function ProblemRow(props: { readonly row: ReportCheckProblemRow }): Reac
       </span>
       <div className={checksClassName("checks-problem-body")}>
         <div className={checksClassName("checks-problem-head")}>
-          <span className={checksClassName("checks-problem-label")}>{plainInline(row.label)}</span>
+          <span className={checksClassName("checks-problem-label")}>
+            <PhrasedText text={plainInline(row.label)} />
+          </span>
           <span className={checksClassName("checks-problem-figure")}>
-            {plainInline(row.figure)}
+            <PhrasedText text={plainInline(row.figure)} />
           </span>
           <span className={checksClassName("checks-problem-time")}>{row.time}</span>
           {row.recorded && (
@@ -98,12 +101,14 @@ export function ProblemRow(props: { readonly row: ReportCheckProblemRow }): Reac
           )}
         </div>
         {row.detail !== "" && (
-          <div className={checksClassName("checks-problem-detail")}>{plainInline(row.detail)}</div>
+          <div className={checksClassName("checks-problem-detail")}>
+            <PhrasedText text={plainInline(row.detail)} />
+          </div>
         )}
         {row.howToVerify !== "" && (
           <div className={checksClassName("checks-problem-how")}>
             <span className={checksClassName("checks-problem-how-label")}>確かめ方:</span>
-            {` ${plainInline(row.howToVerify)}`}
+            <PhrasedText text={` ${plainInline(row.howToVerify)}`} />
           </div>
         )}
       </div>
@@ -136,9 +141,11 @@ export function SectionProof(props: { readonly section: ReportSectionProof }): R
           )}
           {passed.map((row, index) => (
             <span key={`${String(index)}:${row.label}`} className={styles.receipt}>
-              {[plainInline(row.label), plainInline(row.figure), row.time]
-                .filter((part) => part !== "")
-                .join(" ")}
+              <PhrasedText
+                text={[plainInline(row.label), plainInline(row.figure), row.time]
+                  .filter((part) => part !== "")
+                  .join(" ")}
+              />
               {mark !== "recorded" && row.recorded && (
                 <>
                   {" "}

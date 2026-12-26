@@ -4,6 +4,7 @@ import { afterEach, beforeAll, describe, expect, it, vi } from "vitest"
 import type { MainViewReportRegions } from "../../../../src/browser/domain/main-view/main-view-shape.ts"
 import { loadMarkdown } from "../../../../src/browser/features/report/markdown.tsx"
 import type { A2uiReportComponent } from "../../../../src/shared/report/a2ui-report-catalog.ts"
+import { dropPhraseBreaks } from "../../../fixture/direct-leaf-compare.tsx"
 import { regionsOfInput, regionsOfParts } from "../../../fixture/report-region.ts"
 
 const reportBrowserError = vi.hoisted(() => vi.fn<(route: string, error: unknown) => void>())
@@ -213,6 +214,7 @@ describe("Quote", () => {
       <Report reveal={false} turnId={1} {...NO_CLASS_NAMES} body={body} />,
     )
 
+    dropPhraseBreaks(container)
     const quote = container.querySelector('[data-report-region="section"] blockquote')
     expect(quote?.firstChild?.textContent).toBe("架空の引用の一文")
     expect(quote?.querySelector("cite")?.textContent).toBe("— 架空の出典")
@@ -288,6 +290,7 @@ describe("部品の一覧のある本文（A2UI の面）", () => {
       element.localName.startsWith("a2ui-"),
     ).length
 
+    dropPhraseBreaks(container)
     expect(container.querySelector("[data-report-body]")?.innerHTML).toContain("架空の覚え書き。")
     expect([hosts, otherHosts]).toEqual([1, 0])
   })

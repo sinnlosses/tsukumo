@@ -12,6 +12,7 @@ import {
   timelineInstantLabel,
   timelineTicks,
 } from "../../../shared/report/timeline-scale.ts"
+import { phrasesOf } from "./phrase.ts"
 import { eventsOf, type TimelineEventLayout } from "./timeline-event-label.ts"
 import { LABEL_FONT_PX, labelWidthPx } from "./timeline-label-width.ts"
 
@@ -276,10 +277,9 @@ function nameLinesOf(names: readonly string[], axisPx: number): TimelineLayout["
   }
 }
 
-/** 名前が幅 `width`（px）で折り返す行数。半角の語は途中で折らず、語1つが幅を超えるときだけ割る。 */
+/** 名前が幅 `width`（px）で折り返す行数。文節と半角の語は途中で折らず、1つで幅を超えるときだけ割る。 */
 function wrappedLines(name: string, width: number): number {
-  const words = name.trim().match(/\s+|[!-ÿ]+|\S/gu) ?? []
-  return words.reduce(
+  return phrasesOf(name.trim()).reduce(
     ({ lines, used }, word) => {
       const size = (labelWidthPx(word) / LABEL_FONT_PX) * NAME_FONT_PX * NAME_WIDTH_MARGIN
       // 行末の空白は幅を超えても行を増やさない

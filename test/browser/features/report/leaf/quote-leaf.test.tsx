@@ -3,7 +3,11 @@ import { afterEach, beforeAll, describe, expect, it } from "vitest"
 
 import type { LeafValue } from "../../../../../src/browser/domain/report/report-leaf-value.ts"
 import { loadMarkdown } from "../../../../../src/browser/features/report/markdown.tsx"
-import { PLAIN_LEAF_VALUE, renderDirectLeaf } from "../../../../fixture/direct-leaf-compare.tsx"
+import {
+  dropPhraseBreaks,
+  PLAIN_LEAF_VALUE,
+  renderDirectLeaf,
+} from "../../../../fixture/direct-leaf-compare.tsx"
 import { firstFold } from "../../../../fixture/report-fold.ts"
 
 beforeAll(async () => {
@@ -28,7 +32,9 @@ function drawn(extra: {
     fold: extra.fold ?? "",
     aside: "",
   } as const
-  return renderDirectLeaf(part, undefined, extra.value).container
+  const { container } = renderDirectLeaf(part, undefined, extra.value)
+  dropPhraseBreaks(container)
+  return container
 }
 
 describe("Quote の部品", () => {

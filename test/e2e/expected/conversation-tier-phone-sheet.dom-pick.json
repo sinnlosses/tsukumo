@@ -14,7 +14,7 @@
     ] },
     { "tag": "details", "attributes": { "data-report-step": "" }, "children": [
       { "tag": "summary", "children": ["2/5 取り込んで渡す"] },
-      { "tag": "div", "attributes": { "data-report-body": "" }, "children": ["架空の取り込みを渡した。置き場は 11 件で、どれも同じ形だった。"] }
+      { "tag": "div", "attributes": { "data-report-body": "" }, "children": ["架空の取り込みを渡した。置き場は", "11 件", "で、どれも同じ形だった。"] }
     ] },
     { "tag": "details", "attributes": { "data-report-step": "" }, "children": [
       { "tag": "summary", "children": ["3/5 文書を合わせる"] },

@@ -20,6 +20,7 @@ import { isBlankText } from "../../../../shared/utils/blank-text.ts"
 import type { MainViewSurfaceHead } from "../../../domain/main-view/main-view-surface-shape.ts"
 import type { ReportProofView } from "../domain/report-proof.ts"
 import { InlineMarkdown, workRecordClassName } from "../markdown.tsx"
+import { PhrasedText } from "../renderer/phrased-text.tsx"
 import { ChangedFilesFold } from "./changed-files-fold.tsx"
 import { FavorJump } from "./checks-verdict.tsx"
 import styles from "./leaf.module.css"
@@ -206,7 +207,7 @@ function PassedLine(props: { readonly row: ReportCheckPassedRow }): ReactElement
         ✓
       </span>
       <span>
-        {lineText(label, figure)}
+        <PhrasedText text={lineText(label, figure)} />
         {recorded && <CheckSource runCount={runCount} />}
       </span>
     </div>
@@ -225,15 +226,17 @@ function ProblemLine(props: { readonly row: ReportCheckProblemRow }): ReactEleme
         {REPORT_CHECK_PROBLEM_MARKS[status]}
       </span>
       <span>
-        {lineText(label, figure)}
+        <PhrasedText text={lineText(label, figure)} />
         {recorded && <CheckSource runCount={runCount} />}
       </span>
       {detail !== "" && (
-        <span className={workRecordClassName("work-record-check-how")}>{plainInline(detail)}</span>
+        <span className={workRecordClassName("work-record-check-how")}>
+          <PhrasedText text={plainInline(detail)} />
+        </span>
       )}
       {howToVerify !== "" && (
         <span className={workRecordClassName("work-record-check-how")}>
-          {`確かめ方: ${plainInline(howToVerify)}`}
+          <PhrasedText text={`確かめ方: ${plainInline(howToVerify)}`} />
         </span>
       )}
     </div>

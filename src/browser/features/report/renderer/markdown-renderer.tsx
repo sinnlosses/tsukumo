@@ -8,6 +8,7 @@
 // - `rehypeTaskCheck` で、チェックリストの `<input type="checkbox">` を済み・未了の目印に畳む（サニタイズより前）
 // - `rehype-sanitize`（`REPORT_SANITIZE_SCHEMA`）で許可リストに無い要素・属性を落とす。サニタイズはここ1箇所に集約
 // - `rehypeInlineMark` で、文中の行内の印（`{{12 → 8}}` など）を `span` に替える（サニタイズのあと。`code`・`pre` の中は触らない）
+// - `rehypePhraseBreak` で、文節の境目に `wbr` を置き、数と単位を折らない `span` で包む（字は変えない。字のノードを分けるので、語を探すフェーズより後）
 // - `rehype-highlight` でコードの色付け（`pre > code` に `hljs` の class と `<span>` を足す。テーマ CSS は `/vendor/highlight-theme.min.css` としてサーバが配る）。
 //   この色を使うのは前後の見比べの片側（`ComparedCode`）だけなので `CodeFence` だけが掛け、共通の列には入れない。ほかのフェンスは `CodeBlock` が自分で色を付ける
 //
@@ -57,6 +58,7 @@ import { NotationAside, NotationBlock, NotationInline, NotationListItem } from "
 import { remarkPreviewImage } from "./preview-image.ts"
 import { rehypeChartTerm } from "./rehype-chart-term.ts"
 import { rehypeInlineMark } from "./rehype-inline-mark.ts"
+import { rehypePhraseBreak } from "./rehype-phrase-break.ts"
 import { rehypeTermNote } from "./rehype-term-note.ts"
 import { Anchor } from "./report-anchor.tsx"
 import { Code } from "./report-code.tsx"
@@ -218,6 +220,7 @@ export function InlineMarkdown(props: MarkdownProps): ReactElement {
         ...(props.chartTerms === undefined
           ? []
           : ([[rehypeChartTerm, { terms: props.chartTerms }]] satisfies RehypePlugins)),
+        rehypePhraseBreak,
       ]}
       remarkRehypeOptions={FOOTNOTE_OPTIONS}
       components={REPORT_COMPONENTS}
@@ -258,6 +261,7 @@ function ReportMarkdown(props: {
       remarkPlugins={[...REPORT_REMARK_PLUGINS, ...props.remarkPlugins]}
       rehypePlugins={[
         ...REPORT_REHYPE_PLUGINS,
+        rehypePhraseBreak,
         () => (tree: Root) => {
           props.cache?.set(props.text, tree)
         },

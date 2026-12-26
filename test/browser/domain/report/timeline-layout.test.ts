@@ -227,6 +227,11 @@ describe("timelineLayoutOf の行の名前の行数", () => {
     expect(linesOf("架".repeat(30), 260)).toEqual({ wide: 4, stacked: 2 })
   })
 
+  it("数と単位は間で折れないので、1つの塊として行数に入る", () => {
+    expect(linesOf("架空の件数 1,234 件の取り込み作業", 700).wide).toBe(3)
+    expect(linesOf("置き場の確認 120 msの取り込み作業", 700).wide).toBe(3)
+  })
+
   it("英単語は途中で折れないので、行末の空くぶんも行数に入る", () => {
     expect(linesOf("validation refactoring deployment monitoring", 700).wide).toBe(4)
   })

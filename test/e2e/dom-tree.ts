@@ -217,14 +217,30 @@ const DOM_TREE_HELPERS_SCRIPT = `
   };
   const childrenOf = (element) => {
     const children = [];
+    let pending = "";
+    let joining = false;
+    const flush = () => {
+      const text = collapse(pending);
+      if (text !== "") children.push(text);
+      pending = "";
+    };
+    // 本文の文節の折り目（wbr）は写さず、前後の字を1つにつなぐ。
     for (const node of Array.from(element.childNodes)) {
       if (node.nodeType === Node.TEXT_NODE) {
-        const text = collapse(node.textContent ?? "");
-        if (text !== "") children.push(text);
+        if (!joining) flush();
+        pending += node.textContent ?? "";
+        joining = false;
       } else if (node.nodeType === Node.ELEMENT_NODE) {
-        children.push(...nodeOf(node));
+        if (node.localName === "wbr") {
+          joining = true;
+        } else {
+          flush();
+          joining = false;
+          children.push(...nodeOf(node));
+        }
       }
     }
+    flush();
     return children;
   };
   // マークダウンエディタ（CodeMirror）は中の行の分け方と自動の class を写さず、文面だけを textarea の value のように残す。

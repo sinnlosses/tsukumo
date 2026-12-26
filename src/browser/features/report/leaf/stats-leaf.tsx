@@ -16,6 +16,7 @@ import {
   statLayoutOf,
 } from "../domain/stat-layout.ts"
 import { InlineCodeText, statsLeafClassNames } from "../markdown.tsx"
+import { PhrasedText } from "../renderer/phrased-text.tsx"
 import { FoldedLeafFrame } from "./report-leaf-frame.tsx"
 
 type StatItem = MainViewKeyFigure
@@ -173,8 +174,8 @@ function Verdict(props: {
 }
 
 /**
- * 前後に字を足した1行の字。inline code が無ければ1つの text ノードにする
- * （text ノードが割れると、字の送りが旧い描き方と半画素ずれる）。
+ * 前後に字を足した1行の字。inline code が無ければ、文節の境目と数と単位の塊の境目だけで text ノードを分ける
+ * （text ノードが割れると、字の送りが半画素ずれる）。
  */
 function AffixedCodeText(props: {
   readonly lead: string
@@ -183,7 +184,7 @@ function AffixedCodeText(props: {
 }): ReactElement {
   const [only, ...others] = htmlInlineSegments(props.text)
   if (only?.kind === "text" && others.length === 0) {
-    return <>{`${props.lead}${only.value}${props.tail}`}</>
+    return <PhrasedText text={`${props.lead}${only.value}${props.tail}`} />
   }
   return (
     <>

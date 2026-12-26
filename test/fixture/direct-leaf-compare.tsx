@@ -19,6 +19,18 @@ function sectionOf<Block extends LeafComponent>(block: Block) {
   return [{ heading: "", blocks: [block] }] as const
 }
 
+/** 本文の文節の折り目（`wbr`）を外し、前後の字を1つの text ノードに戻す。折り目のほかの割れ方は変えない。 */
+export function dropPhraseBreaks(root: ParentNode): void {
+  for (const element of root.querySelectorAll("wbr")) {
+    const { previousSibling, nextSibling } = element
+    element.remove()
+    if (previousSibling?.nodeType === Node.TEXT_NODE && nextSibling?.nodeType === Node.TEXT_NODE) {
+      nextSibling.textContent = `${previousSibling.textContent}${nextSibling.textContent}`
+      previousSibling.parentNode?.removeChild(previousSibling)
+    }
+  }
+}
+
 /**
  * 表の系統の `Badge` の包みと土台の class を畳み、記法の class だけの形にする。
  * 要素の入れ子と字の割れ方は変えない（包みの外し方は子をそのまま親へ移すだけ）。
@@ -27,6 +39,7 @@ function foldIntendedDifferences(html: string): string {
   const template = document.createElement("template")
   template.innerHTML = html
   const root = template.content
+  dropPhraseBreaks(root)
   for (const element of root.querySelectorAll(".report-captioned-table")) {
     element.classList.remove("report-captioned-table")
   }
@@ -81,13 +94,19 @@ export function normalized(html: string): string {
  * text ノードの字を文書の順に並べる（改行だけの text ノードは除く）。
  * 同じ `innerHTML` でも text ノードが割れていると字の送りが半画素ずれるので、割れ方も突き合わせる。
  */
-export function textNodesOf(node: Node): readonly string[] {
+export function textNodesOf(node: Element): readonly string[] {
+  const copy = document.importNode(node, true)
+  dropPhraseBreaks(copy)
+  return textNodesIn(copy)
+}
+
+function textNodesIn(node: Node): readonly string[] {
   return [...node.childNodes].flatMap((child) => {
     if (child.nodeType === Node.TEXT_NODE) {
       const text = child.textContent ?? ""
       return /^\s*$/.test(text) && text.includes("\n") ? [] : [text]
     }
-    return textNodesOf(child)
+    return textNodesIn(child)
   })
 }
 

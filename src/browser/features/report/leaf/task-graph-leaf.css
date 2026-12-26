@@ -86,6 +86,11 @@
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
+
+    /* Chromium は `nowrap` の中の `wbr` でも折る。 */
+    & wbr {
+      display: none;
+    }
   }
   /* 矢印が同じことを言うので画面からは隠し、読み上げには残す。入ってくる対が 2 つ以上の積む形のカードだけは、
      線を辿らずに元を読めるよう行を画面に出す。 */

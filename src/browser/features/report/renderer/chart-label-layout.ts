@@ -1,5 +1,6 @@
 // グラフの線と棒の端に直接書く字の位置と、字のために取る余白の計算。描かずに数だけを返す。
 
+import { phrasesOf } from "../../../domain/report/phrase.ts"
 import { CHART_FRAME_HEIGHT, CHART_ROW_HEIGHT } from "../domain/chart-config.ts"
 
 export const LABEL_OFFSET = 8
@@ -162,7 +163,7 @@ export function truncateToWidth(
   return `${chars.slice(0, length).join("")}…`
 }
 
-/** 字を幅 `limit` に収まる行へ字の単位で折る。空の字は 1 行（空）。 */
+/** 字を幅 `limit` に収まる行へ語の境目で折る。語1つが幅を超えるときだけ字の単位で折る。空の字は 1 行（空）。 */
 export function wrapToWidth(
   text: string,
   measure: (text: string) => number,
@@ -170,15 +171,25 @@ export function wrapToWidth(
 ): string[] {
   const lines: string[] = []
   let line = ""
-  for (const char of text) {
-    if (line !== "" && measure(line + char) > limit) {
-      lines.push(line)
-      line = char
-    } else {
-      line += char
+  for (const piece of phrasesOf(text)) {
+    if (measure((line + piece).trimEnd()) <= limit) {
+      line += piece
+      continue
+    }
+    if (line.trim() !== "") {
+      lines.push(line.trimEnd())
+    }
+    line = ""
+    for (const char of piece.trimStart()) {
+      if (line !== "" && measure(line + char) > limit) {
+        lines.push(line)
+        line = char
+      } else {
+        line += char
+      }
     }
   }
-  return [...lines, line]
+  return [...lines, line.trimEnd()]
 }
 
 /**

@@ -4,7 +4,7 @@
 // 受け持つのは記法が挙げている5系統（`note` / `badge` / `cols` / `card` / `stats` / `stat`）と、
 // tsukumo が組む `ol` / `li`（フェーズの並び・連鎖・説明の並び）。
 // 知らない class 名と `style` 属性はそのまま残す（この層は足し算だけ）。
-// モデルが書いた class 名は `REPORT_SANITIZE_SCHEMA` が記法の名前と言語の class に絞ってあり、ここに届く知らない名前は、サニタイズのあとのフェーズ（`rehypeInlineMark`・`rehypeTermNote`・`rehypeChartTerm`）が付けた名前だけ。
+// モデルが書いた class 名は `REPORT_SANITIZE_SCHEMA` が記法の名前と言語の class に絞ってあり、ここに届く知らない名前は、サニタイズのあとのフェーズ（`rehypeInlineMark`・`rehypePhraseBreak`・`rehypeTermNote`・`rehypeChartTerm`）が付けた名前だけ。
 // `style` の値は `rehypeStyleAllowlist` が別に見る。
 
 import type { Element } from "hast"

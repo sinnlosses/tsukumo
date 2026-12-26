@@ -15,6 +15,7 @@ import {
 } from "../../../domain/report/timeline-layout.ts"
 import { useResizeObservedRef } from "../../../hooks/use-observed-ref.ts"
 import { figureClassName } from "../markdown.tsx"
+import { PhrasedText } from "../renderer/phrased-text.tsx"
 import { FoldedLeafFrame } from "./report-leaf-frame.tsx"
 
 const LEVEL_HEIGHT_EM = 1.3
@@ -90,9 +91,9 @@ export function TimelineLeaf(props: {
                   }
                 >
                   <time className={figureClassName("timeline-event-time")}>
-                    {plainInline(event.time)}
+                    <PhrasedText text={plainInline(event.time)} />
                   </time>{" "}
-                  {plainInline(event.label)}
+                  <PhrasedText text={plainInline(event.label)} />
                 </span>
               </span>
             ))}
@@ -126,7 +127,9 @@ function LaneView(props: {
   return (
     <>
       {props.lane !== "" && (
-        <div className={figureClassName("timeline-lane")}>{plainInline(props.lane)}</div>
+        <div className={figureClassName("timeline-lane")}>
+          <PhrasedText text={plainInline(props.lane)} />
+        </div>
       )}
       {props.rows.map((row, index) => (
         <div key={`${String(index)}:${row.name}`} className={figureClassName("timeline-row")}>
@@ -137,7 +140,9 @@ function LaneView(props: {
             )}
             title={plainInline(row.name)}
           >
-            <span className={figureClassName("timeline-name-text")}>{plainInline(row.name)}</span>
+            <span className={figureClassName("timeline-name-text")}>
+              <PhrasedText text={plainInline(row.name)} />
+            </span>
           </span>
           <span className={figureClassName("timeline-track")}>
             <TrackView track={row.track} />
@@ -152,7 +157,7 @@ function LaneView(props: {
                 className={figureClassName("timeline-uncertain-label")}
                 style={{ marginInlineStart: alongAxis(uncertainLeftOf(row.track)) }}
               >
-                {plainInline(row.track.uncertain.label)}
+                <PhrasedText text={plainInline(row.track.uncertain.label)} />
               </span>
             )}
         </div>

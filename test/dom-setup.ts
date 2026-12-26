@@ -84,6 +84,11 @@ if (typeof Reflect.get(document, "execCommand") !== "function") {
   Reflect.set(document, "execCommand", () => false)
 }
 
+// happy-dom は `wbr` を箱として扱い、読み上げる名前の計算で前後に空白を入れる。ブラウザは入れないので行内に直す。
+const inlineBreaks = document.createElement("style")
+inlineBreaks.textContent = "wbr { display: inline }"
+document.head.append(inlineBreaks)
+
 // 持ち越しはファイルの境で起きるので、後始末はファイルの終わりに置く（it のあいだで残す前提を変えない）。
 afterAll(() => {
   const originalTimers: unknown = Reflect.get(globalThis, originalTimersKey)

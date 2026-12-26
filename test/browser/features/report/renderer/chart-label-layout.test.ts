@@ -32,9 +32,15 @@ import { seededRandom } from "../../../../fixture/seeded-random.ts"
 const measure = (text: string): number => text.length * 12
 
 describe("注記の折り返し", () => {
-  it("幅に収まる字は1行、収まらない字は字の単位で折る", () => {
+  it("幅に収まる字は1行、収まらない字は語の境目で折る", () => {
     expect(wrapToWidth("架空の注記", measure, 100)).toEqual(["架空の注記"])
     expect(wrapToWidth("架空の注記", measure, 36)).toEqual(["架空の", "注記"])
+    expect(wrapToWidth("繋ぎ直しと確認作業", measure, 72)).toEqual(["繋ぎ直しと", "確認作業"])
+  })
+
+  it("数と単位の間では折らず、語1つが幅を超えるときだけ字で折る", () => {
+    expect(wrapToWidth("件数は 12 件", measure, 72)).toEqual(["件数は", "12 件"])
+    expect(wrapToWidth("abcdefgh", measure, 36)).toEqual(["abc", "def", "gh"])
   })
 })
 

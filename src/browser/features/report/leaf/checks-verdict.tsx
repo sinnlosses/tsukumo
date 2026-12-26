@@ -13,6 +13,7 @@ import { Badge } from "../../../components/ui/badge/badge.tsx"
 import { Collapsible } from "../../../components/ui/collapsible/collapsible.tsx"
 import type { ReportProofView } from "../domain/report-proof.ts"
 import { checksClassName } from "../markdown.tsx"
+import { PhrasedText } from "../renderer/phrased-text.tsx"
 import { reportExportMark } from "../report-export-copy.ts"
 import styles from "./leaf.module.css"
 import { ChecksTotalLine, ProblemRow, RecordedMark } from "./proof-band.tsx"
@@ -119,7 +120,7 @@ function PassedFold(props: { readonly passed: readonly ReportCheckPassedRow[] })
               </Badge>
             </span>
             <span className={checksClassName("checks-passed-labels")}>
-              {passed.map((row) => plainInline(row.labelHead)).join(" · ")}
+              <PhrasedText text={passed.map((row) => plainInline(row.labelHead)).join(" · ")} />
               {recordedRuns > 0 && (
                 <>
                   {"　"}
@@ -141,8 +142,12 @@ function PassedFold(props: { readonly passed: readonly ReportCheckPassedRow[] })
               role="row"
             >
               <span className={checksClassName("check-mark")}>✓</span>
-              <span className={checksClassName("check-label")}>{plainInline(row.label)}</span>
-              <span className={checksClassName("check-figure")}>{plainInline(row.figure)}</span>
+              <span className={checksClassName("check-label")}>
+                <PhrasedText text={plainInline(row.label)} />
+              </span>
+              <span className={checksClassName("check-figure")}>
+                <PhrasedText text={plainInline(row.figure)} />
+              </span>
               <span className={checksClassName("check-time")}>{row.time}</span>
               {row.recorded && (
                 <RecordedMark runCount={row.runCount} className={checksClassName("check-source")} />

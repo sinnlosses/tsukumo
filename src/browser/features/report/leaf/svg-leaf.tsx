@@ -7,6 +7,7 @@ import { plainInline } from "../../../../shared/report/report-inline-markdown.ts
 import type { LeafValue } from "../../../domain/report/report-leaf-value.ts"
 import { type SvgPrimitive, svgDrawingOf } from "../domain/svg-drawing.ts"
 import { figureClassName, figureLegendMark, ZoomableSvgFigure } from "../markdown.tsx"
+import { PhrasedText } from "../renderer/phrased-text.tsx"
 import { FoldedLeafFrame } from "./report-leaf-frame.tsx"
 
 type SvgFigure = Parameters<typeof svgDrawingOf>[0]
@@ -62,7 +63,7 @@ export function SvgFigureView(props: { readonly figure: SvgFigure }): ReactEleme
               <svg viewBox="0 0 16 12" width="16" height="12" {...figureLegendMark.shape("rect")}>
                 <rect data-tone={item.tone} x="1" y="1" width="14" height="10" rx="2" />
               </svg>
-              {plainInline(item.label)}
+              <PhrasedText text={plainInline(item.label)} />
             </span>
           ))}
         </div>

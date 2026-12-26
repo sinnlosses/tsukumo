@@ -4,6 +4,7 @@
 import { Fragment, type ReactElement } from "react"
 
 import { htmlInlineSegments } from "../../../../shared/report/report-inline-markdown.ts"
+import { PhrasedText } from "./phrased-text.tsx"
 import { CodeSpan } from "./report-code.tsx"
 
 export function InlineCodeText(props: { readonly text: string }): ReactElement {
@@ -22,7 +23,9 @@ export function InlineCodeText(props: { readonly text: string }): ReactElement {
             {segment.value}
           </CodeSpan>
         ) : (
-          <Fragment key={`${String(index)}:text`}>{segment.value}</Fragment>
+          <Fragment key={`${String(index)}:text`}>
+            <PhrasedText text={segment.value} />
+          </Fragment>
         ),
       )}
     </>

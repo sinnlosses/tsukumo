@@ -21,6 +21,7 @@ import {
   MermaidFigure,
   ZoomableSvgFigure,
 } from "../markdown.tsx"
+import { PhrasedText } from "../renderer/phrased-text.tsx"
 import { FoldedLeafFrame } from "./report-leaf-frame.tsx"
 
 export function GraphLeaf(props: {
@@ -81,15 +82,21 @@ function CardChainView(props: { readonly chain: readonly CardChainItem[] }): Rea
             {item.tone !== "none" && (
               <span className={cardToneClassName(item.tone)} aria-hidden="true" />
             )}
-            <span className={figureClassName("card-chain-name")}>{plainInline(item.name)}</span>
+            <span className={figureClassName("card-chain-name")}>
+              <PhrasedText text={plainInline(item.name)} />
+            </span>
             {item.note !== "" && (
-              <span className={figureClassName("card-chain-note")}>{plainInline(item.note)}</span>
+              <span className={figureClassName("card-chain-note")}>
+                <PhrasedText text={plainInline(item.note)} />
+              </span>
             )}
           </li>
         ) : (
           <li key={`${String(index)}:arrow`} className={arrowClassName(item)} aria-hidden="true">
             {item.label !== "" && (
-              <span className={figureClassName("card-chain-edge")}>{plainInline(item.label)}</span>
+              <span className={figureClassName("card-chain-edge")}>
+                <PhrasedText text={plainInline(item.label)} />
+              </span>
             )}
           </li>
         ),
@@ -246,7 +253,7 @@ function GraphLegend(props: {
               className={figureClassName("graph-legend-item")}
             >
               <LegendMark item={item} hexagon={props.drawnAs === "fold"} />
-              {plainInline(item.label)}
+              <PhrasedText text={plainInline(item.label)} />
             </span>
           ))}
         </div>

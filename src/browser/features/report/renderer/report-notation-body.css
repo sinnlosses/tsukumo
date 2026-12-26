@@ -25,6 +25,8 @@
   line-height: var(--line-height-body);
   text-autospace: normal;
   line-break: strict;
+  /* 折り目を置いていない字（下の `:has(> wbr)` に当たらない字）の折り方。 */
+  word-break: auto-phrase;
   font-kerning: normal;
   font-synthesis: weight;
   /* SF Pro の小文字を Hiragino Sans の x-height に揃える。 */
@@ -34,6 +36,53 @@
   & :is(p, li, blockquote, .report-note, .report-note-favor, .report-checks) {
     max-inline-size: min(100%, var(--report-measure-wide));
     text-wrap: pretty;
+  }
+
+  /* 文節の境目（`wbr`）を置いた字は、そこと約物・空白でだけ折る。1つの塊が幅を超えるときだけ字の間で折る。
+     `anywhere` にしないのは、表の列が字の幅まで縮むため。
+     見出し・結論・表のセルの `auto-phrase` の指定より詳細度を上げるために `&&` で書く。 */
+  && :has(> wbr) {
+    word-break: keep-all;
+    overflow-wrap: break-word;
+  }
+
+  & code {
+    word-break: normal;
+  }
+
+  /* 1行に固定する字。Chromium は `nowrap` の中の `wbr` でも折るので、折り目ごと消す。 */
+  &
+    :is(
+      .report-badge,
+      .report-cell-short,
+      .report-checks-passed-mark,
+      .report-checks-problem-mark,
+      .report-checks-problem-time,
+      .report-checks-summary-favor,
+      .report-claim-certainty,
+      .report-mark-cite-group,
+      .report-mark-ratio,
+      .report-matrix-note,
+      .report-matrix tfoot td,
+      .report-pair-switch-view,
+      .report-phase-time-value,
+      .report-stat-change,
+      .report-stat-verdict,
+      .report-tag,
+      .report-timeline-duration,
+      .report-timeline-event-label,
+      .report-timeline-lane,
+      .report-timeline-tick,
+      .report-timeline-uncertain-label,
+      .report-work-record-check-source
+    )
+    wbr {
+    display: none;
+  }
+
+  /* 数と単位の塊。 */
+  & .report-keep {
+    white-space: nowrap;
   }
 }
 :is(.detail-block, [data-report-region])
