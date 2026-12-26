@@ -100,7 +100,12 @@ function termElement(
             properties: { className: [styles["report-term-note-kind"]] },
             children: [{ type: "text", value: `用語「${term}」` }],
           },
-          { type: "text", value: entry.note },
+          {
+            type: "element",
+            tagName: "span",
+            properties: {},
+            children: [{ type: "text", value: entry.note }],
+          },
         ],
       },
     ],

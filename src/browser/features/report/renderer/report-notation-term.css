@@ -33,7 +33,9 @@
     max-inline-size: min(300px, 100%);
     inset-block-start: var(--stack-tight);
     padding: var(--inset-control);
-    border: 1px solid color-mix(in srgb, var(--ink) 20%, transparent);
+    /* 枠は幅を取らない outline で描く。幅を取ると、狭い器の表で開閉のたびに列の幅が変わる。 */
+    outline: 1px solid color-mix(in srgb, var(--ink) 20%, transparent);
+    outline-offset: -1px;
     border-radius: var(--radius-md);
     /* 札は本文の次の行に重なるので、浮く段の地を不透明な surface に敷いて下の字を透かさない。 */
     background: linear-gradient(var(--surface-raised), var(--surface-raised)) var(--surface);
@@ -80,20 +82,80 @@
       color: var(--ink-quiet);
     }
   }
-  /* 狭い器では浮かせず、語の行の下に本文を押し下げて出す（本文と出典の一覧に重ねない）。 */
+  /* 狭い器では本文に重ねず、語のある行の下に段落の幅いっぱいで出し、続きの行を押し下げる。
+     幅いっぱいの float は今の行に入らないので、文を割らずに次の行の位置へ落ちる。 */
   @container report-body (max-width: 691px) {
     & .report-term-note-card {
-      position: static;
+      position: relative;
+      float: inline-start;
+      clear: both;
       display: none;
-      inline-size: auto;
+      box-sizing: border-box;
+      inline-size: 100%;
       max-inline-size: none;
+      /* 表のセルでは、開いた札が列の幅を変えると語が逃げて開閉を繰り返す。
+         中身の幅は数えず、幅を取る左右の余白も置かない（余白は内側の要素が持つ）。 */
+      contain: inline-size;
+      z-index: 1;
+      inset-block-start: auto;
+      padding-inline: 0;
       box-shadow: none;
       opacity: 1;
       transition: none;
     }
+    & .report-term-note-card > span {
+      display: block;
+      padding-inline: var(--inline-control);
+    }
+    /* 語から札へ指を運ぶ間のすき間で閉じないように、札の上に触れられる帯を足す。 */
+    & .report-term-note-card::before {
+      content: "";
+      position: absolute;
+      inset-inline: 0;
+      inset-block-end: 100%;
+      block-size: 1em;
+    }
     & .report-term-note:is(:hover, :focus-within) .report-term-note-card {
       display: block;
       transition: none;
+    }
+    /* 段落の末尾で開いた札が、次の塊へはみ出さないようにする。 */
+    & :is(p, li, blockquote):has(.report-term-note:is(:hover, :focus-within))::after {
+      content: "";
+      display: block;
+      clear: both;
+    }
+    /* `pretty` は float があると効かず、開くたびに折り位置が変わって語が指の下から逃げる。 */
+    &
+      :is(p, li, blockquote, .report-note, .report-note-favor, .report-checks):has(
+        .report-term-note
+      ) {
+      text-wrap: wrap;
+    }
+    /* 帯は語と同じ行の下側に重なるので、語とリンクを帯より上に描いて押せるまま残す。
+       重なりの順は文の塊の中に閉じ、転がっても上に残る札の頭より下に描く。
+       行内の要素に閉じると中の語が帯の下に残るので、付けない。 */
+    &
+      :is(
+        p,
+        li,
+        td,
+        blockquote,
+        .report-note,
+        .report-note-favor,
+        .report-checks,
+        :has(
+          > .report-term-note,
+          > :is(strong, em, del, b, small, sup, a, span:not([class])) .report-term-note
+        ):not(strong, em, del, b, small, sup, a, span:not([class]))
+      ):has(.report-term-note) {
+      isolation: isolate;
+
+      & .report-term-note > button,
+      & a[href] {
+        position: relative;
+        z-index: 2;
+      }
     }
   }
   @media (prefers-reduced-motion: reduce) {
