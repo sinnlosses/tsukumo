@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>軸2 iii 左のセッションのサイドバーでレーンを入れ子の行にする — 将来の画面の見本（2026-12-26）</title>
+<style>
+  /* 土台は ../single-server-page-2026-12-26/mock.html の案A（サイドバーの行。字はハブの例外の 12・10・9px のまま）。 */
+  :root {
+    --ground: #191720; --surface: #221f2b; --ink: #e8e3ea; --accent: #f2b0a0; --hub-accent: #c9c5cf;
+    --ink-soft: rgb(232 227 234 / 0.72); --ink-quiet: rgb(232 227 234 / 0.6);
+    --rule: color-mix(in srgb, var(--surface), var(--ink) 32%); --rule-soft: color-mix(in srgb, var(--surface), var(--ink) 12%);
+    --raised: rgb(232 227 234 / 0.1);
+    --ok: #5fd38a; --warn: #f2b544; --ng: #ef6b6b;
+    --bubble: color-mix(in srgb, var(--surface), var(--ink) 14%);
+  }
+  html, body { margin: 0; height: 100%; }
+  body { width: 1440px; height: 900px; overflow: hidden; display: grid; grid-template-columns: 320px minmax(0, 1fr); background: var(--ground); color: var(--ink); font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Hiragino Kaku Gothic ProN", sans-serif; }
+  body.narrow { width: 960px; grid-template-columns: 240px minmax(0, 1fr); }
+  button { font: inherit; color: inherit; }
+  ol { margin: 0; padding: 0; list-style: none; }
+  .s-working { --c: var(--hub-accent); } .s-awaiting { --c: var(--warn); } .s-done { --c: var(--ok); } .s-failed { --c: var(--ng); }
+  .side { display: flex; flex-direction: column; min-width: 0; height: 900px; box-sizing: border-box; border-right: 1px solid var(--rule-soft); background: var(--surface); }
+  .side-head { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; padding: 9px 10px; border-bottom: 1px solid var(--rule-soft); }
+  .mark { flex: none; display: inline-flex; gap: 6px; align-items: center; margin-right: auto; font-size: 12px; font-weight: 600; }
+  .mark i { display: inline-grid; place-items: center; width: 18px; height: 18px; border-radius: 5px; background: var(--hub-accent); color: var(--ground); font-size: 11px; font-style: normal; }
+  .jump { flex: none; display: inline-flex; gap: 4px; align-items: center; height: 22px; padding: 0 9px; border: 1px solid var(--warn); border-radius: 999px; background: none; font-size: 10px; white-space: nowrap; }
+  .jump b { color: var(--warn); }
+  .add { flex: none; height: 22px; padding: 0 9px; border: 1px solid var(--rule); border-radius: 999px; background: none; font-size: 10px; white-space: nowrap; }
+  .side-body { flex: 1; min-height: 0; overflow: hidden; padding: 6px 6px 10px; }
+  .group + .group { margin-top: 10px; }
+  .group-head { display: flex; gap: 6px; align-items: baseline; margin: 2px 4px 4px; color: var(--ink-soft); font-size: 10px; font-weight: 600; }
+  .group-head small { color: var(--ink-quiet); font-size: 9px; font-weight: normal; }
+  .rows { display: flex; flex-direction: column; gap: 1px; }
+  .side-foot { display: flex; gap: 8px; align-items: center; padding: 7px 10px; border-top: 1px solid var(--rule-soft); color: var(--ink-soft); font-size: 10px; }
+  .side-foot b { color: var(--ink); font-weight: 600; }
+  .side-foot button { margin-left: auto; padding: 2px 8px; border: 1px solid transparent; border-radius: 999px; background: none; font-size: 10px; }
+  .num { flex: none; align-self: center; display: inline-grid; place-items: center; min-width: 13px; height: 13px; padding: 0 2px; box-sizing: border-box; border-radius: 4px; background: var(--rule); color: var(--ink); font-size: 9px; font-weight: 700; line-height: 1; }
+  .seg { display: flex; gap: 2px; }
+  .seg i { flex: 1; border-radius: 2px; background: var(--rule); }
+  .seg i.done { background: var(--hub-accent); } .seg i.current { background: linear-gradient(90deg, var(--hub-accent) 45%, var(--rule) 45%); } .seg i.asking { background: var(--warn); } .seg i.failed { background: var(--ng); }
+  .row { position: relative; display: flex; gap: 8px; padding: 6px 6px 7px; border-radius: 8px; }
+  .row.is-selected { background: var(--raised); box-shadow: inset 0 0 0 1px var(--hub-accent); }
+  .face { flex: none; width: 30px; height: 30px; }
+  .face img { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; box-sizing: border-box; border: 2px solid var(--c); background: var(--ground); }
+  .row-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+  .l1 { display: flex; flex-wrap: wrap; gap: 2px 5px; align-items: baseline; min-width: 0; line-height: 16px; }
+  .name { flex: none; font-size: 12px; font-weight: 600; }
+  .wt { flex: 0 1 auto; min-width: 0; color: var(--ink-soft); font-size: 10px; }
+  .status { flex: none; margin-left: auto; padding-left: 4px; font-size: 10px; white-space: nowrap; }
+  .status i { margin-right: 2px; color: var(--c); font-style: normal; font-weight: 700; }
+  .bubble { box-sizing: border-box; padding: 3px 8px 4px; border-radius: 2px 9px 9px 9px; background: var(--bubble); color: var(--ink); font-size: 10px; line-height: 14px; }
+  .s-awaiting .bubble { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--warn) 55%, transparent); }
+  .l3 { display: flex; flex-wrap: wrap; gap: 2px 5px; align-items: center; min-width: 0; color: var(--ink-soft); font-size: 9px; line-height: 12px; }
+  .l3 .seg { flex: none; width: 36px; height: 3px; }
+  .phase { flex: 1 1 auto; min-width: 0; }
+  .time { flex: none; margin-left: auto; color: var(--ink-quiet); }
+  .row.is-selected > .row-main > .bubble { display: none; }
+  .pair { display: flex; gap: 6px; margin-top: 4px; }
+  .pair button { padding: 2px 10px; border: 1px solid var(--rule); border-radius: 999px; background: var(--surface); font-size: 10px; }
+  .pair button.primary { border-color: var(--warn); }
+
+  /* 起点のセッションの行の下のレーンの入れ子の行（GH-3352 のレーンの作業ツリーの行と同じ字下げ）。 */
+  .lanes { display: flex; flex-direction: column; gap: 4px; margin: 2px 0 4px 44px; padding-left: 8px; border-left: 1px solid var(--rule-soft); }
+  .lane { display: flex; gap: 6px; align-items: flex-start; }
+  .lane .lface { position: relative; flex: none; width: 22px; height: 22px; }
+  .lane .lface img { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; box-sizing: border-box; border: 1.5px solid var(--accent); background: var(--ground); }
+  .lane .lface .num { position: absolute; right: -4px; bottom: -3px; background: var(--ink); color: var(--ground); }
+  .lane-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+  .lane .l1 { line-height: 14px; }
+  .lane .tid { flex: none; font-family: ui-monospace, Menlo, monospace; font-size: 10px; font-weight: 600; }
+  .lane .ttl { flex: 1 1 auto; min-width: 0; color: var(--ink-soft); font-size: 10px; }
+  .lane .pos { flex: none; margin-left: auto; color: var(--ink-quiet); font-size: 9px; }
+  .lane .bubble { border-radius: 2px 9px 9px 9px; }
+
+  .main { position: relative; min-width: 0; overflow: hidden; }
+  .main > img.room { display: block; width: 100%; height: 900px; object-fit: cover; object-position: top left; }
+</style>
+</head>
+<body>
+<script>
+// 架空のデータ。セッションの名前・作業ツリー・セリフはすべて架空。部屋の画は複製で撮った疑似セッションの画（iii-room-1120.png）。
+const FACE = (pack) => `../../../../characters/${pack}/${pack === "tsukumo-spirit" ? "face.svg" : "face.png"}`
+const LANES = [
+  { n: 1, id: "GH-4103", title: "架空の検索の読み出しを差し替える", pos: "2/4", say: "読み出しの差し替え、半分まで来た。古い呼び出しが3か所残ってる。" },
+  { n: 2, id: "GH-4104", title: "架空の検索の結果の並び順を調整する", pos: "2/4", say: "並び順の規則は書けた。いまレビュー役が見てくれてる。" },
+  { n: 3, id: "GH-4105", title: "架空の検索欄に絞り込みの札を追加する", pos: "1/4", say: "札の形を決めてるところ。検索欄の下に並べるつもり。" },
+]
+const GROUPS = [
+  { name: "tsukumo", count: "4 セッション", rows: [
+    { n: 1, name: "若草の間", wt: "tsukumo", pack: "tsukumo-spirit", status: "working", seg: ["done", "current", "", ""], phase: "レーン 3 本 · 決着 0", time: "経過 22分", speech: "3本とも動いてるよ。GH-4104 はもうレビューに入った。", selected: true, lanes: LANES },
+    { n: 2, name: "藤の間", wt: "tsukumo-6", pack: "shirasuzu", status: "awaiting", seg: ["done", "done", "asking", "", ""], phase: "そろえる形を決める", time: "待って 2:10", speech: "質問は2つです。おすすめは1つ目の形です。（架空）" },
+    { n: 3, name: "空色の間", wt: "tsukumo-2", pack: "andon", status: "awaiting", permission: true, seg: ["done", "asking", "", ""], phase: "画面の型を更新する", time: "待って 0:40", speech: "架空のコマンドを実行してもよろしいですか？" },
+    { n: 4, name: "菜の花の間", wt: "tsukumo-5", pack: "chou", status: "working", seg: ["done", "current", "", "", "", ""], phase: "一覧の行を2段に分ける", time: "あと 12〜20分", speech: "架空の引き継ぎを読み終えたので、見出しの段から順に手を付けます。（架空）" },
+  ] },
+  { name: "ほかのディレクトリ", count: "1 セッション", rows: [
+    { n: 5, name: "夕焼けの間", wt: "~/notes", pack: "kureha", status: "failed", seg: ["done", "failed", "", ""], phase: "一覧の題をそろえる", time: "経過 3分", speech: "テストが2件落ちたので、ここで止めています。（架空）" },
+  ] },
+]
+const STATUS = { working: ["…", "作業中"], awaiting: ["●", "答え待ち"], done: ["✓", "完了"], failed: ["✕", "止まった"] }
+const params = new URLSearchParams(location.search)
+if (params.get("width") === "960") document.body.classList.add("narrow")
+const seg = (r) => `<span class="seg">${r.seg.map((s) => `<i class="${s}"></i>`).join("")}</span>`
+const statusLabel = (r) => `<span class="status"><i>${STATUS[r.status][0]}</i>${STATUS[r.status][1]}</span>`
+const bubble = (r) => r.permission
+  ? `<div class="bubble">${r.speech} <code>pnpm run test:e2e:update</code><div class="pair"><button class="primary">許可</button><button>拒否</button></div></div>`
+  : `<div class="bubble">${r.speech}</div>`
+const lane = (r, l) => `<li class="lane">
+    <span class="lface"><img src="${FACE(r.pack)}" alt=""><span class="num">${l.n}</span></span>
+    <div class="lane-main">
+      <div class="l1"><span class="tid">${l.id}</span><span class="ttl">${l.title}</span><span class="pos">${l.pos}</span></div>
+      <div class="bubble">${l.say}</div>
+    </div>
+  </li>`
+const row = (r) => `<li>
+    <div class="row s-${r.status}${r.selected ? " is-selected" : ""}">
+      <span class="face"><img src="${FACE(r.pack)}" alt=""></span>
+      <div class="row-main">
+        <div class="l1"><span class="num">${r.n}</span><span class="name">${r.name}</span><span class="wt">${r.wt}</span>${statusLabel(r)}</div>
+        ${bubble(r)}
+        <div class="l3">${seg(r)}<span class="phase">${r.phase}</span><span class="time">${r.time}</span></div>
+      </div>
+    </div>
+    ${r.lanes ? `<ol class="lanes" aria-label="${r.name} のレーン">${r.lanes.map((l) => lane(r, l)).join("")}</ol>` : ""}
+  </li>`
+const side = `<aside class="side">
+    <div class="side-head"><span class="mark"><i>t</i>tsukumo</span><button class="jump">● 答え待ち <b>2</b></button><button class="add">＋ セッション</button></div>
+    <div class="side-body">${GROUPS.map((g) => `<section class="group"><div class="group-head">${g.name}<small>${g.count}</small></div><ol class="rows">${g.rows.map(row).join("")}</ol></section>`).join("")}</div>
+    <div class="side-foot">claude <b>3</b> 件が動作・<b>2</b> 件が休止<button>止めて終わる</button></div>
+  </aside>`
+document.body.insertAdjacentHTML("beforeend", side + `<main class="main"><img class="room" src="iii-room-1120.png" alt=""></main>`)
+</script>
+</body>
+</html>

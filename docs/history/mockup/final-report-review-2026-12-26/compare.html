@@ -1,0 +1,249 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8" />
+<title>最終レポートの見直し — 案A・案B・案C の見本（2026-12-26）</title>
+<style>
+  :root { color-scheme: dark; }
+  body { margin: 0; padding: 24px 28px 64px; background: #141318; color: #ece9ef; font: 14px/1.7 system-ui, "Hiragino Sans", sans-serif; }
+  h1 { font-size: 24px; line-height: 1.35; margin: 0 0 10px; }
+  h2 { font-size: 20px; margin: 44px 0 8px; padding-top: 14px; border-top: 1px solid #2c2a33; }
+  h3 { font-size: 16px; margin: 26px 0 6px; }
+  h3 small, h2 small { font-weight: 400; color: #9a95a0; margin-left: 8px; font-size: 13px; }
+  p, ul, ol { margin: 0 0 12px; color: #b9b4bf; max-width: 1180px; }
+  ul, ol { padding-left: 20px; }
+  td ul { margin: 0; max-width: none; }
+  code { font-size: 12.5px; color: #d9d3df; }
+  table { border-collapse: collapse; margin: 0 0 16px; font-size: 13px; color: #b9b4bf; }
+  th, td { padding: 6px 16px 6px 0; text-align: left; border-bottom: 1px solid #2c2a33; vertical-align: top; }
+  th { color: #ece9ef; font-weight: 600; }
+  .wide-table { max-width: 1440px; }
+  .wide-table td:first-child, .wide-table th:first-child { white-space: nowrap; }
+  .num { text-align: right; white-space: nowrap; }
+  .rec { display: inline-block; margin-left: 6px; padding: 0 8px; border-radius: 999px; background: rgb(240 197 138 / 0.18); color: #f0c58a; font-size: 12px; font-weight: 600; line-height: 21px; }
+  .premise { max-width: 1180px; margin: 0 0 14px; padding: 8px 14px; border: 1px solid #4a3f2c; border-radius: 8px; background: rgb(240 197 138 / 0.07); color: #e6dccb; }
+  .ok { color: #9fd5a8; } .warn { color: #f0c58a; } .ng { color: #f08a8a; }
+  .scenes { display: flex; flex-direction: column; gap: 22px; margin: 8px 0 18px; }
+  .scenes figure, .pair figure { margin: 0; }
+  .scenes img, .pair img { display: block; max-width: 100%; height: auto; border: 1px solid #2c2a33; border-radius: 6px; }
+  .pair { display: flex; flex-direction: column; gap: 22px; }
+  .zoom-toggle { position: sticky; top: 0; z-index: 1; display: inline-flex; gap: 8px; align-items: center; padding: 6px 12px; margin: 4px 0 8px; border: 1px solid #2c2a33; border-radius: 8px; background: #1d1b22; font-size: 13px; color: #cfcad5; }
+  .zoom-toggle:has(input:checked) ~ * :is(.scenes, .pair) img { max-width: none; }
+  .scenes { overflow-x: auto; }
+  figcaption { font-size: 12px; color: #9a95a0; margin-top: 4px; max-width: 1180px; }
+  figcaption b { color: #cfcad5; }
+  dl { margin: 0 0 12px; color: #b9b4bf; max-width: 1180px; display: grid; grid-template-columns: max-content 1fr; gap: 2px 14px; font-size: 13px; }
+  dt { color: #ece9ef; font-weight: 600; }
+  dd { margin: 0; }
+</style>
+</head>
+<body>
+<h1>最終レポートの見直し — 案A・案B・案C の見本</h1>
+<p>タスクごとの最終レポート（結論・確かめたこと・スライド・表など、紙に描いた形そのもの）を手元に保存し、あとから開き直して読む機能の見本。案の軸は「どこから見直すか」（入口）で、読む場所と舞台のふるまいは3案で共通にした。3案とも、作業ツリーの複製（<code>/tmp/tsukumo-mock-review</code>）に一時の実装を入れて <code>pnpm run build</code> し、本物の画面（会話の画面・タスクの板・成果の画面・右の列）と本物のレポートの描画で撮った。案は URL の <code>?mock=a|b|c</code> で切り替えた。静的な写しで描いた場面は無い。データはすべて架空（タスク ID は GH-41xx）。</p>
+
+<p class="premise"><b>前提（ADR 0174）:</b> 左の列は将来、全セッションのサイドバーが常設になる。3案とも入口を左の列に置かず（案A 右の列のタスクの板・案B 成果の画面・案C 右の列のタブ）、読む場所も中央の紙なので、セッションのサイドバーとは場所を取り合わない。</p>
+
+<dl>
+  <dt>撮り方</dt><dd>1440×900 を基本に、各案の主の場面は 960×900 も撮った。等倍（CSS の 1px が画像の 1px）。場面ごとに新しい画面を開き直した</dd>
+  <dt>背景</dt><dd>fake driver の疑似セッション（<code>TSUKUMO_DRIVER=fake</code>、ポート 47210、ホームと作業場所は <code>/tmp</code> の下）。架空の場面に5つのやり取りを入れ、いまのやり取り（12/26 の「歯車の設定の面の並びを見直したい」）のほかの4つ（12/22・12/23・12/24・12/25）を「保存したレポート」の代わりにした。4つは やり取りの列 から外し、ほかのセッションのレポートとして扱った。タスクは偽の Beads（いま 1・つぎ 2・済み 6）。成果の画面は手続き <code>achievement.day</code>・<code>achievement.calendar</code> の応答を架空の 12/25 に差し替えた</dd>
+  <dt>保存したレポート</dt><dd>5件。12/26 10:20 いまのセッション（タスクなし）／12/25 18:40 tsukumo・レーンで4件（GH-4131〜GH-4134・エピック「入力欄」・スライド4枚）／12/24 15:10 tsukumo-2・GH-4123（エピック「タスクの一覧」）／12/23 16:30 tsukumo・調べ物（タスクなし）／12/22 11:05 tsukumo-3・GH-4108（エピック「探す」）</dd>
+  <dt>時刻</dt><dd>保存したレポートの時刻は架空。いまのやり取りの時刻（14:3x）は撮った時刻なので、案C の一覧の 10:20 とは合わない</dd>
+</dl>
+
+<label class="zoom-toggle"><input type="checkbox" /> 画を等倍で見る（既定は画面の幅に合わせて縮める）</label>
+
+<div>
+<h2>舞台と読む場所（3案で共通）</h2>
+<p>キャラクターの側を先に決めた。どの入口から開いても、中央の紙にそのレポートを描き、舞台は「そのときのキャラクター」を再現する。新しいセリフは作らない（Claude を呼ばない）。</p>
+<table class="wide-table">
+  <tr><th>どこ</th><th>開き直したときに出るもの</th></tr>
+  <tr><td>立ち絵</td><td>そのレポートを書いたときの表情（12/24 は得意気、12/25 の4件ぶんは高揚）</td></tr>
+  <tr><td>声の帯（立ち絵に付いた吹き出し）</td><td>そのときの締めのセリフ（<code>closing</code>）と、その時刻。案B で日記から開いたときだけ、日記の「できるようになったこと」の一文と「12/25 の日記」</td></tr>
+  <tr><td>紙</td><td>依頼の冒頭の吹き出しと、レポートの紙（今の過去のやり取りの表示 <code>#?turn=N</code> と同じ描画。HTML で保存・広げる もそのまま）。複数のタスクを覆うレポートは、開いたタスクのスライドへ送って枠と「開いたタスク」の札を付ける</td></tr>
+  <tr><td>入力欄の上の帯</td><td>「保存したレポート · 12月24日（木）」（複数のタスクなら「· 4件ぶん」）と、利用者が動く2つのボタン「このレポートについて聞く」「今のやり取りへ戻る」。頭の知らせの行（過去のやり取りを見ているときに出る行）は出さない</td></tr>
+  <tr><td>利用者の返し方</td><td>「このレポートについて聞く」で、そのレポートを指したまま今のセッションの入力欄へ書ける（見本では押しても何もしない）。「今のやり取りへ戻る」で紙を今のやり取りへ戻す</td></tr>
+</table>
+
+<h2>まとめ</h2>
+<table class="wide-table">
+  <tr><th></th><th>案A タスクの板から</th><th>案B 成果の日から</th><th>案C 右の列の「レポート」タブ</th></tr>
+  <tr><td>入口</td>
+    <td>右の列のタスクの行を押して開く板（<code>task-detail</code>）に「最終レポート」の札。日付・時刻・作業先・結論と「レポートを開く」。4件ぶんなら「4件をまとめたレポートの 2枚目（…）」と「GH-4132 のところを開く」</td>
+    <td>成果の画面の日ごとの区画の下に「この日のレポート」。行は時刻・作業先・セッション・「4件をまとめた」・結論と、タスクごとのボタン</td>
+    <td>右の列のタブに「レポート」を追加（タスク・レポート・記憶）。探す欄（ID・結論の語）、エピックの札（件数つき・エピックなし も）、日ごとの行（時刻・作業先・エピック・件数・結論・タスク ID）</td></tr>
+  <tr><td>届く範囲</td>
+    <td>タスクのあるレポートだけ。右の列の済みの段は新しい10件まで（<code>CLOSED_TASK_DISPLAY_LIMIT</code>）。タスクの無い調べ物・いまのやり取りのようなレポートには届かない</td>
+    <td>その日に書いたレポート全部（タスクなしも含む）。日を選んでから、日記の区画の下まで送って探す</td>
+    <td>保存したレポート全部。エピックと語で絞れる。ADR 0174 の常駐の1サーバでは全作業先のレポートが1つの一覧に並ぶ</td></tr>
+  <tr><td>4件ぶんのレポート</td>
+    <td>板の札が「何枚目か」を示し、押すとそのスライドへ送って印</td>
+    <td>区画の行にタスクのボタンが4つ並び、押したタスクのスライドへ送って印</td>
+    <td>行は1つ（4件）。ID で探すと当たったタスクの ID を塗り、開くとそのスライドへ送って印。探さずに開くと1枚目から</td></tr>
+  <tr><td>開いたあと</td>
+    <td>板は閉じる（紙と同じ情報を2か所に出さない）</td>
+    <td>会話の画面へ移る。成果の画面にはナビの「成果」で戻る</td>
+    <td>一覧は残り、開いた行は結論の代わりに「紙に開いている」。続けて別の行を開ける</td></tr>
+  <tr><td>舞台</td><td>締めのセリフ</td><td>日記の一文（日記に無いタスクは締めのセリフ）</td><td>締めのセリフ</td></tr>
+  <tr><td>画面の追加</td><td>板に札1つ</td><td>成果の画面に区画1つ</td><td>右の列にタブ1つ（地図のあるリポジトリでは4つ目）</td></tr>
+  <tr><td>実装の件数の見込み</td><td>共通の4件＋入口1件</td><td>共通の4件＋入口1件（日記から開くときの声を含む）</td><td>共通の4件＋入口1件。エピックの札はエピックの欄（別の見本）に依存</td></tr>
+</table>
+
+<h3>推し <span class="rec">推奨</span> <small>案C（確度 中）</small></h3>
+<ol>
+  <li><b>届く範囲がいちばん広い。</b>タスクの無いレポート（調べ物）、レーンで4件を1ターンで送ったレポート、ほかの作業先のレポートまで1つの一覧で探せる。案A は済みの段の新しい10件とタスクのあるレポートに限られ、案B は日を選んでから送らないと見えない（b-1 の画は日記の区画の下まで送ったところ）</li>
+  <li><b>要望 (2) のエピックと同じ手がかりで絞れる。</b>エピックの札と ID・結論の語の探す欄が、タスクの絞り込みと同じ考え方で働く</li>
+  <li><b>会話の画面から離れずに、読み比べられる。</b>一覧が残ったまま紙が替わる。案B は画面を移り、案A は板が閉じるので、2件目を開くには行を押し直す</li>
+  <li><b>将来の画面と素直につながる。</b>ADR 0174 で全セッションを1つのサーバが持つので、一覧は自然に全作業先を覆う。左の列（セッションのサイドバー）はセッションの切り替え、右の列はレポートの見直し、と役が分かれる</li>
+</ol>
+<p>確度を中にした理由: 右の列のタブが増える（地図のあるリポジトリでは タスク・レポート・地図・記憶 の4つ。この見本は地図なしで撮った）。セッションの切り替え画面の一覧（依頼の冒頭と結論の300字）と行の中身が近く、「セッション単位の一覧」と「レポート単位の一覧」が2つになる。利用者が「タスク1つ1つの」と言ったとおりタスクから辿るのが主なら、案A の札が最も小さく効く。案A の札は案C と同じ開き方を使うので、案C のあとに追加することもできる。</p>
+
+<h2>今の画面 <small>見直しの入口になりうる場所</small></h2>
+<div class="scenes">
+  <figure><img src="now-task-sheet-1440.png" alt="今のタスクの板。済みの GH-4132 を開いた" /><figcaption><b>今のタスクの板・1440</b>。済みのタスク GH-4132 を開いた。状態・難しさ・ループと本文だけで、最終レポートへの道は無い。やり取りの列には疑似セッションの5つのやり取りが並ぶ（見本ではこのうち4つを保存したレポートの代わりにした）</figcaption></figure>
+  <figure><img src="now-achievement-1440.png" alt="今の成果の画面。12/25 の日記の区画" /><figcaption><b>今の成果の画面・1440</b>。架空の 12/25 の日記の区画まで送った。「できるようになったこと」にタスク ID はあるが、その日のレポートへの道は無い</figcaption></figure>
+</div>
+
+<h2>案A タスクの板から <small>済みのタスクの板に「最終レポート」の札・押すと紙で開く</small></h2>
+<div class="scenes">
+  <div class="pair">
+    <figure><img src="a-1-card-1440.png" alt="案A 板の最終レポートの札 1440" /><figcaption><b>(1) 入口・1440</b>。済みの GH-4123 を開いた板。属性の下に「最終レポート 12月24日（木） 15:10 · tsukumo-2」、結論、「レポートを開く」</figcaption></figure>
+    <figure><img src="a-1-card-960.png" alt="案A 板の最終レポートの札 960" /><figcaption><b>(1) 入口・960</b>。右の列は柱に畳まれ、開いて重ねた。札の日付・作業先は見出しの下の行へ送り、省かない</figcaption></figure>
+  </div>
+  <figure><img src="a-1b-card-many-1440.png" alt="案A 4件ぶんのレポートの札" /><figcaption><b>(1) の別の形 4件ぶん</b>。GH-4132 の板。「4件をまとめたレポートの 2枚目（GH-4131・GH-4132・GH-4133・GH-4134）」と、ボタン「GH-4132 のところを開く」</figcaption></figure>
+  <figure><img src="a-2-open-1440.png" alt="案A 1件を開いた" /><figcaption><b>(2) 1件を開いた</b>。板は閉じ、紙に 12/24 の GH-4123 のレポート（確かめたこと・表）。声の帯に そのときの締めのセリフ「札が並んだよ！ 一覧で見てみて。」と 15:10、立ち絵は得意気。入力欄の上に「保存したレポート · 12月24日（木）」と2つのボタン</figcaption></figure>
+  <div class="pair">
+    <figure><img src="a-3-many-1440.png" alt="案A 4件ぶんを GH-4132 から開いた 1440" /><figcaption><b>(3) 4件ぶんを GH-4132 から開いた・1440</b>。2枚目のスライド（GH-4132）へ送り、枠と「開いたタスク」の札。帯は「· 4件ぶん」。声は「4件まとめて送ったよ！」、立ち絵は高揚</figcaption></figure>
+    <figure><img src="a-3-many-960.png" alt="案A 4件ぶんを GH-4132 から開いた 960" /><figcaption><b>(3)・960</b>。帯のボタン2つは字の下の行へ一緒に送る</figcaption></figure>
+  </div>
+</div>
+<h3>情報 → 置き場 <small>(2)・(3) の画で数えた</small></h3>
+<table class="wide-table">
+  <tr><th>情報</th><th>置き場</th><th class="num">数</th></tr>
+  <tr><td>保存したレポートであること・日付</td><td>入力欄の上の帯</td><td class="num">1</td></tr>
+  <tr><td>何件ぶんか</td><td>帯の「4件ぶん」</td><td class="num">1</td></tr>
+  <tr><td>依頼の冒頭</td><td>紙の上の依頼の吹き出し</td><td class="num">1</td></tr>
+  <tr><td>タスク ID・題</td><td>紙の頭（4件ぶんはスライドの見出し）。<span class="warn">右の列の済みの段にも同じ行が見える</span></td><td class="num warn">2</td></tr>
+  <tr><td>結論・確かめたこと・本文</td><td>紙（札の結論は板ごと閉じる）</td><td class="num">1</td></tr>
+  <tr><td>開いたタスク</td><td>紙のスライドの枠と札</td><td class="num">1</td></tr>
+  <tr><td>締めのセリフ・その時刻</td><td>声の帯</td><td class="num">1</td></tr>
+  <tr><td>そのときの表情</td><td>立ち絵</td><td class="num">1</td></tr>
+  <tr><td>聞く・戻る</td><td>帯（入力欄のそば）</td><td class="num">1</td></tr>
+  <tr><td>作業先・エピック</td><td>開いた場面には出ない（作業先は入口の札にだけ）</td><td class="num">0</td></tr>
+</table>
+
+<h2>案B 成果の日から <small>成果の画面に「この日のレポート」の区画・日記の一文で開く</small></h2>
+<div class="scenes">
+  <div class="pair">
+    <figure><img src="b-1-day-1440.png" alt="案B 成果の日のこの日のレポート 1440" /><figcaption><b>(1) 入口・1440</b>。12/25 の日記の区画の下に「この日のレポート 1 押すと会話の画面の紙で開く」。行は「18:40 · tsukumo · セッション 9A」「4件をまとめた」、結論、タスクのボタン4つ。日記の区画の下まで送ったところで、開いた直後の画面では見えない</figcaption></figure>
+    <figure><img src="b-1-day-960.png" alt="案B 成果の日のこの日のレポート 960" /><figcaption><b>(1) 入口・960</b>。タスクのボタンは2つずつ折り返す</figcaption></figure>
+  </div>
+  <figure><img src="b-2-many-1440.png" alt="案B GH-4132 を押して開いた" /><figcaption><b>(2) GH-4132 を押して開いた（4件ぶん）</b>。会話の画面へ移り、2枚目のスライドへ送って印。<b>声の帯は日記の一文</b>「長いログを貼っても入力欄が伸びず、札に畳めるようになった。」と「12/25 の日記」。立ち絵の表情はターンのまま（高揚）で、日記の段落の表情（得意気）とは合っていない</figcaption></figure>
+</div>
+<h3>情報 → 置き場 <small>(2) の画で数えた</small></h3>
+<table class="wide-table">
+  <tr><th>情報</th><th>置き場</th><th class="num">数</th></tr>
+  <tr><td>保存したレポートであること・日付・何件ぶんか</td><td>入力欄の上の帯</td><td class="num">1</td></tr>
+  <tr><td>依頼の冒頭</td><td>紙の上の依頼の吹き出し（(2) は送ったので画の外）</td><td class="num">1</td></tr>
+  <tr><td>タスク ID・題</td><td>スライドの見出し（右の列の済みの段は畳まれている）</td><td class="num">1</td></tr>
+  <tr><td>結論・本文</td><td>紙（成果の画面の行は別の画面）</td><td class="num">1</td></tr>
+  <tr><td>開いたタスク</td><td>紙のスライドの枠と札</td><td class="num">1</td></tr>
+  <tr><td>日記の一文・どの日記か</td><td>声の帯</td><td class="num">1</td></tr>
+  <tr><td>そのときの表情</td><td>立ち絵</td><td class="num">1</td></tr>
+  <tr><td>聞く・戻る</td><td>帯（入力欄のそば）</td><td class="num">1</td></tr>
+  <tr><td>作業先・エピック</td><td>開いた場面には出ない（作業先は入口の行にだけ）</td><td class="num">0</td></tr>
+</table>
+
+<h2>案C 右の列の「レポート」タブ <small>探す欄・エピックの札・日ごとの行・一覧を残したまま紙で開く</small></h2>
+<div class="scenes">
+  <div class="pair">
+    <figure><img src="c-1-tab-1440.png" alt="案C レポートのタブ 1440" /><figcaption><b>(1) 入口・1440</b>。右の列の2つ目のタブ「レポート 5」。探す欄「ID・結論で探す」、エピックの札（すべて 5・入力欄 1・タスクの一覧 1・探す 1・エピックなし 2）、日ごとの行（12/26 の行は「いまのセッション」）</figcaption></figure>
+    <figure><img src="c-1-tab-960.png" alt="案C レポートのタブ 960" /><figcaption><b>(1) 入口・960</b>。柱から右の列を開いて重ねた。札は折り返し、行の結論は省かずに3行まで伸びる</figcaption></figure>
+  </div>
+  <div class="pair">
+    <figure><img src="c-2-open-1440.png" alt="案C 12/24 の行を開いた 1440" /><figcaption><b>(2) 12/24 の行を開いた・1440</b>。紙と舞台と帯は案A の (2) と同じ。一覧は残り、開いた行は選びの地と「紙に開いている」（結論と ID は紙にあるので行から外す）</figcaption></figure>
+    <figure><img src="c-2-open-960.png" alt="案C 12/24 の行を開いた 960" /><figcaption><b>(2)・960</b>。重ねた右の列は開いたまま。閉じると紙が全部見える</figcaption></figure>
+  </div>
+  <figure><img src="c-3-search-1440.png" alt="案C gh-4132 で探した" /><figcaption><b>(3) の手前 「gh-4132」と打った</b>。当たるのは 12/25 の4件ぶんの行だけで、当たった ID を塗る。エピックの札の数は探す語で絞る前の数のまま（見本の割り切り）</figcaption></figure>
+  <figure><img src="c-4-many-1440.png" alt="案C 4件ぶんを GH-4132 で開いた" /><figcaption><b>(3) 4件ぶんを GH-4132 で探して開いた</b>。当たった GH-4132 のスライドへ送って印。探さずに行を押したときは1枚目から</figcaption></figure>
+</div>
+<h3>情報 → 置き場 <small>(2)・(3) の画で数えた</small></h3>
+<table class="wide-table">
+  <tr><th>情報</th><th>置き場</th><th class="num">数</th></tr>
+  <tr><td>保存したレポートであること・何件ぶんか</td><td>入力欄の上の帯</td><td class="num">1</td></tr>
+  <tr><td>日付</td><td>帯。<span class="warn">一覧の日の見出し（12月24日（木））にも出る</span></td><td class="num warn">2</td></tr>
+  <tr><td>時刻</td><td>一覧の開いた行（15:10）。声の帯の 15:10 は締めのセリフの時刻で、本番ではレポートの時刻と別の情報</td><td class="num">1</td></tr>
+  <tr><td>依頼の冒頭</td><td>紙の上の依頼の吹き出し</td><td class="num">1</td></tr>
+  <tr><td>タスク ID・題</td><td>紙の頭・スライドの見出し（開いた行からは外した）</td><td class="num">1</td></tr>
+  <tr><td>結論・本文</td><td>紙（開いた行は「紙に開いている」）</td><td class="num">1</td></tr>
+  <tr><td>開いたタスク</td><td>紙のスライドの枠と札</td><td class="num">1</td></tr>
+  <tr><td>締めのセリフ・その時刻</td><td>声の帯</td><td class="num">1</td></tr>
+  <tr><td>そのときの表情</td><td>立ち絵</td><td class="num">1</td></tr>
+  <tr><td>作業先・エピック</td><td>一覧の開いた行</td><td class="num">1</td></tr>
+  <tr><td>聞く・戻る</td><td>帯（入力欄のそば）</td><td class="num">1</td></tr>
+</table>
+
+<h2>案の弱点</h2>
+<table class="wide-table">
+  <tr><th>案</th><th>弱点</th></tr>
+  <tr><td>案A</td><td>
+    <ul>
+      <li>タスクの無いレポート（調べ物・相談・いまのやり取りのような小さな修正）には届かない</li>
+      <li>右の列の済みの段は新しい10件まで。それより古いタスクは探す欄で探すことになる（本文なしの全件から当たるかは見本で確認していない）。ほかのリポジトリのタスクには届かない</li>
+      <li>開くと板が閉じるので、2件目を読むには右の列の行から開き直す</li>
+      <li>開いた場面で、右の列の済みの段にも同じタスクの行が見える（情報 → 置き場の 2）</li>
+    </ul></td></tr>
+  <tr><td>案B</td><td>
+    <ul>
+      <li>日記の区画の下にあるので、開いた直後の画面では見えない（1440 でも送る必要がある）。日記の書かれていない日は区画の位置が上がる</li>
+      <li>見直しのたびに成果の画面と会話の画面を行き来する。いつ書いたか覚えていないレポートは、カレンダーの日を順に押して探すことになる</li>
+      <li>日記から開いたときの声（日記の一文）と、立ち絵の表情（ターンの表情）がずれる。日記の段落の表情を使うなら、日記と紙で表情の出どころが2つになる</li>
+      <li>エピックで絞る道が無い</li>
+    </ul></td></tr>
+  <tr><td>案C</td><td>
+    <ul>
+      <li>右の列のタブが増える。地図のあるリポジトリでは4つ（タスク・レポート・地図・記憶）。この見本は地図なしで撮った</li>
+      <li>セッションの切り替え画面（依頼の冒頭と結論の300字）と行の中身が近い。セッション単位とレポート単位の一覧が2つになる</li>
+      <li>日付が一覧の日の見出しと帯の2か所に出る（情報 → 置き場の 2）</li>
+      <li>4件ぶんの行を探さずに押すと1枚目から開く。どのタスクから読むかは ID を打つか、行の ID を押す形（見本では作っていない）が要る</li>
+      <li>エピックの札は、タスクにエピックの欄が入ってから（要望 (2)・別の見本）でないと本物にならない</li>
+    </ul></td></tr>
+</table>
+
+<h2>気づいた今の不具合と、実装の落とし穴</h2>
+<ol>
+  <li><b>960 で右の列を重ねて開いたまま、タスクの板のボタンを押すと、1回目は右の列が閉じるだけで押せない</b>（今の版で起きる。一時の実装を通さない <code>?mock</code> なしの画面で確認した）。右の列が閉じると板が右へずれ、押した所に別の物が来る。下の画は GH-4132 の板で「次のタスク」を押した直後で、板は GH-4132 のまま右へずれた。見本の案A の 960 の場面も、札のボタンを2回押して撮った
+    <div class="scenes"><figure><img src="now-960-sheet-first-press.png" alt="960 で板の次のタスクを押した直後" /><figcaption>今の画面・960。右の列を開き、済みの GH-4132 の板を出してから「次のタスク」を押した。右の列が閉じて板がずれただけで、GH-4131 へは移っていない</figcaption></figure></div>
+  </li>
+  <li><b>960 で やり取りの列 の頭のタブ「セッション」が、送りの矢印に隠れて「セッシ」までしか読めない</b>（上の画の左上。今の版で起きる）。狭い幅では省かず縦に並べる、の好みに当たる</li>
+  <li><b>実装の落とし穴: 今の <code>report</code> の <code>task</code> は1件だけ。</b>レーンで4件を1ターンで送ると、1つのレポートが4件を覆うのに、どのスライドがどのタスクかを契約が持たない。見本はスライドの見出しの ID で当てた。保存の前に「タスクとスライドの対応」を契約に持たせる（レーンの流れの完了報告の書き方も合わせる）</li>
+  <li><b>実装の落とし穴: 本文を保存するのは会話内容の規約の新しい例外。</b>会話のアーカイブは依頼の冒頭と結論の300字だけを持つと決めている（<code>docs/architecture/chat-mode/conversation-archive.md</code>）。保存の形・保持期間・消し方・HTML の書き出し（ADR 0073）との関係は、この見本と別のタスクで決める</li>
+  <li><b>実装の落とし穴: 書いたキャラクターが今と違うとき。</b>見本はどれも同じパック（つくもの精霊）。別のパックが書いたレポートの締めのセリフを今の立ち絵に言わせると、別人のセリフになる。日記の「書いたパック」と同じく、書いたキャラクターの名前と顔を出すか、声の帯に出さないかを決める</li>
+  <li><b>実装の落とし穴: 過去のやり取りの表示を流用すると、頭の知らせの行と帯が重なる。</b>見本は保存したレポートのあいだだけ頭の知らせの行を消した。セッションの切り替え直後の「前のセッションへ戻る」帯とも同じ席なので、並ぶ順を決める</li>
+</ol>
+
+<h2>見本で決めた細部</h2>
+<ul>
+  <li>読む場所は3案とも中央の紙。新しい画面やモーダルは作らない。保存したレポートは やり取りの列 に並べない</li>
+  <li>帯の字は「保存したレポート · 日付（· n件ぶん）」だけ。時刻とタスク ID は声の帯と紙にあるので帯に出さない。作業先は開いた場面のどこにも出していない（追加するなら帯）</li>
+  <li>帯のボタンは「このレポートについて聞く」（主）と「今のやり取りへ戻る」。狭い幅では2つ一緒に次の行へ送る</li>
+  <li>4件ぶんの印は、スライドの枠（差し色）と右上の札「開いたタスク」。ID を札に書かないのは、スライドの見出しに ID があるから</li>
+  <li>案A の札は板の属性の下、本文の上。押すと板と右の列の要求を閉じる</li>
+  <li>案B の区画は日記の区画の下（日記を主に、レポートは裏付けとして）。日記に無いタスクのレポートは締めのセリフで開く</li>
+  <li>案C のタブは タスク の次（2つ目）。エピックの札に「エピックなし」を置き、タスクの無いレポートもここに入れた</li>
+</ul>
+
+<h2>撮り方の控え</h2>
+<ul>
+  <li>一時の実装（複製 <code>/tmp/tsukumo-mock-review</code> にだけ入れた。作業ツリーの <code>src/</code> は触っていない）: <code>src/browser/mock/</code> に <code>review-mock.ts</code>（案の切り替え・保存したレポートの架空のデータ・開いたレポートの状態）、<code>review-mock-parts.tsx</code>（帯・日記の一文・スライドの印・案A の札・案B の区画・案C のタブ）、<code>review-mock.module.css</code>。差し込みは <code>main-view.tsx</code>（印・声・頭の知らせの抑止）、<code>stream-card.tsx</code>（声の時刻）、<code>use-report-outline-turn-list.ts</code>（やり取りの列から外す）、<code>presentational-composer.tsx</code>（帯）、<code>task-detail.tsx</code>（案A）、<code>presentational-achievement.tsx</code>（案B）、<code>sidebar.tsx</code>（案C）</li>
+  <li>撮影は複製の <code>scripts/capture/capture-view.ts</code> を URL で使った（<code>--click</code>・<code>--type</code>・<code>--wait-after</code>・<code>--stub-rpc</code>・<code>--scroll-to</code>）。960 は柱の「サイドバーを開く」を押してから撮った</li>
+  <li>部品は <code>ui/</code> の <code>Button</code>・<code>RowButton</code>・<code>Text</code>・<code>TabList</code> と、記憶のタブの日ごとの見出しの class を使った。色は <code>theme.css</code> のトークン（<code>--accent</code>・<code>--surface-accent</code>・<code>--rule</code>・<code>--ink-quiet</code>）</li>
+  <li>実ハブ・利用者の部屋（73xx）・本物の claude は起こしていない</li>
+</ul>
+
+<h2>参考: 将来の画面（ADR 0174）</h2>
+<div class="scenes">
+  <figure><img src="../single-server-page-2026-12-26/a.jpg" alt="ADR 0174 の画面の見本 案A" /><figcaption><b>single-server-page-2026-12-26 の案A</b>（<code>mock.html?design=a</code>）。左の列がセッションのサイドバーになり、舞台・紙・右の列はその右に並ぶ。この見本の3案の入口（右の列・成果の画面）と読む場所（紙）は、この並びでもそのまま置ける</figcaption></figure>
+</div>
+</div>
+</body>
+</html>

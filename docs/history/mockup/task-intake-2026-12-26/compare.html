@@ -1,0 +1,225 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8" />
+<title>受付 — どこで依頼を受け付けるか 案A・案B・案C の見本（2026-12-26）</title>
+<style>
+  :root { color-scheme: dark; }
+  body { margin: 0; padding: 24px 28px 64px; background: #141318; color: #ece9ef; font: 14px/1.7 system-ui, "Hiragino Sans", sans-serif; }
+  h1 { font-size: 24px; line-height: 1.35; margin: 0 0 10px; }
+  h2 { font-size: 20px; margin: 44px 0 8px; padding-top: 14px; border-top: 1px solid #2c2a33; }
+  h3 { font-size: 16px; margin: 26px 0 6px; }
+  h3 small, h2 small { font-weight: 400; color: #9a95a0; margin-left: 8px; font-size: 13px; }
+  p, ul, ol { margin: 0 0 12px; color: #b9b4bf; max-width: 1180px; }
+  ul, ol { padding-left: 20px; }
+  td ul { margin: 0; max-width: none; }
+  code { font-size: 12.5px; color: #d9d3df; }
+  table { border-collapse: collapse; margin: 0 0 16px; font-size: 13px; color: #b9b4bf; }
+  th, td { padding: 6px 16px 6px 0; text-align: left; border-bottom: 1px solid #2c2a33; vertical-align: top; }
+  th { color: #ece9ef; font-weight: 600; }
+  .wide-table { max-width: 1440px; }
+  .wide-table td:first-child, .wide-table th:first-child { white-space: nowrap; }
+  .rec { display: inline-block; margin-left: 6px; padding: 0 8px; border-radius: 999px; background: rgb(240 197 138 / 0.18); color: #f0c58a; font-size: 12px; font-weight: 600; line-height: 21px; }
+  .ok { color: #9fd5a8; } .warn { color: #f0c58a; } .ng { color: #f08a8a; }
+  .premise { max-width: 1180px; margin: 0 0 14px; padding: 8px 14px; border-left: 3px solid #f0c58a; background: #1d1b22; color: #cfcad5; }
+  .scenes { display: flex; flex-direction: column; gap: 22px; margin: 8px 0 18px; }
+  .scenes figure, .pair figure { margin: 0; }
+  .scenes img, .pair img { display: block; max-width: 100%; height: auto; border: 1px solid #2c2a33; border-radius: 6px; }
+  .pair { display: flex; flex-direction: column; gap: 22px; }
+  .zoom-toggle { position: sticky; top: 0; z-index: 1; display: inline-flex; gap: 8px; align-items: center; padding: 6px 12px; margin: 4px 0 8px; border: 1px solid #2c2a33; border-radius: 8px; background: #1d1b22; font-size: 13px; color: #cfcad5; }
+  .zoom-toggle:has(input:checked) ~ * :is(.scenes, .pair) img { max-width: none; }
+  .scenes { overflow-x: auto; }
+  figcaption { font-size: 12px; color: #9a95a0; margin-top: 4px; max-width: 1180px; }
+  figcaption b { color: #cfcad5; }
+  dl { margin: 0 0 12px; color: #b9b4bf; max-width: 1180px; display: grid; grid-template-columns: max-content 1fr; gap: 2px 14px; font-size: 13px; }
+  dt { color: #ece9ef; font-weight: 600; }
+  dd { margin: 0; }
+</style>
+</head>
+<body>
+<h1>受付 — どこで依頼を受け付けるか 案A・案B・案C の見本</h1>
+<p>Claude Projects を参考にした4つの機能のうち (1)「タスク依頼を非同期に受け付けてタスク化する受付」の画面の見本。作業中のターンを止めずに、または会話を離れているあいだにも依頼を置いておき、あとで今のドラフトの仕分け（計画・却下・あとで → <code>/plan-tasks</code>）で承認する。比べる軸は<b>どこで受け付けるか</b>（入力欄・タスクのタブ・左のセッションのサイドバー）。</p>
+<p class="premise">前提: ADR 0174（<code>docs/architecture/adr/0174-resident-server-holds-all-sessions.md</code>）で、本体は常駐の1サーバになり、ページの左に全セッションのサイドバー（今のハブの行・顔と3段）が常設される（見本 <code>docs/history/mockup/single-server-page-2026-12-26/compare.html</code> の案A）。案A・案B は会話画面の中（入力欄・右の列）に閉じるので、左の列がセッションのサイドバーになっても置き場は変わらない。案C はそのサイドバーを置き場にする。常駐のサーバはタブを閉じても動くので、どの案でも、受け付けた依頼のドラフト化は画面を閉じても続く（ログインや OS の起動では起動しない）。</p>
+
+<dl>
+  <dt>撮り方</dt><dd>1440×900 を基本に、各案の場面 (1) を 960×900 でも撮った（案A は場面 (3) も）。等倍。場面ごとに新しい画面を開き直した</dd>
+  <dt>案A・案B の画</dt><dd>作業ツリーの複製（<code>/tmp</code>）に一時の実装を入れて <code>pnpm run build</code> し、fake driver の疑似セッションを <code>capture-view.ts</code> で撮った実物の画面。案は localStorage の <code>mock-intake-design</code> で切り替えた</dd>
+  <dt>案C の画</dt><dd>将来のセッションのサイドバーは今のアプリで撮れないので、<code>single-server-page-2026-12-26/mock.html</code> の案A を土台にした静的な HTML（この見本の <code>c-sidebar.html</code>。<code>?w=1440|960&amp;state=input|pending|drafted</code>）に受付の欄を足し、右の会話画面は同じ複製で撮った画（<code>c-room-*.png</code>）を敷いた。サイドバーの行の字はハブの例外（12・10・9px）のまま、受付の欄の字は本体の下限の 12px</dd>
+  <dt>場面</dt><dd>どの案も、作業中のターン（架空の依頼「集計の関数とスクリプトを足したい」が長いテストを待っている）の最中に受け付けた。データはすべて架空（タスク ID は GH-41xx）</dd>
+  <dt>(1) 入れる</dt><dd>受付の欄（案A は入力欄）に「一覧の並べ替えに『最近触った順』も欲しい。急がない」と打った（案C は「完了の通知の音を設定で消したい」・作業先 tsukumo-plugins）</dd>
+  <dt>(2) 受け付けた直後</dt><dd>「受付へ」を押した。欄が空になり、ドラフトにしているあいだの行が出る</dd>
+  <dt>(3) ドラフトになった</dt><dd>受付の問い合わせがドラフト GH-4108（案C は GH-4109）を登録し、キャラクターが反応した。作業中のターンはそのまま走っている</dd>
+  <dt>(4) 承認</dt><dd>ターンが終わったあと、ドラフトの段の「仕分ける」を押し、GH-4108 を「計画」にした（今の仕分けの面をそのまま使う）</dd>
+</dl>
+
+<label class="zoom-toggle"><input type="checkbox" /> 画を等倍で見る（既定は画面の幅に合わせて縮める）</label>
+
+<div>
+<h2>まとめ</h2>
+<table class="wide-table">
+  <tr><th></th><th>案A 入力欄の送り分け</th><th>案B タスクのタブの頭に受付の欄</th><th>案C 左のセッションのサイドバーに受付</th></tr>
+  <tr><td>受け付ける場所</td>
+    <td>会話の入力欄そのもの。下の行の右に「受付へ」（受け箱の図柄）を足し、⌘⌥⏎ でも送る。⌘⏎（走っているターンへの補足メッセージ・止まっていれば新しい依頼）と並ぶ、もう1つの送り先</td>
+    <td>右の列のタスクのタブで、見出し「タスク n」と探す欄のあいだに受付の欄（名札「受付」・3行の欄・⌘⏎・「受付へ」）</td>
+    <td>左のセッションのサイドバーの下端（「止めて終わる」の帯の上）に受付の欄。欄・作業先の選択・⌘⏎・「受付へ」</td></tr>
+  <tr><td>作業先</td>
+    <td>そのセッションの作業先（選ばない）</td>
+    <td>そのセッションの作業先（選ばない）</td>
+    <td>選ぶ。既定は選んでいるセッションの作業先で、送るたびに既定へ戻す。tsukumo の Beads に置くタスクの <code>work_repo</code>（tsukumo-plugins・claude-skills）も選べる</td></tr>
+  <tr><td>作業中のターン</td>
+    <td>止めない。入力欄は作業中も「メッセージを書く（作業は止めずに届く）」のままで、送り先だけを選ぶ</td>
+    <td>止めない。入力欄とは別の欄なので、補足メッセージと取り違えない</td>
+    <td>止めない。どのセッションを開いていても同じ欄に置ける</td></tr>
+  <tr><td>キャラクターの反応</td>
+    <td colspan="3">ドラフトを登録し終えたとき、選んでいるセッションのキャラクターが舞台の吹き出し（入力欄の上の声の定位置）で一言いう（例「受付に置いておいたよ。いまの作業はこのまま続けるから、手が空いたら仕分けてね」）。文は受付の問い合わせがパックの <code>persona.md</code> の口調で書き、反応の記録として流れの行に残す（パックの定型文は使わない）。ID と題は言わない（一覧に出るので）。案C は作業先が今のセッションと違うときだけ作業先の名を言う</td></tr>
+  <tr><td>ドラフトの現れ方</td>
+    <td colspan="2">右の列のドラフトの段の末尾に、まず「ドラフトにしている…」の行（回る印・依頼の頭・受付の印。押せない）、登録し終えるとその場所が GH-4108 の行に替わる。行の2段目の ID の右に「受付」の印（受け箱の図柄と地の字。色の札にしない）</td>
+    <td>「ドラフトにしている…」の行は受付の欄の中に出る（作業先が今の一覧と限らないため）。登録し終えると欄から消え、作業先のタスクの一覧に受付の印つきの行が出る</td></tr>
+  <tr><td>承認</td>
+    <td colspan="3">今のドラフトの仕分け（ドラフトの段の「仕分ける」→ 計画・却下・あとで → 「計画 n を頼む」で <code>/plan-tasks</code>）をそのまま使う。札の頭の右に「受付 12/26 14:32」、本文の頭に元の依頼の文（タスクの本文の節「受付の依頼」に逐語で残す）。作業中は「頼む」が今のまま押せない（ターンの進行中は頼めない）</td></tr>
+  <tr><td>狭い幅</td>
+    <td>960 でも入力欄の下の行に収まる。ただし 1100 以下は右の列が柱に畳まれるので、ドラフトの行は柱を開くまで見えず、知らせは吹き出しだけ</td>
+    <td>960 では右の列が柱に畳まれ、柱を開いてから打つ（2手）。欄は浮いた右の列の中に出る</td>
+    <td>960 ではサイドバーが 240px、会話画面が 720px（狭い画面の並び）。作業先の行と送る口の行を縦に積み、字を省かない</td></tr>
+  <tr><td>契約に触れるか</td>
+    <td>送り方の語に受付を1つ足す（<code>aside-while-working</code> と並ぶ）。⌘⌥⏎ を入力欄のキーに足し、<code>ComposerKey</code> に <code>altKey</code> が要る</td>
+    <td>受付の手続きを1つ足す（入力欄の送り方は変えない）</td>
+    <td>受付の手続き（作業先つき）を1つ足す。ADR 0174 の画面（GH-3530〜GH-3535）が先に要る</td></tr>
+  <tr><td>実装の件数の見込み</td>
+    <td><b>3件</b>: 受付の問い合わせとドラフトの登録（サーバ）→ ドラフトの段の行と受付の印 → 入力欄の送り分け</td>
+    <td><b>3件</b>: 案A と同じ前の2件 → タスクのタブの受付の欄</td>
+    <td><b>4件</b>: 案A と同じ前の2件 → 作業先の一覧と選択 → サイドバーの受付の欄（ADR 0174 の後段のあと）</td></tr>
+</table>
+
+<h3>推し <span class="rec">推奨</span> <small>案A（確度 中）</small></h3>
+<ol>
+  <li><b>キャラクターに話す場所で頼める。</b>立ち絵と吹き出しのすぐ右の入力欄に書き、「受付へ」で送ると、同じ舞台のキャラクターが「受付に置いておいたよ」と返す。打つ場所・返す声・置かれた行の動線が、今の依頼と同じ並び（左の舞台・中央の入力・右の一覧）に乗る。案B は右端で打って左端の吹き出しが返り、案C は左端で打って中央の吹き出しが返る</li>
+  <li><b>足す部品がいちばん少ない。</b>入力欄にボタンを1つ足すだけで、1440 でも 960 でも下の行に収まった（場面 (1)）。案B は右の列の高さを約 190px 取り、一覧が下がる（場面 B(1)）。案C は ADR 0174 のサイドバーが先に要る</li>
+  <li><b>「今やる」と「あとでやる」を送る瞬間に選べる。</b>止まっているときの ⌘⏎ はすぐ作業を始め、「受付へ」はドラフトに置くだけ。Claude Projects の「依頼を投げておく」感覚に一番近い</li>
+  <li><b>同じ情報は1か所のまま。</b>依頼の文は入力欄 → ドラフトにしている行 → 仕分けの札の本文、の順に1か所ずつ移る（下の「情報 → 置き場」）</li>
+</ol>
+<p>確度を中にした理由: 作業中の入力欄の送り先が3つ（⌘⏎ の補足メッセージ・「受付へ」・止めてから送る新しい依頼）になり、補足メッセージのつもりで受付へ送る（またはその逆）取り違えが起きうる。取り違えを避けたいなら、入力欄とは別の欄にする案B が安全。別のリポジトリ宛ての依頼（tsukumo-plugins など）を多く投げるなら、作業先を選べる案C が要る（案A を入れたあと、ADR 0174 のサイドバーができてから足す道もある）。</p>
+
+<h2>情報 → 置き場 <small>撮った画で数えた（どの案も各情報が画に1か所）</small></h2>
+<table class="wide-table">
+  <tr><th>情報</th><th>案A</th><th>案B</th><th>案C</th></tr>
+  <tr><td>打っている依頼の文</td><td>入力欄</td><td>受付の欄</td><td>サイドバーの受付の欄</td></tr>
+  <tr><td>ドラフトにしているあいだの依頼の文</td><td>右の列のドラフトの段の末尾の行（入力欄は空）</td><td>同左（受付の欄は空）</td><td>受付の欄の中の行（欄の入力は空）</td></tr>
+  <tr><td>送った依頼の作業先</td><td>出さない（セッションの作業先）</td><td>出さない（セッションの作業先）</td><td>ドラフトにしているあいだの行（選択は既定に戻す）。登録のあとは反応の文だけ</td></tr>
+  <tr><td>受け付けた・ドラフトになった知らせ</td><td colspan="3">舞台の吹き出し（反応の記録）</td></tr>
+  <tr><td>ドラフトの ID・題</td><td colspan="2">右の列の一覧の行</td><td>作業先のタスクの一覧の行（右の列）</td></tr>
+  <tr><td>受付から来た印</td><td colspan="3">一覧の行の2段目（ID の右）と、仕分けの札の頭（同じ札の中で1回）。サイドバーと吹き出しには出さない</td></tr>
+  <tr><td>受けた時刻</td><td colspan="3">仕分けの札の頭だけ（一覧の行には出さない）</td></tr>
+  <tr><td>ドラフトの件数</td><td colspan="3">ドラフトの段の見出しの数（ドラフトにしている行は数えない）</td></tr>
+  <tr><td>元の依頼の文（あとで読む）</td><td colspan="3">タスクの本文の節「受付の依頼」（仕分けの札の本文の頭・タスクの詳細）</td></tr>
+  <tr><td>承認の口</td><td colspan="3">ドラフトの段の「仕分ける」（入力欄の上やサイドバーに別の知らせは足さない）</td></tr>
+</table>
+
+<h2>今の画面 <small>受付の無い今のアプリ（同じ疑似セッション）</small></h2>
+<div class="scenes">
+  <figure><img src="now-running-1440.png" alt="今の画面。作業中のターン" /><figcaption><b>今・作業中・1440</b>。作業中の入力欄の ⌘⏎ は走っているターンへの補足メッセージ。あとでやる依頼を置く場所は無い。右の列のドラフトの段は、振り返りなどが登録したドラフト</figcaption></figure>
+  <figure><img src="now-draft-sort-1440.png" alt="今のドラフトの仕分け" /><figcaption><b>今・ドラフトの仕分け・1440</b>。「仕分ける」で開く面。札ごとに計画・却下・あとでを選び、「計画 n を頼む」で <code>/plan-tasks</code> を頼む。どの案も承認はこの面をそのまま使う</figcaption></figure>
+  <figure><img src="now-running-960.png" alt="今の画面 960" /><figcaption><b>今・作業中・960</b>。右の列は柱に畳まれる（下の「気づいた今の不具合」1 も）</figcaption></figure>
+</div>
+
+<h2>案A 入力欄の送り分け <small>「受付へ」と ⌘⌥⏎・作業先はセッションのまま・ドラフトの段に現れる</small></h2>
+<div class="scenes">
+  <div class="pair">
+    <figure><img src="a-1-input-1440.png" alt="案A 入力欄に依頼を打った" /><figcaption><b>(1) 入れる・1440</b>。作業中の入力欄に打った。下の行の右、「■ 中断」の左に「受付へ」（title は「受付へ（⌘⌥⏎）: いまの作業に混ぜず、タスクのドラフトにする」）。字が無いあいだは押せない見た目</figcaption></figure>
+    <figure><img src="a-1-input-960.png" alt="案A 960" /><figcaption><b>(1) 入れる・960</b>。モデル・effort・許可モードが図柄だけの札になる幅でも、下の行に収まる</figcaption></figure>
+  </div>
+  <figure><img src="a-2-pending-1440.png" alt="案A 受付へを押した直後" /><figcaption><b>(2) 受け付けた直後</b>。入力欄が空になり、右の列のドラフトの段の末尾に「ドラフトにしている…」の行（回る印・依頼の頭・受付の印）。吹き出しは作業のセリフのまま</figcaption></figure>
+  <div class="pair">
+    <figure><img src="a-3-drafted-1440.png" alt="案A ドラフトになった" /><figcaption><b>(3) ドラフトになった・1440</b>。行が GH-4108「一覧の並べ替えに『最近触った順』を足す（架空）」に替わり、2段目に「受付」の印。キャラクターが声の定位置で「受付に置いておいたよ…」。作業中の帯は 2/4 のまま走っている</figcaption></figure>
+    <figure><img src="a-3-drafted-960.png" alt="案A 960 ドラフトになった" /><figcaption><b>(3) ドラフトになった・960</b>。右の列が柱に畳まれているので、ドラフトの行は見えず、知らせは吹き出しだけ</figcaption></figure>
+  </div>
+  <figure><img src="a-4-sort-1440.png" alt="案A 承認" /><figcaption><b>(4) 承認</b>。ターンが終わったあと「仕分ける」。GH-4108 の札の頭の右に「受付 12/26 14:32」、本文の頭に元の依頼の文。「計画」を選ぶと下端が「計画 1 を頼む」</figcaption></figure>
+</div>
+
+<h2>案B タスクのタブの頭に受付の欄 <small>入力欄と別の欄・作業先はセッションのまま・欄の直下の一覧に現れる</small></h2>
+<div class="scenes">
+  <div class="pair">
+    <figure><img src="b-1-input-1440.png" alt="案B 受付の欄に依頼を打った" /><figcaption><b>(1) 入れる・1440</b>。見出し「タスク 6」と探す欄のあいだに受付の欄（名札「受付 あとでやる依頼はここへ。ドラフトになる」・3行の欄・⌘⏎・「受付へ」）。一覧は約 190px 下がる</figcaption></figure>
+    <figure><img src="b-1-input-960.png" alt="案B 960" /><figcaption><b>(1) 入れる・960</b>。右の列が柱に畳まれるので、柱の口を押して浮いた右の列を開いてから打つ</figcaption></figure>
+  </div>
+  <figure><img src="b-2-pending-1440.png" alt="案B 受付へを押した直後" /><figcaption><b>(2) 受け付けた直後</b>。受付の欄が空になり、ドラフトの段の末尾に「ドラフトにしている…」の行。入力欄と吹き出しは何も変わらない</figcaption></figure>
+  <figure><img src="b-3-drafted-1440.png" alt="案B ドラフトになった" /><figcaption><b>(3) ドラフトになった</b>。GH-4108 が受付の印つきで現れ、キャラクターが吹き出しで反応。打った場所（右端）と返す声（左の舞台）が画面の両端に分かれる</figcaption></figure>
+  <figure><img src="b-4-sort-1440.png" alt="案B 承認" /><figcaption><b>(4) 承認</b>。案A と同じ仕分けの面。受付の欄は右の列に残ったまま</figcaption></figure>
+</div>
+
+<h2>案C 左のセッションのサイドバーに受付 <small>作業先を選ぶ・どのセッションを開いていても同じ欄・ADR 0174 の画面が前提</small></h2>
+<div class="scenes">
+  <div class="pair">
+    <figure><img src="c-1-input-1440.png" alt="案C サイドバーの受付に依頼を打った" /><figcaption><b>(1) 入れる・1440</b>。サイドバーの下端（「止めて終わる」の帯の上）に受付の欄。作業先を tsukumo-plugins に変えて打った。会話画面（右）は選んでいるセッション 1（tsukumo-3）の作業中のターン</figcaption></figure>
+    <figure><img src="c-1-input-960.png" alt="案C 960" /><figcaption><b>(1) 入れる・960</b>。サイドバー 240px。名札の文・作業先の行・送る口の行を縦に積む。会話画面は 720px で狭い画面の並びになる</figcaption></figure>
+  </div>
+  <figure><img src="c-2-pending-1440.png" alt="案C 受付へを押した直後" /><figcaption><b>(2) 受け付けた直後</b>。欄の中に「『完了の通知の音を設定で消したい』 tsukumo-plugins のドラフトにしている…」の行。欄は空になり、作業先は選んでいるセッションの作業先（tsukumo）に戻る</figcaption></figure>
+  <figure><img src="c-3-drafted-1440.png" alt="案C ドラフトになった" /><figcaption><b>(3) ドラフトになった</b>。欄の中の行は消え、選んでいるセッションのキャラクターが「tsukumo-plugins 宛ての受付、ドラフトにしておいたよ…」。tsukumo-plugins 宛てのタスクは tsukumo の Beads に <code>work_repo</code> つきで置くので、右の列に GH-4109 が受付の印つきで出る。承認は案A・案B と同じ仕分けの面（撮っていない）</figcaption></figure>
+</div>
+
+<h2>案の弱点</h2>
+<table class="wide-table">
+  <tr><th>案</th><th>弱点</th></tr>
+  <tr><td>案A</td><td>
+    <ul>
+      <li>作業中の入力欄の送り先が3つになる（⌘⏎ は走っているターンへの補足メッセージ、「受付へ」はドラフト、新しい依頼は止めてから）。補足メッセージのつもりで受付へ送ると、作業に届かないままドラフトになる（逆も）</li>
+      <li>⌘⌥⏎ は今の入力欄では ⌘⏎ と同じに送れてしまう（<code>use-composer.ts</code> は ⌥ を見ない）。割り当てると、今 ⌘⌥⏎ で送っている人の手が変わる。ホスト（cmux・Chrome）との重なりは【未確認】</li>
+      <li>1100 以下では右の列が柱に畳まれ、ドラフトにしている行・登録した行が見えない。知らせは吹き出しだけになる（場面 (3) の 960）</li>
+      <li>雑談の画面には置けない（雑談は作業先のタスクを持たない）。仕事の画面に限る</li>
+    </ul></td></tr>
+  <tr><td>案B</td><td>
+    <ul>
+      <li>右の列の高さを約 190px 取り、1440×900 でも済みの段が下端近くまで下がる（場面 (1)）。空のあいだを1行に畳む形にすると、押してから広がる手が1つ増える</li>
+      <li>打つ場所（右端）と返す声（左の舞台）が画面の両端に分かれる。キャラクターに頼む感じが薄い</li>
+      <li>1100 以下では柱を開いてから打つ（2手）。760 以下は引き出しの「タスク」のタブの中になる</li>
+      <li>入力欄と似た欄が2つになり、⌘⏎ の意味が欄ごとに違う（入力欄は送信・受付の欄は受付へ）</li>
+    </ul></td></tr>
+  <tr><td>案C</td><td>
+    <ul>
+      <li><b>ADR 0174 の画面（GH-3530〜GH-3535。未着手）が先に要る。</b>今のアプリには置けない</li>
+      <li>作業先が今のセッションと違うと、ドラフトにしている行（サイドバー）と登録した行（その作業先のタスクの一覧）が別の場所に出る。作業先が別の Beads のリポジトリなら、そのセッションを開くまで行が見えない</li>
+      <li>サイドバーの高さを約 140px 取り、セッションの行が入る数が1件ほど減る。選択の欄が1つ増える</li>
+      <li>作業先の一覧（Beads を持つリポジトリと <code>work_repo</code> の行き先）を作る仕組みが要る。Beads の無いディレクトリ（例 <code>~/notes</code>）は選べない</li>
+      <li>反応するのが選んでいるセッションのキャラクターなので、作業先と関係の無いキャラクターが「tsukumo-plugins 宛て」と言う</li>
+    </ul></td></tr>
+</table>
+
+<h2>どの案でも同じ流れ <small>書き手が決めた細部</small></h2>
+<ul>
+  <li><b>受付の問い合わせ。</b>「受付へ」で送った文は、サーバが使い捨ての <code>query()</code>（同時に1本だけ。重なった分は順番待ち）に渡す。問い合わせは依頼の文を読んで題と本文を書き、<code>tw new --draft</code> でドラフトを登録し、パックの <code>persona.md</code> の口調で反応の一言を書いて終わる。会話を引き継がず、transcript を書かない。要件 2.2 が「複数セッション」に当たらないとしている使い捨ての問い合わせ（日記書き・雑談の定着）に、3つめとして足す</li>
+  <li><b>受付から来た印</b>は課題の metadata（例 <code>intake: "Y"</code>）で持つ（見本ではラベル「受付」で代用した）。タスクの本文の頭に節「受付の依頼（受けた日時）」を置き、利用者の文を逐語で残す。題と残りの節は問い合わせが書く</li>
+  <li><b>反応</b>は、今の反応の行（再試行・失敗・利用上限・待ち）に並ぶ新しい種類「受付」として、受付の問い合わせが1件ごとに書き、反応の記録 <code>reaction</code> に登録して流れの行に残す（<code>docs/architecture/display/speech-convention.md</code>「機械の出来事への反応」。吹き出しに出る話し言葉の一覧に足す）。吹き出しに札や口は足さない（行の脇に札を足さない今の決まり）。書けなかったときは吹き出しを出さず、ドラフトの行だけが知らせる</li>
+  <li><b>失敗</b>（登録できない・問い合わせが落ちた）は、ドラフトにしている行を「ドラフトにできなかった（理由）」に替え、「もう一度」と「入力欄へ戻す」を置く。依頼の文は消さない</li>
+  <li><b>承認</b>は今のドラフトの仕分けのまま。ドラフトの段の並びは ID の順なので、受付のドラフトは段の末尾に増える（ドラフトにしている行も末尾に置き、登録すると同じ場所で行が替わる）</li>
+  <li>語「受付」は用語集に足す。今の文書は手続きの「受け付け」（要求を受け取ること。<code>runtime-flow.md</code>・<code>server-feature.md</code>）を一般の語として使うので、紛れないように定義を書く</li>
+</ul>
+
+<h2>気づいた今の不具合と、実装の落とし穴</h2>
+<ol>
+  <li><b>960×900 で、左の列の「やり取り｜セッション」の切り替えが横に転がり、送りボタン（›）が「セッション」の字に重なる</b>（今の版で起きる。「今・作業中・960」の画の左上。「セッシ」まで見えて残りが › の下に隠れる）。<code>layout.md</code> は列の中身が 210px 以下で件数を出さない手当てを書いているが、件数を消しても名前だけで1行に収まっていない。切り替えの幅は <code>--measure '[role="tablist"]'</code> で 129px だった。狭い幅で字を隠さない決まり（縦に並べる）にも当たる</li>
+  <li>実装の落とし穴: 入力欄のキーは <code>use-composer.ts</code> の <code>onKeyDown</code> が <code>event.metaKey</code> と <code>shiftKey</code> だけで読み、<code>ComposerKey</code>（<code>composer-surface.ts</code>）に <code>altKey</code> が無い。マークダウンエディタの面（<code>markdown-editor-surface.tsx</code>）も同じ形でキーを渡すので、両方の面に <code>altKey</code> を通す（案A）</li>
+  <li>実装の落とし穴: 右の列の一覧の行（<code>task-item.tsx</code>）は2段目が ID・難しさの目盛り・∞ で、空欄も幅を取って縦をそろえている。受付の印を足すと、目盛りと ∞ の位置が受付の行だけ右へずれる（場面 A(3) の GH-4108）。印を ∞ の右に置くか、目盛りの前に固定の幅で置く</li>
+  <li>実装の落とし穴: ドラフトにしている行はタスクの一覧（Beads の読み）に無い一時の行なので、一覧の ↑↓ と Tab の止まり場所（<code>task-list-tab-stop.ts</code>）に入れない。件数にも数えない</li>
+  <li>作業中は仕分けの「頼む」が押せない（<code>use-draft-sort.ts</code> の <code>taskRequestDuringTurn</code>）。受付は作業中に使うのが主なので、受付のドラフトの承認はいつもターンの終わりを待つ。作業中に承認したい要望が出たら、<code>/plan-tasks</code> も使い捨ての問い合わせに寄せるかを別に決める</li>
+</ol>
+
+<h2>実装するときのタスクの切り方（下書き）</h2>
+<table class="wide-table">
+  <tr><th>順</th><th>案A</th><th>案B</th><th>案C</th></tr>
+  <tr><td>1</td><td colspan="3">受付の問い合わせ（サーバ）: 受付の手続き・順番待ち・使い捨ての <code>query()</code>・<code>tw new --draft</code> と metadata の印・本文の節「受付の依頼」・反応の一言の登録・失敗の理由。正典は要件（4.x に受付の節）と ADR（使い捨ての問い合わせの3つめ）</td></tr>
+  <tr><td>2</td><td colspan="3">タスクの一覧の受付の行（画面）: ドラフトにしている行と失敗の行・受付の印（一覧の行と仕分けの札）・受けた時刻。<code>task-board</code> の正典に追記</td></tr>
+  <tr><td>3</td><td>入力欄の送り分け: 「受付へ」のボタン・⌘⌥⏎（<code>ComposerKey</code> に <code>altKey</code>）・送り方の語。<code>input-box.md</code>・<code>command-palette.md</code>「割り当て」に追記</td><td>タスクのタブの受付の欄（右の列・柱・760 以下の引き出し）。<code>layout.md</code> とサイドバーの正典に追記</td><td>作業先の一覧（Beads を持つリポジトリと <code>work_repo</code>）を台帳から組む</td></tr>
+  <tr><td>4</td><td>—</td><td>—</td><td>サイドバーの受付の欄（ADR 0174 の画面の段のあと）。ハブから移すサイドバーの正典に追記</td></tr>
+</table>
+
+<h2>撮り方の控え</h2>
+<ul>
+  <li>複製 <code>/tmp/tsukumo-mock-intake</code>（作業ツリーを <code>git clone</code>）に一時の実装を入れた: <code>src/browser/mock-intake.ts</code>（localStorage の <code>mock-intake-design</code> で案を切り替える store）、入力欄（<code>presentational-composer.tsx</code>・<code>form/composer.css</code>）の「受付へ」、一覧（<code>task-list.tsx</code>・<code>task-item.tsx</code>）のドラフトにしている行と受付の印、仕分けの札（<code>draft-sort-panel.tsx</code>）の受付の印、タスクのタブの受付の欄（<code>features/task-board/mock-intake-field.tsx</code>）、<code>ui/icon</code> の受け箱の図柄。作業ツリーの <code>src/</code> は触っていない</li>
+  <li>疑似セッションは自作の索引（<code>/tmp/tsukumo-mock-intake-session/</code>。場面 <code>intake-running</code>・<code>intake-running-c</code>・<code>intake-finished</code>）を <code>--session</code> で読ませ、作業中は <code>--until-step 7</code>、反応のあとは <code>--until-step 8</code>。キャラクターの反応は、見本では場面の <code>speech</code> の手で代用した（実装では受付の問い合わせが書く反応の行）</li>
+  <li>タスクは <code>--cwd</code> で、受付の前（GH-4101〜4107）と後（GH-4108・GH-4109 を足した）の2つの作業場所に <code>.tsukumo/fake-beads-issues.json</code> を置いて切り替えた。ドラフトにしている行は画面の store だけの一時の行で、サーバには何も送っていない</li>
+  <li>起こしたのは fake driver の tsukumo だけ（ポート 47220・ホーム <code>/tmp/tsukumo-mock-intake-home</code>）。実ハブ・本物の claude・利用者の部屋は起こしていない。キャラクターはホームが空なので同梱の既定（つくもの精霊）</li>
+  <li>案C の画は <code>c-sidebar.html</code> を Playwright（Chromium）で等倍に撮った。サイドバーの行・色は <code>single-server-page-2026-12-26/mock.html</code> の写しで、行 1 の顔だけ会話画面に合わせてつくもの精霊にした。会話画面の帯の名乗り（tsukumo 47220）は今のアプリのままで、ADR 0174 の番号の名乗りにはなっていない</li>
+</ul>
+</div>
+</body>
+</html>

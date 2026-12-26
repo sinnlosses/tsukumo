@@ -1,0 +1,306 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8" />
+<title>エピックの絞り込みと実行 — タスクのタブの束ね方と、走っているあいだのレーンの見せ方の見本（2026-12-26）</title>
+<style>
+  :root { color-scheme: dark; }
+  body { margin: 0; padding: 24px 28px 64px; background: #141318; color: #ece9ef; font: 14px/1.7 system-ui, "Hiragino Sans", sans-serif; }
+  h1 { font-size: 24px; line-height: 1.35; margin: 0 0 10px; }
+  h2 { font-size: 20px; margin: 44px 0 8px; padding-top: 14px; border-top: 1px solid #2c2a33; }
+  h3 { font-size: 16px; margin: 26px 0 6px; }
+  h3 small, h2 small { font-weight: 400; color: #9a95a0; margin-left: 8px; font-size: 13px; }
+  p, ul, ol { margin: 0 0 12px; color: #b9b4bf; max-width: 1180px; }
+  ul, ol { padding-left: 20px; }
+  td ul { margin: 0; max-width: none; }
+  li b, p b { color: #ece9ef; }
+  code { font-size: 12.5px; color: #d9d3df; }
+  table { border-collapse: collapse; margin: 0 0 16px; font-size: 13px; color: #b9b4bf; }
+  th, td { padding: 6px 16px 6px 0; text-align: left; border-bottom: 1px solid #2c2a33; vertical-align: top; }
+  th { color: #ece9ef; font-weight: 600; }
+  .wide-table { max-width: 1440px; }
+  .wide-table td:first-child, .wide-table th:first-child { white-space: nowrap; }
+  .num { font-variant-numeric: tabular-nums; }
+  .rec { display: inline-block; margin-left: 6px; padding: 0 8px; border-radius: 999px; background: rgb(240 197 138 / 0.18); color: #f0c58a; font-size: 12px; font-weight: 600; line-height: 21px; }
+  .ok { color: #9fd5a8; } .warn { color: #f0c58a; } .ng { color: #f08a8a; }
+  .scenes { display: flex; flex-direction: column; gap: 22px; margin: 8px 0 18px; overflow-x: auto; }
+  .scenes figure, .pair figure { margin: 0; }
+  .scenes img, .pair img { display: block; max-width: 100%; height: auto; border: 1px solid #2c2a33; border-radius: 6px; }
+  .pair { display: flex; flex-direction: column; gap: 22px; }
+  .zoom-toggle { position: sticky; top: 0; z-index: 1; display: inline-flex; gap: 8px; align-items: center; padding: 6px 12px; margin: 4px 0 8px; border: 1px solid #2c2a33; border-radius: 8px; background: #1d1b22; font-size: 13px; color: #cfcad5; }
+  .zoom-toggle:has(input:checked) ~ * :is(.scenes, .pair) img { max-width: none; }
+  figcaption { font-size: 12px; color: #9a95a0; margin-top: 4px; max-width: 1180px; }
+  figcaption b { color: #cfcad5; }
+  dl { margin: 0 0 12px; color: #b9b4bf; max-width: 1180px; display: grid; grid-template-columns: max-content 1fr; gap: 2px 14px; font-size: 13px; }
+  dt { color: #ece9ef; font-weight: 600; }
+  dd { margin: 0; }
+  .say { color: #ece9ef; }
+</style>
+</head>
+<body>
+<h1>エピックの絞り込みと実行 — タスクのタブの束ね方と、走っているあいだのレーンの見せ方の見本</h1>
+<p>比べる問い: タスクにエピックを付けたとき、(軸1) 右の列のタスクのタブでエピックをどう束ね・絞り込み、どこから「このエピックを進める」と頼むか。(軸2) エピックを進めているあいだ、<code>/loop /next-task</code> のレーン（1つの会話の中で最大3本。ADR 0129・0177）を「複数の tsukumo」としてどこに顔と声で見せるか。</p>
+<p>前提: <b>将来の画面（ADR 0174。常駐の1サーバ）では、本体のページの左にセッションのサイドバーが常設される</b>（見本 <code>../single-server-page-2026-12-26/compare.html</code> の案A。実装は GH-3530〜GH-3535 で未着手）。左の列はセッションの居場所になるので、タスクの束ね方はどの案も<b>右の列のタスクのタブの中だけで完結させる</b>。「複数の tsukumo」は部屋どうしの協調（ADR 0129 で採らなかった方式2・3）ではなく、1つの会話のレーンのまま、レーンごとに同じキャラクターの顔と吹き出しを見せる。</p>
+<p>題材はすべて架空（エピック GH-4100「架空の検索の作り直し」6件・GH-4110「架空の通知の整理」4件・GH-4120「架空の設定の画面」3件・エピックなし3件）。実物の会話・transcript・SDK のイベントは使っていない。</p>
+
+<dl>
+  <dt>撮り方</dt><dd>1440×900 を基本に、各案の主の場面は 960×900 も撮った（960 は 761〜1100px の段で、サイドバーは柱から重ねて開いた形）。等倍。複製（<code>/tmp/tsukumo-mock-epic</code>）に一時の実装を入れて <code>pnpm run build</code> し、fake driver の疑似セッション（ポート 47230〜47232）を <code>capture-view.ts</code> に URL で渡して撮った。案は URL の <code>?mock=a|b|c</code>（軸1）と <code>&amp;lane=i|ii</code>（軸2）で切り替えた</dd>
+  <dt>軸2 iii の画</dt><dd><b>将来の左のサイドバーは今のアプリで撮れないので、<code>future.html</code>（<code>mock.html</code> の案A の行を写した静的な HTML）の右に、複製で撮った会話画面（<code>iii-room-1120.png</code>。1440−320px）を置いて撮った</b>。サイドバーの字はハブの例外の 12・10・9px のまま</dd>
+  <dt>場面</dt><dd>(1) 依頼の前（タスクの一覧だけ）／(2)「このエピックを進める」の確認／(3) レーン3本（GH-4103・GH-4104・GH-4105）が走っている／(4) 最後の GH-4106 が済み、最終レポートが出た</dd>
+  <dt>キャラクター</dt><dd>疑似セッションの同梱のパック「つくもの精霊」。顔の素材は1体だけなので、レーンは同じ顔に番号の札（①②③）で見分けた。色分けはしない（凡例を付けられないため）</dd>
+</dl>
+
+<label class="zoom-toggle"><input type="checkbox" /> 画を等倍で見る（既定は画面の幅に合わせて縮める）</label>
+
+<div>
+<h2>まとめ</h2>
+
+<h3>軸1 タスクのタブの束ね方</h3>
+<table class="wide-table">
+  <tr><th></th><th>案A 見出しで束ねる</th><th>案B 札で絞り込む</th><th>案C エピックの一覧から入る</th></tr>
+  <tr><td>形</td>
+    <td>段（いま・つぎ・待ち・ドラフト・済み）の代わりに<b>エピックの見出し</b>で区切る。見出しの中は段の順に行を並べ、済みは見出しの中で畳む。最後に「エピックなし」</td>
+    <td>段の並びは今のまま。探す欄の下に<b>エピックの札</b>（すべて・エピックごと・エピックなし）を折り返して並べ、押すとそのエピックの行だけに絞る</td>
+    <td>タブの頭に「<b>状態｜エピック</b>」の切り替え。エピックの側はエピックのカードの一覧で、押すと<b>そのエピックの中</b>（戻る・題・進み具合・段の並び）に入る</td></tr>
+  <tr><td>進み具合（n件中k件済み）の置き場</td>
+    <td>見出しの「2/6 済」と、その下の目盛り（済み・いま・残り）</td>
+    <td>札の「2/6」だけ（目盛りなし）</td>
+    <td>カードの「2/6 済」と目盛り。入った先は見出しの同じ形（一覧と入った先は同時には見えない）</td></tr>
+  <tr><td>「このエピックを進める」の口</td>
+    <td>見出しの右下の「進める →」（エピックごとに常に出る）</td>
+    <td>札でエピックを選んだときだけ、札の下に「このエピックを進める →」</td>
+    <td>入った先の見出しの下に「このエピックを進める →」</td></tr>
+  <tr><td>着手できるタスクが無いとき</td><td colspan="3">口は押せない（<code>title</code> に「着手できるタスクが無い」）。走っているあいだも、子が着手済みになるので同じく押せない（場面 (3) の画）</td></tr>
+  <tr><td>今の形からの変化</td>
+    <td class="warn">大きい。段の見渡し（いま・つぎをまたいで見る）が消える</td>
+    <td class="ok">小さい。札を選ばなければ今のまま</td>
+    <td class="ok">小さい。「状態」の側は今のまま（既定）</td></tr>
+  <tr><td>エピックが増えたとき</td>
+    <td>見出しの区画が縦に伸びる（エピック1つで 4〜8 行）</td>
+    <td class="warn">札が折り返して増える。1440 でも題の長い札は1行に1つで、見本の5枚で約 150px を常に取る</td>
+    <td>カード1枚 約 70px で、一覧が縦に伸びるだけ</td></tr>
+  <tr><td>タスクのモーダル（一覧を見る）</td>
+    <td>表の段の見出しをエピックの見出しにする</td>
+    <td>今の「作業先で絞る」の札の列の下に「エピックで絞る」の列を足す（今の作りに最も近い）</td>
+    <td>表の左に置くには幅が足りないので、モーダルは案B の札の列にする（撮っていない）</td></tr>
+</table>
+
+<h3>推し <span class="rec">推奨</span> <small>軸1 は案C（確度 中）</small></h3>
+<ol>
+  <li><b>いちばん使う「状態」の並びを壊さない。</b>サイドバーの一覧は「直近の並びを視界の端に置いておく」役（<code>task-list.tsx</code> の責務）で、案A はそれをエピックの区画に替えてしまう。案C は切り替えの1行（約 30px）を足すだけで、「状態」の側は今と同じ画になる</li>
+  <li><b>エピックが増えても形が崩れない。</b>案B の札は題の長さで折り返し、エピックが7つになると札だけで 200px を超える見込み。案C はカードが縦に並ぶだけ</li>
+  <li><b>頼む範囲が見える場所で頼める。</b>入った先は「そのエピックの子だけ」が段で並んでいて、その頭に「このエピックを進める」がある。案A の見出しごとの「進める」は、押せない口（着手できない・走っている）が一覧に何本も並ぶ</li>
+  <li><b>Claude Projects の「プロジェクトの一覧 → 中身」と同じ入り方</b>で、将来の左のセッションのサイドバー（セッションの一覧）とも重ならない（右の列の中で完結する）</li>
+</ol>
+<p>確度を中にした理由: エピックへ届くのに2手（切り替え → カード）かかる。エピックを主に使う人には、案A のように最初から束ねて見えるほうが速い。切り替えと入った先を覚えておくか（タブを替えて戻ったとき）は決めていない。</p>
+
+<h3>軸2 走っているあいだのレーンの見せ方</h3>
+<table class="wide-table">
+  <tr><th></th><th>i ピルと「手順」の面</th><th>ii 舞台の分身</th><th>iii 左のセッションのサイドバー（将来）</th></tr>
+  <tr><td>形</td>
+    <td>ピルの口の、表示中のレーンのタスク ID の前に顔（番号の札）。ほかのレーンの印（横棒）の前に番号。「手順」の面のレーンの行と、開いたレーンの見出しの下に、顔と最新の一言</td>
+    <td>立ち絵の上に、動いているレーンの<b>分身</b>（同じ顔に番号の札）を縦に並べ、顔に付けた小さな吹き出しにタスク ID と最新の一言。メインの声は今のまま立ち絵の吹き出し</td>
+    <td>左のサイドバーで、起点のセッション（若草の間）の行の下に、レーンを入れ子の行（顔と番号・タスク ID・題・位置・吹き出し）で並べる。今のハブの GH-3352（レーンの作業ツリーを起点の部屋の下に入れ子で出す）と同じ字下げ</td></tr>
+  <tr><td>開かずに声が聞こえるか</td>
+    <td class="ng">聞こえない。ピルの口は顔だけで、一言は「手順」を開いたときだけ</td>
+    <td class="ok">聞こえる。立ち絵の上に常に3人分</td>
+    <td class="ok">聞こえる。ほかのセッションを見ているあいだも聞こえる</td></tr>
+  <tr><td>キャラクターの側か</td>
+    <td class="warn">紙（帯と面）の側。分身は紙の行の頭の印になる</td>
+    <td class="ok">舞台の側。メインと分身が同じ舞台に並ぶ</td>
+    <td>行の側（顔は 22px）</td></tr>
+  <tr><td>場所の取り合い</td>
+    <td>「手順」の面が1レーンあたり約 30px 伸びる（3本で約 90px）</td>
+    <td class="warn">立ち絵の上の空き（やり取りの列の下）を使う。やり取りが多いと列の下端と重なるので、列の高さの上限から分身の高さを引く必要がある</td>
+    <td class="warn">サイドバーが3行ぶん（約 200px）伸び、ほかのセッションの行が下へ押される</td></tr>
+  <tr><td>狭い幅（760px 以下）</td>
+    <td>今の板（「手順」）にそのまま出る</td>
+    <td class="warn">舞台が無い。入力欄の上の顔と吹き出しの席（<code>PhoneBalloon</code>）に番号で順に出すか、引き出しに入れる（決めていない）</td>
+    <td>引き出しのサイドバーにそのまま出る見込み（ADR 0174 の段で決まる）</td></tr>
+  <tr><td>今すぐ作れるか</td>
+    <td class="ok">作れる</td>
+    <td class="ok">作れる</td>
+    <td class="ng">ADR 0174 の後段（GH-3530〜GH-3535）の後</td></tr>
+</table>
+
+<h3>推し <span class="rec">推奨</span> <small>軸2 は ii（確度 中）。ADR 0174 のあとに iii を足し、起点のセッションを選んでいるあいだは入れ子の行の吹き出しを畳む</small></h3>
+<ol>
+  <li><b>キャラクターの側で「複数の tsukumo」が見える。</b>分身が立ち絵の上に並び、それぞれが自分の吹き出しで話す。利用者が見る場所（舞台とメインの吹き出し）を動かさずに、3本の様子が開かずに読める（i は「手順」を開かないと聞こえない）</li>
+  <li><b>声の置き場が1か所。</b>進み（フェーズ・位置）はピルと「手順」の面のまま、声だけが舞台に出る。i は声と進みが同じ行に混ざり、iii は入れ子の行が位置「2/4」も持つので「手順」の面の行と重なる</li>
+  <li><b>レーンの上限 3（ADR 0177）なら舞台に収まる。</b>1440 で3人ぶん約 270px、960 で約 320px（字が折り返す）。立ち絵の頭より上に収まった</li>
+  <li><b>iii とは役割が分かれる。</b>将来の左のサイドバーは「ほかのセッションの声」の置き場（ADR 0174 の案A）。起点のセッションを選んでいないあいだは、入れ子の行が分身の声を運び、選んでいるあいだは舞台の分身が話すので、入れ子の行は顔とタスク ID だけにする（<code>mock.html</code> が選んだセッションの行の吹き出しを隠すのと同じ決まり）。こうすると同じ声が2か所に出ない</li>
+</ol>
+<p>確度を中にした理由: 舞台の空きを使うので、やり取りの多い会話では列との取り合いが起きる（実装で列の上限を変える必要がある）。狭い画面の置き場が決まっていない。分身が常に話していると視界の端が騒がしい（single-server の案A と同じ弱点）。</p>
+
+<h2>今の画面 <small>タスクのタブと、レーン3本の「手順」の面</small></h2>
+<div class="scenes">
+  <div class="pair">
+    <figure><img src="now-task-tab-1440.png" alt="今のタスクのタブ。いま・つぎ・待ちの段に16件が並ぶ" /><figcaption><b>今のタスクのタブ・1440</b>。段（いま 1・つぎ 7・待ち 3…）で並ぶ。エピックは見えない（ラベル <code>epic:gh-4100</code> は詳細にだけ出る）</figcaption></figure>
+    <figure><img src="now-task-tab-960.png" alt="今のタスクのタブ。960 で柱から重ねて開いた" /><figcaption><b>今のタスクのタブ・960</b>。柱から重ねて開いた形</figcaption></figure>
+  </div>
+  <figure><img src="now-task-board-1440.png" alt="今のタスクのモーダル。状態の札で絞り、右に詳細" /><figcaption><b>今のタスクのモーダル（一覧を見る）</b>。状態の札の列。エピックはラベルの札（<code>epic:gh-4100</code>）として詳細に出るだけ</figcaption></figure>
+  <figure><img src="now-lanes-1440.png" alt="今のレーン3本の手順の面" /><figcaption><b>今のレーン3本・「手順」を開いた</b>。レーンの行は印・ID・題・区間・フェーズ・役・位置。メインの吹き出しは立ち絵の1つだけ。委譲先の <code>speak</code> も同じ吹き出しに出る（下の「落とし穴」1）</figcaption></figure>
+</div>
+
+<h2>軸1 案A 見出しで束ねる <small>段の代わりにエピックの見出し・見出しごとに「進める」</small></h2>
+<div class="scenes">
+  <div class="pair">
+    <figure><img src="a-1-group-1440.png" alt="案A。エピックの見出しの下に行、済みは畳む" /><figcaption><b>(1) 依頼の前・1440</b>。見出しは題と「2/6 済」、2段目に目盛りと「進める →」。題を1行に収めるため、口を2段目へ送った（1段目に並べると題が「…作り直\nし」と1字で折れた）</figcaption></figure>
+    <figure><img src="a-1-group-960.png" alt="案A の 960" /><figcaption><b>(1) 依頼の前・960</b>。柱から開いたサイドバー（20rem）に同じ形</figcaption></figure>
+  </div>
+</div>
+
+<h2>軸1 案B 札で絞り込む <small>段は今のまま・エピックの札で絞る</small></h2>
+<div class="scenes">
+  <figure><img src="b-0-chips-1440.png" alt="案B。札を選ぶ前" /><figcaption><b>(1) 札を選ぶ前・1440</b>。「すべて 16」が選ばれ、下は今と同じ段の並び</figcaption></figure>
+  <div class="pair">
+    <figure><img src="b-1-filter-1440.png" alt="案B。架空の検索の作り直しを選んだ" /><figcaption><b>(1) 「架空の検索の作り直し 2/6」を選んだ・1440</b>。札の下に「このエピックを進める →」、下は GH-4100 の子だけの段（つぎ 3・待ち 1・済み 2）</figcaption></figure>
+    <figure><img src="b-1-filter-960.png" alt="案B の 960" /><figcaption><b>同・960</b>。札は省かず折り返す</figcaption></figure>
+  </div>
+</div>
+
+<h2>軸1 案C エピックの一覧から入る <small>「状態｜エピック」の切り替え・カードから入る</small> <span class="rec">推奨</span></h2>
+<div class="scenes">
+  <div class="pair">
+    <figure><img src="c-1-epics-1440.png" alt="案C。エピックのカードの一覧" /><figcaption><b>(1) エピックの側・1440</b>。カードは題・「2/6 済」・目盛り・済んでいない段の件数（つぎ 3・待ち 1）。最後に「エピックなし 3」。既定は「状態」の側（今の並び）で、画は「エピック」に切り替えたところ</figcaption></figure>
+    <figure><img src="c-1-epics-960.png" alt="案C の 960" /><figcaption><b>同・960</b></figcaption></figure>
+  </div>
+  <figure><img src="c-2-drill-1440.png" alt="案C。架空の検索の作り直しに入った" /><figcaption><b>(1) GH-4100 に入った・1440</b>。「‹ エピック」で戻る。見出し・目盛りの下に「このエピックを進める →」、下は子の段の並び</figcaption></figure>
+</div>
+
+<h2>「このエピックを進める」の確認 <small>3案で同じ。今の「タスクの実行」の確認（<code>TaskRunConfirm</code>）と同じ部品</small></h2>
+<div class="scenes">
+  <div class="pair">
+    <figure><img src="confirm-1440.png" alt="エピックを進める確認のダイアログ" /><figcaption><b>(2) 確認・1440</b>。何が走るか（着手できる3件をレーン3本で・待ちの GH-4106 は GH-4103 のあと・名指すファイルが重なるものは順に）と送る文面 <code>/loop /next-task エピック GH-4100</code>。フォーカスは「キャンセル」</figcaption></figure>
+    <figure><img src="confirm-960.png" alt="確認の 960" /><figcaption><b>(2) 確認・960</b></figcaption></figure>
+  </div>
+</div>
+<p>押したあとのキャラクター: 依頼が送られると、メインの吹き出しで <span class="say">「架空の検索の作り直しを進めるね。着手できる3件をレーン3本で並べて、GH-4106 は GH-4103 のあとに続けるよ。」</span>（わくわく）と言い、レーンを起こす（場面 (3) の画の吹き出し）。確認の文と同じことを言うので、確認を出さずに吹き出しだけで始める形も考えられるが、送る前に止められる口が無くなるので採らなかった。</p>
+
+<h2>軸2 i ピルと「手順」の面に顔と一言 <small>レーン3本が走る場面</small></h2>
+<div class="scenes">
+  <figure><img src="i-1-pill-1440.png" alt="i。ピルの口に顔と番号" /><figcaption><b>(3) 閉じたピル・1440</b>。口は「顔③ GH-4105 1 ▬ 2 ▬」（ほかのレーンの印の前に番号）。一言は見えない（メインの吹き出しだけ）</figcaption></figure>
+  <div class="pair">
+    <figure><img src="i-2-steps-1440.png" alt="i。手順の面のレーンの行に顔と一言" /><figcaption><b>(3) 「手順」を開いた・1440</b>。畳んだ行（①②）は行の下に一言、開いたレーン（③）は見出しの下に一言</figcaption></figure>
+    <figure><img src="i-2-steps-960.png" alt="i の 960" /><figcaption><b>同・960</b></figcaption></figure>
+  </div>
+</div>
+
+<h2>軸2 ii 舞台の分身 <small>レーン3本が走る場面</small> <span class="rec">推奨</span></h2>
+<div class="scenes">
+  <div class="pair">
+    <figure><img src="ii-1-stage-1440.png" alt="ii。立ち絵の上に3人の分身と吹き出し" /><figcaption><b>(3) 舞台・1440</b>。立ち絵の上に分身①②③（同じ顔・番号の札・差し色の縁）と、顔に付けた吹き出し（タスク ID と一言）。メインの吹き出し「3本とも動いてるよ。GH-4104 はもうレビューに入った。」は今の位置</figcaption></figure>
+    <figure><img src="ii-1-stage-960.png" alt="ii の 960" /><figcaption><b>同・960</b>。左の列は 211px で、吹き出しが4行に折り返す。省かず縦に伸ばした</figcaption></figure>
+  </div>
+</div>
+
+<h2>軸2 iii 左のセッションのサイドバーの入れ子の行 <small>将来の画面（ADR 0174 の案A）を土台にした静的な画</small></h2>
+<div class="scenes">
+  <figure><img src="iii-1-sidebar-1440.png" alt="iii。左のサイドバーの若草の間の下にレーンの入れ子の行" /><figcaption><b>(3) 将来の左のサイドバー・1440</b>。若草の間（このセッション。選んでいるので自分の吹き出しは畳む）の下に、レーン①②③の入れ子の行。ほかのセッション（答え待ち2・作業中1・止まった1）の行が下へ押される。iii を単独で採ったときの形なので、選んでいるセッションの下でも入れ子の行に吹き出しを出した（ii と組むときは畳んで、顔とタスク ID だけにする）。右は複製で撮った会話画面（<code>iii-room-1120.png</code>）</figcaption></figure>
+</div>
+
+<h2>エピックの最後のタスクが済んだ場面 <small>キャラクターが何を言うか</small></h2>
+<div class="scenes">
+  <div class="pair">
+    <figure><img src="done-1440.png" alt="済んだ場面。最終レポートと、えへんの顔の締めの一言" /><figcaption><b>(4) 済んだ・1440（ii・案C）</b>。分身はレーンが決着したところで舞台から消え、メインだけが残る。締めの一言は <span class="say">「架空の検索の作り直し、6件ぜんぶ済んだよ！ 分身たちもおつかれさま。」</span>（えへん）。その前の吹き出し <span class="say">「最後の GH-4106 もマージできた。エピックの子6件、これで全部だよ。」</span>（わくわく）は、レポートが出たあとは「作業の経過」の畳みの中に入る。タスクのタブは GH-4100 が「6/6 済」で、「このエピックを進める」は押せない</figcaption></figure>
+    <figure><img src="done-960.png" alt="済んだ場面の 960" /><figcaption><b>同・960</b></figcaption></figure>
+  </div>
+  <figure><img src="done-steps-i-1440.png" alt="済んだ場面の手順の面。4レーンともマージ済み" /><figcaption><b>(4) 済んだ・「手順」を開いた（i）</b>。4本ともマージ済み。GH-4106 は GH-4103 の席を引き継いだので番号①（番号はタスクでなくレーンの席）</figcaption></figure>
+</div>
+<p>最終レポートは、エピックの題を頭に置き（<code>task</code> にエピックの ID）、この依頼で進めた4件を表（タスク・題・分身・結果・所要）で並べた。次のエピック（架空の通知の整理 1/4 済）を勧める一言は入れていない。勧めるなら、締めの一言ではなく入力欄のそばの「次の一手」の側に置く（利用者が動く用件は入力欄のそば）。</p>
+
+<h2>情報 → 置き場 <small>撮った画で数えた</small></h2>
+<h3>軸1（場面 (1)・(2)）</h3>
+<table class="wide-table">
+  <tr><th>情報</th><th>案A</th><th>案B</th><th>案C</th></tr>
+  <tr><td>エピックの題</td><td>見出し（1）</td><td>札（1）</td><td>カード（1）。入った先は見出し（一覧と同時には見えない）</td></tr>
+  <tr><td>エピックの進み具合 k/n</td><td>見出しの字と目盛り（1か所）</td><td>札の字（1）</td><td>カードの字と目盛り（1か所）。入った先は見出し</td></tr>
+  <tr><td>段ごとの件数</td><td>出さない（行の印で読む）</td><td>段の見出し（1）</td><td>カードの「つぎ 3・待ち 1」（一覧）／入った先の段の見出し（同時には見えない）</td></tr>
+  <tr><td>タスクの状態</td><td colspan="3">行の頭の印（1。今のまま）</td></tr>
+  <tr><td>実行の口</td><td>見出しごと（エピックの数だけ）</td><td>選んだエピックの1つ</td><td>入った先の1つ</td></tr>
+  <tr><td>何が走るか（件数・順）</td><td colspan="3">確認のダイアログ（1）。送ったあとはメインの吹き出しが同じことを言う（確認が閉じたあとなので同時には見えない）</td></tr>
+</table>
+<h3>軸2（場面 (3)）</h3>
+<table class="wide-table">
+  <tr><th>情報</th><th>i</th><th>ii</th><th>iii</th></tr>
+  <tr><td>メインの声</td><td colspan="3">立ち絵の吹き出し（1。今のまま）</td></tr>
+  <tr><td>レーンの声（最新の一言）</td><td>「手順」の面の行（1。開いたときだけ）</td><td>舞台の分身の吹き出し（1）</td><td>左のサイドバーの入れ子の行（1）</td></tr>
+  <tr><td>レーンの顔と番号</td><td>ピルの口と面の行（2か所。番号で対応を付けるため）</td><td>分身（1）</td><td>入れ子の行（1）</td></tr>
+  <tr><td>レーンのフェーズ・位置</td><td>ピル（表示中の1本）と面の行（今のまま）</td><td>同左（分身には出さない）</td><td class="warn">同左に加えて入れ子の行の位置「2/4」（2か所。面を開いたとき）</td></tr>
+  <tr><td>セッション全体の進み</td><td colspan="2">ピル（今のまま）</td><td class="warn">ピルと、選んでいるセッションの行の3段目（2か所。single-server の案A と同じ重なり）</td></tr>
+  <tr><td>エピックの進み具合</td><td colspan="3">タスクのタブ（案C の入った先の見出し。1）</td></tr>
+</table>
+
+<h2>案の弱点</h2>
+<table class="wide-table">
+  <tr><th>案</th><th>弱点</th></tr>
+  <tr><td>軸1 案A</td><td><ul>
+    <li>段の見渡しが消える。「いま」のタスクがエピックごとの区画に散り、エピックの外の「つぎ」が一番下に沈む</li>
+    <li>押せない「進める」（着手できない・走っている）が区画ごとに並ぶ</li>
+    <li>エピック1つで区画が 4〜8 行になり、3つで画面の高さを超えた</li></ul></td></tr>
+  <tr><td>軸1 案B</td><td><ul>
+    <li>札が常に約 150px を取る（題が長く1行に1枚）。エピックが増えるほど一覧が下がる</li>
+    <li>「すべて」を選んでいるあいだは、どの行がどのエピックかが分からない（行にエピックを書くと、札と2か所になる）</li>
+    <li>実行の口が、札を選んだときだけ現れる</li></ul></td></tr>
+  <tr><td>軸1 案C</td><td><ul>
+    <li>エピックに届くのに2手。入った先にいるあいだ、ほかのエピックの進み具合は見えない</li>
+    <li>切り替えと入った先の覚え方（タブを替えて戻ったとき・会話をまたぐとき）を決める必要がある</li></ul></td></tr>
+  <tr><td>軸2 i</td><td><ul>
+    <li>開かないと声が聞こえない。ピルの口が顔と番号のぶん約 30px 広がり、いまの一文（対象のパス）がさらに縮む（960 で「sr… c…」）</li>
+    <li>分身が紙の行の印になり、キャラクターの側の見え方にならない</li></ul></td></tr>
+  <tr><td>軸2 ii</td><td><ul>
+    <li>立ち絵の上の空きを使う。やり取りが多いと、やり取りの列の下端と重なる。やり取りの列の上限（今は <code>breakpoint/wide.css</code> の <code>.layout-outline</code> で「列の高さ − 上下の余白 − 立ち絵の高さ − 左上の席の分 64px」）から分身の高さを引く必要がある。立ち絵の左上の席（持ち物の席）とも場所が重なる（見本の場面には持ち物が無く、重なりは撮っていない）</li>
+    <li>760px 以下には舞台が無い。置き場が未定</li>
+    <li>3人が常に話すので視界の端が騒がしい。一言が替わったときだけ吹き出しを動かすなど、出方の決まりが要る</li></ul></td></tr>
+  <tr><td>軸2 iii</td><td><ul>
+    <li>ADR 0174 の後段が済むまで作れない</li>
+    <li>サイドバーが約 200px 伸び、答え待ちのほかのセッションの行が下へ押される（見本では空色の間の許可・拒否の行が 470px 付近まで下がった）</li>
+    <li>入れ子の行の位置「2/4」が「手順」の面と重なる。顔は 22px で、キャラクターの側の見え方は弱い</li></ul></td></tr>
+</table>
+
+<h2>気づいた今の不具合と、実装の落とし穴</h2>
+<ol>
+  <li><b>実装の落とし穴: 委譲先の <code>speak</code> は、今の <code>speech</code> イベントで出どころが分からない。</b><code>src/shared/session/session-event-speech.ts</code> の <code>SpeechEvent</code> は <code>text</code> と <code>expression</code> だけで、「委譲先の <code>speak</code> は <code>speech</code> のまま出どころが分からない」と注にある。今はレーン3本の実装役が話すと、全部がメインの吹き出しに順に出る。レーンごとの声を出すには、サーバで <code>speak</code> の呼び出しを委譲先（ワークフローの実行 → レーンのタスク ID）に結び付けて <code>speech</code> に載せる（<code>PROTOCOL_VERSION</code> が上がる）か、<code>task_progress</code> の要約（約30秒ごと。<code>docs/architecture/display/speak-tool.md</code>「進みの差し込み」）を一言の源にする。見本の一言はブラウザの一時の表に書いた架空の字</li>
+  <li><b>実装の落とし穴: エピックは tw にもタスク一覧の型にも無い。</b><code>TaskSummaryItem</code> は <code>labels</code> を運ぶだけで、Beads の読み取り（<code>beads.ts</code> の <code>beadsIssueSchema</code>）は依存の <code>type</code> のうち <code>blocks</code> しか読まない。エピック（<code>issue_type</code> が epic の課題と、子との <code>parent-child</code> の依存）を読むには、読み取り・型・タスク一覧の配信に欄を足す。見本はラベル <code>epic:gh-4100</code> で代えた</li>
+  <li><b>実装の落とし穴: 「このエピックを進める」の送る文面の受け口が無い。</b><code>/loop /next-task エピック GH-4100</code> は仮の形で、<code>next-task</code> のスキルと <code>tw find</code>・<code>tw lanes</code> にエピックで絞る口が要る（tsukumo-plugins の側）。<code>tw lanes</code> は名指すファイルが重なるタスクを外すので、エピックの子どうしが重なると3本にならない（確認の文に「順に回す」と書いた）</li>
+  <li><b>気になった今の形（要確認）: 761〜1100px で柱から開いたサイドバーの面に、下の画面の差し色のボタンがにじんで見える。</b><code>now-task-tab-960.png</code> の「つぎ」の行の右（x 約 820・y 約 300 と 510）にぼやけた明るい塊がある。下にある迎える画面のカードの「始める」のボタンが、すりガラスの面越しに透けたもの。字の読みやすさに当たるかは測っていない</li>
+  <li><b>気になった今の形: 1120px の画面で、タスクのタブの探す欄の字「ID・言葉で探す」の最後の字が欄で切れる</b>（<code>iii-room-1120.png</code>。将来は左に 320px のサイドバーが入るので、会話画面がこの幅になる）。同じ幅で、ピルのいまの一文が「sr…」まで縮む</li>
+  <li><b>気になった今の形: 960px でやり取りの列の頭の「セッション」の切り替えが、送りのボタン（›）の下に隠れて「セッ」までしか見えない</b>（<code>ii-1-stage-960.png</code>・<code>i-2-steps-960.png</code>）。狭い幅では省かず縦に並べる決まりと食い違う</li>
+  <li>済んだ場面の「手順」の面（<code>done-steps-i-1440.png</code>）の真ん中に、名前の無い斜線の印と横棒だけの帯が出た。見本の場面ではメインのフェーズが1秒の中に全部入ったので、所要が潰れた図の形だと思われる（実物の所要では確かめていない）</li>
+</ol>
+
+<h2>自分で決めた細部（知らせておくこと）</h2>
+<ul>
+  <li><b>分身の番号はレーンの席（1〜3）で、タスクではない。</b>GH-4106 は GH-4103 が済んで空いた席①を引き継ぐ。同じ番号の分身が別のタスクを話し始めることになる</li>
+  <li><b>分身は色で分けず、同じ顔に番号の札。</b>縁は全員差し色（凡例を付けられないので色分けしない）。済んだ分身は舞台から消す（見本では決着で消えた。消える前に「マージしたよ」と一言言わせる出方は作っていない）</li>
+  <li><b>進み具合は「2/6 済」</b>（済んだ子の数 / 子の全部。保留・ドラフトも分母に入れた）。目盛りは済み・いま（半分塗り）・残りの3つで、色は差し色の1色</li>
+  <li><b>実行の口は「着手できる子が1件も無い」ときに押せない。</b>保留とドラフトは進めない（確認の文に書く）</li>
+  <li><b>確認は今の <code>ConfirmDialog</code>。</b>送る前に止められる口を残すため、キャラクターの吹き出しだけで始める形にはしなかった</li>
+  <li><b>済んだときの一言は2つ。</b>最後の子のマージを告げる吹き出し（わくわく）と、エピックの完了を祝う締めの一言（えへん）。次のエピックは勧めていない</li>
+  <li>案C の「状態｜エピック」は Astryx の <code>SegmentedControl</code>（<code>ui/segmented-control</code>）、カードは <code>RowButton</code>、口は <code>Button</code> の <code>secondary</code>（案A は <code>ghost</code>）、札は今の作業先の札と同じ <code>Button</code> の <code>ghost</code> の押せる形</li>
+</ul>
+
+<h2>実装するときのタスクの切り方（下書き）</h2>
+<ol>
+  <li><b>エピックの読み取り</b>: Beads の epic の課題と <code>parent-child</code> を読み、<code>TaskSummaryItem</code> に親のエピックの ID を、タスク一覧にエピックの題と子の件数を載せる（server・shared。<code>PROTOCOL_VERSION</code>）</li>
+  <li><b>エピックで進める受け口</b>（tsukumo-plugins）: <code>next-task</code> の引数にエピックを受け、<code>tw find</code>・<code>tw lanes</code> をエピックの子に絞る。<code>tw new</code> にエピックを付ける欄</li>
+  <li><b>タスクのタブの「状態｜エピック」とエピックの一覧・入った先</b>（案C。browser）。正典はタスク一覧の節と、見本の採否</li>
+  <li><b>「このエピックを進める」の確認</b>: <code>TaskRunTarget</code> にエピックの種類を足し、頼めるかの判定（着手できる子が1件以上）と文面。タスクのモーダルの「エピックで絞る」の札の列（案B の形）も同じ段で</li>
+  <li><b>レーンの声の出どころ</b>: 委譲先の <code>speak</code> をレーンのタスク ID に結び付けて運ぶ（または <code>task_progress</code> の要約を使う）。メインの吹き出しにレーンの声を出さない決まりも同じ段で。ADR が要る見込み（イベントの契約が変わる）</li>
+  <li><b>舞台の分身</b>（ii）: 立ち絵の上の分身と吹き出し、やり取りの列の高さの上限から分身の高さを引く、席の番号の引き継ぎ、決着で消える出方。760px 以下の置き場は段の前に見本で決める</li>
+  <li><b>済んだときの言い方</b>: 最後のレーンが決着したときの締めの一言（<code>next-task</code> のスキルの側の文面）と、最終レポートのエピックの頭</li>
+  <li><b>（ADR 0174 の後）左のサイドバーの入れ子の行</b>（iii）: 起点のセッションの行の下にレーンの行。選んでいるセッションのあいだは吹き出しを畳む。GH-3530〜GH-3535 と GH-3352 の形に続ける</li>
+</ol>
+
+<h2>撮り方の控え</h2>
+<ul>
+  <li>一時の実装（複製 <code>/tmp/tsukumo-mock-epic</code> にだけ入れた。作業ツリーの <code>src/</code> は触っていない）: <code>src/browser/mock-epic/</code> に URL の切り替え・エピックの表・レーンの一言の表（<code>mock-epic.ts</code>）、タスクのタブの3案と確認（<code>mock-epic-task-list.tsx</code>）、レーンの顔と一言と分身（<code>mock-lane-voice.tsx</code>）、見た目（<code>mock-epic.module.css</code>）。差し込みは <code>task-list.tsx</code>（3案に替える）・<code>lane-row.tsx</code>・<code>lane-diagram-list.tsx</code>・<code>lane-pick-menu.tsx</code>（i）・<code>presentational-character-view.tsx</code>（ii）</li>
+  <li>エピックは課題のラベル <code>epic:gh-41x0</code> で表し、架空の課題は作業場所の <code>.tsukumo/fake-beads-issues.json</code> に置いた（依頼の前・走っている・済んだの3つの作業場所を <code>/tmp</code> に作った）</li>
+  <li>場面は <code>--session</code> の索引（<code>/tmp/tsukumo-mock-epic-session/</code>）に、<code>epic-idle</code>・<code>epic-lanes</code>（レーン3本。<code>work-strip-lanes-five</code> の形を写した）・<code>epic-finished</code>（4本ともマージ・最終レポート）を足した。fake driver は自分で起こし（<code>TSUKUMO_DRIVER=fake</code>・<code>TSUKUMO_HOME=/tmp/tsukumo-mock-epic-home</code>・ポート 47230〜47232）、撮ったあと止めた。<code>capture-view.ts --scene</code> は空きポートを使うので使わなかった</li>
+  <li>レーンの一言は場面のイベントに載せられない（上の「落とし穴」1）ので、ブラウザの一時の表に書いた。分身の並びはバックグラウンドタスクの顔ぶれ（ワークフロースクリプトの説明の末尾のタスク ID）から引いた</li>
+  <li>軸2 iii は <code>future.html</code>（このディレクトリ）を Playwright で撮った。サイドバーの行は <code>../single-server-page-2026-12-26/mock.html</code> の案A の写しで、ほかのセッションの顔は同梱のパック</li>
+  <li>経過・所要の数は撮った時刻と場面の時刻の差から出たもので、意味は無い</li>
+</ul>
+</div>
+</body>
+</html>
