@@ -60,6 +60,7 @@ export function PresentationalConversationLayout({
   characterRef,
   sidebarDisclosure: {
     rootRef: sideRef,
+    sheetRef,
     id: sidebarId,
     open: sidebarOpen,
     onToggle: onToggleSidebar,
@@ -124,7 +125,9 @@ export function PresentationalConversationLayout({
         >
           {main}
         </main>
-        <div className={styles["layout-sheet"]}>{sheet}</div>
+        <div className={styles["layout-sheet"]} ref={sheetRef}>
+          {sheet}
+        </div>
         <div className={styles["layout-map"]}>{map}</div>
         <div className={styles["layout-inquiry"]}>{inquiry}</div>
         <div className={styles["layout-voice"]}>{voice}</div>

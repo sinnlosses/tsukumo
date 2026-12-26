@@ -4,7 +4,8 @@
    body の `--panel-fill`・`--panel-blur` を直接書き換えない（`:root` の値は body の宣言に負けるので、利用者の値の入口は別名にしてある）。
    このファイルの器の面の規則は `@media (min-width: 761px)` の中だけに書く（760px 以下の器の面は `narrow.css` が持つ）。
    裏が器の背景だけの面（広い画面の帯・やり取りの列・入力欄の本体と、1101px 以上のサイドバー）は、`:root` に `data-panel-backdrop` が立つあいだ `backdrop-filter` を外し、
-   面の色（`--panel-tint`）の下に `--panel-underlay` を敷く。印と絵を書くのは `panel-backdrop-root`。 */
+   面の色（`--panel-tint`）の下に `--panel-underlay` を敷く。印と絵を書くのは `panel-backdrop-root`。
+   761〜1100px の柱から開いたサイドバーは、下の画面が透けないよう印の有無によらず `--panel-underlay` を敷く（`pillar.css`）。 */
 :global(body:has([data-screen="conversation"])) {
   /* 器の背景の覆い。`ground` 一色を `--character-background-veil` の不透明度にしたもので、画像が見えるのは最大でも 30%。
      濃さは、使う人が歯車で動かした値（`--character-background-veil-user`）があればそれ、無ければパックの値（`--character-background-veil`）。
@@ -87,7 +88,6 @@
     /* ぼかしの面の中で無限に回す動きは段を刻む。 */
     --spinner-animation: spinner-turn 1s steps(8) infinite;
   }
-  /* 761〜1100px の柱から開いたサイドバーは `pillar.css` が `backdrop-filter` へ戻す。 */
   :global(:root[data-panel-backdrop]) .layout-region.layout-sidebar {
     background: linear-gradient(var(--panel-tint), var(--panel-tint)), var(--panel-underlay);
     backdrop-filter: none;

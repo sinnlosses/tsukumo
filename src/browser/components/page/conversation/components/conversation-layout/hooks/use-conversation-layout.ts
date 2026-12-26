@@ -57,6 +57,8 @@ export type UseConversationLayoutResult = {
   readonly sidebarDisclosure: {
     /** 柱とサイドバーを包む要素。この外を押すと、柱から開いたサイドバーが閉じる。 */
     readonly rootRef: RefObject<HTMLDivElement | null>
+    /** サイドシートの配置先。この中を押しても閉じない。 */
+    readonly sheetRef: RefObject<HTMLDivElement | null>
     readonly id: string
     /** 中くらいのビューポート幅で、柱からサイドバーを重ねて開いているか。 */
     readonly open: boolean
@@ -77,7 +79,8 @@ export function useConversationLayout(): UseConversationLayoutResult {
     CHARACTER_HEIGHT_VARIABLE,
     (element) => element.parentElement ?? undefined,
   )
-  const sidebar = usePopover({ rootRef: sideRef, onReset: () => {} })
+  const sheetRef = useRef<HTMLDivElement>(null)
+  const sidebar = usePopover({ rootRef: sideRef, extraRootRefs: [sheetRef], onReset: () => {} })
   const { open: sidebarOpen, close: closeSidebar } = sidebar
 
   const [tier] = useState(() => window.matchMedia(RAIL_TIER_QUERY))
@@ -146,6 +149,7 @@ export function useConversationLayout(): UseConversationLayoutResult {
     characterRef,
     sidebarDisclosure: {
       rootRef: sideRef,
+      sheetRef,
       id: sidebarId,
       open: sidebarOpen,
       onToggle: sidebar.onToggle,

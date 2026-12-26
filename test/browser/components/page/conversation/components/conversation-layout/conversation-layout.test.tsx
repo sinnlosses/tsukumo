@@ -108,6 +108,17 @@ afterEach(() => {
 })
 
 describe("ConversationLayout", () => {
+  it("柱から開いたサイドバーは、サイドシートの配置先を押しても閉じず、外を押すと閉じる", () => {
+    renderLayout()
+    fireEvent.click(screen.getByRole("button", { name: "サイドバー" }))
+
+    fireEvent.pointerDown(screen.getByText("sheet"))
+    expect(gridElement().getAttribute("data-sidebar-open")).toBe("true")
+
+    fireEvent.pointerDown(screen.getByText("main"))
+    expect(gridElement().getAttribute("data-sidebar-open")).toBe("false")
+  })
+
   it("画面に戻す札は置かない", () => {
     renderLayout()
     stubBoundingRect(gridElement(), 1000, 400)

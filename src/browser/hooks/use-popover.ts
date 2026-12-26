@@ -16,6 +16,8 @@ type Popover = {
 type PopoverOptions = {
   /** この箱の外を押すと閉じる。 */
   readonly rootRef: RefObject<HTMLElement | null>
+  /** `rootRef` の外にあっても、押して閉じない箱。 */
+  readonly extraRootRefs?: readonly RefObject<HTMLElement | null>[]
   /** 真のとき、この箱の外の要素へフォーカスが移っても閉じる。 */
   readonly focusOutside?: boolean
   /** 開閉が変わるたびに、開閉の直後に呼ぶ。 */
@@ -23,7 +25,7 @@ type PopoverOptions = {
 }
 
 export function usePopover(options: PopoverOptions): Popover {
-  const { rootRef, focusOutside, onReset } = options
+  const { rootRef, extraRootRefs = [], focusOutside, onReset } = options
   const [open, setOpen] = useState(false)
   const toggleNodes = useRef(new Set<HTMLButtonElement>())
 
@@ -59,7 +61,7 @@ export function usePopover(options: PopoverOptions): Popover {
     }
   }
 
-  useDismissSignal({ open, rootRefs: [rootRef], focusOutside, onDismiss })
+  useDismissSignal({ open, rootRefs: [rootRef, ...extraRootRefs], focusOutside, onDismiss })
 
   return { open, onToggle, close, toggleRef }
 }
