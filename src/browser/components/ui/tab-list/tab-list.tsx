@@ -2,6 +2,7 @@
 // 選んだ値は `tabs` から引いて `T` で返す。
 
 import { Tab, TabList as AstryxTabList } from "@astryxdesign/core/TabList"
+import clsx from "clsx"
 import type { ReactElement, ReactNode } from "react"
 
 import styles from "./tab-list.module.css"
@@ -21,14 +22,18 @@ type TabListProps<T extends string> = {
   /** タブが操作するパネルの `id`（`aria-controls`）。 */
   readonly panelId: string
   readonly onChange: (value: T) => void
+  /** 収まらないタブを次の行へ送る。省くと1行のまま横に送り、端に矢印のボタンが載る。 */
+  readonly wraps?: boolean
 }
 
 export function TabList<T extends string>(props: TabListProps<T>): ReactElement {
+  const wraps = props.wraps === true
   return (
     <AstryxTabList
       role="tablist"
       layout="fill"
-      className={styles["tab-list"]}
+      overflow={wraps ? "visible" : "auto"}
+      className={clsx(styles["tab-list"], wraps && styles["wraps"])}
       aria-label={props.label}
       value={props.value}
       onChange={(next) => {

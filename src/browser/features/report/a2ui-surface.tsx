@@ -527,6 +527,7 @@ function TabsPart(props: {
           label="タブ"
           value={String(selected)}
           panelId={panelId}
+          wraps
           tabs={props.tabs.map((tab, index) => ({
             value: String(index),
             label: tab.title,

@@ -9,6 +9,16 @@
   overflow-wrap: anywhere;
 }
 
+/* 畳んだ行を開いた先の項目はフォーカスを受ける。Astryx の行の outline の打ち消しが基礎の `:focus-visible` に勝つので、輪をここで描く。 */
+.list > li:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+/* 行は器の幅いっぱいで、Astryx の器の clip が輪の左右を切る。 */
+.list:has(> li:focus-visible) {
+  overflow: visible;
+}
+
 /* 手順の行の字（`--font-label`）に詰めた段。Astryx の既定の字の大きさ・行の高さ・行の間隔を上書きする。 */
 .list[data-text-size="compact"] > li {
   padding-block: 0.2em;

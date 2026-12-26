@@ -227,6 +227,18 @@
     --table-scroll-fade: 0;
   }
 }
+/* 畳みの見出しは字の行の高さしかないので、透明な擬似要素で押せる範囲を 24px 以上へ広げる。見た目と行送りは変えない。 */
+.report-details :global(.astryx-collapsible-trigger) {
+  position: relative;
+}
+.report-details :global(.astryx-collapsible-trigger)::after {
+  content: "";
+  position: absolute;
+  inset-block-start: 50%;
+  inset-inline: 0;
+  block-size: max(100%, 24px);
+  translate: 0 -50%;
+}
 /* 10 件で切った表・一覧の末尾の「ほか n 件」。ボタンの顔は `<Button variant="ghost">` が持ち、ここは行の見え方だけ。 */
 .report-fold-more {
   list-style: none;

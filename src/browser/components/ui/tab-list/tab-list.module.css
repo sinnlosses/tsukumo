@@ -2,6 +2,9 @@
 .tab-list [role="tab"] {
   font-size: var(--font-label);
 }
+.wraps :global(.astryx-tab-strip) {
+  flex-wrap: wrap;
+}
 @media (forced-colors: active) {
   .tab-list :global(.astryx-tab-indicator)[data-selected="selected"] {
     background-color: Highlight;

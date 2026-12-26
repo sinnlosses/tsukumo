@@ -179,6 +179,11 @@
       display: grid;
       grid-template-columns: 2em 1fr;
       align-items: baseline;
+      line-height: 24px;
+    }
+    /* 行内の箱の上下の余白は行送りを変えず、押せる範囲だけを 24px 以上にする。 */
+    & a {
+      padding-block: 0.5em;
     }
   }
   & .report-cite-list-heading {

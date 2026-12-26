@@ -157,6 +157,14 @@ describe("ItemList の部品", () => {
     },
   )
 
+  it("「ほか n 件」を押すと、開いた最初の項目へフォーカスを移す", () => {
+    const { container } = renderDirectLeaf(pair("bullet", MANY).part)
+
+    fireEvent.click(screen.getByRole("button", { name: "ほか 2 件" }))
+
+    expect(document.activeElement).toBe(container.querySelectorAll("li")[10])
+  })
+
   it("check と flow と cards は 11 件以上でも畳まない", () => {
     const check = leafHtml("check", MANY)
     const flow = leafHtml("flow", MANY)

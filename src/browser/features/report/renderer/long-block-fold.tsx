@@ -5,11 +5,13 @@
 // 項目の数え方は、描かれた子の要素（行・`li`）。要素と要素の間の改行の文字は数えない。
 
 import clsx from "clsx"
-import { Children, isValidElement, useState } from "react"
+import { Children, isValidElement, useRef, useState } from "react"
 import type { JSX, ReactElement, ReactNode } from "react"
+import { flushSync } from "react-dom"
 
 import { Button } from "../../../components/ui/button/button.tsx"
 import { TableCell, TableRow, TableRows } from "../../../components/ui/table/table.tsx"
+import { tabbableIn } from "../../../utils/tab-order.ts"
 import { useReportExportStatic } from "../report-export-static.ts"
 import { ExportMoreToggle } from "./export-toggle.tsx"
 import styles from "./report-notation.module.css"
@@ -143,17 +145,40 @@ function MoreButton(props: {
   readonly hiddenCount: number
   readonly onClick: () => void
 }): ReactElement {
+  const anchor = useRef<HTMLSpanElement>(null)
+  // 押すとこのボタンは行ごと消えるので、開いた最初の行へフォーカスを移す。移さないと body に落ちる。
+  const expandAndFocus = (): void => {
+    const previousRow = anchor.current?.closest("tr, li")?.previousElementSibling
+    flushSync(props.onClick)
+    focusRow(previousRow?.nextElementSibling ?? undefined)
+  }
   return (
-    <Button
-      variant="ghost"
-      size="label"
-      pressed="none"
-      disabled={false}
-      disclosure={{ kind: "none" }}
-      className={styles["report-fold-more-button"]}
-      onClick={props.onClick}
-    >
-      {`ほか ${props.hiddenCount} 件`}
-    </Button>
+    <span ref={anchor}>
+      <Button
+        variant="ghost"
+        size="label"
+        pressed="none"
+        disabled={false}
+        disclosure={{ kind: "none" }}
+        className={styles["report-fold-more-button"]}
+        onClick={expandAndFocus}
+      >
+        {`ほか ${props.hiddenCount} 件`}
+      </Button>
+    </span>
   )
+}
+
+/** 行の先頭の押せるものへ、無ければ行そのものへフォーカスを置く。 */
+function focusRow(row?: Element): void {
+  if (!(row instanceof HTMLElement)) {
+    return
+  }
+  const control = tabbableIn(row)[0]
+  if (control === undefined) {
+    row.tabIndex = -1
+    row.focus()
+    return
+  }
+  control.focus()
 }
