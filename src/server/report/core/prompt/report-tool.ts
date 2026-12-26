@@ -27,14 +27,13 @@ export const REPORT_TOOL_DESCRIPTION =
   "そのあと closing のセリフが吹き出しに出る。" +
   "差し戻しのあとで省略した Report の欄は、同じターンの直前の呼び出しの値を引き継ぐ。" +
   "書き方は「レポートの記法（tsukumo）」のセクションに従う。" +
-  "本文は日本語で書く（識別子・パス・コマンド・コードは英語のままでよい）。\n" +
+  "本文は日本語で書く。\n" +
   `部品（Report・Section を含む）の欄の細かい書き方と例は ${PART_CARD_TOOL_NAME} のカードにだけ掲載される。` +
   "このセッションで初めて使用する部品は、置く前に部品の名前を指定してカードを引く。"
 
 /**
  * `report` の定義に載せる `Report` の欄の説明。毎ターン文脈に入るので、書き損じると差し戻しが増える条だけを短く持つ。
  * 細かい書き方は `REPORT_FIELD_CARD_NOTES` に置き、`Report` の部品カードにだけ載せる。
- * 結果を `conclusion` と `sections` に書かない条は `REPORT_NOTATION_PROMPT` の「結論は `conclusion` に1〜2文で書く」が持つ。
  * `report` はターンを閉じるので、締めの一言はあとから `speak` で言えず、`closing` で受け取る。
  */
 export const REPORT_FIELD_DESCRIPTIONS = {

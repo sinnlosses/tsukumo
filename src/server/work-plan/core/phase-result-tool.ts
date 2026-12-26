@@ -19,10 +19,10 @@ export const PHASE_RESULT_STEP_DESCRIPTION =
   "結果を返すフェーズの id（work_plan の phases のフェーズの id）。ワークフロースクリプトの agent が省略すると、その agent のフェーズで補われる。レーンの agent は、そのレーンの起動の workPlan の id を指定する"
 
 export const PHASE_RESULT_PHASE_DESCRIPTION =
-  "結果を返すフェーズの番号（1起点）。委譲先の並びの中の番号で、count 以下。count と一緒に指定する。step を指定するときは省略する（互換の欄）"
+  "結果を返すフェーズの番号（1起点）。委譲先の並びの中の番号で、count 以下。step を指定しないときだけ、count と一緒に指定する"
 
 export const PHASE_RESULT_COUNT_DESCRIPTION =
-  "委譲先のフェーズの数。phase と一緒に指定する。step を指定するときは省略する（互換の欄）"
+  "委譲先のフェーズの数。step を指定しないときだけ、phase と一緒に指定する"
 
 export const PHASE_RESULT_OUTCOME_DESCRIPTION =
   "finished（完了した）・skipped（要らず飛ばした）・stopped（途中で停止した。reason を添える）"
