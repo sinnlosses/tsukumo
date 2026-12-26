@@ -10,6 +10,7 @@ function wireWith(doneToday: () => Promise<DoneTodayRead>) {
   const wired = wirePresentScene({
     doneToday,
     nextTask: () => ({ kind: "none" }),
+    draftBacklog: () => ({ kind: "unknown" }),
     experienceMetric: { append: () => {}, readRange: () => [] },
     wait: () =>
       new Promise<void>((resolve) => {

@@ -18,6 +18,7 @@ const SOURCE: PresentSceneSource = {
   earlierRequestTimes: () => Promise.resolve([]),
   doneToday: () => Promise.resolve({ kind: "unknown" }),
   nextTask: () => ({ kind: "none" }),
+  draftBacklog: () => ({ kind: "unknown" }),
   estimateFit: () => ({}),
 }
 

@@ -9,7 +9,12 @@ import {
   estimateFitDelivery,
   estimateFitLine,
 } from "./present-scene-estimate-fit.ts"
-import { isTaskIdWord, type PlanUsageWindowName, type PresentScene } from "./present-scene.ts"
+import {
+  type DraftBacklog,
+  isTaskIdWord,
+  type PlanUsageWindowName,
+  type PresentScene,
+} from "./present-scene.ts"
 
 /** 前に渡した値。`doneToday` だけは、渡さなかったときも前に見た数を持つ。 */
 export type PresentSceneMemory = {
@@ -20,6 +25,8 @@ export type PresentSceneMemory = {
   readonly awayRequestAt?: number
   readonly overUsage: readonly PlanUsageWindowName[]
   readonly nextTaskId?: string
+  /** 渡したドラフトの件数。両方の閾値を下回ったら忘れる。 */
+  readonly draftCount?: number
   readonly estimateFit: EstimateFitMemory
 }
 
@@ -38,8 +45,13 @@ export type PresentSceneDelivery = {
   /** いま 8 割を超えている枠の全部。 */
   readonly overUsage?: readonly PlanUsageWindowName[]
   readonly nextTaskId?: string
+  readonly draftBacklog?: DraftBacklog
   readonly estimateFit?: EstimateFit
 }
+
+/** 仕分け待ちのドラフトを渡し始める件数と、最古の経過日数。どちらかに届いたら渡す。 */
+const DRAFT_COUNT_THRESHOLD = 5
+const DRAFT_AGE_DAYS_THRESHOLD = 7
 
 /** 前に渡した値といまの値から、いま渡すものと次に持つ覚えを決める。 */
 export function deliverPresentScene(
@@ -68,6 +80,12 @@ export function deliverPresentScene(
     scene.nextTaskId !== undefined && scene.nextTaskId !== memory.nextTaskId
       ? scene.nextTaskId
       : undefined
+  const draftBacklog =
+    scene.draftBacklog !== undefined &&
+    isDraftBacklogOver(scene.draftBacklog) &&
+    scene.draftBacklog.count > (memory.draftCount ?? 0)
+      ? scene.draftBacklog
+      : undefined
   const fit = estimateFitDelivery(memory.estimateFit, scene.estimateFit)
   return {
     delivery: {
@@ -77,6 +95,7 @@ export function deliverPresentScene(
       away: away?.band,
       overUsage,
       nextTaskId,
+      draftBacklog,
       estimateFit: fit.delivery,
     },
     memory: {
@@ -87,6 +106,7 @@ export function deliverPresentScene(
       awayRequestAt: away?.requestAt ?? memory.awayRequestAt,
       overUsage: overUsageMemory(memory.overUsage, scene.overUsage, overUsage !== undefined),
       nextTaskId: nextTaskId ?? memory.nextTaskId,
+      draftCount: draftCountMemory(memory, scene, draftBacklog),
       estimateFit: fit.memory,
     },
   }
@@ -132,10 +152,27 @@ function overUsageMemory(
   return delivered ? current : remembered.filter((name) => current.includes(name))
 }
 
+function isDraftBacklogOver({ count, oldestDays }: DraftBacklog): boolean {
+  return count >= DRAFT_COUNT_THRESHOLD || oldestDays >= DRAFT_AGE_DAYS_THRESHOLD
+}
+
+/** 渡したら渡した件数。両方の閾値を下回ったら忘れる。一覧を読めていなければ変えない。 */
+function draftCountMemory(
+  memory: PresentSceneMemory,
+  { draftBacklog }: PresentScene,
+  delivered?: DraftBacklog,
+): PresentSceneMemory["draftCount"] {
+  if (draftBacklog === undefined) {
+    return memory.draftCount
+  }
+  return isDraftBacklogOver(draftBacklog) ? (delivered?.count ?? memory.draftCount) : undefined
+}
+
 type PresentSceneLine = { readonly kind: PresentSceneKind; readonly line: string }
 
 function presentSceneLines(delivery: PresentSceneDelivery): readonly PresentSceneLine[] {
-  const { timeBand, workedHours, doneToday, away, overUsage, nextTaskId, estimateFit } = delivery
+  const { timeBand, workedHours, doneToday, away, overUsage, nextTaskId } = delivery
+  const { draftBacklog, estimateFit } = delivery
   const groups: readonly (readonly PresentSceneLine[])[] = [
     timeBand === undefined
       ? []
@@ -158,6 +195,14 @@ function presentSceneLines(delivery: PresentSceneDelivery): readonly PresentScen
     nextTaskId === undefined || !isTaskIdWord(nextTaskId)
       ? []
       : [{ kind: "next-task", line: `- 次に着手できるタスク: ${nextTaskId}` }],
+    draftBacklog === undefined
+      ? []
+      : [
+          {
+            kind: "draft-backlog",
+            line: `- 仕分け待ちのドラフト: ${String(draftBacklog.count)}件（最古 ${String(draftBacklog.oldestDays)}日前）`,
+          },
+        ],
     estimateFit === undefined || estimateFitLine(estimateFit) === ""
       ? []
       : [{ kind: "estimate-fit", line: estimateFitLine(estimateFit) }],

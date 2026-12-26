@@ -2,7 +2,7 @@
 // 材料は数と決まった語と札の ID だけで、会話の文面からは何も導かない（依頼の記録から取るのは時刻だけ）。
 
 import { recommendationOrder } from "../../../shared/recommendation/recommendation-order.ts"
-import type { TaskSummaryResult } from "../../../shared/repository/task-summary.ts"
+import { hasTaskStatus, type TaskSummaryResult } from "../../../shared/repository/task-summary.ts"
 import type { RestoredEvent } from "../../../shared/session/session-event.ts"
 import type { PlanUsage } from "../../../shared/usage/plan-usage.ts"
 import { type AwayBand, awayBandOf, type TimeBand, timeBandOf } from "../../core/time-band.ts"
@@ -23,9 +23,19 @@ export type PresentScene = {
   /** 8 割を超えた枠（超えた枠が無ければ空）。使用量をまだ知らなければ無い。 */
   readonly overUsage?: readonly PlanUsageWindowName[]
   readonly nextTaskId?: string
+  /** 仕分け待ちのドラフトの溜まり。一覧が読めていなければ無い（0 件とは別）。 */
+  readonly draftBacklog?: DraftBacklog
   /** 見積もりの当たり具合。下限に満たない群は持たない。 */
   readonly estimateFit: EstimateFit
 }
+
+/** 仕分け待ちのドラフトの件数と、最古の経過日数（切り捨て。0 件なら 0）。 */
+export type DraftBacklog = { readonly count: number; readonly oldestDays: number }
+
+/** 仕分け待ちのドラフトの溜まりの読み。 */
+export type DraftBacklogRead =
+  | { readonly kind: "known"; readonly backlog: DraftBacklog }
+  | { readonly kind: "unknown" }
 
 /** 今日終えたタスクの数の読み。 */
 export type DoneTodayRead =
@@ -46,10 +56,16 @@ export type PresentSceneInput = {
   readonly doneToday?: number
   readonly planUsage?: PlanUsage
   readonly nextTaskId?: string
+  readonly draftBacklog?: DraftBacklog
   readonly estimateFit: EstimateFit
 }
 
 const HOUR_MS = 3_600_000
+
+const DAY_MS = 24 * HOUR_MS
+
+/** 週ごとの振り返りが期限で閉じる候補の label。仕分け待ちに数えない。 */
+const CANDIDATE_LABEL = "candidate"
 
 /** 隣の依頼との間がこれ以上あいたら、続けて働いた時間を数え直す。 */
 const WORK_BREAK_MS = 30 * 60_000
@@ -75,6 +91,7 @@ export function presentSceneOf(input: PresentSceneInput): PresentScene {
       input.nextTaskId !== undefined && isTaskIdWord(input.nextTaskId)
         ? input.nextTaskId
         : undefined,
+    draftBacklog: input.draftBacklog,
     estimateFit: input.estimateFit,
   }
 }
@@ -92,6 +109,20 @@ export function restoredRequestTimes(restored: readonly RestoredEvent[]): readon
 export function nextTaskOf(tasks: TaskSummaryResult): NextTask {
   const head = tasks.kind === "known" ? recommendationOrder(tasks.items)[0] : undefined
   return head === undefined ? { kind: "none" } : { kind: "known", id: head.task.id }
+}
+
+/** タスクの一覧から、基準の時刻 `now` のドラフトの溜まり。一覧が読めていなければ `unknown`。 */
+export function draftBacklogOf(tasks: TaskSummaryResult, now: number): DraftBacklogRead {
+  if (tasks.kind !== "known") {
+    return { kind: "unknown" }
+  }
+  const ages = tasks.items
+    .filter((task) => hasTaskStatus(task, "draft") && !task.labels.includes(CANDIDATE_LABEL))
+    .map((task) => now - task.createdAtEpochMilliseconds)
+  return {
+    kind: "known",
+    backlog: { count: ages.length, oldestDays: Math.floor(Math.max(0, ...ages) / DAY_MS) },
+  }
 }
 
 /** 札の ID として渡せる語か（英数字と `-`・`.`・`_` だけ）。 */

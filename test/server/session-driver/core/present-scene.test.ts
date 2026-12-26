@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest"
 
 import {
+  draftBacklogOf,
   nextTaskOf,
   presentSceneOf,
   type PresentSceneInput,
@@ -130,6 +131,48 @@ describe("restoredRequestTimes", () => {
     ]
 
     expect(restoredRequestTimes(restored)).toEqual([10, 30])
+  })
+})
+
+describe("draftBacklogOf", () => {
+  const DAY = 24 * HOUR
+
+  const task = (status: string, ageMs: number, labels: string[] = []): TaskSummaryItem => ({
+    id: "bd-a1",
+    summary: "架空の題",
+    status: taskStatusOfWord(status),
+    dependencies: [],
+    waitingFor: [],
+    labels,
+    importance: "normal",
+    urgency: "normal",
+    body: "",
+    location: { kind: "none" },
+    createdAtEpochMilliseconds: NOW - ageMs,
+  })
+  const backlogOf = (items: readonly TaskSummaryItem[]) =>
+    draftBacklogOf({ kind: "known", items, omittedClosedCount: 0 }, NOW)
+
+  it("ドラフトの件数と、最古の経過日数（切り捨て）", () => {
+    expect(
+      backlogOf([task("draft", 2 * DAY), task("draft", 7 * DAY - 1), task("todo", 30 * DAY)]),
+    ).toEqual({ kind: "known", backlog: { count: 2, oldestDays: 6 } })
+    expect(backlogOf([task("draft", 7 * DAY)])).toEqual({
+      kind: "known",
+      backlog: { count: 1, oldestDays: 7 },
+    })
+  })
+
+  it("label candidate のドラフトは数えない", () => {
+    expect(backlogOf([task("draft", 30 * DAY, ["candidate"]), task("draft", DAY)])).toEqual({
+      kind: "known",
+      backlog: { count: 1, oldestDays: 1 },
+    })
+  })
+
+  it("ドラフトが無ければ 0 件、一覧が読めていなければ unknown", () => {
+    expect(backlogOf([])).toEqual({ kind: "known", backlog: { count: 0, oldestDays: 0 } })
+    expect(draftBacklogOf({ kind: "loading" }, NOW)).toEqual({ kind: "unknown" })
   })
 })
 

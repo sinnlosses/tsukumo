@@ -12,7 +12,12 @@ import {
   presentSceneNote,
 } from "./present-scene-delivery.ts"
 import type { EstimateFit } from "./present-scene-estimate-fit.ts"
-import { type DoneTodayRead, type NextTask, presentSceneOf } from "./present-scene.ts"
+import {
+  type DoneTodayRead,
+  type DraftBacklogRead,
+  type NextTask,
+  presentSceneOf,
+} from "./present-scene.ts"
 import { isResentRequest } from "./resent-request.ts"
 
 /** 駆動の外にある材料を読む口。どの口も例外を投げない。 */
@@ -23,6 +28,8 @@ export type PresentSceneSource = {
   readonly earlierRequestTimes: () => Promise<readonly number[]>
   readonly doneToday: () => Promise<DoneTodayRead>
   readonly nextTask: () => NextTask
+  /** その時刻（エポックミリ秒）の仕分け待ちのドラフトの溜まり。 */
+  readonly draftBacklog: (at: number) => DraftBacklogRead
   /** その時刻（エポックミリ秒）の見積もりの当たり具合。 */
   readonly estimateFit: (at: number) => EstimateFit
 }
@@ -70,6 +77,7 @@ export function createPresentSceneKeeper(
       const [earlier, done] = await Promise.all([source.earlierRequestTimes(), source.doneToday()])
       const at = now()
       const next = source.nextTask()
+      const drafts = source.draftBacklog(at)
       const scene = presentSceneOf({
         now: at,
         hour: source.localHourAt(at),
@@ -77,6 +85,7 @@ export function createPresentSceneKeeper(
         doneToday: done.kind === "known" ? done.count : undefined,
         planUsage: planUsage.kind === "known" ? planUsage.usage : undefined,
         nextTaskId: next.kind === "known" ? next.id : undefined,
+        draftBacklog: drafts.kind === "known" ? drafts.backlog : undefined,
         estimateFit: source.estimateFit(at),
       })
       const decided = deliverPresentScene(memory, scene)

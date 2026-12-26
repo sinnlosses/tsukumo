@@ -35,7 +35,12 @@ import {
   type CheckRecordSource,
   IDLE_CHECK_RECORD_SOURCE,
 } from "../server/repository/core/check-record-source.ts"
-import { type NextTask, nextTaskOf } from "../server/session-driver/core/present-scene.ts"
+import {
+  type DraftBacklogRead,
+  draftBacklogOf,
+  type NextTask,
+  nextTaskOf,
+} from "../server/session-driver/core/present-scene.ts"
 import { readRememberedBackgroundModels } from "../server/session/adapter/remembered-default.ts"
 import type { SessionManagerOptions } from "../server/session/core/session-manager-port.ts"
 import {
@@ -73,11 +78,14 @@ export function wireRepository(
   >
   /** 見張りが最後に届けた一覧の、次に着手できる先頭の札。 */
   readonly nextTask: () => NextTask
+  /** 見張りが最後に届けた一覧の、仕分け待ちのドラフトの溜まり。 */
+  readonly draftBacklog: (at: number) => DraftBacklogRead
 } {
   const reportFailure = failureDiagnostic(diagnosticLog, context.now)
   let latestTasks: TaskSummaryResult = { kind: "loading" }
   return {
     nextTask: () => nextTaskOf(latestTasks),
+    draftBacklog: (at) => draftBacklogOf(latestTasks, at),
     // 読みが投げた回は足跡を残して、読めなかったときの値に畳む（候補が出ない・抜き書きや行番号が出ないだけで画面は続く）。
     rpc: {
       listRepositoryFiles: foldPortFailure(

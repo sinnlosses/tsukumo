@@ -1,10 +1,11 @@
 // いまの様子の、駆動の外の材料を読む口の配線。
-// 今日終えた数は成果の読みを短く切って借り、先頭の札は見張りが最後に届けた一覧から引く。フックから問い合わせは起こさない。
+// 今日終えた数は成果の読みを短く切って借り、先頭の札とドラフトの溜まりは見張りが最後に届けた一覧から引く。フックから問い合わせは起こさない。
 
 import { localCalendarAt, localDateKey } from "../server/adapter/local-time.ts"
 import type { PresentSceneSource } from "../server/session-driver/core/present-scene-keeper.ts"
 import {
   type DoneTodayRead,
+  type DraftBacklogRead,
   type NextTask,
   restoredRequestTimes,
 } from "../server/session-driver/core/present-scene.ts"
@@ -23,6 +24,7 @@ const DONE_TODAY_READ_LIMIT_MS = 300
 export function wirePresentScene(ports: {
   readonly doneToday: () => Promise<DoneTodayRead>
   readonly nextTask: () => NextTask
+  readonly draftBacklog: (at: number) => DraftBacklogRead
   readonly experienceMetric: ExperienceMetricLog
   /** `ms` ミリ秒たったら解ける約束。 */
   readonly wait: (ms: number) => Promise<void>
@@ -48,6 +50,7 @@ export function wirePresentScene(ports: {
         earlierRequestTimes: () => requestTimes,
         doneToday: readDoneToday,
         nextTask: ports.nextTask,
+        draftBacklog: ports.draftBacklog,
         estimateFit: (at) =>
           estimateFitOf(
             ports.experienceMetric.readRange({

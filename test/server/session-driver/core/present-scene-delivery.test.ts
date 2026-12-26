@@ -100,6 +100,40 @@ describe("deliverPresentScene", () => {
     expect(delivered).toEqual(["bd-a1", undefined, undefined, "bd-a2"])
   })
 
+  const backlog = (count: number, oldestDays: number): PresentScene => ({
+    ...SCENE,
+    draftBacklog: { count, oldestDays },
+  })
+  const deliveredBacklogs = (scenes: readonly PresentScene[]) =>
+    run(scenes).map((delivery) => delivery.draftBacklog?.count)
+
+  it("仕分け待ちのドラフト: 4件と6日では渡さず、5件か7日で渡す", () => {
+    expect(deliveredBacklogs([backlog(4, 6), backlog(5, 6)])).toEqual([undefined, 5])
+    expect(deliveredBacklogs([backlog(1, 6), backlog(1, 7)])).toEqual([undefined, 1])
+  })
+
+  it("仕分け待ちのドラフト: 件数が前に渡した数より増えるまで渡し直さない", () => {
+    const unknown = SCENE
+    expect(
+      deliveredBacklogs([
+        backlog(6, 1),
+        backlog(6, 8),
+        backlog(5, 1),
+        unknown,
+        backlog(6, 1),
+        backlog(7, 1),
+      ]),
+    ).toEqual([6, undefined, undefined, undefined, undefined, 7])
+  })
+
+  it("仕分け待ちのドラフト: 両方の閾値を下回ったあと、再び超えたら渡す", () => {
+    expect(deliveredBacklogs([backlog(6, 8), backlog(4, 6), backlog(5, 1)])).toEqual([
+      6,
+      undefined,
+      5,
+    ])
+  })
+
   it("空の覚えからは、在る材料を全部渡す", () => {
     const scene: PresentScene = {
       timeBand: "late-night",
@@ -129,9 +163,10 @@ describe("presentSceneNote", () => {
     away: "半日から1日",
     overUsage: ["five-hour", "seven-day"],
     nextTaskId: "bd-a4",
+    draftBacklog: { count: 5, oldestDays: 9 },
   }
 
-  it("6つを全部渡すと、見出しと6行がこの順に並ぶ", () => {
+  it("7つを全部渡すと、見出しと7行がこの順に並ぶ", () => {
     expect(presentSceneNote(ALL).split("\n")).toEqual([
       "いまの様子（tsukumo が添える。言うかどうかは任せる）",
       "- 時間帯: 夜更け",
@@ -140,6 +175,7 @@ describe("presentSceneNote", () => {
       "- 前の依頼からの経過: 半日から1日",
       "- 使用量の集計期間: 5時間の枠と7日の枠が8割を超えた",
       "- 次に着手できるタスク: bd-a4",
+      "- 仕分け待ちのドラフト: 5件（最古 9日前）",
     ])
   })
 
@@ -155,6 +191,7 @@ describe("presentSceneNote", () => {
       /^- 前の依頼からの経過: (半日から1日|数日|1週間以上)$/,
       /^- 使用量の集計期間: (5時間の枠|7日の枠|5時間の枠と7日の枠)が8割を超えた$/,
       /^- 次に着手できるタスク: [A-Za-z0-9._-]+$/,
+      /^- 仕分け待ちのドラフト: \d+件（最古 \d+日前）$/,
     ]
     const lines = presentSceneNote(ALL).split("\n").slice(1)
     expect(lines.every((line, index) => shapes[index]?.test(line) === true)).toBe(true)
