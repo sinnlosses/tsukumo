@@ -13,7 +13,7 @@ import { fencedMarkdown } from "../../../../shared/report/report-inline-markdown
 import type { ReportImageSource } from "../../../domain/report/report-image-source.ts"
 import type { LeafValue } from "../../../domain/report/report-leaf-value.ts"
 import { comparisonImageAltOf } from "../domain/comparison-image-alt.ts"
-import { graphDrawingOf } from "../domain/graph-drawing.ts"
+import { graphSource } from "../domain/graph-mermaid-source.ts"
 import {
   CodeFence,
   compareLeafClassNames,
@@ -28,6 +28,7 @@ import {
   type SwapSettings,
   SwapSideContext,
 } from "../markdown.tsx"
+import { CompareDiagramFrame } from "../renderer/compare-diagram-frame.tsx"
 import { GraphFigure } from "./graph-leaf.tsx"
 import { PairViewContext } from "./pair-view-context.ts"
 import { PairViewSwitch } from "./pair-view-switch.tsx"
@@ -98,7 +99,7 @@ export function CompareLeaf(props: {
         swap={swap}
         swapLead={ownsSwitch && leadsSwap ? <PairViewSwitch /> : undefined}
       >
-        <div
+        <CompareDiagramFrame
           className={clsx(
             figureClassName("compare-figure"),
             part.relation === "versus" && figureClassName("compare-versus"),
@@ -133,7 +134,7 @@ export function CompareLeaf(props: {
               imageSource={props.imageSource}
             />
           )}
-        </div>
+        </CompareDiagramFrame>
         {lineDiffs !== undefined && (
           <CodeDiffLegend lineDiffs={lineDiffs} shown={only === undefined ? POSITIONS : [only]} />
         )}
@@ -353,7 +354,10 @@ function SideContent(props: {
     case "mermaid":
       return <MermaidFigure source={content.source} />
     case "graph":
-      return <GraphFigure graph={content} drawing={graphDrawingOf(content)} />
+      // 前後の向きと縮尺をそろえるため、`Graph` の描き分けを通さず常に mermaid で描く（カードの連鎖は紙が広いと横に並ぶ）。
+      return (
+        <GraphFigure graph={content} drawing={{ kind: "mermaid", source: graphSource(content) }} />
+      )
     case "svg":
       return <SvgFigureView figure={content} />
   }

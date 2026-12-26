@@ -1,4 +1,4 @@
-import { pickMeasure } from "./mermaid-figure-measure.ts"
+import { isReadableTextPx, pickMeasure } from "./mermaid-figure-measure.ts"
 import styles from "./report-notation.module.css"
 
 const FIGURE_WIDTH_PROPERTY = "--figure-width"
@@ -37,6 +37,31 @@ export function shrinkToFull(node: HTMLPreElement): void {
   node.dataset["measure"] = "full"
   holdFigureWidth(node)
   node.dataset["figureShrunk"] = ""
+}
+
+/**
+ * `frame` の中の描き終えた図を、いちばん縮む図の縮尺にそろえる。そろえた字が下限を下回れば全部に拡大の印を付ける。
+ * 呼ぶたびに幅の指定を外して測り直すので、見せる側が減れば残りの図は大きく戻る。
+ */
+export function fitCompareDiagrams(frame: HTMLElement): void {
+  const nodes = [...frame.querySelectorAll<HTMLPreElement>("pre.mermaid[data-processed]")]
+  for (const node of nodes) {
+    node.querySelector("svg")?.style.removeProperty("width")
+  }
+  const textPx = Math.min(...nodes.map(diagramTextPx))
+  // 図が無い・まだ配置されていない（畳んだ中など）は測れない。
+  if (!Number.isFinite(textPx)) {
+    return
+  }
+  for (const node of nodes) {
+    const width = (naturalSizeOf(node)[0] * textPx) / SVG_TEXT_PX
+    node.querySelector("svg")?.style.setProperty("width", `min(100%, ${width}px)`)
+    if (isReadableTextPx(textPx)) {
+      delete node.dataset["figureShrunk"]
+    } else {
+      node.dataset["figureShrunk"] = ""
+    }
+  }
 }
 
 /** 題と凡例が図の幅の中で中央に並ぶよう、`<pre>` を描いた図の幅に縮める（`svg` の幅は百分率で、包みが図の幅を知れない）。 */

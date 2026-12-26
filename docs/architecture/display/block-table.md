@@ -80,7 +80,8 @@
   側はちょうど2つ。3つ以上の並びは `table`）。側は `kind` で判別する合併型で、`image`〔`path`と任意の `region`〕/ `code`〔`language`・
   `source`。`diff` にせずその側の中身をそのまま書く〕/ `points`〔短い1行の並び〕/ `mermaid`〔`source` だけ。
   `sequenceDiagram`・`stateDiagram-v2` で、時間の順の前後に使う。種類の外なら差し戻し、位置は `mermaid` のソースの出現順で言う〕/
-  `graph`〔`graph` の部品と同じ `direction`・`source`・`legend`。名前のつながりの前後に使う。描き分けと検査は `graph` の部品と同じで、
+  `graph`〔`graph` の部品と同じ `direction`・`source`・`legend`。名前のつながりの前後に使う。検査は `graph` の部品と同じ。描くのは、前後の向きと縮尺をそろえるため
+  常に `direction` の指定どおりの mermaid にする（`graph` の部品のカードの連鎖と帯の配置は使わない。連鎖は紙が広いと `TD` でも横に並ぶ）。
   位置は `graph` の部品と側を合わせた出現順で言う。見本の場面は `report-compare-graph`〕/ `svg`〔`svg` の部品と同じ欄〕のどれか。**左右で種類が違ってよい**（設定の文言 → 画面のような前後を書ける）。
   左に前・右に後のカードを同じ幅で並べ、間に `aria-hidden` の「→」を置く。カードの頭の札は、側に `heading` があればその見出しだけ
   （「今｜見直したあと」のように題材に合わせて読み替える。「前」「後」は付け足さない）、無ければ tsukumo が「前」「後」の文字で付ける
