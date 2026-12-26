@@ -455,9 +455,9 @@ links = { adr = ["docs/architecture/adr/0023-local-diagnostic-log.md"] }
 [[boxes.children]]
 id = "server/host"
 title = "ホスト"
-summary = "ホストの口を定義し、Orca と何もしない実装を切り替える"
+summary = "ホストの口を定義し、cmux・既定のブラウザ・何もしない実装を切り替える"
 purpose = "起動先のホストの違いを1つの契約の裏へ隠し、判断がホストを知らなくて済むようにする"
-overview = "契約と、Orca の実装と、何もしない実装を持つ。ホストへ渡す前に内容を検査する門番もここに置く。"
+overview = "契約と、cmux の実装と、既定のブラウザの実装と、何もしない実装を持つ。ホストへ渡す前に内容を検査する門番もここに置く。"
 paths = ["src/server/host/**"]
 links = { adr = [
   "docs/architecture/adr/0011-separate-shell-and-app.md",
@@ -515,7 +515,7 @@ summary = "打った場所と自分の根を比べ、違えば打った側へ委
 purpose = "別の作業ツリーの起動を取り違えない仕組みを、起動の入口だけに閉じ込める"
 overview = "起動の入口が呼ぶ判断で、チェックアウトの違いを見つけたときだけ働く。判断と、外へ委ねる境界を分けて持つ。"
 paths = ["src/server/checkout/**"]
-links = { adr = ["docs/architecture/adr/0003-orca-owns-worktree.md"] }
+links = { adr = ["docs/architecture/adr/0176-drop-orca-from-host-and-worktree.md"] }
 
 [[boxes.children]]
 id = "server/workflow-setting"

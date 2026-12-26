@@ -23,7 +23,7 @@
 - **定義**: ターミナルの分割された1区画
 - **注記**: **tsukumo はもうペインを分割しない**。画面は1枚のページに収まり、
   ターミナルのペインは tsukumo を起動する1つで足りる。tmux は未導入で、前提にもしない
-  （`docs/history/decision.md`「ペイン分割は Orca を前提にした」に経緯がある）
+  （1枚のページにまとめた経緯は `docs/architecture/adr/0018-single-page-view.md`）
 
 ### サイドバー
 
@@ -46,7 +46,7 @@
 ### ホスト
 
 - **英語識別子**: `host`
-- **定義**: tsukumo のページを出す相手。Orca（ページを開くブラウザタブも含めて指す）・cmux（埋め込みブラウザのタブ）・macOS の既定のブラウザのどれか。
+- **定義**: tsukumo のページを出す相手。cmux（埋め込みブラウザのタブ）・macOS の既定のブラウザのどちらか。
   ページ自体は「どのホストでも動く Web アプリ」として作る。**頼む仕事はビューを見せること
   （`showView`）とファイルを開くこと（`openFile`）、持つホストにだけ頼むタブの知らせ（`noticeView`）とビューを前に出すこと（`bringViewToFront`）だけ**で、それ以外の依存は持たない
   （`docs/architecture/adr/0011-separate-shell-and-app.md`・`docs/architecture/adr/0123-cmux-view-notice.md`）
@@ -140,13 +140,13 @@
   以前は状態ファイルを書くために使っていた
 - **注記**: hook の stdout はエスケープされてテキスト扱いになるため、そこから描画はできない
   （`docs/requirements.md`「3. 技術制約」）。登録先の `~/.claude/settings.json` は
-  **orca が専有しているので上書きしない**
+  利用者のほかの道具のエントリがあるので、**上書きせず、既存のエントリを壊さず追記する**
 
 ### statusline
 
 - **英語識別子（予定）**: `statusline`
 - **定義**: Claude Code の入力欄下に出る1行の表示。ここに小さいマスコットを出すのが案B
-- **注記**: 現状 orca が専有している。優先度は低く、MVPには含めない
+- **注記**: `~/.claude/settings.json` の statusLine には利用者のほかの道具の設定があるので上書きしない。優先度は低く、MVPには含めない
 
 ### output style
 

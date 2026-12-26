@@ -46,7 +46,7 @@ HTTP/WebSocket・ホスト・ファイル・子プロセス）に触るならそ
   外の世界に触る境界（`adapter`）に割れていて、`core → adapter` は禁止**（結ぶのは `src/` 直下と
   `src/wiring/` の配線だけ）。**許した依存のエッジ以外は `test/architecture/` が落とす**
 - **原則3**: ホスト（ターミナル環境）・外部コマンド・OSに依存するものは
-  **`adapter/`（機能の中か共有モジュール）の1ファイルに閉じ込める**（1ファイル = 1つの境界）。ホストが Orca から
+  **`adapter/`（機能の中か共有モジュール）の1ファイルに閉じ込める**（1ファイル = 1つの境界）。ホストが
   別のものに変わっても、差し替えがここだけで済むようにする
   （`docs/architecture/adr/0015-single-host-port.md`）。**Agent SDK
   （`@anthropic-ai/claude-agent-sdk`）だけは、1つの境界が1ファイルに収まらない**（駆動の本体・

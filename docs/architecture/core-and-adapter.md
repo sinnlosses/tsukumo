@@ -38,8 +38,8 @@ doc コメントが正典で、機能の数え方・契機・上限は `docs/req
   まだ見えているかを問う手段と、見せたタブを前に出す手段（`bringToFront`。ページの中からはホストのタブを前に出せず、
   `showView` の呼び直しはフォーカスを移さない）は `showView` の結果に付く。`noticeView` を持つのは cmux だけ。
   `docs/architecture/adr/0123-cmux-view-notice.md`）。ここに操作を足す前に、ページ側で完結しない理由があるかを確かめる
-- **Orca はエージェント端末への合成入力を弾く**（実測）。`orca terminal send` も
-  `orca keypress` も claude の端末には届かない。**この経路に戻ろうとしないこと**
+- **ターミナルへ文字やキーを送る経路（合成入力）には戻らない**。claude の端末には届かなかった
+  （理由と実測は `docs/architecture/adr/0008-sdk-instead-of-tui.md`）
 
 **2つのファイルが共有する定数は、読む側の層で配置先を決める。** `core` と `adapter` の両方が読む
 ものは `core` に置き、`adapter` がそこから取る（`TSUKUMO_MCP_SERVER_NAME` / `SPEAK_TOOL_NAME` は
