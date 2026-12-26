@@ -47,5 +47,5 @@ export function nextStepReportKey(turnId: number, stepId: number): string {
 /** 区画の section の id。区画は最新のやり取りにだけ出るので、ページに1つ。 */
 export const NEXT_STEP_CARDS_ID = "next-step-cards"
 
-/** 区画の中のカードのボタン（区画の頭の「ほか n件」を除く）。 */
+/** 区画の中のカードのボタン（区画の頭の「ほか n 件」を除く）。 */
 export const NEXT_STEP_CARD_BUTTON_SELECTOR = "li button"

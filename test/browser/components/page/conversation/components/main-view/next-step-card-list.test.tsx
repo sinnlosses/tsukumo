@@ -76,12 +76,12 @@ function pressDigit(key: string, target: Element = document.body): void {
 }
 
 describe("NextStepCards（並び）", () => {
-  it("先頭3件をカードにし、先頭にだけ「いちばんのおすすめ」を付け、4件目以降は「ほか n件」で展開する", () => {
+  it("先頭3件をカードにし、先頭にだけ「いちばんのおすすめ」を付け、4件目以降は「ほか n 件」で展開する", () => {
     renderCards()
 
     expect(shownHeads()).toEqual(["再開する", "続ける", "確かめる: 推測 1 件"])
     expect(within(section()).getAllByText("いちばんのおすすめ")).toHaveLength(1)
-    const more = screen.getByRole("button", { name: "ほか 1件" })
+    const more = screen.getByRole("button", { name: "ほか 1 件" })
     expect(more.getAttribute("aria-expanded")).toBe("false")
 
     fireEvent.click(more)
@@ -90,7 +90,7 @@ describe("NextStepCards（並び）", () => {
     expect(more.getAttribute("aria-expanded")).toBe("true")
   })
 
-  it("3件以下なら「ほか n件」を出さない", () => {
+  it("3件以下なら「ほか n 件」を出さない", () => {
     renderCards([])
 
     expect(shownHeads()).toEqual(["再開する"])
@@ -187,7 +187,7 @@ describe("NextStepCards（押したとき）", () => {
 
   it("別の案で進めるは、その後ろに案のカードを開き、選んだ案の文を入れる", () => {
     renderCards()
-    fireEvent.click(screen.getByRole("button", { name: "ほか 1件" }))
+    fireEvent.click(screen.getByRole("button", { name: "ほか 1 件" }))
 
     const chooser = screen.getByRole("button", { name: "別の案で進めるの案を選ぶ" })
     fireEvent.click(chooser)
@@ -223,7 +223,7 @@ describe("NextStepCards（キー）", () => {
     pressDigit("4")
     expect(screen.queryByRole("button", { name: "架空の案B を入力欄へ" })).toBeNull()
 
-    fireEvent.click(screen.getByRole("button", { name: "ほか 1件" }))
+    fireEvent.click(screen.getByRole("button", { name: "ほか 1 件" }))
     pressDigit("4")
 
     expect(

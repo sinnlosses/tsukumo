@@ -29,7 +29,7 @@ type ReportLeafFrameProps = {
   readonly title: string
   /** 本体の幅に題の包みを縮めるか（本体が親の幅を取らない塊）。 */
   readonly fit: boolean
-  /** 題の行の右端に置く子。題の行が無い部品では描かない。 */
+  /** 題の下の行の中央に置く子。題の行が無い部品では描かない。 */
   readonly captionAside?: ReactNode
   /** 本体。 */
   readonly children: ReactNode
@@ -143,7 +143,7 @@ function CaptionedBox(props: {
   )
 }
 
-/** 題の行。右端の子（`aside`）があるときは、子の字を図の名前に混ぜないよう題の字の span に id を振る。 */
+/** 題の行。下の行に置く子（`aside`）があるときは、子の字を図の名前に混ぜないよう題の字の span に id を振る。 */
 function LeafCaption(props: {
   readonly label: string
   readonly title: string

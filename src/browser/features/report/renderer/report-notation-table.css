@@ -4,7 +4,8 @@
   & table:not(:global(.astryx-table)) {
     border-collapse: collapse;
     max-width: 100%;
-    margin: var(--report-block-gap) 0;
+    /* 上下のあきは横スクロールの器（`.table-scroll`）が持つ。表にも持たせると二重になる。 */
+    margin: 0;
     font-size: var(--font-subheading);
     line-height: 20px;
   }

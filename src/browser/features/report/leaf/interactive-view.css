@@ -2,6 +2,7 @@
 .interactive-view-group {
   display: flex;
   flex-wrap: wrap;
+  justify-content: center;
   gap: var(--space-sm);
   margin: var(--space-sm) 0;
 }
@@ -51,13 +52,11 @@
   content: "⇅";
 }
 
-/* 表の題の行。題を左に、絞り込みのバッジを右の端に置く。 */
+/* 表の題の行。題をほかの表と同じく中央に置き、絞り込みのバッジはその下の行の中央に置く。 */
 .caption-with-aside {
   display: flex;
-  flex-wrap: wrap;
+  flex-direction: column;
   align-items: center;
-  justify-content: space-between;
-  gap: var(--inline-control);
 }
 
 /* 触れるレポートのつまみ。名札・今の値・入力を1行に並べ、狭い幅では入力が次の行へ折り返す。 */

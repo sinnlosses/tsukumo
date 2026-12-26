@@ -101,7 +101,7 @@ export function currentWorkStepLabel(step: TurnStep, cwd?: string): string {
 }
 
 /**
- * バックグラウンドタスクの要約。いちばん新しく始まったもの（並びの末尾）の説明を出し、2件以上あれば「ほか n件」を添える。
+ * バックグラウンドタスクの要約。いちばん新しく始まったもの（並びの末尾）の説明を出し、2件以上あれば「ほか n 件」を添える。
  * 説明が無ければ種類の語で代える。
  */
 export function backgroundSummaryLabel(tasks: readonly BackgroundTask[]): string | undefined {
@@ -110,7 +110,7 @@ export function backgroundSummaryLabel(tasks: readonly BackgroundTask[]): string
     return undefined
   }
   const label = backgroundTaskLabel(newest)
-  return tasks.length > 1 ? `${label} ほか${String(tasks.length - 1)}件` : label
+  return tasks.length > 1 ? `${label} ほか ${String(tasks.length - 1)} 件` : label
 }
 
 type CurrentWorkBackgroundTask = {

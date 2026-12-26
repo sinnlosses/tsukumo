@@ -145,7 +145,7 @@ describe("useComposer の ↑ で用件へ移る", () => {
     expect(useInquiryJump.getState().jump).toEqual({ signal: 1, focus: true })
   })
 
-  /** 区画「次の一手」（頭の「ほか n件」と、カードのボタン2つ）とお願いの欄を置く。 */
+  /** 区画「次の一手」（頭の「ほか n 件」と、カードのボタン2つ）とお願いの欄を置く。 */
   function placeCardsAndFavor(): {
     readonly firstCard: HTMLElement
     readonly scrolled: readonly (boolean | ScrollIntoViewOptions | undefined)[]

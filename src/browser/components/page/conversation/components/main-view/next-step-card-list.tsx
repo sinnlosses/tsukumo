@@ -123,7 +123,7 @@ export function NextStepCards(props: { readonly steps: readonly NextStep[] }): R
             }}
           >
             <DisclosureMark open={more} />
-            {`ほか ${String(hiddenCount)}件`}
+            {`ほか ${String(hiddenCount)} 件`}
           </Button>
         )}
       </div>

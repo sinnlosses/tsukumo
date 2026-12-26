@@ -76,7 +76,7 @@ export function TableFigure(props: {
   readonly value: LeafValue
   readonly rowOrder: readonly number[]
   readonly sorting?: TableSorting
-  /** 題の行の右端に置く子。 */
+  /** 題の下の行の中央に置く子。 */
   readonly captionAside?: ReactNode
 }): ReactElement {
   const { part, value, rowOrder, sorting, captionAside } = props

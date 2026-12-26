@@ -171,11 +171,14 @@ function CardList(props: { readonly items: readonly Item[] }): ReactElement {
     <div className={textLeafClassNames.cards}>
       {props.items.map((item, index) => (
         <div key={`${String(index)}:${item.label}`} className={textLeafClassNames.card}>
-          <p>
-            <strong>
-              <InlineMarkdown text={item.label} />
-            </strong>
-          </p>
+          {/* 札の無い項目に空の段落を置くと、本文の上に段落の間の分が余る。 */}
+          {item.label.trim() !== "" && (
+            <p>
+              <strong>
+                <InlineMarkdown text={item.label} />
+              </strong>
+            </p>
+          )}
           <p>
             <InlineMarkdown text={item.text} />
           </p>

@@ -107,6 +107,7 @@ function TaskSlot(props: {
         <ClickableCard
           label={cardLabelOf(card.id, view)}
           tone="plain"
+          radius="md"
           onClick={() => {
             props.onOpen(view.id)
           }}
@@ -118,7 +119,7 @@ function TaskSlot(props: {
         <Surface
           tone="surface"
           space="sm"
-          radius="lg"
+          radius="md"
           shadow="none"
           className={styles["task-graph-card"]}
         >

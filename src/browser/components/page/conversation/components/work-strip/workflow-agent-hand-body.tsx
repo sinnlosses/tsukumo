@@ -140,7 +140,7 @@ export function WorkflowAgentHandBody(props: { readonly hand: WorkflowAgentHand 
         )}
         {expanded && unseen > 0 && (
           <Text element="p" size="label" tone="ink-quiet" weight="normal" className="">
-            ほか {String(unseen)}件
+            ほか {String(unseen)} 件
           </Text>
         )}
       </Surface>

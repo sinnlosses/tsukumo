@@ -70,7 +70,7 @@ describe("FoldedLeafFrame", () => {
     expect(caption?.textContent).toBe("表1")
   })
 
-  it("題の行の右端の子は表の題の中に置き、欄が無い題は子を足さず1つの div のまま", () => {
+  it("題の下の行の子は表の題の中に置き、欄が無い題は子を足さず1つの div のまま", () => {
     const value: FrameValue = {
       captionNumber: { kind: "table", ordinal: 1 },
       gutterNotes: [],
@@ -101,7 +101,7 @@ describe("FoldedLeafFrame", () => {
     expect(plainCaption?.querySelector("span > span")).toBeNull()
   })
 
-  it("番号つきの外枠は題の行を名前にした figure で、題の行の右端の子の字は名前に入らない", () => {
+  it("番号つきの外枠は題の行を名前にした figure で、題の下の行の子の字は名前に入らない", () => {
     const value: FrameValue = { captionNumber: { kind: "table", ordinal: 2 }, gutterNotes: [] }
     const plain = frame(value, "架空の題")
     expect(plain.getByRole("figure", { name: "表2 架空の題" }).textContent).toContain("架空の本体")

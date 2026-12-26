@@ -7,6 +7,9 @@
 .clickable-card[data-tone="dashed"] {
   border-style: dashed;
 }
+.clickable-card[data-radius="md"] {
+  border-radius: var(--radius-md);
+}
 .clickable-card[data-pressed="true"] {
   background: color-mix(in srgb, var(--accent) 9%, var(--surface));
 }

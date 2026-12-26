@@ -18,6 +18,8 @@ export type ClickableCardProps = {
   readonly tone: ClickableCardTone
   /** 選べる箱の選んだ印。渡さなければ `aria-pressed` を付けない。 */
   readonly pressed?: boolean
+  /** 角を中の段にする。渡さなければ Astryx の `Card` の既定。 */
+  readonly radius?: "md"
   readonly onClick: () => void
   /** 置き方（margin・flex・幅など）だけを渡す。 */
   readonly className: string
@@ -46,6 +48,7 @@ export function ClickableCard(props: ClickableCardProps): ReactElement {
       className={clsx(styles["clickable-card"], props.className)}
       data-tone={props.tone}
       data-pressed={props.pressed}
+      data-radius={props.radius}
     >
       {props.children}
     </AstryxClickableCard>

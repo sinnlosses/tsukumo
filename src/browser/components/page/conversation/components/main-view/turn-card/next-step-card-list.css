@@ -13,7 +13,7 @@
   align-items: baseline;
   gap: var(--inline-control);
 }
-/* 案内が残りの幅を取り、「ほか n件」を右端へ押す。 */
+/* 案内が残りの幅を取り、「ほか n 件」を右端へ押す。 */
 .next-steps-note {
   flex: 1;
   min-width: 0;

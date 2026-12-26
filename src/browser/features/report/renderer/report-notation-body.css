@@ -13,7 +13,7 @@
 .detail-block {
   --report-section-gap: 24px;
   --report-block-gap: var(--report-section-gap);
-  --report-figure-gap: 48px;
+  --report-figure-gap: var(--report-block-gap);
   --report-heading-gap: 12px;
   --report-subheading-gap: 36px;
   --report-measure: 42em;
@@ -179,10 +179,6 @@
     overflow-x: auto;
     margin: var(--report-block-gap) 0;
   }
-  /* 転がす器は margin を相殺しないので、塊のあきは器の側に持たせる。 */
-  & .table-scroll > table {
-    margin-block: 0;
-  }
   /* 横に転がせる表だけ、右端を薄く消して続きがあると示す。末尾まで送ると消える。
    転がらない表は走査の時間軸が働かず、--table-scroll-fade が 0 のままなので何も掛からない。 */
   @supports (animation-timeline: scroll()) {
@@ -237,6 +233,23 @@
 }
 .report-fold-more-button {
   margin-block: var(--space-xs);
+}
+/* 一覧の末尾の行は、項目の本文の左端にそろえる。番号の一覧は番号の列と本文の列の格子なので本文の列に置き、
+   記号の一覧は見えない記号で同じ幅を空ける。ボタンの内側の余白は外へ出して、字の左端をそろえる。 */
+ol > li.report-fold-more {
+  grid-column: 2 / -1;
+}
+ul > li.report-fold-more {
+  display: flex;
+  align-items: center;
+  gap: var(--inline-control);
+}
+ul > li.report-fold-more::before {
+  content: "•";
+  visibility: hidden;
+}
+li.report-fold-more > .report-fold-more-button {
+  translate: calc(-1 * var(--gutter-region)) 0;
 }
 /* 書き出しの写しで落とす印を付けるためだけの包み。箱を作らず、中の部品を親の並びにそのまま置く。 */
 .report-export-drop {

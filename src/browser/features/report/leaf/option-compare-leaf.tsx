@@ -150,7 +150,7 @@ function OptionColumn(props: {
         <Surface
           tone="accent"
           space="none"
-          radius="lg"
+          radius="md"
           shadow="none"
           className={styles["option-compare-face"]}
         >
