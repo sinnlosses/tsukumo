@@ -259,7 +259,7 @@
 **数の系統（`Chart`・`Plot`・`Stats`・`Timeline`）の色。** 見る項目・区間だけ `chart-series-1`、ほかは `ink` の 26%（`Chart`・`Plot`）か 30%（`Timeline`）で、`accent` は使わない。
 系列が2つ以上の `Chart` の棒だけは、系列の色を保ったまま見る項目を明るく、ほかを同じ系列色の暗い色にする。
 `Stats` の前の数の字は `ink-quiet` のまま据え置く。差の印（`change`）だけが、良い向きなら `state-ok`・悪い向きなら `state-ng` の地と字を持ち、記号（▲・▼と符号）が意味を運ぶので色だけに頼らない。向きが判定できないときは字だけを描く。
-延びた分の斜線は `state-warn`、割合の帯の埋めは `chart-series-1`、溝は `surface-raised`。`Chart` には単位を渡す欄が無いので、単位は軸の端に出ない（`Chart` の部品が単位を持つ変更は別の件）。
+延びた分の斜線は `state-warn`、割合の帯の埋めは `chart-series-1`、溝は `surface-raised`。`Chart` には単位を渡す欄が無く、系列が1つの `bar`・`line` だけが系列名を値の軸の題として軸の端に出す（`docs/architecture/display/chart-block.md`）。
 
 **採らなかった案**（つまみを足す・行を塗る印を記法に足す・`highlight.js` のテーマを作り直す・
 見出しの文字に色を当てる・最終レポートの枠を `accent` の縦罫にする）の理由は

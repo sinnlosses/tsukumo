@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>図の付属の表示の見本（GH-3581）</title>
+<style>
+  body { margin: 0; padding: 24px; background: rgb(24, 22, 30); color: rgb(232, 227, 234); font: 14px/1.6 system-ui, sans-serif; }
+  h1 { font-size: 20px; margin: 0 0 8px; }
+  h2 { font-size: 17px; margin: 40px 0 8px; }
+  p { margin: 0 0 12px; max-width: 72em; }
+  .row { display: flex; gap: 16px; overflow-x: auto; padding-bottom: 8px; }
+  figure { margin: 0; flex: 0 0 460px; }
+  figure img { width: 460px; display: block; border: 1px solid rgb(58, 55, 66); border-radius: 8px; }
+  figcaption { font-size: 13px; margin: 6px 0 0; color: rgba(232, 227, 234, 0.8); }
+  figcaption b { color: rgb(232, 227, 234); }
+</style>
+</head>
+<body>
+<h1>図の付属の表示の見本（GH-3581）</h1>
+<p>前提: 題材は架空の値。各案は、疑似セッションで流した同じ場面を 1920 幅で開き、描画した DOM に案の差分（字の移動・凡例の移動・名札の形・印）を重ねて撮った。キャンバスに描く凡例（棒・share）は、描いた絵の凡例の行を切り出して置き直した。実装では描画の部品と正典を直す。</p>
+
+<h2>論点1 量の名前と単位</h2>
+<p>図は上から Samples（値の軸）・Samples（順序の軸）・histogram・bullet・Plot の auto（列名「件数」）。縦の量の軸はどちらの案も軸の上端に出る。違いは横の量の軸（Samples の値・histogram・bullet）。</p>
+<div class="row">
+  <figure><img src="unit-now.png" alt="今"><figcaption><b>今</b>: Samples は軸の端、histogram は軸の下に1行、bullet は目盛りに続けて書き、Chart と auto は出さない</figcaption></figure>
+  <figure><img src="unit-a.png" alt="案A"><figcaption><b>案A 軸の端に置く</b>: 縦の軸は上端の上、横の軸は右端の下</figcaption></figure>
+  <figure><img src="unit-b.png" alt="案B"><figcaption><b>案B 図の左上に1行で置く</b>: 量の名前と単位を図の上の左に。順序・時刻の軸の題だけ右端の下</figcaption></figure>
+</div>
+
+<h2>論点2 凡例</h2>
+<p>図は上から Svg・Timeline・棒（系列3つ）・share・Compare の code・Compare の graph。線・slope の線端の名前と share の区画の中の名前は凡例ではないので、どの案でも今のまま。</p>
+<div class="row">
+  <figure><img src="legend-now.png" alt="今"><figcaption><b>今</b>: Svg・Timeline は下の中央、棒は上の左、share・code は下の左、graph は変更後の箱の中</figcaption></figure>
+  <figure><img src="legend-a.png" alt="案A"><figcaption><b>案A 図の上・左寄せ</b>: 比較は2つの箱の上に1つ</figcaption></figure>
+  <figure><img src="legend-b.png" alt="案B"><figcaption><b>案B 図の下・左寄せ</b>: 比較は2つの箱の下に1つ</figcaption></figure>
+  <figure><img src="legend-c.png" alt="案C"><figcaption><b>案C 図の下・中央寄せ</b>: 題（図番号の行）と同じ中央の軸</figcaption></figure>
+</div>
+
+<h2>論点3 比較の側の名札</h2>
+<p>図は上から image・code・points。今は image だけが箱の外のピルで、code・graph・mermaid・svg・points は箱の中の左上の灰色の小さな字（points の太い白字は今の main では再現しない）。</p>
+<div class="row">
+  <figure><img src="side-now.png" alt="今"><figcaption><b>今</b>: image だけ箱の外のピル</figcaption></figure>
+  <figure><img src="side-a.png" alt="案A"><figcaption><b>案A 箱の外のピル</b>: 全部の種類を image の形に</figcaption></figure>
+  <figure><img src="side-b.png" alt="案B"><figcaption><b>案B 箱の外の小見出しの字</b>: 地の色の無い字を箱の上に</figcaption></figure>
+  <figure><img src="side-c.png" alt="案C"><figcaption><b>案C 箱の中の左上の字</b>: image も箱に入れ、ほかの種類の形に</figcaption></figure>
+</div>
+
+<h2>論点4 目標に届かない印</h2>
+<p>図は上から Stats・Plot の bullet。今は Stats だけに「✕ 未達」の赤い札と枠が付き、bullet は 80（目標 100）にも印が無い。</p>
+<div class="row">
+  <figure><img src="target-now.png" alt="今"><figcaption><b>今</b>: bullet に印が無い</figcaption></figure>
+  <figure><img src="target-a.png" alt="案A"><figcaption><b>案A Stats の札にそろえる</b>: bullet にも色の地の札</figcaption></figure>
+  <figure><img src="target-b.png" alt="案B"><figcaption><b>案B 図柄だけ色・字は地の字</b>: ADR 0150 の表の状態と同じ形。Stats の赤い枠も外す</figcaption></figure>
+  <figure><img src="target-c.png" alt="案C"><figcaption><b>案C 棒の色で示す</b>: bullet の棒を赤にし、Stats は今のまま</figcaption></figure>
+</div>
+</body>
+</html>
