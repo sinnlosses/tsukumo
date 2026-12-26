@@ -71,7 +71,7 @@
 | `docs/architecture/screen-design/inquiry.md`                                 | 許可要求と質問のカード（お伺い）、迎える局面の始め方の一覧、おすすめのカードの中身の作り方。                                                                                               |
 | `docs/architecture/screen-design/layout.md`                                  | 領域の並び・揃え・図の高さ・欄外注の列・やり取りの列・中くらいのビューポート幅と、パック・使う人が差すものの受け渡し。                                                                     |
 | `docs/architecture/screen-design/narrow-screen-ask-card-and-input.md`        | 760px 以下のビューポートの入力欄と、そのすぐ上に出る答え待ちのカードの形・寸法・振る舞いを持つ。                                                                                           |
-| `docs/architecture/screen-design/narrow-screen-overflow.md`                  | 760px 以下のビューポートで画面の門が1段目に収まらなくなったときの決め方を持つ。                                                                                                            |
+| `docs/architecture/screen-design/narrow-screen-overflow.md`                  | 画面の門を足して、狭い画面の頭の1段目（760px 以下）か画面のナビの帯（761〜800px）に収まらなくなったときの決め方を持つ。                                                                    |
 | `docs/architecture/screen-design/narrow-screen-stage-drawer-and-keyboard.md` | 760px 以下のビューポートで入力欄の上に出る顔と吹き出し、頭の ≡ から右に出る引き出し、ソフトウェアキーボードが出たときの畳み方を持つ。                                                      |
 | `docs/architecture/screen-design/narrow-screen.md`                           | 760px 以下のビューポートの縦1列の配置、色と書体の宛て先、部品の行き先、頭の形、本文・板、押せる大きさ、見本に無い場面。                                                                    |
 | `docs/architecture/screen-design/nav-current-work.md`                        | カードの字と状態の語、カードの寸法、答え待ちのときの要約と「お伺いへ」、レポートを書いている途中の要約（帯のいまの作業の前半）。                                                           |
@@ -84,6 +84,7 @@
 | `docs/architecture/screen-design/notice-and-failure.md`                      | 会話の画面の知らせの行、読み上げとフォーカス、進行の計測値の記録、失敗の表示。                                                                                                             |
 | `docs/architecture/screen-design/principle-and-type.md`                      | 画面のデザインの前置き、6つの原則、書体・文字の段・行間と幅。                                                                                                                              |
 | `docs/architecture/screen-design/report-head.md`                             | レポートの頭の合図の行（検証結果・フェーズごとの時間）、ファイルの部品、レポートの部品のあき。                                                                                             |
+| `docs/architecture/screen-design/report-review.md`                           | 保存した最終レポートを開き直して読むページ（配置・情報の置き場・一覧と絞り込み・紙・舞台・聞く・消す・狭い幅）。                                                                           |
 | `docs/architecture/screen-design/scene-behavior.md`                          | 場面ごとのキャラビューの吹き出し・表情・動きの早見表と、13.13 の採らなかった案。                                                                                                           |
 | `docs/architecture/screen-design/session-sidebar.md`                         | 本体のページの左に置くセッションのサイドバーの置き方と段、情報の置き場、頭と行、行の中の答え、選択とフォーカス、キー、幅、閉じる操作。                                                     |
 | `docs/architecture/screen-design/setting-place.md`                           | 帯・サイドバー・歯車・キャラクター画面への割り振り、新しいセッションの既定、話しかける間合い、演出の速さ、キャラクターの切り替えの覚え方（13.6 設定の配置先の前半）。                      |

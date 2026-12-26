@@ -244,6 +244,67 @@
 <div class="scenes">
   <figure><img src="../single-server-page-2026-12-26/a.jpg" alt="ADR 0174 の画面の見本 案A" /><figcaption><b>single-server-page-2026-12-26 の案A</b>（<code>mock.html?design=a</code>）。左の列がセッションのサイドバーになり、舞台・紙・右の列はその右に並ぶ。この見本の3案の入口（右の列・成果の画面）と読む場所（紙）は、この並びでもそのまま置ける</figcaption></figure>
 </div>
+
+<h2 id="page">専用ページ「レポート」 <span class="rec">採用</span> <small>画面のナビの帯の5画面目・一覧と舞台を左、紙を右</small></h2>
+<p>利用者が、3案（タスクの板の札・成果の日の区画・右の列のタブ）を見たうえで、専用のページを選んだ。並びは書き手が決めた。画面の正典は <code>docs/architecture/screen-design/report-review.md</code>、保存の範囲と形は ADR 0180。</p>
+<p class="premise"><b>上の3案の画と違うところ:</b> 左にセッションのサイドバーが入ったあとの画面で撮り直した（1440 では左に固定、960 では引き出し）。保存するのはタスクのあるターンの最終レポートだけなので、一覧にタスクの無い行は無く、紙に依頼の冒頭も出ない。</p>
+
+<div class="scenes">
+  <div class="pair">
+    <figure><img src="page-1-list-1440.png" alt="専用ページを開いた直後 1440" /><figcaption><b>(1) 一覧・1440</b>。帯の「レポート」を押した直後。いちばん新しい読める1件が紙に開き、立ち絵がそのときの締めのセリフを言う。12/25 09:12 の行は形を読めない1件で、時刻と「開けません」と消す口だけ。12/23 の行は違うパックが書いた1件で、一覧ではほかの行と同じ見え方をする</figcaption></figure>
+    <figure><img src="page-1-list-960.png" alt="専用ページを開いた直後 960" /><figcaption><b>(1) 一覧・960</b>。サイドバーは引き出しになり、並びは同じ2列のまま。タスク ID・結論・札は切らずに折り返す</figcaption></figure>
+  </div>
+  <div class="pair">
+    <figure><img src="page-2-open-1440.png" alt="12/24 の1件を開いた 1440" /><figcaption><b>(2) 1件を開いた・1440</b>。12/24 の行を押した。開いた行は選びの地と「紙に開いている」になり、結論とタスク ID は紙だけが持つ。立ち絵は得意気で、締めのセリフは「札が並んだよ！ 一覧で見てみて。」</figcaption></figure>
+    <figure><img src="page-2-open-960.png" alt="12/24 の1件を開いた 960" /><figcaption><b>(2)・960</b></figcaption></figure>
+  </div>
+  <div class="pair">
+    <figure><img src="page-3-many-1440.png" alt="4件ぶんのレポートを GH-4132 で開いた 1440" /><figcaption><b>(3) 複数のタスクを覆うレポートをタスクの ID で開いた・1440</b>。探す欄に「GH-4132」と入れて行を開いた。当たった ID を行の中で塗り、紙は GH-4132 のスライドへ送って枠と「開いたタスク」の札を付ける。行の ID を直に押しても同じ場所が開く</figcaption></figure>
+    <figure><img src="page-3-many-960.png" alt="4件ぶんのレポートを GH-4132 で開いた 960" /><figcaption><b>(3)・960</b>。4つの ID は2行に折り返す</figcaption></figure>
+  </div>
+  <div class="pair">
+    <figure><img src="page-4-other-pack-1440.png" alt="違うパックが書いた1件を開いた 1440" /><figcaption><b>(4) 違うパックが書いた1件を開いた・1440</b>。紙の頭に、書いたキャラクターの名前と「今の形では描けない部品が 1 件あります」。今のパックの立ち絵は既定の表情で、吹き出しを出さない</figcaption></figure>
+    <figure><img src="page-4-other-pack-960.png" alt="違うパックが書いた1件を開いた 960" /><figcaption><b>(4)・960</b></figcaption></figure>
+  </div>
+</div>
+
+<h3>情報 → 置き場 <small>並びを組む前に作った表。(1)〜(4) の画で数え直した</small></h3>
+<table class="wide-table">
+  <tr><th>情報</th><th>置き場</th><th class="num">数</th></tr>
+  <tr><td>日付</td><td>一覧の日の見出し（一覧が見えないときだけ紙の頭）</td><td class="num">1</td></tr>
+  <tr><td>時刻</td><td>一覧の行</td><td class="num">1</td></tr>
+  <tr><td>エピック・作業先</td><td>一覧の行の札（押すと絞る）</td><td class="num">1</td></tr>
+  <tr><td>どれを開いているか</td><td>一覧の行の選びの地と「紙に開いている」</td><td class="num">1</td></tr>
+  <tr><td>開いた1件のタスクの ID・題</td><td>紙の頭（1件）、スライドの見出し（複数）。<span class="warn">複数のタスクを覆う1件だけ、開いた行にも ID が残る。行の ID はスライドへ移るボタンなので外さない</span></td><td class="num">1（複数は <span class="warn">2</span>）</td></tr>
+  <tr><td>開いた1件の結論・確かめたこと・本文</td><td>紙（開いた行から結論を外す）</td><td class="num">1</td></tr>
+  <tr><td>開いていない1件の結論・タスクの ID</td><td>一覧の行</td><td class="num">1</td></tr>
+  <tr><td>開いたタスク</td><td>紙のスライドの枠と札</td><td class="num">1</td></tr>
+  <tr><td>締めのセリフ・そのときの表情</td><td>舞台（吹き出しと立ち絵）</td><td class="num">1</td></tr>
+  <tr><td>書いたキャラクターの名前（今と違うときだけ）</td><td>紙の頭</td><td class="num">1</td></tr>
+  <tr><td>描けない部品の数</td><td>紙の頭</td><td class="num">1</td></tr>
+  <tr><td>開けない1件</td><td>一覧の行（紙には開かない）</td><td class="num">1</td></tr>
+  <tr><td>聞く・消す</td><td>紙の下の行（開けない1件の「消す」だけ一覧の行）</td><td class="num">1</td></tr>
+</table>
+
+<h3>画面のナビの帯に門を1つ足したときの幅 <small>同じ一時の実装で「レポート」の門を足して測った。画は載せない</small></h3>
+<table class="wide-table">
+  <tr><th>ビューポート</th><th class="num">門1つの幅</th><th>今の決まりのまま足すと</th></tr>
+  <tr><td>320×800</td><td class="num">29px</td><td>収まる。押す範囲の高さは 40px</td></tr>
+  <tr><td>360×800</td><td class="num">36px</td><td>収まる。押す範囲の高さは 40px</td></tr>
+  <tr><td>390×800</td><td class="num">40px</td><td><span class="ng">短縮ID の札が「仕事」の門に重なる</span></td></tr>
+  <tr><td>761×900</td><td class="num">68〜94px</td><td><span class="ng">部屋の名前と短縮ID が重なる</span></td></tr>
+  <tr><td>820×900 以上</td><td class="num">68〜94px</td><td>重なり無し</td></tr>
+</table>
+<p>短縮ID の札を落とす幅を 421px 以下へ、部屋の名前を落とす幅を 800px 以下へ広げると、320・360・375・385・390・421・422・430・761・800・801px のどれでも重なりと横のはみ出しが無くなった。385px 以上なら門は 40px のまま。決まりは <code>docs/architecture/screen-design/narrow-screen-overflow.md</code>「画面が5枚以上になったら」に書いた。</p>
+
+<h3>撮り方の控え</h3>
+<ul>
+  <li>主ブランチの <code>6b5c7cde4</code> を <code>/tmp/tsukumo-mock-page</code> へ <code>git clone</code> し、一時の実装（<code>src/browser/mock/</code> の <code>report-review.tsx</code>・<code>report-review.module.css</code>・<code>saved-report.ts</code> と、画面の一覧・帯の門・アイコン・流れの尾の立ち絵の選び方への差し込み）を入れて <code>pnpm run build</code> した。作業ツリーの <code>src/</code> は触っていない</li>
+  <li>fake driver の疑似セッション（ポート 47260、ホームと作業場所は <code>/tmp</code> の下）と架空のデータで撮った。紙は会話の画面と同じレポートの描画、立ち絵と吹き出しは会話の画面の部品</li>
+  <li><code>capture-view.ts</code> に <code>--hash '#report?open=…&amp;task=…'</code> を渡して場面ごとに開き直した。(3) は <code>--type</code> で探す欄へ入れてから撮った。8枚とも横のはみ出しは 0px</li>
+  <li>見本では「消す」と「このレポートについて聞く」を押しても何も起きない。描けない部品の数と書いたキャラクターの名前は架空の値で、部品の検証は通していない</li>
+  <li>疑似セッションのサーバは撮り終えて止めた。実ハブ・利用者の部屋・本物の claude は起こしていない</li>
+</ul>
 </div>
 </body>
 </html>

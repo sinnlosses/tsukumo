@@ -101,7 +101,7 @@ TSUKUMO_CHARACTER=characters/local tsukumo
 
 - SDK は `claude` を子プロセスとして起こすだけ、`speak` は tsukumo のプロセス内の MCP サーバ
   （戻り値は `"ok"` だけ）、ビューは `127.0.0.1` にだけバインドする
-- **ビューはファイルに書き出さない。** 本文はメモリに持ち、WebSocket と HTTP で配るだけ
+- **ビューはファイルに書き出さない。** 本文はメモリに持ち、WebSocket と HTTP で配るだけ。例外はタスクの最終レポートで、あとから見直すために `~/.tsukumo/report-archive/` に保存し、消すまで残る
 - **外部ライブラリは CDN から読まず、自分のサーバ（`node_modules` の実ファイル）から配る**
   （`src/server/view-server/adapter/vendor-asset.ts`）。CDN から読むと、レポート本文が載ったページで外部スクリプトが
   動き、表示のたびに外部へリクエストが飛ぶため。自分で配れば**表示時の外部通信はゼロ**になる
