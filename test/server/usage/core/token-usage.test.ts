@@ -318,6 +318,7 @@ function speechPassed(driven: readonly SessionEvent[]): readonly SessionEvent[] 
       hasNews: () => true,
       position: () => 0,
       markDrawn: () => {},
+      backgroundRunning: () => false,
     },
     () => NO_DELEGATED_RANGE,
     () => [],

@@ -1,6 +1,7 @@
 // `speak` の差し戻し。
 // 範囲の外のフェーズの番号 → 新しい事実 → 語彙の順に判定し、最初に当たったもので差し戻す。
 // 新しい事実の無い `speak` は、新しい事実が届くまで毎回差し戻す。
+// その差し戻しの文は、バックグラウンドタスクが動いているかで分かれる。
 // 「新しい事実」は文面ではなく、届いたもので決める:
 // 利用者の依頼（`request` / `turn-started`）、ターンの頭（`session-info`）、委譲先の進みの差し込み（`progress-nudged`）、メインが呼んだ `speak` / `report` / `work_plan` 以外のツールの結果、バックグラウンドタスクの終わり（顔ぶれから消えた）。
 //
@@ -69,6 +70,8 @@ export type SpeechNews = {
   readonly position: () => number
   /** 渡した位置までの新しい事実を使い切ったことにする。それより後に届いたものは残る。 */
   readonly markDrawn: (position: number) => void
+  /** バックグラウンドタスクが1件以上動いているか。差し戻しの文を分ける。 */
+  readonly backgroundRunning: () => boolean
 }
 
 const SPEAK_DRAWN = { kind: "speak-drawn" } as const satisfies SessionEvent
@@ -124,7 +127,7 @@ export function createSpeechReview(
     }
     if (!news.hasNews()) {
       return {
-        verdict: { kind: "rejected", text: SPEECH_NOTHING_NEW_REJECTION_TEXT },
+        verdict: { kind: "rejected", text: nothingNewRejectionText(news.backgroundRunning()) },
         record: speakRefusal("nothing-new"),
       }
     }
@@ -209,9 +212,20 @@ function speakRefusal(reason: string): GateRefusedEvent {
   return { kind: "gate-refused", source: "speak", reason, role: "main", mode: "reject" }
 }
 
-/** 新しい事実の無い `speak` を差し戻すときの戻り値。固定の文面だけで、モデルが書いたセリフも画面の状態も写さない。 */
-const SPEECH_NOTHING_NEW_REJECTION_TEXT =
-  "直前のセリフのあと、新しい依頼もツールの結果もバックグラウンドタスクの完了も届いていないので、" +
-  "このセリフは画面に出していない。委譲の通知を待つあいだは `speak` も `report` も呼ばず、" +
-  "何も書かずにターンを終了すること。言い回しを変更して呼び直さないこと。" +
-  "この差し戻しは利用者には見えないので、セリフでもレポートでも触れない。"
+/**
+ * 新しい事実の無い `speak` を差し戻すときの戻り値。固定の文面だけで、モデルが書いたセリフも画面の状態も写さない。
+ * 委譲先も受け取るので、背景が動いていても「次のツール」を先に言う（ターンの終了だけだと作業の途中で終わる）。
+ */
+function nothingNewRejectionText(backgroundRunning: boolean): string {
+  const waiting = backgroundRunning
+    ? "バックグラウンドタスクの完了の知らせを待つだけなら、`speak` も `report` も呼ばず、" +
+      "何も書かずにターンを終了すること。"
+    : ""
+  return (
+    "直前のセリフのあと、新しい依頼もツールの結果もバックグラウンドタスクの完了も届いていないので、" +
+    "このセリフは画面に出していない。作業が残っているなら、`speak` を挟まず次のツールを呼ぶこと。" +
+    waiting +
+    "言い回しを変更して呼び直さないこと。" +
+    "この差し戻しは利用者には見えないので、セリフでもレポートでも触れない。"
+  )
+}

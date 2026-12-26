@@ -151,6 +151,31 @@ describe("CallReview の預かり（speak）", () => {
     ])
   })
 
+  it("背景が無いときの新しい事実の無い speak は、次のツールを呼ぶことを返し、ターンの終了を言わない", () => {
+    const review = createCallReview()
+    speak(review, "toolu_s1", "架空のセリフ1")
+
+    expect(review.judgeSpeech(SPEECH_CALL)).toEqual({
+      kind: "rejected",
+      text: expect.stringContaining("次のツール"),
+    })
+    expect(review.judgeSpeech(SPEECH_CALL)).not.toEqual({
+      kind: "rejected",
+      text: expect.stringContaining("ターンを終了"),
+    })
+  })
+
+  it("背景が動いているときは、次のツールを呼ぶことと、完了を待つだけならターンを終了することの両方を返す", () => {
+    const review = createCallReview()
+    speak(review, "toolu_s1", "架空のセリフ1")
+    review.pass(tasksChanged(backgroundTask("task_1", "agent")))
+
+    expect(review.judgeSpeech(SPEECH_CALL)).toEqual({
+      kind: "rejected",
+      text: expect.stringMatching(/次のツール.*ターンを終了/),
+    })
+  })
+
   it("預かったまま結果の届かなかった speak は、turn-finished の直前に出る", () => {
     const review = createCallReview()
     review.pass(speakCalled("toolu_s1", "架空のセリフ1"))

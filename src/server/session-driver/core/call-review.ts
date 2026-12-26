@@ -110,6 +110,7 @@ export function createCallReview(
       hasNews: () => ledger.hasNews("speak"),
       position: () => ledger.position("speak"),
       markDrawn: (position) => ledger.markDrawn("speak", position),
+      backgroundRunning: () => ledger.backgroundTasks().length > 0,
     },
     workPlanReview.delegatedRange,
     userPlainWords,
