@@ -26,7 +26,7 @@ export type PreToolUseSetup = PreToolUseHookPorts & {
 
 /**
  * 渡さなかった口を既定（印は下り、差し替えず、時計は 0、出来事は捨てる、一度だけの許可は無い、
- * `phase_result` の行き先は `latestPlan` の並びのメイン、起動は預けない）で埋めた `preToolUseHooks` の表。
+ * `phase_result` の行き先は `latestPlan` の並びのメイン、起動とレーンの呼び出しは預けない）で埋めた `preToolUseHooks` の表。
  */
 export function preTable(
   setup: Partial<PreToolUseSetup>,
@@ -46,6 +46,7 @@ export function preTable(
       const plan = latestPlan()
       return { kind: "main", phaseIds: plan.kind === "planned" ? plan.phaseIds : [] }
     },
+    holdLaneCall: () => {},
     holdLaunch: () => {},
     runningLaneTaskIds: () => [],
     reviewByGrant: () => "pass",

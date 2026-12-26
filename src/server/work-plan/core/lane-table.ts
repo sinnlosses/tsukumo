@@ -69,6 +69,10 @@ type WorkflowProgress = Extract<SessionEvent, { readonly kind: "workflow-progres
 export type LaneTable = {
   /** `PreToolUse` が通した isolated の起動を、同じ `toolUseId` の `workflow-started` まで預かる。 */
   readonly holdLaunch: (toolUseId: ToolUseId, launch: IsolatedLaunch) => void
+  /** 呼んだ agent の実行 `agentRun` がレーンのときだけ、呼び出しの ID をそのレーンへ預ける。 */
+  readonly holdCall: (toolUseId: ToolUseId, agentRun?: TaskId) => void
+  /** 呼び出しの ID を預けたレーン。1回引き当てたら忘れる。 */
+  readonly takeCall: (toolUseId?: ToolUseId) => Lane | undefined
   /**
    * 呼び出しの ID がレーンへ預けたものなら、そのレーンのワークプランで判定して進める。預けた呼び出しは1回で忘れる。
    * `result` が無い（形が崩れた）呼び出しと、預けていない呼び出しは `not-lane`。
@@ -118,12 +122,25 @@ export type LaneTable = {
 
 /** {@link LaneTable} を1つ作る。 */
 export function createLaneTable(): LaneTable {
-  // 走り出しを待つ isolated の起動、走り出したレーン、`route` がレーンへ預けた `phase_result` の呼び出し、打ち直させた agent。
+  // 走り出しを待つ isolated の起動、走り出したレーン、レーンへ預けた `phase_result` と `speak` の呼び出し、打ち直させた agent。
   let launches: ReadonlyMap<ToolUseId, IsolatedLaunch> = new Map()
   let lanes: readonly LaneWorkPlan[] = []
   let laneCalls: ReadonlyMap<ToolUseId, Lane> = new Map()
   let retriedAgents: ReadonlySet<string> = new Set()
   let carriedTaskIds: ReadonlySet<string> = new Set()
+
+  const holdCall: LaneTable["holdCall"] = (toolUseId, agentRun) => {
+    const entry = agentRun === undefined ? undefined : laneOfRun(lanes, agentRun)
+    if (entry !== undefined) {
+      laneCalls = new Map([...laneCalls, [toolUseId, entry.lane]])
+    }
+  }
+
+  const takeCall: LaneTable["takeCall"] = (toolUseId) => {
+    const lane = toolUseId === undefined ? undefined : laneCalls.get(toolUseId)
+    laneCalls = new Map([...laneCalls].filter(([called]) => called !== toolUseId))
+    return lane
+  }
 
   /** レーンへ預けた `phase_result` を、そのレーンのワークプランで判定する。 */
   const judgeLane = ({ lane, plan }: LaneWorkPlan, result: PhaseResult): PhaseResultVerdict => {
@@ -148,9 +165,10 @@ export function createLaneTable(): LaneTable {
     holdLaunch: (toolUseId, launch) => {
       launches = new Map([...launches, [toolUseId, launch]])
     },
+    holdCall,
+    takeCall,
     judgeResult: (toolUseId, result) => {
-      const laneCall = toolUseId === undefined ? undefined : laneCalls.get(toolUseId)
-      laneCalls = new Map([...laneCalls].filter(([called]) => called !== toolUseId))
+      const laneCall = takeCall(toolUseId)
       const lane = laneCall === undefined ? undefined : laneOfRun(lanes, laneCall.run)
       return lane === undefined || result === undefined
         ? { kind: "not-lane" }
@@ -173,7 +191,7 @@ export function createLaneTable(): LaneTable {
       if (lane === undefined || toolUseId === undefined) {
         return main
       }
-      laneCalls = new Map([...laneCalls, [toolUseId, lane.lane]])
+      holdCall(toolUseId, agentRun)
       return { kind: "lane", lane: lane.lane, phaseIds: lane.plan.phaseIds }
     },
     runningTaskIds: (runningRuns) =>

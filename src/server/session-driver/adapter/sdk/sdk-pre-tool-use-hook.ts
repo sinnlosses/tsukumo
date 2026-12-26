@@ -7,7 +7,11 @@ import type { SessionEvent } from "../../../../shared/session/session-event.ts"
 import { parseToolUseId } from "../../../../shared/session/tool-use-id.ts"
 import type { LatestWorkPlan } from "../../../../shared/session/work-plan.ts"
 import type { ToolVerdict } from "../../../core/tool-verdict.ts"
-import { PHASE_RESULT_TOOL_NAME, tsukumoToolFullName } from "../../../core/tsukumo-tool-name.ts"
+import {
+  PHASE_RESULT_TOOL_NAME,
+  SPEAK_TOOL_NAME,
+  tsukumoToolFullName,
+} from "../../../core/tsukumo-tool-name.ts"
 import { isolatedLaunchOf } from "../../../work-plan/core/lane-launch.ts"
 import {
   judgePhaseResultCaller,
@@ -53,6 +57,7 @@ export type PreToolUseHookPorts = {
   readonly latestPlan: () => LatestWorkPlan
   readonly workflowAgentPhase: CallReview["workflowAgentPhase"]
   readonly routePhaseResult: CallReview["routePhaseResult"]
+  readonly holdLaneCall: CallReview["holdLaneCall"]
   readonly holdLaunch: CallReview["holdLaunch"]
   readonly runningLaneTaskIds: CallReview["runningLaneTaskIds"]
   readonly reviewByGrant: DenialGrants["review"]
@@ -60,7 +65,7 @@ export type PreToolUseHookPorts = {
 
 /**
  * `PreToolUse` フックを、当てるツールごとの matcher に分けて登録する。
- * 読み取り（`Read`・`Grep`・`Glob`・`ToolSearch`）と `phase_result` 以外の tsukumo のツールには、ワークフロースクリプトの手順のフックのほかは当たらない。
+ * 読み取り（`Read`・`Grep`・`Glob`・`ToolSearch`）と、`phase_result`・`speak` 以外の tsukumo のツールには、ワークフロースクリプトの手順のフックのほかは当たらない。
  * 1つのツールに当たった matcher のフックは並んで走り、どれかの `deny` が勝つ。
  *
  * - ワークフロースクリプトの手順（matcher なし）: サブエージェントの中の呼び出しなら `agent_id` を添えた `workflow-step-started` を `onEvent` へ流す。入力は要約に使う欄だけに絞る。
@@ -69,6 +74,8 @@ export type PreToolUseHookPorts = {
  *   印は結果のフック（`postToolUseHooks`）でも立てる
  * - `mcp__tsukumo__phase_result`: 行き先を `routePhaseResult` で解き、`retry` なら打ち直させる。
  *   ほかはメインの呼び出しを拒み、ワークフロースクリプトの agent のフェーズを行き先の `phaseIds` で `step` に補う（`judgePhaseResultCaller`）
+ * - `mcp__tsukumo__speak`: サブエージェントの中の呼び出しを `holdLaneCall` へ渡すだけで、可否も入力も変えない。
+ *   handler は呼び手を見分けられないので、レーンの声かはここで預けた呼び出しの ID で決まる
  * - `Workflow`: 起動の `phaseIds` を照らし（`judgeWorkflowPhaseIds`）、通したメインの isolated の起動を `holdLaunch` で預ける
  * - `Edit|Write`: `planMissing` が真のあいだ、メインの呼び出しを拒む（`judgeEditAgainstMissingPlan`。渡さなければ登録しない）
  * - `Agent`: メインの明示の `run_in_background: false` だけを背景へ差し替える（許可を添える）
@@ -94,6 +101,7 @@ export function preToolUseHooks({
   latestPlan,
   workflowAgentPhase,
   routePhaseResult,
+  holdLaneCall,
   holdLaunch,
   runningLaneTaskIds,
   reviewByGrant,
@@ -194,6 +202,21 @@ export function preToolUseHooks({
                     isInSubagent(input),
                   ),
             )
+          },
+        ],
+      },
+      {
+        matcher: tsukumoToolFullName(SPEAK_TOOL_NAME),
+        hooks: [
+          async (input) => {
+            if (input.hook_event_name !== "PreToolUse" || input.agent_id === undefined) {
+              return {}
+            }
+            const toolUseId = parseToolUseId(input.tool_use_id)
+            if (toolUseId !== undefined) {
+              holdLaneCall({ agentId: input.agent_id, toolUseId })
+            }
+            return {}
           },
         ],
       },

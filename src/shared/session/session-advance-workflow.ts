@@ -7,7 +7,7 @@ import { workPlanRecords } from "./session-record-edit.ts"
 import type { SessionState } from "./session-state.ts"
 import { notifyBackgroundEnd } from "./tool-record.ts"
 import { foldWorkflowEvent } from "./workflow-event-fold.ts"
-import { markEndedWorkflowRuns } from "./workflow-run.ts"
+import { markEndedWorkflowRuns, withWorkflowRunSpeech } from "./workflow-run.ts"
 import { workflowItemsOfTasks } from "./workflow-step.ts"
 
 export const LANE_FOLDS = {
@@ -19,6 +19,10 @@ export const LANE_FOLDS = {
   "workflow-progress": advanceByWorkflowProgress,
   "lane-started": advanceByLaneEvent,
   "lane-returned": advanceByLaneEvent,
+  "lane-speech": (state, { lane, text, expression }) => ({
+    ...state,
+    workflowRuns: withWorkflowRunSpeech(state.workflowRuns, lane.run, { text, expression }),
+  }),
   "delegate-returned": (state, event, at) => {
     const added = workPlanRecords(state.records, event, at)
     return { ...state, records: added.length === 0 ? state.records : [...state.records, ...added] }
@@ -44,6 +48,7 @@ export const LANE_FOLDS = {
   | "workflow-progress"
   | "lane-started"
   | "lane-returned"
+  | "lane-speech"
   | "delegate-returned"
   | "delegate-progress"
   | "background-tool-finished"

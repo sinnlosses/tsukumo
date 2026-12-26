@@ -9,8 +9,9 @@
 // `SpeechReview.pass` が `speak-called` を同じ呼び出しの `tool-finished` まで預かり、`isError`（差し戻したら true）に従って描くか捨てるかを決める。
 // SDK は handler の呼び出しと `assistant` メッセージの届く順を決めないので、結果（`tool_result`）が必ず handler より後に届くことだけを当てにしている。
 //
-// handler はサブエージェントの呼び出しとメインの呼び出しを見分けられないので、サブエージェントの `speak` も判定に掛かる。
-// サブエージェントの `speak` は `speak-called` にならない（変換が `speech` のまま出す）ので、ここでは預からない。
+// handler は、レーンへ預けた呼び出しのほかはサブエージェントとメインを見分けられないので、レーンでないサブエージェントの `speak` も判定に掛かる。
+// そのうち `Agent` ツールの委譲先の `speak` は、変換が `speech` のまま出して `speak-called` にしないので、ここでは預からない。
+// レーンの委譲先の `speak` はここに来ない（`CallReview.judgeSpeech` が語彙だけを見る）。
 // 語彙の記録（差し戻しの `speech-rejected`・計測の `speech-counted`）は判定のたびに上書きする1枠に預け、預かった `speak-called` の `tool-finished` でだけ取り出す。
 // 形の検査で落ちて handler に届かなかったメインの呼び出しと、同じ応答に並べた複数の `speak` では、別の呼び出しの預けを取り出しうる。
 

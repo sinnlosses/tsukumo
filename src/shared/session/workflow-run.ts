@@ -1,5 +1,6 @@
 // ワークフロースクリプト1本ごとの図の材料（エージェントのインスタンスごとの写しと直近の手順）と、それを畳む関数。
 
+import type { Expression } from "../character-pack/expression.ts"
 import type { BackgroundTask } from "../session-driver/background-task.ts"
 import type { TaskId } from "../session-driver/task-id.ts"
 import type { ToolUseId } from "./tool-use-id.ts"
@@ -32,15 +33,20 @@ export type WorkflowRunAgent = WorkflowAgent & {
   readonly stepCount: number
 }
 
+/** レーンの委譲先が言った1件。 */
+export type WorkflowRunSpeech = { readonly text: string; readonly expression: Expression }
+
 /**
  * ワークフロースクリプト1本の図の材料。`ended` は顔ぶれから外れた印。
  * `agents` は `index` の順で、写しから消えたエージェントも残す。
+ * `latestSpeech` はレーンの実行だけが持ち、委譲先がまだ `speak` を呼んでいなければ無い。
  */
 export type WorkflowRun = {
   readonly taskId: TaskId
   readonly ended: boolean
   readonly phases: WorkflowProgress["phases"]
   readonly agents: readonly WorkflowRunAgent[]
+  readonly latestSpeech?: WorkflowRunSpeech
 }
 
 /** 顔ぶれにあるワークフロースクリプトの写しだけを受け、エージェントを `index` で合わせる。done・error になったエージェントの走っている手順を終わりにする。 */
@@ -67,10 +73,21 @@ export function withWorkflowRunProgress(
   ) {
     return runs
   }
-  const run: WorkflowRun = { taskId: progress.taskId, ended: false, phases, agents }
+  const run: WorkflowRun = { ...previous, taskId: progress.taskId, ended: false, phases, agents }
   return previous === undefined
     ? [...runs, run]
     : runs.map((existing) => (existing === previous ? run : existing))
+}
+
+/** 実行 `run` の最新の声を置き換える。写しに無い実行なら元のまま。 */
+export function withWorkflowRunSpeech(
+  runs: readonly WorkflowRun[],
+  run: TaskId,
+  latestSpeech: WorkflowRunSpeech,
+): readonly WorkflowRun[] {
+  return runs.some((existing) => existing.taskId === run)
+    ? runs.map((existing) => (existing.taskId === run ? { ...existing, latestSpeech } : existing))
+    : runs
 }
 
 /** `agentId` のエージェントを持つワークフロースクリプトのそのエージェントに手順を足す。どこにも無ければ元のまま。 */

@@ -43,7 +43,7 @@ describe("driverHooks の組み立ての形", () => {
   it("プラグインを載せないときは、問いの番人とラップの hook も自分で登録する", () => {
     expect(shapeOf(false)).toEqual({
       Stop: 1,
-      PreToolUse: 10,
+      PreToolUse: 11,
       PostToolUse: 1,
       PostToolUseFailure: 1,
       PermissionDenied: 1,
@@ -56,7 +56,7 @@ describe("driverHooks の組み立ての形", () => {
   it("プラグインを載せるときは、プラグインが登録する分を重ねない", () => {
     expect(shapeOf(true)).toEqual({
       Stop: 1,
-      PreToolUse: 9,
+      PreToolUse: 10,
       PostToolUse: 1,
       PostToolUseFailure: 1,
       PermissionDenied: 1,

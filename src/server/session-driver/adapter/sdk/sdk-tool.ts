@@ -60,9 +60,9 @@ export type TsukumoServerPorts = {
  * `map_box` も仕事のときだけで、返すのは箱の定義か断る理由だけ。
  * `permission_request` も仕事のときだけで、返すのはお願いに出した件数か、出すものが無いことだけ。
  *
- * セリフそのものは、この handler ではなく `assistant` メッセージの変換から取り出す（`toSessionEvents`）。
- * 受け取る関数を1つにしておくと、イベントの流れが1本で済む。
+ * メインと `Agent` ツールの委譲先のセリフは、この handler ではなく `assistant` メッセージの変換から取り出す（`toSessionEvents`）。
  * `report` と `work_plan` の引数も同じで、handler が引数を読むのは差し戻すかと返す文を決めるためだけ。
+ * `speak` の handler が流すのは、その変換に届かないレーンの委譲先の声（`lane-speech`）だけ。メインのセリフまで流すと吹き出しに2回出る。
  * 差し戻した `report` と `speak` の記録（`report-rejected`・`speech-rejected`）は handler ではなく `CallReview.pass` が `isError` の結果を見て作る。
  */
 export function tsukumoServer({
@@ -80,7 +80,7 @@ export function tsukumoServer({
     name: TSUKUMO_MCP_SERVER_NAME,
     version: "0.0.0",
     tools: [
-      speakTool(expressions, mode, callReview),
+      speakTool(expressions, mode, callReview, onEvent),
       ...(mode.kind === "work"
         ? [
             reportTool(

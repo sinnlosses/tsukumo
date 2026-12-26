@@ -17,6 +17,7 @@
 // `WorkPlanReview.pass` が `work-plan-called` を同じ呼び出しの `tool-finished` まで預かり、`isError`（差し戻したら true）に従って描くか捨てるかを決める。
 // transcript から組み直すときも結果は残っているので、`pass` だけを通せば同じ並びになる。
 
+import type { Lane } from "../../../shared/session/lane.ts"
 import type { SessionEvent } from "../../../shared/session/session-event.ts"
 import type { ToolUseId } from "../../../shared/session/tool-use-id.ts"
 import {
@@ -87,6 +88,12 @@ export type WorkPlanReview = {
     readonly toolUseId?: ToolUseId
     readonly toolInput?: unknown
   }) => PhaseResultRoute
+  /**
+   * `PreToolUse` から、サブエージェントの `speak` の呼び出しを渡す。呼んだ agent の写しの実行がレーンのときだけ、そのレーンへ預ける。
+   */
+  readonly holdLaneCall: (call: { readonly agentId: string; readonly toolUseId: ToolUseId }) => void
+  /** `holdLaneCall` が預けた呼び出しのレーン。1回引き当てたら忘れる。預けていなければ undefined。 */
+  readonly takeLaneCall: (toolUseId?: ToolUseId) => Lane | undefined
   /** この agent が `phase_result` で `stopped` を申告したか。 */
   readonly declaredStopped: (agentId: string) => boolean
   /** いまのワークプランの立ち位置（{@link WorkPlanStanding}）。 */
@@ -201,6 +208,10 @@ export function createWorkPlanReview(): WorkPlanReview {
         mainPhaseIds: accepted.kind === "planned" ? accepted.phaseIds : [],
       })
     },
+    holdLaneCall: ({ agentId, toolUseId }) => {
+      laneTable.holdCall(toolUseId, state.workflowAgents.get(agentId)?.run)
+    },
+    takeLaneCall: laneTable.takeCall,
     declaredStopped: (agentId) => state.stoppedAgents.has(agentId),
     standing: () => {
       const { accepted, unansweredRejection, workflowTasks } = state

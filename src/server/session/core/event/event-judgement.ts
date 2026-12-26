@@ -44,6 +44,7 @@ const BATCHED_BY_KIND = {
   "workflow-started": true,
   "lane-started": true,
   "lane-returned": true,
+  "lane-speech": true,
   "task-notified": true,
   "workflow-step-started": true,
   "workflow-step-finished": true,

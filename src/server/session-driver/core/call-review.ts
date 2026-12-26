@@ -10,7 +10,9 @@
 
 import type { UserPlainWordSpelling } from "../../../shared/report/user-plain-word-spelling.ts"
 import type { BackgroundTask } from "../../../shared/session-driver/background-task.ts"
+import type { Lane } from "../../../shared/session/lane.ts"
 import type { ReportCalledEvent, SessionEvent } from "../../../shared/session/session-event.ts"
+import type { ToolUseId } from "../../../shared/session/tool-use-id.ts"
 import { createReportInheritance } from "../../report/core/review/report-inheritance.ts"
 import type { ReportReview, ReportVerdict } from "../../report/core/review/report-review-type.ts"
 import { createReportReview } from "../../report/core/review/report-review.ts"
@@ -22,11 +24,27 @@ import {
   type WorkPlanReview,
   type WorkPlanVerdict,
 } from "../../work-plan/core/work-plan-review.ts"
-import { createSpeechReview, type SpeechCall, type SpeechVerdict } from "./speech-review.ts"
+import {
+  createSpeechReview,
+  judgeSpeechWording,
+  type SpeechCall,
+  type SpeechVerdict,
+} from "./speech-review.ts"
+
+/** `speak` の判定。`accepted-in-lane` はレーンの委譲先の声で、メインの `speech` にはならない。 */
+export type SpeechJudgement =
+  | SpeechVerdict
+  | { readonly kind: "accepted-in-lane"; readonly lane: Lane }
 
 export type CallReview = {
-  /** 仕事モードの `speak` の handler から（`SpeechReview.judge`）。 */
-  readonly judgeSpeech: (call: SpeechCall) => SpeechVerdict
+  /**
+   * 仕事モードの `speak` の handler から、呼び出しの ID を添えて呼ぶ。
+   * {@link CallReview.holdLaneCall} がレーンへ預けた呼び出しは語彙だけを見て、通れば `accepted-in-lane` を返す。
+   * レーンの呼び出しを `SpeechReview.judge` へ渡すと、メインの差し戻しの記録（`speech-rejected` など）を上書きする。
+   */
+  readonly judgeSpeech: (call: SpeechCall, toolUseId?: ToolUseId) => SpeechJudgement
+  /** `PreToolUse` からサブエージェントの `speak` の呼び出しを渡す（`WorkPlanReview.holdLaneCall`）。 */
+  readonly holdLaneCall: WorkPlanReview["holdLaneCall"]
   /** `report` の handler から。{@link CallReview.fillReport} で組んだ値で呼ぶ。 */
   readonly judgeReport: (report: ReportDraft) => ReportVerdict
   /** `report` の `a2ui` の版の handler から、構造の規約の違反があるときだけ `judgeReport` より先に呼ぶ（`ReportReview.judgeStructure`）。 */
@@ -126,7 +144,15 @@ export function createCallReview(
   )
 
   return {
-    judgeSpeech: speechReview.judge,
+    judgeSpeech: (call, toolUseId) => {
+      const lane = workPlanReview.takeLaneCall(toolUseId)
+      if (lane === undefined) {
+        return speechReview.judge(call)
+      }
+      const { verdict } = judgeSpeechWording(call.text, userPlainWords())
+      return verdict.kind === "accepted" ? { kind: "accepted-in-lane", lane } : verdict
+    },
+    holdLaneCall: workPlanReview.holdLaneCall,
     judgeReport: reportReview.judge,
     judgeReportStructure: reportReview.judgeStructure,
     noteDroppedParts: reportReview.noteDroppedParts,

@@ -237,6 +237,36 @@ describe("WorkPlanReview のレーン", () => {
     )
   })
 
+  it("レーンの agent の呼び出しだけを、そのレーンへ預け、1回引き当てたら忘れる", () => {
+    const review = reviewWith(LANE_GROUP_MAIN)
+    launch(review, "T-a", "wf-a")
+    copy(review, "wf-a", "agent-a", "impl-1")
+    copy(review, "wf-plain", "agent-plain", "impl-1")
+    const callA = checkedToolUseId("toolu_a")
+    const callPlain = checkedToolUseId("toolu_plain_call")
+    const callUnknown = checkedToolUseId("toolu_unknown")
+    review.holdLaneCall({ agentId: "agent-a", toolUseId: callA })
+    review.holdLaneCall({ agentId: "agent-plain", toolUseId: callPlain })
+    review.holdLaneCall({ agentId: "agent-unknown", toolUseId: callUnknown })
+
+    expect(review.takeLaneCall(callPlain)).toBeUndefined()
+    expect(review.takeLaneCall(callUnknown)).toBeUndefined()
+    expect(review.takeLaneCall()).toBeUndefined()
+    expect(review.takeLaneCall(callA)).toEqual(LANE_A)
+    expect(review.takeLaneCall(callA)).toBeUndefined()
+  })
+
+  it("依頼で、預けた呼び出しを忘れる", () => {
+    const review = reviewWith(LANE_GROUP_MAIN)
+    launch(review, "T-a", "wf-a")
+    copy(review, "wf-a", "agent-a", "impl-1")
+    const call = checkedToolUseId("toolu_a")
+    review.holdLaneCall({ agentId: "agent-a", toolUseId: call })
+    review.pass(REQUEST)
+
+    expect(review.takeLaneCall(call)).toBeUndefined()
+  })
+
   it("依頼で、決着済みのレーンを忘れ、前の依頼のレーンの agent の呼び出しはメインの経路にする", () => {
     const review = reviewWith(LANE_GROUP_MAIN)
     launch(review, "T-a", "wf-a")

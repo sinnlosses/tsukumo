@@ -20,7 +20,8 @@ export type SessionWorkflowFields = {
   readonly workflowProgress: readonly WorkflowProgress[]
   /**
    * ワークフロースクリプトごとの図の材料（エージェントのインスタンスごとの写しと直近の手順）。{@link workflowSteps}・{@link workflowProgress} とは別の格納先で、ピルの一文は読まない。
-   * 源は `workflow-progress`（顔ぶれにあるものだけ。`withWorkflowRunProgress`）と `workflow-step-started`・`workflow-step-finished`。
+   * 源は `workflow-progress`（顔ぶれにあるものだけ。`withWorkflowRunProgress`）と `workflow-step-started`・`workflow-step-finished`・`lane-speech`。
+   * レーンの声（`latestSpeech`）は、今のレーン（`currentLaneWorkPlans`）の `run` で引く。会話を消したあとの写しには、もう無いレーンの声が残る。
    * `background-tasks-changed` で顔ぶれから外れても捨てずに終わった印（`ended`）を付け、`request` で終わった印のものだけを捨て、`session-ended` で空にする。
    */
   readonly workflowRuns: readonly WorkflowRun[]

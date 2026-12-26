@@ -64,6 +64,20 @@ describe("preToolUseHooks（レーンの委譲ゲート）", () => {
     expect(await runPreToolUse("Bash", { command: "ls" }, "agent-b", ports(review))).toEqual({})
   })
 
+  it("speak は、委譲先の呼び出しだけを agent と呼び出しの ID で預け、入力も可否も変えない", async () => {
+    const held: unknown[] = []
+    const setup = {
+      holdLaneCall: (call: unknown) => {
+        held.push(call)
+      },
+    }
+    const speak = (agentId?: string) =>
+      runPreToolUse("mcp__tsukumo__speak", { text: "架空の声" }, agentId, setup)
+
+    expect([await speak(), await speak("agent-b")]).toEqual([{}, {}])
+    expect(held).toEqual([{ agentId: "agent-b", toolUseId: "t-1" }])
+  })
+
   it("行き先が lane の phase_result は、step も phase も無い入力に、そのレーンの phaseIds にある agent のフェーズを step として補う", async () => {
     const review = reviewWithFinishedLaneA()
 

@@ -22,7 +22,8 @@ export type SpeakCalledEvent = {
 
 /**
  * メインの `speak` が描かれた印。サーバの中だけで流れ、`CallReview.pass` が `speech` の直後に足す。
- * 委譲先の `speak` は `speech` のまま出どころが分からないので、メインのものだけを数える記録（トークン消費）がこの印を読む。
+ * `Agent` ツールの委譲先の `speak` も `speech` で届き、出どころが分からないので、メインのものだけを数える記録（トークン消費）がこの印を読む。
+ * レーンの委譲先の `speak` は `speech` にならず、`lane-speech` で届く。
  * 畳み込みの姿は変えず、ブラウザへも配らない。
  */
 export type SpeakDrawnEvent = { readonly kind: "speak-drawn" }

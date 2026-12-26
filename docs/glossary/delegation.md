@@ -85,11 +85,13 @@
 
 - **英語識別子**: `Lane`（タスクと実行の組。タスクは `taskId`、実行は `run`）、`LaneTaskId`（レーンのタスクの ID の型。SDK のバックグラウンドタスクの `TaskId` と混ぜない）、
   `lane-started`（isolated の `Workflow` の起動が走り出し、**レーンのワークプラン**を作ったイベント）、`lane-returned`（委譲先の `phase_result` がレーンのワークプランを動かしたイベント）、
+  `lane-speech`（レーンの委譲先の `speak` のイベント。レーン・文・表情を運ぶ）、`latestSpeech`（`WorkflowRun` の欄。レーンの委譲先が最後に言った1件）、
   `laneStatusOf`（レーンのワークプランの位置・実行の終わり・メインの並列のフェーズの済んだ名前から導くレーンの状態）、
   `LaneStatus`（レーンの状態の型。`running`・`awaiting-merge`・`merged`・`stopped`）
 - **定義**: 1つの会話の中で並行に進めるタスク1件と、それに割り当てた作業ツリーとワークフロースクリプトの実行の組。
   tsukumo はタスクの ID を tw の登録簿から読まず、isolated の `Workflow` の起動の入力（`args.taskId`）から受け取る
   （`docs/architecture/adr/0129-parallel-lanes-in-one-conversation.md`「1. レーン」）
 - **注記**: `phase_result` の行き先は、呼んだ agent の `agent_id` → 実行 → レーンの順に解く。写しが未着で agent が解けないときは、レーンの実行が走っているあいだだけ agent ごとに1回差し戻す。
-  レーンの返却は、メインのワークプランの返却の数・まとめ・飛ばした印を動かさない（`docs/architecture/adr/0130-lane-progress-contract-and-pill-dropdown.md` 論点 1・2）
+  レーンの返却は、メインのワークプランの返却の数・まとめ・飛ばした印を動かさない（`docs/architecture/adr/0130-lane-progress-contract-and-pill-dropdown.md` 論点 1・2）。
+  レーンの委譲先の `speak` も同じ順にレーンへ解き、メインの吹き出しには出さない（`docs/architecture/adr/0178-lane-speech-origin.md`）
 - **避ける言い方**: 並列の実行（**並列のフェーズ**と紛れる）、トラック

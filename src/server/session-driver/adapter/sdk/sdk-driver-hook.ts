@@ -75,6 +75,7 @@ export function driverHooks({
             latestPlan: callReview.latestPlan,
             workflowAgentPhase: callReview.workflowAgentPhase,
             routePhaseResult: callReview.routePhaseResult,
+            holdLaneCall: callReview.holdLaneCall,
             holdLaunch: callReview.holdLaunch,
             runningLaneTaskIds: callReview.runningLaneTaskIds,
             reviewByGrant: denials.review,

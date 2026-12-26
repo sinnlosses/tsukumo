@@ -1,7 +1,6 @@
 // 仕事のときだけ載る `work_plan` / `phase_result` / `question_brief` / `permission_request` ツール。
 
 import { tool } from "@anthropic-ai/claude-agent-sdk"
-import { isPlainObject } from "remeda"
 import { z } from "zod"
 
 import {
@@ -9,7 +8,6 @@ import {
   questionBriefSchema,
 } from "../../../../shared/session-driver/question-brief.ts"
 import type { SessionEvent } from "../../../../shared/session/session-event.ts"
-import { parseToolUseId, type ToolUseId } from "../../../../shared/session/tool-use-id.ts"
 import { workPlanShape } from "../../../../shared/session/work-plan.ts"
 import {
   PERMISSION_REQUEST_TOOL_NAME,
@@ -48,6 +46,7 @@ import {
   PERMISSION_REQUEST_TOOL_DESCRIPTION,
   permissionRequestReply,
 } from "../../core/denial-grant.ts"
+import { toolUseIdOfCall } from "./sdk-tool-use-id.ts"
 
 /**
  * ワークプランを受け取るツール。引数の形は shared の `workPlanShape` に説明文を足したもの。
@@ -150,17 +149,3 @@ export function questionBriefTool(
     },
   )
 }
-
-/**
- * MCP の handler の第2引数から、Claude Code がツールの呼び出しに付ける ID（`_meta["claudecode/toolUseId"]`。公開の型に無い）を読む。
- * 無ければ undefined。
- */
-function toolUseIdOfCall(extra: unknown): ToolUseId | undefined {
-  if (!isPlainObject(extra)) {
-    return undefined
-  }
-  const { _meta: meta } = extra
-  return isPlainObject(meta) ? parseToolUseId(meta[TOOL_USE_ID_META_KEY]) : undefined
-}
-
-const TOOL_USE_ID_META_KEY = "claudecode/toolUseId"

@@ -1,5 +1,6 @@
 // セッションの出来事（`SessionEvent`）のうち、ワークプラン・委譲先・ツール・バックグラウンドタスクに関するものの型。
 
+import type { Expression } from "../character-pack/expression.ts"
 import type { BackgroundTask } from "../session-driver/background-task.ts"
 import type { TaskId } from "../session-driver/task-id.ts"
 import type { DelegateReturn } from "./delegate-return.ts"
@@ -53,6 +54,16 @@ export type DelegateEvent =
    * レーンの委譲先が `phase_result` でレーンのワークプランを動かした。`delegate-returned` と同じく `CallReview.pass` は通らない。
    */
   | { readonly kind: "lane-returned"; readonly lane: Lane; readonly handback: DelegateReturn }
+  /**
+   * レーンの委譲先が `speak` を呼び、語彙の判定を通った。`lane-returned` と同じく `CallReview.pass` は通らない。
+   * メインの吹き出しにも会話のアーカイブにも出さない。
+   */
+  | {
+      readonly kind: "lane-speech"
+      readonly lane: Lane
+      readonly text: string
+      readonly expression: Expression
+    }
   /**
    * バックグラウンドタスクの完了・失敗・停止の知らせが届いた（SDK の `system` / `task_notification` の `task_id`）。サーバの中だけで流れる。
    * `task_notification` に `task_type` は無いので、ワークフロースクリプトのものかは `workflow-started` の `taskId` との突き合わせで決める。

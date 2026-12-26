@@ -29,10 +29,10 @@ describe("preToolUseHooks（matcher で当てるツールを分ける）", () =>
     expect(hitCount("ToolSearch")).toBe(0)
   })
 
-  it("phase_result 以外の tsukumo のツールにも当たらない", () => {
-    expect(hitCount("mcp__tsukumo__speak")).toBe(0)
+  it("tsukumo のツールには、phase_result と speak のそれぞれのフックだけが当たる", () => {
     expect(hitCount("mcp__tsukumo__report")).toBe(0)
     expect(hitCount("mcp__tsukumo__phase_result")).toBe(1)
+    expect(hitCount("mcp__tsukumo__speak")).toBe(1)
   })
 
   it("外部のツールには委譲ゲートと一度だけの許可の照合が当たり、Agent・Edit・Write にはそれぞれのフックも当たる。Bash の照合は差し替えのフックが兼ねる", () => {
