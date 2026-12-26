@@ -36,7 +36,7 @@ pnpm run test:e2e:update  # DOM・手続き応答の型・セッションイベ�
 
 ## Git運用
 
-- 作業ツリーを分けるのは orca で、tsukumo は起こしたディレクトリでそのまま動く
+- 作業ツリーを分けるのは人とハブ（`bin/tsukumo-hub`）で、tsukumo は起こしたディレクトリでそのまま動く
 - 自分でブランチを切らない。レーン（`tw claim --lane`）の枝と作業ツリーだけは tw が作成し、マージか解放で削除する。コミットはいま居るブランチへ積む。`main` へ送る以外で、他の作業ツリーへ `reset` / `branch -d` を走らせない
 - 検証が済んだら、聞かずにコミットして `main` まで送る（未コミットのまま待つと別のセッションに消される）。タスクは `tw ship`、それ以外は `pnpm run ship`
 - push は頼まれたときだけ。新しい作業ツリーの立ち上げは人がやる（レーンは上の例外）
@@ -44,4 +44,4 @@ pnpm run test:e2e:update  # DOM・手続き応答の型・セッションイベ�
 ## 承認が要ること
 
 外部への公開・送信（`tw` が行う GitHub の `sinnlosses/tsukumo` の Issue・label と Project 1 への書き込みは除く）、破壊的な git 操作、認証情報や権限の変更、`~/.claude/settings.json` などグローバル設定の書き換え、グローバルなツールの導入は、人間の承認を得てから行う。起こしてよい外部コマンドは `test/architecture/outside-world.test.ts` の `ALLOWED_COMMANDS` が正典。
-`~/.claude/settings.json` の hooks と statusLine は orca が専有しているので、足すときは既存エントリを壊さず追記する。
+`~/.claude/settings.json` の hooks と statusLine を足すときは、既存エントリを壊さず追記する。
