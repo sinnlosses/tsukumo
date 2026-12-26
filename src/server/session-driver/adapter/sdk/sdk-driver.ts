@@ -20,6 +20,7 @@ import { createCallReview } from "../../core/call-review.ts"
 import { createDenialGrants } from "../../core/denial-grant.ts"
 import { createExternalToolMark } from "../../core/external-tool-mark.ts"
 import { createInterruptMark } from "../../core/interrupt-mark.ts"
+import { pastedPromptText } from "../../core/pasted-content.ts"
 import { createPendingAnswerQueue, type PendingAnswerQueue } from "../../core/pending-answer.ts"
 import { progressNudgeSendText } from "../../core/progress-nudge.ts"
 import { createPromptDelayWatch } from "../../core/prompt-delay.ts"
@@ -216,11 +217,15 @@ export function startSdkDriver(given: SessionDriverOptions): AwakeDriver {
       const uuid = handOffPrompt({
         now: options.now,
         watch: delayWatch,
-        push: () =>
-          push(
-            opening === "aside" ? asidePromptText(prompt.text, target?.label) : prompt.text,
+        push: () => {
+          const text = pastedPromptText(prompt.text, prompt.pastes ?? [], () =>
+            randomUUID().slice(0, 4),
+          )
+          return push(
+            opening === "aside" ? asidePromptText(text, target?.label) : text,
             attachmentBlocks(prompt),
-          ),
+          )
+        },
         record: () => emitTurnOpening(promptOpeningEvent(opening, prompt, target)),
       })
       ledgerIntake.noteSent(uuid, opening, target?.key)

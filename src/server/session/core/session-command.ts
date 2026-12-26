@@ -132,6 +132,7 @@ export function sessionCommands(ports: SessionCommandPorts): SessionCommandTable
               text: input.text,
               images: ports.promptImageShelf.shelve(input.images),
               documents: input.documents,
+              ...(input.pastes !== undefined && { pastes: input.pastes }),
             },
             promptOpening(input.routing, session.state()),
             input.routing === "ask" ? input.target : undefined,

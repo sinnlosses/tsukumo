@@ -29,6 +29,8 @@ export type PromptAttachmentModel = {
   readonly images: readonly PromptImage[]
   /** 添えた文書（送るまでの間だけ持つ）。 */
   readonly documents: readonly PromptDocument[]
+  /** 貼り付けた文（改行は `\n`。送るまでの間だけ持つ）。入力欄の字は書き換わりうるので、送る文に残るものは送るときに選ぶ。 */
+  readonly pastes: readonly string[]
   /** 直前の取り込みで添えなかった分の知らせ（落とした分があるときだけ）。 */
   readonly dropNotice?: string
   /** ファイルを掴んだまま入力欄の枠の上にあるか。 */
@@ -49,12 +51,22 @@ export type PromptAttachmentModel = {
   readonly dismissDropNotice: () => void
   /** 送った・送信を諦めたときに呼ぶ（送った時点で原寸を手放す。札が消え、以降どこからも開けない）。 */
   readonly reset: () => void
-  /** 届かなかった依頼の添付を戻す。戻すまでに添えたものがあれば、そちらを残して戻さない。 */
-  readonly restore: (images: readonly PromptImage[], documents: readonly PromptDocument[]) => void
+  /** 貼り付けた文だけを手放す（質問への答えには載せないので、添付は残す）。 */
+  readonly resetPastes: () => void
+  /**
+   * 届かなかった依頼の添付と貼り付けた文を戻す。戻すまでに添えた添付があれば、そちらを残して戻さない。
+   * 貼り付けた文は、下書きが末尾に足されるのに合わせて、いまの分と合わせる。
+   */
+  readonly restore: (
+    images: readonly PromptImage[],
+    documents: readonly PromptDocument[],
+    pastes: readonly string[],
+  ) => void
 }
 
 export function usePromptAttachment(args: UsePromptAttachmentArgs): PromptAttachmentModel {
   const [tray, setTray] = useState<PromptAttachmentTray>(EMPTY_TRAY)
+  const [pastes, setPastes] = useState<readonly string[]>([])
   const [filesOver, setFilesOver] = useState(false)
   const fileInputRef = useRef<HTMLInputElement | null>(null)
 
@@ -86,6 +98,7 @@ export function usePromptAttachment(args: UsePromptAttachmentArgs): PromptAttach
     fileInputRef,
     images: tray.images,
     documents: tray.documents,
+    pastes,
     dropNotice: tray.drop === undefined ? undefined : promptAttachmentDropText(tray.drop),
     filesOver,
     onRemoveImage: (index) => {
@@ -103,6 +116,10 @@ export function usePromptAttachment(args: UsePromptAttachmentArgs): PromptAttach
     onPaste: (event) => {
       const files = [...(event.clipboardData?.files ?? [])]
       if (files.length === 0) {
+        const text = (event.clipboardData?.getData("text/plain") ?? "").replace(/\r\n?/g, "\n")
+        if (text !== "") {
+          setPastes((current) => [...current, text])
+        }
         return
       }
       // ファイルを貼ったときだけ既定の貼り付けを止める（文字の貼り付けはそのまま通す）。
@@ -151,8 +168,13 @@ export function usePromptAttachment(args: UsePromptAttachmentArgs): PromptAttach
     dismissDropNotice,
     reset: () => {
       setTray(EMPTY_TRAY)
+      setPastes([])
     },
-    restore: (images, documents) => {
+    resetPastes: () => {
+      setPastes([])
+    },
+    restore: (images, documents, unsentPastes) => {
+      setPastes((current) => [...unsentPastes, ...current])
       setTray((current) =>
         current.images.length + current.documents.length === 0 ? { images, documents } : current,
       )

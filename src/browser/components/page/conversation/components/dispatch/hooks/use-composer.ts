@@ -78,8 +78,11 @@ export type ComposerModel = {
   }
   /** 入力欄の頭の箱のバッジ。 */
   readonly mapBox: { readonly badge?: MapBoxBadgeValue; readonly onRemove: () => void }
-  /** 添付まわりは `PromptAttachmentModel` のまま（`reset`・`restore`・`dismissDropNotice` は container の中だけで使うので外へは出さない）。 */
-  readonly promptAttachment: Omit<PromptAttachmentModel, "reset" | "restore" | "dismissDropNotice">
+  /** 添付まわりは `PromptAttachmentModel` のまま（貼り付けた文と、手放す・戻す・知らせを消す操作は container の中だけで使うので外へは出さない）。 */
+  readonly promptAttachment: Omit<
+    PromptAttachmentModel,
+    "pastes" | "reset" | "resetPastes" | "restore" | "dismissDropNotice"
+  >
   /** 質問の答え待ちのあいだ札があるときの知らせ（字の答えには添付が載らず、次の依頼まで入力欄に残る）。 */
   readonly attachmentHeldNotice?: string
   /** `<textarea>` の上の帯（質問に答えている間だけ出る）。 */
@@ -133,7 +136,9 @@ export function useComposer(): ComposerModel {
     },
   })
   const {
+    pastes,
     reset: resetPromptAttachment,
+    resetPastes,
     restore: restorePromptAttachment,
     dismissDropNotice,
     ...promptAttachment
@@ -156,8 +161,10 @@ export function useComposer(): ComposerModel {
     mapBadge,
     images: promptAttachment.images,
     documents: promptAttachment.documents,
+    pastes,
     restorePromptAttachment,
     resetPromptAttachment,
+    resetPastes,
     resetSuggestion: suggestion.reset,
     surfaceRef,
     keepDraft: editing.keepDraft,

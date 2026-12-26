@@ -243,6 +243,17 @@ describe("toRestoredEvents", () => {
     ])
   })
 
+  it("貼り付けを包んだ依頼と補足メッセージは、タグの無い文に組み直す", () => {
+    const pasted =
+      '\n<pasted_content id="0a1b">\n架空の1行目\n架空の2行目\n</pasted_content id="0a1b">\n'
+    const messages = [userMessage(pasted), userMessage(asidePromptText(`架空の前置き${pasted}`))]
+
+    const texts = eventsOf(messages).flatMap((event) =>
+      event.kind === "request" || event.kind === "aside" ? [event.text] : [],
+    )
+    expect(texts).toEqual(["架空の1行目\n架空の2行目", "架空の前置き架空の1行目\n架空の2行目"])
+  })
+
   it("進みの差し込みの包みは依頼に戻さず、続きのターンの始まりにする", () => {
     const messages = [
       withFields(userMessage("架空の依頼"), { origin: { kind: "human" } }),

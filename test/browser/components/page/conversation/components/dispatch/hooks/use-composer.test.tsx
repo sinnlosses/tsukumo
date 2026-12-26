@@ -36,6 +36,23 @@ const FIXTURE_COMMANDS = {
   ],
 } satisfies Partial<SessionState>
 
+/** 文字列を持つ架空のクリップボード。 */
+function textClipboard(text: string): DataTransfer {
+  const clipboard = new DataTransfer()
+  clipboard.setData("text/plain", text)
+  return clipboard
+}
+
+/** 入力欄への貼り付け（文字は入力欄のサーフェスが入れるので、下書きは別に打つ）。 */
+function paste(
+  result: { readonly current: ReturnType<typeof useComposer> },
+  clipboardData: DataTransfer,
+): void {
+  act(() => {
+    result.current.promptAttachment.onPaste({ clipboardData, preventDefault: () => {} })
+  })
+}
+
 describe("useComposer のプレースホルダ", () => {
   it("キャラクターの名前があれば依頼先に入れ、無ければ名前を使わない", () => {
     const named = renderUseComposer({
@@ -230,6 +247,34 @@ describe("useComposer の送信", () => {
       },
     ])
     expect(result.current.input.draft.text).toBe("")
+  })
+
+  it("改行を含む文を貼って送ると、貼った文が `pastes` に載る", () => {
+    const calls: unknown[] = []
+    const { result } = renderUseComposer({}, (command) => calls.push(command))
+    paste(result, textClipboard("架空の1行目\r\n架空の2行目"))
+    type(result, "架空の前置き\n架空の1行目\n架空の2行目")
+
+    press(result, key("Enter", { meta: true }))
+
+    expect(calls).toMatchObject([
+      { procedure: "session.prompt", pastes: ["架空の1行目\n架空の2行目"] },
+    ])
+  })
+
+  it("ファイルの貼り付けと、打つ文から消した貼り付けでは `pastes` の欄を載せない", () => {
+    const calls: unknown[] = []
+    const { result } = renderUseComposer({}, (command) => calls.push(command))
+    const files = textClipboard("架空のファイル名\n架空の2行目")
+    files.items.add(new File(["架空"], "fictional.bin"))
+    paste(result, files)
+    paste(result, textClipboard("架空の消した1行目\n架空の消した2行目"))
+    type(result, "架空のファイル名\n架空の2行目")
+
+    press(result, key("Enter", { meta: true }))
+
+    expect(calls).toHaveLength(1)
+    expect(calls[0]).not.toHaveProperty("pastes")
   })
 
   it("Command+Shift+Enter は新しい依頼として送り、フォームの送信は Command+Enter と同じ送り方", () => {

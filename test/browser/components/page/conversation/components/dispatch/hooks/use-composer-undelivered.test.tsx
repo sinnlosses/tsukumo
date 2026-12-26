@@ -77,6 +77,31 @@ describe("useComposer の届かなかった依頼", () => {
     expect(result.current.mapBox.badge?.id).toBe("架空の箱")
   })
 
+  it("届かなかった依頼を送り直すと、同じ `pastes` が載る", async () => {
+    const calls: unknown[] = []
+    const { result } = renderUseComposer({}, (command) => {
+      calls.push(command)
+      return calls.length === 1 ? Promise.reject(new Error("架空の切断")) : undefined
+    })
+    const clipboardData = new DataTransfer()
+    clipboardData.setData("text/plain", "架空の1行目\n架空の2行目")
+    act(() => {
+      result.current.promptAttachment.onPaste({ clipboardData, preventDefault: () => {} })
+    })
+    type(result, "架空の1行目\n架空の2行目")
+    press(result, key("Enter", { meta: true }))
+    await waitFor(() => {
+      expect(result.current.input.draft.text).toBe("架空の1行目\n架空の2行目")
+    })
+
+    press(result, key("Enter", { meta: true }))
+
+    expect(calls).toMatchObject([
+      { pastes: ["架空の1行目\n架空の2行目"] },
+      { pastes: ["架空の1行目\n架空の2行目"] },
+    ])
+  })
+
   it("戻すまでに打った字は上書きせず、改行1つを挟んで末尾に足す", async () => {
     const refusal = Promise.withResolvers<never>()
     const { result } = renderUseComposer({}, (command) =>

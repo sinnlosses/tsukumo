@@ -105,6 +105,12 @@ describe("コマンドの契約の入力（受け付ける形）", () => {
     ).toMatchObject({ routing: "aside-while-working" })
   })
 
+  it("prompt は貼り付けた文を受け付ける", () => {
+    const pastes = ["架空の1行目\n架空の2行目"]
+
+    expect(parseInput("session.prompt", { text: "架空の依頼", pastes })).toMatchObject({ pastes })
+  })
+
   it("送り方 ask は指した所を伴うときだけ受け付ける", () => {
     const target = {
       label: { section: "架空の節", component: "架空の表", row: "架空の行" },
@@ -253,6 +259,11 @@ describe("コマンドの契約の入力（落とす形）", () => {
     ["prompt の routing が知らない値", "session.prompt", { text: "架空の依頼", routing: "aside" }],
     ["空白だけの依頼", "session.prompt", { text: "   " }],
     ["上限を超えた依頼", "session.prompt", { text: "あ".repeat(20_001) }],
+    [
+      "貼り付けた文の字数の和が上限を超えた依頼",
+      "session.prompt",
+      { text: "架空の依頼", pastes: ["あ".repeat(10_000), "あ".repeat(10_001)] },
+    ],
     [
       "枚数が上限を超えた依頼（1枚だけ落とさず、コマンドごと受け付けない）",
       "session.prompt",

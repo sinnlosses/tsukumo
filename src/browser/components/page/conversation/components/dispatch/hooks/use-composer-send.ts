@@ -16,7 +16,7 @@ import {
 import { useNewSessionReturn } from "../../../../../../stores/new-session-return.ts"
 import { useSession } from "../../../../../../stores/session.ts"
 import type { InquiryModel } from "../../../domain/inquiry-answer.ts"
-import { sendableText } from "../../../domain/sendable-text.ts"
+import { sendablePastes, sendableText } from "../../../domain/sendable-text.ts"
 import { isClearWithArgs } from "../../../domain/slash-clear.ts"
 import { useAwaySeam } from "../../../stores/away-seam.ts"
 import { EMPTY_DRAFT, useComposerDraft, type Draft } from "../../../stores/composer-draft.ts"
@@ -35,12 +35,15 @@ type UseComposerSendArgs = {
   readonly mapBadge?: MapBoxBadgeValue
   readonly images: readonly PromptImage[]
   readonly documents: readonly PromptDocument[]
-  /** 届かなかった依頼の添付を戻す。 */
+  readonly pastes: readonly string[]
+  /** 届かなかった依頼の添付と貼り付けた文を戻す。 */
   readonly restorePromptAttachment: (
     images: readonly PromptImage[],
     documents: readonly PromptDocument[],
+    pastes: readonly string[],
   ) => void
   readonly resetPromptAttachment: () => void
+  readonly resetPastes: () => void
   readonly resetSuggestion: () => void
   readonly surfaceRef: RefObject<ComposerSurface | null>
   readonly keepDraft: (draft: Draft) => void
@@ -85,6 +88,7 @@ export function useComposerSend(args: UseComposerSendArgs): ComposerSendModel {
     if (inquiry.kind === "question") {
       // 質問に答えている間は依頼として送らない（打った字はいま見ている1問の答えになる）。
       inquiry.onAnswerWithText(sendable)
+      args.resetPastes()
     } else if (isClearWithArgs(sendable)) {
       setBlockedClearText(draft.text)
       return
@@ -111,17 +115,25 @@ export function useComposerSend(args: UseComposerSendArgs): ComposerSendModel {
       draft,
       images: args.images,
       documents: args.documents,
+      pastes: args.pastes,
       badge: mapBadge,
     }
+    const pastes = sendablePastes(unsent.pastes, text)
     const result = await dispatchAwaited((client) =>
-      client.session.prompt({ text, images: unsent.images, documents: unsent.documents, routing }),
+      client.session.prompt({
+        text,
+        images: unsent.images,
+        documents: unsent.documents,
+        routing,
+        ...(pastes.length > 0 && { pastes }),
+      }),
     )
     if (result.kind === "ok") {
       return
     }
     appendToDraft(unsent.draft.text)
     args.keepDraft(useComposerDraft.getState().draft)
-    args.restorePromptAttachment(unsent.images, unsent.documents)
+    args.restorePromptAttachment(unsent.images, unsent.documents, unsent.pastes)
     if (unsent.badge !== undefined) {
       restoreMapBadge(unsent.badge)
     }

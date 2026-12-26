@@ -162,6 +162,8 @@ export type OutgoingPrompt = {
   readonly text: string
   readonly images: readonly ShelvedPromptImage[]
   readonly documents: readonly PromptDocument[]
+  /** 入力欄に貼り付けた文。モデルへ送る文の包みにだけ使い、イベントには載せない。 */
+  readonly pastes?: readonly string[]
 }
 
 export type SessionDriver = {

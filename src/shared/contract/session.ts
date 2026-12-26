@@ -40,10 +40,16 @@ export const MAX_PROMPT_TEXT_LENGTH = 20_000
 /** JSON が文面の1字（UTF-16 のコード単位）に使う最大のバイト数（`\uXXXX`）。 */
 const MAX_JSON_BYTES_PER_CHARACTER = 6
 
+/** 依頼1件に載せる貼り付けた文の件数の上限。字数の和の上限は `MAX_PROMPT_TEXT_LENGTH`。 */
+export const MAX_PROMPT_PASTES = 100
+
 /** 添付を件数の上限まで画像にした依頼が最大になる（文書はコピーを持たないぶん画像より小さい）。data URL は1字が1バイト。 */
 const MAX_PROMPT_MESSAGE_BYTES =
   (MAX_PROMPT_IMAGE_DATA_URL_LENGTH + MAX_PROMPT_IMAGE_THUMBNAIL_DATA_URL_LENGTH) *
     MAX_PROMPT_ATTACHMENTS +
+  // 文面
+  MAX_PROMPT_TEXT_LENGTH * MAX_JSON_BYTES_PER_CHARACTER +
+  // 貼り付けた文（字数の和が文面の上限まで）
   MAX_PROMPT_TEXT_LENGTH * MAX_JSON_BYTES_PER_CHARACTER
 
 const MEBIBYTE = 1024 * 1024
@@ -85,6 +91,16 @@ const promptBase = z
     // 添えないのが普通なので、field ごと省いた形も受け取って空に畳む（添付を知らない送り手から届いても弾かない）。
     images: z.array(promptImageSchema).max(MAX_PROMPT_ATTACHMENTS).readonly().default([]),
     documents: z.array(promptDocumentSchema).max(MAX_PROMPT_ATTACHMENTS).readonly().default([]),
+    // 入力欄に貼り付けた文。`text` のどこが貼り付けかをサーバが照らすためのもの。
+    pastes: z
+      .array(z.string().max(MAX_PROMPT_TEXT_LENGTH))
+      .max(MAX_PROMPT_PASTES)
+      .refine(
+        (pastes) =>
+          pastes.reduce((total, paste) => total + paste.length, 0) <= MAX_PROMPT_TEXT_LENGTH,
+      )
+      .readonly()
+      .optional(),
   })
   .refine(({ images, documents }) => images.length + documents.length <= MAX_PROMPT_ATTACHMENTS)
 

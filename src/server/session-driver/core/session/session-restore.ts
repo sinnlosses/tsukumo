@@ -23,6 +23,7 @@ import { asideReadingOf } from "../aside-prompt.ts"
 import { createCallReview } from "../call-review.ts"
 import { isDenialNoticePrompt } from "../denial-grant.ts"
 import { toSessionEvents } from "../message/sdk-message.ts"
+import { withoutPastedContent } from "../pasted-content.ts"
 import { isProgressNudgePrompt } from "../progress-nudge.ts"
 import type { InputLedger, LedgeredInputKind, LedgeredTurn } from "./input-ledger.ts"
 
@@ -106,7 +107,7 @@ export function restoredMessageEvents(
       return [
         {
           kind: "aside",
-          text: reading?.text ?? text,
+          text: withoutPastedContent(reading?.text ?? text),
           images: [],
           documents: restoredPromptDocuments(message),
           ...(reading?.targetParts === undefined || key === undefined
@@ -116,9 +117,24 @@ export function restoredMessageEvents(
       ]
     }
     case "request":
-      return [{ kind: "request", text, images: [], documents: restoredPromptDocuments(message) }]
+      return [
+        {
+          kind: "request",
+          text: withoutPastedContent(text),
+          images: [],
+          documents: restoredPromptDocuments(message),
+        },
+      ]
     case "resent-request":
-      return [{ kind: "request", text, images: [], documents: [], resent: true }]
+      return [
+        {
+          kind: "request",
+          text: withoutPastedContent(text),
+          images: [],
+          documents: [],
+          resent: true,
+        },
+      ]
   }
 }
 

@@ -1,3 +1,7 @@
+import {
+  MAX_PROMPT_PASTES,
+  MAX_PROMPT_TEXT_LENGTH,
+} from "../../../../../shared/contract/session.ts"
 import { isBlankText } from "../../../../../shared/utils/blank-text.ts"
 
 const SEGMENTER = new Intl.Segmenter(undefined, { granularity: "grapheme" })
@@ -15,6 +19,24 @@ export function sendableText(text: string): string | undefined {
   }
   const firstLineStart = graphemes.lastIndexOf("\n", first) + 1
   return graphemes.slice(firstLineStart, graphemes.findLastIndex(isShown) + 1).join("")
+}
+
+/**
+ * 貼り付けた文のうち、送る文に残っているもの（前後の空白は照らさない）。
+ * 契約の件数と字数の和の上限を超える分は飛ばす。
+ */
+export function sendablePastes(pastes: readonly string[], text: string): readonly string[] {
+  return pastes.reduce<{ readonly picked: readonly string[]; readonly length: number }>(
+    ({ picked, length }, paste) => {
+      const body = paste.trim()
+      const fits =
+        picked.length < MAX_PROMPT_PASTES && length + paste.length <= MAX_PROMPT_TEXT_LENGTH
+      return body !== "" && text.includes(body) && fits
+        ? { picked: [...picked, paste], length: length + paste.length }
+        : { picked, length }
+    },
+    { picked: [], length: 0 },
+  ).picked
 }
 
 function isShown(grapheme: string): boolean {

@@ -13,14 +13,15 @@ import {
 const MEBIBYTE = 1024 * 1024
 
 describe("SOCKET_MESSAGE_LIMIT", () => {
-  it("必要量は、件数の上限まで添えた最大の画像と、すべて逃がされた最大の文面の和", () => {
+  it("必要量は、件数の上限まで添えた最大の画像と、すべて逃がされた最大の文面と貼り付けた文の和", () => {
     const largestImage =
       MAX_PROMPT_IMAGE_DATA_URL_LENGTH + MAX_PROMPT_IMAGE_THUMBNAIL_DATA_URL_LENGTH
     // JSON が1字を最も長く書く形（`\uXXXX`）。
     const largestText = JSON.stringify("\u0000".repeat(MAX_PROMPT_TEXT_LENGTH)).length - 2
 
     expect(SOCKET_MESSAGE_LIMIT.requiredBytes).toBe(
-      largestImage * MAX_PROMPT_ATTACHMENTS + largestText,
+      // 貼り付けた文は、字数の和が文面の上限まで。
+      largestImage * MAX_PROMPT_ATTACHMENTS + largestText * 2,
     )
   })
 
