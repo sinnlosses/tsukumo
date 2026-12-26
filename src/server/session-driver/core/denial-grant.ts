@@ -192,7 +192,7 @@ export function createDenialGrants(handlers: DenialGrantHandlers): DenialGrants 
 
 /** モデルがお願いを申し出るツールの説明。 */
 export const PERMISSION_REQUEST_TOOL_DESCRIPTION =
-  "自動判定に止められた呼び出しを別の手で回避できなかったときだけ、その直後（ほかの止められる呼び出しより前）に呼ぶ。直前に止められた呼び出し1件を、画面の「一度だけ許可」「断る」のお願いに出す。回避できたときは呼ばない。"
+  "自動判定に止められた呼び出しを別の手で回避できなかったときだけ、お願いしたい呼び出しを最後に実行し、その直後（ほかの止められる呼び出しより前）に呼ぶ。直前に止められた呼び出し1件を、画面の「一度だけ許可」「断る」のお願いに出す。回避できたときは呼ばない。"
 
 /** お願いを申し出たときの返事。`shown` は画面へ知らせたか。 */
 export function permissionRequestReply(shown: boolean): {
@@ -206,7 +206,7 @@ export function permissionRequestReply(shown: boolean): {
     }
   }
   return {
-    text: "直前に止められた呼び出しをお願いに出した。答えは <tsukumo-permission> で包まれた発言で届く。待つあいだに進められる作業が無ければ、ターンを終えてよい。",
+    text: "直前に止められた呼び出しをお願いに出した。答えは <tsukumo-permission> で包まれた発言で届く。待つあいだに進められる作業が無ければ、`report` も本文も書かずにターンを終える。依頼は、答えが届いたあとの続きで作業を完了してから `report` で閉じる。",
     isError: false,
   }
 }
