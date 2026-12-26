@@ -36,8 +36,7 @@
   font-family: var(--font-mono);
   letter-spacing: 0;
 }
-/* 切り替えの2つの側（件数は2桁まで）と畳む口が頭の行に収まらない列の中身の幅では、件数を出さない。
-   収まらないまま出すと、切り替えが横に転がり、送りボタンが側の名前に重なる。 */
+/* 切り替えの2つの側（件数は2桁まで）と畳む口が頭の行に収まらない列の中身の幅では、件数を出さない。 */
 @container outline-nav (max-width: 210px) {
   .outline-count {
     display: none;
@@ -272,7 +271,12 @@
   min-height: 30.4px;
   padding: var(--space-2xs) var(--space-xs) var(--space-sm);
 }
-/* 列の幅（既定 234px）に「やり取り n｜セッション n」と口が収まるよう、タブの横の余白を詰める。収まらないとタブが横に転がる。 */
+/* 側の名前が1行に収まらない幅では、2つの側を縦に並べる（横に転がすと送りボタンが名前に重なる）。
+   折り返すのはタブを直に持つ並び。 */
+.outline-side-tabs :has(> [role="tab"]) {
+  flex-wrap: wrap;
+}
+/* 列の幅（既定 234px）に「やり取り n｜セッション n」と口が1行で収まるよう、タブの横の余白を詰める。 */
 .outline-side-tabs [role="tab"] {
   padding-inline: var(--inline-tight);
 }
