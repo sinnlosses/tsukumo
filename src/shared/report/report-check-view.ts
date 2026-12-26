@@ -24,6 +24,12 @@ export type ReportCheckInput = {
   readonly supports?: readonly string[]
 }
 
+/**
+ * 検証1項目の `command` を同じやり取りで打った Bash の回数と、最後の1回の所要時間。
+ * 打っていない・`command` が空白だけなら 0 回・`unknown`。
+ */
+export type ReportCheckRun = { readonly runs: number; readonly duration: MeasuredTime }
+
 /** お願いがあるときの、総括行の印が飛ぶ先（お願いの部品の `id`）。 */
 export type ReportFavorTarget =
   | { readonly kind: "none" }
@@ -102,36 +108,23 @@ export const REPORT_CHECK_PROBLEM_WORDS = {
   unobserved: "確かめていない",
 } as const satisfies Record<ReportCheckProblemStatus, string>
 
-/**
- * 検証結果を値にする。`commandDuration` は `command` から tsukumo が測った所要時間を引く口で、`command` が空白だけの項目には呼ばない。
- */
+/** 検証結果を値にする。`checkRuns` は `rawChecks` と同じ添字の並び。 */
 export function reportChecksView(
   rawChecks: readonly ReportCheckInput[],
-  commandDuration: (command: string) => MeasuredTime,
+  checkRuns: readonly ReportCheckRun[],
   favor: ReportFavorTarget,
-  commandRuns: (command: string) => number,
 ): ReportChecksView {
   if (rawChecks.length === 0) {
     return { kind: "none" }
   }
-  const checks = rawChecks.map(withoutBackticks)
+  const checks = rawChecks.map((check, index) => ({
+    ...withoutBackticks(check),
+    measured: measuredOf(checkRuns[index]),
+  }))
   const passed = checks.filter((check) => check.status === "ok")
   const problemChecks = checks.flatMap((check) =>
     check.status === "ok" ? [] : [{ ...check, status: check.status }],
   )
-  const measure = (
-    check: ReportCheckInput,
-  ): { readonly time: string; readonly recorded: boolean; readonly runCount: number } => {
-    const duration: MeasuredTime =
-      check.command.trim() === "" ? { kind: "unknown" } : commandDuration(check.command)
-    return duration.kind === "known"
-      ? {
-          time: formatElapsed(Math.round(duration.milliseconds / 1000)),
-          recorded: true,
-          runCount: commandRuns(check.command),
-        }
-      : { time: "", recorded: false, runCount: 0 }
-  }
   return {
     kind: "checks",
     summary: {
@@ -149,7 +142,7 @@ export function reportChecksView(
           status: check.status,
           label: check.label,
           figure: check.figure,
-          ...measure(check),
+          ...check.measured,
           viaCommand: check.command.trim() !== "",
           supports: check.supports ?? [],
           detail: check.detail.trim() === "" ? "" : check.detail,
@@ -165,12 +158,24 @@ export function reportChecksView(
         label: check.label,
         labelHead: headIndex === -1 ? check.label : check.label.slice(0, headIndex),
         figure: check.figure,
-        ...measure(check),
+        ...check.measured,
         viaCommand: check.command.trim() !== "",
         supports: check.supports ?? [],
       }
     }),
   }
+}
+
+function measuredOf(
+  run?: ReportCheckRun,
+): Pick<ReportCheckPassedRow, "time" | "recorded" | "runCount"> {
+  return run?.duration.kind === "known"
+    ? {
+        time: formatElapsed(Math.round(run.duration.milliseconds / 1000)),
+        recorded: true,
+        runCount: run.runs,
+      }
+    : { time: "", recorded: false, runCount: 0 }
 }
 
 /** `label`・`figure`・`detail`・`howToVerify` の素の文字に記法は使えないので、バッククォートを落とす（`command` は打った文字列のまま）。 */

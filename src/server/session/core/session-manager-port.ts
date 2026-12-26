@@ -11,6 +11,7 @@ import type { PreviousUsageReview } from "../../../shared/usage/usage-review.ts"
 import type { ChatArchive } from "../../chat/core/archive/chat-archive-port.ts"
 import type { ChatConsolidationSource } from "../../chat/core/consolidation/chat-consolidation-writer.ts"
 import type { DiagnosticLog } from "../../diagnostic/core/diagnostic.ts"
+import type { ReportArchiveWriter } from "../../report/core/archive/report-archive-port.ts"
 import type {
   ReadReportImage,
   ReportImageShelf,
@@ -84,6 +85,8 @@ export type SessionManagerOptions = {
    * 駆動から届いた `report` と新しく登録された質問を受けたときに置き（続きから復元した再生では、記録の集計期間に残った時刻が分かり24時間以内の `report` の画像を、更新時刻がその時刻以前のものだけ読み直して置く）、記録にも答え待ちにも無くなったときに捨てる。
    */
   readonly reportImageShelf: ReportImageShelf
+  /** タスクの最終レポートの保存先へ書く口。いつ・何を書くかは `createReportArchiver` が返す係が決める。 */
+  readonly reportArchive: ReportArchiveWriter
   /** `image` の塊と質問の preview の画像のパスを読む口（cwd から解く）。 */
   readonly readReportImage: ReadReportImage
   /**

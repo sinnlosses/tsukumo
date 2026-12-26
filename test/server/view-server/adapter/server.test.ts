@@ -224,6 +224,7 @@ describe("startViewServer", () => {
       serveItemAsset: noItemAsset,
       findPromptImage: noPromptImage,
       findReportImage: noReportImage,
+      findArchivedReportImage: noReportImage,
       sessions: { entries: () => [], find: () => undefined },
       sessionlessRpcRouter: createRpcRouter(EMPTY_RPC_PORTS),
       token: TOKEN,

@@ -4,6 +4,7 @@
 import { isDeepEqual, omit } from "remeda"
 
 import { hasTaskStatus, type TaskSummaryResult } from "../repository/task-summary.ts"
+import type { BackgroundTask } from "../session-driver/background-task.ts"
 import type { TaskId } from "../session-driver/task-id.ts"
 import type { Lane, LaneStatus, LaneTaskId } from "./lane.ts"
 import { rememberedFold } from "./remembered-fold.ts"
@@ -132,12 +133,8 @@ export function carriedLanesOf(
   const { own, carried } = currentLaneWorkPlans(records)
   const main = currentWorkPlan(records)
   const previousRequest = records.findLast((record) => record.kind === "request")
-  const unsettled = (entry: LaneWorkPlan, merged: boolean): boolean => {
-    const status = laneStatusOf(entry, !runningRuns.has(entry.lane.run), merged)
-    return status === "running" || status === "awaiting-merge"
-  }
-  const keptCarried = carried.filter((entry) =>
-    unsettled(entry, taskMergedIn(tasks, entry.lane.taskId)),
+  const keptCarried = carried.filter(
+    (entry) => !isSettled(entry, runningRuns, taskMergedIn(tasks, entry.lane.taskId)),
   )
   if (previousRequest === undefined) {
     return keptCarried
@@ -146,7 +143,7 @@ export function carriedLanesOf(
   const newlyCarried = own
     .filter(
       (entry) =>
-        unsettled(entry, laneMergedInMain(main, entry.lane.taskId)) &&
+        !isSettled(entry, runningRuns, laneMergedInMain(main, entry.lane.taskId)) &&
         !taskMergedIn(tasks, entry.lane.taskId),
     )
     .map((entry): CarriedLane => ({
@@ -155,6 +152,31 @@ export function carriedLanesOf(
       origin,
     }))
   return [...keptCarried, ...newlyCarried]
+}
+
+/** 動いているワークフロースクリプトの実行。 */
+export function runningRunsOf(backgroundTasks: readonly BackgroundTask[]): ReadonlySet<TaskId> {
+  return new Set(
+    backgroundTasks.filter((task) => task.kind === "workflow").map((task) => task.taskId),
+  )
+}
+
+/** 今のやり取りで決着した（マージしたか、止めた）レーン。今の依頼のレーンが先で、持ち越したレーンが続く。 */
+export function settledLanesOf(
+  records: readonly SessionRecord[],
+  runningRuns: ReadonlySet<TaskId>,
+  tasks: TaskSummaryResult,
+): readonly Lane[] {
+  const { own, carried } = currentLaneWorkPlans(records)
+  const main = currentWorkPlan(records)
+  return [
+    ...own.filter((entry) =>
+      isSettled(entry, runningRuns, laneMergedInMain(main, entry.lane.taskId)),
+    ),
+    ...carried.filter((entry) =>
+      isSettled(entry, runningRuns, taskMergedIn(tasks, entry.lane.taskId)),
+    ),
+  ].map((entry) => entry.lane)
 }
 
 /**
@@ -266,6 +288,16 @@ function laneStep(
     default:
       return advanceWorkPlanTrail(trail, record)
   }
+}
+
+/** 決着した（マージしたか、止めた）レーンか。 */
+function isSettled(
+  entry: LaneWorkPlan,
+  runningRuns: ReadonlySet<TaskId>,
+  merged: boolean,
+): boolean {
+  const status = laneStatusOf(entry, !runningRuns.has(entry.lane.run), merged)
+  return status === "merged" || status === "stopped"
 }
 
 /** 同じタスクのレーンがあればその位置で置き換え、無ければ末尾に足す。 */

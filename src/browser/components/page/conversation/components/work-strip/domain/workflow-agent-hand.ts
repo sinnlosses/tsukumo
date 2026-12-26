@@ -3,13 +3,14 @@
 import { summarizeToolInput } from "../../../../../../../shared/session-driver/tool-summary.ts"
 import type { ModelEffortSupport } from "../../../../../../../shared/session/session-event-setting.ts"
 import { recordTimeAt } from "../../../../../../../shared/session/session-record.ts"
+import { toolDuration } from "../../../../../../../shared/session/tool-record.ts"
 import type {
   WorkflowAgentStep,
   WorkflowRun,
 } from "../../../../../../../shared/session/workflow-run.ts"
 import { formatElapsed, formatMeasured } from "../../../../../../../shared/utils/elapsed-time.ts"
 import { handAgentOf } from "../../../../../../domain/lane-phase.ts"
-import { type TurnStep, toolDuration } from "../../../../../../domain/turn-step.ts"
+import type { TurnStep } from "../../../../../../domain/turn-step.ts"
 import { workflowAgentNameOf } from "../../../../../../domain/workflow-agent-name.ts"
 import {
   type WorkflowDiagramBoxState,

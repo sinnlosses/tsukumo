@@ -2,8 +2,6 @@
 //
 // 経路は `report` の呼び出しの id と、塊に書かれたままのパスの組で棚を引く鍵で、ファイルの場所を読ませる口ではない。
 
-import { z } from "zod"
-
 /** `GET /report-image/<toolUseId>/<path>?t=<起動トークン>` の接頭辞。 */
 export const REPORT_IMAGE_PATH_PREFIX = "/report-image/"
 
@@ -68,7 +66,12 @@ export function parseImageRegion(value: unknown): ImageRegion | undefined {
 /** 経路のパスの部分の長さの上限（デコードした後）。 */
 const MAX_REPORT_IMAGE_ROUTE_PATH_LENGTH = 1024
 
-const reportImageToolUseIdSchema = z.string().regex(/^[A-Za-z0-9_-]{1,128}$/)
+const PATH_SAFE_TOOL_USE_ID_PATTERN = /^[A-Za-z0-9_-]{1,128}$/
+
+/** `toolUseId` を、画像の経路と最終レポートの保存先のパスに組んでよいか。 */
+export function isPathSafeToolUseId(toolUseId: string): boolean {
+  return PATH_SAFE_TOOL_USE_ID_PATTERN.test(toolUseId)
+}
 
 /** スキームか `//` で始まる行き先（外部の URL・`data:`）。 */
 const NOT_LOCAL_URL = /^(?:[A-Za-z][A-Za-z0-9+.-]*:|\/\/)/
@@ -94,14 +97,14 @@ export function readReportImageRoute(
   if (slash < 0) {
     return undefined
   }
-  const toolUseId = reportImageToolUseIdSchema.safeParse(rest.slice(0, slash))
+  const toolUseId = rest.slice(0, slash)
   const path = decodedRoutePart(rest.slice(slash + 1))
-  if (!toolUseId.success || path === undefined) {
+  if (!isPathSafeToolUseId(toolUseId) || path === undefined) {
     return undefined
   }
   return path === "" || path.length > MAX_REPORT_IMAGE_ROUTE_PATH_LENGTH
     ? undefined
-    : { toolUseId: toolUseId.data, path }
+    : { toolUseId, path }
 }
 
 function decodedRoutePart(encoded: string): string | undefined {

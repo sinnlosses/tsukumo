@@ -1,15 +1,16 @@
 // ビューサーバ。
 // ページ・アセット（`/assets` `/vendor` `/character`）の静的配信と、コピーを押したときに引く依頼の画像の原寸（`GET /prompt-image/<id>?t=<起動トークン>`）と、
-// レポートの `image` の塊の画像（`GET /report-image/<toolUseId>/<path>?t=<起動トークン>`）を持つ。画像はどちらも `<img src>` で読むので HTTP のまま。
+// レポートの `image` の塊の画像（`GET /report-image/<toolUseId>/<path>?t=<起動トークン>`）と、
+// 保存した最終レポートに写した画像（`GET /report-archive-image/<ID>/<ファイル名>?t=<起動トークン>`）を持つ。画像はどれも `<img src>` で読むので HTTP のまま。
 // 読み取りの手続きは `/rpc` に載せるだけで、照合は `rpcGuard` のミドルウェアが見る。
 // フレームとコマンドが通る WebSocket は別の境界で、listen 済みのこのサーバに受け口を足す。
 // Vite の開発サーバを差し込んだ起動では、経路の表に無い要求をそちらへ回す（`ViewUi` の `dev`）。
 //
 // 安全のための決まり:
 //   - バインド先は `127.0.0.1` だけ（listen するのはここ）
-//   - 起動トークン（起動ごとの乱数）は `/prompt-image`・`/report-image` と `/rpc` を守る。
+//   - 起動トークン（起動ごとの乱数）は `/prompt-image`・`/report-image`・`/report-archive-image` と `/rpc` を守る。
 //     ページ・同梱物・素材そのものは会話を含まないので、トークンは求めない。
-//     `/prompt-image`・`/report-image` はここの経路の表（`requiresToken`）が、`/rpc` は `rpcGuard` が見る。
+//     画像の3つの経路はここの経路の表（`requiresToken`）が、`/rpc` は `rpcGuard` が見る。
 //     同じ1つを WebSocket の upgrade も見る
 
 import { randomBytes } from "node:crypto"
@@ -24,11 +25,13 @@ import { REPORT_IMAGE_PATH_PREFIX } from "../../../shared/report/report-image.ts
 import { RPC_PATH } from "../../../shared/rpc.ts"
 import { PROMPT_IMAGE_PATH_PREFIX } from "../../../shared/session-driver/prompt-image.ts"
 import type { FoldedGearPreferences } from "../../../shared/session/gear-preference.ts"
+import { REPORT_ARCHIVE_IMAGE_PATH_PREFIX } from "../../../shared/session/report-archive.ts"
 import { BIND_HOST } from "../../../shared/view-server/bind-host.ts"
 import { SESSION_TOKEN_QUERY_NAME } from "../../../shared/view-server/session-socket.ts"
 import { VENDOR_PATH_PREFIX } from "../../../shared/view-server/vendor-asset.ts"
 import { createRpcHandler, type RpcDestination, serveRpc } from "./rpc-bridge.ts"
 import type {
+  FindArchivedReportImage,
   FindPromptImage,
   FindReportImage,
   RpcRouter,
@@ -41,6 +44,7 @@ import {
   ASSET_PATH_PREFIX,
   styleSheetPath,
   uiScriptPath,
+  writeArchivedReportImage,
   writeBundledAsset,
   writeCharacterAsset,
   writeItemAsset,
@@ -76,11 +80,13 @@ export type ViewServerOptions = {
   readonly findPromptImage: FindPromptImage
   /** `/report-image/<toolUseId>/<path>` に配る画像の引き口（棚の `find`）。 */
   readonly findReportImage: FindReportImage
+  /** `/report-archive-image/<ID>/<ファイル名>` に配る画像の引き口（保存先の `findImage`）。 */
+  readonly findArchivedReportImage: FindArchivedReportImage
   /** `/rpc` の読み取りを受けるセッションを番号から引く口。 */
   readonly sessions: RpcDestination["sessions"]
   /** セッションが1件も無いあいだの `/rpc` と、照合に落ちた要求に答えるルータ（{@link RpcRouter}）。 */
   readonly sessionlessRpcRouter: RpcRouter
-  /** 起動トークン（{@link createStartupToken}）。`/prompt-image`・`/report-image` と `/rpc` はこれが合わないと配らない（`/ws` と同じ守り方）。 */
+  /** 起動トークン（{@link createStartupToken}）。会話の中身が写る画像の経路と `/rpc` はこれが合わないと配らない（`/ws` と同じ守り方）。 */
   readonly token: string
   /** 動作中（listen のあと）にサーバそのものが失敗したときに呼ぶ。stderr への1行は変えない。 */
   readonly onRuntimeError: (error: unknown) => void
@@ -269,6 +275,17 @@ const ROUTES = [
         response,
         path.slice(REPORT_IMAGE_PATH_PREFIX.length),
         options.findReportImage,
+      ),
+  },
+  {
+    match: { kind: "prefix", prefix: REPORT_ARCHIVE_IMAGE_PATH_PREFIX },
+    method: "GET",
+    requiresToken: true,
+    handle: (_request, response, path, { options }) =>
+      writeArchivedReportImage(
+        response,
+        path.slice(REPORT_ARCHIVE_IMAGE_PATH_PREFIX.length),
+        options.findArchivedReportImage,
       ),
   },
   {

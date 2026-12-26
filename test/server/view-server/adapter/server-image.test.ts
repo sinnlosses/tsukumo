@@ -147,4 +147,76 @@ describe("startViewServer", () => {
       expect(requested).toEqual(["架空/before.png"])
     })
   })
+
+  describe("/report-archive-image/<ID>/<ファイル名>", () => {
+    const ARCHIVED_ID = "2026-01-02-030405-toolu_1"
+    const ARCHIVED_BYTES = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x01, 0x02, 0x03])
+
+    function archivedImageUrl(server: ViewServer, rest: string, token?: string): string {
+      const url = `${viewOrigin(server)}/report-archive-image/${rest}`
+      return token === undefined ? url : `${url}?t=${token}`
+    }
+
+    function startWithArchive(requested: string[] = []): Promise<ViewServer> {
+      return startView(
+        noCharacterAsset,
+        noPromptImage,
+        {},
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        (id, file) => {
+          requested.push(`${id}/${file}`)
+          return id === ARCHIVED_ID && file === "1.png"
+            ? { mediaType: "image/png", content: ARCHIVED_BYTES }
+            : undefined
+        },
+      )
+    }
+
+    it("正しいトークンなら、その1件に写した画像を、ブラウザに残さない形で配る", async () => {
+      const server = await startWithArchive()
+
+      const response = await fetch(archivedImageUrl(server, `${ARCHIVED_ID}/1.png`, TOKEN))
+
+      expect(response.status).toBe(200)
+      expect(response.headers.get("content-type")).toBe("image/png")
+      expect(response.headers.get("cache-control")).toBe("no-store")
+      expect(new Uint8Array(await response.arrayBuffer())).toEqual(ARCHIVED_BYTES)
+    })
+
+    it("トークンが無い・違うときは 403（保存先を引きにも行かない）", async () => {
+      const requested: string[] = []
+      const server = await startWithArchive(requested)
+
+      const missing = await fetch(archivedImageUrl(server, `${ARCHIVED_ID}/1.png`))
+      const wrong = await fetch(
+        archivedImageUrl(server, `${ARCHIVED_ID}/1.png`, createStartupToken()),
+      )
+
+      expect(missing.status).toBe(403)
+      expect(wrong.status).toBe(403)
+      expect(requested).toEqual([])
+    })
+
+    it("その1件に無い名前は 404、ID かファイル名の形が違えば保存先を引きにも行かず 404", async () => {
+      const requested: string[] = []
+      const server = await startWithArchive(requested)
+
+      const absent = await fetch(archivedImageUrl(server, `${ARCHIVED_ID}/2.png`, TOKEN))
+      const reportJson = await fetch(archivedImageUrl(server, `${ARCHIVED_ID}/report.json`, TOKEN))
+      const traversal = await fetch(
+        archivedImageUrl(server, `${ARCHIVED_ID}/..%2F..%2F1.png`, TOKEN),
+      )
+      const badId = await fetch(archivedImageUrl(server, "toolu_1/1.png", TOKEN))
+
+      expect(absent.status).toBe(404)
+      expect(reportJson.status).toBe(404)
+      expect(traversal.status).toBe(404)
+      expect(badId.status).toBe(404)
+      expect(requested).toEqual([`${ARCHIVED_ID}/2.png`])
+    })
+  })
 })

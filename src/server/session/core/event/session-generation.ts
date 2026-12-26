@@ -4,6 +4,7 @@ import type { SettingConfirmation } from "../../../../shared/session/session-eve
 import type { SessionEvent } from "../../../../shared/session/session-event.ts"
 import type { SessionState } from "../../../../shared/session/session-state.ts"
 import { holdsConfirmedValue } from "../../../../shared/session/setting-mark-fold.ts"
+import type { ReportArchiver } from "../../../report/core/archive/report-archiver.ts"
 import type { SessionDriver } from "../../../session-driver/core/session-driver.ts"
 import type { TokenUsageRecorder } from "../../../usage/core/token-usage.ts"
 import type { EventBatch } from "./event-batch.ts"
@@ -45,6 +46,8 @@ export type GenerationTally = {
   readonly reportVerifier: ReportVerifier
   /** `report-change-summary` のあとに、変えたファイルを地図の箱に当てた地図を運ぶ係。 */
   readonly reportMapper: ReportMapper
+  /** ターンの終わりに、そのターンの最後の `task` のある `report` を保存する係。 */
+  readonly reportArchiver: ReportArchiver
 }
 
 type ConfirmedSettings = {

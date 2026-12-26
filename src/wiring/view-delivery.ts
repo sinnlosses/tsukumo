@@ -22,7 +22,11 @@ import {
 } from "../server/view-server/adapter/build/ui-dev-server.ts"
 import { endpointAt } from "../server/view-server/adapter/rpc/session-endpoint.ts"
 import { attachSessionSocket } from "../server/view-server/adapter/rpc/session-socket.ts"
-import type { ServeItemAsset, ViewUi } from "../server/view-server/adapter/server-port.ts"
+import type {
+  FindArchivedReportImage,
+  ServeItemAsset,
+  ViewUi,
+} from "../server/view-server/adapter/server-port.ts"
 import { createStartupToken, startViewServer } from "../server/view-server/adapter/server.ts"
 import { startOnResolvedPort } from "../server/view-server/core/port-resolution.ts"
 import {
@@ -67,6 +71,8 @@ export type ViewDeliveryOptions = {
   readonly promptImageShelf: PromptImageShelf
   /** `image` の部品の画像の格納先（`/report-image/` に配る画像の出どころ）。ここは引くだけ。 */
   readonly reportImageShelf: ReportImageShelf
+  /** `/report-archive-image/` に配る、保存した最終レポートの画像の引き口。 */
+  readonly findArchivedReportImage: FindArchivedReportImage
   /** 診断ログの口。 */
   readonly diagnosticLog: DiagnosticLog
   /** 診断ログに書き、概況を組むときの「いま」を読む時計。 */
@@ -110,6 +116,7 @@ export async function startViewDelivery(options: ViewDeliveryOptions): Promise<V
       serveItemAsset: options.serveItemAsset,
       findPromptImage: (id) => options.promptImageShelf.find(id),
       findReportImage: (toolUseId, path) => options.reportImageShelf.find(toolUseId, path),
+      findArchivedReportImage: options.findArchivedReportImage,
       sessions: options.sessions,
       sessionlessRpcRouter: createRpcRouter({
         ...options.sessionlessRpc,

@@ -7,7 +7,7 @@
 // コマンドを `/rpc` に載せないのは、依頼に添えた画像を運べるのが `/ws` の上限（`SOCKET_MESSAGE_LIMIT`）だけだから（`/rpc` の本文は 64 KiB で断る）。
 //
 // 起動トークンが要る（`/ws` と同じく `?t=<起動トークン>` を付ける）。
-// 配るのは利用者の作業ディレクトリの中身・使った量・セッションの内訳や要約で、受けるのは作業ツリーの操作。誰にでも開いてよい口ではない。
+// 配るのは利用者の作業ディレクトリの中身・使った量・セッションの内訳や要約・保存した最終レポートで、受けるのは作業ツリーの操作。誰にでも開いてよい口ではない。
 
 import type { ContractRouterClient } from "@orpc/contract"
 
@@ -23,6 +23,7 @@ import { frameContract } from "./contract/frame.ts"
 import { hostContract } from "./contract/host.ts"
 import { itemContract } from "./contract/item.ts"
 import { planUsageContract } from "./contract/plan-usage.ts"
+import { reportArchiveCommandContract, reportArchiveContract } from "./contract/report-archive.ts"
 import { reportExportContract } from "./contract/report-export.ts"
 import { repositoryContract } from "./contract/repository.ts"
 import { sessionClaimContract } from "./contract/session-claim.ts"
@@ -52,6 +53,7 @@ export const rpcContract = {
   architectureMap: architectureMapContract,
   sessionDigest: sessionDigestContract,
   sessionClaim: sessionClaimContract,
+  reportArchive: reportArchiveContract,
   userPlainWord: userPlainWordContract,
   workflowSetting: workflowSettingContract,
   worktree: worktreeContract,
@@ -69,6 +71,7 @@ export const commandContract = {
   usageReview: usageReviewContract,
   host: hostContract,
   reportExport: reportExportContract,
+  reportArchive: reportArchiveCommandContract,
   userPlainWord: userPlainWordCommandContract,
   workflowSetting: workflowSettingCommandContract,
   diagnostic: diagnosticContract,

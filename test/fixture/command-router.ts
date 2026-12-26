@@ -36,6 +36,7 @@ import { BUILTIN_SPEAKING_PACE } from "../../src/shared/session/speaking-pace.ts
 import { usageProposalKey } from "../../src/shared/usage/usage-proposal.ts"
 import type { CommandRouterPorts } from "../../src/wiring/router.ts"
 import { createCommandClient } from "./command-client.ts"
+import { UNUSED_REPORT_ARCHIVE_PORTS } from "./report-archive.ts"
 import { UNUSED_REPORT_EXPORT_PORTS } from "./report-export.ts"
 import { createStubDriver, type StubDriver } from "./session-driver.ts"
 import {
@@ -292,6 +293,7 @@ export function createRecordingPorts(
       },
     },
     reportExport: UNUSED_REPORT_EXPORT_PORTS,
+    reportArchive: UNUSED_REPORT_ARCHIVE_PORTS,
     userPlainWord: UNUSED_USER_PLAIN_WORD_PORTS,
     workflowSetting: {
       changeWorkflowSetting: () => Promise.reject(new Error("ワークフローの設定は使わない")),

@@ -87,6 +87,7 @@ const SWALLOWED_FAILURE_PLACES = {
   "architecture-map": ["read-view", "read-boxes", "read-changes", "mark-viewed"],
   "auto-memory": ["read-directory"],
   "character-pack": ["generation-failed"],
+  report: ["archive-write"],
   process: ["unhandled-rejection", "uncaught-exception"],
 } as const satisfies Record<string, readonly string[]>
 

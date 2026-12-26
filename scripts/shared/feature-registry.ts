@@ -51,6 +51,7 @@ export const FEATURE_REGISTRY = {
       prompt: [],
       body: [],
       export: ["rules", "image"],
+      archive: ["image"],
     },
     "session-driver/core": {
       message: [],

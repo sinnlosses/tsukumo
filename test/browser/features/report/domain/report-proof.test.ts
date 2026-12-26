@@ -6,13 +6,15 @@ import {
 } from "../../../../../src/browser/features/report/domain/report-proof.ts"
 import {
   type ReportCheckInput,
+  type ReportCheckRun,
   reportChecksView,
 } from "../../../../../src/shared/report/report-check-view.ts"
-import type { MeasuredTime } from "../../../../../src/shared/utils/elapsed-time.ts"
 
 // command が "照合" で始まる行だけ、同じやり取りの記録と照らせた扱いにする
-const duration = (command: string): MeasuredTime =>
-  command.startsWith("照合") ? { kind: "known", milliseconds: 3000 } : { kind: "unknown" }
+const runOf = ({ command }: ReportCheckInput): ReportCheckRun =>
+  command.startsWith("照合")
+    ? { runs: 1, duration: { kind: "known", milliseconds: 3000 } }
+    : { runs: 0, duration: { kind: "unknown" } }
 
 const check = (
   status: ReportCheckInput["status"],
@@ -32,11 +34,7 @@ const check = (
 const proofOf = (
   checks: readonly ReportCheckInput[],
   sectionIds: readonly string[] = ["a", "b", "c"],
-) =>
-  reportProofView(
-    reportChecksView(checks, duration, { kind: "none" }, () => 1),
-    sectionIds,
-  )
+) => reportProofView(reportChecksView(checks, checks.map(runOf), { kind: "none" }), sectionIds)
 
 function bandOf(view: ReturnType<typeof proofOf>) {
   if (view.kind === "plain") {

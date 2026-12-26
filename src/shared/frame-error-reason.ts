@@ -56,6 +56,7 @@ export const FRAME_ERROR_REASON = {
   reportExportWriteFailed: "保存先に書き込めなかった",
   reportExportOpenFailed: "書き出したファイルを開けなかった",
   figureExportNotPng: "図を PNG にできなかった",
+  reportArchiveRemoveFailed: "保存したレポートを消せなかった",
   userPlainWordInvalid:
     "読みにくい語にできるのは、空白と改行を含まない20字以下の語だけ（記号だけの語と、かな・英数の1字は断る）",
   userPlainWordLimit: "読みにくい語の数が上限に達した（登録済みの語を外すと空く）",

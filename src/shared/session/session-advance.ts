@@ -10,7 +10,7 @@ import { applyUsageReviewEvent, type UsageReviewEvent } from "../usage/usage-rev
 import { isBlankText } from "../utils/blank-text.ts"
 import { clipText } from "../utils/clip-text.ts"
 import { nextAsideTurn } from "./aside-turn.ts"
-import { carriedLanesOf } from "./lane-work-plan.ts"
+import { carriedLanesOf, runningRunsOf } from "./lane-work-plan.ts"
 import { DIAGNOSTIC_FOLDS } from "./session-advance-diagnostic.ts"
 import { keepState, type SessionEventFolds } from "./session-advance-fold-table.ts"
 import {
@@ -113,10 +113,7 @@ const SESSION_EVENT_FOLDS = {
   ...LANE_FOLDS,
   ...DIAGNOSTIC_FOLDS,
   request: (state, event, at) => {
-    const runningRuns = new Set(
-      state.backgroundTasks.filter((task) => task.kind === "workflow").map((task) => task.taskId),
-    )
-    const carried = carriedLanesOf(state.records, runningRuns, state.tasks)
+    const carried = carriedLanesOf(state.records, runningRunsOf(state.backgroundTasks), state.tasks)
     const time = { kind: "stamped", at } as const
     const trimmed = trimToRecentTurns(
       [

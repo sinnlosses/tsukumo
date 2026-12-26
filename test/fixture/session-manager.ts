@@ -1,6 +1,7 @@
 import type { ChatConsolidationSource } from "../../src/server/chat/core/consolidation/chat-consolidation-writer.ts"
 import type { DiagnosticLog } from "../../src/server/diagnostic/core/diagnostic.ts"
 import type { DiaryWriterSource } from "../../src/server/diary/core/diary-writer.ts"
+import type { ReportArchiveWriter } from "../../src/server/report/core/archive/report-archive-port.ts"
 import { createReportImageShelf } from "../../src/server/report/core/image/report-image-shelf.ts"
 import type { ReportUsageLog } from "../../src/server/report/core/usage/report-usage.ts"
 import { IDLE_CHANGE_COUNT_GIT } from "../../src/server/repository/core/change-count-git.ts"
@@ -23,6 +24,7 @@ import type { PreviousUsageReview } from "../../src/shared/usage/usage-review.ts
 import type { CommandRouterPorts } from "../../src/wiring/router.ts"
 import { NOOP_CHAT_ARCHIVE } from "./chat.ts"
 import { createCommandClient } from "./command-client.ts"
+import { UNUSED_REPORT_ARCHIVE_PORTS } from "./report-archive.ts"
 import { UNUSED_REPORT_EXPORT_PORTS } from "./report-export.ts"
 import { createStubDriver } from "./session-driver.ts"
 import { CHARACTER_EVENT, requestEvent } from "./session-event.ts"
@@ -58,6 +60,13 @@ const NOOP_REPORT_USAGE_LOG: ReportUsageLog = {
   appendSpeechRejection: () => {},
   appendSpeechCount: () => {},
   appendGateRefusal: () => {},
+}
+
+/** 最終レポートの保存を気にしないテストに渡す、何もしない書く口。 */
+const NOOP_REPORT_ARCHIVE: ReportArchiveWriter = {
+  issueId: () => undefined,
+  put: () => Promise.resolve(),
+  rewrite: () => Promise.resolve(),
 }
 
 /** タスク一覧を気にしないテストに渡す見張り（何も流さない）。 */
@@ -104,6 +113,7 @@ function defaultSessionManagerOptions() {
     userPlainWords: () => [],
     promptImageShelf: createPromptImageShelf(() => crypto.randomUUID()),
     reportImageShelf: createReportImageShelf(),
+    reportArchive: NOOP_REPORT_ARCHIVE,
     readReportImage: () => ({ kind: "failed", cause: "missing" }),
     rememberSessionDefault: (change) => ({
       kind: "session-default-changed",
@@ -211,6 +221,7 @@ export function createSessionManager(
       usageReview: { dismissUsageProposal, adoptUsageProposal, runner },
       host: { openFile, noticeView },
       reportExport: UNUSED_REPORT_EXPORT_PORTS,
+      reportArchive: UNUSED_REPORT_ARCHIVE_PORTS,
       userPlainWord: UNUSED_USER_PLAIN_WORD_PORTS,
       workflowSetting: {
         changeWorkflowSetting: () => Promise.reject(new Error("ワークフローの設定は使わない")),

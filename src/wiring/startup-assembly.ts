@@ -11,6 +11,7 @@ import { pruneChatImages } from "../server/chat/adapter/chat-archive.ts"
 import { readOwnCheckoutRoot } from "../server/checkout/adapter/checkout-launch.ts"
 import type { Config } from "../server/core/config.ts"
 import type { Host } from "../server/host/core/host.ts"
+import type { ReportArchiveStore } from "../server/report/adapter/report-archive-file.ts"
 import {
   createReportImageShelf,
   type ReportImageShelf,
@@ -41,6 +42,7 @@ import { wireAutoMemory } from "./auto-memory.ts"
 import { switchedChatArchive } from "./chat-archive.ts"
 import { failureDiagnostic } from "./failure-diagnostic.ts"
 import { createHost } from "./host.ts"
+import { wireReportArchive } from "./report-archive.ts"
 import { wireSessionClaim } from "./session-claim.ts"
 import type { SessionStartOptions, StartedSession } from "./session-start.ts"
 import type { StartupPrerequisites } from "./startup-prerequisite.ts"
@@ -56,6 +58,8 @@ export type StartupAssembly = {
   readonly pruneExpiredChatImages: () => void
   readonly promptImageShelf: PromptImageShelf
   readonly reportImageShelf: ReportImageShelf
+  /** 書き込みの順を守る列を持つので、プロセスに1つ。 */
+  readonly reportArchive: ReportArchiveStore
   readonly host: Host
   /** サーバに1つの組み立てが返した `/rpc` の読み口を束ねたもの。 */
   readonly rpc: SessionStartOptions["serverRpc"]
@@ -89,6 +93,7 @@ export function assembleStartup(
     chatArchive: switchedChatArchive(driver),
     throwawayQuery: usageLogs.throwawayQuery.record,
   }
+  const reportArchive = wireReportArchive(driver, reportFailure)
   const autoMemory = wireAutoMemory(context, usageLogs.diagnostic)
   const tokenUsage = wireTokenUsage(context, usageLogs.tokenUsage)
   const sessionClaim = wireSessionClaim()
@@ -109,6 +114,7 @@ export function assembleStartup(
     pruneExpiredChatImages,
     promptImageShelf: createPromptImageShelf(() => crypto.randomUUID()),
     reportImageShelf: createReportImageShelf(),
+    reportArchive,
     host: createHost(config.host, config.cmuxWorkspaceId),
     rpc: {
       ...tokenUsage.rpc,
@@ -116,6 +122,8 @@ export function assembleStartup(
       ...autoMemory.rpc,
       ...worktree.rpc,
       readUserPlainWords: userPlainWordReader(driver),
+      listArchivedReports: reportArchive.list,
+      readArchivedReport: reportArchive.read,
     },
     sessions,
     worktree,

@@ -64,7 +64,7 @@
   持たせ、ブラウザは `dispatchAwaited` で応答を待って受け取る。受け手の行（`write` / `call` / `session`）は
   値を返さないので、機能の表には載せず（表の型から `Omit` で外すか、表を持たない）、`<機能>-procedure.ts` に受け手を直に書く
 
-`/prompt-image/<id>`・`/report-image/<toolUseId>/<path>`（どちらも `<img src>` で読む）と静的な配信は HTTP の経路のまま。
+`/prompt-image/<id>`・`/report-image/<toolUseId>/<path>`・`/report-archive-image/<ID>/<ファイル名>`（どれも `<img src>` で読む）と静的な配信は HTTP の経路のまま。
 
 **許す依存のエッジ**（`.dependency-cruiser.cjs` が見る）:
 

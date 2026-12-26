@@ -18,7 +18,6 @@ const ALLOWED: Readonly<Record<string, { readonly count: number; readonly reason
     reason: "parseJson の直後（JSON の中身は unknown）",
   },
   "shared/utils/parse-json.ts": { count: 1, reason: "parseJson の直後（JSON の中身は unknown）" },
-  "shared/report/report-image.ts": { count: 1, reason: "URL から切り出した文字列の鍵を読む" },
   "server/report/core/review/tool-error-field.ts": {
     count: 2,
     reason: "JSON.parse した unknown の変数と、その配列の要素を読む",

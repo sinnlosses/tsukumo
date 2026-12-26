@@ -6,6 +6,7 @@ import { setTimeout as sleep } from "node:timers/promises"
 
 import type { Config } from "../server/core/config.ts"
 import type { Host } from "../server/host/core/host.ts"
+import type { ReportArchiveStore } from "../server/report/adapter/report-archive-file.ts"
 import { readReportImageFile } from "../server/report/adapter/report-image-file.ts"
 import type { ReportImageShelf } from "../server/report/core/image/report-image-shelf.ts"
 import type { readHeadSha } from "../server/repository/adapter/change-count.ts"
@@ -78,6 +79,7 @@ export type SessionStartOptions = {
   readonly promptImageShelf: PromptImageShelf
   /** `image` の部品の画像の格納先。ビューの配信が引く格納先と同じ1つを渡す。 */
   readonly reportImageShelf: ReportImageShelf
+  readonly reportArchive: ReportArchiveStore
   /** ビューが実際に待ち受けているポート。セッションの印の目印がここから決まる（`sessionTag`）。 */
   readonly viewPort: number
   /** ホストに見せるビューの URL（`showView` に渡すのと同じ値）。タブの知らせの送り先。 */
@@ -177,6 +179,7 @@ export async function startSession(options: SessionStartOptions): Promise<Starte
     userPlainWords: userPlainWordReader(context.driver),
     promptImageShelf,
     reportImageShelf: options.reportImageShelf,
+    reportArchive: options.reportArchive,
     readReportImage: (path, notModifiedAfter) =>
       readReportImageFile(workplace.cwd, path, notModifiedAfter),
     ...launch.manager,
@@ -201,6 +204,7 @@ export async function startSession(options: SessionStartOptions): Promise<Starte
       state: () => manager.commandSession.state(),
       reportImageShelf: options.reportImageShelf,
     }),
+    reportArchive: options.reportArchive,
     userPlainWord: wireUserPlainWord(context),
     workflowSetting: sessionAssembly.workflowSetting.commands,
     diagnostic: wireDiagnostic(context, diagnosticLog).commands,

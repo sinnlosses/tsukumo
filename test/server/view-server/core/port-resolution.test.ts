@@ -38,6 +38,7 @@ const emptyViewServerOptions: ViewServerOptions = {
   serveItemAsset: () => undefined,
   findPromptImage: () => undefined,
   findReportImage: () => undefined,
+  findArchivedReportImage: () => undefined,
   sessions: { entries: () => [], find: () => undefined },
   sessionlessRpcRouter: createRpcRouter({
     listRepositoryFiles: () => Promise.resolve({ paths: [], omittedCount: 0 }),
@@ -69,6 +70,8 @@ const emptyViewServerOptions: ViewServerOptions = {
     inspectWorktree: () => Promise.resolve({ kind: "refused", reason: "架空の断り" }),
     removeWorktree: () => Promise.resolve({ kind: "kept", reason: "架空の断り" }),
     readUserPlainWords: () => [],
+    listArchivedReports: () => Promise.resolve({ kind: "listed", rows: [] }),
+    readArchivedReport: () => Promise.resolve({ kind: "missing" }),
     readWorkflowEntries: () => Promise.resolve([]),
     readWorkflowSetting: () =>
       Promise.resolve({

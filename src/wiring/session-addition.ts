@@ -108,6 +108,7 @@ export async function startViewAndSession(
     serveItemAsset: (fileName, version) => readItemAsset(fileName, version),
     promptImageShelf: startup.promptImageShelf,
     reportImageShelf: startup.reportImageShelf,
+    findArchivedReportImage: startup.reportArchive.findImage,
     diagnosticLog: startup.usageLogs.diagnostic,
     now: startup.context.now,
     devServer,
@@ -136,6 +137,7 @@ function addSession(
       usageLogs: startup.usageLogs,
       promptImageShelf: startup.promptImageShelf,
       reportImageShelf: startup.reportImageShelf,
+      reportArchive: startup.reportArchive,
       // セッションの印の目印は、実際に待ち受けているポートから決まる（`sessionTag`）。
       // 同じディレクトリで2つめの tsukumo を起こすとポートがずれるので、目印も分かれる。
       // 設定のポートを渡さないこと。

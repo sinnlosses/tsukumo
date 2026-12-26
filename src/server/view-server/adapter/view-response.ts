@@ -15,11 +15,14 @@ import {
   type AppearanceColorOverride,
   type FoldedGearPreferences,
 } from "../../../shared/session/gear-preference.ts"
+import { readReportArchiveImageRoute } from "../../../shared/session/report-archive.ts"
 import { vendorAssetPath } from "../../../shared/view-server/vendor-asset.ts"
 import type { UiBundle } from "./build/bundle.ts"
 import type {
+  FindArchivedReportImage,
   FindPromptImage,
   FindReportImage,
+  ReportImageFile,
   ServeCharacterAsset,
   ServeItemAsset,
   ViewUi,
@@ -222,18 +225,29 @@ export function writeReportImage(
   findReportImage: FindReportImage,
 ): void {
   const route = readReportImageRoute(rest)
-  const image = route === undefined ? undefined : findReportImage(route.toolUseId, route.path)
-  if (image === undefined) {
-    response.writeHead(404, { "content-type": "text/plain; charset=utf-8" })
-    response.end("not found\n")
-    return
-  }
+  writeReportImageFile(
+    response,
+    "private, max-age=3600",
+    route === undefined ? undefined : findReportImage(route.toolUseId, route.path),
+  )
+}
 
-  response.writeHead(200, {
-    "content-type": image.mediaType,
-    "cache-control": "private, max-age=3600",
-  })
-  response.end(image.content)
+/**
+ * 保存した最終レポートに写した画像を1枚配る。起動トークンの照合は `respond` が済ませている。
+ * 形が崩れている・その1件に無いときは 404。
+ * 消した1件の画像をブラウザのキャッシュに残さない（`no-store`）。
+ */
+export function writeArchivedReportImage(
+  response: ServerResponse,
+  rest: string,
+  findArchivedReportImage: FindArchivedReportImage,
+): void {
+  const route = readReportArchiveImageRoute(rest)
+  writeReportImageFile(
+    response,
+    "no-store",
+    route === undefined ? undefined : findArchivedReportImage(route.id, route.file),
+  )
 }
 
 /** CSP の指令名 → 出所の並び。同じ指令を2つ書くとブラウザは後ろを捨てるので、指令1つに出所を足して組む。 */
@@ -334,6 +348,20 @@ function appearanceColorStyleAttribute(color: AppearanceColorOverride): string {
  */
 function scriptSafeJson(value: unknown): string {
   return JSON.stringify(value).replaceAll("<", "\\u003c")
+}
+
+/** `image` を渡されなければ 404。 */
+function writeReportImageFile(
+  response: ServerResponse,
+  cacheControl: string,
+  image?: ReportImageFile,
+): void {
+  if (image === undefined) {
+    writeNotFound(response)
+    return
+  }
+  response.writeHead(200, { "content-type": image.mediaType, "cache-control": cacheControl })
+  response.end(image.content)
 }
 
 function writeHtml(response: ServerResponse, html: string, contentSecurityPolicy: string): void {

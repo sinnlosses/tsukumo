@@ -6,11 +6,12 @@ import type {
 } from "../../../shared/session-driver/background-task.ts"
 import { summarizeToolInput } from "../../../shared/session-driver/tool-summary.ts"
 import { MAX_TOOL_TEXT_LENGTH } from "../../../shared/session/session-record.ts"
+import { toolDuration } from "../../../shared/session/tool-record.ts"
 import { PHASE_SPAN_NAMES, phasePosition } from "../../../shared/session/work-plan-phase-number.ts"
 import type { WorkPhase } from "../../../shared/session/work-plan.ts"
 import { clipText, type ClippedText } from "../../../shared/utils/clip-text.ts"
 import { formatElapsed } from "../../../shared/utils/elapsed-time.ts"
-import { toolDuration, type TurnStep, type TurnStepStatus } from "../../domain/turn-step.ts"
+import type { TurnStep, TurnStepStatus } from "../../domain/turn-step.ts"
 
 export type CurrentWorkStep = {
   readonly key: string

@@ -91,7 +91,7 @@ const mapViewLaneSchema = z.object({
   kind: mapLaneKindSchema,
 })
 
-const mapViewSchema = z.object({
+export const mapViewSchema = z.object({
   /** 図に描く箱の縮尺。 */
   level: mapLevelSchema,
   /** 区画の並び。区画の無い地図（と前のレポートの図）では無い。 */

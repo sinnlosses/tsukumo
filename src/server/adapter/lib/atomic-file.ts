@@ -16,10 +16,10 @@ import { join } from "node:path"
 
 import { isMissingFileError } from "./missing-file-error.ts"
 
-/** `writeFileAtomic` の一時ファイルの名前（`<名前>.<16進12桁>.tmp`）。 */
-const TEMP_FILE_NAME = /^.+\.[0-9a-f]{12}\.tmp$/
+/** {@link tempPathOf} の名前（`<名前>.<16進12桁>.tmp`）。 */
+const TEMP_NAME = /^.+\.[0-9a-f]{12}\.tmp$/
 
-/** この時間より新しい一時ファイルは、書き込み中かもしれないので消さない。 */
+/** この時間より新しい一時の名前は、書き込み中かもしれないので消さない。 */
 const STALE_TEMP_FILE_AGE_MS = 60_000
 
 /** ホームの下を降りる深さの上限（キャラクターのパックの素材まで届く）。 */
@@ -32,7 +32,7 @@ const SWEEP_MAX_DEPTH = 4
  */
 export function writeFileAtomic(path: string, content: string, mode = 0o666): void {
   const targetPath = resolveSymlinkTarget(path)
-  const tempPath = `${targetPath}.${randomBytes(6).toString("hex")}.tmp`
+  const tempPath = tempPathOf(targetPath)
   try {
     writeFileSync(tempPath, content, { mode })
     renameSync(tempPath, targetPath)
@@ -42,8 +42,13 @@ export function writeFileAtomic(path: string, content: string, mode = 0o666): vo
   }
 }
 
+/** `path` と同じディレクトリの一時の名前。ファイルにもディレクトリにも使え、残れば {@link sweepStaleTempFiles} が消す。 */
+export function tempPathOf(path: string): string {
+  return `${path}.${randomBytes(6).toString("hex")}.tmp`
+}
+
 /**
- * `root` の下に残った古い一時ファイルを消す（書き込みの途中でプロセスが死ぬと残る）。
+ * `root` の下に残った、一時の名前の古いファイルとディレクトリを消す（書き込みの途中でプロセスが死ぬと残る）。
  * 更新から {@link STALE_TEMP_FILE_AGE_MS} 以上たったものだけが対象で、symlink は辿らない。
  * 消せなかったものは次の起動に回し、投げない。
  */
@@ -66,12 +71,10 @@ function sweepDirectory(dir: string, nowMs: number, depth: number): void {
   const entries = readEntries(dir)
   for (const entry of entries) {
     const path = join(dir, entry.name)
-    if (entry.isDirectory()) {
-      if (depth < SWEEP_MAX_DEPTH) {
-        sweepDirectory(path, nowMs, depth + 1)
-      }
-    } else if (entry.isFile() && TEMP_FILE_NAME.test(entry.name)) {
+    if (TEMP_NAME.test(entry.name) && (entry.isFile() || entry.isDirectory())) {
       removeIfStale(path, nowMs)
+    } else if (entry.isDirectory() && depth < SWEEP_MAX_DEPTH) {
+      sweepDirectory(path, nowMs, depth + 1)
     }
   }
 }
@@ -88,9 +91,9 @@ function readEntries(dir: string): readonly Dirent[] {
 function removeIfStale(path: string, nowMs: number): void {
   try {
     if (nowMs - lstatSync(path).mtimeMs >= STALE_TEMP_FILE_AGE_MS) {
-      rmSync(path, { force: true })
+      rmSync(path, { force: true, recursive: true })
     }
   } catch {
-    // 別のプロセスが先に消した・消せない一時ファイルは、次の起動で拾う
+    // 別のプロセスが先に消した・消せないものは、次の起動で拾う
   }
 }

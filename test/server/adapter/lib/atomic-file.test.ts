@@ -13,6 +13,7 @@ import { describe, expect, it } from "vitest"
 
 import {
   sweepStaleTempFiles,
+  tempPathOf,
   writeFileAtomic,
 } from "../../../../src/server/adapter/lib/atomic-file.ts"
 
@@ -87,6 +88,21 @@ describe("sweepStaleTempFiles", () => {
     writeFileSync(fresh, "書き込み中")
     sweepStaleTempFiles(dir(), nowMs())
     expect(existsSync(fresh)).toBe(true)
+  })
+
+  it("一時の名前のディレクトリも、古ければ中身ごと消し、新しければ残す", () => {
+    const dated = join(dir(), "report-archive", "2026-01-02")
+    const building = tempPathOf(join(dated, "030405-toolu_1"))
+    const placed = join(dated, "040506-toolu_2")
+    mkdirSync(join(building, "images"), { recursive: true })
+    writeFileSync(join(building, "images", "1.png"), "途中")
+    mkdirSync(placed)
+
+    sweepStaleTempFiles(dir(), nowMs())
+    expect(existsSync(join(building, "images", "1.png"))).toBe(true)
+
+    sweepStaleTempFiles(dir(), nowMs() + TWO_MINUTES_MS)
+    expect(readdirSync(dated)).toEqual(["040506-toolu_2"])
   })
 
   it("一時ファイルの形でない名前は古くても消さない", () => {

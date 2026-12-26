@@ -1,19 +1,17 @@
 // 「依頼の手順」（帯の「いまの作業」の札を押すと開く一覧）を、確定した記録（`SessionRecord`）から導く。
 
-import { isPlainObject } from "remeda"
-
 import {
   currentLaneWorkPlans,
   laneTrailOf,
   type LaneWorkPlan,
 } from "../../shared/session/lane-work-plan.ts"
-import {
-  type BackgroundEnd,
-  type CarriedLane,
-  type RecordTime,
-  recordTimeAt,
-  type SessionRecord,
+import type {
+  BackgroundEnd,
+  CarriedLane,
+  RecordTime,
+  SessionRecord,
 } from "../../shared/session/session-record.ts"
+import type { ToolRecord } from "../../shared/session/tool-record.ts"
 import { isWorkPlanRecord, nextWorkPlan } from "../../shared/session/work-plan-fold.ts"
 import { currentWorkPlanTrail, type WorkPlanTrail } from "../../shared/session/work-plan-trail.ts"
 import {
@@ -22,11 +20,10 @@ import {
   type WorkPhase,
 } from "../../shared/session/work-plan.ts"
 import type { ClippedText } from "../../shared/utils/clip-text.ts"
-import type { MeasuredTime } from "../../shared/utils/elapsed-time.ts"
 
 /**
  * 依頼の手順1件の進み具合。`failed` の `output` は失敗の中身（`<details>` で開いて読む）。
- * `done` / `failed` が持つ `finishedAt` は所要時間の計算に使う（{@link toolDuration}）。
+ * `done` / `failed` が持つ `finishedAt` は所要時間の計算に使う（`toolDuration`）。
  */
 export type TurnStepStatus =
   | { readonly kind: "running" }
@@ -48,34 +45,6 @@ export type TurnStep = {
   readonly backgroundEnd: BackgroundEnd
   /** 始まったときのワークプランのフェーズ（{@link WorkPhase}）。 */
   readonly phase: WorkPhase
-}
-
-/** ツール1件の所要時間（{@link toolDuration}）。復元した手順は `unknown`（`RecordTime` を参照）。 */
-export type ToolDuration = MeasuredTime
-
-/**
- * {@link TurnStep} 1件の所要時間。実行中、または開始・終了のどちらかが `restored`（前のセッションから読み戻した手順）なら `unknown`。
- * 背景で走らせた Bash の終了は完了の知らせの時刻で（{@link BackgroundEnd}）、知らせが届いていなければ `unknown`。
- */
-export function toolDuration(step: TurnStep): ToolDuration {
-  if (step.status.kind === "running" || step.backgroundEnd.kind === "awaiting") {
-    return { kind: "unknown" }
-  }
-  const { startedAt } = step
-  const finishedAt =
-    step.backgroundEnd.kind === "notified" ? step.backgroundEnd.at : step.status.finishedAt
-  const startAt = recordTimeAt(startedAt)
-  const finishAt = recordTimeAt(finishedAt)
-  return startAt === undefined || finishAt === undefined
-    ? { kind: "unknown" }
-    : { kind: "known", milliseconds: finishAt - startAt }
-}
-
-/** `tool` の記録1件の所要時間（{@link toolDuration}）。 */
-export function toolRecordDuration(
-  record: Extract<SessionRecord, { readonly kind: "tool" }>,
-): ToolDuration {
-  return toolDuration(toTurnStep(record, { kind: "none" }))
 }
 
 /** 依頼の中のレーン1本。レーン・ワークプランと、そのレーンの所要を計る記録の並び（{@link laneTrailOf}）。 */
@@ -127,7 +96,7 @@ export function currentTurnSteps(
   for (const record of turnRecords) {
     if (isWorkPlanRecord(record)) {
       plan = nextWorkPlan(plan, record)
-    } else if (isToolRecord(record) && !(sessionEnded && record.status.kind === "running")) {
+    } else if (record.kind === "tool" && !(sessionEnded && record.status.kind === "running")) {
       steps.push(toTurnStep(record, currentPhaseOf(plan)))
     }
   }
@@ -143,21 +112,7 @@ export function currentTurnSteps(
   return { kind: "turn", steps, plan, trail, lanes, carriedLanes }
 }
 
-/** Bash の入力（外来の値）から、打ったコマンドの文字列を取り出す。読めなければ空文字。 */
-export function bashCommandOf(input: unknown): string {
-  return isPlainObject(input) && typeof input["command"] === "string" ? input["command"] : ""
-}
-
-export function isToolRecord(
-  record: SessionRecord,
-): record is Extract<SessionRecord, { readonly kind: "tool" }> {
-  return record.kind === "tool"
-}
-
-function toTurnStep(
-  record: Extract<SessionRecord, { readonly kind: "tool" }>,
-  phase: WorkPhase,
-): TurnStep {
+function toTurnStep(record: ToolRecord, phase: WorkPhase): TurnStep {
   return {
     phase,
     toolUseId: record.toolUseId,

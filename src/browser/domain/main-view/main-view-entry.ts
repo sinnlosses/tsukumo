@@ -10,7 +10,8 @@ import { tidyKeyFigures } from "../../../shared/report/report-tidy.ts"
 import { NO_REPORT_VERIFICATION } from "../../../shared/report/report-verification.ts"
 import { advanceLaneTrail } from "../../../shared/session/lane-work-plan.ts"
 import type { LaneTaskId } from "../../../shared/session/lane.ts"
-import { finishedPhaseDuration, phaseDurations } from "../../../shared/session/phase-duration.ts"
+import { finishedPhaseDuration } from "../../../shared/session/phase-duration.ts"
+import { reportTimingFrom } from "../../../shared/session/report-timing.ts"
 import { recordTimeAt, type SessionRecord } from "../../../shared/session/session-record.ts"
 import type { SessionState } from "../../../shared/session/session-state.ts"
 import { workPlanOf } from "../../../shared/session/work-plan-fold.ts"
@@ -29,10 +30,7 @@ import type { MainViewEntry, MainViewReportRegions } from "./main-view-shape.ts"
 import { reportDrawnPieces } from "./report-drawn-piece-set.ts"
 import {
   advanceTurnContext,
-  bashCommandDuration,
-  bashCommandRuns,
   EMPTY_TURN_CONTEXT,
-  lastBashOf,
   latestWorkPlanOf,
   type TurnContext,
 } from "./turn-context.ts"
@@ -96,7 +94,7 @@ function dependenciesOf(record: SessionRecord, context: TurnContext): readonly E
   }
   if (record.kind === "report") {
     return [
-      ...record.checks.map((check) => lastBashOf(context, check.command)),
+      ...record.checks.map((check) => context.bashTally.get(check.command)?.last ?? "none"),
       ...context.trail.carried.flatMap((stretch) => stretch.plans),
       ...context.trail.plans,
     ]
@@ -234,7 +232,7 @@ function laneEdgeOf(main: LatestWorkPlan, taskId: LaneTaskId): "solid" | "dotted
  * `report` の引数を欄に組む。節は `components` から導く（`drawnReportOf`）。
  * 面（`a2ui`）には頭を結論・数のカード・合図の行（`checks`）・フェーズごとの所要時間と変更したファイル（`status`・`finalStatus`）に分けた値と、お願い（`favor`）も載せる。
  * 図は見出しの無い先頭の節として描き、図の番号は本文の図と通しで振られる。図が無ければ何も描かない。
- * フェーズごとの所要時間は最終のときの頭にだけ、同じ依頼のワークプランの記録（止めて再開した依頼の記録も引き継ぐ。{@link phaseDurations}）と `report` の `workPlanClosing` から描く。
+ * フェーズごとの所要時間は最終のときの頭にだけ、同じ依頼のワークプランの記録（止めて再開した依頼の記録も引き継ぐ。{@link reportTimingFrom}）と `report` の `workPlanClosing` から描く。
  * `favor` の `id` は `favor-<toolUseId>` で、合図の行の総括行にある印がそこへ飛ぶ。
  * 中身の無い節は欄にしない。
  * `conclusion` は、`task` のあるレポートでは `conclusion`、無いレポートでは `conclusion-lead` の値になる（`task` そのものは本文に組まない）。
@@ -247,13 +245,12 @@ function reportRegionsOf(
 ): MainViewReportRegions {
   const favorId = `favor-${report.toolUseId}`
   const leadKind = report.task.kind === "task" ? "conclusion" : "conclusion-lead"
+  const timing = reportTimingFrom(report, context.trail, context.bashTally)
   const checks = reportChecksView(
     report.checks,
-    (command) => bashCommandDuration(context, command),
+    timing.checkRuns,
     isBlankText(report.favor) ? { kind: "none" } : { kind: "favor", id: favorId },
-    (command) => bashCommandRuns(context, command),
   )
-  const phaseRows = phaseDurations(context.trail, report.time, report.workPlanClosing)
   const { drawn, layout, imageSource } = reportDrawnPieces(report)
   const sections = drawn.sections.filter((section) => section.role !== "retrospective")
   return {
@@ -282,7 +279,7 @@ function reportRegionsOf(
           verification: NO_REPORT_VERIFICATION,
         },
         finalStatus: {
-          phaseTimes: phaseTimesView(phaseRows),
+          phaseTimes: phaseTimesView(timing.phaseTimes),
           changedFiles: changedFilesView(report.changeSummary),
           verification: report.verification,
           ...(report.map === undefined ? {} : { map: report.map }),

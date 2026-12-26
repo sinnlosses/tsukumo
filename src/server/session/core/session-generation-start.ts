@@ -8,6 +8,7 @@ import { applySessionEvent } from "../../../shared/session/session-fold.ts"
 import { waitingLineDueAt } from "../../../shared/session/shown-reaction.ts"
 import type { ChatArchiveOrder } from "../../chat/core/archive/chat-archive-order.ts"
 import type { DiagnosticBuffer } from "../../diagnostic/core/diagnostic.ts"
+import { createReportArchiver } from "../../report/core/archive/report-archiver.ts"
 import type { SessionDriver } from "../../session-driver/core/session-driver.ts"
 import type { ContextUsageRecorder } from "../../usage/core/context-usage.ts"
 import type { ExperienceMetricRecorder } from "../../usage/core/experience/experience-metric.ts"
@@ -96,6 +97,7 @@ export function createGenerationStart(deps: GenerationStartDeps): StartGeneratio
     tally.reportChangeCounter.observe(event)
     tally.reportVerifier.observe(event)
     tally.reportMapper.observe(event)
+    tally.reportArchiver.observe(stateBox.current(), event, at)
     recordSessionEvent(
       { ...options, contextUsage, diagnostic, archiveOrder },
       tally,
@@ -158,6 +160,11 @@ export function createGenerationStart(deps: GenerationStartDeps): StartGeneratio
           receiveIfCurrent(event)
         },
       ),
+      reportArchiver: createReportArchiver({
+        archive: options.reportArchive,
+        findImage: options.reportImageShelf.find,
+        project: options.project,
+      }),
     }
     const hibernationAlarm =
       options.hibernateAfterMs === undefined

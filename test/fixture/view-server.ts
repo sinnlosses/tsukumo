@@ -3,6 +3,7 @@
 import { createSessionRegistry } from "../../src/server/session/core/session-registry.ts"
 import type { SessionReadEndpoint } from "../../src/server/view-server/adapter/rpc-bridge.ts"
 import type {
+  FindArchivedReportImage,
   FindReportImage,
   ServeCharacterAsset,
   ServeItemAsset,
@@ -73,6 +74,8 @@ export const EMPTY_RPC_PORTS = {
   inspectWorktree: () => Promise.resolve({ kind: "refused", reason: "架空の断り" }),
   removeWorktree: () => Promise.resolve({ kind: "kept", reason: "架空の断り" }),
   readUserPlainWords: () => [],
+  listArchivedReports: () => Promise.resolve({ kind: "listed", rows: [] }),
+  readArchivedReport: () => Promise.resolve({ kind: "missing" }),
   readWorkflowEntries: () => Promise.resolve([]),
   readWorkflowSetting: () =>
     Promise.resolve({
@@ -114,6 +117,7 @@ export async function startView(
   serveItemAsset: ServeItemAsset = noItemAsset,
   readGearPreferences: () => FoldedGearPreferences = () => foldGearPreferences({}),
   sessions: ViewServerOptions["sessions"] = createSessionRegistry<SessionReadEndpoint>(),
+  findArchivedReportImage: FindArchivedReportImage = noReportImage,
 ): Promise<ViewServer> {
   const server = await startViewServer(0, {
     ui: () => ({
@@ -129,6 +133,7 @@ export async function startView(
     serveItemAsset,
     findPromptImage,
     findReportImage,
+    findArchivedReportImage,
     sessions,
     sessionlessRpcRouter: createRpcRouter({ ...EMPTY_RPC_PORTS, ...rpcPorts }),
     token: TOKEN,

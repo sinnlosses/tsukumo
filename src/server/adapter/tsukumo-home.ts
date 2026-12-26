@@ -61,6 +61,8 @@ export const TSUKUMO_HOME_PLACES = {
   legacyGridLog: "grid-log",
   hubLocation: "hub-location.json",
   fakeReportExport: "fake-report-export",
+  reportArchive: "report-archive",
+  fakeReportArchive: "fake-report-archive",
   userPlainWords: "user-plain-words.jsonl",
   fakeUserPlainWords: "fake-user-plain-words.jsonl",
 } as const satisfies Record<string, string>

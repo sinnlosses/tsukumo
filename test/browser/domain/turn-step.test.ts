@@ -1,14 +1,11 @@
 import { describe, expect, it } from "vitest"
 
-import {
-  currentTurnSteps,
-  toolDuration,
-  type TurnStep,
-} from "../../../src/browser/domain/turn-step.ts"
+import { currentTurnSteps, type TurnStep } from "../../../src/browser/domain/turn-step.ts"
 import type { Lane } from "../../../src/shared/session/lane.ts"
 import type { SessionEvent } from "../../../src/shared/session/session-event.ts"
 import { applySessionEvent } from "../../../src/shared/session/session-fold.ts"
 import { INITIAL_SESSION_STATE } from "../../../src/shared/session/session-state.ts"
+import { toolDuration } from "../../../src/shared/session/tool-record.ts"
 import {
   advanceWorkPlanTrail,
   EMPTY_WORK_PLAN_TRAIL,

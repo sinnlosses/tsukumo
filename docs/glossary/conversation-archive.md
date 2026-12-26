@@ -42,7 +42,7 @@
 
 ### 保存したレポート
 
-- **英語識別子（予定）**: `reportArchive`
+- **英語識別子**: `reportArchive`
 - **定義**: 仕事のターンの終わりに `~/.tsukumo/report-archive/` へ1件1ディレクトリで保存する、`task` のある最終レポート。
   画面に描いたもの（本文・所要時間・画像・締めのセリフ）だけを持ち、見直しのページで開き直す
   （`docs/architecture/adr/0180-report-archive.md`）

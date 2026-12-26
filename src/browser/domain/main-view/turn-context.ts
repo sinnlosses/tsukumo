@@ -4,6 +4,11 @@
 
 import { advanceLaneTrail, type LaneWorkPlan } from "../../../shared/session/lane-work-plan.ts"
 import type { LaneTaskId } from "../../../shared/session/lane.ts"
+import {
+  advanceBashTally,
+  type BashTally,
+  EMPTY_BASH_TALLY,
+} from "../../../shared/session/report-timing.ts"
 import type { RecordTime, SessionRecord } from "../../../shared/session/session-record.ts"
 import { isWorkPlanRecord, workPlanOf } from "../../../shared/session/work-plan-fold.ts"
 import {
@@ -12,10 +17,8 @@ import {
   type WorkPlanTrail,
 } from "../../../shared/session/work-plan-trail.ts"
 import type { LatestWorkPlan } from "../../../shared/session/work-plan.ts"
-import { bashCommandOf, isToolRecord, toolRecordDuration, type ToolDuration } from "../turn-step.ts"
 
 type WorkPlanRecord = Extract<SessionRecord, { readonly kind: "work-plan" }>
-type ToolRecord = Extract<SessionRecord, { readonly kind: "tool" }>
 type LaneWorkPlanRecord = Extract<SessionRecord, { readonly kind: "lane-work-plan" }>
 
 /** レーン1本の最後の `lane-work-plan` の記録と、そのレーンのフェーズの所要を計る並び。 */
@@ -27,13 +30,12 @@ export type LaneContext = {
 /**
  * 持ち回すもの。
  * `lanes` はレーンのタスクの ID ごとの {@link LaneContext}。
- * `plan` は最後の `work-plan` の記録、`trail` はフェーズの所要を計る記録の並び、`bashByCommand` はコマンドごとの最後の Bash の `tool` の記録。
+ * `plan` は最後の `work-plan` の記録、`trail` はフェーズの所要を計る記録の並び。
  */
 export type TurnContext = {
   readonly plan: WorkPlanRecord | "none"
   readonly trail: WorkPlanTrail
-  readonly bashByCommand: ReadonlyMap<string, ToolRecord>
-  readonly bashCountByCommand: ReadonlyMap<string, number>
+  readonly bashTally: BashTally
   readonly lanes: ReadonlyMap<LaneTaskId, LaneContext>
   /** 直前の `request` の前にあったレーン。続く `lanes-carried` が持ち越すレーンの文脈を引き継ぐために持つ。 */
   readonly retiredLanes: ReadonlyMap<LaneTaskId, LaneContext>
@@ -42,8 +44,7 @@ export type TurnContext = {
 export const EMPTY_TURN_CONTEXT = {
   plan: "none",
   trail: EMPTY_WORK_PLAN_TRAIL,
-  bashByCommand: new Map<string, ToolRecord>(),
-  bashCountByCommand: new Map<string, number>(),
+  bashTally: EMPTY_BASH_TALLY,
   lanes: new Map<LaneTaskId, LaneContext>(),
   retiredLanes: new Map<LaneTaskId, LaneContext>(),
 } as const satisfies TurnContext
@@ -101,39 +102,15 @@ export function advanceTurnContext(context: TurnContext, record: SessionRecord):
       ),
     }
   }
-  if (isToolRecord(record) && record.name === "Bash") {
-    const command = bashCommandOf(record.input)
-    return {
-      ...context,
-      bashByCommand: new Map([...context.bashByCommand, [command, record]]),
-      bashCountByCommand: new Map([
-        ...context.bashCountByCommand,
-        [command, (context.bashCountByCommand.get(command) ?? 0) + 1],
-      ]),
-    }
-  }
-  return trail === context.trail ? context : { ...context, trail }
+  const bashTally = advanceBashTally(context.bashTally, record)
+  return trail === context.trail && bashTally === context.bashTally
+    ? context
+    : { ...context, trail, bashTally }
 }
 
 /** 文脈の範囲で最後に渡されたワークプラン。 */
 export function latestWorkPlanOf(context: TurnContext): LatestWorkPlan {
   return context.plan === "none" ? { kind: "none" } : workPlanOf(context.plan)
-}
-
-/** `command` をそのまま打った最後の Bash の記録。無ければ `none`。 */
-export function lastBashOf(context: TurnContext, command: string): ToolRecord | "none" {
-  return context.bashByCommand.get(command) ?? "none"
-}
-
-/** 同じやり取りで `command` をそのまま打った Bash の回数。打っていなければ 0。 */
-export function bashCommandRuns(context: TurnContext, command: string): number {
-  return context.bashCountByCommand.get(command) ?? 0
-}
-
-/** `command` をそのまま打った最後の Bash の所要時間。無ければ `unknown`。 */
-export function bashCommandDuration(context: TurnContext, command: string): ToolDuration {
-  const matched = lastBashOf(context, command)
-  return matched === "none" ? { kind: "unknown" } : toolRecordDuration(matched)
 }
 
 /** 前の依頼のレーンの記録が残っていない持ち越したレーン（古い依頼の記録を落としたあと）の文脈。持ち越した時点のワークプランを最初の記録とみなす。 */

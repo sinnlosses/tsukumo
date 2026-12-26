@@ -30,6 +30,12 @@ import { hostProcedure } from "../server/host/adapter/host-procedure.ts"
 import type { HostCommandPorts } from "../server/host/core/host-command.ts"
 import { itemProcedure } from "../server/item/adapter/item-procedure.ts"
 import type { ItemCommandPorts } from "../server/item/core/item-command.ts"
+import {
+  type ReportArchiveCommandPorts,
+  reportArchiveCommandProcedure,
+  type ReportArchiveProcedurePorts,
+  reportArchiveProcedure,
+} from "../server/report/adapter/report-archive-procedure.ts"
 import { reportExportProcedure } from "../server/report/adapter/report-export-procedure.ts"
 import {
   type UserPlainWordCommandPorts,
@@ -102,6 +108,7 @@ export type RpcRouterPorts = RepositoryProcedurePorts &
   PlanUsageProcedurePorts &
   AchievementProcedurePorts &
   ArchitectureMapProcedurePorts &
+  ReportArchiveProcedurePorts &
   SessionDigestProcedurePorts &
   SessionClaimProcedurePorts &
   WorktreeProcedurePorts &
@@ -123,6 +130,7 @@ export function createRpcRouter(ports: RpcRouterPorts) {
       architectureMap: architectureMapProcedure(ports),
       sessionDigest: sessionDigestProcedure(ports),
       sessionClaim: sessionClaimProcedure(ports),
+      reportArchive: reportArchiveProcedure(ports),
       userPlainWord: userPlainWordProcedure(ports),
       workflowSetting: workflowSettingProcedure(ports),
       worktree: worktreeProcedure(ports),
@@ -137,6 +145,7 @@ export type CommandRouterPorts = {
   readonly usageReview: UsageReviewCommandPorts
   readonly host: HostCommandPorts
   readonly reportExport: ReportExportCommandPorts
+  readonly reportArchive: ReportArchiveCommandPorts
   readonly userPlainWord: UserPlainWordCommandPorts
   readonly workflowSetting: Pick<WorkflowSettingProcedurePorts, "changeWorkflowSetting">
   readonly diagnostic: DiagnosticProcedurePorts
@@ -167,6 +176,7 @@ export function createCommandRouter(ports: CommandRouterPorts) {
       usageReview: usageReviewProcedure(ports.usageReview),
       host: hostProcedure(ports.host),
       reportExport: reportExportProcedure(ports.reportExport),
+      reportArchive: reportArchiveCommandProcedure(ports.reportArchive),
       userPlainWord: userPlainWordCommandProcedure(ports.userPlainWord),
       workflowSetting: workflowSettingCommandProcedure(ports.workflowSetting),
       diagnostic: diagnosticProcedure(ports.diagnostic),
