@@ -26,6 +26,7 @@ import {
   useCaptionedScope,
   useCaptionRow,
 } from "./renderer/figure-caption.tsx"
+import { figureLegendMark } from "./renderer/figure-legend.ts"
 import { ZoomableSvgFigure } from "./renderer/figure-zoom.tsx"
 import { diffLines, sideLines, type SideLineDiff } from "./renderer/line-diff.ts"
 import {
@@ -278,7 +279,7 @@ export function filesClassName(name: ReportFileMarkName): string | undefined {
   return notationStyles[`report-${name}`]
 }
 
-export { ZoomableSvgFigure }
+export { figureLegendMark, ZoomableSvgFigure }
 
 export {
   CompareSwap,

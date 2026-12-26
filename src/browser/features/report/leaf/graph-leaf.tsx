@@ -14,8 +14,13 @@ import {
   type GraphFoldDrawing,
   graphFoldDrawingOf,
 } from "../domain/graph-fold-html.ts"
-import { graphLegendItemsOf } from "../domain/graph-mermaid-source.ts"
-import { figureClassName, MermaidFigure, ZoomableSvgFigure } from "../markdown.tsx"
+import { graphDashOf, graphLegendItemsOf } from "../domain/graph-mermaid-source.ts"
+import {
+  figureClassName,
+  figureLegendMark,
+  MermaidFigure,
+  ZoomableSvgFigure,
+} from "../markdown.tsx"
 import { FoldedLeafFrame } from "./report-leaf-frame.tsx"
 
 export function GraphLeaf(props: {
@@ -234,7 +239,7 @@ function GraphLegend(props: {
   return (
     <>
       {items.length > 0 && (
-        <div className={figureClassName("graph-legend")}>
+        <div className={figureClassName("graph-legend")} {...figureLegendMark.legend}>
           {items.map((item) => (
             <span
               key={`${item.kind}:${item.label}`}
@@ -264,12 +269,33 @@ function LegendMark(props: {
           className={figureClassName("graph-legend-shape-hexagon")}
           viewBox="0 0 20 12"
           aria-hidden="true"
+          {...figureLegendMark.shape("hexagon")}
         >
           <polygon points="4,0.5 16,0.5 19.5,6 16,11.5 4,11.5 0.5,6" />
         </svg>
       )}
-      {!asHexagon && <span className={legendMarkClassName(item)} aria-hidden="true" />}
+      {!asHexagon && (
+        <span
+          className={legendMarkClassName(item)}
+          aria-hidden="true"
+          {...legendMarkAttributes(item)}
+        />
+      )}
     </>
+  )
+}
+
+/** 拡大の画像へ描き足すための、見本の形と線の型。 */
+function legendMarkAttributes(item: ReturnType<typeof graphLegendItemsOf>[number]) {
+  if (item.kind === "shape") {
+    return figureLegendMark.shape(item.shape)
+  }
+  return figureLegendMark.line(
+    graphDashOf({
+      change: item.kind === "change" ? item.change : "unchanged",
+      returns: item.kind === "return",
+      dashed: false,
+    }),
   )
 }
 

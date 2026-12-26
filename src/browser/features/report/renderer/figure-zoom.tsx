@@ -17,6 +17,7 @@ import { ImageZoom, type ImageZoomFallback } from "../../../components/ui/image-
 import { useMountEffect } from "../../../hooks/use-mount-effect.ts"
 import { reportExportMark } from "../report-export-copy.ts"
 import { FigureExportBar } from "./figure-export.tsx"
+import { withFigureLegend } from "./figure-legend.ts"
 import { isSvgTextShrunk, watchShrunk } from "./figure-shrunk.ts"
 
 const ZOOM_LABEL = "この図を拡大"
@@ -85,7 +86,8 @@ type SvgZoomProps = {
 
 /** 開いた状態で組み立てる拡大の面。 */
 export function SvgZoom(props: SvgZoomProps): ReactElement {
-  const src = svgDataUrl(props.svg)
+  // 画像は開くときに1回作る。凡例は図の直後の兄弟から読むので、拡大の面が間に入る前に読む。
+  const [src] = useState(() => svgDataUrl(props.svg))
   return (
     <ImageZoom
       src={src}
@@ -150,8 +152,9 @@ function svgDataUrl(svg: SVGSVGElement): string {
   copy.setAttribute("height", String(size.height))
   copy.removeAttribute("style")
   copyComputedStyle(svg, copy)
-  paintSurface(svg, copy)
-  const text = new XMLSerializer().serializeToString(copy)
+  const root = withFigureLegend(svg, copy, size)
+  paintSurface(svg, root)
+  const text = new XMLSerializer().serializeToString(root)
   return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(text)}`
 }
 

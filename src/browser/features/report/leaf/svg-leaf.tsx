@@ -6,7 +6,7 @@ import type { A2uiReportPart } from "../../../../shared/report/a2ui-report-outli
 import { plainInline } from "../../../../shared/report/report-inline-markdown.ts"
 import type { LeafValue } from "../../../domain/report/report-leaf-value.ts"
 import { type SvgPrimitive, svgDrawingOf } from "../domain/svg-drawing.ts"
-import { figureClassName, ZoomableSvgFigure } from "../markdown.tsx"
+import { figureClassName, figureLegendMark, ZoomableSvgFigure } from "../markdown.tsx"
 import { FoldedLeafFrame } from "./report-leaf-frame.tsx"
 
 type SvgFigure = Parameters<typeof svgDrawingOf>[0]
@@ -56,10 +56,10 @@ export function SvgFigureView(props: { readonly figure: SvgFigure }): ReactEleme
         </svg>
       </ZoomableSvgFigure>
       {drawing.legend.length > 0 && (
-        <div className={figureClassName("svg-legend")}>
+        <div className={figureClassName("svg-legend")} {...figureLegendMark.legend}>
           {drawing.legend.map((item) => (
             <span key={`${item.tone}:${item.label}`} className={figureClassName("svg-legend-item")}>
-              <svg viewBox="0 0 16 12" width="16" height="12">
+              <svg viewBox="0 0 16 12" width="16" height="12" {...figureLegendMark.shape("rect")}>
                 <rect data-tone={item.tone} x="1" y="1" width="14" height="10" rx="2" />
               </svg>
               {plainInline(item.label)}
