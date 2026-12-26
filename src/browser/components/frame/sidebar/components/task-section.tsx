@@ -7,6 +7,7 @@
 
 import type { ReactElement } from "react"
 
+import { TaskEpicFilter } from "../../../../features/task-board/task-epic-filter.tsx"
 import { TASK_LIST_OPEN_DOM_ID } from "../../../../features/task-board/task-list-open-dom-id.ts"
 import { TaskList } from "../../../../features/task-board/task-list.tsx"
 import { TaskRefreshButton } from "../../../../features/task-board/task-refresh-button.tsx"
@@ -36,15 +37,22 @@ export function TaskSection(): ReactElement {
       headerExtra={<TaskRefreshButton box="compact" />}
       count={tasks.kind === "known" ? tasks.items.length : undefined}
       searchField={
-        <TaskSearchField
-          query={model.query}
-          searching={model.searching}
-          matchCount={model.matchCount}
-          listId={model.listId}
-          {...(model.activeRowDomId === undefined ? {} : { activeRowDomId: model.activeRowDomId })}
-          onQueryChange={model.onQueryChange}
-          onKeyDown={model.onSearchKeyDown}
-        />
+        <>
+          <TaskSearchField
+            query={model.query}
+            searching={model.searching}
+            matchCount={model.matchCount}
+            listId={model.listId}
+            {...(model.activeRowDomId === undefined
+              ? {}
+              : { activeRowDomId: model.activeRowDomId })}
+            onQueryChange={model.onQueryChange}
+            onKeyDown={model.onSearchKeyDown}
+          />
+          {model.epic !== undefined && (
+            <TaskEpicFilter epic={model.epic} tasks={tasks} onClear={model.onClearEpic} />
+          )}
+        </>
       }
     >
       <TaskList tasks={tasks} model={model} rootRef={rootRef} />

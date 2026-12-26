@@ -166,6 +166,8 @@ function TaskStageSection(props: {
               onToggle={() => {
                 model.sheet.onOpenRow(task.id)
               }}
+              epicPressed={model.epic !== undefined}
+              onToggleEpic={model.onToggleEpic}
             />
           ))}
         </ul>

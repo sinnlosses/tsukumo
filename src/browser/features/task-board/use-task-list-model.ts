@@ -8,7 +8,7 @@
 
 import { useRef, useState, type FocusEvent, type KeyboardEvent, type RefObject } from "react"
 
-import type { TaskSummaryResult } from "../../../shared/repository/task-summary.ts"
+import type { TaskEpic, TaskSummaryResult } from "../../../shared/repository/task-summary.ts"
 import { useTabStopGroup } from "../../domain/use-tab-stop-group.ts"
 import { useExternalSync } from "../../hooks/use-external-sync.ts"
 import { usePhoneWidth } from "../../hooks/use-phone-width.ts"
@@ -16,6 +16,7 @@ import { useComposerFocus } from "../../stores/composer-focus.ts"
 import { useSideSheet, type SideSheetSubject } from "../../stores/side-sheet.ts"
 import { useTaskBoardRequest } from "../../stores/task-board-request.ts"
 import { boardEntries } from "./domain/task-board-content.ts"
+import { filteredEpicOf } from "./domain/task-epic.ts"
 import { taskListTabStopsOf } from "./domain/task-list-tab-stop.ts"
 import {
   SORT_OPEN_DOM_ID,
@@ -40,6 +41,10 @@ export type TaskListSheet = {
 export type TaskListModel = {
   readonly query: string
   readonly searching: boolean
+  /** 絞っているエピック。絞っていなければ無い。 */
+  readonly epic?: TaskEpic
+  readonly onToggleEpic: (epicId: string) => void
+  readonly onClearEpic: () => void
   readonly groups: readonly TaskStageGroup[]
   readonly doneOpen: boolean
   /** 選んでいる行の ID。選びが無ければ無い。 */
@@ -71,6 +76,9 @@ export function useTaskListModel(tasks: TaskSummaryResult): {
   const rootRef = useRef<HTMLDivElement>(null)
   const query = useTaskSearchQuery((state) => state.query)
   const setQuery = useTaskSearchQuery((state) => state.setQuery)
+  const epicId = useTaskSearchQuery((state) => state.epicId)
+  const toggleEpic = useTaskSearchQuery((state) => state.toggleEpic)
+  const clearEpic = useTaskSearchQuery((state) => state.clearEpic)
   const [activeIndex, setActiveIndex] = useState(-1)
   const [doneOpen, setDoneOpen] = useState(false)
   const requestFocus = useComposerFocus((state) => state.requestFocus)
@@ -85,7 +93,13 @@ export function useTaskListModel(tasks: TaskSummaryResult): {
   const phone = usePhoneWidth()
 
   const searching = isSearching(query)
-  const groups = tasks.kind === "known" ? searchStages(boardEntries(tasks.items), query) : []
+  const epic = tasks.kind === "known" ? filteredEpicOf(tasks.items, epicId) : undefined
+  // 待ちの輪は全件で判定するので、エピックで絞るのは判定のあと。
+  const entries = tasks.kind === "known" ? boardEntries(tasks.items) : []
+  const groups = searchStages(
+    epic === undefined ? entries : entries.filter((entry) => entry.task.epic?.id === epic.id),
+    query,
+  )
   const stops = taskListTabStopsOf(groups, { searching, doneOpen, sortShown: !phone })
   const shownIds = stops.flatMap((stop) => (stop.taskId === undefined ? [] : [stop.taskId]))
   const activeId = shownIds[activeIndex]
@@ -127,6 +141,11 @@ export function useTaskListModel(tasks: TaskSummaryResult): {
   const onQueryChange = (next: string): void => {
     setQuery(next)
     setActiveIndex(isSearching(next) ? 0 : -1)
+  }
+
+  // ↑↓ の位置は並びの中の番号なので、並びが入れ替わる絞り込みの切り替えでは選び直す。
+  const resetActive = (): void => {
+    setActiveIndex(searching ? 0 : -1)
   }
 
   const onSearchKeyDown = (event: KeyboardEvent<HTMLInputElement>): void => {
@@ -200,6 +219,15 @@ export function useTaskListModel(tasks: TaskSummaryResult): {
   const model: TaskListModel = {
     query,
     searching,
+    ...(epic === undefined ? {} : { epic }),
+    onToggleEpic: (id) => {
+      toggleEpic(id)
+      resetActive()
+    },
+    onClearEpic: () => {
+      clearEpic()
+      resetActive()
+    },
     groups,
     doneOpen,
     ...(activeId === undefined ? {} : { activeId, activeRowDomId: taskRowDomId(activeId) }),

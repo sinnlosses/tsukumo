@@ -8,6 +8,7 @@ import clsx from "clsx"
 import type { ReactElement } from "react"
 
 import { hasTaskStatus, type TaskSummaryItem } from "../../../../shared/repository/task-summary.ts"
+import { Button } from "../../../components/ui/button/button.tsx"
 import { RowButton } from "../../../components/ui/row-button/row-button.tsx"
 import { codeSpanParts } from "../../../domain/code-span.ts"
 import type { TaskStateView } from "../domain/task-board-view.ts"
@@ -33,8 +34,12 @@ export function TaskItem(props: {
   /** サイドシートで開いている行。 */
   readonly open: boolean
   readonly onToggle: () => void
+  /** この行のエピックで絞っているか。 */
+  readonly epicPressed: boolean
+  readonly onToggleEpic: (epicId: string) => void
 }): ReactElement {
   const { open, state } = props
+  const { epic } = props.task
   return (
     <li className={taskBoardStyles["task-item"]}>
       <RowButton
@@ -74,6 +79,25 @@ export function TaskItem(props: {
           </span>
         </span>
       </RowButton>
+      {epic !== undefined && (
+        <div className={styles["task-item-epic-slot"]}>
+          <Button
+            variant="outline"
+            size="label"
+            pressed={props.epicPressed ? "on" : "off"}
+            disabled={false}
+            disclosure={{ kind: "none" }}
+            tabIndex={props.tabIndex}
+            title={props.epicPressed ? "エピックの絞り込みを外す" : "このエピックで絞る"}
+            className={styles["task-item-epic"]}
+            onClick={() => {
+              props.onToggleEpic(epic.id)
+            }}
+          >
+            {epic.title}
+          </Button>
+        </div>
+      )}
     </li>
   )
 }

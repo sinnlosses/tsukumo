@@ -7,9 +7,11 @@ import {
 import {
   hasTaskStatus,
   taskReadiness,
+  type TaskEpic,
   type TaskSummaryItem,
   type TaskSummaryResult,
 } from "../../../../shared/repository/task-summary.ts"
+import { startableEpicTaskIdsOf } from "./task-epic.ts"
 
 const HELD_NOTE = "このタスクは保留なので、着手の前に判断を聞いて。"
 
@@ -35,6 +37,7 @@ export type SingleTaskRequest = Exclude<TaskRequest, { readonly kind: "sort" }>
 export type TaskRunTarget =
   | { readonly kind: "task"; readonly taskId: string; readonly request: SingleTaskRequest }
   | { readonly kind: "sort"; readonly request: Extract<TaskRequest, { readonly kind: "sort" }> }
+  | { readonly kind: "epic"; readonly epic: TaskEpic }
 
 /**
  * 頼めない理由。
@@ -78,6 +81,9 @@ export function taskRunStandingOf(
   if (tasks.kind !== "known") {
     return { kind: "refused", refusal: { kind: "unreadable" } }
   }
+  if (target.kind === "epic") {
+    return epicStandingOf(target.epic.id, tasks.items)
+  }
   const byId = new Map(tasks.items.map((task) => [task.id, task]))
   if (target.kind === "sort") {
     const { plans, drops } = target.request
@@ -91,6 +97,17 @@ export function taskRunStandingOf(
   return check.kind === "refused"
     ? check
     : { kind: "requestable", prompt: requestPromptOf(check.task, request, launchSkill) }
+}
+
+/** 断りの `taskId` はエピックの ID。 */
+function epicStandingOf(epicId: string, items: readonly TaskSummaryItem[]): TaskRunStanding {
+  if (!items.some((task) => task.epic?.id === epicId)) {
+    return { kind: "refused", refusal: { kind: "vanished", taskId: epicId } }
+  }
+  if (startableEpicTaskIdsOf(items, epicId).length === 0) {
+    return { kind: "refused", refusal: { kind: "changed", taskId: epicId } }
+  }
+  return { kind: "requestable", prompt: `/loop /next-task エピック ${epicId}` }
 }
 
 type TaskCheck =

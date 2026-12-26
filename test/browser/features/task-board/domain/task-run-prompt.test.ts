@@ -178,6 +178,27 @@ describe("taskRunStandingOf の断り", () => {
     })
   })
 
+  it.each([
+    ["の子が一覧に無ければ消えた扱い", known([fakeTaskItem("ABC-1")]), "vanished"],
+    [
+      "に着手できる子が無ければ変わった扱い",
+      known([
+        fakeTaskItem("ABC-1", {
+          epic: { id: "E-1", title: "架空のエピック" },
+          loopable: "N",
+        }),
+      ]),
+      "changed",
+    ],
+  ])("エピックの頼みは、そのエピック%sで断る", (_, tasks, kind) => {
+    const target: TaskRunTarget = { kind: "epic", epic: { id: "E-1", title: "架空のエピック" } }
+
+    expect(taskRunStandingOf(target, tasks)).toEqual({
+      kind: "refused",
+      refusal: { kind, taskId: "E-1" },
+    })
+  })
+
   it.each([{ kind: "loading" }, { kind: "unknown" }, { kind: "no-beads" }] as const)(
     "一覧が $kind なら断る",
     (tasks) => {

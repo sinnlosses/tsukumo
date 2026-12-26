@@ -1,0 +1,27 @@
+/* 絞っているエピックの条件。題は省かず折り返す。 */
+.task-epic-filter {
+  display: flex;
+  flex-direction: column;
+  gap: var(--stack-tight);
+  padding-block-start: var(--stack-tight);
+}
+.task-epic-condition {
+  display: flex;
+  align-items: center;
+  gap: var(--inline-tight);
+  padding-block: var(--stack-tight);
+  padding-inline: var(--gutter-region) var(--inline-tight);
+  border: 1px solid var(--accent);
+  border-radius: var(--radius-md);
+}
+.task-epic-title {
+  flex: 1;
+  min-width: 0;
+  word-break: auto-phrase;
+}
+.task-epic-clear {
+  flex: none;
+}
+.task-epic-run {
+  align-self: flex-start;
+}

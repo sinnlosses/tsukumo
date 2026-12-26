@@ -15,6 +15,7 @@ import {
 import { SendIcon } from "../../components/ui/icon/icon.tsx"
 import { currentGearPreferences } from "../../stores/gear-preference-seed.ts"
 import { useSession, useTurnRunning } from "../../stores/session.ts"
+import { startableEpicTaskIdsOf } from "./domain/task-epic.ts"
 import type { TaskRunConfirmOutcome } from "./domain/task-run-confirm-outcome.ts"
 import {
   taskRunStandingOf,
@@ -47,6 +48,8 @@ export function TaskRunConfirm(props: TaskRunConfirmProps): ReactElement {
   const turnInProgress = useTurnRunning()
   const { target } = props
   const standing = taskRunStandingOf(target, tasks, currentGearPreferences().launchSkill)
+  // エピックの頼みは着手の頼みと同じ形の主ボタンにする。
+  const requestKind = target.kind === "epic" ? "start" : target.request.kind
 
   const dismiss = (): void => {
     props.onClose("dismissed")
@@ -63,6 +66,12 @@ export function TaskRunConfirm(props: TaskRunConfirmProps): ReactElement {
           "いまターンが動いているので送れない。終わってからもう一度押す。"
         ) : (
           <>
+            {target.kind === "epic" && tasks.kind === "known" && (
+              <>
+                {epicTargetsNoteOf(startableEpicTaskIdsOf(tasks.items, target.epic.id))}
+                <br />
+              </>
+            )}
             <ConfirmDialogCode>{standing.prompt}</ConfirmDialogCode> が実行されます。
           </>
         )
@@ -71,8 +80,8 @@ export function TaskRunConfirm(props: TaskRunConfirmProps): ReactElement {
       {...(standing.kind === "requestable" &&
         !turnInProgress && {
           confirm: {
-            label: OK_LABEL_OF[target.request.kind],
-            ...(target.request.kind !== "sort" && { icon: <SendIcon /> }),
+            label: OK_LABEL_OF[requestKind],
+            ...(requestKind !== "sort" && { icon: <SendIcon /> }),
             tone: "default",
             onPress: () => {
               void dispatch.session.prompt({ text: standing.prompt, images: [] })
@@ -91,7 +100,14 @@ const HEADING_OF = {
   drop: "の却下を頼みますか",
 } satisfies Record<Exclude<TaskRequest["kind"], "sort">, string>
 
+function epicTargetsNoteOf(ids: readonly string[]): string {
+  return `着手できる ${String(ids.length)} 件（${ids.join("・")}）を進めます。`
+}
+
 function headingOf(target: TaskRunTarget): string {
+  if (target.kind === "epic") {
+    return `${target.epic.id}「${target.epic.title}」を進めますか`
+  }
   if (target.kind === "sort") {
     return `ドラフト ${target.request.plans.length + target.request.drops.length} 件を仕分けますか`
   }

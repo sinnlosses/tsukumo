@@ -1,6 +1,7 @@
 import { fireEvent, screen } from "@testing-library/react"
 import type { ReactElement } from "react"
 
+import { TaskEpicFilter } from "../../../../src/browser/features/task-board/task-epic-filter.tsx"
 import { TaskList as TaskListBase } from "../../../../src/browser/features/task-board/task-list.tsx"
 import { TaskSearchField } from "../../../../src/browser/features/task-board/task-search-field.tsx"
 import { TaskSheet } from "../../../../src/browser/features/task-board/task-sheet.tsx"
@@ -30,6 +31,9 @@ export function TaskList(props: { readonly tasks: TaskSummaryResult }): ReactEle
         onQueryChange={model.onQueryChange}
         onKeyDown={model.onSearchKeyDown}
       />
+      {model.epic !== undefined && (
+        <TaskEpicFilter epic={model.epic} tasks={props.tasks} onClear={model.onClearEpic} />
+      )}
       <TaskListBase tasks={props.tasks} model={model} rootRef={rootRef} />
       <TaskSheet tasks={props.tasks} sheet={subject} listModeAvailable />
     </>
