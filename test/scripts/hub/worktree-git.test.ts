@@ -1,5 +1,5 @@
 // 作業ツリーの口の git の実装を、一時ディレクトリに作った bare の remote とその clone で動かし、作った作業ツリー・枝・呼ばれたコマンドを外から見る。
-// pnpm と orca は、呼ばれた cwd と引数を書き残す偽物を PATH の先頭に置く。
+// pnpm は、呼ばれた cwd と引数を書き残す偽物を PATH の先頭に置く。
 
 import {
   chmodSync,
@@ -53,7 +53,6 @@ function callsOf(name: string): readonly string[] {
 beforeEach(() => {
   mkdirSync(fakeBin())
   writeFakeCommand("pnpm", 0)
-  writeFakeCommand("orca", 0)
   vi.stubEnv("PATH", `${fakeBin()}:${process.env.PATH ?? ""}`)
 })
 
@@ -129,7 +128,7 @@ function recordingReport(): {
 }
 
 describe("createGitWorktrees", () => {
-  test("fetch した既定のブランチから上流の無い枝で作業ツリーを作り、orca を呼ばない", async () => {
+  test("fetch した既定のブランチから上流の無い枝で作業ツリーを作る", async () => {
     const { repo, seed } = await cloneWithRemote()
     await commitFile(seed, "later.txt", "clone のあとに remote へ積んだコミット")
     await git(seed, "push", "--quiet", "origin", "main")
@@ -148,7 +147,6 @@ describe("createGitWorktrees", () => {
       ).exitCode,
     ).not.toBe(0)
     expect(recorder.logs.join("")).toContain("$ git fetch origin\n")
-    expect(callsOf("orca")).toEqual([])
   })
 
   test.each([

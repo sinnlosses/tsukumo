@@ -1,11 +1,9 @@
 // 作業ツリーの口の git の実装の検査と削除を、一時ディレクトリに作った bare の remote とその clone で動かし、検査の値・消えた作業ツリーと枝を外から見る。
-// orca は、呼ばれた引数を書き残す偽物を PATH の先頭に置く。
 
-import { chmodSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs"
+import { existsSync, mkdirSync, writeFileSync } from "node:fs"
 import { join } from "node:path"
-import process from "node:process"
 
-import { afterEach, beforeEach, describe, expect, test, vi } from "vitest"
+import { describe, expect, test } from "vitest"
 
 import { createGitWorktrees } from "../../../scripts/hub/worktree-git.ts"
 import type { WorktreeTarget } from "../../../scripts/hub/worktree-inspect.ts"
@@ -16,25 +14,6 @@ import { useTempDir } from "../../fixture/temp-dir.ts"
 const dir = useTempDir("worktree-git-remove")
 
 const worktrees = createGitWorktrees()
-
-function orcaCalls(): string {
-  return join(dir(), "bin", "orca.calls")
-}
-
-beforeEach(() => {
-  const bin = join(dir(), "bin")
-  mkdirSync(bin)
-  writeFileSync(join(bin, "orca"), `#!/bin/sh\nprintf '%s\\n' "$*" >> '${orcaCalls()}'\n`)
-  chmodSync(join(bin, "orca"), 0o755)
-  vi.stubEnv("PATH", `${bin}:${process.env.PATH ?? ""}`)
-})
-
-afterEach(() => {
-  vi.unstubAllEnvs()
-  if (existsSync(orcaCalls())) {
-    throw new Error(`orca が呼ばれた: ${readFileSync(orcaCalls(), "utf8")}`)
-  }
-})
 
 /** 利用者の git の設定（作者・署名・フック）に左右されないよう、リポジトリの設定で上書きする。 */
 async function configureRepository(path: string): Promise<void> {

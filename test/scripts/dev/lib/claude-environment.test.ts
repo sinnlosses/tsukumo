@@ -11,7 +11,6 @@ describe("replayEnvironment", () => {
         CLAUDECODE: "1",
         CLAUDE_CODE_SESSION_ID: "x",
         CLAUDE_AGENT_SDK_VERSION: "1",
-        ORCA_AGENT_HOOK_TOKEN: "secret",
         UNSET: undefined,
       }),
     ).toEqual({ PATH: "/usr/bin", HOME: "/home/a" })

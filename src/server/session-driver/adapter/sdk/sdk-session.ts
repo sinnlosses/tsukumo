@@ -44,7 +44,7 @@ import { readInputLedger } from "../input-ledger-file.ts"
  * 同じリポジトリのセッションの一覧を SDK から読む（印で絞るのと、続きを選ぶのは core 側）。
  * 読めなかったときは投げる。
  *
- * `includeWorktrees` を入れてあるのは、セッションごとに別の worktree で起こされうるため（作業ツリーを用意するのは orca の側）。
+ * `includeWorktrees` を入れてあるのは、セッションごとに別の worktree で起こされうるため（作業ツリーを用意するのは tsukumo の外、人かハブ）。
  * 起こすたびに違うディレクトリなら、作業ディレクトリだけで絞ると前の続きが一度も見つからなくなる。
  * 同じリポジトリの worktree を全部見たうえで、印のパックとモード（目印を除いた `tsukumo:<パック>`）で絞る。
  */
