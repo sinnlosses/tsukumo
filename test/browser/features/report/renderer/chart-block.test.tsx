@@ -145,6 +145,34 @@ describe("ChartBlock の入れ物", () => {
     expect(block?.style.height).toBe("356px")
     expect(created[0]).toEqual({ type: "bar" })
   })
+
+  it.each([
+    ["動きを減らす設定", SPEC_A, true],
+    [
+      "値の字を行き先に置く share",
+      '{"type":"bar","options":{"plugins":{"tsukumo-direct-label":{"mode":"share"}}}}',
+      false,
+    ],
+  ])("%sでは、動きを外して渡す", async (_name, spec, reducedMotion) => {
+    stubMediaQuery(reducedMotion, { print: false })
+    const created: unknown[] = []
+    vi.stubGlobal(
+      "Chart",
+      class extends FakeChart {
+        constructor(canvas: unknown, config: { data?: FakeChart["data"] }) {
+          super(canvas, config)
+          created.push(config)
+        }
+      },
+    )
+    render(<ChartBlock spec={spec} />)
+    finishLoading()
+    await waitFor(() => {
+      expect(created).toHaveLength(1)
+    })
+
+    expect(created[0]).toHaveProperty("options.animation", false)
+  })
 })
 
 describe("ChartBlock の後片付け", () => {

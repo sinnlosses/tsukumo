@@ -10,6 +10,8 @@ export const SERIES_SIDE_PADDING = 90
 export const NAME_COLUMN_GAP = 12
 /** 項目名の列に使う幅の上限（図の幅に対する割合）。 */
 export const NAME_COLUMN_SHARE = 0.4
+/** Chart.js の縦の軸が目盛りの字の外に取る幅（字の左右の余白 3px ずつと目盛り線 8px）。 */
+const AXIS_TICK_ROOM = 14
 /** 目盛りの字の行の高さ（Chart.js の既定の 12px × 1.2 を切り上げ）。 */
 const NAME_LINE_HEIGHT = 15
 const NAME_BAND_PADDING = 8
@@ -190,6 +192,13 @@ export function wrapToWidth(
     }
   }
   return [...lines, line.trimEnd()]
+}
+
+/**
+ * 横棒の項目名1行の幅の上限。Chart.js は縦の軸の幅を左右の余白を除いた残りの半分で打ち切り、超えた字は頭が欠けるので、その内側にも収める。
+ */
+export function nameColumnLimit(chartWidth: number, sidePadding: number): number {
+  return Math.min(chartWidth * NAME_COLUMN_SHARE, (chartWidth - sidePadding) / 2 - AXIS_TICK_ROOM)
 }
 
 /**

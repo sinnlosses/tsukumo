@@ -15,7 +15,7 @@ import {
   horizontalBarsHeight,
   LABEL_OFFSET,
   minForNegativeLabels,
-  NAME_COLUMN_SHARE,
+  nameColumnLimit,
   NAME_ROW_STEP,
   NAME_STACK_STEP,
   placeSeparated,
@@ -384,7 +384,7 @@ function wrapHorizontalNames(chart: ChartInstance, padding: Padding): void {
   ) {
     return
   }
-  const limit = chart.width * NAME_COLUMN_SHARE
+  const limit = nameColumnLimit(chart.width, padding.left + padding.right)
   const { ctx } = chart
   const linesOf = (name: string): string[] => {
     ctx.save()

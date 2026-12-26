@@ -43,6 +43,13 @@ const seriesOptionsSchema = z.object({
   }),
 })
 
+/** plugin が値の字を目盛りや図の幅から置く種類。棒の今の位置を追わない。 */
+const valuesAtDestinationSchema = z.object({
+  plugins: z.object({
+    "tsukumo-direct-label": z.object({ mode: z.enum(["arrow", "span", "share"]) }),
+  }),
+})
+
 type SeriesColoring =
   | {
       readonly kind: "emphasis"
@@ -172,6 +179,19 @@ export function paintChartImage(
     host.remove()
     themeChart(element)
   }
+}
+
+/**
+ * 画面の図に渡す config。動きを減らすときと、値の字を行き先に置く種類（棒だけが伸びると字が先に着く）のときは動きを外す。
+ * `tsukumo` は入れ物の高さで Chart.js には渡さない。
+ */
+export function screenConfig(config: unknown, reducedMotion: boolean): unknown {
+  const drawn: Record<string, unknown> = isRecord(config) ? omit(config, ["tsukumo"]) : {}
+  const { options } = drawn
+  if (!reducedMotion && !valuesAtDestinationSchema.safeParse(options).success) {
+    return drawn
+  }
+  return { ...drawn, options: { ...(isRecord(options) ? options : {}), animation: false } }
 }
 
 /**

@@ -12,18 +12,18 @@ import {
   type Ref,
   type RefCallback,
 } from "react"
-import { omit } from "remeda"
 import { z } from "zod"
 
 import { parseJsonWith } from "../../../../shared/utils/parse-json.ts"
 import { VisuallyHidden } from "../../../components/ui/visually-hidden/visually-hidden.tsx"
+import { prefersReducedMotionNow } from "../../../stores/gear-preference-seed.ts"
 import { mergeRefs } from "../../../utils/merge-ref.ts"
 import { useSeenOnce } from "../hooks/use-seen-once.ts"
 import { printMark } from "../print-mark.ts"
 import { reportExportMark } from "../report-export-copy.ts"
 import { nextChartItem } from "./chart-item-key.ts"
 import { tooltipControlOf, type ChartTooltipControl } from "./chart-tooltip.ts"
-import { loadChart, paintChartImage, themeChart } from "./chart.ts"
+import { loadChart, paintChartImage, screenConfig, themeChart } from "./chart.ts"
 import { useFigureCaption } from "./figure-caption.tsx"
 import styles from "./report-notation.module.css"
 import { onScreenMedia } from "./screen-media.ts"
@@ -96,7 +96,10 @@ export function ChartBlock(props: ChartBlockProps): ReactElement {
           }
 
           themeChart(canvas)
-          const created = new Chart(canvas, omit(JSON.parse(props.spec), ["tsukumo"]))
+          const created = new Chart(
+            canvas,
+            screenConfig(JSON.parse(props.spec), prefersReducedMotionNow()),
+          )
           chart = created
           controlRef.current = tooltipControlOf(created, (text) => announceRef.current?.(text))
           const block = blockRef.current

@@ -14,6 +14,7 @@ import {
   lineEndPadding,
   markedRows,
   minForNegativeLabels,
+  nameColumnLimit,
   placeNamesInRows,
   placeSeparated,
   referenceLabelLines,
@@ -52,6 +53,16 @@ describe("横棒の高さ", () => {
   it("行が多い項目があれば、全部の帯がその行数の入る高さに広がる", () => {
     expect(horizontalBarsHeight([6, 1, 1, 1], 320)).toBeGreaterThanOrEqual(4 * 6 * 14)
     expect(horizontalBarsHeight([6, 1, 1, 1], 320)).toBeGreaterThan(320)
+  })
+})
+
+describe("横棒の項目名の幅の上限", () => {
+  it("左右の余白が狭ければ図の幅の4割", () => {
+    expect(nameColumnLimit(600, 60)).toBe(240)
+  })
+
+  it("値の字で余白が広いときは、Chart.js が軸に許す幅の内側まで狭める", () => {
+    expect(nameColumnLimit(316, 90)).toBeLessThan((316 - 90) / 2)
   })
 })
 
