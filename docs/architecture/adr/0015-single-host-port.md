@@ -1,6 +1,12 @@
 # ホスト依存の操作は1つのポートにまとめる
 
-ステータス: 採用
+ステータス: 一部置き換え（→ 0176）
+
+覆された決定:
+
+- 0176: アダプタに Orca を含め、手で確かめるホストに Orca を含めること（「アダプタは Orca・macOS の既定のブラウザ（browser。open コマンド）・何も開かない none の3つ」の段）
+- 0176: TSUKUMO_HOST の値に orca を含め、未設定・知らない値を TERM_PROGRAM で orca に振り分けること（「どのアダプタを使うかは環境変数 TSUKUMO_HOST で選ぶ」の段）
+- 0176: open-view.ts は Orca 用の道具なので createOrcaHost() を直に呼ぶこと（同じ段）。設定のホストで開く形に替える
 
 **ホスト（Orca か既定のブラウザ）に依存する操作は1つのポートの裏に
 置く**。ポートは `src/server/host/core/host.ts`、アダプタは `src/server/host/adapter/orca-host.ts`・
