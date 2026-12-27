@@ -7,7 +7,7 @@ import { create } from "zustand"
 import type { TaskId } from "../../../../../shared/session-driver/task-id.ts"
 import { onSessionSwitch } from "../../../../stores/session-overview.ts"
 
-/** 「ほか n 件」を開いた群を覚える図の単位。メインのワークプランで描く図は全部で `main` の1つ、レーンの図は実行ごと。 */
+/** 「ほか n 件」を開いた群を覚える単位。`main` は工程表で、群の鍵は行の鍵。レーンの図は実行ごと。 */
 export type DiagramScope =
   | { readonly kind: "main" }
   | { readonly kind: "lane"; readonly run: TaskId }
@@ -35,11 +35,16 @@ export type StepsLanding =
   | { readonly kind: "failure"; readonly signal: number }
   | { readonly kind: "lane"; readonly signal: number }
 
-/** ワークフローの図で押した帯。`index` はエージェントの鍵、`main` の `first` は「メイン」の群の段の位置。 */
+/** 押したエージェントの帯かバッジ。`index` はエージェントの鍵。 */
 export type SelectedWorkflowAgent =
   | { readonly kind: "none" }
   | { readonly kind: "agent"; readonly taskId: TaskId; readonly index: number }
-  | { readonly kind: "main"; readonly taskId: TaskId; readonly first: number }
+
+/** 工程表で、今の行のほかに開いた行。`untouched` は面を開いてからどの行も押していない。`key` は行の鍵。 */
+export type OpenedStage =
+  | { readonly kind: "untouched" }
+  | { readonly kind: "none" }
+  | { readonly kind: "stage"; readonly key: string }
 
 /**
  * 開いている詳細。手順の一覧とフェーズの詳細は同時に1つだけ開くので、判別合併型の1つの値で持つ。
@@ -56,7 +61,11 @@ type WorkStripStepsOpened =
       readonly doneExpanded: boolean
       /** 今のフェーズの手順を全部開いたか。 */
       readonly stepsExpanded: boolean
-      /** ワークフローの図で「ほか n 件」を開いた群。 */
+      /** 工程表で開いた行。`doneExpanded` とは独立で、行を押しても畳みは変わらない。 */
+      readonly openedStage: OpenedStage
+      /** 全部の手順を出した工程表の手元の鍵。行の開閉とエージェントの選択で外れる。 */
+      readonly expandedHand?: string
+      /** 「ほか n 件」を開いた群。 */
       readonly unfoldedWorkflowColumns: readonly UnfoldedWorkflowColumn[]
       /** 畳んだ見出しから開いたワークフロースクリプト。いちばん新しいものは載せなくても開いている。 */
       readonly openedWorkflowRuns: readonly TaskId[]
@@ -92,10 +101,14 @@ type WorkStripStepsState = {
   readonly unfoldWorkflowColumn: (exchange: number, scope: DiagramScope, column: string) => void
   /** 畳んだワークフロースクリプトを開く。 */
   readonly openWorkflowRun: (exchange: number, taskId: TaskId) => void
-  /** ワークフローの図の帯を選ぶ。 */
+  /** エージェントの帯かバッジを選ぶ。 */
   readonly selectWorkflowAgent: (exchange: number, taskId: TaskId, index: number) => void
-  /** ワークフローの図の、段の位置が `first` の「メイン」を選ぶ。 */
-  readonly selectWorkflowMain: (exchange: number, taskId: TaskId, first: number) => void
+  /** 工程表の行を開く。今の行のほかに開くのは1つだけ。 */
+  readonly openStage: (exchange: number, key: string) => void
+  /** 工程表の、今の行のほかに開いた行を閉じる。 */
+  readonly closeStage: (exchange: number) => void
+  /** 工程表の手元1つの手順を全部出す。 */
+  readonly expandHand: (exchange: number, key: string) => void
 }
 
 const TOP = { kind: "top" } as const satisfies StepsLanding
@@ -107,6 +120,7 @@ function stepsOpenedOf(exchange: number, landing: StepsLanding): WorkStripStepsO
     landing,
     doneExpanded: false,
     stepsExpanded: false,
+    openedStage: { kind: "untouched" },
     unfoldedWorkflowColumns: [],
     openedWorkflowRuns: [],
     selectedWorkflowAgent: { kind: "none" },
@@ -159,14 +173,15 @@ export const useWorkStripSteps = create<WorkStripStepsState>()((set) => ({
     set({ opened: { kind: "closed" } })
   },
   expandDone: (exchange) => {
-    set((state) => withSteps(state, exchange, () => ({ doneExpanded: true })))
+    set((state) => withSteps(state, exchange, (steps) => ({ ...steps, doneExpanded: true })))
   },
   expandSteps: (exchange) => {
-    set((state) => withSteps(state, exchange, () => ({ stepsExpanded: true })))
+    set((state) => withSteps(state, exchange, (steps) => ({ ...steps, stepsExpanded: true })))
   },
   unfoldWorkflowColumn: (exchange, scope, column) => {
     set((state) =>
       withSteps(state, exchange, (steps) => ({
+        ...steps,
         unfoldedWorkflowColumns: [...steps.unfoldedWorkflowColumns, { scope, column }],
       })),
     )
@@ -174,23 +189,37 @@ export const useWorkStripSteps = create<WorkStripStepsState>()((set) => ({
   openWorkflowRun: (exchange, taskId) => {
     set((state) =>
       withSteps(state, exchange, (steps) => ({
+        ...steps,
         openedWorkflowRuns: [...steps.openedWorkflowRuns, taskId],
       })),
     )
   },
   selectWorkflowAgent: (exchange, taskId, index) => {
     set((state) =>
-      withSteps(state, exchange, () => ({
+      withSteps(state, exchange, (steps) => ({
+        ...foldedHandOf(steps),
         selectedWorkflowAgent: { kind: "agent", taskId, index },
       })),
     )
   },
-  selectWorkflowMain: (exchange, taskId, first) => {
+  openStage: (exchange, key) => {
     set((state) =>
-      withSteps(state, exchange, () => ({
-        selectedWorkflowAgent: { kind: "main", taskId, first },
+      withSteps(state, exchange, (steps) => ({
+        ...foldedHandOf(steps),
+        openedStage: { kind: "stage", key },
       })),
     )
+  },
+  closeStage: (exchange) => {
+    set((state) =>
+      withSteps(state, exchange, (steps) => ({
+        ...foldedHandOf(steps),
+        openedStage: { kind: "none" },
+      })),
+    )
+  },
+  expandHand: (exchange, key) => {
+    set((state) => withSteps(state, exchange, (steps) => ({ ...steps, expandedHand: key })))
   },
 }))
 
@@ -204,11 +233,16 @@ type OpenedSteps = Extract<WorkStripStepsOpened, { readonly kind: "steps" }>
 function withSteps(
   state: WorkStripStepsState,
   exchange: number,
-  update: (steps: OpenedSteps) => Partial<Omit<OpenedSteps, "kind" | "exchange">>,
+  update: (steps: OpenedSteps) => OpenedSteps,
 ): WorkStripStepsState | Pick<WorkStripStepsState, "opened"> {
   return state.opened.kind === "steps" && state.opened.exchange === exchange
-    ? { opened: { ...state.opened, ...update(state.opened) } }
+    ? { opened: update(state.opened) }
     : state
+}
+
+function foldedHandOf(steps: OpenedSteps): OpenedSteps {
+  const { expandedHand: _expandedHand, ...rest } = steps
+  return rest
 }
 
 function landedState(

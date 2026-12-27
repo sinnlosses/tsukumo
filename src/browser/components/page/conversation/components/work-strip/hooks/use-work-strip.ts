@@ -8,6 +8,7 @@ import {
   turnCountedUntil,
 } from "../../../../../../../shared/session/turn-elapsed.ts"
 import { NO_DELEGATED_RANGE } from "../../../../../../../shared/session/work-plan.ts"
+import { workSegmentsOf } from "../../../../../../../shared/session/work-segment.ts"
 import type { WorkStripMark } from "../../../../../../../shared/session/work-strip-mark.ts"
 import type { WorkStripResult } from "../../../../../../../shared/session/work-strip-status.ts"
 import { finalPhaseTimesOf } from "../../../../../../domain/main-view/main-view-report-body.ts"
@@ -103,7 +104,9 @@ export function useWorkStrip(): WorkStripModel {
   const unfoldWorkflowColumn = useWorkStripSteps((state) => state.unfoldWorkflowColumn)
   const openWorkflowRun = useWorkStripSteps((state) => state.openWorkflowRun)
   const selectWorkflowAgent = useWorkStripSteps((state) => state.selectWorkflowAgent)
-  const selectWorkflowMain = useWorkStripSteps((state) => state.selectWorkflowMain)
+  const openStage = useWorkStripSteps((state) => state.openStage)
+  const closeStage = useWorkStripSteps((state) => state.closeStage)
+  const expandHand = useWorkStripSteps((state) => state.expandHand)
   const closePhase = useWorkStripSteps((state) => state.closePhase)
   const landOnLane = useWorkStripSteps((state) => state.landOnLane)
   const pickLane = useLanePick((state) => state.pickLane)
@@ -134,6 +137,8 @@ export function useWorkStrip(): WorkStripModel {
           landing: opened.landing,
           doneExpanded: opened.doneExpanded,
           stepsExpanded: opened.stepsExpanded,
+          openedStage: opened.openedStage,
+          ...(opened.expandedHand === undefined ? {} : { expandedHand: opened.expandedHand }),
           unfoldedWorkflowColumns: opened.unfoldedWorkflowColumns,
           openedWorkflowRuns: opened.openedWorkflowRuns,
           selectedWorkflowAgent: opened.selectedWorkflowAgent,
@@ -184,6 +189,11 @@ export function useWorkStrip(): WorkStripModel {
     list,
     steps: turnStepList.steps,
     segments: source.mainSegments,
+    sheetSegments: workSegmentsOf(plan, {
+      asking: result === "awaiting-answer",
+      finished: result === "done",
+    }).segments,
+    result,
     recaps,
     finished: !working,
     phaseTimes:
@@ -221,8 +231,14 @@ export function useWorkStrip(): WorkStripModel {
     onAgentPress: (taskId, index) => {
       selectWorkflowAgent(exchange, taskId, index)
     },
-    onMainPress: (taskId, first) => {
-      selectWorkflowMain(exchange, taskId, first)
+    onOpenStage: (key) => {
+      openStage(exchange, key)
+    },
+    onCloseStage: () => {
+      closeStage(exchange)
+    },
+    onExpandHand: (key) => {
+      expandHand(exchange, key)
     },
   })
   const lanePick: WorkStripLanePick =

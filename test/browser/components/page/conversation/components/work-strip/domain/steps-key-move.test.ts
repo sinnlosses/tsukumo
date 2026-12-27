@@ -5,21 +5,18 @@ import type {
   AgentBandGroup,
 } from "../../../../../../../../src/browser/components/page/conversation/components/work-strip/domain/band-group.ts"
 import { laneDiagramsOf } from "../../../../../../../../src/browser/components/page/conversation/components/work-strip/domain/lane-diagram.ts"
+import type { OneRowDiagram } from "../../../../../../../../src/browser/components/page/conversation/components/work-strip/domain/one-row-diagram.ts"
 import type {
-  BandGroup,
-  MainBandGroup,
-  OneRowDiagram,
-} from "../../../../../../../../src/browser/components/page/conversation/components/work-strip/domain/one-row-diagram.ts"
+  ProcessSheet,
+  SheetStage,
+} from "../../../../../../../../src/browser/components/page/conversation/components/work-strip/domain/process-sheet.ts"
 import {
   type StepsKey,
   stepsKeyHintOf,
   stepsKeyMoveOf,
 } from "../../../../../../../../src/browser/components/page/conversation/components/work-strip/domain/steps-key-move.ts"
 import type { WorkStripDiagrams } from "../../../../../../../../src/browser/components/page/conversation/components/work-strip/domain/work-strip-step-list.ts"
-import type {
-  WorkflowAgentHand,
-  WorkflowHandOwner,
-} from "../../../../../../../../src/browser/components/page/conversation/components/work-strip/domain/workflow-agent-hand.ts"
+import type { WorkflowAgentHand } from "../../../../../../../../src/browser/components/page/conversation/components/work-strip/domain/workflow-agent-hand.ts"
 import type { LaneView } from "../../../../../../../../src/browser/domain/lane-view.ts"
 import { EMPTY_WORK_PLAN_TRAIL } from "../../../../../../../../src/shared/session/work-plan-trail.ts"
 import { LANE_PLAN, laneOf } from "../../../../../../../fixture/lane.ts"
@@ -56,6 +53,7 @@ function lanesOf(shownRun?: string): WorkStripDiagrams {
 }
 
 const bandOf = (index: number): AgentBand => ({
+  run: checkedTaskId("wf-a"),
   index,
   state: "running",
   name: `架空の${String(index)}`,
@@ -73,30 +71,13 @@ const agentsOf = (first: number, indexes: readonly number[], others = false): Ag
   ...(others ? { others: { count: 2, indexes: [90, 91], counts: [] } } : {}),
 })
 
-const mainOf = (first: number, pressable: boolean): MainBandGroup => ({
-  kind: "main",
-  first,
-  span: 1,
-  steps: pressable
-    ? [
-        {
-          toolUseId: "tu",
-          name: "Read",
-          input: {},
-          nested: false,
-          startedAt: { kind: "stamped", at: 0 },
-          status: { kind: "running" },
-          backgroundEnd: { kind: "foreground" },
-          phase: { kind: "none" },
-        },
-      ]
-    : [],
-})
+const DIAGRAM: OneRowDiagram = {
+  stages: [],
+  groups: [agentsOf(0, [0, 1]), agentsOf(3, [5], true)],
+}
 
-const diagramOf = (groups: readonly BandGroup[]): OneRowDiagram => ({ stages: [], groups })
-
-const handOf = (owner: WorkflowHandOwner, chosen: boolean): WorkflowAgentHand => ({
-  owner,
+const handOf = (index: number, chosen: boolean): WorkflowAgentHand => ({
+  owner: { kind: "agent", index },
   chosen,
   state: "running",
   name: "架空",
@@ -106,27 +87,120 @@ const handOf = (owner: WorkflowHandOwner, chosen: boolean): WorkflowAgentHand =>
   steps: [],
 })
 
-const GROUPS = [agentsOf(0, [0, 1]), mainOf(1, true), mainOf(2, false), agentsOf(3, [5], true)]
-
-function runsOf(hand?: WorkflowAgentHand): WorkStripDiagrams {
-  return {
-    kind: "runs",
-    workflows: [
-      {
-        taskId: checkedTaskId("wf-a"),
-        name: "架空",
-        view: {
-          kind: "open",
-          diagram: diagramOf(GROUPS),
-          position: "",
-          ...(hand === undefined ? {} : { hand }),
-        },
-      },
-    ],
-  }
+/** 渡した手元の数だけ先頭から図を開いた、レーンのある依頼の面。 */
+function openLanesOf(...hands: readonly (WorkflowAgentHand | undefined)[]): WorkStripDiagrams {
+  const diagrams = lanesOf()
+  return diagrams.kind === "lanes"
+    ? {
+        ...diagrams,
+        lanes: diagrams.lanes.map((lane, position) => {
+          const hand = hands[position]
+          return position < hands.length
+            ? {
+                ...lane,
+                view: {
+                  kind: "open",
+                  diagram: DIAGRAM,
+                  shown: false,
+                  ...(hand === undefined ? {} : { hand }),
+                },
+              }
+            : lane
+        }),
+      }
+    : diagrams
 }
 
-const agent = (index: number): WorkflowHandOwner => ({ kind: "agent", index })
+const EMPTY_SHEET: WorkStripDiagrams = {
+  kind: "sheet",
+  sheet: { planned: false, stages: [], outside: [] },
+}
+
+/** 工程表の行。`disclosure` を渡さなければ、中身の無い開けない行。 */
+const stageOf = (key: string, disclosure?: "closed" | "opened" | "pinned"): SheetStage => ({
+  key,
+  name: key,
+  state: disclosure === "pinned" ? "current" : "done",
+  duration: "",
+  by: "",
+  ...(disclosure === undefined ? {} : { body: { disclosure, summary: "", crew: [] } }),
+})
+
+const sheetOf = (
+  stages: readonly SheetStage[],
+  rest: Partial<ProcessSheet> = {},
+): WorkStripDiagrams => ({
+  kind: "sheet",
+  sheet: { planned: true, stages, outside: [], ...rest },
+})
+
+const fold = (count: number): Partial<ProcessSheet> => ({ doneFold: { count, total: "" } })
+const stage = (key: string, unfoldsDone = false) => ({ kind: "stage", key, unfoldsDone })
+
+describe("stepsKeyMoveOf の↑↓（工程表）", () => {
+  const running = [stageOf("a", "closed"), stageOf("b", "closed"), stageOf("今", "pinned")]
+  const upcoming = stageOf("後")
+  const done = [stageOf("a", "closed"), stageOf("b"), stageOf("c", "closed")]
+
+  it.each([
+    ["今の行で↑は1つ前の行", sheetOf(running), "up", stage("b")],
+    [
+      "移る先が畳みの中なら、畳みを開いて最後の済みの行",
+      sheetOf(running, fold(2)),
+      "up",
+      stage("b", true),
+    ],
+    [
+      "中身の無い行は飛ばす",
+      sheetOf([stageOf("a", "closed"), stageOf("b"), stageOf("今", "pinned")]),
+      "up",
+      stage("a"),
+    ],
+    [
+      "開いた行から今の行へ戻ると、開いた行を閉じる",
+      sheetOf([stageOf("a", "closed"), stageOf("b", "opened"), stageOf("今", "pinned")]),
+      "down",
+      { kind: "home" },
+    ],
+    [
+      "先頭の↑は端で止まる",
+      sheetOf([stageOf("a", "opened"), stageOf("今", "pinned")]),
+      "up",
+      { kind: "stay" },
+    ],
+    [
+      "これからの行しか無い↓は端で止まる",
+      sheetOf([...running, upcoming]),
+      "down",
+      { kind: "stay" },
+    ],
+    [
+      "ワークプランの外の作業中の行は飛ばす",
+      sheetOf(running, { outside: [stageOf("外の今", "pinned"), stageOf("外", "closed")] }),
+      "down",
+      stage("外"),
+    ],
+    ["完了した姿の↓は最初の行", sheetOf(done), "down", stage("a")],
+    ["完了した姿の↑は最後の行", sheetOf(done), "up", stage("c")],
+    [
+      "今の行のほかに開ける行が無ければ受けない",
+      sheetOf([stageOf("今", "pinned"), upcoming]),
+      "up",
+      { kind: "ignored" },
+    ],
+  ] as const)("%s", (_name, diagrams, key, expected) => {
+    expect(stepsKeyMoveOf(diagrams, key)).toEqual(expected)
+  })
+
+  it("案内の ↑↓ は、受けるときだけ「フェーズ」と出す。←→ は面で受けない", () => {
+    const labelsOf = (diagrams: WorkStripDiagrams) =>
+      stepsKeyHintOf(diagrams).map((hint) => hint.label)
+
+    expect(labelsOf(sheetOf(running))).toEqual(["フェーズ", "閉じる"])
+    expect(labelsOf(sheetOf([stageOf("今", "pinned")]))).toEqual(["閉じる"])
+    expect(stepsKeyMoveOf(sheetOf(running), "left")).toEqual({ kind: "ignored" })
+  })
+})
 
 describe("stepsKeyMoveOf の↑↓", () => {
   const taskIdOf = (move: ReturnType<typeof stepsKeyMoveOf>): string | undefined =>
@@ -146,31 +220,26 @@ describe("stepsKeyMoveOf の↑↓", () => {
     expect(stepsKeyMoveOf(lanesOf(shown), key)).toEqual({ kind: "stay" })
   })
 
-  it("全部のレーンが決着して表示中が無い面と、レーンの無い依頼は受けない", () => {
+  it("全部のレーンが決着して表示中が無い面と、開ける行の無い工程表は受けない", () => {
     expect(stepsKeyMoveOf(lanesOf(undefined), "down")).toEqual({ kind: "ignored" })
-    expect(stepsKeyMoveOf(runsOf(), "up")).toEqual({ kind: "ignored" })
+    expect(stepsKeyMoveOf(EMPTY_SHEET, "up")).toEqual({ kind: "ignored" })
   })
 })
 
 describe("stepsKeyMoveOf の←→", () => {
   const move = (hand: WorkflowAgentHand | undefined, key: StepsKey): unknown =>
-    stepsKeyMoveOf(runsOf(hand), key)
+    stepsKeyMoveOf(openLanesOf(hand), key)
   const run = checkedTaskId("wf-a")
 
-  it("帯、押せる「メイン」、次の群の帯の順に移り、押せない「メイン」と畳んだ帯を飛ばす", () => {
-    expect(move(handOf(agent(0), true), "right")).toEqual({ kind: "agent", run, index: 1 })
-    expect(move(handOf(agent(1), true), "right")).toEqual({ kind: "main", run, first: 1 })
-    expect(move(handOf({ kind: "main", first: 1 }, true), "right")).toEqual({
-      kind: "agent",
-      run,
-      index: 5,
-    })
-    expect(move(handOf(agent(5), true), "left")).toEqual({ kind: "main", run, first: 1 })
+  it("帯の順に群をまたいで移り、畳んだ帯を飛ばす", () => {
+    expect(move(handOf(0, true), "right")).toEqual({ kind: "agent", run, index: 1 })
+    expect(move(handOf(1, true), "right")).toEqual({ kind: "agent", run, index: 5 })
+    expect(move(handOf(5, true), "left")).toEqual({ kind: "agent", run, index: 1 })
   })
 
   it("両端で止まる", () => {
-    expect(move(handOf(agent(0), true), "left")).toEqual({ kind: "stay" })
-    expect(move(handOf(agent(5), true), "right")).toEqual({ kind: "stay" })
+    expect(move(handOf(0, true), "left")).toEqual({ kind: "stay" })
+    expect(move(handOf(5, true), "right")).toEqual({ kind: "stay" })
   })
 
   it("手元が無ければ→は先頭、←は末尾", () => {
@@ -179,19 +248,7 @@ describe("stepsKeyMoveOf の←→", () => {
   })
 
   it("開いた図が2つあるときは選んだ図を対象にする", () => {
-    const first = runsOf(handOf(agent(0), false))
-    const second = runsOf(handOf(agent(0), true))
-    if (first.kind !== "runs" || second.kind !== "runs") {
-      throw new Error("架空の図の組み立てを誤った")
-    }
-    const [other] = second.workflows
-    if (other === undefined) {
-      throw new Error("架空の図が無い")
-    }
-    const both: WorkStripDiagrams = {
-      kind: "runs",
-      workflows: [...first.workflows, { ...other, taskId: checkedTaskId("wf-b") }],
-    }
+    const both = openLanesOf(handOf(0, false), handOf(0, true))
 
     expect(stepsKeyMoveOf(both, "right")).toEqual({
       kind: "agent",
@@ -200,8 +257,8 @@ describe("stepsKeyMoveOf の←→", () => {
     })
   })
 
-  it("開いた図が無いか並びが空なら受けない", () => {
-    expect(stepsKeyMoveOf({ kind: "runs", workflows: [] }, "right")).toEqual({ kind: "ignored" })
+  it("帯の無い図と工程表は受けない", () => {
+    expect(stepsKeyMoveOf(EMPTY_SHEET, "right")).toEqual({ kind: "ignored" })
     expect(stepsKeyMoveOf(lanesOf("wf-a"), "right")).toEqual({ kind: "ignored" })
   })
 })
@@ -212,14 +269,13 @@ describe("stepsKeyHintOf", () => {
 
   it("場面ごとに項を出し分け、Esc はいつも出す", () => {
     expect(keysOf(lanesOf("wf-b"))).toEqual(["開くレーン", "閉じる"])
-    expect(keysOf(runsOf())).toEqual(["エージェント", "閉じる"])
+    expect(keysOf(openLanesOf(undefined))).toEqual(["エージェント", "閉じる"])
     expect(keysOf(lanesOf(undefined))).toEqual(["閉じる"])
-    expect(keysOf({ kind: "runs", workflows: [] })).toEqual(["閉じる"])
+    expect(keysOf(EMPTY_SHEET)).toEqual(["閉じる"])
   })
 
   it("項の有無は↑↓←→が ignored かどうかと食い違わない", () => {
-    const empty: WorkStripDiagrams = { kind: "runs", workflows: [] }
-    const scenes = [lanesOf("wf-b"), lanesOf(undefined), runsOf(), empty]
+    const scenes = [lanesOf("wf-b"), lanesOf(undefined), openLanesOf(undefined), EMPTY_SHEET]
     for (const scene of scenes) {
       const labels = keysOf(scene)
       expect(labels.includes("開くレーン")).toBe(stepsKeyMoveOf(scene, "up").kind !== "ignored")

@@ -5,8 +5,6 @@ import {
   oneRowDiagramOf,
 } from "../../../../../../../../src/browser/components/page/conversation/components/work-strip/domain/one-row-diagram.ts"
 import type { PhaseRecap } from "../../../../../../../../src/browser/components/page/conversation/domain/phase-recap.ts"
-import type { TurnStep } from "../../../../../../../../src/browser/domain/turn-step.ts"
-import type { DelegatedRange } from "../../../../../../../../src/shared/session/work-plan.ts"
 import type {
   WorkSegmentState,
   WorkStripSegment,
@@ -90,34 +88,11 @@ const runOf = (agents: readonly WorkflowRunAgent[]): WorkflowRun => ({
   agents,
 })
 
-function step(id: string, phaseIndexes?: readonly number[], nested = false): TurnStep {
-  return {
-    toolUseId: id,
-    name: "Bash",
-    input: {},
-    nested,
-    startedAt: { kind: "stamped", at: 0 },
-    status: { kind: "done", finishedAt: { kind: "stamped", at: 10 } },
-    backgroundEnd: { kind: "foreground" },
-    phase:
-      phaseIndexes === undefined
-        ? { kind: "none" }
-        : {
-            kind: "phase",
-            indexes: phaseIndexes,
-            count: 5,
-            name: "架空のフェーズ",
-            range: { kind: "none" },
-          },
-  }
-}
-
 function diagramOf(input: {
   readonly plan: ReturnType<typeof planOf>
   readonly run: WorkflowRun
   readonly recaps?: ReadonlyMap<string, PhaseRecap>
   readonly finished?: boolean
-  readonly main?: { readonly range: DelegatedRange; readonly steps: readonly TurnStep[] }
 }): OneRowDiagram {
   return oneRowDiagramOf({
     run: input.run,
@@ -125,24 +100,17 @@ function diagramOf(input: {
     recaps: input.recaps ?? new Map(),
     phaseIds: input.plan.phaseIds,
     finished: input.finished ?? false,
-    ...(input.main === undefined ? {} : { main: input.main }),
     unfolded: [],
     models: [],
   })
 }
 
-const mainGroupsOf = (diagram: OneRowDiagram) =>
-  diagram.groups.flatMap((group) =>
-    group.kind === "main" ? [[group.first, group.span, group.steps.length] as const] : [],
-  )
-
 /** 入力のエージェントが帯か「ほか n 件」にちょうど1回ずつ残らない、または範囲の重なる群の組があれば、その言い分。 */
 function brokenRulesOf(run: WorkflowRun, diagram: OneRowDiagram): readonly string[] {
-  const shown = diagram.groups.flatMap((group) =>
-    group.kind === "agents"
-      ? [...group.bands.map((band) => band.index), ...(group.others?.indexes ?? [])]
-      : [],
-  )
+  const shown = diagram.groups.flatMap((group) => [
+    ...group.bands.map((band) => band.index),
+    ...(group.others?.indexes ?? []),
+  ])
   const miscounted = run.agents
     .filter((each) => shown.filter((index) => index === each.index).length !== 1)
     .map((each) => `エージェント ${String(each.index)} が1回でない`)
@@ -280,106 +248,6 @@ describe("oneRowDiagramOf（済んだ段の畳み）", () => {
   })
 })
 
-describe("oneRowDiagramOf（「メイン」の群）", () => {
-  const implementing = runOf([running(0, "impl-1")])
-  const claimSteps = [
-    step("before"),
-    step("claim-a", [0]),
-    step("claim-inner", [0], true),
-    step("claim-b", [0]),
-  ]
-
-  it.each([
-    ["none", { kind: "none" }, 2, []],
-    ["pending（first 1）", { kind: "pending", first: 1 }, 1, [[0, 1, 2]]],
-    [
-      "range（first 1・count 3）",
-      { kind: "range", first: 1, count: 3 },
-      2,
-      [
-        [0, 1, 2],
-        [4, 1, 0],
-      ],
-    ],
-    ["range が全部の段", { kind: "range", first: 0, count: 5 }, 2, []],
-  ] as const)("委譲が %s のとき", (_, range, current, expected) => {
-    const diagram = diagramOf({
-      plan: planOf(FLOW, current),
-      run: implementing,
-      main: { range, steps: claimSteps },
-    })
-
-    expect(mainGroupsOf(diagram)).toEqual(expected)
-    expect(brokenRulesOf(implementing, diagram)).toEqual([])
-  })
-
-  it("範囲の前に2段あれば、2段を受け持つ1つの群にし、手順はその2段で始まったメインの手順", () => {
-    const plan = planOf(
-      [
-        ["plan", "計画"],
-        ["claim", "着手"],
-        ["impl-1", "実装"],
-        ["merge", "マージ"],
-      ],
-      2,
-    )
-
-    const diagram = diagramOf({
-      plan,
-      run: implementing,
-      main: {
-        range: { kind: "range", first: 2, count: 1 },
-        steps: [step("plan-a", [0]), step("claim-a", [1]), step("impl", [2])],
-      },
-    })
-
-    expect(mainGroupsOf(diagram)).toEqual([
-      [0, 2, 2],
-      [3, 1, 0],
-    ])
-  })
-
-  it("着手の段の手順は、その段で始まったメインの手順だけで、サブエージェントの中とワークプランの前の手順は入らない", () => {
-    const diagram = diagramOf({
-      plan: planOf(FLOW, 1),
-      run: implementing,
-      main: { range: { kind: "pending", first: 1 }, steps: claimSteps },
-    })
-    const [claim] = diagram.groups
-
-    expect(claim?.kind === "main" && claim.steps.map((each) => each.toolUseId)).toEqual([
-      "claim-a",
-      "claim-b",
-    ])
-  })
-
-  it("main を渡さない図（レーンの図）には置かない", () => {
-    expect(mainGroupsOf(diagramOf({ plan: planOf(FLOW, 2), run: implementing }))).toEqual([])
-  })
-
-  it("走っている群がマージの段まで伸びたら、マージの段に「メイン」の群を置かない", () => {
-    const plan = planOf(
-      [
-        ["claim", "着手"],
-        ["impl-1", "実装"],
-        ["merge", "マージ"],
-      ],
-      2,
-    )
-
-    const diagram = diagramOf({
-      plan,
-      run: implementing,
-      main: { range: { kind: "range", first: 1, count: 1 }, steps: [] },
-    })
-
-    expect(diagram.groups.map((group) => [group.kind, group.first, group.span])).toEqual([
-      ["main", 0, 1],
-      ["agents", 1, 2],
-    ])
-  })
-})
-
 describe("oneRowDiagramOf（帯の漏れと重なり）", () => {
   const plan = planOf(FLOW, 3)
   const run = runOf([
@@ -388,11 +256,7 @@ describe("oneRowDiagramOf（帯の漏れと重なり）", () => {
     running(8, "impl-3"),
     agent(9, { phaseTitle: "架空の引けないフェーズ", phaseIndex: 3 }),
   ])
-  const diagram = diagramOf({
-    plan,
-    run,
-    main: { range: { kind: "range", first: 1, count: 3 }, steps: [] },
-  })
+  const diagram = diagramOf({ plan, run })
 
   it("入力のエージェントは全部、どれかの帯か「ほか n 件」にちょうど1回ずつ残り、どの2つの群も範囲が重ならない", () => {
     expect(brokenRulesOf(run, diagram)).toEqual([])

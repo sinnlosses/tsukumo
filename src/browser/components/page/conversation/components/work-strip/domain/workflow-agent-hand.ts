@@ -1,16 +1,13 @@
-// ワークフローの図で選んだエージェントか「メイン」の手元（頭と手順の並び）の材料。引き継ぎは持たない。
+// ワークフローの図で選んだエージェントの手元（頭と手順の並び）の材料。引き継ぎは持たない。
 
 import { summarizeToolInput } from "../../../../../../../shared/session-driver/tool-summary.ts"
 import type { ModelEffortSupport } from "../../../../../../../shared/session/session-event-setting.ts"
-import { recordTimeAt } from "../../../../../../../shared/session/session-record.ts"
-import { toolDuration } from "../../../../../../../shared/session/tool-record.ts"
 import type {
   WorkflowAgentStep,
   WorkflowRun,
 } from "../../../../../../../shared/session/workflow-run.ts"
-import { formatElapsed, formatMeasured } from "../../../../../../../shared/utils/elapsed-time.ts"
+import { formatElapsed } from "../../../../../../../shared/utils/elapsed-time.ts"
 import { handAgentOf } from "../../../../../../domain/lane-phase.ts"
-import type { TurnStep } from "../../../../../../domain/turn-step.ts"
 import { workflowAgentNameOf } from "../../../../../../domain/workflow-agent-name.ts"
 import {
   type WorkflowDiagramBoxState,
@@ -18,18 +15,12 @@ import {
 } from "../../../../../../domain/workflow-box-state.ts"
 import { modelDisplayNameOf } from "../../../../../../features/run-setting/model-label.ts"
 import type { SelectedWorkflowAgent } from "../../../stores/work-strip-step-list.ts"
-import type { MainBandGroup, OneRowDiagram } from "./one-row-diagram.ts"
 
 /** 畳んだ姿で出す直近の手順の数。 */
 export const WORKFLOW_HAND_RECENT = 4
 
 /** 種類を渡さないエージェントの種類の字。 */
 const DEFAULT_KIND = "既定のエージェント"
-
-/** 「メイン」の群の手元の種類の字。図の「メイン」と同じ語。 */
-const MAIN_KIND = "メイン"
-
-const STAGE_NAME_SEPARATOR = "・"
 
 const CLOCK = new Intl.DateTimeFormat("ja-JP", {
   hour: "2-digit",
@@ -48,10 +39,8 @@ export type WorkflowHandStep = {
   readonly elapsed: string
 }
 
-/** 手元の持ち主。エージェント（`index` はその鍵）か、段の位置が `first` の「メイン」の群。 */
-export type WorkflowHandOwner =
-  | { readonly kind: "agent"; readonly index: number }
-  | { readonly kind: "main"; readonly first: number }
+/** 手元の持ち主。`index` はエージェントの鍵。 */
+export type WorkflowHandOwner = { readonly kind: "agent"; readonly index: number }
 
 /**
  * 選んだ帯の手元。`chosen` は利用者が帯を押して選んだか（自動で選んだときは偽で、帯は塗らない）。`steps` は古い順で持っている分（エージェントは最大 20 件）、`total` は始まった手順の総数。
@@ -69,32 +58,17 @@ export type WorkflowAgentHand = {
 }
 
 /**
- * 手元に出す帯を選ぶ。選んだ帯がこのワークフロースクリプトにあればそれ（「メイン」は `diagram` のその群に手順が1件以上あるときだけ）、
+ * 手元に出す帯を選ぶ。選んだ帯がこのワークフロースクリプトにあればそれ、
  * 無ければ走っているエージェント（2つ以上なら最後に手順が始まったもの）、走っているものが無ければ最後に終わったもの。
  * エージェントがいなければ `hand` を持たない。
- * `diagram` はその実行の1段の図で、`models` はモデルの表示名を引く表、`cwd` はメインの手順の対象のパスの基準（会話の作業ディレクトリ）。
+ * `models` はモデルの表示名を引く表。
  */
 export function workflowHandOf(
   run: WorkflowRun,
   selected: SelectedWorkflowAgent,
   now: number,
-  context: {
-    readonly diagram?: OneRowDiagram
-    readonly models: readonly ModelEffortSupport[]
-    readonly cwd?: string
-  },
+  models: readonly ModelEffortSupport[],
 ): { readonly hand?: WorkflowAgentHand } {
-  const { diagram } = context
-  const main =
-    selected.kind === "main" && selected.taskId === run.taskId
-      ? diagram?.groups.find(
-          (group): group is MainBandGroup =>
-            group.kind === "main" && group.first === selected.first,
-        )
-      : undefined
-  if (diagram !== undefined && main !== undefined && main.steps.length > 0) {
-    return { hand: mainHandOf(diagram, main, now, context.cwd) }
-  }
   const chosenAgent =
     selected.kind === "agent" && selected.taskId === run.taskId
       ? run.agents.find((candidate) => candidate.index === selected.index)
@@ -111,7 +85,7 @@ export function workflowHandOf(
       state: workflowBoxStateOf(agent, run.ended),
       name: workflowAgentNameOf(agent),
       kind: agent.agentType ?? DEFAULT_KIND,
-      model: modelDisplayNameOf(agent.model ?? "", context.models),
+      model: modelDisplayNameOf(agent.model ?? "", models),
       total: agent.stepCount,
       steps: agent.steps.map((step) => handStepOf(step, now)),
     },
@@ -120,52 +94,11 @@ export function workflowHandOf(
 
 /** 手元の鍵。選んだ帯が替わると手元の開いた状態を畳み直す。 */
 export function handKeyOf(owner: WorkflowHandOwner): string {
-  return owner.kind === "agent" ? `agent-${String(owner.index)}` : `main-${String(owner.first)}`
+  return `agent-${String(owner.index)}`
 }
 
-/** 「メイン」の群の手元。名札は群の段の名前の「・」つなぎ。 */
-function mainHandOf(
-  diagram: OneRowDiagram,
-  group: MainBandGroup,
-  now: number,
-  cwd?: string,
-): WorkflowAgentHand {
-  const shown = group.steps.map((step) => mainHandStepOf(step, now, cwd))
-  return {
-    owner: { kind: "main", first: group.first },
-    chosen: true,
-    state: shown.some((step) => step.state === "running") ? "running" : "done",
-    name: diagram.stages
-      .slice(group.first, group.first + group.span)
-      .map((stage) => stage.name)
-      .join(STAGE_NAME_SEPARATOR),
-    kind: MAIN_KIND,
-    model: "",
-    total: group.steps.length,
-    steps: shown,
-  }
-}
-
-function mainHandStepOf(step: TurnStep, now: number, cwd?: string): WorkflowHandStep {
-  const startedAt = recordTimeAt(step.startedAt)
-  const duration = toolDuration(step)
-  const elapsed =
-    duration.kind === "known"
-      ? formatMeasured(duration)
-      : step.status.kind === "running" && startedAt !== undefined
-        ? formatElapsed(Math.max(0, Math.round((now - startedAt) / 1000)))
-        : ""
-  return {
-    key: step.toolUseId,
-    clock: startedAt === undefined ? "" : CLOCK.format(startedAt),
-    state: step.status.kind,
-    tool: step.name,
-    target: summarizeToolInput(step.name, step.input, "drop", cwd),
-    elapsed,
-  }
-}
-
-function handStepOf(step: WorkflowAgentStep, now: number): WorkflowHandStep {
+/** エージェントの手順1行。走っている手順の `elapsed` は `now` までの経過。 */
+export function handStepOf(step: WorkflowAgentStep, now: number): WorkflowHandStep {
   const finishedAt = step.finishedAt ?? now
   return {
     key: step.toolUseId,

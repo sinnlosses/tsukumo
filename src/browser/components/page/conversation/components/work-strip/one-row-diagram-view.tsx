@@ -4,13 +4,12 @@
 import type { ReactElement } from "react"
 
 import type { WorkSegmentState } from "../../../../../../shared/session/work-segment.ts"
-import { Button } from "../../../../ui/button/button.tsx"
 import { ClickableCard } from "../../../../ui/clickable-card/clickable-card.tsx"
 import { CheckIcon } from "../../../../ui/icon/icon.tsx"
 import { Text, type TextTone } from "../../../../ui/text/text.tsx"
 import { AgentBandCard } from "./agent-band.tsx"
 import type { AgentBandGroup, OthersBand } from "./domain/band-group.ts"
-import type { DiagramStage, MainBandGroup, OneRowDiagram } from "./domain/one-row-diagram.ts"
+import type { DiagramStage, OneRowDiagram } from "./domain/one-row-diagram.ts"
 import type { WorkflowHandOwner } from "./domain/workflow-agent-hand.ts"
 import styles from "./work-strip.module.css"
 
@@ -31,17 +30,14 @@ const STAGE_NAME_TONE = {
   upcoming: "ink-quiet",
 } as const satisfies Record<WorkSegmentState, TextTone>
 
-const MAIN_WORD = "メイン"
-
 /**
  * `selected` は利用者が選んだ手元の持ち主（自動で選んだ手元は渡さない）。
- * 押した帯の `index`、押した「メイン」の群の `first`、「ほか n 件」を押した群の `key` を返す。
+ * 押した帯の `index`、「ほか n 件」を押した群の `key` を返す。
  */
 export function OneRowDiagramView(props: {
   readonly diagram: OneRowDiagram
   readonly selected?: WorkflowHandOwner
   readonly onAgentPress: (index: number) => void
-  readonly onMainPress: (first: number) => void
   readonly onUnfold: (groupKey: string) => void
 }): ReactElement {
   const { diagram } = props
@@ -88,27 +84,16 @@ export function OneRowDiagramView(props: {
           )}
         </span>
       )}
-      {diagram.groups.map((group) =>
-        group.kind === "agents" ? (
-          <AgentGroup
-            key={group.key}
-            group={group}
-            compact={group.first + group.span <= folded}
-            {...(props.selected === undefined ? {} : { selected: props.selected })}
-            onAgentPress={props.onAgentPress}
-            onUnfold={props.onUnfold}
-          />
-        ) : (
-          <MainGroup
-            key={`main-${String(group.first)}`}
-            group={group}
-            pressed={props.selected?.kind === "main" && props.selected.first === group.first}
-            onPress={() => {
-              props.onMainPress(group.first)
-            }}
-          />
-        ),
-      )}
+      {diagram.groups.map((group) => (
+        <AgentGroup
+          key={group.key}
+          group={group}
+          compact={group.first + group.span <= folded}
+          {...(props.selected === undefined ? {} : { selected: props.selected })}
+          onAgentPress={props.onAgentPress}
+          onUnfold={props.onUnfold}
+        />
+      ))}
     </div>
   )
 }
@@ -178,7 +163,7 @@ function AgentGroup(props: {
           key={band.index}
           band={band}
           compact={props.compact}
-          pressed={selected?.kind === "agent" && selected.index === band.index}
+          pressed={selected?.index === band.index}
           onPress={() => {
             props.onAgentPress(band.index)
           }}
@@ -231,45 +216,6 @@ function OthersCard(props: {
         </Text>
       </span>
     </ClickableCard>
-  )
-}
-
-/** 手順のある群は押せる「メイン」、手順の無い群は押せない字。どちらも薄い字。 */
-function MainGroup(props: {
-  readonly group: MainBandGroup
-  readonly pressed: boolean
-  readonly onPress: () => void
-}): ReactElement {
-  const { group } = props
-  return (
-    <div className={styles["one-row-group"]} style={groupPlaceOf(group)} data-main={group.first}>
-      {group.steps.length > 0 ? (
-        <Button
-          variant="ghost"
-          size="label"
-          pressed={props.pressed ? "on" : "off"}
-          disabled={false}
-          ariaLabel={`${MAIN_WORD}の手順 ${String(group.steps.length)} 件`}
-          disclosure={{ kind: "none" }}
-          className={styles["one-row-main-button"]}
-          onClick={props.onPress}
-        >
-          <Text element="span" size="label" tone="ink-quiet" weight="normal" className="">
-            {MAIN_WORD}
-          </Text>
-        </Button>
-      ) : (
-        <Text
-          element="span"
-          size="label"
-          tone="ink-quiet"
-          weight="normal"
-          className={styles["one-row-main-note"]}
-        >
-          {MAIN_WORD}
-        </Text>
-      )}
-    </div>
   )
 }
 

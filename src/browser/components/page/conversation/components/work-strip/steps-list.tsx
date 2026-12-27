@@ -1,5 +1,5 @@
 // 進み具合のプログレスバーの「手順」で開く、依頼全体の詳細の中身。
-// 見出し・ワークフローの図・バックグラウンドタスクの区画・フェーズの行・どの行にも付かない手順・所要時間の帯を並べる。
+// レーンの無い依頼は工程表・バックグラウンドタスクの区画・所要時間の帯、レーンのある依頼はレーンの図とメインのフェーズの行を並べる。
 
 import clsx from "clsx"
 import type { KeyboardEvent, ReactElement, ReactNode } from "react"
@@ -18,13 +18,20 @@ import { Collapsible } from "../../../../ui/collapsible/collapsible.tsx"
 import { KeyHint } from "../../../../ui/key-hint/key-hint.tsx"
 import { Step, Stepper } from "../../../../ui/stepper/stepper.tsx"
 import type { StepsLanding } from "../../stores/work-strip-step-list.ts"
-import { type StepsKey, stepsKeyHintOf, stepsKeyMoveOf } from "./domain/steps-key-move.ts"
+import { type AgentKey, isSameAgent } from "./domain/process-sheet-hand.ts"
+import type { ProcessSheet } from "./domain/process-sheet.ts"
+import {
+  openStageKeyOf,
+  type StepsKey,
+  stepsKeyHintOf,
+  stepsKeyMoveOf,
+} from "./domain/steps-key-move.ts"
 import type { StepsPlanItem } from "./domain/steps-plan-card.ts"
 import type { WorkStripSteps } from "./domain/work-strip-step-list.ts"
 import { useStepsLanding } from "./hooks/use-steps-landing.ts"
 import { LaneDiagrams } from "./lane-diagram-list.tsx"
+import { ProcessSheetBoard } from "./process-sheet.tsx"
 import styles from "./work-strip.module.css"
-import { WorkflowDiagrams } from "./workflow-diagram-list.tsx"
 
 type PhaseItem = Extract<StepsPlanItem, { readonly kind: "phase" }>
 type FoldItem = Exclude<StepsPlanItem, PhaseItem | { readonly kind: "lanes" }>
@@ -57,7 +64,7 @@ export function WorkStripPhaseTimes(props: { readonly phaseTimes: PhaseTimesView
 }
 
 /**
- * 押すと開く依頼の全体の詳細。ワークプランのフェーズを並べ、行の下にそのフェーズの手順を置く。
+ * 押すと開く依頼の全体の詳細。
  * 失敗した手順・フェーズを指して開いたときは、その行・区切りへ連れてくる。
  */
 export function StepsList(props: {
@@ -66,8 +73,12 @@ export function StepsList(props: {
   readonly landing: StepsLanding
 }): ReactElement {
   const { steps } = props
-  const { listRef, rememberRow } = useStepsLanding(props.landing)
-  // 畳んだ行は押すと開いた図に替わって外れる。押した行にあったフォーカスが body へ落ちないよう、面の根へ移す。
+  const sheet = steps.diagrams.kind === "sheet" ? steps.diagrams.sheet : undefined
+  const { listRef, rememberRow, rememberStageMove } = useStepsLanding(
+    props.landing,
+    sheet === undefined ? undefined : openStageKeyOf(sheet),
+  )
+  // 押すと外れる口（畳んだ行・「ほか n 件」・「すべて見る」）にあったフォーカスが body へ落ちないよう、面の根へ移す。
   const landOnList = (open: () => void): void => {
     open()
     listRef.current?.focus({ preventScroll: true })
@@ -95,35 +106,79 @@ export function StepsList(props: {
       tabIndex={-1}
       className={styles["work-strip-steps"]}
       onKeyDown={(event) => {
-        applyStepsKey(event, steps)
+        applyStepsKey(event, steps, () => {
+          rememberStageMove("key")
+        })
       }}
     >
       <p className={styles["work-strip-steps-head"]}>
-        <span>依頼の手順</span>
-        {steps.diagrams.kind === "runs" && steps.phaseCountLabel !== "" && (
-          <Badge tone="neutral" className="">
-            {steps.phaseCountLabel}
-          </Badge>
-        )}
+        {steps.diagrams.kind === "lanes" && <span>依頼の手順</span>}
       </p>
-      {steps.diagrams.kind === "runs" ? (
-        <WorkflowDiagrams workflows={steps.diagrams.workflows} steps={foldedSteps} />
-      ) : (
-        <LaneDiagrams sections={steps.diagrams.sections} steps={foldedSteps} />
+      {sheet !== undefined && (
+        <>
+          <ProcessSheetBoard
+            sheet={sheet}
+            steps={{
+              ...steps,
+              onCloseStage: () => {
+                rememberStageMove("press")
+                steps.onCloseStage()
+              },
+              onAgentPress: (run, index) => {
+                const press = (): void => {
+                  steps.onAgentPress(run, index)
+                }
+                // 担当が1つだけの行のバッジは、押すと1行の表示に替わって外れる。
+                if (isOnlyInCrew(sheet, { run, index })) {
+                  landOnList(press)
+                } else {
+                  press()
+                }
+              },
+              onExpandDone: () => {
+                landOnList(steps.onExpandDone)
+              },
+              onUnfoldColumn: (scope, column) => {
+                landOnList(() => {
+                  steps.onUnfoldColumn(scope, column)
+                })
+              },
+              onExpandHand: (key) => {
+                landOnList(() => {
+                  steps.onExpandHand(key)
+                })
+              },
+            }}
+          />
+          <CurrentWorkBackground list={steps.backgroundList} runningMark="still" />
+          <WorkStripPhaseTimes phaseTimes={steps.phaseTimes} />
+        </>
       )}
-      <WorkStripPhaseTimes phaseTimes={steps.phaseTimes} />
-      <CurrentWorkBackground list={steps.backgroundList} runningMark="still" />
-      {runsOf(steps.card).map((run) => (
-        <PlanRun key={run.key} run={run} steps={steps} />
-      ))}
-      {steps.rest.map((group) => (
-        <CurrentWorkStepGroup key={group.key} group={group} runningMark="still" />
-      ))}
+      {steps.diagrams.kind === "lanes" && (
+        <>
+          <LaneDiagrams sections={steps.diagrams.sections} steps={foldedSteps} />
+          <WorkStripPhaseTimes phaseTimes={steps.phaseTimes} />
+          <CurrentWorkBackground list={steps.backgroundList} runningMark="still" />
+          {runsOf(steps.card).map((run) => (
+            <PlanRun key={run.key} run={run} steps={steps} />
+          ))}
+          {steps.rest.map((group) => (
+            <CurrentWorkStepGroup key={group.key} group={group} runningMark="still" />
+          ))}
+        </>
+      )}
       <p className={styles["work-strip-steps-keys"]}>
         <KeyHint keys={stepsKeyHintOf(steps.diagrams)} />
       </p>
     </div>
   )
+}
+
+function isOnlyInCrew(sheet: ProcessSheet, agent: AgentKey): boolean {
+  return sheet.stages.some(({ body }) => {
+    const [first, second] = body?.crew ?? []
+    return first !== undefined && second === undefined && isSameAgent(first, agent)
+  })
 }
 
 const STEPS_KEYS: Readonly<Record<string, StepsKey>> = {
@@ -133,11 +188,16 @@ const STEPS_KEYS: Readonly<Record<string, StepsKey>> = {
   ArrowRight: "right",
 }
 
-/** 面の根で受けた矢印キーを、開くレーン・手元の持ち主の移動へ写す。受けないキーは何もしない。 */
-function applyStepsKey(event: KeyboardEvent<HTMLDivElement>, steps: WorkStripSteps): void {
+/** 面の根で受けた矢印キーを、開くレーン・手元の持ち主・開く行の移動へ写す。受けないキーと、中の口が受けたキーは何もしない。 */
+function applyStepsKey(
+  event: KeyboardEvent<HTMLDivElement>,
+  steps: WorkStripSteps,
+  onStageMove: () => void,
+): void {
   const key = STEPS_KEYS[event.key]
   if (
     key === undefined ||
+    event.defaultPrevented ||
     event.nativeEvent.isComposing ||
     event.shiftKey ||
     event.metaKey ||
@@ -155,8 +215,15 @@ function applyStepsKey(event: KeyboardEvent<HTMLDivElement>, steps: WorkStripSte
     steps.onPickLane(move.taskId)
   } else if (move.kind === "agent") {
     steps.onAgentPress(move.run, move.index)
-  } else if (move.kind === "main") {
-    steps.onMainPress(move.run, move.first)
+  } else if (move.kind === "stage") {
+    onStageMove()
+    if (move.unfoldsDone) {
+      steps.onExpandDone()
+    }
+    steps.onOpenStage(move.key)
+  } else if (move.kind === "home") {
+    onStageMove()
+    steps.onCloseStage()
   }
   event.currentTarget.focus({ preventScroll: true })
 }

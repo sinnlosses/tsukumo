@@ -179,10 +179,7 @@ function openViewOf(
     unfolded: unfoldedColumnsOf(input.unfoldedWorkflowColumns, scope),
     models: input.models,
   })
-  const { hand } = workflowHandOf(run, input.selectedWorkflowAgent, input.now, {
-    diagram,
-    models: input.models,
-  })
+  const { hand } = workflowHandOf(run, input.selectedWorkflowAgent, input.now, input.models)
   return {
     kind: "open",
     diagram,

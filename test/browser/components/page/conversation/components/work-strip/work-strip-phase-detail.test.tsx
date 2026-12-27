@@ -115,41 +115,12 @@ describe("WorkStrip（フェーズの詳細の開閉）", () => {
     click(screen.getByRole("button", { name: /^手順/ }))
     const stepsOpen = screen.queryByRole("region", { name: "依頼の手順" })
     const detailAfterSteps = detailOf("架空のフェーズA")
-    click(dot(/架空のフェーズA/))
+    click(dot(/^フェーズ 1\/3 架空のフェーズA/))
 
     expect(stepsOpen).not.toBeNull()
     expect(detailAfterSteps).toBeNull()
     expect(detailOf("架空のフェーズA")).not.toBeNull()
     expect(screen.queryByRole("region", { name: "依頼の手順" })).toBeNull()
-  })
-
-  it("一覧の題は、今のフェーズだけが強調の対象（in-progress）で、強調の印が列に付く", () => {
-    renderProgressed()
-    click(screen.getByRole("button", { name: /^手順/ }))
-
-    const list = screen.getByRole("region", { name: "依頼の手順" })
-    const progress = [...list.querySelectorAll("span[data-progress]")].map((label) => [
-      label.textContent,
-      label.getAttribute("data-progress"),
-    ])
-    expect(progress).toEqual([
-      ["架空のフェーズA", "completed"],
-      ["架空のフェーズB", "in-progress"],
-      ["架空のフェーズC", "not-started"],
-    ])
-    expect(list.querySelector("ol[data-emphasis]")?.getAttribute("data-emphasis")).toBe("active")
-  })
-
-  it("今のフェーズが無い並び（全部済み）でも、済んだフェーズは済みの印で描かれる", () => {
-    putSession(stateAfter([REQUEST, plan(2, "", ["架空のフェーズA", "架空のフェーズB"])]))
-    render(<WorkStrip stepsOpener="popover" />)
-    click(screen.getByRole("button", { name: /^手順/ }))
-
-    const list = screen.getByRole("region", { name: "依頼の手順" })
-    const progress = [...list.querySelectorAll("span[data-progress]")].map((label) =>
-      label.getAttribute("data-progress"),
-    )
-    expect(progress).toEqual(["completed", "completed"])
   })
 
   it("詳細を開いても帯の見出しは替わらない", () => {

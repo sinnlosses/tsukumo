@@ -26,13 +26,21 @@ export function lanePhaseStateOf(
 export function handAgentOf(
   run: WorkflowRun,
 ): { readonly kind: "agent"; readonly agent: WorkflowRunAgent } | { readonly kind: "none" } {
-  const running = run.agents
-    .filter((agent) => workflowBoxStateOf(agent, run.ended) === "running")
-    .toSorted((left, right) => lastStartedAtOf(left) - lastStartedAtOf(right))
-  const agent =
+  const owner = handOwnerOf(run.agents.map((agent) => ({ agent, ended: run.ended })))
+  return owner === undefined ? { kind: "none" } : { kind: "agent", agent: owner.agent }
+}
+
+/** {@link handAgentOf} の選び方で、実行をまたぐ並びから1つを選ぶ。`ended` はそのエージェントの実行が終わった印。 */
+export function handOwnerOf<
+  Member extends { readonly agent: WorkflowRunAgent; readonly ended: boolean },
+>(members: readonly Member[]): Member | undefined {
+  const running = members
+    .filter(({ agent, ended }) => workflowBoxStateOf(agent, ended) === "running")
+    .toSorted((left, right) => lastStartedAtOf(left.agent) - lastStartedAtOf(right.agent))
+  return (
     running.at(-1) ??
-    run.agents.toSorted((left, right) => finishedAtOf(left) - finishedAtOf(right)).at(-1)
-  return agent === undefined ? { kind: "none" } : { kind: "agent", agent }
+    members.toSorted((left, right) => finishedAtOf(left.agent) - finishedAtOf(right.agent)).at(-1)
+  )
 }
 
 /** 今のフェーズに出す名札。手元の持ち主が走っているときだけで、ほかは空。 */

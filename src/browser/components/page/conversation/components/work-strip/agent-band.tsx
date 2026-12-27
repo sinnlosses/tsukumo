@@ -30,7 +30,8 @@ const NAME_LOOK = {
   { readonly tone: TextTone; readonly weight: TextWeight }
 >
 
-const TAIL_TONE = {
+/** 末尾の語の色。赤は失敗だけ。 */
+export const TAIL_TONE = {
   running: "ink-quiet",
   waiting: "ink-quiet",
   done: "ink-quiet",
@@ -105,7 +106,7 @@ export function AgentBandCard(props: {
 }
 
 /** 作業中は点・済みはチェック・待ちは輪・失敗と止まったは四角。 */
-function BandMark(props: { readonly state: WorkflowDiagramBoxState }): ReactElement {
+export function BandMark(props: { readonly state: WorkflowDiagramBoxState }): ReactElement {
   return (
     <span aria-hidden="true" className={styles["agent-band-mark"]} data-state={props.state}>
       {props.state === "running" && <span className={styles["agent-band-dot"]} />}

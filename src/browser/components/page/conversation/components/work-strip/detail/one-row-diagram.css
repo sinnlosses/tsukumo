@@ -94,18 +94,6 @@
   gap: var(--stack-tight);
   min-width: 0;
 }
-/* 「メイン」は帯の行の高さの中で上下の中央に置き、押せる群と押せない群の字の位置をそろえる。 */
-.one-row-group[data-main] {
-  align-self: stretch;
-  justify-content: center;
-}
-.one-row-main-note {
-  align-self: start;
-  padding: 0 var(--inline-tight);
-}
-.one-row-main-button {
-  align-self: start;
-}
 /* 帯1本。中身は1行で、名前とモデルから縮め、末尾の語は右端に寄せる。 */
 .agent-band-row {
   display: flex;

@@ -1,0 +1,284 @@
+{
+  "name": "process-sheet-late",
+  "steps": [
+    {
+      "afterMs": 0,
+      "event": {
+        "kind": "request",
+        "text": "架空の検索の索引を13のフェーズで作り直したい（架空の依頼の終盤）",
+        "images": [],
+        "documents": []
+      }
+    },
+    {
+      "afterMs": 100,
+      "event": {
+        "kind": "work-plan",
+        "phaseIds": [
+          "plan",
+          "design",
+          "impl-1",
+          "impl-2",
+          "impl-3",
+          "impl-4",
+          "impl-5",
+          "impl-6",
+          "impl-7",
+          "impl-8",
+          "impl-9",
+          "accept",
+          "ship"
+        ],
+        "delegatedRange": { "kind": "none" },
+        "skippedPhases": [],
+        "awaitingSummary": { "kind": "none" },
+        "phases": [
+          "計画",
+          "設計",
+          "架空の余りの少ないファイルを先に割る",
+          "架空の索引の一覧を分ける",
+          "架空の起動の手順を分ける",
+          "架空の「戻す」の処理を移す",
+          "架空の「新規」の処理を移す",
+          "架空の新しい形へ差し替える",
+          "架空の「起動」の表示を直す",
+          "架空の落ちた検査を直す",
+          "架空の検証の手順をそろえる",
+          "検証",
+          "マージ"
+        ],
+        "current": 0,
+        "finishedInGroup": [],
+        "phaseSummary": ""
+      }
+    },
+    {
+      "afterMs": 200,
+      "event": {
+        "kind": "tool-started",
+        "toolUseId": "fake-sheet-late-claim",
+        "name": "Bash",
+        "input": { "command": "tw claim 架空のタスク", "description": "架空の着手の登録" }
+      }
+    },
+    {
+      "afterMs": 300,
+      "event": {
+        "kind": "tool-finished",
+        "toolUseId": "fake-sheet-late-claim",
+        "content": "ok",
+        "isError": false
+      }
+    },
+    {
+      "afterMs": 1100,
+      "event": {
+        "kind": "background-tasks-changed",
+        "tasks": [
+          {
+            "taskId": "fake-workflow-sheet-late",
+            "kind": "workflow",
+            "description": "架空の pstack-flow"
+          }
+        ]
+      }
+    },
+    {
+      "afterMs": 1200,
+      "event": {
+        "kind": "workflow-progress",
+        "progress": {
+          "taskId": "fake-workflow-sheet-late",
+          "phases": [],
+          "agents": [
+            {
+              "index": 0,
+              "agentId": "fake-late-0",
+              "label": "設計役",
+              "agentType": "fake-plugin:designer",
+              "model": "opus",
+              "phaseTitle": "design",
+              "state": "progress"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "afterMs": 2300,
+      "event": {
+        "kind": "workflow-progress",
+        "progress": {
+          "taskId": "fake-workflow-sheet-late",
+          "phases": [],
+          "agents": [
+            {
+              "index": 0,
+              "agentId": "fake-late-0",
+              "label": "設計役",
+              "agentType": "fake-plugin:designer",
+              "model": "opus",
+              "phaseTitle": "design",
+              "state": "done",
+              "durationMs": 384000
+            },
+            {
+              "index": 1,
+              "agentId": "fake-late-1",
+              "label": "実装役",
+              "agentType": "fake-plugin:implementer",
+              "model": "opus",
+              "phaseTitle": "impl-1",
+              "state": "progress"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "afterMs": 3400,
+      "event": {
+        "kind": "workflow-progress",
+        "progress": {
+          "taskId": "fake-workflow-sheet-late",
+          "phases": [],
+          "agents": [
+            {
+              "index": 0,
+              "agentId": "fake-late-0",
+              "label": "設計役",
+              "agentType": "fake-plugin:designer",
+              "model": "opus",
+              "phaseTitle": "design",
+              "state": "done",
+              "durationMs": 384000
+            },
+            {
+              "index": 1,
+              "agentId": "fake-late-1",
+              "label": "実装役",
+              "agentType": "fake-plugin:implementer",
+              "model": "opus",
+              "phaseTitle": "impl-1",
+              "state": "done",
+              "durationMs": 542000
+            },
+            {
+              "index": 2,
+              "agentId": "fake-late-2",
+              "label": "実装役",
+              "agentType": "fake-plugin:implementer",
+              "model": "opus",
+              "phaseTitle": "impl-2",
+              "state": "progress"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "afterMs": 4500,
+      "event": {
+        "kind": "work-plan",
+        "phaseIds": [
+          "plan",
+          "design",
+          "impl-1",
+          "impl-2",
+          "impl-3",
+          "impl-4",
+          "impl-5",
+          "impl-6",
+          "impl-7",
+          "impl-8",
+          "impl-9",
+          "accept",
+          "ship"
+        ],
+        "delegatedRange": { "kind": "range", "first": 1, "count": 11 },
+        "skippedPhases": [],
+        "awaitingSummary": { "kind": "none" },
+        "phases": [
+          "計画",
+          "設計",
+          "架空の余りの少ないファイルを先に割る",
+          "架空の索引の一覧を分ける",
+          "架空の起動の手順を分ける",
+          "架空の「戻す」の処理を移す",
+          "架空の「新規」の処理を移す",
+          "架空の新しい形へ差し替える",
+          "架空の「起動」の表示を直す",
+          "架空の落ちた検査を直す",
+          "架空の検証の手順をそろえる",
+          "検証",
+          "マージ"
+        ],
+        "current": 9,
+        "finishedInGroup": [],
+        "phaseSummary": "架空の索引の一覧を、形ごとに分けた。"
+      }
+    },
+    {
+      "afterMs": 4600,
+      "event": {
+        "kind": "workflow-progress",
+        "progress": {
+          "taskId": "fake-workflow-sheet-late",
+          "phases": [],
+          "agents": [
+            {
+              "index": 0,
+              "agentId": "fake-late-0",
+              "label": "設計役",
+              "agentType": "fake-plugin:designer",
+              "model": "opus",
+              "phaseTitle": "design",
+              "state": "done",
+              "durationMs": 384000
+            },
+            {
+              "index": 1,
+              "agentId": "fake-late-1",
+              "label": "実装役",
+              "agentType": "fake-plugin:implementer",
+              "model": "opus",
+              "phaseTitle": "impl-1",
+              "state": "done",
+              "durationMs": 542000
+            },
+            {
+              "index": 2,
+              "agentId": "fake-late-2",
+              "label": "実装役",
+              "agentType": "fake-plugin:implementer",
+              "model": "opus",
+              "phaseTitle": "impl-2",
+              "state": "done",
+              "durationMs": 451000
+            },
+            {
+              "index": 3,
+              "agentId": "fake-late-3",
+              "label": "実装役",
+              "agentType": "fake-plugin:implementer",
+              "model": "opus",
+              "phaseTitle": "impl-8",
+              "state": "progress"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "afterMs": 4700,
+      "event": {
+        "kind": "workflow-step-started",
+        "agentId": "fake-late-3",
+        "toolUseId": "fake-late-edit",
+        "name": "Edit",
+        "input": { "file_path": "/架空/tsukumo/src/search/index-registry.ts" },
+        "cwd": "/架空/tsukumo"
+      }
+    }
+  ]
+}

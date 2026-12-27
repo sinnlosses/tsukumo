@@ -361,7 +361,7 @@ describe("WorkStrip（下線の区間）", () => {
     renderProgressed()
 
     openSteps()
-    click(dot(/架空のフェーズA/))
+    click(dot(/^フェーズ 1\/3 架空のフェーズA/))
     const afterSegment = [
       screen.queryByRole("region", { name: "依頼の手順" }),
       detailOf("架空のフェーズA"),
@@ -376,26 +376,26 @@ describe("WorkStrip（下線の区間）", () => {
     expect(afterToggle.map((element) => element === null)).toEqual([false, true])
   })
 
-  it("一覧は全フェーズを順に並べ、済んだフェーズも今のフェーズも手順は畳み、まだのフェーズは名前だけ", () => {
+  it("工程表は全フェーズを順に並べ、今の行だけが開き、済んだ行を押すとまとめと手順が出る", () => {
     renderProgressed()
 
     openSteps()
 
-    const rows = [
-      ...screen.getByRole("region", { name: "依頼の手順" }).querySelectorAll("[data-phase-state]"),
-    ]
-    const stateOf = (row: Element) => row.getAttribute("data-phase-state")
-    const openOf = (row: Element) =>
-      row.querySelector("[aria-expanded]")?.getAttribute("aria-expanded")
-    expect(rows.map((row) => [stateOf(row), openOf(row)])).toEqual([
-      ["done", "false"],
-      ["current", "false"],
-      ["upcoming", undefined],
+    const list = screen.getByRole("region", { name: "依頼の手順" })
+    const rows = [...list.querySelectorAll("[data-stage-key]")]
+    expect(rows.map((row) => row.getAttribute("data-stage-state"))).toEqual([
+      "done",
+      "current",
+      "upcoming",
     ])
-    const [a, b, c] = rows.map((row) => row.closest("li")?.textContent)
-    expect(c).toContain("架空のフェーズC")
-    expect(a).toContain("架空のフェーズAのまとめ。")
-    expect(b).not.toContain("まとめ")
+    expect(rows[1]?.textContent).toContain("架空のコマンド toolu_2")
+    expect(rows[2]?.querySelector("button")).toBeNull()
+    expect(list.textContent).not.toContain("架空のフェーズAのまとめ。")
+
+    click(screen.getByRole("button", { name: /^済み 架空のフェーズA/ }))
+
+    expect(rows[0]?.textContent).toContain("架空のフェーズAのまとめ。")
+    expect(rows[0]?.textContent).toContain("架空のコマンド toolu_1")
   })
 
   it("飛ばしたフェーズの区間は済みで、一覧の行に飛ばした印が付く", () => {
@@ -416,11 +416,11 @@ describe("WorkStrip（下線の区間）", () => {
 
     const row = screen
       .getByRole("region", { name: "依頼の手順" })
-      .querySelector("[data-phase-skipped]")
-    expect(row?.closest("li")?.textContent).toContain("架空のフェーズA（飛ばした）")
+      .querySelector("[data-stage-state='skipped']")
+    expect(row?.textContent).toContain("架空のフェーズA（飛ばした）")
   })
 
-  it("答え待ちの今の区間も押せて、詳細は「答え待ち」と言い、一覧の行は畳んだ手順を持つ", () => {
+  it("答え待ちの今の区間も押せて、詳細も工程表の行も「答え待ち」と言う", () => {
     renderProgressed([
       {
         kind: "pending-changed",
@@ -444,8 +444,8 @@ describe("WorkStrip（下線の区間）", () => {
 
     const row = screen
       .getByRole("region", { name: "依頼の手順" })
-      .querySelector("[data-phase-state='asking']")
-    expect(row?.querySelector("button[aria-expanded]")?.getAttribute("aria-expanded")).toBe("false")
+      .querySelector("[data-stage-state='asking']")
+    expect(row?.textContent).toContain("答え待ち")
   })
 
   it("並列のフェーズは区間1つで、名前を「・」でつなぎ、押すと詳細が開く", () => {

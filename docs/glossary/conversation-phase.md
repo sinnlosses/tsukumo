@@ -79,7 +79,7 @@
   `LaneRowModel`・`laneRowOf`（レーンの1行の値。区間と役を持つ。`work-strip/domain/lane-row.ts`）、
   `LaneRow`（レーンの1行。印・タスク ID・題・小さな下線・今のフェーズの名前・役・位置を、列の幅をそろえて1行に並べる部品。広い画面の「ほか」の一覧の行と「手順」の面の開いていないレーンの行。`work-strip/lane-row.tsx`）、
   `LanePick`（利用者がタブ・「ほか」の一覧・「手順」の面で選んだレーン。`follow`〔追随〕と `picked`。`src/browser/components/page/conversation/stores/lane-pick.ts`）、
-  `DiagramScope`（「手順」の詳細の図のうち、「ほか n 件」を開いた群を覚える単位。メインのワークプランで描く図は全部で `main` の1つ、レーンの図は実行ごと）、
+  `DiagramScope`（「手順」の詳細の図のうち、「ほか n 件」を開いた群を覚える単位。工程表は `main` の1つで群の鍵は行の鍵、レーンの図は実行ごと）、
   `laneStopReasonOf`（止めたレーンの止めた事情。失敗の語の表 `stopReasonWordOf` を読む。`work-strip/domain/lane-stop-reason.ts`）、
   `laneDiagramsOf`（「手順」の詳細のレーンの図の並び）、`laneActivitySourceOf`（いまの手順の一文といまの行の源を、表示するレーンの実行に絞る。`shownActivitySourceOf` が、表示するレーンの実行が動いているときだけ通す）、`newestSteppedRunOf`（最も新しく手順が始まった実行）
 - **定義**: 1つの依頼に**レーン**が2つ以上あるとき、進み具合のプログレスバーが今の形で描く1本。選ぶ前は最も新しく手順が始まったレーンに追随し、
@@ -94,15 +94,23 @@
 
 - **英語識別子**: `OneRowDiagram`・`oneRowDiagramOf`（`src/browser/components/page/conversation/components/work-strip/domain/one-row-diagram.ts`）、
   `DiagramStage`（上段の段1つ。ピルの区間と1対1で、名前はワークプランの名前）、
-  `BandGroup`（下段の帯の群。段の位置 `first` と幅 `span` を持ち、エージェントの群 `AgentBandGroup` かメインの群 `MainBandGroup`）、
+  `AgentBandGroup`（下段のエージェントの帯の群。段の位置 `first` と幅 `span` を持つ）、
   `bandGroupsOf`（エージェントの群と、`phaseIds` で引けない群の段を組む。`work-strip/domain/band-group.ts`）、
   `AgentBand`（エージェント1つの帯）、`BandTail`（帯の末尾の語の材料）、`OthersBand`（「ほか n 件」）
-- **定義**: 「手順」の面で開いたレーンと、レーンの無い依頼のワークフロースクリプトを描く図。上段にワークプランの段を並べ、下段にエージェントの帯を段の位置と幅で置き、帯の直下に手元を置く。
-  差し戻しも並列も今の段の下に帯を回の順で縦に積み、6本以上なら4本と「ほか n 件」にする。作業中に済んだ段が4つ以上なら、先頭から済んだ段を線だけにする。
-  レーンの無い依頼では、委譲の範囲の外でエージェントの群が受け持たない段の連なりごとに「メイン」を置き、手順のある「メイン」を押すと手元にその段のメインの手順を出す
+- **定義**: 「手順」の面で開いたレーンを描く図。上段にワークプランの段を並べ、下段にエージェントの帯を段の位置と幅で置き、帯の直下に手元を置く。
+  差し戻しも並列も今の段の下に帯を回の順で縦に積み、6本以上なら4本と「ほか n 件」にする。作業中に済んだ段が4つ以上なら、先頭から済んだ段を線だけにする
 - **注記**: やり直しの帯は頭に戻りの印、差し戻した帯は末尾に「差し戻し」を付ける。矢印・始まりの点・「これから」の箱・着手の箱・範囲の箱の目盛りは持たない
   （`docs/architecture/adr/0132-one-row-diagram-stacked-bands.md`）
 - **避ける言い方**: 列・箱（段と帯の前の図の語。段は区間と1対1で、帯は範囲にまたがる）、カンバン、タイムライン
+
+### 工程表
+
+- **英語識別子**: `ProcessSheet`・`processSheetOf`（`src/browser/components/page/conversation/components/work-strip/domain/process-sheet.ts`）、
+  `SheetStage`（行1つ。`key` はピルの区間の `key`）、`SheetBody`（行を開いた中身）、`StageHand`（手元。エージェントの手順かメインの手順。`work-strip/domain/process-sheet-hand.ts`）、
+  `SheetOpening`（面の開閉の材料）、`OpenedStage`（今の行のほかに開いた行。`src/browser/components/page/conversation/stores/work-strip-step-list.ts`）
+- **定義**: レーンの無い依頼の「手順」の面。行はピルの区間と同じ並びと数で、エージェントと手順はどれも1つの行だけが持つ。今の行は開いたままで、ほかの行は押すと1つだけ開く
+- **注記**: どの行・畳み・手元が開いているかは `processSheetOf` だけが決める（`docs/architecture/adr/0184-two-row-pill-lane-tabs-and-process-list.md` 論点 5〜7）
+- **避ける言い方**: フェーズの一覧（まとめだけの前の一覧の語）、ステッパー
 
 ### いまの手順の一文
 

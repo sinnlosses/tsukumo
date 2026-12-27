@@ -1,5 +1,6 @@
 // 1段の図の下段。エージェントを段ごとの帯の群に分け、群の範囲・帯・「ほか n 件」・差し戻しの印を決める。
 
+import type { TaskId } from "../../../../../../../shared/session-driver/task-id.ts"
 import type { ModelEffortSupport } from "../../../../../../../shared/session/session-event-setting.ts"
 import type { WorkSegmentState } from "../../../../../../../shared/session/work-segment.ts"
 import type {
@@ -16,17 +17,18 @@ import {
 import { modelDisplayNameOf } from "../../../../../../features/run-setting/model-label.ts"
 import { agentEdgesOf } from "./workflow-diagram-edge.ts"
 
-/** 帯の末尾の語の材料。`sentBack` は差し戻した済みの帯。 */
+/** 帯の末尾の語の材料。`sentBack` は差し戻した済みの帯。`running` の `elapsed` は始まってからの経過。 */
 export type BandTail =
-  | { readonly kind: "running" }
+  | { readonly kind: "running"; readonly elapsed?: string }
   | { readonly kind: "waiting" }
   | { readonly kind: "done"; readonly elapsed: string }
   | { readonly kind: "sentBack" }
   | { readonly kind: "failed"; readonly reason: WorkflowAgentStopReason }
   | { readonly kind: "stopped" }
 
-/** エージェント1つの帯。`model` は表示名で、渡されていなければ空。`agentType` は種類の全名。`redo` は前の群と同じ種類でやり直す帯。 */
+/** エージェント1つの帯。鍵は実行 `run` と、実行ごとに振り直される `index` の組。`model` は表示名で、渡されていなければ空。`agentType` は種類の全名。`redo` は前の群と同じ種類でやり直す帯。 */
 export type AgentBand = {
+  readonly run: TaskId
   readonly index: number
   readonly state: WorkflowDiagramBoxState
   readonly name: string
@@ -58,6 +60,19 @@ export type AgentBandGroup = {
   readonly span: number
   readonly bands: readonly AgentBand[]
   readonly others?: OthersBand
+}
+
+/** 帯を全部持つ群。 */
+type FullBandGroup = Omit<AgentBandGroup, "kind" | "others">
+
+/** 群の材料。`now` を渡したときだけ、作業中の帯が経過を持つ。 */
+type BandGroupSource = {
+  readonly run: WorkflowRun
+  readonly phaseIds: readonly string[]
+  readonly stageAt: ReadonlyMap<number, number>
+  readonly planned: readonly { readonly key: string; readonly state: WorkSegmentState }[]
+  readonly models: readonly ModelEffortSupport[]
+  readonly now?: number
 }
 
 /** `phaseIds` で引けない群のために計画の段の後ろへ足す段。 */
@@ -100,16 +115,49 @@ const STATE_WORD = {
  * 引けた群は、次に引けた群の手前までの段を受け持つ。走っている群は今の段までで、今の段が範囲の外か無ければ1段。
  * 後ろに群の無い走っていない群は1段。範囲は計画の段（`planned`）の外へ伸ばさない。
  * 引けない群は `phaseIndex`・`phaseTitle` ごとに計画の段の後ろへ1段ずつ足す。
- * `unfolded` に鍵のある群は、6本以上でも「ほか n 件」に畳まない。
  */
-export function bandGroupsOf(input: {
-  readonly run: WorkflowRun
-  readonly phaseIds: readonly string[]
-  readonly stageAt: ReadonlyMap<number, number>
-  readonly planned: readonly { readonly key: string; readonly state: WorkSegmentState }[]
-  readonly unfolded: readonly string[]
-  readonly models: readonly ModelEffortSupport[]
-}): { readonly groups: readonly AgentBandGroup[]; readonly appended: readonly AppendedStage[] } {
+export function bandGroupsOf(
+  input: BandGroupSource & {
+    /** 6本以上でも「ほか n 件」に畳まない群の鍵。 */
+    readonly unfolded: readonly string[]
+  },
+): { readonly groups: readonly AgentBandGroup[]; readonly appended: readonly AppendedStage[] } {
+  const { groups, appended } = fullBandGroupsOf(input)
+  return {
+    groups: groups.map((group) => ({
+      kind: "agents",
+      ...group,
+      ...limitedBandsOf(group.bands, input.unfolded.includes(group.key)),
+    })),
+    appended,
+  }
+}
+
+/** 帯の並びに上限を掛け、超えた分を「ほか n 件」にまとめる。`unfolded` なら掛けない。 */
+export function limitedBandsOf(
+  bands: readonly AgentBand[],
+  unfolded: boolean,
+): { readonly bands: readonly AgentBand[]; readonly others?: OthersBand } {
+  if (unfolded || bands.length <= BOX_LIMIT) {
+    return { bands }
+  }
+  const kept = keptBoxes(bands)
+  const folded = bands.filter((band) => !kept.includes(band))
+  return {
+    bands: kept,
+    others: {
+      count: folded.length,
+      indexes: folded.map((band) => band.index),
+      counts: countsOf(folded.map((band) => band.state)),
+    },
+  }
+}
+
+/** {@link bandGroupsOf} の、上限を掛ける前の群。 */
+export function fullBandGroupsOf(input: BandGroupSource): {
+  readonly groups: readonly FullBandGroup[]
+  readonly appended: readonly AppendedStage[]
+} {
   const { run, planned } = input
   const stateOf = stateLookupOf(run)
   const drafts = draftsOf(run.agents, (agent) => {
@@ -126,7 +174,7 @@ export function bandGroupsOf(input: {
     (stage) => stage.state === "current" || stage.state === "asking",
   )
   const unmapped = drafts.filter((draft) => draft.stage === undefined)
-  const groups = drafts.map((draft): AgentBandGroup => {
+  const groups = drafts.map((draft): FullBandGroup => {
     const position =
       draft.stage === undefined ? planned.length + unmapped.indexOf(draft) : draft.stage
     const next = mappedStages.find((stage) => stage > position)
@@ -140,26 +188,20 @@ export function bandGroupsOf(input: {
             ? currentStage + 1
             : position + 1
           : (next ?? position + 1)
-    const key = planned[position]?.key ?? draft.key
-    const bands = draft.agents.map((agent) => bandOf(agent, stateOf(agent), marks, input.models))
-    const kept =
-      bands.length <= BOX_LIMIT || input.unfolded.includes(key) ? bands : keptBoxes(bands)
-    const folded = bands.filter((band) => !kept.includes(band))
     return {
-      kind: "agents",
-      key,
+      key: planned[position]?.key ?? draft.key,
       first: position,
       span: end - position,
-      bands: kept,
-      ...(folded.length === 0
-        ? {}
-        : {
-            others: {
-              count: folded.length,
-              indexes: folded.map((band) => band.index),
-              counts: countsOf(folded.map((band) => band.state)),
-            },
-          }),
+      bands: draft.agents.map((agent) =>
+        bandOf(agent, {
+          run: run.taskId,
+          state: stateOf(agent),
+          redo: marks.redo.has(agent.index),
+          sendsBack: marks.sendsBack.has(agent.index),
+          models: input.models,
+          ...(input.now === undefined ? {} : { now: input.now }),
+        }),
+      ),
     }
   })
   return {
@@ -185,14 +227,11 @@ function countsOf(states: readonly WorkflowDiagramBoxState[]): readonly Workflow
   })
 }
 
-/** 6本以上の帯から、状態の順（同じ状態の中では新しい順）に4本を選び、`index` の順に並べ直す。 */
+/** 6本以上の帯から、状態の順（同じ状態の中では並びの後ろから）に4本を選び、元の並びの順で返す。 */
 function keptBoxes(boxes: readonly AgentBand[]): readonly AgentBand[] {
   const chosen = boxes
-    .toSorted(
-      (left, right) =>
-        BOX_PRIORITY.indexOf(left.state) - BOX_PRIORITY.indexOf(right.state) ||
-        right.index - left.index,
-    )
+    .toReversed()
+    .toSorted((left, right) => BOX_PRIORITY.indexOf(left.state) - BOX_PRIORITY.indexOf(right.state))
     .slice(0, BOX_LIMIT - 1)
   return boxes.filter((box) => chosen.includes(box))
 }
@@ -266,29 +305,44 @@ function stateLookupOf(run: WorkflowRun): (agent: WorkflowRunAgent) => WorkflowD
 
 function bandOf(
   agent: WorkflowRunAgent,
-  state: WorkflowDiagramBoxState,
-  marks: { readonly redo: ReadonlySet<number>; readonly sendsBack: ReadonlySet<number> },
-  models: readonly ModelEffortSupport[],
+  context: {
+    readonly run: TaskId
+    readonly state: WorkflowDiagramBoxState
+    readonly redo: boolean
+    readonly sendsBack: boolean
+    readonly models: readonly ModelEffortSupport[]
+    readonly now?: number
+  },
 ): AgentBand {
   return {
+    run: context.run,
     index: agent.index,
-    state,
+    state: context.state,
     name: workflowAgentNameOf(agent),
-    model: modelDisplayNameOf(agent.model ?? "", models),
+    model: modelDisplayNameOf(agent.model ?? "", context.models),
     ...(agent.agentType === undefined ? {} : { agentType: agent.agentType }),
-    redo: marks.redo.has(agent.index),
-    tail: tailOf(agent, state, marks.sendsBack.has(agent.index)),
+    redo: context.redo,
+    tail: tailOf(agent, context),
   }
 }
 
 function tailOf(
   agent: WorkflowRunAgent,
-  state: WorkflowDiagramBoxState,
-  sendsBack: boolean,
+  context: {
+    readonly state: WorkflowDiagramBoxState
+    readonly sendsBack: boolean
+    readonly now?: number
+  },
 ): BandTail {
+  const { state, sendsBack, now } = context
   switch (state) {
     case "running":
-      return { kind: "running" }
+      return now === undefined || agent.startedAt === undefined
+        ? { kind: "running" }
+        : {
+            kind: "running",
+            elapsed: formatElapsed(Math.max(0, Math.round((now - agent.startedAt) / 1000))),
+          }
     case "waiting":
       return { kind: "waiting" }
     case "done":

@@ -1,6 +1,7 @@
 // 「手順」の一覧を開いたとき、フォーカスを面の根へ移すフック。
 // 失敗した手順を指して開いたときは、最初の失敗の行までスクロールしてその行へ移す。
 // 開くレーンが替わったときは、フォーカスを面の根に置いたまま、開いたレーンの区画を見える位置まで転がす。
+// 工程表の開く行をキーで替えたときも、開いた行を見える位置まで転がす。
 
 import { useRef, type RefObject } from "react"
 
@@ -23,14 +24,26 @@ type PressedRow = { readonly kind: "none" } | { readonly kind: "at"; readonly to
 
 const NO_PRESSED_ROW = { kind: "none" } as const satisfies PressedRow
 
-/** 一覧の根に付ける ref。`landing` が `top` のとき、または失敗の行が無いときは、根へフォーカスを移す。 */
-export function useStepsLanding(landing: StepsLanding): {
+/** 工程表の開いた行を替えた操作。`none` は、フェーズが進んで今の行が替わっただけ。 */
+type StageMove = "none" | "key" | "press"
+
+/**
+ * 一覧の根に付ける ref。`landing` が `top` のとき、または失敗の行が無いときは、根へフォーカスを移す。
+ * `openStageKey` は工程表でいま開いている行の鍵。
+ */
+export function useStepsLanding(
+  landing: StepsLanding,
+  openStageKey?: string,
+): {
   readonly listRef: RefObject<HTMLDivElement | null>
   /** 畳んだ行を押す直前に、その行の位置を控える。次のレーンへの着地で、開いたレーンの頭をその位置へそろえる。 */
   readonly rememberRow: (taskId: string) => void
+  /** 工程表の開いた行を替える直前に、どの操作で替えるかを控える。 */
+  readonly rememberStageMove: (move: "key" | "press") => void
 } {
   const listRef = useRef<HTMLDivElement>(null)
   const pressedRow = useRef<PressedRow>(NO_PRESSED_ROW)
+  const stageMove = useRef<StageMove>("none")
 
   const rememberRow = (taskId: string): void => {
     const row = listRef.current?.querySelector<HTMLElement>(`[data-lane="${CSS.escape(taskId)}"]`)
@@ -67,7 +80,32 @@ export function useStepsLanding(landing: StepsLanding): {
     trigger.focus({ preventScroll: true })
   }, [landing])
 
-  return { listRef, rememberRow }
+  useExternalSync(() => {
+    const list = listRef.current
+    const move = stageMove.current
+    stageMove.current = "none"
+    if (list === null) {
+      return
+    }
+    if (move !== "none" && document.activeElement === document.body) {
+      // 閉じた行の中身か、「済んだ n フェーズ」に畳まれた行と一緒に、フォーカスのあった口が消えた。
+      list.focus({ preventScroll: true })
+    }
+    const row =
+      move === "key" && openStageKey !== undefined
+        ? list.querySelector<HTMLElement>(`[data-stage-key="${CSS.escape(openStageKey)}"]`)
+        : undefined
+    const [scroller] = row instanceof HTMLElement ? scrollersOf(row) : []
+    if (row instanceof HTMLElement && scroller !== undefined) {
+      scrollIntoVisible(scroller, row)
+    }
+  }, [openStageKey])
+
+  const rememberStageMove = (move: "key" | "press"): void => {
+    stageMove.current = move
+  }
+
+  return { listRef, rememberRow, rememberStageMove }
 }
 
 /** 中身があふれて転がる祖先を、近い順に並べる。 */
@@ -101,10 +139,16 @@ function scrollOpenLaneIn(list: HTMLElement, pressed: PressedRow): void {
   if (pressed.kind === "at") {
     scroller.scrollTop += section.getBoundingClientRect().top - view.top - pressed.top
   }
+  scrollIntoVisible(scroller, section)
+}
+
+/** 要素を見える範囲へ転がす。範囲より高い要素は頭をそろえる。 */
+function scrollIntoVisible(scroller: HTMLElement, element: HTMLElement): void {
+  const view = scroller.getBoundingClientRect()
   // 面の頭と下端の案内の行は貼り付いて中身を覆うので、見える範囲から除く。
   const visibleTop = view.top + stickyHeightOf(scroller, STICKY_HEAD)
   const visibleBottom = view.bottom - stickyHeightOf(scroller, STICKY_KEYS)
-  const box = section.getBoundingClientRect()
+  const box = element.getBoundingClientRect()
   if (box.height >= visibleBottom - visibleTop || box.top < visibleTop) {
     scroller.scrollTop += box.top - visibleTop
   } else if (box.bottom > visibleBottom) {

@@ -259,7 +259,7 @@ describe("useWorkStrip（ワークフロースクリプトの中の手順）", (
   })
 })
 
-describe("useWorkStrip（ワークフローの1段の図とメインの段）", () => {
+describe("useWorkStrip（工程表とメインの手順）", () => {
   const mainTool = (id: string, name: string): readonly SessionEvent[] => [
     {
       kind: "tool-started",
@@ -307,39 +307,32 @@ describe("useWorkStrip（ワークフローの1段の図とメインの段）", 
     if (strip.kind === "none") throw new Error("帯が出ていない")
     return strip.steps
   }
-  const firstRunView = (steps: WorkStripSteps) =>
-    steps.diagrams.kind === "runs" ? steps.diagrams.workflows[0]?.view : undefined
+  const sheetNow = () => {
+    const { diagrams } = openedSteps()
+    if (diagrams.kind !== "sheet") throw new Error("工程表が出ていない")
+    return diagrams.sheet
+  }
 
   afterEach(() => {
     useWorkStripSteps.setState(useWorkStripSteps.getInitialState(), true)
   })
 
-  it("段はワークプランの全部で、フェーズの行は出さず、ワークプランの前の手順はどの行にも付かない群に残る", () => {
+  it("行はワークプランの全部で、着手の行はメインの手順を持ち、ワークプランの前の手順はどの行にも付かない", () => {
     useWorkStripSteps.getState().toggle(exchangeNow())
 
-    const steps = openedSteps()
-    const view = firstRunView(steps)
+    const { stages, loose } = sheetNow()
 
-    expect(steps.card).toEqual([])
-    expect(steps.rest.flatMap((group) => group.steps).map((step) => step.key)).toEqual(["pre-1"])
-    expect(view?.kind === "open" && view.diagram.stages.map((stage) => stage.name)).toEqual([
-      "架空の着手",
-      "架空の実装",
-      "架空の送り出し",
+    expect(stages.map((stage) => [stage.name, stage.state])).toEqual([
+      ["架空の着手", "done"],
+      ["架空の実装", "current"],
+      ["架空の送り出し", "upcoming"],
     ])
-    expect(view?.kind === "open" && view.position).toBe("2/3")
-  })
-
-  it("着手の段の「メイン」を選ぶと、手元にその段のメインの手順を出す", () => {
-    useWorkStripSteps.getState().toggle(exchangeNow())
-    useWorkStripSteps.getState().selectWorkflowMain(exchangeNow(), WORKFLOW.taskId, 0)
-
-    expect(firstRunView(openedSteps())).toMatchObject({
-      hand: {
-        owner: { kind: "main", first: 0 },
-        name: "架空の着手",
-        steps: [{ key: "claim-1" }],
-      },
+    expect(stages[0]?.body?.hand).toMatchObject({
+      kind: "main",
+      groups: [{ steps: [{ key: "claim-1" }] }],
     })
+    expect(loose?.hand.groups.flatMap((group) => group.steps).map((step) => step.key)).toEqual([
+      "pre-1",
+    ])
   })
 })

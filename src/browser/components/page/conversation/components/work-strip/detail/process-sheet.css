@@ -1,0 +1,191 @@
+/* 「手順」の面の縦の工程表。行は印・名前・所要の3列で、名前は「…」で切らずに折り返す。 */
+.process-sheet {
+  --sheet-inset: var(--gutter-region);
+  --sheet-mark: 14px;
+  --sheet-gap: var(--inline-control);
+
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.process-sheet-item {
+  position: relative;
+}
+/* 印と印をつなぐ線。印の列の中央に、行の境目をまたいで引く。 */
+.process-sheet-item + .process-sheet-item::before {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  inset-block-start: -8px;
+  inset-inline-start: calc(var(--sheet-inset) + var(--sheet-mark) / 2 - 0.5px);
+  block-size: 16px;
+  inline-size: 1px;
+  background: var(--rule);
+  pointer-events: none;
+}
+.process-sheet-row {
+  display: grid;
+  grid-template-columns: var(--sheet-mark) minmax(0, 1fr) auto;
+  gap: 0 var(--sheet-gap);
+  align-items: center;
+  box-sizing: border-box;
+  inline-size: 100%;
+  min-block-size: 28px;
+  padding: 0 var(--sheet-inset);
+  border-radius: var(--radius-md);
+}
+.process-sheet-item[data-stage-state="upcoming"] > .process-sheet-row {
+  min-block-size: 25px;
+}
+/* 今の行だけ、行と中身を1枚の地に載せる。 */
+.process-sheet-item:is(
+    [data-stage-state="current"],
+    [data-stage-state="asking"],
+    [data-stage-state="stopped"],
+    [data-stage-state="failed"]
+  ):not(:has(> button)) {
+  border-radius: var(--radius-md);
+  background: var(--surface-accent);
+}
+.process-sheet-item:is(
+    [data-stage-state="current"],
+    [data-stage-state="asking"],
+    [data-stage-state="stopped"],
+    [data-stage-state="failed"]
+  ):not(:has(> button))
+  > .process-sheet-row {
+  min-block-size: 34px;
+}
+.process-sheet-mark {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+}
+.process-sheet-mark-shape {
+  display: inline-grid;
+  place-items: center;
+  color: var(--ink-quiet);
+}
+.process-sheet-mark[data-state="done"] > .process-sheet-mark-shape {
+  color: var(--state-ok);
+}
+.process-sheet-mark[data-state="failed"] > .process-sheet-mark-shape {
+  color: var(--state-ng);
+}
+.process-sheet-dot,
+.process-sheet-square,
+.process-sheet-ring {
+  box-sizing: border-box;
+  inline-size: 8px;
+  block-size: 8px;
+  border-radius: 50%;
+}
+.process-sheet-dot {
+  background: var(--accent);
+}
+.process-sheet-mark[data-state="asking"] > .process-sheet-mark-shape > .process-sheet-dot {
+  background: var(--state-warn);
+}
+.process-sheet-square {
+  border-radius: 20%;
+  background: var(--ink-soft);
+}
+.process-sheet-ring {
+  border: 1.5px solid var(--ink-quiet);
+}
+.process-sheet-name {
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+.process-sheet-by {
+  padding-inline-start: var(--inline-control);
+}
+.process-sheet-time {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+/* 中身は行の名前の左端にそろえる。 */
+.process-sheet-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--stack-tight);
+  padding: 0 var(--sheet-inset) var(--stack-block)
+    calc(var(--sheet-inset) + var(--sheet-mark) + var(--sheet-gap));
+}
+.process-sheet-summary {
+  margin: 0;
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+.process-sheet-agent {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--inline-control);
+  align-items: center;
+  margin: 0;
+}
+.process-sheet-crew {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--stack-tight);
+}
+.process-sheet-badge {
+  display: inline-flex;
+  gap: var(--inline-tight);
+  align-items: center;
+  box-sizing: border-box;
+  inline-size: auto;
+  max-inline-size: 100%;
+  min-block-size: 24px;
+  padding: 0 var(--inline-control);
+  border-radius: var(--radius-sm);
+  background: color-mix(in srgb, var(--ink) 7%, transparent);
+  color: var(--ink-soft);
+}
+.process-sheet-badge svg {
+  inline-size: 12px;
+  block-size: 12px;
+}
+.process-sheet-badge[aria-pressed="true"] {
+  box-shadow: inset 0 0 0 1px var(--accent);
+  color: var(--ink);
+}
+.process-sheet-hand {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+}
+.process-sheet-hand-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.process-sheet-hand-step {
+  display: grid;
+  grid-template-columns: 5.4em minmax(0, 1fr) auto;
+  gap: var(--inline-control);
+  align-items: baseline;
+  min-block-size: 22px;
+  font-family: var(--font-mono);
+}
+.process-sheet-hand-what {
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+.process-sheet-more {
+  align-self: flex-start;
+  min-block-size: 24px;
+  text-decoration: underline;
+}
+/* 計画の行とは線を切り、間を空ける。 */
+.process-sheet-outside {
+  padding-block-start: var(--stack-block);
+}
+.process-sheet-outside-head {
+  margin: 0;
+  padding-inline: var(--gutter-region);
+}
+.process-sheet-loose {
+  padding-inline: var(--gutter-region);
+}

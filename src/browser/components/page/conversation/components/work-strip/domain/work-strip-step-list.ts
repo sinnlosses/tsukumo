@@ -6,6 +6,7 @@ import type { LaneTaskId } from "../../../../../../../shared/session/lane.ts"
 import type { ModelEffortSupport } from "../../../../../../../shared/session/session-event-setting.ts"
 import type { DelegatedRange } from "../../../../../../../shared/session/work-plan.ts"
 import type { WorkStripSegment } from "../../../../../../../shared/session/work-segment.ts"
+import type { WorkStripResult } from "../../../../../../../shared/session/work-strip-status.ts"
 import type { WorkflowRun } from "../../../../../../../shared/session/workflow-run.ts"
 import { LANE_STATUS_LOOK, type LaneView } from "../../../../../../domain/lane-view.ts"
 import type { PhaseTimesView } from "../../../../../../domain/report/report-phase-time.ts"
@@ -18,20 +19,23 @@ import {
   type CurrentWorkStepGroup,
 } from "../../../../../../features/current-work/current-work-step.ts"
 import type { PhaseRecap } from "../../../domain/phase-recap.ts"
-import type {
-  DiagramScope,
-  SelectedWorkflowAgent,
-  StepsLanding,
-  UnfoldedWorkflowColumn,
+import {
+  type DiagramScope,
+  MAIN_DIAGRAM_SCOPE,
+  type OpenedStage,
+  type SelectedWorkflowAgent,
+  type StepsLanding,
+  unfoldedColumnsOf,
+  type UnfoldedWorkflowColumn,
 } from "../../../stores/work-strip-step-list.ts"
 import {
   laneDiagramsOf,
   type WorkStripLaneDiagrams,
   type WorkStripSectioning,
 } from "./lane-diagram.ts"
+import { type ProcessSheet, processSheetOf } from "./process-sheet.ts"
 import { phaseRowSlotOf, type StepsPhaseRow, stepsPhaseRowsOf } from "./steps-phase-row.ts"
 import { type StepsPlanItem, stepsPlanCardOf } from "./steps-plan-card.ts"
-import { drawnWorkflowsOf, type WorkStripWorkflow } from "./workflow-run-diagram.ts"
 
 /** 全体の詳細が開いているか。`landing` は開いた面をどこへ連れていくか。 */
 export type WorkStripStepsList =
@@ -41,17 +45,19 @@ export type WorkStripStepsList =
       readonly landing: StepsLanding
       readonly doneExpanded: boolean
       readonly stepsExpanded: boolean
+      readonly openedStage: OpenedStage
+      readonly expandedHand?: string
       readonly unfoldedWorkflowColumns: readonly UnfoldedWorkflowColumn[]
       readonly openedWorkflowRuns: readonly TaskId[]
       readonly selectedWorkflowAgent: SelectedWorkflowAgent
     }
 
 /**
- * 詳細の頭の図。`runs` はレーンの無い依頼のワークフロースクリプトの図（新しい順。どれもメインのワークプランで描く）、
+ * 詳細の頭の図。`sheet` はレーンの無い依頼の工程表、
  * `lanes` はレーンのある依頼のレーンの図（開始の順）と最下部の手元。
  */
 export type WorkStripDiagrams =
-  | { readonly kind: "runs"; readonly workflows: readonly WorkStripWorkflow[] }
+  | { readonly kind: "sheet"; readonly sheet: ProcessSheet }
   | ({ readonly kind: "lanes" } & WorkStripLaneDiagrams)
 
 /**
@@ -74,19 +80,23 @@ export type WorkStripSteps = {
   readonly onToggle: () => void
   readonly onExpandDone: () => void
   readonly onExpandSteps: () => void
-  /** 開いていないときは図が無い（`runs` の空の並び）。 */
+  /** 開いていないときは中身が無い（行の無い工程表か、空のレーンの並び）。 */
   readonly diagrams: WorkStripDiagrams
   readonly onUnfoldColumn: (scope: DiagramScope, column: string) => void
   readonly onOpenRun: (taskId: TaskId) => void
   readonly onPickLane: (taskId: LaneTaskId) => void
   readonly onAgentPress: (taskId: TaskId, index: number) => void
-  /** 段の位置が `first` の「メイン」を押したとき。 */
-  readonly onMainPress: (taskId: TaskId, first: number) => void
-  /** 「4 フェーズ」（レーンのある依頼は「2 レーン」）。ワークプランが無ければ空。 */
+  /** 工程表の行を開く。 */
+  readonly onOpenStage: (key: string) => void
+  /** 工程表の、今の行のほかに開いた行を閉じる。 */
+  readonly onCloseStage: () => void
+  /** 工程表の手元の手順を全部出す。 */
+  readonly onExpandHand: (key: string) => void
+  /** レーンの数「2 レーン」。工程表の依頼は空。 */
   readonly phaseCountLabel: string
-  /** 並べる項目（済んだ n フェーズの畳み・フェーズの行・ほか n フェーズ）。ワークフロースクリプトの図を描く依頼は空。 */
+  /** 並べる項目（済んだ n フェーズの畳み・フェーズの行・ほか n フェーズ）。工程表の依頼は空。 */
   readonly card: readonly StepsPlanItem[]
-  /** どの行にも付かない手順の群。 */
+  /** どの行にも付かない手順の群。工程表の依頼は、工程表の `loose` が持つので空。 */
   readonly rest: readonly CurrentWorkStepGroup[]
   /** 済んだ姿のときだけ末尾に出す、最終レポートのフェーズごとの所要時間。作業中は `none`。 */
   readonly phaseTimes: PhaseTimesView
@@ -101,8 +111,11 @@ export type WorkStripSteps = {
 /**
  * 詳細の材料。`segments`・`recaps`・`steps`・`phaseIds`・`delegatedRange` はメインのワークプランと依頼の手順のもの。
  * `cwd` は会話の作業ディレクトリで、メインの手順の対象のパスの基準。`models` はモデルの表示名を引く表。
+ * `sheetSegments` は `ProcessSheetSource` の `segments`。
  */
 type StepsInput = {
+  readonly result: WorkStripResult
+  readonly sheetSegments: readonly WorkStripSegment[]
   readonly cwd?: string
   readonly list: WorkStripStepsList
   readonly steps: readonly TurnStep[]
@@ -125,28 +138,63 @@ type StepsInput = {
   readonly onOpenRun: (taskId: TaskId) => void
   readonly onPickLane: (taskId: LaneTaskId) => void
   readonly onAgentPress: (taskId: TaskId, index: number) => void
-  readonly onMainPress: (taskId: TaskId, first: number) => void
+  readonly onOpenStage: (key: string) => void
+  readonly onCloseStage: () => void
+  readonly onExpandHand: (key: string) => void
 }
 
-/** ワークフロースクリプトの図を描く依頼は、全部のフェーズが図の段になるので、フェーズの行を並べない。 */
+/** 図にしないエージェント0件の実行は、工程表に出ないのでバックグラウンドタスクの区画に残す。 */
 export function workStripStepsOf(input: StepsInput): WorkStripSteps {
   const { list, lanes } = input
   if (lanes.kind === "lanes") {
     return laneStepsOf(input, lanes)
   }
-  const drawn = list.kind === "open" ? drawnWorkflowsOf(input, list) : []
-  const planRows = planRowsOf(input)
-  const drawnTaskIds = new Set(drawn.map((workflow) => workflow.taskId))
+  const sheetRuns = new Set(
+    input.workflowRuns.filter((run) => run.agents.length > 0).map((run) => run.taskId),
+  )
   return {
     ...sharedStepsOf(input),
-    diagrams: { kind: "runs", workflows: drawn },
-    phaseCountLabel: planRows.rows.length === 0 ? "" : `${String(planRows.rows.length)} フェーズ`,
-    card: drawn.length === 0 ? cardOf(input, planRows.rows) : [],
-    rest: planRows.rest,
+    diagrams: { kind: "sheet", sheet: list.kind === "open" ? sheetOf(input, list) : CLOSED_SHEET },
+    phaseCountLabel: "",
+    card: [],
+    rest: [],
     backgroundList: toBackgroundListView(
-      input.backgroundTasks.filter((task) => !drawnTaskIds.has(task.taskId)),
+      input.backgroundTasks.filter((task) => !sheetRuns.has(task.taskId)),
     ),
   }
+}
+
+const CLOSED_SHEET = {
+  planned: false,
+  stages: [],
+  outside: [],
+} as const satisfies ProcessSheet
+
+function sheetOf(
+  input: StepsInput,
+  list: Extract<WorkStripStepsList, { readonly kind: "open" }>,
+): ProcessSheet {
+  const { selectedWorkflowAgent: selected } = list
+  return processSheetOf({
+    segments: input.sheetSegments,
+    result: input.result,
+    recaps: input.recaps,
+    groups: currentWorkStepGroups(input.steps, input.cwd),
+    runs: input.workflowRuns,
+    phaseIds: input.phaseIds,
+    models: input.models,
+    now: input.now,
+    opening: {
+      doneExpanded: list.doneExpanded,
+      stage: list.openedStage,
+      ...(selected.kind === "agent"
+        ? { agent: { run: selected.taskId, index: selected.index } }
+        : {}),
+      unfolded: unfoldedColumnsOf(list.unfoldedWorkflowColumns, MAIN_DIAGRAM_SCOPE),
+      ...(list.expandedHand === undefined ? {} : { expandedHand: list.expandedHand }),
+      landsOnFailure: list.landing.kind === "failure",
+    },
+  })
 }
 
 /** 図とメインの行の組み方に関わらず、口・畳みの操作・所要時間の帯・経過は同じ。 */
@@ -165,7 +213,9 @@ function sharedStepsOf(
     onOpenRun: input.onOpenRun,
     onPickLane: input.onPickLane,
     onAgentPress: input.onAgentPress,
-    onMainPress: input.onMainPress,
+    onOpenStage: input.onOpenStage,
+    onCloseStage: input.onCloseStage,
+    onExpandHand: input.onExpandHand,
     phaseTimes: input.phaseTimes,
     elapsedLabel: input.elapsedLabel,
   }

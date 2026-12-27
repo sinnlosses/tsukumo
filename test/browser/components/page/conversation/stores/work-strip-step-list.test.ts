@@ -92,17 +92,32 @@ describe("useWorkStripSteps のフェーズの詳細", () => {
     })
   })
 
-  it("selectWorkflowMain は、その実行の段の位置の「メイン」の群を選ぶ", () => {
+  it("行の開閉とエージェントの選択で、全部出した手元は畳まれ、済んだフェーズの畳みは変わらない", () => {
     const state = useWorkStripSteps.getState()
     const taskId = checkedTaskId("wf-1")
+    const changes = [
+      () => {
+        state.openStage(2, "segment-1")
+      },
+      () => {
+        state.closeStage(2)
+      },
+      () => {
+        state.selectWorkflowAgent(2, taskId, 3)
+      },
+    ]
 
     state.toggle(2)
-    state.selectWorkflowAgent(2, taskId, 3)
-    state.selectWorkflowMain(2, taskId, 0)
-
-    expect(useWorkStripSteps.getState().opened).toMatchObject({
-      selectedWorkflowAgent: { kind: "main", taskId, first: 0 },
-    })
+    state.expandDone(2)
+    for (const change of changes) {
+      state.expandHand(2, "main-segment-4")
+      expect(useWorkStripSteps.getState().opened).toMatchObject({ expandedHand: "main-segment-4" })
+      change()
+      const { opened } = useWorkStripSteps.getState()
+      expect(opened).not.toHaveProperty("expandedHand")
+      expect(opened).toMatchObject({ doneExpanded: true })
+    }
+    expect(useWorkStripSteps.getState().opened).toMatchObject({ openedStage: { kind: "none" } })
   })
 
   it("レーンの図の「ほか n 件」の開きは実行ごとに分かれ、同じ鍵の群でもほかのレーンとメインの図は開かない", () => {

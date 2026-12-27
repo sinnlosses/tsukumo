@@ -10,32 +10,15 @@
   border-radius: var(--radius-md);
   background: var(--surface-raised);
 }
-.workflow-diagram-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--inline-control);
-  margin: 0;
-}
 .workflow-diagram-name {
   flex: 1 1 auto;
   min-width: 0;
   overflow-wrap: anywhere;
 }
-.workflow-diagram-head > .workflow-diagram-name {
-  flex: 0 1 auto;
-}
 .workflow-diagram-time {
   flex: none;
   font-family: var(--font-mono);
   white-space: nowrap;
-}
-.workflow-diagram-row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--inline-tight);
-  min-width: 0;
 }
 /* 選んだエージェントの手元。走っている手順の行は差し色の地。 */
 .workflow-hand {

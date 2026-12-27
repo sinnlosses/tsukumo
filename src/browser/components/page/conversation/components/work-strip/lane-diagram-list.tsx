@@ -164,9 +164,6 @@ function LaneItem(props: {
         onAgentPress={(index) => {
           steps.onAgentPress(lane.scope.run, index)
         }}
-        onMainPress={(first) => {
-          steps.onMainPress(lane.scope.run, first)
-        }}
         onUnfold={(groupKey) => {
           steps.onUnfoldColumn(lane.scope, groupKey)
         }}
