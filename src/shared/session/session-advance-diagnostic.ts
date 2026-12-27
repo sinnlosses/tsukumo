@@ -23,6 +23,7 @@ export const DIAGNOSTIC_FOLDS = {
     ),
   }),
   "project-settings-skipped": (state) => ({ ...state, projectSettingsSkipped: true }),
+  "driver-dormancy-changed": (state, event) => ({ ...state, driverDormant: event.dormant }),
   "scheduled-wakeups-changed": (state, event) => ({ ...state, scheduledWakeups: event.count }),
   "api-retry": (state, event, at) => ({
     ...state,
@@ -48,6 +49,7 @@ export const DIAGNOSTIC_FOLDS = {
   | "permission-denied"
   | "permission-denial-settled"
   | "project-settings-skipped"
+  | "driver-dormancy-changed"
   | "scheduled-wakeups-changed"
   | "api-retry"
   | "api-error"

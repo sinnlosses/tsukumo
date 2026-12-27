@@ -29,6 +29,7 @@ import type {
 import type { TokenUsageLog } from "../../usage/core/token-usage.ts"
 import type { CommandSession, SessionLaunchRequest } from "./command-session-port.ts"
 import type { ReportMapReader } from "./event/report-map.ts"
+import type { HibernationStanding } from "./hibernation-hold.ts"
 
 /**
  * 代がイベント1件を受けた結果。
@@ -170,6 +171,9 @@ export type SessionManager = {
    * 画面の購読には数えない（タスク一覧の見張りも、最初のタブを待つ場面も始めない）。
    */
   readonly watchState: (listener: () => void) => () => void
+  readonly hibernationStanding: () => HibernationStanding
+  /** 呼ばれた時点で休止できなければ何もしない。 */
+  readonly hibernate: () => void
   /**
    * 駆動を閉じる（claude の子プロセスを残さないため、使い終わったら必ず呼ぶ）。閉じる動作は呼んだその場で済ませる。
    * 返す約束は、起こし直しで閉じた前の駆動も含めた閉じ終わりで、拒否しない。

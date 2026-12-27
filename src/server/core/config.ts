@@ -78,7 +78,7 @@ export const ENV_NAMES = {
   turnStepLimit: { name: "TSUKUMO_TURN_STEP_LIMIT", audience: "user" },
   /**
    * 止めない場合のどれにも当たらない状態がこの分（0 以上の整数。既定は `DEFAULT_HIBERNATE_AFTER_MINUTES`）続いた部屋を休止する。
-   * `0` で休止しない。読めない値は既定に倒す。
+   * `0` で休止しない（予算による休止も働かない）。読めない値は既定に倒す。
    */
   hibernateAfterMinutes: { name: "TSUKUMO_HIBERNATE_AFTER_MINUTES", audience: "user" },
   /**

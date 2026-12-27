@@ -179,6 +179,7 @@ export type SessionEvent =
    * 読まないのは `.claude/settings.json`・`settings.local.json`（フック・許可の規則・環境変数）と、プロジェクトの CLAUDE.md・スキル・サブエージェント・コマンド。
    */
   | { readonly kind: "project-settings-skipped" }
+  | { readonly kind: "driver-dormancy-changed"; readonly dormant: boolean }
   /**
    * `Stop` フックの入力の `session_crons`（このセッションをあとで起こす予約）の件数。欄が無い入力では流れない。
    * 予約の中身（`prompt` など）は会話の内容なので、件数だけを載せる。

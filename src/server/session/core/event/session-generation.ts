@@ -7,6 +7,7 @@ import { holdsConfirmedValue } from "../../../../shared/session/setting-mark-fol
 import type { ReportArchiver } from "../../../report/core/archive/report-archiver.ts"
 import type { SessionDriver } from "../../../session-driver/core/session-driver.ts"
 import type { TokenUsageRecorder } from "../../../usage/core/token-usage.ts"
+import type { HibernationStanding } from "../hibernation-hold.ts"
 import type { EventBatch } from "./event-batch.ts"
 import type { ReportChangeCounter } from "./report-change-count.ts"
 import type { ReportMapper } from "./report-map.ts"
@@ -88,6 +89,8 @@ export type SessionGeneration = GenerationTally & {
    * 長く続く非同期の処理が、あとから届いたイベントをこの代に固定して流すための口。
    */
   readonly emit: (event: SessionEvent) => void
+  readonly hibernationStanding: () => HibernationStanding
+  readonly hibernate: () => void
 }
 
 export function createTurnImageRead(): TurnImageRead {

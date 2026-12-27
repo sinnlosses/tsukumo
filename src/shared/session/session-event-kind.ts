@@ -60,6 +60,7 @@ const SESSION_EVENT_KINDS = {
   "conversation-renewed": true,
   "session-ended": true,
   "project-settings-skipped": true,
+  "driver-dormancy-changed": true,
   "scheduled-wakeups-changed": true,
   "model-changed": true,
   "model-effort-support": true,

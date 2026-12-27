@@ -177,6 +177,10 @@ export function createSessionManager(options: SessionManagerOptions): SessionMan
       }
     },
     watchState: stateBox.watch,
+    hibernationStanding: () => generation.hibernationStanding(),
+    hibernate: () => {
+      generation.hibernate()
+    },
     close: () => {
       closed = true
       subscribers.clear()

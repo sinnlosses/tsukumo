@@ -127,6 +127,7 @@ export type SessionState = {
    * 源は `project-settings-skipped` だけ。起こし直すと初期値の false へ戻り、新しい代が信頼を確かめ直して流し直す。
    */
   readonly projectSettingsSkipped: boolean
+  readonly driverDormant: boolean
   /** ターンの進み具合（{@link TurnProgress}）。始まった時刻・終わった時刻もここが持つ。 */
   readonly turn: TurnProgress
   /**
@@ -315,6 +316,7 @@ export const INITIAL_SESSION_STATE: SessionState = {
   commandDescriptions: [],
   endedReason: undefined,
   projectSettingsSkipped: false,
+  driverDormant: false,
   turn: { kind: "idle" },
   finishedTurnCount: 0,
   nextTurnId: 0,

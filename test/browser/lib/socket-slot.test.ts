@@ -45,6 +45,7 @@ function overview(slot: SessionSlot): SessionOverview {
     inquiries: [],
     cwd: "/架空",
     lanes: [],
+    claude: "running",
   }
 }
 

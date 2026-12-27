@@ -15,6 +15,7 @@ export function fakeSessionOverview(
     inquiries: [],
     lanes: [],
     cwd: `/架空/作業ツリー-${String(slot)}`,
+    claude: "running",
     ...patch,
   }
 }

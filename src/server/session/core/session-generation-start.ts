@@ -5,11 +5,12 @@ import type { CharacterPackName } from "../../../shared/character-pack/character
 import type { ServerFrame } from "../../../shared/frame.ts"
 import type { RestoredEvent, SessionEvent } from "../../../shared/session/session-event.ts"
 import { applySessionEvent } from "../../../shared/session/session-fold.ts"
+import { sessionClaudeOf } from "../../../shared/session/session-overview.ts"
 import { waitingLineDueAt } from "../../../shared/session/shown-reaction.ts"
 import type { ChatArchiveOrder } from "../../chat/core/archive/chat-archive-order.ts"
 import type { DiagnosticBuffer } from "../../diagnostic/core/diagnostic.ts"
 import { createReportArchiver } from "../../report/core/archive/report-archiver.ts"
-import type { SessionDriver } from "../../session-driver/core/session-driver.ts"
+import type { HibernationCarry, SessionDriver } from "../../session-driver/core/session-driver.ts"
 import type { ContextUsageRecorder } from "../../usage/core/context-usage.ts"
 import type { ExperienceMetricRecorder } from "../../usage/core/experience/experience-metric.ts"
 import { createTokenUsageBaselines } from "../../usage/core/token-usage-baseline.ts"
@@ -39,7 +40,7 @@ import {
   type SessionGeneration,
 } from "./event/session-generation.ts"
 import { createWaitingLineAlarm } from "./event/waiting-line-alarm.ts"
-import { carryOf, holdsAwake } from "./hibernation-hold.ts"
+import { carryOf, type HibernationStanding, holdsAwake } from "./hibernation-hold.ts"
 import type { EventReception, SessionManagerOptions } from "./session-manager-port.ts"
 import type { SessionStateBox } from "./session-state-box.ts"
 
@@ -173,13 +174,31 @@ export function createGenerationStart(deps: GenerationStartDeps): StartGeneratio
             now: options.now,
             afterMs: options.hibernateAfterMs,
             ring: () => {
-              const state = stateBox.current()
-              const reading = carryOf(state)
-              if (!holdsAwake(state) && reading.kind === "carried") {
-                live?.hibernate(reading.carry)
-              }
+              hibernate()
             },
           })
+    const hibernatable = ():
+      | { readonly driver: SessionDriver; readonly carry: HibernationCarry }
+      | undefined => {
+      const state = stateBox.current()
+      const reading = carryOf(state)
+      return live !== undefined && !holdsAwake(state) && reading.kind === "carried"
+        ? { driver: live, carry: reading.carry }
+        : undefined
+    }
+    const hibernate = (): void => {
+      const ready = hibernatable()
+      ready?.driver.hibernate(ready.carry)
+    }
+    const hibernationStanding = (): HibernationStanding => {
+      if (sessionClaudeOf(stateBox.current()) !== "running") {
+        return { kind: "absent" }
+      }
+      const since = hibernationAlarm?.idleSince()
+      return hibernatable() === undefined || since === undefined
+        ? { kind: "held" }
+        : { kind: "idle", since }
+    }
     const loopRenewalWatch = createLoopRenewalWatch({
       driver: tally.liveDriver,
       announce: (past) => {
@@ -263,6 +282,8 @@ export function createGenerationStart(deps: GenerationStartDeps): StartGeneratio
       emit: (event) => {
         receiveIfCurrent(event)
       },
+      hibernationStanding,
+      hibernate,
     }
   }
 }

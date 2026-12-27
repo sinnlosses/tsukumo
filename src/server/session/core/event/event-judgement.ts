@@ -69,6 +69,7 @@ const BATCHED_BY_KIND = {
   "conversation-renewed": true,
   "session-ended": true,
   "project-settings-skipped": true,
+  "driver-dormancy-changed": true,
   "scheduled-wakeups-changed": true,
   "model-changed": true,
   "model-effort-support": true,

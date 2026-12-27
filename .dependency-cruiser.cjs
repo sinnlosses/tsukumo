@@ -79,6 +79,7 @@ const CHILD_PROCESS_FILES = [
   "src/server/view-server/adapter/build/vite-build.ts",
   "src/server/repository/adapter/git.ts",
   "src/server/repository/adapter/beads/beads.ts",
+  "src/server/session/adapter/memory-reading.ts",
   "src/server/session-driver/adapter/sdk/rtk-rewrite.ts",
   "src/server/session-driver/adapter/sdk/sdk-workflow-tw.ts",
   "src/server/workflow-setting/adapter/tw-config.ts",

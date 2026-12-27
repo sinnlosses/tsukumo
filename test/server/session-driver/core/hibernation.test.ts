@@ -28,6 +28,10 @@ const SETTINGS: LaunchSettings = { model: "opus", effort: "high", permissionMode
 
 const SESSION_ENDED: SessionEvent = { kind: "session-ended", reason: "架空の終わり" }
 
+const DORMANT: SessionEvent = { kind: "driver-dormancy-changed", dormant: true }
+
+const AWAKENED: SessionEvent = { kind: "driver-dormancy-changed", dormant: false }
+
 const SPEAK_CALLED: SessionEvent = {
   kind: "speak-called",
   toolUseId: checkedToolUseId("toolu_1"),
@@ -145,6 +149,7 @@ describe("createHibernatingDriver", () => {
 
     expect(launched).toHaveLength(1)
     expect(received).toEqual([
+      DORMANT,
       { kind: "model-changed", model: "sonnet" },
       { kind: "effort-changed", effort: "low" },
       { kind: "permission-mode-changed", mode: "acceptEdits" },
@@ -246,7 +251,64 @@ describe("createHibernatingDriver", () => {
     inner(0).emit({ kind: "pending-changed", pending: [] })
     inner(1).emit(sessionInfoEvent())
 
-    expect(received).toEqual([sessionInfoEvent()])
+    expect(received).toEqual([DORMANT, AWAKENED, sessionInfoEvent()])
+  })
+
+  it("休止で始めると休止を知らせ、2度目の休止では知らせず、起こしたら依頼を渡す前に起きたと知らせる", () => {
+    const received: SessionEvent[] = []
+    const callsAtAwakening: (readonly string[])[] = []
+    const stub = createStubDriver()
+    const driver = createHibernatingDriver({
+      launch: () => stub.driver,
+      start: { kind: "new" },
+      begins: "dormant",
+      settings: SETTINGS,
+      onEvent: (event) => {
+        received.push(event)
+        if (event.kind === "driver-dormancy-changed" && !event.dormant) {
+          callsAtAwakening.push([...stub.calls])
+        }
+      },
+      now: () => 0,
+      diagnose: () => {},
+    })
+    expect(received).toEqual([DORMANT])
+
+    driver.hibernate({})
+    expect(received).toEqual([DORMANT])
+
+    driver.prompt(outgoingPrompt("架空の依頼"), "request")
+    expect(received).toEqual([DORMANT, AWAKENED])
+    expect(callsAtAwakening).toEqual([[]])
+    expect(stub.calls).toEqual(["prompt:request:架空の依頼"])
+  })
+
+  it("起こすのに失敗したら、起きたと知らせずに休止のまま残り、次の依頼でもう一度起こす", () => {
+    const received: SessionEvent[] = []
+    const stub = createStubDriver()
+    const launches = [
+      (): AwakeDriver => {
+        throw new Error("架空の起動の失敗")
+      },
+      (): AwakeDriver => stub.driver,
+    ]
+    const driver = createHibernatingDriver({
+      launch: () => launches.shift()?.() ?? stub.driver,
+      start: { kind: "new" },
+      begins: "dormant",
+      settings: SETTINGS,
+      onEvent: (event) => received.push(event),
+      now: () => 0,
+      diagnose: () => {},
+    })
+
+    expect(() => {
+      driver.prompt(outgoingPrompt("架空の依頼"), "request")
+    }).toThrow("架空の起動の失敗")
+    expect(received).toEqual([DORMANT])
+
+    driver.prompt(outgoingPrompt("次の架空の依頼"), "request")
+    expect(received).toEqual([DORMANT, AWAKENED])
   })
 
   it("閉じる手順の中で同期に流れるイベントも捨てる", () => {
@@ -269,7 +331,7 @@ describe("createHibernatingDriver", () => {
 
     driver.hibernate({})
 
-    expect(received).toEqual([])
+    expect(received).toEqual([DORMANT])
   })
 
   it("起こしている途中に中の駆動が同期で流したイベントは流す", () => {

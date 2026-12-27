@@ -42,6 +42,7 @@ export type SessionOverview = {
     readonly accent?: string
   }
   readonly cwd: string
+  readonly claude: "running" | "dormant" | "ended"
 }
 
 /** 進み具合のプログレスバーに出ているぶん。雑談中と、プログレスバーを出さない場面は `none`。 */
@@ -178,7 +179,15 @@ export function sessionOverviewOf(
             accent: effectiveAccent(state.character, state.chatMode),
           },
     cwd,
+    claude: sessionClaudeOf(state),
   }
+}
+
+export function sessionClaudeOf(state: SessionState): SessionOverview["claude"] {
+  if (state.endedReason !== undefined) {
+    return "ended"
+  }
+  return state.driverDormant ? "dormant" : "running"
 }
 
 function progressOf(

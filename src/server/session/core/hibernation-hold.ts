@@ -11,6 +11,18 @@ export type CarryReading =
   | { readonly kind: "carried"; readonly carry: HibernationCarry }
   | { readonly kind: "unknown-permission-mode" }
 
+/**
+ * 休止の予算から見た、claude の子の姿。
+ *
+ * - `absent`: 休止中か終わったあとで、子が無い
+ * - `held`: 子はあるが休止できない（件数の上限には数える）
+ * - `idle`: 休止できる。`since` は手すきになった時刻
+ */
+export type HibernationStanding =
+  | { readonly kind: "absent" }
+  | { readonly kind: "held" }
+  | { readonly kind: "idle"; readonly since: number }
+
 export function holdsAwake(state: SessionState): boolean {
   return (
     state.turn.kind === "running" ||

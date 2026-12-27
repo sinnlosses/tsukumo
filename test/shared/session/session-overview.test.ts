@@ -87,7 +87,18 @@ describe("sessionOverviewOf", () => {
       inquiries: [],
       lanes: [],
       cwd: CWD,
+      claude: "running",
     })
+  })
+
+  it("claude の子の様子は、休止で休止・起きたら動作に変わり、終わったあとは休止していても終了", () => {
+    const dormant = { kind: "driver-dormancy-changed", dormant: true } as const
+    const awakened = { kind: "driver-dormancy-changed", dormant: false } as const
+    const ended = { kind: "session-ended", reason: "架空の終わり" } as const
+
+    expect(overviewAfter([dormant]).claude).toBe("dormant")
+    expect(overviewAfter([dormant, awakened]).claude).toBe("running")
+    expect(overviewAfter([dormant, ended]).claude).toBe("ended")
   })
 
   it("働いているあいだは、帯の見出し・位置・区間の状態と、経過の起点の時刻を持つ", () => {
@@ -113,6 +124,7 @@ describe("sessionOverviewOf", () => {
       lanes: [],
       character: { name: "架空の精霊", face: "/character/a/f.png", accent: "#123456" },
       cwd: CWD,
+      claude: "running",
     })
   })
 

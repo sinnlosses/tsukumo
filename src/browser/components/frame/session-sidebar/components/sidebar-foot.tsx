@@ -1,8 +1,9 @@
-// サイドバーの下端。「新しい版」とサーバを起こし直すボタン、サーバを終えるボタンを置く。
+// サイドバーの下端。動作中と休止中の claude の件数、「新しい版」とサーバを起こし直すボタン、サーバを終えるボタンを置く。
 
 import type { ReactElement } from "react"
 
 import { LINK_LOST_TITLE } from "../../../../domain/link-lost-title.ts"
+import { useSessionOverview } from "../../../../stores/session-overview.ts"
 import { useSession } from "../../../../stores/session.ts"
 import { Button } from "../../../ui/button/button.tsx"
 import { useNewVersion } from "../hooks/use-new-version.ts"
@@ -19,6 +20,9 @@ export function SidebarFoot(props: {
   const stopSending = serverStop.stopping === "sending"
   const connected = useSession((session) => session.connection === "open")
   const newVersion = useNewVersion()
+  const claudes = useSessionOverview((state) => state.overviews)?.map(({ claude }) => claude) ?? []
+  const runningCount = claudes.filter((claude) => claude === "running").length
+  const dormantCount = claudes.filter((claude) => claude === "dormant").length
   return (
     <div className={styles["sidebar-foot"]}>
       {restarting.kind === "failed" && (
@@ -26,6 +30,9 @@ export function SidebarFoot(props: {
           {restarting.reason}
         </span>
       )}
+      <span className={styles["claude-count"]}>
+        {`claude ${String(runningCount)} 件が動作・${String(dormantCount)} 件が休止`}
+      </span>
       {serverStop.stopping === "undelivered" && (
         <span role="alert" className={styles["stop-notice"]}>
           サーバに届かなかった

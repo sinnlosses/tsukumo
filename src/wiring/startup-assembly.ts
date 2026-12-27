@@ -27,6 +27,8 @@ import {
   createSessionClaimShare,
   type SessionClaimShare,
 } from "../server/session-driver/core/session/session-claim.ts"
+import { readMemory } from "../server/session/adapter/memory-reading.ts"
+import { watchSessionBudget } from "../server/session/core/session-budget.ts"
 import {
   createSessionRegistry,
   type SessionRegistry,
@@ -68,7 +70,7 @@ export type StartupAssembly = {
 }
 
 /**
- * サーバに1つの入れ物を組み立てる。雑談の画像を日の始まりごとに消すタイマーもここで仕掛ける。
+ * サーバに1つの入れ物を組み立てる。雑談の画像を日の始まりごとに消すタイマーと、休止の予算の見張りもここで仕掛ける。
  * `baseHome` は、セッションの占有を読むだけで合わせる本体のホーム。`residentCommit` は、常駐のサーバが起動したコミット。
  */
 export function assembleStartup(
@@ -103,6 +105,12 @@ export function assembleStartup(
   const claimPlace = defaultSessionClaimPlace(baseHome)
   const sessionClaim = wireSessionClaim(claimPlace)
   const sessions = createSessionRegistry<StartedSession>()
+  if (driver.kind === "sdk" && config.hibernateAfterMs !== undefined) {
+    watchSessionBudget({
+      sessions: () => sessions.entries().map(({ entry }) => entry.manager),
+      readMemory,
+    })
+  }
   const worktree = wireWorktree({
     sessions,
     tools: { tw: prerequisites.plugins.workflowTw, env: config.inheritedEnv },

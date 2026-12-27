@@ -9,8 +9,14 @@
   padding: var(--stack-tight) var(--session-sidebar-inset);
   border-top: 1px solid var(--rule-soft);
 }
+.claude-count {
+  flex: auto;
+  color: var(--ink-soft);
+  font-size: var(--font-size-xs);
+}
+/* 件数の行に入ると数文字ずつの細い列に潰れるので、ボタンと並ぶ次の行へ送る。 */
 .stop-notice {
-  flex: 1;
+  flex: 1 0 60%;
   color: var(--state-ng);
   font-size: var(--font-size-xs);
 }

@@ -7,13 +7,18 @@ export type HibernationAlarm = {
    * 当たらなくなった最初の時刻から数え、当たらないままの `observe` では数え直さない。当たれば止める。
    */
   readonly observe: (holds: boolean) => void
+  readonly idleSince: () => number | undefined
   readonly cancel: () => void
 }
 
 type AlarmPhase =
   | { readonly kind: "held" }
-  | { readonly kind: "counting"; readonly timer: ReturnType<typeof setTimeout> }
-  | { readonly kind: "rung" }
+  | {
+      readonly kind: "counting"
+      readonly since: number
+      readonly timer: ReturnType<typeof setTimeout>
+    }
+  | { readonly kind: "rung"; readonly since: number }
 
 export function createHibernationAlarm(options: {
   readonly now: () => number
@@ -23,16 +28,18 @@ export function createHibernationAlarm(options: {
   let phase: AlarmPhase = { kind: "held" }
 
   // タイマーは時計より少し早く発火することがあるので、発火したら時計を読み直し、届いていなければ残りの分だけ立て直す。
-  const arm = (dueAt: number): void => {
+  const arm = (since: number): void => {
+    const dueAt = since + options.afterMs
     phase = {
       kind: "counting",
+      since,
       timer: setTimeout(
         () => {
           if (options.now() < dueAt) {
-            arm(dueAt)
+            arm(since)
             return
           }
-          phase = { kind: "rung" }
+          phase = { kind: "rung", since }
           options.ring()
         },
         Math.max(0, dueAt - options.now()),
@@ -54,9 +61,10 @@ export function createHibernationAlarm(options: {
         return
       }
       if (phase.kind === "held") {
-        arm(options.now() + options.afterMs)
+        arm(options.now())
       }
     },
+    idleSince: () => (phase.kind === "held" ? undefined : phase.since),
     cancel: stop,
   }
 }

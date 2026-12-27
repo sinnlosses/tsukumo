@@ -129,7 +129,15 @@ export function createHibernatingDriver(options: {
 
   const wake = (from: Hibernating): AwakeDriver => {
     const wokeAt = options.now()
-    return enter(from.start, from.settings, { wokeAt, hibernatedMs: wokeAt - from.since })
+    const inner = enter(from.start, from.settings, { wokeAt, hibernatedMs: wokeAt - from.since })
+    options.onEvent({ kind: "driver-dormancy-changed", dormant: false })
+    return inner
+  }
+
+  /** 相を置き換えてから知らせる。受けた側が入れ子で駆動を呼んでも、休止した相を見る。 */
+  const fallDormant = (start: SessionStart, settings: LaunchSettings): void => {
+    phase = { kind: "hibernating", start, settings, since: options.now() }
+    options.onEvent({ kind: "driver-dormancy-changed", dormant: true })
   }
 
   const whenAwake = <T>(ask: (inner: AwakeDriver) => T, otherwise: T): T =>
@@ -174,12 +182,7 @@ export function createHibernatingDriver(options: {
       enter(options.start, options.settings)
       break
     case "dormant":
-      phase = {
-        kind: "hibernating",
-        start: options.start,
-        settings: options.settings,
-        since: options.now(),
-      }
+      fallDormant(options.start, options.settings)
       break
   }
 
@@ -267,12 +270,7 @@ export function createHibernatingDriver(options: {
       }
       const awake = phase
       leave(awake)
-      phase = {
-        kind: "hibernating",
-        start: awake.start,
-        settings: carriedSettings(awake.launchedWith, carry),
-        since: options.now(),
-      }
+      fallDormant(awake.start, carriedSettings(awake.launchedWith, carry))
     },
   }
 }
