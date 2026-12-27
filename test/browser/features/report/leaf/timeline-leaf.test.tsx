@@ -75,6 +75,11 @@ function pair(rows: TimelineRow[], events: typeof EVENTS, emphasis: string[] = [
   }
 }
 
+function legendsOf(html: string): readonly Element[] {
+  const page = new DOMParser().parseFromString(html, "text/html")
+  return Array.from(page.querySelectorAll("[data-figure-legend]"))
+}
+
 describe("Timeline の部品", () => {
   it("帯の位置と幅は % の style で出る", () => {
     const { block, part } = pair(ROWS, EVENTS)
@@ -130,7 +135,18 @@ describe("Timeline の部品", () => {
 
     expect(html).toMatch(/class="[^"]*report-timeline-bar-ng"[^>]*title="14:50–15:00"/)
     expect(html).not.toContain("report-timeline-bar-emphasis")
-    expect(html).toMatch(/report-timeline-legend-swatch-ng"[^>]*><\/span>異常/)
+    expect(
+      legendsOf(html).flatMap((legend) => Array.from(legend.children, (item) => item.textContent)),
+    ).toEqual(["注目の行", "異常", "延びた分", "一点", "出来事"])
+    expect(html).toContain("report-timeline-legend-swatch-ng")
+  })
+
+  it("凡例は時間の図の直後に1つだけ置く", () => {
+    const { block, part } = pair(ROWS, EVENTS)
+    const legends = legendsOf(newLeafHtml(block, part))
+
+    expect(legends).toHaveLength(1)
+    expect(legends[0]?.previousElementSibling?.matches(".report-timeline")).toBe(true)
   })
 
   it("状態の語を書かない行は、今の帯の class のまま", () => {

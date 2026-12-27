@@ -538,18 +538,18 @@ li.report-fold-more > .report-fold-more-button {
     background: color-mix(in srgb, currentcolor 13%, transparent);
     border: 1px solid color-mix(in srgb, currentcolor 35%, transparent);
   }
-  /* 印つきの `graph` の下の凡例。色は図に当てるテーマの状態の色と同じ。 */
-  & .report-graph-legend {
+  /* 図の下の凡例（`FigureLegend`）。`graph` の見本の色は図に当てるテーマの状態の色と同じ。 */
+  & .report-figure-legend {
     display: flex;
     flex-wrap: wrap;
     justify-content: center;
     max-inline-size: var(--report-measure);
     gap: var(--space-xs) var(--space-lg);
-    margin-top: var(--space-xs);
+    margin: var(--space-xs) auto 0;
     font-size: var(--font-label);
     color: var(--ink-quiet);
   }
-  & .report-graph-legend-item {
+  & .report-figure-legend-item {
     display: inline-flex;
     align-items: center;
     gap: var(--space-xs);

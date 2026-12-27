@@ -28,8 +28,8 @@ export const BEFORE_AFTER_SELECTOR = `${MAIN_REGION_SELECTOR} [class*="report-co
 export const BEFORE_AFTER_CODE_SELECTOR = `${BEFORE_AFTER_SELECTOR} pre`
 export const BEFORE_AFTER_POINTS_SELECTOR = `${BEFORE_AFTER_SELECTOR} ul`
 
-/** 印つきの `graph` を包む図（`report-before-after` 場面の構造の変更の節。凡例を持つ包み）。 */
-export const GRAPH_LEGEND_SELECTOR = `${MAIN_REGION_SELECTOR} [class*="report-captioned"]:has([class*="report-graph-legend_"])`
+/** 印つきの `graph` を包む図（`report-before-after` 場面の構造の変更の節。`graph` の凡例の見本を持つ包み）。 */
+export const GRAPH_LEGEND_SELECTOR = `${MAIN_REGION_SELECTOR} [class*="report-captioned"]:has([class*="report-graph-legend-"])`
 /** 質問の選択肢の preview に書いた画像（`question-preview-image` 場面の横長の画像と、描かない画像の札）。 */
 export const PREVIEW_IMAGE_SELECTOR = `${MAIN_REGION_SELECTOR} img[alt="架空の横長の画面"]`
 export const PREVIEW_IMAGE_MISSING_SELECTOR = `${MAIN_REGION_SELECTOR} [role="img"][aria-label="架空の外部の画像"]`

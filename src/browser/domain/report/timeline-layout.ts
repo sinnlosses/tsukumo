@@ -48,8 +48,6 @@ export const TIMELINE_MARK_NAMES = [
   "timeline-event-label",
   "timeline-event-label-end",
   "timeline-event-time",
-  "timeline-legend",
-  "timeline-legend-item",
   "timeline-legend-swatch",
   "timeline-legend-swatch-emphasis",
   "timeline-legend-swatch-emphasis-mark",

@@ -52,11 +52,15 @@
               {
                 "kind": "graph",
                 "direction": "TD",
-                "source": "api -> mailer: 送る\napi -> push: 送る\nbatch -> mailer: 送る\nbatch -> push: 送る\nadmin -> mailer: 送る\nadmin -> template: 組む\nmailer -> template: 組む\npush -> template: 組む\ntemplate -.> api: 宛先を引く @a",
+                "source": "api -> mailer: 送る\napi -> push: 送る\nbatch -> mailer: 送る\nbatch -> push: 送る\nadmin -> mailer: 送る\nadmin -> template: 組む\nmailer -> template: 組む\npush -> template: 組む\ntemplate -.> api: 宛先を引く @a\ntemplate @b",
                 "legend": [
                   {
                     "tone": "a",
                     "label": "循環"
+                  },
+                  {
+                    "tone": "b",
+                    "label": "文面の雛形"
                   }
                 ],
                 "heading": "直に依存"
@@ -64,8 +68,17 @@
               {
                 "kind": "graph",
                 "direction": "TD",
-                "source": "api -> notify: 頼む\nbatch -> notify: 頼む\nadmin -> notify: 頼む\nnotify -> mailer: 送る\nnotify -> push: 送る\nnotify -> template: 組む",
-                "legend": [],
+                "source": "api -> notify: 頼む\nbatch -> notify: 頼む\nadmin -> notify: 頼む\nnotify -> mailer: 送る\nnotify -> push: 送る\nnotify -> template: 組む\nnotify @c\ntemplate @b",
+                "legend": [
+                  {
+                    "tone": "b",
+                    "label": "文面の雛形"
+                  },
+                  {
+                    "tone": "c",
+                    "label": "窓口"
+                  }
+                ],
                 "heading": "窓口を通す"
               }
             ],

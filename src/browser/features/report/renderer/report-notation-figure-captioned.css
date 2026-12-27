@@ -32,7 +32,7 @@
     color: var(--ink-soft);
   }
   /* 題と凡例は、本文の列の幅（折り返す幅）で包みの中心に揃える。 */
-  & .report-captioned > :is(.report-caption, .report-table-status-legend, .report-graph-legend) {
+  & .report-captioned > :is(.report-caption, .report-table-status-legend, .report-figure-legend) {
     align-self: center;
     inline-size: min(100%, var(--figure-measure, var(--report-measure)));
   }
@@ -56,9 +56,10 @@
     max-inline-size: 100%;
     min-inline-size: 0;
   }
+  /* `graph` の凡例は包みの幅の計算から外し、図の幅で折る。`svg` の図は凡例より細いことがあり、外すと項目が1つずつ縦に積まれるので当てない。 */
   &
-    .report-captioned:has(> :is(.report-svg-figure, pre:global(.mermaid-figure)))
-    > .report-graph-legend {
+    .report-captioned:has(> pre:global(.mermaid-figure), > .report-svg-figure > svg[data-graph])
+    > .report-figure-legend {
     contain: inline-size;
   }
   & .report-captioned:has(> pre:global(.mermaid-figure)[data-measure="wide"]) {
@@ -74,7 +75,7 @@
     inline-size: var(--figure-width, auto);
   }
   /* 拡大の `<dialog>` は図の子として描かれるので除く（上下の margin を 0 にすると、中央寄せの `margin: auto` が効かず上端に貼り付く）。 */
-  & .report-captioned > :not(.report-caption, dialog) {
+  & .report-captioned > :not(.report-caption, .report-figure-legend, dialog) {
     max-inline-size: 100%;
     margin-top: 0;
     margin-bottom: 0;

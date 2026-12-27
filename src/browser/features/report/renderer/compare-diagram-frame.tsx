@@ -3,6 +3,7 @@
 import { type ReactElement, type ReactNode, useRef } from "react"
 
 import { useMountEffect } from "../../../hooks/use-mount-effect.ts"
+import { figureLegendMark } from "./figure-legend.ts"
 import { fitCompareDiagrams } from "./mermaid-fit.ts"
 
 type CompareDiagramFrameProps = {
@@ -19,7 +20,7 @@ export function CompareDiagramFrame(props: CompareDiagramFrameProps): ReactEleme
   })
 
   return (
-    <div ref={frameRef} className={props.className}>
+    <div ref={frameRef} className={props.className} {...figureLegendMark.frame}>
       {props.children}
     </div>
   )

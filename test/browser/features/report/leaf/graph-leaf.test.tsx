@@ -90,10 +90,24 @@ describe("Graph の部品", () => {
     const source = "甲 -> {乙?}\n{乙?} -> 丙\n丙 -> 丁\n丁 -> 戊\n戊 -> 己"
     const { container } = renderDirectLeaf(pair(source, []).part)
 
-    expect(
-      screen.getByText("分岐").querySelector("polygon")?.getAttribute("points")?.split(" "),
-    ).toHaveLength(6)
+    const item = [...container.querySelectorAll("[data-figure-legend] > *")].find(
+      ({ textContent }) => textContent === "分岐",
+    )
+
+    expect(item?.querySelector("polygon")?.getAttribute("points")?.split(" ")).toHaveLength(6)
     expect(container.querySelector("svg[data-graph]")).not.toBeNull()
+  })
+
+  it.each([
+    ["カードの連鎖", CHAIN, "ol"],
+    ["折り返しの svg", FOLD, ":has(> svg[data-graph])"],
+    ["mermaid", BRANCH, "pre.mermaid-figure"],
+  ])("%s の凡例は図の直後に1つ置く", (_, source, figure) => {
+    const { container } = renderDirectLeaf(pair(source, [{ tone: "a", label: "架空の色" }]).part)
+    const legends = container.querySelectorAll("[data-figure-legend]")
+
+    expect(legends).toHaveLength(1)
+    expect(legends[0]?.previousElementSibling?.matches(figure)).toBe(true)
   })
 
   it("それ以外は mermaid の描画に回る", () => {

@@ -91,11 +91,10 @@ export type SvgDrawing = {
   /** 線が `url(#…)` で指す矢じりの定義。 */
   readonly markers: readonly ArrowMarker[]
   readonly primitives: readonly SvgPrimitive[]
-  readonly legend: SvgFigure["legend"]
 }
 
 /** `svg` の塊の図形を、描く順の図形の並びにする。色は持たず、`tone` の目印だけを運ぶ。 */
-export function svgDrawingOf({ width, height, shapes, legend }: SvgFigure): SvgDrawing {
+export function svgDrawingOf({ width, height, shapes }: SvgFigure): SvgDrawing {
   return {
     width,
     height,
@@ -106,7 +105,6 @@ export function svgDrawingOf({ width, height, shapes, legend }: SvgFigure): SvgD
       (marker) => marker.id,
     ),
     primitives: shapes.flatMap(svgShapePrimitives),
-    legend,
   }
 }
 

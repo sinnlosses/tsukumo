@@ -66,6 +66,36 @@ function codePart(
 
 const renderPart = (part: ComparePart) => renderDirectLeaf(part)
 
+type GraphSide = Extract<ComparePart["sides"][number], { readonly kind: "graph" }>
+
+type SvgSide = Extract<ComparePart["sides"][number], { readonly kind: "svg" }>
+
+function graphSide(
+  source: string,
+  legend: GraphSide["legend"],
+  direction: GraphSide["direction"] = "LR",
+): GraphSide {
+  return { kind: "graph", heading: "", direction, source, legend }
+}
+
+function svgSide(legend: SvgSide["legend"]): SvgSide {
+  return {
+    kind: "svg",
+    heading: "",
+    width: 200,
+    height: 100,
+    shapes: [{ kind: "text", x: 10, y: 30, text: "架空の字", anchor: "start" }],
+    legend,
+  }
+}
+
+function legendLabels(container: HTMLElement): readonly (string | null)[] {
+  return Array.from(
+    container.querySelectorAll("[data-figure-legend] > *"),
+    (item) => item.textContent,
+  )
+}
+
 describe("Compare の部品", () => {
   it("見出しの inline code は code の要素で描き、見出しと箇条の太字の記号は字のまま残す", () => {
     const { container } = renderPart(
@@ -171,36 +201,83 @@ describe("Compare の部品", () => {
   })
 
   it.each(["LR", "TD"] as const)(
-    "%s の一本道の graph は、両側とも mermaid と凡例になる",
+    "%s の一本道の graph は、両側とも mermaid で描き、凡例は箱の下に出る",
     (direction) => {
-      const graphSide = (
-        source: string,
-        legend: readonly { tone: "a"; label: string }[],
-      ): ComparePart["sides"][number] => ({
-        kind: "graph",
-        heading: "",
-        direction,
-        source,
-        legend: [...legend],
-      })
       const { container } = renderPart(
         codePart(
           "before-after",
-          graphSide("架空の呼び手 -> 架空の送り先: 直に呼ぶ", []),
-          graphSide("架空の呼び手 -> 架空の窓口 @a\n架空の窓口 -> 架空の送り先", [
-            { tone: "a", label: "架空の色の意味" },
-          ]),
+          graphSide("架空の呼び手 -> 架空の送り先: 直に呼ぶ", [], direction),
+          graphSide(
+            "架空の呼び手 -> 架空の窓口 @a\n架空の窓口 -> 架空の送り先",
+            [{ tone: "a", label: "架空の色の意味" }],
+            direction,
+          ),
         ),
       )
-      const sideText = (side: "before" | "after") =>
-        container.querySelector(`[data-side="${side}"]`)?.textContent ?? ""
 
       expect(container.querySelectorAll("[data-side] pre")).toHaveLength(2)
       expect(container.querySelector('[aria-label="連鎖"]')).toBeNull()
-      expect(sideText("after")).toContain("架空の色の意味")
-      expect(sideText("before")).not.toContain("架空の色の意味")
+      expect(legendLabels(container)).toEqual(["架空の色の意味"])
     },
   )
+
+  describe("両側の図の凡例", () => {
+    it.each([
+      [
+        "graph",
+        graphSide("甲 -> 乙 @a", [{ tone: "a", label: "前の色" }]),
+        graphSide("甲 -> 乙 @b", [{ tone: "b", label: "後の色" }]),
+      ],
+      ["svg", svgSide([{ tone: "a", label: "前の色" }]), svgSide([{ tone: "b", label: "後の色" }])],
+    ])("%s の凡例は側の中に置かず、2つの箱の直後に前 → 後の順で1つだけ出す", (_, before, after) => {
+      const { container } = renderPart(codePart("versus", before, after))
+      const legends = container.querySelectorAll("[data-figure-legend]")
+
+      expect(container.querySelector("[data-side] [data-figure-legend]")).toBeNull()
+      expect(legends).toHaveLength(1)
+      expect(legends[0]?.previousElementSibling?.querySelectorAll("[data-side]")).toHaveLength(2)
+      expect(legendLabels(container)).toEqual(["前の色", "後の色"])
+    })
+
+    it("見本も字も同じ項目は1つにまとめ、色か字が違う項目は両方残す", () => {
+      const { container } = renderPart(
+        codePart(
+          "before-after",
+          graphSide("+ 甲\n甲 -> 乙", [
+            { tone: "a", label: "同じ" },
+            { tone: "b", label: "色違い" },
+            { tone: "c", label: "前の字" },
+          ]),
+          graphSide("+ 甲\n甲 -> 乙", [
+            { tone: "a", label: "同じ" },
+            { tone: "d", label: "色違い" },
+            { tone: "c", label: "後の字" },
+          ]),
+        ),
+      )
+
+      expect(legendLabels(container)).toEqual([
+        "足した",
+        "同じ",
+        "色違い",
+        "前の字",
+        "色違い",
+        "後の字",
+      ])
+    })
+
+    it("同じ色と字でも、見本の見た目が違う graph と svg の項目は両方残す", () => {
+      const { container } = renderPart(
+        codePart(
+          "versus",
+          graphSide("甲 -> 乙 @a", [{ tone: "a", label: "同じ" }]),
+          svgSide([{ tone: "a", label: "同じ" }]),
+        ),
+      )
+
+      expect(legendLabels(container)).toEqual(["同じ", "同じ"])
+    })
+  })
 
   describe("対の札", () => {
     const side = (heading: string, point: string): PointsSide => ({
@@ -293,6 +370,18 @@ describe("Compare の部品", () => {
       const before = renderWithView(part, "before")
       expect(before.container.querySelector('[data-side="after"]')).toBeNull()
       expect(before.container.querySelector('[data-side="before"]')).not.toBeNull()
+    })
+
+    it("図の対の凡例は、見えている側の項目だけになる", () => {
+      const part = codePart(
+        "before-after",
+        graphSide("甲 -> 乙 @a", [{ tone: "a", label: "前の色" }]),
+        graphSide("甲 -> 乙 @b", [{ tone: "b", label: "後の色" }]),
+      )
+
+      expect(legendLabels(renderWithView(part, "before").container)).toEqual(["前の色"])
+      cleanup()
+      expect(legendLabels(renderWithView(part, "after").container)).toEqual(["後の色"])
     })
 
     it("箇条の対も選んだ側だけになり、「並べる」なら両側と矢印が出る", () => {

@@ -75,8 +75,8 @@ const VISUAL_DECLARATION_LIMITS: Readonly<Record<string, number>> = {
   "browser/features/report/renderer/region-frame.module.css": 2,
   "browser/features/report/renderer/report-notation-body.css": 62,
   "browser/features/report/renderer/report-notation-card-chain.css": 14,
-  "browser/features/report/renderer/report-notation-compare-code.css": 11,
-  "browser/features/report/renderer/report-notation-figure.css": 20,
+  "browser/features/report/renderer/report-notation-compare-code.css": 9,
+  "browser/features/report/renderer/report-notation-figure.css": 19,
   "browser/features/report/renderer/report-notation-figure-captioned.css": 26,
   "browser/features/report/renderer/report-notation-inline.css": 27,
   "browser/features/report/renderer/report-notation-list.css": 2,
@@ -91,5 +91,5 @@ const VISUAL_DECLARATION_LIMITS: Readonly<Record<string, number>> = {
   "browser/features/report/renderer/report-notation-summary.css": 63,
   "browser/features/report/renderer/report-notation-table.css": 10,
   "browser/features/report/renderer/report-notation-term.css": 12,
-  "browser/features/report/renderer/report-notation-timeline.css": 32,
+  "browser/features/report/renderer/report-notation-timeline.css": 30,
 }

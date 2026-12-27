@@ -26,19 +26,6 @@
     color: var(--report-change-added);
     user-select: none;
   }
-  & .report-compare-code-legend {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-sm) var(--space-lg);
-    margin-top: var(--space-sm);
-    font-size: var(--font-secondary);
-    color: var(--ink-quiet);
-  }
-  & .report-compare-code-legend-item {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--space-xs);
-  }
   & .report-compare-code-legend-before,
   & .report-compare-code-legend-after {
     flex: none;

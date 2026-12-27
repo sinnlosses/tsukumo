@@ -34,8 +34,8 @@ function decoded(url: string): string {
 }
 
 /** 図を押して開いた拡大の画像の svg。 */
-function openedImage(): Element {
-  fireEvent.click(screen.getByRole("button", { name: "この図を拡大" }))
+function openedImage(figure = screen.getByRole("button", { name: "この図を拡大" })): Element {
+  fireEvent.click(figure)
   const src = screen.getByRole("img", { name: "図" }).getAttribute("src") ?? ""
   return new DOMParser().parseFromString(decoded(src), "image/svg+xml").documentElement
 }
@@ -203,6 +203,38 @@ describe("SvgZoom", () => {
 
     expect(legendTexts(image)).toEqual(["架空の色", "別の色"])
     expect(image.querySelectorAll(":scope > rect")).toHaveLength(2)
+  })
+
+  it("`Compare` の側の図の画像に、2つの箱の下の凡例と同じ字が同じ順で入る", () => {
+    const side = (part: ReturnType<typeof svgPart>) => ({
+      kind: "svg" as const,
+      heading: "",
+      width: part.width,
+      height: part.height,
+      shapes: part.shapes,
+      legend: part.legend,
+    })
+    const { container } = renderDirectLeaf({
+      id: "c1",
+      component: "Compare",
+      title: "架空の見比べ",
+      relation: "before-after",
+      sides: [
+        side(svgPart([{ tone: "a", label: "前の色" }])),
+        side(svgPart([{ tone: "b", label: "後の色" }])),
+      ],
+      fold: "",
+      aside: "",
+    })
+    const [, after] = screen.getAllByRole("button", { name: "この図を拡大" })
+    if (after === undefined) {
+      throw new Error("後の側の図が無い")
+    }
+
+    const image = openedImage(after)
+
+    expect(pageLegend(container)).toEqual(["前の色", "後の色"])
+    expect(legendTexts(image)).toEqual(pageLegend(container))
   })
 
   it("ページで項目の字が折り返していても、画像では1行の字の幅で次の項目を置く", () => {

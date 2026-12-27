@@ -8,6 +8,7 @@ import { plainInline } from "../../../../shared/report/report-inline-markdown.ts
 import type { LeafValue } from "../../../domain/report/report-leaf-value.ts"
 import {
   type TimelineArrowLayout,
+  type TimelineLayout,
   type TimelineRowLayout,
   TIMELINE_DEFAULT_AXIS_PX,
   type TimelineTrackLayout,
@@ -15,6 +16,7 @@ import {
 } from "../../../domain/report/timeline-layout.ts"
 import { useResizeObservedRef } from "../../../hooks/use-observed-ref.ts"
 import { figureClassName } from "../markdown.tsx"
+import { FigureLegend, type FigureLegendEntry } from "../renderer/figure-legend-row.tsx"
 import { PhrasedText } from "../renderer/phrased-text.tsx"
 import { FoldedLeafFrame } from "./report-leaf-frame.tsx"
 
@@ -100,24 +102,25 @@ export function TimelineLeaf(props: {
           </div>
         </div>
       </div>
-      {layout.legend.length > 0 && (
-        <div className={figureClassName("timeline-legend")}>
-          {layout.legend.map(({ swatch, label }) => (
-            <span key={swatch} className={figureClassName("timeline-legend-item")}>
-              <span
-                className={clsx(
-                  figureClassName("timeline-legend-swatch"),
-                  figureClassName(`timeline-legend-swatch-${swatch}`),
-                )}
-                aria-hidden="true"
-              />
-              {label}
-            </span>
-          ))}
-        </div>
-      )}
+      <FigureLegend entries={timelineLegendEntriesOf(layout)} />
     </FoldedLeafFrame>
   )
+}
+
+function timelineLegendEntriesOf(layout: TimelineLayout): readonly FigureLegendEntry[] {
+  return layout.legend.map(({ swatch, label }) => ({
+    key: `timeline:${swatch}:${label}`,
+    mark: (
+      <span
+        className={clsx(
+          figureClassName("timeline-legend-swatch"),
+          figureClassName(`timeline-legend-swatch-${swatch}`),
+        )}
+        aria-hidden="true"
+      />
+    ),
+    label,
+  }))
 }
 
 function LaneView(props: {

@@ -144,6 +144,26 @@ describe("Svg の部品", () => {
     ).toEqual(["ok", "ng", "warn", "ng"])
   })
 
+  it("凡例は図の直後に1つ置く", () => {
+    const part = {
+      id: "s4",
+      component: "Svg",
+      title: "架空の図",
+      width: 340,
+      height: 110,
+      shapes: [...SHAPES],
+      legend: [{ tone: "a", label: "架空の色" }],
+      fold: "",
+      aside: "",
+    } satisfies Extract<A2uiReportComponent, { readonly component: "Svg" }>
+    const { container } = renderDirectLeaf(part, undefined, FIGURE_VALUE)
+    const legends = container.querySelectorAll("[data-figure-legend]")
+
+    expect(legends).toHaveLength(1)
+    expect(legends[0]?.textContent).toBe("架空の色")
+    expect(legends[0]?.previousElementSibling?.matches('[role="button"]:has(> svg)')).toBe(true)
+  })
+
   it("text の揃えは middle・end が text-anchor に出て、start では属性を出さない", () => {
     const part = {
       id: "s3",

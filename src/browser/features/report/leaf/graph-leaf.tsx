@@ -22,6 +22,7 @@ import {
   ZoomableSvgFigure,
 } from "../markdown.tsx"
 import { MarkerScopeContext } from "../marker-scope.ts"
+import { FigureLegend, type FigureLegendEntry } from "../renderer/figure-legend-row.tsx"
 import { PhrasedText } from "../renderer/phrased-text.tsx"
 import { FoldedLeafFrame } from "./report-leaf-frame.tsx"
 
@@ -39,39 +40,38 @@ export function GraphLeaf(props: {
       fold={part.fold}
       swap={false}
     >
-      <GraphFigure graph={part} drawing={drawing} />
+      <GraphFigure drawing={drawing} />
+      <FigureLegend entries={graphLegendEntriesOf(part, drawing.kind)} />
     </FoldedLeafFrame>
   )
 }
 
-export function GraphFigure(props: {
-  readonly graph: ReportGraph
-  readonly drawing: GraphDrawing
-}): ReactElement {
-  const { graph, drawing } = props
+/** 図だけを描く。凡例は `graphLegendEntriesOf` の項目を包む側が置く。 */
+export function GraphFigure(props: { readonly drawing: GraphDrawing }): ReactElement {
+  const { drawing } = props
   switch (drawing.kind) {
     case "chain":
-      return (
-        <>
-          <CardChainView chain={drawing.chain} />
-          <GraphLegend graph={graph} drawnAs="chain" />
-        </>
-      )
+      return <CardChainView chain={drawing.chain} />
     case "fold":
-      return (
-        <>
-          <FoldView drawing={graphFoldDrawingOf(drawing.figure)} />
-          <GraphLegend graph={graph} drawnAs="fold" />
-        </>
-      )
+      return <FoldView drawing={graphFoldDrawingOf(drawing.figure)} />
     case "mermaid":
-      return (
-        <>
-          <MermaidFigure source={drawing.source} graph />
-          <GraphLegend graph={graph} drawnAs="mermaid" />
-        </>
-      )
+      return <MermaidFigure source={drawing.source} graph />
   }
+}
+
+export function graphLegendEntriesOf(
+  graph: ReportGraph,
+  drawnAs: GraphDrawing["kind"],
+): readonly FigureLegendEntry[] {
+  // カードの連鎖は形を描き分けないので、形の見本を出さない。
+  return graphLegendItemsOf(graph, drawnAs !== "chain").map((item) => {
+    const label = plainInline(item.label)
+    return {
+      key: `graph:${legendMarkNameOf(item)}:${label}`,
+      mark: <LegendMark item={item} hexagon={drawnAs === "fold"} />,
+      label,
+    }
+  })
 }
 
 function CardChainView(props: { readonly chain: readonly CardChainItem[] }): ReactElement {
@@ -239,34 +239,24 @@ function FoldTextView(props: { readonly text: FoldText }): ReactElement {
   )
 }
 
-function GraphLegend(props: {
-  readonly graph: ReportGraph
-  readonly drawnAs: GraphDrawing["kind"]
-}): ReactElement {
-  // カードの連鎖は形を描き分けないので、形の見本を出さない。
-  const items = graphLegendItemsOf(props.graph, props.drawnAs !== "chain")
-  return (
-    <>
-      {items.length > 0 && (
-        <div className={figureClassName("graph-legend")} {...figureLegendMark.legend}>
-          {items.map((item) => (
-            <span
-              key={`${item.kind}:${item.label}`}
-              className={figureClassName("graph-legend-item")}
-            >
-              <LegendMark item={item} hexagon={props.drawnAs === "fold"} />
-              <PhrasedText text={plainInline(item.label)} />
-            </span>
-          ))}
-        </div>
-      )}
-    </>
-  )
+type GraphLegendItem = ReturnType<typeof graphLegendItemsOf>[number]
+
+function legendMarkNameOf(item: GraphLegendItem): string {
+  switch (item.kind) {
+    case "shape":
+      return `shape:${item.shape}`
+    case "change":
+      return `change:${item.change}`
+    case "return":
+      return "return"
+    case "tone":
+      return `tone:${item.tone}`
+  }
 }
 
 /** 凡例の見本1つ。`hexagon` は分岐を六角形で描く図（帯の配置）の凡例。 */
 function LegendMark(props: {
-  readonly item: ReturnType<typeof graphLegendItemsOf>[number]
+  readonly item: GraphLegendItem
   readonly hexagon: boolean
 }): ReactElement {
   const { item, hexagon } = props
@@ -295,7 +285,7 @@ function LegendMark(props: {
 }
 
 /** 拡大の画像へ描き足すための、見本の形と線の型。 */
-function legendMarkAttributes(item: ReturnType<typeof graphLegendItemsOf>[number]) {
+function legendMarkAttributes(item: GraphLegendItem) {
   if (item.kind === "shape") {
     return figureLegendMark.shape(item.shape)
   }
@@ -308,7 +298,7 @@ function legendMarkAttributes(item: ReturnType<typeof graphLegendItemsOf>[number
   )
 }
 
-function legendMarkClassName(item: ReturnType<typeof graphLegendItemsOf>[number]): string {
+function legendMarkClassName(item: GraphLegendItem): string {
   switch (item.kind) {
     case "shape":
       return clsx(

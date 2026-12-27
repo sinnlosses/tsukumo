@@ -4,8 +4,10 @@
 
 /** 凡例の要素が自分を名乗る属性。部品の props に広げて付ける。 */
 export const figureLegendMark = {
-  /** 凡例の入れ物。図（拡大を開く要素）の直後の兄弟に置き、子を項目、項目の最初の子を見本にする。 */
+  /** 凡例の入れ物。図（拡大を開く要素。`frame` の中の図なら `frame`）の直後の兄弟に置き、子を項目、項目の最初の子を見本にする。 */
   legend: { "data-figure-legend": "" },
+  /** 中の図が1つの凡例を共有する枠。 */
+  frame: { "data-figure-legend-frame": "" },
   /** 線の見本。色は見本の `--graph-legend-color`、`dash` は図の線の `stroke-dasharray`。 */
   line: (dash?: string) => ({
     "data-figure-legend-mark": "line",
@@ -50,7 +52,8 @@ const MIN_ROW_WIDTH = 320
  * 無ければ `copy` をそのまま返す。
  */
 export function withFigureLegend(figure: SVGSVGElement, copy: Element, size: Size): Element {
-  const legend = figure.parentElement?.nextElementSibling
+  const owner = figure.closest("[data-figure-legend-frame]") ?? figure.parentElement
+  const legend = owner?.nextElementSibling
   if (legend === null || legend === undefined || !legend.matches("[data-figure-legend]")) {
     return copy
   }

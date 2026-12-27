@@ -222,20 +222,6 @@
     font-variant-numeric: tabular-nums;
     opacity: 0.75;
   }
-  & .report-timeline-legend {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-xs) var(--space-lg);
-    margin-block-start: var(--space-sm);
-    font-size: var(--font-label);
-    line-height: 1.5;
-    color: var(--ink-quiet);
-  }
-  & .report-timeline-legend-item {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.35em;
-  }
   & .report-timeline-legend-swatch {
     display: inline-block;
     inline-size: 1.5em;

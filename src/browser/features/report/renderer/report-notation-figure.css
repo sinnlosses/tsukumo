@@ -215,9 +215,9 @@
     stroke: var(--chart-series-1);
     stroke-width: 4px;
   }
-  /* `tone` の5色と状態の3色。a〜e は系列色・ok・warn・ng は Table の状態セルと同じ色を枠にし、地は面の色へ薄く混ぜる。凡例の見本（`report-svg-legend`）も同じ規則で描く。 */
+  /* `tone` の5色と状態の3色。a〜e は系列色・ok・warn・ng は Table の状態セルと同じ色を枠にし、地は面の色へ薄く混ぜる。凡例の見本も同じ規則で描く。 */
   & .report-svg-figure svg rect[data-tone],
-  & .report-svg-legend svg rect[data-tone] {
+  & .report-figure-legend svg rect[data-tone] {
     fill: color-mix(in srgb, var(--tone-color) 12%, var(--surface-raised));
     stroke: var(--tone-color);
     stroke-width: 1.5px;
@@ -249,18 +249,6 @@
   }
   & svg [data-tone="ng"] {
     --tone-color: var(--state-ng);
-  }
-  & .report-svg-legend {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-xs) var(--space-lg);
-    margin: var(--space-xs) 0 var(--report-block-gap);
-    color: var(--ink-quiet);
-  }
-  & .report-svg-legend-item {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--space-sm);
   }
   & .report-svg-figure svg line {
     stroke: var(--ink-quiet);

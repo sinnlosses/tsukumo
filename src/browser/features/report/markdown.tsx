@@ -166,8 +166,6 @@ export const compareLeafClassNames = {
   compare: notationStyles["report-compare"],
   compareSide: notationStyles["report-compare-side"],
   compareHeading: notationStyles["report-compare-heading"],
-  codeLegend: notationStyles["report-compare-code-legend"],
-  codeLegendItem: notationStyles["report-compare-code-legend-item"],
   codeLegendBefore: notationStyles["report-compare-code-legend-before"],
   codeLegendAfter: notationStyles["report-compare-code-legend-after"],
 } as const
@@ -212,8 +210,6 @@ export function tagToneClassName(tone: ReportTone | "none"): string {
 /** 図の内容部品が使う印の名前（Markdown の描画が同じ名前に当てる class と同じ見た目）。 */
 type FigureMarkName =
   | "svg-figure"
-  | "svg-legend"
-  | "svg-legend-item"
   | "compare-figure"
   | "compare-figure-side"
   | "compare-label"
@@ -236,8 +232,6 @@ type FigureMarkName =
   | "card-chain-changed"
   | "card-chain-arrow"
   | "card-chain-edge"
-  | "graph-legend"
-  | "graph-legend-item"
   | "graph-legend-swatch"
   | "graph-legend-added"
   | "graph-legend-removed"

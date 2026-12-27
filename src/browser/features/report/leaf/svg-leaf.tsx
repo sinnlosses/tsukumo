@@ -8,7 +8,7 @@ import type { LeafValue } from "../../../domain/report/report-leaf-value.ts"
 import { type SvgPrimitive, svgDrawingOf } from "../domain/svg-drawing.ts"
 import { figureClassName, figureLegendMark, ZoomableSvgFigure } from "../markdown.tsx"
 import { MarkerScopeContext } from "../marker-scope.ts"
-import { PhrasedText } from "../renderer/phrased-text.tsx"
+import { FigureLegend, type FigureLegendEntry } from "../renderer/figure-legend-row.tsx"
 import { FoldedLeafFrame } from "./report-leaf-frame.tsx"
 
 type SvgFigure = Parameters<typeof svgDrawingOf>[0]
@@ -21,61 +21,63 @@ export function SvgLeaf(props: {
   return (
     <FoldedLeafFrame value={value} title={part.title} fit fold={part.fold} swap={false}>
       <SvgFigureView figure={part} />
+      <FigureLegend entries={svgLegendEntriesOf(part)} />
     </FoldedLeafFrame>
   )
 }
 
-/** svg の図と、その凡例を描く。 */
+/** svg の図だけを描く。凡例は `svgLegendEntriesOf` の項目を包む側が置く。 */
 export function SvgFigureView(props: { readonly figure: SvgFigure }): ReactElement {
   const drawing = svgDrawingOf(props.figure)
   const markerScope = use(MarkerScopeContext)
   return (
-    <>
-      <ZoomableSvgFigure className={figureClassName("svg-figure")}>
-        <svg
-          viewBox={`0 0 ${String(drawing.width)} ${String(drawing.height)}`}
-          width={drawing.width}
-          height={drawing.height}
-        >
-          <defs>
-            {drawing.markers.map((marker) => (
-              <marker
-                key={marker.id}
-                id={`${markerScope}${marker.id}`}
-                viewBox="0 0 10 10"
-                refX="9"
-                refY="5"
-                markerWidth="8"
-                markerHeight="8"
-                orient="auto"
-              >
-                <path d="M0,0 L10,5 L0,10 z" data-tone={marker.tone} />
-              </marker>
-            ))}
-          </defs>
-          {drawing.primitives.map((primitive, index) => (
-            <Primitive
-              key={`${String(index)}:${primitive.kind}`}
-              primitive={primitive}
-              markerScope={markerScope}
-            />
+    <ZoomableSvgFigure className={figureClassName("svg-figure")}>
+      <svg
+        viewBox={`0 0 ${String(drawing.width)} ${String(drawing.height)}`}
+        width={drawing.width}
+        height={drawing.height}
+      >
+        <defs>
+          {drawing.markers.map((marker) => (
+            <marker
+              key={marker.id}
+              id={`${markerScope}${marker.id}`}
+              viewBox="0 0 10 10"
+              refX="9"
+              refY="5"
+              markerWidth="8"
+              markerHeight="8"
+              orient="auto"
+            >
+              <path d="M0,0 L10,5 L0,10 z" data-tone={marker.tone} />
+            </marker>
           ))}
-        </svg>
-      </ZoomableSvgFigure>
-      {drawing.legend.length > 0 && (
-        <div className={figureClassName("svg-legend")} {...figureLegendMark.legend}>
-          {drawing.legend.map((item) => (
-            <span key={`${item.tone}:${item.label}`} className={figureClassName("svg-legend-item")}>
-              <svg viewBox="0 0 16 12" width="16" height="12" {...figureLegendMark.shape("rect")}>
-                <rect data-tone={item.tone} x="1" y="1" width="14" height="10" rx="2" />
-              </svg>
-              <PhrasedText text={plainInline(item.label)} />
-            </span>
-          ))}
-        </div>
-      )}
-    </>
+        </defs>
+        {drawing.primitives.map((primitive, index) => (
+          <Primitive
+            key={`${String(index)}:${primitive.kind}`}
+            primitive={primitive}
+            markerScope={markerScope}
+          />
+        ))}
+      </svg>
+    </ZoomableSvgFigure>
   )
+}
+
+export function svgLegendEntriesOf(figure: SvgFigure): readonly FigureLegendEntry[] {
+  return figure.legend.map((item) => {
+    const label = plainInline(item.label)
+    return {
+      key: `svg:${item.tone}:${label}`,
+      mark: (
+        <svg viewBox="0 0 16 12" width="16" height="12" {...figureLegendMark.shape("rect")}>
+          <rect data-tone={item.tone} x="1" y="1" width="14" height="10" rx="2" />
+        </svg>
+      ),
+      label,
+    }
+  })
 }
 
 function Primitive(props: {

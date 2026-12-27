@@ -5,6 +5,7 @@
 
 import clsx from "clsx"
 import { type ReactElement, use } from "react"
+import { uniqueBy } from "remeda"
 
 import type { A2uiReportComponent } from "../../../../shared/report/a2ui-report-catalog.ts"
 import type { A2uiReportPart } from "../../../../shared/report/a2ui-report-outline.ts"
@@ -29,12 +30,13 @@ import {
   SwapSideContext,
 } from "../markdown.tsx"
 import { CompareDiagramFrame } from "../renderer/compare-diagram-frame.tsx"
-import { GraphFigure } from "./graph-leaf.tsx"
+import { FigureLegend, type FigureLegendEntry } from "../renderer/figure-legend-row.tsx"
+import { GraphFigure, graphLegendEntriesOf } from "./graph-leaf.tsx"
 import { PairViewContext } from "./pair-view-context.ts"
 import { PairViewSwitch } from "./pair-view-switch.tsx"
 import { PictureImage } from "./picture-leaf.tsx"
 import { FoldedLeafFrame } from "./report-leaf-frame.tsx"
-import { SvgFigureView } from "./svg-leaf.tsx"
+import { SvgFigureView, svgLegendEntriesOf } from "./svg-leaf.tsx"
 
 type ComparePart = Extract<A2uiReportComponent, { readonly component: "Compare" }>
 
@@ -71,6 +73,14 @@ export function CompareLeaf(props: {
     return <PointsCompare part={part} value={props.value} />
   }
   const lineDiffs = lineDiffsOf(part.relation, before, after)
+  const shown = only === undefined ? POSITIONS : [only]
+  const legendEntries = uniqueBy(
+    [
+      ...shown.flatMap((position) => sideLegendEntriesOf({ before, after }[position])),
+      ...(lineDiffs === undefined ? [] : codeDiffLegendEntriesOf(lineDiffs, shown)),
+    ],
+    (entry) => entry.key,
+  )
   const labels = POSITIONS.map((position, index) =>
     sideLabelOf(part.relation, position, part.sides[index]?.heading ?? ""),
   )
@@ -133,9 +143,7 @@ export function CompareLeaf(props: {
             />
           )}
         </CompareDiagramFrame>
-        {lineDiffs !== undefined && (
-          <CodeDiffLegend lineDiffs={lineDiffs} shown={only === undefined ? POSITIONS : [only]} />
-        )}
+        <FigureLegend entries={legendEntries} />
       </FoldedLeafFrame>
     </>
   )
@@ -161,6 +169,20 @@ function lineDiffsOf(
       }
 }
 
+function sideLegendEntriesOf(content: CompareSide): readonly FigureLegendEntry[] {
+  switch (content.kind) {
+    case "graph":
+      return graphLegendEntriesOf(content, "mermaid")
+    case "svg":
+      return svgLegendEntriesOf(content)
+    case "image":
+    case "code":
+    case "points":
+    case "mermaid":
+      return []
+  }
+}
+
 const LEGEND_CHANGE_WORDS = {
   before: { changed: "変えた", other: "消した", position: "前" },
   after: { changed: "変えた", other: "足した", position: "後" },
@@ -169,15 +191,14 @@ const LEGEND_CHANGE_WORDS = {
   { readonly changed: string; readonly other: string; readonly position: string }
 >
 
-/** 印の付いた種別だけを語にする。印の行が1つも無い側は項目を出さない。 */
-function CodeDiffLegend(props: {
-  readonly lineDiffs: LineDiffPair
-  /** 見えている側。 */
-  readonly shown: readonly SidePosition[]
-}): ReactElement {
-  const items = props.shown.flatMap((position) => {
+/** 印の付いた種別だけを語にする。印の行が1つも無い側は項目を出さない。`shown` は見えている側。 */
+function codeDiffLegendEntriesOf(
+  lineDiffs: LineDiffPair,
+  shown: readonly SidePosition[],
+): readonly FigureLegendEntry[] {
+  return shown.flatMap((position) => {
     const changes = new Set(
-      props.lineDiffs[position].lines.flatMap((line) =>
+      lineDiffs[position].lines.flatMap((line) =>
         line.kind === "line" && line.change !== "same" ? [line.change] : [],
       ),
     )
@@ -186,30 +207,27 @@ function CodeDiffLegend(props: {
       ...(changes.has("changed") ? [words.changed] : []),
       ...(changes.has("removed") || changes.has("added") ? [words.other] : []),
     ]
-    return named.length === 0
-      ? []
-      : [{ position, text: `${named.join("・")}行（${words.position}）` }]
-  })
-  if (items.length === 0) {
-    return <></>
-  }
-  return (
-    <div className={compareLeafClassNames.codeLegend}>
-      {items.map((item) => (
-        <span key={item.position} className={compareLeafClassNames.codeLegendItem}>
+    if (named.length === 0) {
+      return []
+    }
+    const label = `${named.join("・")}行（${words.position}）`
+    return [
+      {
+        key: `code:${position}:${label}`,
+        mark: (
           <span
             className={
-              item.position === "before"
+              position === "before"
                 ? compareLeafClassNames.codeLegendBefore
                 : compareLeafClassNames.codeLegendAfter
             }
             aria-hidden="true"
           />
-          {item.text}
-        </span>
-      ))}
-    </div>
-  )
+        ),
+        label,
+      },
+    ]
+  })
 }
 
 /** 札は見出しそのもの。前後で見出しが空のときだけ「前」「後」にする。 */
@@ -348,9 +366,7 @@ function SideContent(props: {
       return <MermaidFigure source={content.source} />
     case "graph":
       // 前後の向きと縮尺をそろえるため、`Graph` の描き分けを通さず常に mermaid で描く（カードの連鎖は紙が広いと横に並ぶ）。
-      return (
-        <GraphFigure graph={content} drawing={{ kind: "mermaid", source: graphSource(content) }} />
-      )
+      return <GraphFigure drawing={{ kind: "mermaid", source: graphSource(content) }} />
     case "svg":
       return <SvgFigureView figure={content} />
   }
