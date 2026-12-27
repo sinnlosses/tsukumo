@@ -57,7 +57,6 @@ export function createTokenUsageLog(root: string = tokenUsageDir()): ServerToken
   }
 }
 
-/** 1ターンぶんの記録を、書き出す行（`TokenUsageRecord`）へ変換する。 */
 /** 書き込んでよいのはこの下だけ。 */
 function tokenUsageDir(): string {
   return tsukumoHomePath("tokenUsage")

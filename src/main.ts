@@ -66,7 +66,7 @@ export async function run(config: Config, launch: Launch): Promise<number> {
     prerequisites,
     launch.kind === "development" ? { baseHome: launch.baseHome } : { residentCommit: headSha },
   )
-  const place = await takePlace(launch, config, startup)
+  const place = await takePlace(launch, startup)
   if (place === undefined) {
     process.stderr.write("tsukumo: 同じホームで常駐のサーバがすでに動いている\n")
     return 1
@@ -132,18 +132,13 @@ export async function run(config: Config, launch: Launch): Promise<number> {
 }
 
 /** 常駐のサーバが同じホームですでに動いていれば undefined。 */
-function takePlace(
-  launch: Launch,
-  config: Config,
-  startup: StartupAssembly,
-): Promise<InstancePlace | undefined> {
+function takePlace(launch: Launch, startup: StartupAssembly): Promise<InstancePlace | undefined> {
   switch (launch.kind) {
     case "development":
       return Promise.resolve(
         developmentPlace({
           cwd: launch.cwd,
           devServer: launch.devServer,
-          driver: config.driver.kind,
           reportFailure: (error) => {
             startup.reportFailure(
               { feature: "view-server", place: "instance-location-write" },

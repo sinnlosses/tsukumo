@@ -32,7 +32,7 @@ export function createReportChangeCounter(
   return {
     observe: (event) => {
       if (event.kind === "request") {
-        head = git.readHead().catch(() => ({ kind: "unknown" }) as const)
+        head = git.readHead()
         return
       }
       if (event.kind !== "report" || event.task.kind === "none" || head === undefined) {
@@ -61,8 +61,6 @@ export function createReportChangeCounter(
 
 const NUMSTAT_LINE = /^(\d+|-)\t(\d+|-)\t(.+)$/
 
-const UNAVAILABLE_NUMSTAT: NumstatOutput = { kind: "unavailable" }
-
 async function countSince(
   git: ChangeCountGit,
   head: Promise<GitHead>,
@@ -72,21 +70,19 @@ async function countSince(
   if (known.kind === "unknown") {
     return NO_REPORT_CHANGE_SUMMARY
   }
-  const commits = await git
-    .commitsSince(known.sha)
-    .catch((): CommitListOutput => ({ kind: "unavailable" }))
+  const commits = await git.commitsSince(known.sha)
   const own = commits.kind === "output" ? commitsOfTask(commits, taskId) : []
   if (own.length > 0) {
     const [numstats, nameStatuses] = await Promise.all([
-      Promise.all(own.map((sha) => git.numstatOfCommit(sha).catch(() => UNAVAILABLE_NUMSTAT))),
-      Promise.all(own.map((sha) => git.nameStatusOfCommit(sha).catch(() => UNAVAILABLE_NUMSTAT))),
+      Promise.all(own.map((sha) => git.numstatOfCommit(sha))),
+      Promise.all(own.map((sha) => git.nameStatusOfCommit(sha))),
     ])
     // コミットは新しい順に並ぶので、古い順に重ねるため逆にする。
     return countOutputs(numstats, nameStatuses.toReversed(), false)
   }
   const [numstat, nameStatus] = await Promise.all([
-    git.diffNumstatSince(known.sha).catch(() => UNAVAILABLE_NUMSTAT),
-    git.nameStatusSince(known.sha).catch(() => UNAVAILABLE_NUMSTAT),
+    git.diffNumstatSince(known.sha),
+    git.nameStatusSince(known.sha),
   ])
   const mixed = commits.kind === "unavailable" || commits.commits.length > 0
   return countOutputs([numstat], [nameStatus], mixed)

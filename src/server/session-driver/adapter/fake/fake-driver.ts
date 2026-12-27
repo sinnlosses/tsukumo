@@ -9,7 +9,7 @@ import type { Answer, PendingAsk } from "../../../../shared/session-driver/pendi
 import type { EffortLevel, PermissionMode } from "../../../../shared/session/run-setting-value.ts"
 import { UNAVAILABLE_SESSION_DIGEST } from "../../../../shared/session/session-digest.ts"
 import type { SessionEvent, SessionInfoEvent } from "../../../../shared/session/session-event.ts"
-import { isSessionId, type SessionId } from "../../../../shared/session/session-id.ts"
+import { sessionIdSchema } from "../../../../shared/session/session-id.ts"
 import { createCallReview } from "../../core/call-review.ts"
 import type { LaunchSettings } from "../../core/hibernation.ts"
 import { reportEvents } from "../../core/message/sdk-report-message.ts"
@@ -22,6 +22,8 @@ import {
   fakeContextUsage,
 } from "./fake-fixed-reply.ts"
 import { type FakeSession, type FakeSessionStep, startupSteps } from "./fake-session.ts"
+
+const FAKE_SESSION_ID = sessionIdSchema.parse("fake-session")
 
 export type FakeDriverOptions = {
   readonly session: FakeSession
@@ -349,7 +351,7 @@ function startFakeSession(options: FakeDriverOptions): FakeDriver {
  */
 function sessionInfo(): Omit<SessionInfoEvent, "kind"> {
   return {
-    sessionId: fakeSessionId(),
+    sessionId: FAKE_SESSION_ID,
     model: undefined,
     permissionMode: undefined,
     slashCommands: [],
@@ -357,14 +359,6 @@ function sessionInfo(): Omit<SessionInfoEvent, "kind"> {
     skillNames: [],
     agentNames: [],
   }
-}
-
-function fakeSessionId(): SessionId {
-  const id = "fake-session"
-  if (!isSessionId(id)) {
-    throw new Error(`疑似の駆動のセッションの ID が綴りの規則に通らない: ${id}`)
-  }
-  return id
 }
 
 type CarriedSessionInfo = Pick<SessionInfoEvent, "skillNames" | "agentNames" | "cwd">

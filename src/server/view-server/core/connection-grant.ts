@@ -7,6 +7,7 @@ export type ConnectionCredentials = {
   readonly presentedToken?: string
   /** 要求の `Origin` ヘッダ。無ければ undefined。 */
   readonly requestOrigin?: string
+  /** 起動トークン（`createStartupToken`）。 */
   readonly startupToken: string
   /** 自分のオリジン（`http://127.0.0.1:<port>`）。 */
   readonly serverOrigin: string

@@ -14,8 +14,6 @@ const location = {
   url: "http://127.0.0.1:7330/?t=架空のトークン",
   cwd: "/架空/作業場",
   head: "0123456789abcdef0123456789abcdef01234567",
-  ppid: 4241,
-  driver: "fake" as const,
 }
 
 describe("writeInstanceLocation", () => {

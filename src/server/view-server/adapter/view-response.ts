@@ -18,6 +18,7 @@ import {
 import { readReportArchiveImageRoute } from "../../../shared/session/report-archive.ts"
 import { vendorAssetPath } from "../../../shared/view-server/vendor-asset.ts"
 import type { UiBundle } from "./build/bundle.ts"
+import { UI_TARGET } from "./build/ui-target.ts"
 import type {
   FindArchivedReportImage,
   FindPromptImage,
@@ -25,6 +26,7 @@ import type {
   ReportImageFile,
   ServeCharacterAsset,
   ServeItemAsset,
+  VersionedAssetFile,
   ViewUi,
 } from "./server-port.ts"
 import type { VendorAssetFile } from "./vendor-asset.ts"
@@ -35,18 +37,11 @@ import type { VendorAssetFile } from "./vendor-asset.ts"
  * 入口から `import()` で分けたチャンクは、入口の隣（`/assets/<チャンクの名前>`）で配る。
  */
 export const ASSET_PATH_PREFIX = "/assets/"
-const UI_SCRIPT_NAME = "ui.js"
-const STYLE_SHEET_NAME = "style.css"
+export const UI_SCRIPT_PATH = `${ASSET_PATH_PREFIX}${UI_TARGET.script}`
+export const STYLE_SHEET_PATH = `${ASSET_PATH_PREFIX}style.css`
 
 /** 入口が後から `import()` で取りに行くチャンクのうち、ページを開いた直後に先読みするもの。 */
 const PRELOADED_CHUNK_NAMES: readonly string[] = ["markdown-renderer.js", "lib.js"]
-
-export function uiScriptPath(): string {
-  return `${ASSET_PATH_PREFIX}${UI_SCRIPT_NAME}`
-}
-export function styleSheetPath(): string {
-  return `${ASSET_PATH_PREFIX}${STYLE_SHEET_NAME}`
-}
 
 /**
  * ページを配る。`dev` のときは開発サーバが HMR の client を差し込んだものを配り、
@@ -61,7 +56,7 @@ export function writeLayoutPage(
   if (ui.kind === "bundle") {
     writeHtml(
       response,
-      buildLayoutPage(gearPreferences, [styleSheetPath()], uiScriptPath(), PRELOADED_CHUNK_NAMES),
+      buildLayoutPage(gearPreferences, [STYLE_SHEET_PATH], UI_SCRIPT_PATH, PRELOADED_CHUNK_NAMES),
       PAGE_CONTENT_SECURITY_POLICY.bundle,
     )
     return
@@ -126,8 +121,7 @@ export function writeVendorAsset(
 ): void {
   const asset = readVendorAsset(name)
   if (asset === undefined) {
-    response.writeHead(404, { "content-type": "text/plain; charset=utf-8" })
-    response.end("not found\n")
+    writeNotFound(response)
     return
   }
 
@@ -147,19 +141,10 @@ export function writeCharacterAsset(
   serveCharacterAsset: ServeCharacterAsset,
 ): void {
   const location = readCharacterAssetPath(rest)
-  const asset = location === undefined ? undefined : serveCharacterAsset(location, version)
-  if (asset === undefined) {
-    response.writeHead(404, { "content-type": "text/plain; charset=utf-8" })
-    response.end("not found\n")
-    return
-  }
-
-  response.writeHead(200, {
-    "content-type": asset.contentType,
-    "cache-control": asset.versioned ? "max-age=31536000, immutable" : "no-store",
-    "content-security-policy": CHARACTER_ASSET_CONTENT_SECURITY_POLICY,
-  })
-  response.end(asset.content)
+  writeVersionedAsset(
+    response,
+    location === undefined ? undefined : serveCharacterAsset(location, version),
+  )
 }
 
 /**
@@ -174,18 +159,10 @@ export function writeItemAsset(
   serveItemAsset: ServeItemAsset,
 ): void {
   const fileName = readItemAssetPath(rest)
-  const asset = fileName === undefined ? undefined : serveItemAsset(fileName, version)
-  if (asset === undefined) {
-    writeNotFound(response)
-    return
-  }
-
-  response.writeHead(200, {
-    "content-type": asset.contentType,
-    "cache-control": asset.versioned ? "max-age=31536000, immutable" : "no-store",
-    "content-security-policy": CHARACTER_ASSET_CONTENT_SECURITY_POLICY,
-  })
-  response.end(asset.content)
+  writeVersionedAsset(
+    response,
+    fileName === undefined ? undefined : serveItemAsset(fileName, version),
+  )
 }
 
 /**
@@ -205,8 +182,7 @@ export function writePromptImage(
   const dataUrl = id.success ? findPromptImage(id.data) : undefined
   const image = dataUrl === undefined ? undefined : parsePromptImage(dataUrl)
   if (image === undefined) {
-    response.writeHead(404, { "content-type": "text/plain; charset=utf-8" })
-    response.end("not found\n")
+    writeNotFound(response)
     return
   }
 
@@ -348,6 +324,20 @@ function appearanceColorStyleAttribute(color: AppearanceColorOverride): string {
  */
 function scriptSafeJson(value: unknown): string {
   return JSON.stringify(value).replaceAll("<", "\\u003c")
+}
+
+/** `asset` を渡されなければ 404。長期に持たせるのは版が一致したものだけ。 */
+function writeVersionedAsset(response: ServerResponse, asset?: VersionedAssetFile): void {
+  if (asset === undefined) {
+    writeNotFound(response)
+    return
+  }
+  response.writeHead(200, {
+    "content-type": asset.contentType,
+    "cache-control": asset.versioned ? "max-age=31536000, immutable" : "no-store",
+    "content-security-policy": CHARACTER_ASSET_CONTENT_SECURITY_POLICY,
+  })
+  response.end(asset.content)
 }
 
 /** `image` を渡されなければ 404。 */

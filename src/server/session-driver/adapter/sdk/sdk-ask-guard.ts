@@ -29,7 +29,7 @@ export function runAskGuard(twPath: string, stdin: string): Promise<WorkflowTwRe
 }
 
 /**
- * 取り込んだワークフローを載せないとき（`mountWorkflowPlugin` が偽）だけ、`PreToolUse` に `askGuardHooks` の matcher を足した表を返す。
+ * 取り込んだワークフローを載せないとき（`mountWorkflowPlugin` が偽）だけ、`PreToolUse` に `AskUserQuestion` の matcher を足した表を返す。
  * 載せるときは plugin の `hooks/hooks.json` が同じ判定をするので、`base` をそのまま返す。
  * 子が失敗したときは拒まず、`report` に場所を渡す。
  */
@@ -43,7 +43,10 @@ export function withAskGuard(
     ? base
     : {
         ...base,
-        PreToolUse: [...(base.PreToolUse ?? []), ...(askGuardHooks(run, report).PreToolUse ?? [])],
+        PreToolUse: [
+          ...(base.PreToolUse ?? []),
+          { matcher: ASK_TOOL, hooks: [askGuardHook(run, report)] },
+        ],
       }
 }
 
@@ -82,14 +85,5 @@ export function askGuardHook(
     }
     const parsed = denyOutputSchema.safeParse(json)
     return parsed.success ? parsed.data : {}
-  }
-}
-
-function askGuardHooks(
-  run: (stdin: string) => Promise<WorkflowTwResult>,
-  report: (place: WorkflowTwFailurePlace) => void,
-): Partial<Record<HookEvent, HookCallbackMatcher[]>> {
-  return {
-    PreToolUse: [{ matcher: ASK_TOOL, hooks: [askGuardHook(run, report)] }],
   }
 }

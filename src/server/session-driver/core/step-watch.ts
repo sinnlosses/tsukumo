@@ -12,7 +12,6 @@ export type StepWatch = {
 /** {@link StepWatch} を 1 つ作る。セッション 1 つに 1 つ。 */
 export function createStepWatch(limit: number): StepWatch {
   let steps = 0
-  let notified = false
   return {
     observe: (event) => {
       switch (event.kind) {
@@ -21,15 +20,10 @@ export function createStepWatch(limit: number): StepWatch {
             return "none"
           }
           steps += 1
-          if (steps > limit && !notified) {
-            notified = true
-            return "exceeded"
-          }
-          return "none"
+          return steps === limit + 1 ? "exceeded" : "none"
         case "turn-finished":
         case "session-ended":
           steps = 0
-          notified = false
           return "none"
         default:
           return "none"

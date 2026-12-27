@@ -248,7 +248,7 @@ function startDriver(options: {
         }),
       )
     case "sdk":
-      return startRealDriver(options, cwd, inheritedEnv)
+      return hibernating(options, sdkLauncher(options, cwd, inheritedEnv))
     default:
       return driver satisfies never
   }
@@ -277,14 +277,6 @@ function hibernating(options: Parameters<typeof startDriver>[0], launch: Launche
     now: context.now,
     diagnose: options.appendDiagnostic,
   })
-}
-
-function startRealDriver(
-  options: Parameters<typeof startDriver>[0],
-  cwd: string,
-  inheritedEnv: SessionWorkplace["inheritedEnv"],
-): SessionDriver {
-  return hibernating(options, sdkLauncher(options, cwd, inheritedEnv))
 }
 
 function sdkLauncher(

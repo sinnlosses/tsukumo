@@ -4,6 +4,7 @@
 import { expressionNames as toExpressionNames } from "../../../../shared/character-pack/expression-choice.ts"
 import type { SessionEvent } from "../../../../shared/session/session-event.ts"
 import type { SessionId } from "../../../../shared/session/session-id.ts"
+import { errorMessage } from "../../../core/utils/error-message.ts"
 import type { ReportDraftIntake } from "../../../report/core/body/draft-component-intake.ts"
 import type { ReportGate } from "../../../report/core/prompt/report-tool.ts"
 import { type CallReview, passRelayedEvents } from "../../core/call-review.ts"
@@ -107,7 +108,7 @@ export async function relayMessages({
     }
     options.onEvent({ kind: "session-ended", reason: "セッションが終了した" })
   } catch (error) {
-    options.onEvent({ kind: "session-ended", reason: describeError(error) })
+    options.onEvent({ kind: "session-ended", reason: errorMessage(error) })
   }
 }
 
@@ -121,8 +122,4 @@ function withAsideConsumed(
         event.kind === "turn-finished" ? { ...event, asideConsumed: true } : event,
       )
     : events
-}
-
-function describeError(error: unknown): string {
-  return error instanceof Error ? error.message : "原因不明"
 }

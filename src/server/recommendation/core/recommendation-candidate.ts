@@ -34,10 +34,9 @@ export type RecommendationCandidate =
 export function recommendationCandidates(
   tasks: Exclude<TaskSummaryResult, { readonly kind: "unknown" | "no-beads" | "loading" }>,
 ): readonly RecommendationCandidate[] {
-  const items = tasks.kind === "known" ? tasks.items : []
   return [
     { kind: "resume" },
-    ...recommendationOrder(items)
+    ...recommendationOrder(tasks.items)
       .slice(0, MAX_RECOMMENDATION_CARDS)
       .map(({ task, waitedBy }): RecommendationCandidate => ({
         kind: "task",

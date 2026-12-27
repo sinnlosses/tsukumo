@@ -126,9 +126,6 @@ function withTimeout(
 ): Promise<UsageDiagnosisReading> {
   const { promise, resolve } = Promise.withResolvers<UsageDiagnosisReading>()
   const timer = setTimeout(() => resolve(UNAVAILABLE_USAGE_DIAGNOSIS), timeoutMs)
-  void reading
-    .catch(() => UNAVAILABLE_USAGE_DIAGNOSIS)
-    .then(resolve)
-    .finally(() => clearTimeout(timer))
+  void reading.then(resolve).finally(() => clearTimeout(timer))
   return promise
 }

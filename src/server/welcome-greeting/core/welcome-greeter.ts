@@ -58,7 +58,7 @@ export function createWelcomeGreeter(ports: WelcomeGreeterPorts): WelcomeGreeter
   return {
     start: (material) => {
       writeGreeting(material)
-      void writeReactions(ports, material, WELCOME_GREETING_TIMEOUT_MS)
+      void writeReactions(ports, material)
     },
     rewriteGreeting: writeGreeting,
   }
@@ -68,14 +68,13 @@ export function createWelcomeGreeter(ports: WelcomeGreeterPorts): WelcomeGreeter
 async function writeReactions(
   ports: WelcomeGreeterPorts,
   material: WrittenReactionsMaterial,
-  timeoutMs: number,
 ): Promise<void> {
   const outcome = await runRetriedQuery(
     ports,
     writtenReactionsQuery(material, ports.readModel()),
     (answer) => parseWrittenReactions(answer, material.expressions),
     new AbortController().signal,
-    timeoutMs,
+    WELCOME_GREETING_TIMEOUT_MS,
     WELCOME_GREETING_HEDGE_MS,
     WELCOME_GREETING_MAX_ATTEMPTS,
   )

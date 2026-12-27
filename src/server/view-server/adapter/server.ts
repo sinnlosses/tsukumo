@@ -48,8 +48,8 @@ import type {
 import { createVendorAssetReader, type VendorAssetFile } from "./vendor-asset.ts"
 import {
   ASSET_PATH_PREFIX,
-  styleSheetPath,
-  uiScriptPath,
+  STYLE_SHEET_PATH,
+  UI_SCRIPT_PATH,
   writeArchivedReportImage,
   writeBundledAsset,
   writeCharacterAsset,
@@ -226,7 +226,7 @@ const ROUTES = [
       ),
   },
   {
-    match: { kind: "exact", path: uiScriptPath() },
+    match: { kind: "exact", path: UI_SCRIPT_PATH },
     method: "GET",
     requiresToken: false,
     handle: (request, response, _path, { options }) =>
@@ -239,7 +239,7 @@ const ROUTES = [
       ),
   },
   {
-    match: { kind: "exact", path: styleSheetPath() },
+    match: { kind: "exact", path: STYLE_SHEET_PATH },
     method: "GET",
     requiresToken: false,
     handle: (request, response, _path, { options }) =>

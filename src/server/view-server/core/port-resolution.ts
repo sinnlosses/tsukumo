@@ -5,6 +5,7 @@
 // ここは「どのポートで試すか」の決定と、その決定に沿って `start` を呼び直すことだけを持つ。
 
 import { hasErrorCode } from "../../core/utils/error-code.ts"
+import { errorMessage } from "../../core/utils/error-message.ts"
 import type { ResolvedViewPort } from "../../core/view-port.ts"
 
 // 既定ポートから数えて何個先まで試すか（7327〜7346 の20個）。
@@ -32,7 +33,7 @@ export async function startOnResolvedPort<T>(
     try {
       return { kind: "ok", server: await start(resolution.port) }
     } catch (error) {
-      return { kind: "failed", reason: describeStartError(error) }
+      return { kind: "failed", reason: errorMessage(error) }
     }
   }
 
@@ -43,7 +44,7 @@ export async function startOnResolvedPort<T>(
       return { kind: "ok", server: await start(port) }
     } catch (error) {
       if (!hasErrorCode(error, "EADDRINUSE")) {
-        return { kind: "failed", reason: describeStartError(error) }
+        return { kind: "failed", reason: errorMessage(error) }
       }
       // EADDRINUSE のときだけ次のポートへ。ループの続きへ進む。
     }
@@ -53,8 +54,4 @@ export async function startOnResolvedPort<T>(
     kind: "failed",
     reason: `${String(firstPort)}〜${String(lastPort)} のポートがすべて塞がっている`,
   }
-}
-
-function describeStartError(error: unknown): string {
-  return error instanceof Error ? error.message : "原因不明"
 }

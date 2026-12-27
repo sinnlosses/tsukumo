@@ -2,7 +2,6 @@
 
 import process from "node:process"
 
-import type { Config } from "../server/core/config.ts"
 import { INHERITED_LOCK_FD } from "../server/resident/adapter/resident-launch.ts"
 import {
   adoptServerPlace,
@@ -29,7 +28,6 @@ export type InstancePlace = {
 export function developmentPlace(options: {
   readonly cwd: string
   readonly devServer: boolean
-  readonly driver: Config["driver"]["kind"]
   readonly reportFailure: (error: unknown) => void
 }): InstancePlace {
   let removeLocation: (() => void) | undefined = undefined
@@ -49,8 +47,6 @@ export function developmentPlace(options: {
           url,
           cwd: options.cwd,
           head: commit,
-          ppid: process.ppid,
-          driver: options.driver,
         },
         reportFailure: options.reportFailure,
       })

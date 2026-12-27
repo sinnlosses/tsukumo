@@ -2,6 +2,7 @@
 // 後継が待ち受けるまでは何も手放さず、失敗したら後継を止めて元のまま続ける。
 
 import type { RestartFailure } from "../../../shared/contract/session-registry.ts"
+import { errorMessage } from "../../core/utils/error-message.ts"
 import {
   type HandoverInbox,
   type PredecessorMessage,
@@ -80,7 +81,7 @@ export function createServerHandover<Listener>(
     } catch (error) {
       await successor.kill()
       throw new Error(
-        `新しいサーバへ引き継げなかった（${describe(error)}）\nログ: ${successor.logPath}`,
+        `新しいサーバへ引き継げなかった（${errorMessage(error)}）\nログ: ${successor.logPath}`,
         { cause: error },
       )
     }
@@ -119,7 +120,7 @@ export function createServerHandover<Listener>(
           ports.seal.unseal()
         }
         phase = { kind: "serving" }
-        return { reason: describe(error) }
+        return { reason: errorMessage(error) }
       }
       phase = { kind: "committed" }
       server.closeView()
@@ -145,8 +146,4 @@ function before(deadline: AbortSignal, done: Promise<void>): Promise<void> {
     { once: true },
   )
   return Promise.race([done, expired.promise])
-}
-
-function describe(error: unknown): string {
-  return error instanceof Error ? error.message : "原因不明"
 }

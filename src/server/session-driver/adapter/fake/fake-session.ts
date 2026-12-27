@@ -45,8 +45,6 @@ const fakeSessionSceneSchema = z
     steps: z.array(fakeSessionStepSchema),
   })
   .superRefine((scene, ctx) => rejectDescendingSteps(scene.steps, `場面 ${scene.name}`, ctx))
-  .transform((scene) => ({ ...scene, resume: scene.resume }))
-
 /** 続きとして読み込める過去の transcript。`messages` は SDK が transcript に残す形の架空のメッセージ列。 */
 const fakePastSessionSchema = z.object({
   sessionId: sessionIdSchema,

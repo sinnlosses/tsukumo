@@ -23,6 +23,7 @@ import { optionalString } from "../../../../shared/utils/optional-string.ts"
 import {
   PHASE_RESULT_TOOL_NAME,
   REPORT_TOOL_NAME,
+  SPEAK_TOOL_NAME,
   tsukumoToolFullName,
   WORK_PLAN_TOOL_NAME,
 } from "../../../core/tsukumo-tool-name.ts"
@@ -36,7 +37,7 @@ import {
 } from "./sdk-background-message.ts"
 import { toCommandDescriptions } from "./sdk-query-reply.ts"
 import { reportEvents } from "./sdk-report-message.ts"
-import { speakToolFullName, speechEvents } from "./sdk-speech-message.ts"
+import { speechEvents } from "./sdk-speech-message.ts"
 import { partialUtteranceEvents, reportDraftingEvents } from "./sdk-stream-message.ts"
 import { toolResultEvents } from "./sdk-tool-result-message.ts"
 import { turnOutcome } from "./sdk-turn-outcome-message.ts"
@@ -285,7 +286,7 @@ function assistantBlockEvents(
 
   const toolUseId = parseToolUseId(block.id)
 
-  if (block.name === speakToolFullName()) {
+  if (block.name === tsukumoToolFullName(SPEAK_TOOL_NAME)) {
     const speeches = speechEvents(block.input, expressions)
     return parentToolUseId === undefined && toolUseId !== undefined
       ? speeches.map((speech): SessionEvent => ({ kind: "speak-called", toolUseId, speech }))

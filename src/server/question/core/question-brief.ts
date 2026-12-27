@@ -23,11 +23,6 @@ const MAX_OPTION_FIGURES = 2
 /** 選択肢が2つ以上の質問に添え書きを求める。自由入力の選択肢は数えない。 */
 const MIN_OPTIONS_NEEDING_BRIEF = 2
 
-/** 突き合わせの結果。合わなければ添え書きは載せず、理由だけを返す。 */
-type QuestionBriefPairing =
-  | { readonly kind: "paired"; readonly briefs: readonly QuestionBrief[] }
-  | { readonly kind: "mismatched"; readonly reasons: readonly string[] }
-
 /** モデルに見せる `question_brief` ツールの説明。呼ぶ条件は「質問の書き方（tsukumo）」のセクションが持つ。 */
 export const QUESTION_BRIEF_TOOL_DESCRIPTION =
   "AskUserQuestion の直前に呼び、その質問の判断の材料（添え書き）を伝達する。利用者の答えは待たずに戻る。" +
@@ -78,12 +73,12 @@ export function reviewQuestionBriefing(
       comparableLabels(question.options.map((option) => option.label)).length >=
       MIN_OPTIONS_NEEDING_BRIEF,
   )
-  const pairing = pairQuestionBrief(questions, held)
+  const mismatches = held.flatMap((brief) => pairingReasons(questions, brief))
   const problems =
     needing.length === 0
       ? []
       : [
-          ...(pairing.kind === "mismatched" ? pairing.reasons : []),
+          ...mismatches,
           ...needing
             .filter((question) => !held.some((brief) => brief.header === question.header))
             .map((question) => `「${question.header}」の添え書きが無い`),
@@ -91,11 +86,11 @@ export function reviewQuestionBriefing(
   if (problems.length > 0) {
     return {
       kind: "rejected",
-      reason: pairing.kind === "mismatched" ? "question-brief-invalid" : "question-brief-missing",
+      reason: mismatches.length > 0 ? "question-brief-invalid" : "question-brief-missing",
       message: `選択肢が2つ以上の質問には添え書きが要る。${problems.join("。")}。question_brief を呼んでから AskUserQuestion を聞き直すこと。この差し戻しは利用者には見えないので、セリフでもレポートでも触れない。`,
     }
   }
-  return { kind: "accepted", briefs: pairing.kind === "paired" ? held : [] }
+  return { kind: "accepted", briefs: mismatches.length === 0 ? held : [] }
 }
 
 /** 呼んだ時点で分かる崩れの理由の並び。空なら受け付けてよい。 */
@@ -110,20 +105,6 @@ function reviewQuestionBrief(briefs: readonly QuestionBrief[]): readonly string[
     ),
     ...briefs.flatMap(briefReasons),
   ]
-}
-
-/**
- * 添え書きを質問の並びと突き合わせる。
- * 各件の `header` が質問1つにだけ当たり、選択肢の `label` の集合がその質問の選択肢と同じで、
- * 質問の選択肢におすすめの印が付いているかと `recommended` の有る無しが揃っているなら合う。
- * `label` は末尾のおすすめの印を外して比べ、自由入力の選択肢は両側から除く。
- */
-function pairQuestionBrief(
-  questions: readonly Question[],
-  briefs: readonly QuestionBrief[],
-): QuestionBriefPairing {
-  const reasons = briefs.flatMap((brief) => pairingReasons(questions, brief))
-  return reasons.length === 0 ? { kind: "paired", briefs } : { kind: "mismatched", reasons }
 }
 
 function briefReasons(brief: QuestionBrief): readonly string[] {
@@ -157,7 +138,13 @@ function briefReasons(brief: QuestionBrief): readonly string[] {
   ]
 }
 
-/** 理由に質問文・ラベル・添え書きの字は入れず、header と数と、印か recommended のどちらが欠けているかだけを言う。 */
+/**
+ * 添え書き1件を質問の並びと突き合わせ、合わない理由を返す。空なら合う。
+ * `header` が質問1つにだけ当たり、選択肢の `label` の集合がその質問の選択肢と同じで、
+ * 質問の選択肢におすすめの印が付いているかと `recommended` の有る無しが揃っているなら合う。
+ * `label` は末尾のおすすめの印を外して比べ、自由入力の選択肢は両側から除く。
+ * 理由に質問文・ラベル・添え書きの字は入れず、header と数と、印か recommended のどちらが欠けているかだけを言う。
+ */
 function pairingReasons(questions: readonly Question[], brief: QuestionBrief): readonly string[] {
   const matched = questions.filter((question) => question.header === brief.header)
   const [question] = matched

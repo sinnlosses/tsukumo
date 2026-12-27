@@ -3,7 +3,6 @@
 
 import type { Expression } from "../../../../shared/character-pack/expression.ts"
 import type { SpeechEvent } from "../../../../shared/session/session-event-speech.ts"
-import { SPEAK_TOOL_NAME, tsukumoToolFullName } from "../../../core/tsukumo-tool-name.ts"
 import { speakInputSchema } from "./speak-input.ts"
 
 export function speechEvents(
@@ -16,9 +15,4 @@ export function speechEvents(
   }
 
   return [{ kind: "speech", text: parsed.data.text, expression: parsed.data.expression }]
-}
-
-/** モデルから見えるツールのフルネーム。MCP サーバ名とツール名から決まる。 */
-export function speakToolFullName(): string {
-  return tsukumoToolFullName(SPEAK_TOOL_NAME)
 }

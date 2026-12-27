@@ -1,7 +1,6 @@
 // おすすめのカードの問い合わせの指示文・依頼の文面・出力の形（zod。JSON Schema はそこから導く）・出力の検査・モデルと時間切れ。
 // 純関数と定数だけで、`query()` は起こさない。
 
-import { uniqueBy } from "remeda"
 import { z } from "zod"
 
 import type { RecommendationCard } from "../../../shared/recommendation/recommendation-card.ts"
@@ -88,15 +87,14 @@ export function parseRecommendationResult(
   if (!outer.success) {
     return undefined
   }
-  const written = uniqueBy(
-    outer.data.cards
-      .map((entry) => toCard(entry, candidates))
-      .filter((card): card is RecommendationCard => card !== undefined),
-    cardKey,
-  )
+  const schema = cardSchema(candidates)
+  const written = outer.data.cards.flatMap((entry) => {
+    const parsed = schema.safeParse(entry)
+    return parsed.success ? [parsed.data] : []
+  })
   const kept = candidates.flatMap((candidate) => {
-    const card = written.find((each) => cardKey(each) === candidateKey(candidate))
-    return card === undefined ? [] : [card]
+    const entry = written.find((each) => each.key === candidateKey(candidate))
+    return entry === undefined ? [] : [toCard(candidate, entry.reason)]
   })
   return kept.length === 0 ? undefined : kept
 }
@@ -144,20 +142,7 @@ function recommendationSchema(candidates: readonly RecommendationCandidate[]) {
   })
 }
 
-/** `cards` の1件を検査して札にする（候補に無いキー・理由の崩れは `undefined`）。 */
-function toCard(
-  value: unknown,
-  candidates: readonly RecommendationCandidate[],
-): RecommendationCard | undefined {
-  const parsed = cardSchema(candidates).safeParse(value)
-  if (!parsed.success) {
-    return undefined
-  }
-  const { key, reason } = parsed.data
-  const candidate = candidates.find((each) => candidateKey(each) === key)
-  if (candidate === undefined) {
-    return undefined
-  }
+function toCard(candidate: RecommendationCandidate, reason: string): RecommendationCard {
   return candidate.kind === "resume"
     ? { kind: "resume", reason }
     : { kind: "task", taskId: candidate.id, reason }
@@ -165,8 +150,4 @@ function toCard(
 
 function candidateKey(candidate: RecommendationCandidate): string {
   return candidate.kind === "resume" ? RESUME_KEY : candidate.id
-}
-
-function cardKey(card: RecommendationCard): string {
-  return card.kind === "resume" ? RESUME_KEY : card.taskId
 }

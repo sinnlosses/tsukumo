@@ -82,7 +82,7 @@ export function taskProgressEvents(
 
   const summary = nonBlankString(message.summary)
   return [
-    ...(summary === undefined ? [] : delegateProgressEvents(taskId, summary)),
+    ...(summary === undefined ? [] : [{ kind: "delegate-progress" as const, taskId, summary }]),
     ...workflowProgressEvents(taskId, message.workflow_progress),
   ]
 }
@@ -98,10 +98,6 @@ function backgroundTask(task: Readonly<Record<string, unknown>>): readonly Backg
           description: optionalString(task.description) ?? "",
         },
       ]
-}
-
-function delegateProgressEvents(taskId: TaskId, summary: string): readonly SessionEvent[] {
-  return [{ kind: "delegate-progress", taskId, summary }]
 }
 
 function workflowProgressEvents(taskId: TaskId, elements: unknown): readonly SessionEvent[] {

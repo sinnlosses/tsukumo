@@ -48,12 +48,12 @@ import {
   type UiDevServerEvent,
   type UiDevServerLifecycle,
 } from "../server/view-server/core/ui-dev-server-lifecycle.ts"
-import { swallowedFailureFootprint } from "../shared/diagnostic/swallowed-failure.ts"
 import type { RefreshTarget, ServerFrame } from "../shared/frame.ts"
 import { UNAVAILABLE_SESSION_DIGEST } from "../shared/session/session-digest.ts"
 import type { SessionOverviewChange } from "../shared/session/session-overview.ts"
 import { UNAVAILABLE_CONTEXT_USAGE } from "../shared/usage/context-usage.ts"
 import { UNAVAILABLE_PLAN_USAGE } from "../shared/usage/plan-usage.ts"
+import { failureDiagnostic } from "./failure-diagnostic.ts"
 import { createRpcRouter, createServerRouter, type RpcRouterPorts } from "./router.ts"
 import type { SessionReadPorts, StartedSession } from "./session-start.ts"
 
@@ -140,6 +140,7 @@ export async function startViewDelivery(options: ViewDeliveryOptions): Promise<V
     ? deliverUiWithLazyDevServer(options.bundle, viewers)
     : deliverBundledUi(options.bundle)
   const residentReceiver = Promise.withResolvers<ReceiveResidentRequest>()
+  const reportFailure = failureDiagnostic(options.diagnosticLog, options.now)
 
   const started = await startListening(listening, (target) =>
     startViewServer(target, {
@@ -159,7 +160,8 @@ export async function startViewDelivery(options: ViewDeliveryOptions): Promise<V
       }),
       receiveResidentRequest: async (request) => (await residentReceiver.promise)(request),
       token,
-      onRuntimeError: (error) => reportSwallowedFailure(options, "http-server-error", error),
+      onRuntimeError: (error) =>
+        reportFailure({ feature: "view-server", place: "http-server-error" }, error),
       readGearPreferences: () => readRememberedGearPreferences(),
     }),
   )
@@ -188,8 +190,10 @@ export async function startViewDelivery(options: ViewDeliveryOptions): Promise<V
     httpServer: server.httpServer,
     token,
     origin: new URL(server.layoutUrl).origin,
-    onMessageFailure: (error) => reportSwallowedFailure(options, "socket-message", error),
-    onConnectionError: (error) => reportSwallowedFailure(options, "socket-connection", error),
+    onMessageFailure: (error) =>
+      reportFailure({ feature: "view-server", place: "socket-message" }, error),
+    onConnectionError: (error) =>
+      reportFailure({ feature: "view-server", place: "socket-connection" }, error),
     serverRouter: createServerRouter({
       subscriptionOf: (slot) => {
         const session = endpointAt(options.sessions, slot)
@@ -376,19 +380,6 @@ function startDevServer(
 
 function describeError(error: unknown): string {
   return error instanceof Error ? error.message : String(error)
-}
-
-/**
- * ビューサーバ・`/ws` が握りつぶしていた失敗を診断ログへ書く。
- */
-function reportSwallowedFailure(
-  options: ViewDeliveryOptions,
-  place: "socket-message" | "socket-connection" | "http-server-error",
-  error: unknown,
-): void {
-  options.diagnosticLog.append([
-    swallowedFailureFootprint(options.now(), { feature: "view-server", place }, error),
-  ])
 }
 
 /** 開いているタブに取り直しを押す。セッションの状態は動かないので、セッションの管理を通さない。 */

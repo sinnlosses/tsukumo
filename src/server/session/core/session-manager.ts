@@ -66,8 +66,11 @@ export function createSessionManager(options: SessionManagerOptions): SessionMan
     protocolVersion: PROTOCOL_VERSION,
     state: stateBox.current(),
   })
+  /** 購読者全員に配る。閉じかけている接続を無視するのは送る側の仕事。 */
   const broadcast = (frame: ServerFrame): void => {
-    publish(frame, subscribers)
+    for (const send of subscribers) {
+      send(frame)
+    }
   }
 
   const startGeneration = createGenerationStart({
@@ -197,11 +200,4 @@ function launchedSessionOf(resume: SessionResume): SessionInfo {
   return resume.by === "id"
     ? { kind: "identified", sessionId: resume.sessionId }
     : { kind: "starting" }
-}
-
-/** 購読者全員に配る。閉じかけている接続を無視するのは送る側の仕事。 */
-function publish(frame: ServerFrame, subscribers: ReadonlySet<(frame: ServerFrame) => void>): void {
-  for (const send of subscribers) {
-    send(frame)
-  }
 }

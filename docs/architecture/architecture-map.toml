@@ -133,6 +133,7 @@ edges = [
   { from = "server/repository", to = "server/adapter", reason = "機能の語彙を名乗らない判断・境界は共有に置き、機能から読む" },
   { from = "server/repository", to = "server/core", reason = "機能の語彙を名乗らない判断・境界は共有に置き、機能から読む" },
   { from = "server/resident", to = "server/adapter", reason = "機能の語彙を名乗らない判断・境界は共有に置き、機能から読む" },
+  { from = "server/resident", to = "server/core", reason = "機能の語彙を名乗らない判断・境界は共有に置き、機能から読む" },
   { from = "server/session", to = "server/adapter", reason = "機能の語彙を名乗らない判断・境界は共有に置き、機能から読む" },
   { from = "server/session", to = "server/core", reason = "機能の語彙を名乗らない判断・境界は共有に置き、機能から読む" },
   { from = "server/session-driver", to = "server/adapter", reason = "機能の語彙を名乗らない判断・境界は共有に置き、機能から読む" },

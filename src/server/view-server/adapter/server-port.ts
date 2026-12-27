@@ -17,8 +17,11 @@ export type ViewUi =
   | { readonly kind: "bundle"; readonly bundle: UiBundle }
   | { readonly kind: "dev"; readonly devServer: UiDevServer }
 
-/** `/character/<pack>/<file>` を1件配るために要るもの。中身はキャラクターパックを読むアダプタが決める。 */
-type CharacterAssetFile = {
+/**
+ * `/character/<pack>/<file>` と `/item/<file>` の素材を1件配るために要るもの。
+ * 中身はキャラクターパックやアイテムの保存先を読むアダプタが決める。
+ */
+export type VersionedAssetFile = {
   readonly contentType: string
   readonly content: Buffer
   /** 要求の `?v=` が素材の今の版と一致した（ブラウザに長期に持たせてよい）。 */
@@ -33,21 +36,13 @@ type CharacterAssetFile = {
 export type ServeCharacterAsset = (
   location: CharacterAssetLocation,
   version?: string,
-) => CharacterAssetFile | undefined
-
-/** `/item/<file>` を1件配るために要るもの。中身はアイテムの保存先を読むアダプタが決める。 */
-type ItemAssetFile = {
-  readonly contentType: string
-  readonly content: Buffer
-  /** 要求の `?v=` が素材の今の版と一致した（ブラウザに長期に持たせてよい）。 */
-  readonly versioned: boolean
-}
+) => VersionedAssetFile | undefined
 
 /**
  * `/item/<file>` の1件を配ってよい形にする。`version` は要求の `?v=`（無ければ undefined）。
  * 一覧に載っていない・ディスクに無いときは undefined（呼び出し側が404にする）。
  */
-export type ServeItemAsset = (fileName: string, version?: string) => ItemAssetFile | undefined
+export type ServeItemAsset = (fileName: string, version?: string) => VersionedAssetFile | undefined
 
 /**
  * 格納先から、id が指す原寸の data URL を引く。

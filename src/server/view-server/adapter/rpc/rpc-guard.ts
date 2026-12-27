@@ -19,22 +19,13 @@ import { restartRefused } from "../../../../shared/session/conversation-moment.t
 import type { SessionState } from "../../../../shared/session/session-state.ts"
 import { SESSION_TOKEN_QUERY_NAME } from "../../../../shared/view-server/session-socket.ts"
 import type { CommandSession } from "../../../session/core/command-session-port.ts"
-import { isConnectionGranted } from "../../core/connection-grant.ts"
+import { type ConnectionCredentials, isConnectionGranted } from "../../core/connection-grant.ts"
 
 /**
  * 手続き1回ぶんの照合の材料。要求から写した2つ（外の世界を写した直後なので `| undefined`）と、
  * 照らし合わせる相手の2つを持つ。作るのは {@link rpcContextOf}。
  */
-export type RpcContext = {
-  /** 要求の `?t=`。無ければ undefined。 */
-  readonly presentedToken?: string
-  /** 要求の `Origin` ヘッダ。無ければ undefined。 */
-  readonly requestOrigin?: string
-  /** 起動トークン（`createStartupToken`）。 */
-  readonly startupToken: string
-  /** 自分のオリジン（`http://127.0.0.1:<port>`）。 */
-  readonly serverOrigin: string
-}
+export type RpcContext = ConnectionCredentials
 
 /** コマンドの手続き1回ぶんの材料。照合の材料に、要求の番号が指すセッションの口を足したもの。 */
 export type CommandRpcContext = RpcContext & { readonly session: CommandSession }
