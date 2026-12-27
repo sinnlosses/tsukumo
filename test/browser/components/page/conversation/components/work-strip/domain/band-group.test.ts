@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest"
 import {
   type AgentBandGroup,
   bandGroupsOf,
+  limitedBandsOf,
 } from "../../../../../../../../src/browser/components/page/conversation/components/work-strip/domain/band-group.ts"
 import type { ModelEffortSupport } from "../../../../../../../../src/shared/session/session-event-setting.ts"
 import type { WorkSegmentState } from "../../../../../../../../src/shared/session/work-segment.ts"
@@ -47,10 +48,7 @@ function groupsOf(
   run: WorkflowRun,
   ids: readonly string[],
   current: number,
-  options: {
-    readonly unfolded?: readonly string[]
-    readonly models?: readonly ModelEffortSupport[]
-  } = {},
+  options: { readonly models?: readonly ModelEffortSupport[] } = {},
 ) {
   return bandGroupsOf({
     run,
@@ -60,8 +58,8 @@ function groupsOf(
       key: `segment-${String(position)}`,
       state: stateAt(position, current),
     })),
-    unfolded: options.unfolded ?? [],
     models: options.models ?? [],
+    now: 1000,
   })
 }
 
@@ -120,7 +118,6 @@ describe("bandGroupsOf（差し戻し）", () => {
       [4, "直し 2", true, "running"],
       [5, "受け入れ 3", false, "waiting"],
     ])
-    expect(groups[1]).not.toHaveProperty("others")
   })
 
   it("直しの phaseTitle が実装の段に当たると、直しは実装の群の後ろの行に積まれ、戻りの印も「差し戻し」も付かない", () => {
@@ -204,27 +201,22 @@ describe("bandGroupsOf（並列と「ほか n 件」）", () => {
     expect(groups[0]?.bands.map((band) => [band.index, band.tail])).toEqual([
       [0, { kind: "done", elapsed: "1秒" }],
       [1, { kind: "failed", reason: "stalled" }],
-      [2, { kind: "running" }],
+      [2, { kind: "running", elapsed: "1秒" }],
     ])
   })
 
   it("並列7つは走っている・失敗・新しい済みの4本を index の順に並べ、残り3件を状態ごとの数つきの「ほか n 件」にする", () => {
     const { groups } = groupsOf(parallel(7), ["review"], 0)
+    const all = groups[0]?.bands ?? []
+    const limited = limitedBandsOf(all, false)
 
-    expect(groups[0]?.bands.map((band) => band.index)).toEqual([1, 4, 5, 6])
-    expect(groups[0]?.others).toEqual({
+    expect(all).toHaveLength(7)
+    expect(limited.bands.map((band) => band.index)).toEqual([1, 4, 5, 6])
+    expect(limited.others).toEqual({
       count: 3,
-      indexes: [0, 2, 3],
       counts: [{ state: "done", count: 3, label: "済み 3" }],
     })
-  })
-
-  it("「ほか n 件」を開いた群の鍵があれば7本全部を出す", () => {
-    const { groups } = groupsOf(parallel(7), ["review"], 0, { unfolded: ["segment-0"] })
-
-    expect(groups[0]?.key).toBe("segment-0")
-    expect(groups[0]?.bands).toHaveLength(7)
-    expect(groups[0]).not.toHaveProperty("others")
+    expect(limitedBandsOf(all, true)).toEqual({ bands: all })
   })
 
   it("終わった実行の走っている・待ちのエージェントは止まった帯にする", () => {
@@ -294,11 +286,11 @@ describe("bandGroupsOf（phaseIds で引けない群）", () => {
 
     const { groups, appended } = groupsOf(run, FLOW_IDS, 1)
 
-    expect(appended.map((stage) => [stage.name, stage.state])).toEqual([
-      ["phase 1", "current"],
-      ["phase 2", "done"],
-      ["フェーズ 3", "done"],
-      ["フェーズ", "done"],
+    expect(appended.map((stage) => stage.name)).toEqual([
+      "phase 1",
+      "phase 2",
+      "フェーズ 3",
+      "フェーズ",
     ])
     expect(groups.map((group) => [group.first, group.span])).toEqual([
       [0, 1],

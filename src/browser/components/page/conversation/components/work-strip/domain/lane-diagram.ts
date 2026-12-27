@@ -1,5 +1,4 @@
-// 「手順」の詳細のレーンの枝。レーンを開始の順に縦に並べ、ピルに表示中の1本だけをそのレーンのワークプランの1段の図に描き、手元をその図の直下に置く。ほかはレーンの1行に畳む。
-// 「メイン」の群は置かない（依頼の手順はメインのワークプランのフェーズに結ばれ、レーンのフェーズを指さない）。
+// 「手順」の面のレーンの並び。区分ごとに「メイン」とレーンの行を並べ、開いた1つだけを工程表にする。ほかは1行に畳む。
 
 import type { TaskId } from "../../../../../../../shared/session-driver/task-id.ts"
 import type { LaneTaskId } from "../../../../../../../shared/session/lane.ts"
@@ -13,52 +12,31 @@ import {
   type LaneView,
 } from "../../../../../../domain/lane-view.ts"
 import { phaseRecapsOf } from "../../../domain/phase-recap.ts"
-import {
-  type DiagramScope,
-  type SelectedWorkflowAgent,
-  unfoldedColumnsOf,
-  type UnfoldedWorkflowColumn,
-} from "../../../stores/work-strip-step-list.ts"
+import type { SheetOwner } from "../../../stores/work-strip-step-list.ts"
 import { type LaneRowModel, laneRowOf, mainRowOf } from "./lane-row.ts"
 import { type LaneSectionHead, laneSectionsOf } from "./lane-section.ts"
-import { type OneRowDiagram, oneRowDiagramOf } from "./one-row-diagram.ts"
-import { type WorkflowAgentHand, workflowHandOf } from "./workflow-agent-hand.ts"
+import { type ProcessSheet, processSheetOf, type SheetOpening } from "./process-sheet.ts"
 
-type LaneScope = Extract<DiagramScope, { readonly kind: "lane" }>
+/** 行を開いた工程表か、畳んだ1行か。 */
+type LaneSheetView =
+  | { readonly kind: "open"; readonly sheet: ProcessSheet }
+  | { readonly kind: "folded" }
 
-/** レーン1本の見出しと図。`open` はそのレーンのワークプランで描いた1段の図、`folded` は見出し1行に畳んだ形。 */
 export type WorkStripLane = {
-  readonly scope: LaneScope
   readonly taskId: LaneTaskId
+  readonly run: TaskId
   readonly row: LaneRowModel
-  readonly view:
-    | {
-        readonly kind: "open"
-        readonly diagram: OneRowDiagram
-        /** ピルに表示中のレーンか。 */
-        readonly shown: boolean
-        readonly hand?: WorkflowAgentHand
-      }
-    | {
-        readonly kind: "folded"
-        /** `pick` はピルの表示を替えて開く（ピルが「メイン」を表示中のときも）。`open` は全部のレーンが決着したあとに、そのレーンだけを開く。 */
-        readonly press: "pick" | "open"
-      }
+  readonly view: LaneSheetView
 }
 
-/**
- * 区分の材料。`mainRow` は「メイン」の行を出すときの今の依頼のメインのワークプランと題、`mainShown` はピルが「メイン」を表示中か、
- * `originTitleOf` は起点の依頼の文を引く。
- */
+/** 区分の材料。`mainRow` は「メイン」の行を出すときの今の依頼のメインのワークプランと題、`originTitleOf` は起点の依頼の文を引く。 */
 export type WorkStripSectioning = {
   readonly mainRow?: { readonly main: LatestWorkPlan; readonly title: string }
-  readonly mainShown: boolean
   readonly originTitleOf: (turnId: number) => string
 }
 
-/** 区分の1行。「メイン」の行は図を持たず、押すとピルの表示を「メイン」へ替える。 */
 export type WorkStripSectionEntry =
-  | { readonly kind: "main"; readonly row: LaneRowModel; readonly shown: boolean }
+  | { readonly kind: "main"; readonly row: LaneRowModel; readonly view: LaneSheetView }
   | { readonly kind: "lane"; readonly lane: WorkStripLane }
 
 export type WorkStripLaneSection = {
@@ -66,126 +44,105 @@ export type WorkStripLaneSection = {
   readonly entries: readonly WorkStripSectionEntry[]
 }
 
-/** `lanes` は全部のレーンの並び（今の依頼、持ち越しの順）、`sections` はそれを区分に分けた並び。 */
+/**
+ * `press` は畳んだ行を押したときの動き。`pick` はピルの表示を替えて開く。
+ * `open` は全部のレーンが決着したあとで、ピルの表示を替えずにその1つだけを開く。
+ */
 export type WorkStripLaneDiagrams = {
-  readonly lanes: readonly WorkStripLane[]
   readonly sections: readonly WorkStripLaneSection[]
+  readonly press: "pick" | "open"
 }
 
 /**
- * レーンの図の並び。開くのは、プログレスバーに出ているレーン（`shownRun`）だけで、ほかは見出し1行に畳む。
- * 全部のレーンが決着して `shownRun` が無いときは、利用者が開いたレーンだけを開く（決着していないレーンがあるあいだは `openedWorkflowRuns` を読まない）。
- * 手元は開いたレーンごとに持つ。選んだ帯がそのレーンの実行にあればその手元、無ければそのレーンの既定の手元。
- * `finished` は依頼が閉じたか、`countedUntil` は段の所要を閉じる時刻、`models` はモデルの表示名を引く表。
+ * `shown` はピルに出ている1つ（全部のレーンが決着したあとは無い）、`open` は開く1つ。
+ * `mainSheet` は `open` が `main` のときに「メイン」の行の場所に置く工程表、`opening` は開いたレーンの開閉。
+ * `finished` は依頼が閉じたか、`countedUntil` は行の所要を閉じる時刻、`models` はモデルの表示名を引く表。
  */
-export function laneDiagramsOf(input: {
+type LaneDiagramSource = {
   readonly views: readonly LaneView[]
-  readonly shownRun?: TaskId
+  readonly shown?: SheetOwner
+  readonly open?: SheetOwner
+  readonly opening: SheetOpening
+  readonly mainSheet: ProcessSheet
   readonly workflowRuns: readonly WorkflowRun[]
-  readonly unfoldedWorkflowColumns: readonly UnfoldedWorkflowColumn[]
-  readonly openedWorkflowRuns: readonly TaskId[]
-  readonly selectedWorkflowAgent: SelectedWorkflowAgent
   readonly finished: boolean
   readonly models: readonly ModelEffortSupport[]
   readonly now: number
   readonly countedUntil: number
-  readonly sectioning?: WorkStripSectioning
-}): WorkStripLaneDiagrams {
-  const runOf = (view: LaneView): WorkflowRun =>
-    input.workflowRuns.find((run) => run.taskId === view.lane.run) ?? emptyRunOf(view.lane.run)
-  const lanes = input.views.map((view): WorkStripLane => {
-    const run = runOf(view)
-    const scope: LaneScope = { kind: "lane", run: view.lane.run }
-    const open =
-      input.shownRun === undefined
-        ? input.openedWorkflowRuns.includes(view.lane.run)
-        : view.lane.run === input.shownRun
+  readonly sectioning: WorkStripSectioning
+}
+
+const FOLDED = { kind: "folded" } as const satisfies LaneSheetView
+
+export function laneDiagramsOf(input: LaneDiagramSource): WorkStripLaneDiagrams {
+  const { open, sectioning } = input
+  const { mainRow } = sectioning
+  const laneOf = (view: LaneView): WorkStripLane => {
+    const { taskId, run } = view.lane
     return {
-      scope,
-      taskId: view.lane.taskId,
-      row: laneRowOf(view, input.workflowRuns, input.countedUntil),
-      view: open
-        ? openViewOf(view, run, scope, input)
-        : {
-            kind: "folded",
-            press:
-              input.shownRun === undefined && input.sectioning?.mainShown !== true
-                ? "open"
-                : "pick",
-          },
+      taskId,
+      run,
+      row: laneRowOf(view),
+      view:
+        open?.kind === "lane" && open.run === run
+          ? { kind: "open", sheet: laneSheetOf(view, input) }
+          : FOLDED,
     }
+  }
+  return {
+    sections: laneSectionsOf(input.views, {
+      mainRow: mainRow !== undefined,
+      originTitleOf: sectioning.originTitleOf,
+    }).map((section): WorkStripLaneSection => ({
+      head: section.head,
+      entries: section.entries.flatMap((entry): readonly WorkStripSectionEntry[] => {
+        if (entry.kind === "lane") {
+          return [{ kind: "lane", lane: laneOf(entry.view) }]
+        }
+        return mainRow === undefined
+          ? []
+          : [
+              {
+                kind: "main",
+                row: mainRowOf(mainRow.main, mainRow.title),
+                view: open?.kind === "main" ? { kind: "open", sheet: input.mainSheet } : FOLDED,
+              },
+            ]
+      }),
+    })),
+    press: input.shown === undefined ? "open" : "pick",
+  }
+}
+
+/** 行はピルと同じく、依頼が閉じたかレーンがマージ済みなら全部済みにする。止めたレーンは、依頼が閉じても止めた行を残す。 */
+function laneSheetOf(view: LaneView, input: LaneDiagramSource): ProcessSheet {
+  const run =
+    input.workflowRuns.find((candidate) => candidate.taskId === view.lane.run) ??
+    emptyRunOf(view.lane.run)
+  const stopped = view.status === "stopped"
+  const finished = !stopped && (input.finished || view.status === "merged")
+  const recaps = phaseRecapsOf(view.trail, {
+    kind: "stamped",
+    at: laneCountedUntilOf(view, run, input.countedUntil),
   })
-  const { sectioning } = input
-  const sections = laneSectionsOf(
-    input.views.map((view, index) => ({ view, index, origin: view.origin })),
-    {
-      mainRow: sectioning?.mainRow !== undefined,
-      originTitleOf: sectioning?.originTitleOf ?? (() => ""),
-    },
-  ).map((section): WorkStripLaneSection => ({
-    head: section.head,
-    entries: section.entries.flatMap((entry): readonly WorkStripSectionEntry[] => {
-      if (entry.kind === "lane") {
-        const lane = lanes[entry.view.index]
-        return lane === undefined ? [] : [{ kind: "lane", lane }]
-      }
-      return sectioning?.mainRow === undefined
-        ? []
-        : [
-            {
-              kind: "main",
-              row: mainRowOf(sectioning.mainRow.main, sectioning.mainRow.title),
-              shown: sectioning.mainShown,
-            },
-          ]
-    }),
-  }))
-  return { lanes, sections }
+  return processSheetOf({
+    segments: workSegmentsOf(view.plan, { asking: false, finished }).segments,
+    result: stopped ? "stopped" : finished ? "done" : "working",
+    recaps: new Map(
+      [...recaps].map(([key, recap]) => [
+        key,
+        { ...recap, duration: laneMeasuredOf(view, recap.duration) },
+      ]),
+    ),
+    groups: [],
+    runs: [run],
+    phaseIds: view.plan.phaseIds,
+    models: input.models,
+    now: input.now,
+    opening: input.opening,
+  })
 }
 
 function emptyRunOf(taskId: TaskId): WorkflowRun {
   return { taskId, ended: false, phases: [], agents: [] }
-}
-
-/** 段はピルと同じく、依頼が閉じたかレーンがマージ済みなら全部済みにする。 */
-function openViewOf(
-  view: LaneView,
-  run: WorkflowRun,
-  scope: LaneScope,
-  input: {
-    readonly unfoldedWorkflowColumns: readonly UnfoldedWorkflowColumn[]
-    readonly shownRun?: TaskId
-    readonly selectedWorkflowAgent: SelectedWorkflowAgent
-    readonly finished: boolean
-    readonly models: readonly ModelEffortSupport[]
-    readonly now: number
-    readonly countedUntil: number
-  },
-): Extract<WorkStripLane["view"], { readonly kind: "open" }> {
-  const finished = input.finished || view.status === "merged"
-  const diagram = oneRowDiagramOf({
-    run,
-    segments: workSegmentsOf(view.plan, { asking: false, finished }).segments,
-    recaps: new Map(
-      [
-        ...phaseRecapsOf(view.trail, {
-          kind: "stamped",
-          at: laneCountedUntilOf(view, run, input.countedUntil),
-        }),
-      ].map(([key, recap]) => [key, { ...recap, duration: laneMeasuredOf(view, recap.duration) }]),
-    ),
-    phaseIds: view.plan.phaseIds,
-    finished,
-    unfolded: unfoldedColumnsOf(input.unfoldedWorkflowColumns, scope),
-    models: input.models,
-  })
-  const { hand } = workflowHandOf(run, input.selectedWorkflowAgent, input.now, input.models)
-  return {
-    kind: "open",
-    diagram,
-    shown: view.lane.run === input.shownRun,
-    ...(hand === undefined
-      ? {}
-      : { hand: { ...hand, name: `${view.lane.taskId} の ${hand.name}` } }),
-  }
 }

@@ -20,7 +20,7 @@ import { useSession } from "../../../../../../stores/session.ts"
 import { phaseRecapsOf } from "../../../domain/phase-recap.ts"
 import { useWorkStripSteps } from "../../../stores/work-strip-step-list.ts"
 import { type PhaseDetail, phaseDetailOf } from "../domain/phase-detail.ts"
-import { phaseRowSlotOf, stepsPhaseRowsOf } from "../domain/steps-phase-row.ts"
+import { stepsPhaseRowsOf } from "../domain/steps-phase-row.ts"
 import { type ShownPlan, useWorkStripSource } from "./use-work-strip-source.ts"
 
 /** 詳細の面の幅の上限（CSS の `inline-size` と同じ値）。 */
@@ -123,10 +123,7 @@ function popupOf(input: {
     return CLOSED
   }
   const recaps = phaseRecapsOf(shownPlan.trail, { kind: "stamped", at: input.countedUntil })
-  const { rows } = stepsPhaseRowsOf(
-    segments.map((each) => phaseRowSlotOf(each, recaps)),
-    currentWorkStepGroups(shownPlan.steps, input.cwd),
-  )
+  const rows = stepsPhaseRowsOf(segments, recaps, currentWorkStepGroups(shownPlan.steps, input.cwd))
   return {
     kind: "open",
     segmentKey,

@@ -76,12 +76,11 @@
   `LaneTab`・`laneTabsOf`（ピルの上段のタブ1つ。タスク ID・状態・印・選んだタブの位置・題・読み上げの名前を持ち、「メイン」、レーンの開始の順に並ぶ。`work-strip/domain/lane-tab.ts`）、
   `LaneTabFit`・`laneTabFitOf`（測った幅から選ぶ、上段に出すタブと「ほか」の形。選んだタブは必ず残し、済んだ・止めた・動いているの順に、同じ状態では開始の遅いレーンから「ほか」へ送る）、
   `OtherLaneMark`（選んでいないレーン1本の印。動いているレーンは済んだ区間の割合を持つ横棒 `bar`、済んだレーンは `check`、止めたレーンは `square`。`laneTabsOf` が導き、タブが ID の左に出す）、
-  `LaneRowModel`・`laneRowOf`（レーンの1行の値。区間と役を持つ。`work-strip/domain/lane-row.ts`）、
-  `LaneRow`（レーンの1行。印・タスク ID・題・小さな下線・今のフェーズの名前・役・位置を、列の幅をそろえて1行に並べる部品。広い画面の「ほか」の一覧の行と「手順」の面の開いていないレーンの行。`work-strip/lane-row.tsx`）、
-  `LanePick`（利用者がタブ・「ほか」の一覧・「手順」の面で選んだレーン。`follow`〔追随〕と `picked`。`src/browser/components/page/conversation/stores/lane-pick.ts`）、
-  `DiagramScope`（「手順」の詳細の図のうち、「ほか n 件」を開いた群を覚える単位。工程表は `main` の1つで群の鍵は行の鍵、レーンの図は実行ごと）、
+  `LaneRowModel`・`laneRowOf`（レーンの1行の値。`work-strip/domain/lane-row.ts`）、
+  `LaneRow`（レーンの1行。印・タスク ID・題・今のフェーズの名前・位置を、列の幅をそろえて並べる部品。広い画面の「ほか」の一覧の行と「手順」の面の開いていないレーンの行。`work-strip/lane-row.tsx`）、
+  `LanePick`（利用者がタブ・「ほか」の一覧・「手順」の面で選んだレーン。面の工程表で行や手元を開いたときも、開いているレーンを選ぶ。`follow`〔追随〕と `picked`。`src/browser/components/page/conversation/stores/lane-pick.ts`）、
   `laneStopReasonOf`（止めたレーンの止めた事情。失敗の語の表 `stopReasonWordOf` を読む。`work-strip/domain/lane-stop-reason.ts`）、
-  `laneDiagramsOf`（「手順」の詳細のレーンの図の並び）、`laneActivitySourceOf`（いまの手順の一文といまの行の源を、表示するレーンの実行に絞る。`shownActivitySourceOf` が、表示するレーンの実行が動いているときだけ通す）、`newestSteppedRunOf`（最も新しく手順が始まった実行）
+  `laneDiagramsOf`（「手順」の面のレーンの並び。開いたレーンは工程表、ほかは1行。`work-strip/domain/lane-diagram.ts`）、`laneActivitySourceOf`（いまの手順の一文といまの行の源を、表示するレーンの実行に絞る。`shownActivitySourceOf` が、表示するレーンの実行が動いているときだけ通す）、`newestSteppedRunOf`（最も新しく手順が始まった実行）
 - **定義**: 1つの依頼に**レーン**が2つ以上あるとき、進み具合のプログレスバーが今の形で描く1本。選ぶ前は最も新しく手順が始まったレーンに追随し、
   利用者がタブか「ほか」の一覧で選んだら、そのレーンが決着（済んだ・止めた）するまで選択を保つ。決着したレーンは止めた・済んだの区間で描き、目安の残りといまの手順の一文を出さない。
   見出しは止めたレーンが「<フェーズの名前>で止めた」、済んだレーンが「マージ済み」で、止めたレーンは一文の代わりに止めた事情（`error` のエージェントのうち最後に始まったものの失敗の語。無ければ一文なし）を失敗の色で出す。
@@ -90,27 +89,24 @@
   （`docs/architecture/adr/0130-lane-progress-contract-and-pill-dropdown.md` 論点 4）
 - **避ける言い方**: 選択中のタスク
 
-### 1段の図
-
-- **英語識別子**: `OneRowDiagram`・`oneRowDiagramOf`（`src/browser/components/page/conversation/components/work-strip/domain/one-row-diagram.ts`）、
-  `DiagramStage`（上段の段1つ。ピルの区間と1対1で、名前はワークプランの名前）、
-  `AgentBandGroup`（下段のエージェントの帯の群。段の位置 `first` と幅 `span` を持つ）、
-  `bandGroupsOf`（エージェントの群と、`phaseIds` で引けない群の段を組む。`work-strip/domain/band-group.ts`）、
-  `AgentBand`（エージェント1つの帯）、`BandTail`（帯の末尾の語の材料）、`OthersBand`（「ほか n 件」）
-- **定義**: 「手順」の面で開いたレーンを描く図。上段にワークプランの段を並べ、下段にエージェントの帯を段の位置と幅で置き、帯の直下に手元を置く。
-  差し戻しも並列も今の段の下に帯を回の順で縦に積み、6本以上なら4本と「ほか n 件」にする。作業中に済んだ段が4つ以上なら、先頭から済んだ段を線だけにする
-- **注記**: やり直しの帯は頭に戻りの印、差し戻した帯は末尾に「差し戻し」を付ける。矢印・始まりの点・「これから」の箱・着手の箱・範囲の箱の目盛りは持たない
-  （`docs/architecture/adr/0132-one-row-diagram-stacked-bands.md`）
-- **避ける言い方**: 列・箱（段と帯の前の図の語。段は区間と1対1で、帯は範囲にまたがる）、カンバン、タイムライン
-
 ### 工程表
 
 - **英語識別子**: `ProcessSheet`・`processSheetOf`（`src/browser/components/page/conversation/components/work-strip/domain/process-sheet.ts`）、
-  `SheetStage`（行1つ。`key` はピルの区間の `key`）、`SheetBody`（行を開いた中身）、`StageHand`（手元。エージェントの手順かメインの手順。`work-strip/domain/process-sheet-hand.ts`）、
-  `SheetOpening`（面の開閉の材料）、`OpenedStage`（今の行のほかに開いた行。`src/browser/components/page/conversation/stores/work-strip-step-list.ts`）
-- **定義**: レーンの無い依頼の「手順」の面。行はピルの区間と同じ並びと数で、エージェントと手順はどれも1つの行だけが持つ。今の行は開いたままで、ほかの行は押すと1つだけ開く
+  `SheetStage`（行1つ。`key` はピルの区間の `key`）、`SheetBody`（行を開いた中身）、`SheetOpening`（面の開閉の材料）、`StageHand`（手元。エージェントの手順かメインの手順。`work-strip/domain/process-sheet-hand.ts`）、
+  `AgentBand`（エージェント1つの担当のバッジ）、`BandTail`（バッジの末尾の語の材料）、`OthersBand`（「ほか n 件」）、
+  `AgentBandGroup`・`bandGroupsOf`（エージェントの群と、`phaseIds` で引けない群の行を組む。群は行の位置 `first` と受け持つ範囲 `span` を持つ。`work-strip/domain/band-group.ts`）、
+  `SheetTouch`（利用者が工程表で開いたもの。持ち主 `SheetOwner` の工程表が開いているあいだだけ効く）、
+  `OpenedStage`（今の行のほかに開いた行。この3つは `src/browser/components/page/conversation/stores/work-strip-step-list.ts`）
+- **定義**: 「手順」の面の縦の並び。レーンの無い依頼はメインのワークプラン、レーンのある依頼は開いたレーンのワークプランで描く。
+  行はピルの区間と同じ並びと数で、エージェントと手順はどれも1つの行だけが持つ。今の行は開いたままで、ほかの行は押すと1つだけ開く
 - **注記**: どの行・畳み・手元が開いているかは `processSheetOf` だけが決める（`docs/architecture/adr/0184-two-row-pill-lane-tabs-and-process-list.md` 論点 5〜7）
-- **避ける言い方**: フェーズの一覧（まとめだけの前の一覧の語）、ステッパー
+- **避ける言い方**: フェーズの一覧（まとめだけの前の一覧の語）、ステッパー、1段の図（レーンを描いていた前の図の語）
+
+### メインの工程
+
+- **英語識別子**: `MainLine`・`mainLineOf`（`src/browser/components/page/conversation/components/work-strip/domain/main-line.ts`）、`MainLineStage`（項1つ）
+- **定義**: レーンのある依頼の「手順」の面で、レーンの並びの下にメインのワークプランを1行で出す並び（「✓ 着手 → ● レーン 3本 決着 1 → ○ まとめ」）。手順のある項は押すと行の下に手元を開く
+- **注記**: メインの工程表（`ProcessSheet`）の行の名前・状態・手元だけを読む。メインの工程表を「メイン」の行の場所に開いているあいだは出さない
 
 ### いまの手順の一文
 

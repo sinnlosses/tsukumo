@@ -7,10 +7,10 @@ import {
   elapsedTextAt,
   turnCountedUntil,
 } from "../../../../../../../shared/session/turn-elapsed.ts"
-import { NO_DELEGATED_RANGE } from "../../../../../../../shared/session/work-plan.ts"
 import { workSegmentsOf } from "../../../../../../../shared/session/work-segment.ts"
 import type { WorkStripMark } from "../../../../../../../shared/session/work-strip-mark.ts"
 import type { WorkStripResult } from "../../../../../../../shared/session/work-strip-status.ts"
+import { LANE_STATUS_LOOK } from "../../../../../../domain/lane-view.ts"
 import { finalPhaseTimesOf } from "../../../../../../domain/main-view/main-view-report-body.ts"
 import type { PhaseTimesView } from "../../../../../../domain/report/report-phase-time.ts"
 import { useNowWhile } from "../../../../../../stores/clock.ts"
@@ -24,11 +24,12 @@ import { useSession } from "../../../../../../stores/session.ts"
 import { type PhaseRecap, phaseRecapsOf } from "../../../domain/phase-recap.ts"
 import { mainRowShownOf, type ShownLane } from "../../../domain/shown-lane.ts"
 import { useLanePick } from "../../../stores/lane-pick.ts"
-import { useWorkStripSteps } from "../../../stores/work-strip-step-list.ts"
+import { MAIN_SHEET, useWorkStripSteps } from "../../../stores/work-strip-step-list.ts"
 import type { WorkStripSectioning } from "../domain/lane-diagram.ts"
 import { type LanePickModel, lanePickModelOf } from "../domain/lane-pick-option.ts"
 import { MAIN_ROW_ID } from "../domain/lane-section.ts"
 import {
+  type StepsActions,
   type WorkStripSteps,
   type WorkStripStepsLanes,
   workStripStepsOf,
@@ -99,11 +100,11 @@ export function useWorkStrip(): WorkStripModel {
   const source = useWorkStripSource()
   const opened = useWorkStripSteps((state) => state.opened)
   const toggle = useWorkStripSteps((state) => state.toggle)
+  const resetTouch = useWorkStripSteps((state) => state.resetTouch)
+  const openSheet = useWorkStripSteps((state) => state.openSheet)
   const expandDone = useWorkStripSteps((state) => state.expandDone)
-  const expandSteps = useWorkStripSteps((state) => state.expandSteps)
-  const unfoldWorkflowColumn = useWorkStripSteps((state) => state.unfoldWorkflowColumn)
-  const openWorkflowRun = useWorkStripSteps((state) => state.openWorkflowRun)
-  const selectWorkflowAgent = useWorkStripSteps((state) => state.selectWorkflowAgent)
+  const unfoldStage = useWorkStripSteps((state) => state.unfoldStage)
+  const selectAgent = useWorkStripSteps((state) => state.selectAgent)
   const openStage = useWorkStripSteps((state) => state.openStage)
   const closeStage = useWorkStripSteps((state) => state.closeStage)
   const expandHand = useWorkStripSteps((state) => state.expandHand)
@@ -135,13 +136,8 @@ export function useWorkStrip(): WorkStripModel {
       ? {
           kind: "open",
           landing: opened.landing,
-          doneExpanded: opened.doneExpanded,
-          stepsExpanded: opened.stepsExpanded,
-          openedStage: opened.openedStage,
-          ...(opened.expandedHand === undefined ? {} : { expandedHand: opened.expandedHand }),
-          unfoldedWorkflowColumns: opened.unfoldedWorkflowColumns,
-          openedWorkflowRuns: opened.openedWorkflowRuns,
-          selectedWorkflowAgent: opened.selectedWorkflowAgent,
+          ...(opened.touch === undefined ? {} : { touch: opened.touch }),
+          ...(opened.openedOwner === undefined ? {} : { openedOwner: opened.openedOwner }),
         }
       : { kind: "closed" }
   const elapsedLabel = `${overview.elapsed.word} ${elapsedTextAt(overview.elapsed.origin, now)}`
@@ -157,11 +153,13 @@ export function useWorkStrip(): WorkStripModel {
   const mainRowMaterial = mainRow
     ? { mainRow: { main: plan, title: source.newestTurn?.request?.text ?? "" } }
     : {}
-  const pickModel = lanePickModelOf(lane, workflowRuns, countedUntil, {
-    ...mainRowMaterial,
-    originTitleOf,
-  })
+  const pickModel = lanePickModelOf(lane, { ...mainRowMaterial, originTitleOf })
+  const shownTaskId =
+    lane.kind === "lane" ? lane.view.lane.taskId : lane.kind === "main" ? MAIN_ROW_ID : undefined
   const pickShown = (taskId: LaneTaskId): boolean => {
+    if (taskId !== shownTaskId) {
+      resetTouch(exchange)
+    }
     if (taskId === MAIN_ROW_ID) {
       pickMain(exchange)
       closePhase()
@@ -184,12 +182,47 @@ export function useWorkStrip(): WorkStripModel {
       landOnLane(exchange)
     }
   }
+  // 面の中を触ったら、追随で別のレーンへ替わって読んでいる行が閉じないよう、出ているレーンを選んだことにする。
+  const holdShownLane = (): void => {
+    if (lane.kind === "lane") {
+      const { taskId, run } = lane.view.lane
+      pickLane(exchange, taskId, run, LANE_STATUS_LOOK[lane.view.status].settled)
+    }
+  }
+  const sheetPressOf: StepsActions["sheetPressOf"] = (owner) => ({
+    onExpandDone: () => {
+      holdShownLane()
+      expandDone(exchange, owner)
+    },
+    onUnfoldStage: (key) => {
+      holdShownLane()
+      unfoldStage(exchange, owner, key)
+    },
+    onAgentPress: (run, index) => {
+      holdShownLane()
+      selectAgent(exchange, owner, run, index)
+    },
+    onOpenStage: (key) => {
+      holdShownLane()
+      openStage(exchange, owner, { sheet: "open", key })
+    },
+    onOpenMainStage: (key) => {
+      holdShownLane()
+      openStage(exchange, owner, { sheet: "main", key })
+    },
+    onCloseStage: () => {
+      closeStage(exchange, owner)
+    },
+    onExpandHand: (key) => {
+      holdShownLane()
+      expandHand(exchange, owner, key)
+    },
+  })
   const steps = workStripStepsOf({
     ...(cwd === undefined ? {} : { cwd }),
     list,
     steps: turnStepList.steps,
-    segments: source.mainSegments,
-    sheetSegments: workSegmentsOf(plan, {
+    segments: workSegmentsOf(plan, {
       asking: result === "awaiting-answer",
       finished: result === "done",
     }).segments,
@@ -203,42 +236,19 @@ export function useWorkStrip(): WorkStripModel {
     backgroundTasks,
     workflowRuns,
     phaseIds: plan.kind === "planned" ? plan.phaseIds : [],
-    delegatedRange: plan.kind === "planned" ? plan.delegatedRange : NO_DELEGATED_RANGE,
-    lanes: stepsLanesOf(lane, countedUntil, {
-      ...mainRowMaterial,
-      mainShown: lane.kind === "main",
-      originTitleOf,
-    }),
+    lanes: stepsLanesOf(lane, countedUntil, { ...mainRowMaterial, originTitleOf }),
     models,
     now,
-    elapsedLabel: elapsedLabel,
-    onToggle: () => {
-      toggle(exchange)
-    },
-    onExpandDone: () => {
-      expandDone(exchange)
-    },
-    onExpandSteps: () => {
-      expandSteps(exchange)
-    },
-    onUnfoldColumn: (scope, column) => {
-      unfoldWorkflowColumn(exchange, scope, column)
-    },
-    onOpenRun: (taskId) => {
-      openWorkflowRun(exchange, taskId)
-    },
-    onPickLane: onPick,
-    onAgentPress: (taskId, index) => {
-      selectWorkflowAgent(exchange, taskId, index)
-    },
-    onOpenStage: (key) => {
-      openStage(exchange, key)
-    },
-    onCloseStage: () => {
-      closeStage(exchange)
-    },
-    onExpandHand: (key) => {
-      expandHand(exchange, key)
+    elapsedLabel,
+    actions: {
+      onToggle: () => {
+        toggle(exchange)
+      },
+      onPickLane: onPick,
+      onOpenSheet: (owner) => {
+        openSheet(exchange, owner)
+      },
+      sheetPressOf,
     },
   })
   const lanePick: WorkStripLanePick =
@@ -284,13 +294,14 @@ function stepsLanesOf(
     case "none":
       return NO_LANES
     case "all-settled":
-    case "main":
       return { kind: "lanes", views: lane.views, countedUntil, sectioning }
+    case "main":
+      return { kind: "lanes", views: lane.views, shown: MAIN_SHEET, countedUntil, sectioning }
     case "lane":
       return {
         kind: "lanes",
         views: lane.views,
-        shownRun: lane.view.lane.run,
+        shown: { kind: "lane", run: lane.view.lane.run },
         countedUntil,
         sectioning,
       }

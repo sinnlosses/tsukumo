@@ -20,17 +20,9 @@ export function lanePhaseStateOf(
 }
 
 /**
- * 走っているフェーズの手元の持ち主。走っているエージェント（2つ以上なら最後に手順が始まったもの）、
- * 走っているものが無ければ最後に終わったもの。エージェントがいなければ `none`。
+ * 手元の持ち主。走っているエージェント（2つ以上なら最後に手順が始まったもの）、
+ * 走っているものが無ければ最後に終わったもの。`ended` はそのエージェントの実行が終わった印。
  */
-export function handAgentOf(
-  run: WorkflowRun,
-): { readonly kind: "agent"; readonly agent: WorkflowRunAgent } | { readonly kind: "none" } {
-  const owner = handOwnerOf(run.agents.map((agent) => ({ agent, ended: run.ended })))
-  return owner === undefined ? { kind: "none" } : { kind: "agent", agent: owner.agent }
-}
-
-/** {@link handAgentOf} の選び方で、実行をまたぐ並びから1つを選ぶ。`ended` はそのエージェントの実行が終わった印。 */
 export function handOwnerOf<
   Member extends { readonly agent: WorkflowRunAgent; readonly ended: boolean },
 >(members: readonly Member[]): Member | undefined {
@@ -45,8 +37,8 @@ export function handOwnerOf<
 
 /** 今のフェーズに出す名札。手元の持ち主が走っているときだけで、ほかは空。 */
 export function handNameOf(run: WorkflowRun): string {
-  const hand = handAgentOf(run)
-  return hand.kind === "agent" && workflowBoxStateOf(hand.agent, run.ended) === "running"
+  const hand = handOwnerOf(run.agents.map((agent) => ({ agent, ended: run.ended })))
+  return hand !== undefined && workflowBoxStateOf(hand.agent, hand.ended) === "running"
     ? workflowAgentNameOf(hand.agent)
     : ""
 }

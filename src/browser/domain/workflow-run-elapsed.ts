@@ -1,4 +1,4 @@
-// ワークフロースクリプト1本の所要。図の見出し・レーンの見出し・狭い画面の手順の一覧が同じ求め方で読む。
+// ワークフロースクリプト1本の所要と、終わりの時刻。
 
 import type { WorkflowRun } from "../../shared/session/workflow-run.ts"
 import type { MeasuredTime } from "../../shared/utils/elapsed-time.ts"

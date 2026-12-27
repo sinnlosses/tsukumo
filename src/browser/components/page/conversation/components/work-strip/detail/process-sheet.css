@@ -151,6 +151,44 @@
   box-shadow: inset 0 0 0 1px var(--accent);
   color: var(--ink);
 }
+/* 担当の状態の印。赤い四角は失敗だけで、止まったは静かな色。 */
+.agent-band-mark {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 0.75rem;
+  height: 0.75rem;
+}
+.agent-band-mark[data-state="done"] {
+  color: var(--state-ok);
+}
+.agent-band-dot,
+.agent-band-ring,
+.agent-band-square {
+  box-sizing: border-box;
+  width: 0.5rem;
+  height: 0.5rem;
+}
+.agent-band-dot {
+  border-radius: 50%;
+  background: var(--accent);
+}
+.agent-band-ring {
+  border: 1.5px solid var(--ink-quiet);
+  border-radius: 50%;
+}
+.agent-band-square {
+  border-radius: 20%;
+  background: var(--state-ng);
+}
+.agent-band-mark[data-state="stopped"] > .agent-band-square {
+  background: var(--ink-soft);
+}
+.agent-band-redo {
+  display: inline-grid;
+  flex: none;
+  color: var(--state-warn);
+}
 .process-sheet-hand {
   display: flex;
   flex-direction: column;

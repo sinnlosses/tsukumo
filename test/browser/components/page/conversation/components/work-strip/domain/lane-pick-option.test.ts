@@ -34,7 +34,7 @@ function modelWith(...views: readonly LaneView[]): LanePickModel {
     1,
     [],
   )
-  return lanePickModelOf(lane, [], 0)
+  return lanePickModelOf(lane)
 }
 
 function lanesOf(model: LanePickModel) {

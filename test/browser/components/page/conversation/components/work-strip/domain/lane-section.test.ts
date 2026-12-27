@@ -101,7 +101,7 @@ describe("「メイン」の行を足したピルのタブと一覧", () => {
     expect(mainRowShownOf(views, { kind: "none" })).toBe(false)
 
     const lane = shownLaneOf(views, { kind: "follow" }, 1, [], true)
-    const model = lanePickModelOf(lane, [], 0, {
+    const model = lanePickModelOf(lane, {
       mainRow: { main: MAIN, title: "架空の依頼" },
       originTitleOf: NO_TITLE,
     })
@@ -131,7 +131,7 @@ describe("「メイン」の行を足したピルのタブと一覧", () => {
       [],
       true,
     )
-    const model = lanePickModelOf(lane, [], 0, {
+    const model = lanePickModelOf(lane, {
       mainRow: { main: MAIN, title: "架空の依頼" },
       originTitleOf: NO_TITLE,
     })

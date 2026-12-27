@@ -1,11 +1,26 @@
 import { afterEach, describe, expect, it } from "vitest"
 
 import {
-  MAIN_DIAGRAM_SCOPE as MAIN,
-  unfoldedColumnsOf,
+  MAIN_SHEET,
+  type SheetOwner,
+  type SheetTouch,
+  sheetTouchOf,
   useWorkStripSteps,
 } from "../../../../../../src/browser/components/page/conversation/stores/work-strip-step-list.ts"
 import { checkedTaskId } from "../../../../../fixture/task-id.ts"
+
+const UNTOUCHED_MAIN: SheetTouch = {
+  owner: MAIN_SHEET,
+  doneExpanded: false,
+  stage: { kind: "untouched" },
+  unfoldedStages: [],
+}
+
+/** 開いている一覧で、`owner` の工程表に効く開閉。一覧が開いていなければ無い。 */
+function touchFor(owner: SheetOwner): SheetTouch | undefined {
+  const { opened } = useWorkStripSteps.getState()
+  return opened.kind === "steps" ? sheetTouchOf(opened.touch, owner) : undefined
+}
 
 afterEach(() => {
   useWorkStripSteps.setState(useWorkStripSteps.getInitialState(), true)
@@ -45,110 +60,107 @@ describe("useWorkStripSteps のフェーズの詳細", () => {
     expect(afterFailure.kind).toBe("steps")
   })
 
-  it("expandDone・expandSteps で畳みを開き、閉じて開き直すと畳んだ姿に戻る", () => {
+  it("面の中で開いたものは、閉じて開き直すと初めの姿に戻り、別のやり取りには書かない", () => {
     const state = useWorkStripSteps.getState()
+    const run = checkedTaskId("wf-1")
 
     state.toggle(2)
-    state.expandDone(2)
-    state.expandSteps(2)
-    const expanded = useWorkStripSteps.getState().opened
+    state.expandDone(2, MAIN_SHEET)
+    state.unfoldStage(2, MAIN_SHEET, "segment-0")
+    state.selectAgent(2, MAIN_SHEET, run, 3)
+    state.unfoldStage(5, MAIN_SHEET, "segment-1")
+    const touched = touchFor(MAIN_SHEET)
     state.closeSteps()
     state.toggle(2)
-    const reopened = useWorkStripSteps.getState().opened
-    state.expandDone(2)
+    const reopened = touchFor(MAIN_SHEET)
+    state.expandDone(2, MAIN_SHEET)
     state.openAtFailure(2)
-    const failure = useWorkStripSteps.getState().opened
 
-    expect(expanded).toMatchObject({ kind: "steps", doneExpanded: true, stepsExpanded: true })
-    expect(reopened).toMatchObject({ doneExpanded: false, stepsExpanded: false })
-    expect(failure).toMatchObject({ doneExpanded: false, stepsExpanded: false })
-  })
-
-  it("ワークフローの図を開く操作は、閉じて開き直すと畳んだ姿に戻り、別のやり取りには書かない", () => {
-    const state = useWorkStripSteps.getState()
-    const taskId = checkedTaskId("wf-1")
-
-    state.toggle(2)
-    state.unfoldWorkflowColumn(2, MAIN, "column-a")
-    state.openWorkflowRun(2, taskId)
-    state.selectWorkflowAgent(2, taskId, 3)
-    state.unfoldWorkflowColumn(5, MAIN, "column-b")
-    const unfolded = useWorkStripSteps.getState().opened
-    state.closeSteps()
-    state.toggle(2)
-    const reopened = useWorkStripSteps.getState().opened
-
-    expect(unfolded).toMatchObject({
-      kind: "steps",
-      exchange: 2,
-      unfoldedWorkflowColumns: [{ scope: MAIN, column: "column-a" }],
-      openedWorkflowRuns: [taskId],
-      selectedWorkflowAgent: { kind: "agent", taskId, index: 3 },
+    expect(touched).toMatchObject({
+      doneExpanded: true,
+      unfoldedStages: ["segment-0"],
+      agent: { run, index: 3 },
     })
-    expect(reopened).toMatchObject({
-      unfoldedWorkflowColumns: [],
-      openedWorkflowRuns: [],
-      selectedWorkflowAgent: { kind: "none" },
-    })
+    expect(reopened).toEqual(UNTOUCHED_MAIN)
+    expect(touchFor(MAIN_SHEET)).toEqual(UNTOUCHED_MAIN)
   })
 
   it("行の開閉とエージェントの選択で、全部出した手元は畳まれ、済んだフェーズの畳みは変わらない", () => {
     const state = useWorkStripSteps.getState()
-    const taskId = checkedTaskId("wf-1")
     const changes = [
       () => {
-        state.openStage(2, "segment-1")
+        state.openStage(2, MAIN_SHEET, { sheet: "open", key: "segment-1" })
       },
       () => {
-        state.closeStage(2)
+        state.closeStage(2, MAIN_SHEET)
       },
       () => {
-        state.selectWorkflowAgent(2, taskId, 3)
+        state.selectAgent(2, MAIN_SHEET, checkedTaskId("wf-1"), 3)
       },
     ]
 
     state.toggle(2)
-    state.expandDone(2)
+    state.expandDone(2, MAIN_SHEET)
     for (const change of changes) {
-      state.expandHand(2, "main-segment-4")
-      expect(useWorkStripSteps.getState().opened).toMatchObject({ expandedHand: "main-segment-4" })
+      state.expandHand(2, MAIN_SHEET, "main-segment-4")
+      expect(touchFor(MAIN_SHEET)).toMatchObject({ expandedHand: "main-segment-4" })
       change()
-      const { opened } = useWorkStripSteps.getState()
-      expect(opened).not.toHaveProperty("expandedHand")
-      expect(opened).toMatchObject({ doneExpanded: true })
+      expect(touchFor(MAIN_SHEET)).not.toHaveProperty("expandedHand")
+      expect(touchFor(MAIN_SHEET)).toMatchObject({ doneExpanded: true })
     }
-    expect(useWorkStripSteps.getState().opened).toMatchObject({ openedStage: { kind: "none" } })
+    expect(touchFor(MAIN_SHEET)).toMatchObject({ stage: { kind: "none" } })
   })
 
-  it("レーンの図の「ほか n 件」の開きは実行ごとに分かれ、同じ鍵の群でもほかのレーンとメインの図は開かない", () => {
+  it("開いたものは触った工程表にだけ効き、別の工程表を触ると前の工程表の開きは残らない", () => {
     const state = useWorkStripSteps.getState()
     const laneA = { kind: "lane", run: checkedTaskId("wf-a") } as const
     const laneB = { kind: "lane", run: checkedTaskId("wf-b") } as const
 
     state.toggle(2)
-    state.unfoldWorkflowColumn(2, laneB, "impl-1")
-    const { opened } = useWorkStripSteps.getState()
-    const columns = opened.kind === "steps" ? opened.unfoldedWorkflowColumns : []
-
-    expect([laneA, laneB, MAIN].map((scope) => unfoldedColumnsOf(columns, scope))).toEqual([
+    state.unfoldStage(2, laneB, "segment-1")
+    expect([laneA, laneB, MAIN_SHEET].map((owner) => touchFor(owner)?.unfoldedStages)).toEqual([
       [],
-      ["impl-1"],
+      ["segment-1"],
       [],
     ])
+
+    state.expandDone(2, laneA)
+    expect(touchFor(laneA)).toMatchObject({ doneExpanded: true, unfoldedStages: [] })
+    expect(touchFor(laneB)?.unfoldedStages).toEqual([])
   })
 
-  it("landOnLane は着地の先を開いたレーンにし、同じレーンを続けて選んでも合図を替え、畳み・開きは残す", () => {
+  it("resetTouch は開いたものだけを戻し、openSheet は開く工程表を1つに替えて着地の先にする", () => {
+    const state = useWorkStripSteps.getState()
+    const laneA = { kind: "lane", run: checkedTaskId("wf-a") } as const
+
+    state.toggle(2)
+    state.expandDone(2, laneA)
+    state.resetTouch(2)
+    expect(touchFor(laneA)?.doneExpanded).toBe(false)
+
+    state.expandDone(2, laneA)
+    state.openSheet(2, MAIN_SHEET)
+    expect(useWorkStripSteps.getState().opened).toMatchObject({
+      openedOwner: MAIN_SHEET,
+      landing: { kind: "lane" },
+    })
+    state.openSheet(2, laneA)
+    expect(useWorkStripSteps.getState().opened).toMatchObject({ openedOwner: laneA })
+    expect(touchFor(laneA)?.doneExpanded).toBe(false)
+  })
+
+  it("landOnLane は着地の先を開いたレーンにし、同じレーンを続けて選んでも合図を替え、開いたものは残す", () => {
     const state = useWorkStripSteps.getState()
 
     state.toggle(2)
-    state.expandDone(2)
+    state.expandDone(2, MAIN_SHEET)
     state.landOnLane(2)
     const first = useWorkStripSteps.getState().opened
     state.landOnLane(2)
     const second = useWorkStripSteps.getState().opened
 
-    expect(first).toMatchObject({ landing: { kind: "lane" }, doneExpanded: true })
-    expect(second).toMatchObject({ landing: { kind: "lane" }, doneExpanded: true })
+    expect(first).toMatchObject({ landing: { kind: "lane" }, touch: { doneExpanded: true } })
+    expect(second).toMatchObject({ landing: { kind: "lane" }, touch: { doneExpanded: true } })
     expect(first).not.toEqual(second)
   })
 

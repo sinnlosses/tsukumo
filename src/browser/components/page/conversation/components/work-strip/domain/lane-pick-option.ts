@@ -1,7 +1,6 @@
 // ピルの上段のレーンのタブと、「ほか」から開く一覧の行の中身。
 
 import type { LatestWorkPlan } from "../../../../../../../shared/session/work-plan.ts"
-import type { WorkflowRun } from "../../../../../../../shared/session/workflow-run.ts"
 import { LANE_STATUS_LOOK, type LaneView } from "../../../../../../domain/lane-view.ts"
 import type { ShownLane } from "../../../domain/shown-lane.ts"
 import { type LaneRowModel, laneRowOf, mainRowOf } from "./lane-row.ts"
@@ -39,8 +38,6 @@ export type LanePickModel =
 
 export function lanePickModelOf(
   lane: ShownLane,
-  runs: readonly WorkflowRun[],
-  countedUntil: number,
   sectioning?: {
     /** 「メイン」の行を出すときだけ渡す。 */
     readonly mainRow?: LanePickMain
@@ -55,7 +52,7 @@ export function lanePickModelOf(
       ? undefined
       : mainOptionOf(sectioning.mainRow, lane.kind === "main")
   const optionsOf = (view: LaneView): LanePickOption =>
-    optionOf(view, lane.kind === "lane" && view === lane.view, runs, countedUntil)
+    optionOf(view, lane.kind === "lane" && view === lane.view)
   const sections = laneSectionsOf(lane.views, {
     mainRow: mainOption !== undefined,
     originTitleOf: sectioning?.originTitleOf ?? (() => ""),
@@ -94,14 +91,9 @@ function mainOptionOf(input: LanePickMain, selected: boolean): LanePickOption {
   }
 }
 
-function optionOf(
-  view: LaneView,
-  selected: boolean,
-  runs: readonly WorkflowRun[],
-  countedUntil: number,
-): LanePickOption {
+function optionOf(view: LaneView, selected: boolean): LanePickOption {
   return {
-    ...laneRowOf(view, runs, countedUntil),
+    ...laneRowOf(view),
     selected,
     settled: LANE_STATUS_LOOK[view.status].settled,
   }

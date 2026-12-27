@@ -1,14 +1,9 @@
-// ワークフローの図を描くための字。帯の読み上げの名前と末尾の語。
+// 担当のバッジの字。読み上げの名前と末尾の語。
 
 import type { AgentBand, BandTail } from "./band-group.ts"
 import { stopReasonWordOf } from "./lane-stop-reason.ts"
 
 const RUNNING_WORD = "作業中"
-
-/** 帯の読み上げの名前「<名札>、<モデル>、<末尾の語>」。モデルが空なら抜く。 */
-export function agentBandLabelOf(band: AgentBand): string {
-  return [band.name, band.model, bandTailWordOf(band.tail)].filter((part) => part !== "").join("、")
-}
 
 /** 工程表のバッジの読み上げの名前「<名札>、<種類の全名>、<モデル>、やり直し、<状態の語>」。空の項は抜く。作業中は経過だけでなく語も言う。 */
 export function sheetBandLabelOf(band: AgentBand): string {
@@ -26,7 +21,7 @@ export function sheetBandLabelOf(band: AgentBand): string {
     .join("、")
 }
 
-/** 帯の末尾の語。作業中は経過（持たなければ「作業中」）、済みは所要（測れなければ「済み」）、失敗は止めた事情の語。 */
+/** 帯の末尾の語。作業中は経過（始まりが分からなければ「作業中」）、済みは所要（測れなければ「済み」）、失敗は止めた事情の語。 */
 export function bandTailWordOf(tail: BandTail): string {
   switch (tail.kind) {
     case "running":

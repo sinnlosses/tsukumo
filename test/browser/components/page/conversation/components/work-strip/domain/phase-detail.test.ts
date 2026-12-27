@@ -55,21 +55,7 @@ function row(
   groups: readonly CurrentWorkStepGroup[],
   duration = "",
 ): StepsPhaseRow {
-  return {
-    key: `phase-${String(phaseIndex)}`,
-    phaseIndex,
-    name: "",
-    mark: "",
-    state: "done",
-    skipped: false,
-    spanName: "",
-    parallelLabel: "",
-    duration,
-    measured: { kind: "unknown" },
-    summary: "",
-    groups,
-    stepCount: 0,
-  }
+  return { phaseIndex, duration, groups }
 }
 
 type SourceOverrides = Partial<Omit<PhaseDetailSource, "segment" | "count" | "previousState">> & {

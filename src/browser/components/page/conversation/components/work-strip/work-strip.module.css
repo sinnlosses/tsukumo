@@ -4,8 +4,6 @@
 
 @import "./detail/work-strip-phase-pop.css";
 @import "./detail/work-strip-steps-pop.css";
-@import "./detail/workflow-diagram.css";
-@import "./detail/one-row-diagram.css";
 @import "./detail/process-sheet.css";
 @import "./detail/lane-row.css";
 @import "./detail/lane-diagram.css";
@@ -156,18 +154,6 @@
   font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
-}
-/* 手順の一覧の行に付ける群の名と並列の札。 */
-.work-strip-span {
-  flex: none;
-  margin-right: var(--space-xs);
-  color: var(--ink-quiet);
-  font-size: var(--font-label);
-  line-height: 1;
-}
-.work-strip-span[data-current="true"] {
-  color: var(--accent);
-  font-weight: 700;
 }
 .work-strip-reading {
   flex: 1 1 0;

@@ -11,10 +11,9 @@ import { isTurnCounting } from "../../../../../../../shared/session/turn-elapsed
 import type { TurnProgress } from "../../../../../../../shared/session/turn-progress.ts"
 import type { WorkPlanTrail } from "../../../../../../../shared/session/work-plan-trail.ts"
 import type { LatestWorkPlan } from "../../../../../../../shared/session/work-plan.ts"
-import {
-  workSegmentsOf,
-  type WorkStripPosition,
-  type WorkStripSegment,
+import type {
+  WorkStripPosition,
+  WorkStripSegment,
 } from "../../../../../../../shared/session/work-segment.ts"
 import {
   type WorkStripOverview,
@@ -55,8 +54,6 @@ export type WorkStripSource =
       /** `shownPlan` の区間と位置。 */
       readonly segments: readonly WorkStripSegment[]
       readonly position: WorkStripPosition
-      /** 「手順」の詳細のメインの行の元。メインのワークプランの区間で、レーンを出していなければ `segments` と同じ値。 */
-      readonly mainSegments: readonly WorkStripSegment[]
       readonly result: WorkStripResult
       /** `result`・`segments`・`position` はここから取った値。 */
       readonly overview: Extract<WorkStripOverview, { readonly kind: "shown" }>
@@ -126,8 +123,6 @@ export function useWorkStripSource(): WorkStripSource {
   }
   const { plan } = turnStepList
   const { result, segments, position } = overview
-  const asking = working && pending[0] !== undefined
-  const main = workSegmentsOf(plan, { asking, finished: !working })
   const shownPlan: ShownPlan =
     lane.kind === "lane"
       ? { plan: lane.view.plan, trail: lane.view.trail, steps: [], settle: settleOf(lane.view) }
@@ -143,7 +138,6 @@ export function useWorkStripSource(): WorkStripSource {
     shownPlan,
     segments,
     position,
-    mainSegments: main.segments,
     result,
     overview,
     nowStatement: !phoneWidth && moment === "work" && shownPlan.settle === "open",

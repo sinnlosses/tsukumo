@@ -1,10 +1,21 @@
 import { describe, expect, it } from "vitest"
 
-import { laneDiagramsOf } from "../../../../../../../../src/browser/components/page/conversation/components/work-strip/domain/lane-diagram.ts"
-import type { SelectedWorkflowAgent } from "../../../../../../../../src/browser/components/page/conversation/stores/work-strip-step-list.ts"
+import {
+  laneDiagramsOf,
+  type WorkStripSectionEntry,
+} from "../../../../../../../../src/browser/components/page/conversation/components/work-strip/domain/lane-diagram.ts"
+import type {
+  ProcessSheet,
+  SheetOpening,
+} from "../../../../../../../../src/browser/components/page/conversation/components/work-strip/domain/process-sheet.ts"
+import {
+  MAIN_SHEET,
+  type SheetOwner,
+} from "../../../../../../../../src/browser/components/page/conversation/stores/work-strip-step-list.ts"
 import type { LaneView } from "../../../../../../../../src/browser/domain/lane-view.ts"
 import type { LaneStatus } from "../../../../../../../../src/shared/session/lane.ts"
 import { EMPTY_WORK_PLAN_TRAIL } from "../../../../../../../../src/shared/session/work-plan-trail.ts"
+import type { LatestWorkPlan } from "../../../../../../../../src/shared/session/work-plan.ts"
 import type { WorkflowRun } from "../../../../../../../../src/shared/session/workflow-run.ts"
 import { LANE_PLAN, laneOf } from "../../../../../../../fixture/lane.ts"
 import { checkedTaskId } from "../../../../../../../fixture/task-id.ts"
@@ -30,131 +41,142 @@ function runOf(run: string): WorkflowRun {
   }
 }
 
-const NONE: SelectedWorkflowAgent = { kind: "none" }
+const OPENING: SheetOpening = {
+  doneExpanded: false,
+  stage: { kind: "untouched" },
+  unfolded: [],
+  landsOnFailure: false,
+}
+const MAIN_PROCESS: ProcessSheet = { planned: true, stages: [], outside: [] }
+const MAIN_PLAN: LatestWorkPlan = { kind: "planned", ...LANE_PLAN, current: 1 }
+
+const laneSheet = (run: string): SheetOwner => ({ kind: "lane", run: checkedTaskId(run) })
 
 function diagramsOf(input: {
   readonly views: readonly LaneView[]
-  readonly shownRun?: string
-  readonly opened?: readonly string[]
-  readonly selected?: SelectedWorkflowAgent
+  readonly shown?: SheetOwner
+  readonly open?: SheetOwner
   readonly finished?: boolean
+  readonly withMain?: boolean
 }) {
+  const open = input.open ?? input.shown
   return laneDiagramsOf({
     views: input.views,
-    ...(input.shownRun === undefined ? {} : { shownRun: checkedTaskId(input.shownRun) }),
+    ...(input.shown === undefined ? {} : { shown: input.shown }),
+    ...(open === undefined ? {} : { open }),
+    opening: OPENING,
+    mainSheet: MAIN_PROCESS,
     workflowRuns: [runOf("wf-a"), runOf("wf-b")],
-    unfoldedWorkflowColumns: [],
-    openedWorkflowRuns: (input.opened ?? []).map(checkedTaskId),
-    selectedWorkflowAgent: input.selected ?? NONE,
     finished: input.finished ?? false,
     models: [],
     now: 100,
     countedUntil: 100,
-  }).lanes
+    sectioning: {
+      ...(input.withMain === true ? { mainRow: { main: MAIN_PLAN, title: "架空の依頼" } } : {}),
+      originTitleOf: () => "",
+    },
+  })
 }
 
-const kindsOf = (lanes: ReturnType<typeof diagramsOf>): readonly string[] =>
-  lanes.map((lane) => lane.view.kind)
+const entriesOf = (
+  diagrams: ReturnType<typeof diagramsOf>,
+): readonly (readonly [string, string])[] =>
+  diagrams.sections.flatMap((section) =>
+    section.entries.map((entry): readonly [string, string] => [
+      taskIdOf(entry),
+      viewIn(entry).kind,
+    ]),
+  )
 
-describe("laneDiagramsOf の開くレーン", () => {
-  it("動いているレーンが2本でも、表示中の1本だけを開く", () => {
-    const lanes = diagramsOf({
-      views: [viewOf("T-a", "wf-a", "running"), viewOf("T-b", "wf-b", "running")],
-      shownRun: "wf-a",
-      opened: ["wf-b"],
-    })
+const taskIdOf = (entry: WorkStripSectionEntry): string =>
+  entry.kind === "main" ? entry.row.taskId : entry.lane.taskId
+const viewIn = (entry: WorkStripSectionEntry) =>
+  entry.kind === "main" ? entry.view : entry.lane.view
 
-    expect(kindsOf(lanes)).toEqual(["open", "folded"])
+const sheetsOf = (diagrams: ReturnType<typeof diagramsOf>): readonly ProcessSheet[] =>
+  diagrams.sections.flatMap((section) =>
+    section.entries.flatMap((entry) => {
+      const view = viewIn(entry)
+      return view.kind === "open" ? [view.sheet] : []
+    }),
+  )
+
+describe("laneDiagramsOf の開く行", () => {
+  const running = [viewOf("T-a", "wf-a", "running"), viewOf("T-b", "wf-b", "running")]
+
+  it("表示中のレーンだけを工程表で開き、どちらを選んでも並びは変わらない", () => {
+    expect(entriesOf(diagramsOf({ views: running, shown: laneSheet("wf-a") }))).toEqual([
+      ["T-a", "open"],
+      ["T-b", "folded"],
+    ])
+    expect(entriesOf(diagramsOf({ views: running, shown: laneSheet("wf-b") }))).toEqual([
+      ["T-a", "folded"],
+      ["T-b", "open"],
+    ])
   })
 
-  it("止めたレーンを表示しているときは、そのレーンだけを開く", () => {
-    const lanes = diagramsOf({
-      views: [viewOf("T-a", "wf-a", "running"), viewOf("T-b", "wf-b", "stopped")],
-      shownRun: "wf-b",
-    })
-
-    expect(kindsOf(lanes)).toEqual(["folded", "open"])
-  })
-
-  it("全部が決着していて押していなければ、どれも開かない", () => {
-    const lanes = diagramsOf({
-      views: [viewOf("T-a", "wf-a", "merged"), viewOf("T-b", "wf-b", "stopped")],
-    })
-
-    expect(kindsOf(lanes)).toEqual(["folded", "folded"])
-  })
-
-  it("全部が決着していて T-b を押したら、T-b だけを開く", () => {
-    const lanes = diagramsOf({
-      views: [viewOf("T-a", "wf-a", "merged"), viewOf("T-b", "wf-b", "stopped")],
-      opened: ["wf-b"],
-    })
-
-    expect(kindsOf(lanes)).toEqual(["folded", "open"])
-  })
-})
-
-describe("laneDiagramsOf の押したときの動きと表示中の印", () => {
-  it("表示中のレーンがあれば畳んだ行は pick、無ければ open", () => {
-    const views = [viewOf("T-a", "wf-a", "running"), viewOf("T-b", "wf-b", "merged")]
-
-    expect(diagramsOf({ views, shownRun: "wf-a" })[1]?.view).toEqual({
-      kind: "folded",
-      press: "pick",
-    })
-    expect(diagramsOf({ views })[1]?.view).toEqual({ kind: "folded", press: "open" })
-  })
-
-  it("開いたレーンのうち、ピルに表示中のものだけが shown になる", () => {
+  it("全部が決着していて押していなければどれも開かず、押せば押した1つだけを開く", () => {
     const views = [viewOf("T-a", "wf-a", "merged"), viewOf("T-b", "wf-b", "stopped")]
-    const shown = diagramsOf({ views, shownRun: "wf-b" })[1]?.view
-    const pressed = diagramsOf({ views, opened: ["wf-b"] })[1]?.view
 
-    expect(shown?.kind === "open" && shown.shown).toBe(true)
-    expect(pressed?.kind === "open" && pressed.shown).toBe(false)
+    expect(entriesOf(diagramsOf({ views })).map(([, kind]) => kind)).toEqual(["folded", "folded"])
+    expect(
+      entriesOf(diagramsOf({ views, open: laneSheet("wf-b") })).map(([, kind]) => kind),
+    ).toEqual(["folded", "open"])
+  })
+
+  it("「メイン」を開くと、「メイン」の行の場所にメインの工程表が入り、レーンは全部畳む", () => {
+    const carried = running.map((view): LaneView => ({
+      ...view,
+      origin: { turnId: 1, at: { kind: "stamped", at: 1000 } },
+    }))
+    const diagrams = diagramsOf({ views: carried, shown: MAIN_SHEET, withMain: true })
+
+    expect(entriesOf(diagrams)).toEqual([
+      ["メイン", "open"],
+      ["T-a", "folded"],
+      ["T-b", "folded"],
+    ])
+    expect(sheetsOf(diagrams)).toEqual([MAIN_PROCESS])
+  })
+
+  it("畳んだ行を押したときの動きは、ピルに表示中のものがあれば pick、無ければ open", () => {
+    expect(diagramsOf({ views: running, shown: laneSheet("wf-a") }).press).toBe("pick")
+    expect(diagramsOf({ views: running, open: laneSheet("wf-a") }).press).toBe("open")
   })
 })
 
-describe("laneDiagramsOf の段", () => {
-  it("開いたレーンの段はレーンのワークプランの名前で、依頼が閉じたらピルと同じく全部済む", () => {
-    const views = [viewOf("T-a", "wf-a", "running")]
-    const stagesOf = (finished: boolean) => {
-      const view = diagramsOf({ views, shownRun: "wf-a", finished })[0]?.view
-      return view?.kind === "open" ? view.diagram.stages : []
-    }
+describe("laneDiagramsOf のレーンの工程表", () => {
+  const stagesOf = (status: LaneStatus, finished: boolean) =>
+    sheetsOf(
+      diagramsOf({ views: [viewOf("T-a", "wf-a", status)], shown: laneSheet("wf-a"), finished }),
+    ).flatMap((sheet) => sheet.stages.map((stage) => [stage.name, stage.state]))
 
-    expect(stagesOf(false).map((stage) => [stage.name, stage.state])).toEqual([
+  it("行はレーンのワークプランのフェーズで、今の行にそのレーンの実行の担当が入る", () => {
+    const [sheet] = sheetsOf(
+      diagramsOf({ views: [viewOf("T-a", "wf-a", "running")], shown: laneSheet("wf-a") }),
+    )
+
+    expect(stagesOf("running", false)).toEqual([
       ["架空の計画", "done"],
       ["架空の実装", "current"],
       ["架空の受け入れ", "upcoming"],
       ["架空の送り出し", "upcoming"],
     ])
-    expect(stagesOf(true).map((stage) => stage.state)).toEqual(["done", "done", "done", "done"])
-  })
-})
-
-describe("laneDiagramsOf の手元", () => {
-  it("選んだ箱が畳んだレーンにあれば、開いたレーンの手元は既定になり、畳んだレーンは手元を持たない", () => {
-    const lanes = diagramsOf({
-      views: [viewOf("T-a", "wf-a", "running"), viewOf("T-b", "wf-b", "running")],
-      shownRun: "wf-a",
-      selected: { kind: "agent", taskId: checkedTaskId("wf-b"), index: 0 },
-    })
-    const open = lanes[0]?.view
-
-    expect(open?.kind === "open" && open.hand?.chosen).toBe(false)
-    expect(lanes[1]?.view).not.toHaveProperty("hand")
+    expect(sheet?.stages[1]?.body?.crew.map((band) => band.run)).toEqual(["wf-a"])
   })
 
-  it("選んだ箱が開いたレーンにあれば、その手元が選ばれ、名札にタスク ID が付く", () => {
-    const lanes = diagramsOf({
-      views: [viewOf("T-a", "wf-a", "running"), viewOf("T-b", "wf-b", "running")],
-      shownRun: "wf-a",
-      selected: { kind: "agent", taskId: checkedTaskId("wf-a"), index: 0 },
-    })
-    const open = lanes[0]?.view
-
-    expect(open?.kind === "open" && open.hand?.chosen).toBe(true)
-    expect(open?.kind === "open" && open.hand?.name.startsWith("T-a の ")).toBe(true)
+  it("依頼が閉じたら全部済みにするが、止めたレーンは止めた行を残す", () => {
+    expect(stagesOf("running", true).map(([, state]) => state)).toEqual([
+      "done",
+      "done",
+      "done",
+      "done",
+    ])
+    expect(stagesOf("stopped", true).map(([, state]) => state)).toEqual([
+      "done",
+      "stopped",
+      "upcoming",
+      "upcoming",
+    ])
   })
 })

@@ -104,8 +104,8 @@ type SheetInput = {
   readonly result?: WorkStripResult
   readonly runs?: readonly WorkflowRun[]
   readonly steps?: readonly TurnStep[]
-  /** 1フェーズの所要（秒）。渡さなければどのフェーズも測れない。 */
-  readonly seconds?: number
+  /** 1フェーズの所要（秒）か、フェーズの名前で引く表。渡さなければどのフェーズも測れない。 */
+  readonly seconds?: number | Readonly<Record<string, number>>
   readonly opening?: Partial<SheetOpening>
 }
 
@@ -119,18 +119,22 @@ function segmentsOf(input: SheetInput) {
 
 function sheetOf(input: SheetInput): ProcessSheet {
   const segments = segmentsOf(input)
-  const { seconds } = input
-  const recaps =
-    seconds === undefined
-      ? new Map<string, PhaseRecap>()
-      : new Map(
-          segments.flatMap((segment) =>
-            segment.phases.map((phase): [string, PhaseRecap] => [
-              phase.recapKey,
-              { duration: { kind: "known", milliseconds: seconds * 1000 }, summary: "" },
-            ]),
-          ),
-        )
+  const { seconds = {} } = input
+  const recaps = new Map(
+    segments.flatMap((segment) =>
+      segment.phases.flatMap((phase): readonly (readonly [string, PhaseRecap])[] => {
+        const measured = typeof seconds === "number" ? seconds : seconds[phase.name]
+        return measured === undefined
+          ? []
+          : [
+              [
+                phase.recapKey,
+                { duration: { kind: "known", milliseconds: measured * 1000 }, summary: "" },
+              ],
+            ]
+      }),
+    ),
+  )
   return processSheetOf({
     segments,
     result: input.result ?? "working",
@@ -216,6 +220,18 @@ describe("processSheetOf の行と畳み", () => {
 
     expect(sheet.stages.map((stage) => stage.state)).toEqual(["done", state, "upcoming"])
     expect(sheet.stages[1]).toMatchObject({ duration, body: { disclosure: "pinned" } })
+  })
+
+  it("並列の行の名前はメンバーを「・」でつなぎ、所要は最も長いメンバーのもの。1つでも測れなければ空", () => {
+    const plan = planOf([["レビュー", "テスト"], "送り"], 0)
+    const first = (seconds: Readonly<Record<string, number>>) =>
+      sheetOf({ plan, seconds }).stages[0]
+
+    expect(first({ レビュー: 30, テスト: 50 })).toMatchObject({
+      name: "レビュー・テスト",
+      duration: "50秒〜",
+    })
+    expect(first({ レビュー: 30 })?.duration).toBe("")
   })
 
   it("完了した依頼は全行が済みで、畳みも開いた行も無い", () => {
@@ -415,6 +431,26 @@ describe("processSheetOf の手元", () => {
     expect(handOf({ agent: { run: checkedTaskId("wf-1"), index: 1 } })).toMatchObject({
       owner: { run: "wf-1", index: 1 },
     })
+  })
+
+  it("エージェントの手順の対象のファイルパスは、その手順の作業ディレクトリからの相対パスで出す", () => {
+    const agentSteps = [
+      {
+        toolUseId: checkedToolUseId("tu-1"),
+        name: "Read",
+        input: { file_path: "/架空/レーン/src/a.ts" },
+        cwd: "/架空/レーン",
+        startedAt: 5000,
+        failed: false,
+      },
+    ]
+    const sheet = sheetOf({
+      plan: planOf(["実装"], 0),
+      runs: [runOf("wf-1", [agent(0, "実装", { ...RUNNING, steps: agentSteps, stepCount: 1 })])],
+    })
+    const hand = sheet.stages[0]?.body?.hand
+
+    expect(hand?.kind === "agent" && hand.steps.map((each) => each.target)).toEqual(["src/a.ts"])
   })
 
   it.each(["working", "done"] as const)(

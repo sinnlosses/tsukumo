@@ -12,7 +12,7 @@ import styles from "../work-strip.module.css"
 /** 失敗の行の開閉の見出し（`CurrentWorkStepGroup` の行の包みに付く `data-step-failed` の中のボタン）。 */
 const FAILED_STEP_TRIGGER = "[data-step-failed] button[aria-expanded]"
 
-/** 開いたレーンの区画（`LaneItem` が開いたレーンだけに付ける）。 */
+/** 開いたレーンの区画（`LaneDiagrams` が開いた行だけに付ける）。 */
 const OPEN_LANE = "[data-open-lane='true']"
 
 /** 面の中で転がしても貼り付く、頭と下端の案内の行（`StepsList` が付ける class）。 */
@@ -123,7 +123,7 @@ function scrollersOf(element: HTMLElement): readonly HTMLElement[] {
 
 /**
  * 開いたレーンの区画を押した行の位置へそろえてから、頭と手元（下端）が転がす祖先の中に入るまで転がす。区画が祖先より高いときは頭をそろえる。
- * 面全体が1つの転がす器なので、図の中に別の器は無い。
+ * 面全体が1つの転がす器なので、工程表の中に別の器は無い。
  */
 function scrollOpenLaneIn(list: HTMLElement, pressed: PressedRow): void {
   const section = list.querySelector<HTMLElement>(OPEN_LANE)

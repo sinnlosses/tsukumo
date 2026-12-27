@@ -1,4 +1,4 @@
-// 1段の図の下段。エージェントを段ごとの帯の群に分け、群の範囲・帯・「ほか n 件」・差し戻しの印を決める。
+// 工程表の担当。エージェントを段（ワークプランの区間）ごとの帯の群に分け、群の範囲・帯・「ほか n 件」・差し戻しの印を決める。
 
 import type { TaskId } from "../../../../../../../shared/session-driver/task-id.ts"
 import type { ModelEffortSupport } from "../../../../../../../shared/session/session-event-setting.ts"
@@ -45,41 +45,34 @@ export type WorkflowAgentCount = {
   readonly label: string
 }
 
-/** 「ほか n 件」。`indexes` は畳んだ帯の `index`、`counts` はその状態ごとの数。 */
+/** 「ほか n 件」。`counts` は畳んだ帯の状態ごとの数。 */
 export type OthersBand = {
   readonly count: number
-  readonly indexes: readonly number[]
   readonly counts: readonly WorkflowAgentCount[]
 }
 
-/** エージェントの帯の群。`first`・`span` は段の位置と幅、`key` は `first` の段の鍵。帯は `index` の順で、`others` は最後の行。 */
+/** エージェントの帯の群。`first`・`span` は段の位置と幅、`key` は `first` の段の鍵。帯は `index` の順。 */
 export type AgentBandGroup = {
-  readonly kind: "agents"
   readonly key: string
   readonly first: number
   readonly span: number
   readonly bands: readonly AgentBand[]
-  readonly others?: OthersBand
 }
 
-/** 帯を全部持つ群。 */
-type FullBandGroup = Omit<AgentBandGroup, "kind" | "others">
-
-/** 群の材料。`now` を渡したときだけ、作業中の帯が経過を持つ。 */
+/** 群の材料。`now` は作業中の帯の経過を数える時刻。 */
 type BandGroupSource = {
   readonly run: WorkflowRun
   readonly phaseIds: readonly string[]
   readonly stageAt: ReadonlyMap<number, number>
   readonly planned: readonly { readonly key: string; readonly state: WorkSegmentState }[]
   readonly models: readonly ModelEffortSupport[]
-  readonly now?: number
+  readonly now: number
 }
 
 /** `phaseIds` で引けない群のために計画の段の後ろへ足す段。 */
 type AppendedStage = {
   readonly key: string
   readonly name: string
-  readonly state: WorkSegmentState
 }
 
 /** 群1つの帯の上限。超えたら {@link keptBoxes} の4本と「ほか n 件」にする。 */
@@ -109,30 +102,6 @@ const STATE_WORD = {
   stopped: "止まった",
 } satisfies Record<WorkflowDiagramBoxState, string>
 
-/**
- * エージェントの帯の群と、`phaseIds` で引けない群の段。
- * エージェントは `phaseTitle` を `phaseIds` で引いたフェーズの位置を `stageAt` で段に当て、同じ段のエージェントを1つの群にする。
- * 引けた群は、次に引けた群の手前までの段を受け持つ。走っている群は今の段までで、今の段が範囲の外か無ければ1段。
- * 後ろに群の無い走っていない群は1段。範囲は計画の段（`planned`）の外へ伸ばさない。
- * 引けない群は `phaseIndex`・`phaseTitle` ごとに計画の段の後ろへ1段ずつ足す。
- */
-export function bandGroupsOf(
-  input: BandGroupSource & {
-    /** 6本以上でも「ほか n 件」に畳まない群の鍵。 */
-    readonly unfolded: readonly string[]
-  },
-): { readonly groups: readonly AgentBandGroup[]; readonly appended: readonly AppendedStage[] } {
-  const { groups, appended } = fullBandGroupsOf(input)
-  return {
-    groups: groups.map((group) => ({
-      kind: "agents",
-      ...group,
-      ...limitedBandsOf(group.bands, input.unfolded.includes(group.key)),
-    })),
-    appended,
-  }
-}
-
 /** 帯の並びに上限を掛け、超えた分を「ほか n 件」にまとめる。`unfolded` なら掛けない。 */
 export function limitedBandsOf(
   bands: readonly AgentBand[],
@@ -147,15 +116,20 @@ export function limitedBandsOf(
     bands: kept,
     others: {
       count: folded.length,
-      indexes: folded.map((band) => band.index),
       counts: countsOf(folded.map((band) => band.state)),
     },
   }
 }
 
-/** {@link bandGroupsOf} の、上限を掛ける前の群。 */
-export function fullBandGroupsOf(input: BandGroupSource): {
-  readonly groups: readonly FullBandGroup[]
+/**
+ * エージェントの帯の群（上限を掛ける前）と、`phaseIds` で引けない群の段。
+ * エージェントは `phaseTitle` を `phaseIds` で引いたフェーズの位置を `stageAt` で段に当て、同じ段のエージェントを1つの群にする。
+ * 引けた群は、次に引けた群の手前までの段を受け持つ。走っている群は今の段までで、今の段が範囲の外か無ければ1段。
+ * 後ろに群の無い走っていない群は1段。範囲は計画の段（`planned`）の外へ伸ばさない。
+ * 引けない群は `phaseIndex`・`phaseTitle` ごとに計画の段の後ろへ1段ずつ足す。
+ */
+export function bandGroupsOf(input: BandGroupSource): {
+  readonly groups: readonly AgentBandGroup[]
   readonly appended: readonly AppendedStage[]
 } {
   const { run, planned } = input
@@ -174,7 +148,7 @@ export function fullBandGroupsOf(input: BandGroupSource): {
     (stage) => stage.state === "current" || stage.state === "asking",
   )
   const unmapped = drafts.filter((draft) => draft.stage === undefined)
-  const groups = drafts.map((draft): FullBandGroup => {
+  const groups = drafts.map((draft): AgentBandGroup => {
     const position =
       draft.stage === undefined ? planned.length + unmapped.indexOf(draft) : draft.stage
     const next = mappedStages.find((stage) => stage > position)
@@ -199,23 +173,14 @@ export function fullBandGroupsOf(input: BandGroupSource): {
           redo: marks.redo.has(agent.index),
           sendsBack: marks.sendsBack.has(agent.index),
           models: input.models,
-          ...(input.now === undefined ? {} : { now: input.now }),
+          now: input.now,
         }),
       ),
     }
   })
   return {
     groups,
-    appended: unmapped.map((draft): AppendedStage => {
-      const states = draft.agents.map(stateOf)
-      return {
-        key: draft.key,
-        name: draft.name,
-        state: states.some((state) => state === "running" || state === "waiting")
-          ? "current"
-          : "done",
-      }
-    }),
+    appended: unmapped.map((draft): AppendedStage => ({ key: draft.key, name: draft.name })),
   }
 }
 
@@ -311,7 +276,7 @@ function bandOf(
     readonly redo: boolean
     readonly sendsBack: boolean
     readonly models: readonly ModelEffortSupport[]
-    readonly now?: number
+    readonly now: number
   },
 ): AgentBand {
   return {
@@ -331,13 +296,13 @@ function tailOf(
   context: {
     readonly state: WorkflowDiagramBoxState
     readonly sendsBack: boolean
-    readonly now?: number
+    readonly now: number
   },
 ): BandTail {
   const { state, sendsBack, now } = context
   switch (state) {
     case "running":
-      return now === undefined || agent.startedAt === undefined
+      return agent.startedAt === undefined
         ? { kind: "running" }
         : {
             kind: "running",

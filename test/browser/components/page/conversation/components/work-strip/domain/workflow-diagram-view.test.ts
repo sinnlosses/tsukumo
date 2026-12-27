@@ -5,8 +5,8 @@ import type {
   BandTail,
 } from "../../../../../../../../src/browser/components/page/conversation/components/work-strip/domain/band-group.ts"
 import {
-  agentBandLabelOf,
   bandTailWordOf,
+  sheetBandLabelOf,
 } from "../../../../../../../../src/browser/components/page/conversation/components/work-strip/domain/workflow-diagram-view.ts"
 import { checkedTaskId } from "../../../../../../../fixture/task-id.ts"
 
@@ -35,10 +35,18 @@ describe("bandTailWordOf", () => {
   })
 })
 
-describe("agentBandLabelOf", () => {
-  it("名札・モデル・末尾の語を読点で並べ、空のモデルは抜く", () => {
-    expect(agentBandLabelOf(band({}))).toBe("架空の名札、Sonnet 5.5、作業中")
-    expect(agentBandLabelOf(band({ model: "", tail: { kind: "sentBack" } }))).toBe(
+describe("sheetBandLabelOf", () => {
+  it("名札・種類・モデル・やり直し・状態の語を読点で並べ、空の項は抜き、作業中は経過も言う", () => {
+    expect(
+      sheetBandLabelOf(
+        band({
+          agentType: "架空:implementer",
+          redo: true,
+          tail: { kind: "running", elapsed: "2分10秒" },
+        }),
+      ),
+    ).toBe("架空の名札、架空:implementer、Sonnet 5.5、やり直し、作業中 2分10秒")
+    expect(sheetBandLabelOf(band({ model: "", tail: { kind: "sentBack" } }))).toBe(
       "架空の名札、差し戻し",
     )
   })

@@ -8,13 +8,16 @@ import type {
   WorkflowRun,
   WorkflowRunAgent,
 } from "../../../../../../../shared/session/workflow-run.ts"
+import {
+  formatMeasured,
+  type MeasuredTime,
+  totalOf,
+} from "../../../../../../../shared/utils/elapsed-time.ts"
 import { handOwnerOf } from "../../../../../../domain/lane-phase.ts"
 import { phaseDurationTextOf } from "../../../../../../domain/phase-duration-text.ts"
 import type { CurrentWorkStepGroup } from "../../../../../../features/current-work/current-work-step.ts"
 import type { PhaseRecap } from "../../../domain/phase-recap.ts"
-import type { OpenedStage } from "../../../stores/work-strip-step-list.ts"
-import { type AgentBand, fullBandGroupsOf, limitedBandsOf, type OthersBand } from "./band-group.ts"
-import { doneFoldOf, stageMeasuredOf } from "./one-row-diagram.ts"
+import { type AgentBand, bandGroupsOf, limitedBandsOf, type OthersBand } from "./band-group.ts"
 import {
   type AgentKey,
   agentHandOf,
@@ -62,14 +65,20 @@ export type SheetBody = {
   readonly disclosure: "closed" | "opened" | "pinned"
   readonly summary: string
   readonly crew: readonly AgentBand[]
-  readonly others?: Omit<OthersBand, "indexes">
+  readonly others?: OthersBand
   readonly hand?: StageHand
 }
 
-/** 面の開閉。`unfolded` は「ほか n 件」を開いた行の鍵、`expandedHand` は全部を出した手元の鍵、`landsOnFailure` は失敗した手順を指して開いたか。 */
+/**
+ * 工程表1つの開閉。`stage` は今の行のほかに開いた行で、`untouched` は面を開いてからどの行も押していない。
+ * `unfolded` は「ほか n 件」を開いた行の鍵、`expandedHand` は全部を出した手元の鍵、`landsOnFailure` は失敗した手順を指して開いたか。
+ */
 export type SheetOpening = {
   readonly doneExpanded: boolean
-  readonly stage: OpenedStage
+  readonly stage:
+    | { readonly kind: "untouched" }
+    | { readonly kind: "none" }
+    | { readonly kind: "stage"; readonly key: string }
   readonly agent?: AgentKey
   readonly unfolded: readonly string[]
   readonly expandedHand?: string
@@ -108,6 +117,11 @@ type StageDraft = Pick<SheetStage, "key" | "name" | "state" | "duration" | "by">
 
 const NAME_SEPARATOR = "・"
 
+/** 作業中にこの数以上の済んだ行が先頭から続いたら、1行に畳む。 */
+const DONE_FOLD_FROM = 4
+
+const UNKNOWN = { kind: "unknown" } as const satisfies MeasuredTime
+
 /** ワークプランの無い依頼の、1つだけの行の名前。 */
 const WHOLE_STAGE_NAME = "作業"
 
@@ -138,12 +152,7 @@ export function processSheetOf(source: ProcessSheetSource): ProcessSheet {
         : undefined
 
   const fold =
-    result === "done" || opening.doneExpanded
-      ? undefined
-      : doneFoldOf(
-          segments,
-          segments.map((segment) => stageMeasuredOf(segment, source.recaps)),
-        )
+    result === "done" || opening.doneExpanded ? undefined : doneFoldOf(segments, source.recaps)
   const doneFold =
     fold !== undefined &&
     drafts
@@ -179,12 +188,41 @@ export function processSheetOf(source: ProcessSheetSource): ProcessSheet {
 
 const LOOSE_HAND_KEY = "main-loose"
 
+/** 失敗した手順のある群か。「失敗した手順を見る」で開いたときの着地先になる。 */
+export function hasFailedStep(group: CurrentWorkStepGroup): boolean {
+  return group.steps.some((step) => step.failure.kind === "failed")
+}
+
 function hasContent(draft: StageDraft): boolean {
   return draft.crew.length > 0 || draft.groups.length > 0 || draft.summary !== ""
 }
 
-function hasFailedStep(group: CurrentWorkStepGroup): boolean {
-  return group.steps.some((step) => step.failure.kind === "failed")
+/** 先頭から {@link DONE_FOLD_FROM} 個以上続く済んだ行の数と計。計は全部測れたときだけで、ほかは空。 */
+function doneFoldOf(
+  segments: readonly WorkStripSegment[],
+  recaps: ReadonlyMap<string, PhaseRecap>,
+): ProcessSheet["doneFold"] {
+  const firstOpen = segments.findIndex((segment) => segment.state !== "done")
+  const count = firstOpen < 0 ? segments.length : firstOpen
+  if (count < DONE_FOLD_FROM) {
+    return undefined
+  }
+  const total = totalOf(segments.slice(0, count).map((segment) => stageMeasuredOf(segment, recaps)))
+  return { count, total: total.kind === "known" ? formatMeasured(total) : "" }
+}
+
+/** 行の所要。1フェーズの行はそのフェーズの所要、並列の行はメンバー全部が測れたときの最大で、1つでも測れなければ不明。 */
+function stageMeasuredOf(
+  segment: WorkStripSegment,
+  recaps: ReadonlyMap<string, PhaseRecap>,
+): MeasuredTime {
+  const durations = segment.phases.map((phase) => recaps.get(phase.recapKey)?.duration ?? UNKNOWN)
+  const known = durations.flatMap((duration) =>
+    duration.kind === "known" ? [duration.milliseconds] : [],
+  )
+  return known.length === durations.length && known.length > 0
+    ? { kind: "known", milliseconds: Math.max(...known) }
+    : UNKNOWN
 }
 
 function stageDraftOf(
@@ -275,7 +313,7 @@ function crewsOf(source: ProcessSheetSource): {
     ),
   )
   const groups = source.runs.flatMap((run) => {
-    const full = fullBandGroupsOf({
+    const built = bandGroupsOf({
       run,
       phaseIds: source.phaseIds,
       stageAt,
@@ -283,9 +321,9 @@ function crewsOf(source: ProcessSheetSource): {
       models: source.models,
       now: source.now,
     })
-    return full.groups.map((group) => ({
+    return built.groups.map((group) => ({
       key: group.key,
-      name: full.appended.find((stage) => stage.key === group.key)?.name ?? "",
+      name: built.appended.find((stage) => stage.key === group.key)?.name ?? "",
       first: group.first,
       end: group.first + group.span,
       members: group.bands.flatMap((band): readonly CrewMember[] => {
@@ -370,7 +408,7 @@ function openedStageOf(
       disclosure: draft.pinned ? "pinned" : place.opened ? "opened" : "closed",
       summary: draft.summary,
       crew: bands,
-      ...(others === undefined ? {} : { others: { count: others.count, counts: others.counts } }),
+      ...(others === undefined ? {} : { others }),
       ...(hand === undefined ? {} : { hand }),
     },
   }

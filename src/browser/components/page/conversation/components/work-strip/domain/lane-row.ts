@@ -14,19 +14,13 @@ import {
   MERGED_HEADING,
   stoppedHeadingOf,
 } from "../../../../../../../shared/session/work-strip-status.ts"
-import type { WorkflowRun } from "../../../../../../../shared/session/workflow-run.ts"
-import { formatMeasured } from "../../../../../../../shared/utils/elapsed-time.ts"
-import { handNameOf } from "../../../../../../domain/lane-phase.ts"
 import type { LaneView } from "../../../../../../domain/lane-view.ts"
 import { LANE_STATUS_LOOK } from "../../../../../../domain/lane-view.ts"
-import { workflowRunElapsedOf } from "../../../../../../domain/workflow-run-elapsed.ts"
 import { MAIN_ROW_ID } from "./lane-section.ts"
-import { laneStopReasonOf } from "./lane-stop-reason.ts"
 
 /**
  * レーンの1行。`phaseName` は今のフェーズの名前（止めたレーンは「<名前>で止めた」、済んだレーンは「マージ済み」）、
- * `role` は動いているレーンでは走っているエージェントの名札、止めたレーンでは止めた事情、済んだレーンでは所要（無ければ空）、
- * `position` はワークプランの位置「3/6」（済んだレーンは空）。
+ * `position` はワークプランの位置「3/6」（済んだレーンは空）。`segments` はピルのタブの横棒の元。
  */
 export type LaneRowModel = {
   readonly taskId: LaneTaskId
@@ -35,15 +29,10 @@ export type LaneRowModel = {
   readonly status: LaneView["status"]
   readonly segments: readonly WorkStripSegment[]
   readonly phaseName: string
-  readonly role: string
   readonly position: string
 }
 
-export function laneRowOf(
-  view: LaneView,
-  runs: readonly WorkflowRun[],
-  countedUntil: number,
-): LaneRowModel {
+export function laneRowOf(view: LaneView): LaneRowModel {
   const { plan } = view
   const phase = currentPhaseOf(plan)
   const name = phase.kind === "phase" ? phase.name : ""
@@ -56,7 +45,6 @@ export function laneRowOf(
     status: view.status,
     segments,
     phaseName: merged ? MERGED_HEADING : view.status === "stopped" ? stoppedHeadingOf(name) : name,
-    role: roleOf(view, runs, countedUntil),
     position: position.kind === "shown" ? position.text : "",
   }
 }
@@ -72,26 +60,6 @@ export function mainRowOf(main: LatestWorkPlan, title: string): LaneRowModel {
     status: "running",
     segments,
     phaseName: phase.kind === "phase" ? phase.name : "",
-    role: MAIN_ROW_ID,
     position: position.kind === "shown" ? position.text : "",
-  }
-}
-
-function roleOf(view: LaneView, runs: readonly WorkflowRun[], countedUntil: number): string {
-  const run = runs.find((candidate) => candidate.taskId === view.lane.run)
-  switch (view.status) {
-    case "stopped":
-      return laneStopReasonOf(view, runs)
-    case "merged": {
-      if (run === undefined) {
-        return ""
-      }
-      const elapsed = workflowRunElapsedOf(run, countedUntil)
-      return elapsed.kind === "known" ? formatMeasured(elapsed) : ""
-    }
-    case "running":
-    case "awaiting-merge": {
-      return run === undefined ? "" : handNameOf(run)
-    }
   }
 }

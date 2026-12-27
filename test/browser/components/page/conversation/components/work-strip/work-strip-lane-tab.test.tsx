@@ -62,7 +62,7 @@ describe("レーンのタブ", () => {
   it("「手順」の面を開いたままタブを押すと、ピルと面とタブが同じレーンに替わり、フォーカスはタブに残る", () => {
     const strip = renderStrip(B_STOPPED_IN_ACCEPT_STALLED)
     const list = openSteps()
-    expect(within(list).getByRole("region", { name: "T-a の図" })).toBeTruthy()
+    expect(within(list).getByRole("region", { name: "T-a の工程表" })).toBeTruthy()
 
     press(tabOf("T-b"))
 
@@ -72,7 +72,7 @@ describe("レーンのタブ", () => {
     )
     expect(
       within(screen.getByRole("region", { name: "依頼の手順" })).getByRole("region", {
-        name: "T-b の図",
+        name: "T-b の工程表",
       }),
     ).toBeTruthy()
     expect(document.activeElement).toBe(tabOf("T-b"))
@@ -125,7 +125,6 @@ describe("「ほか」から開く一覧", () => {
       expect.stringContaining("T-a架空の索引の作り直し"),
       expect.stringContaining("T-b架空の並び順の調整"),
     ])
-    expect(rows.map((row) => row.querySelectorAll("[data-row-segment]").length)).toEqual([4, 4])
     expect(rows.map((row) => row.getAttribute("aria-checked"))).toEqual(["true", "false"])
     act(() => {
       fireEvent.click(screen.getByRole("menuitemradio", { name: /T-b/u }))
@@ -154,7 +153,7 @@ describe("「ほか」から開く一覧", () => {
     expect(document.activeElement).toBe(tabOf("T-b"))
   })
 
-  it("動いているレーンの名札と位置・止めたレーンの止めた事情を出す", () => {
+  it("今のフェーズの名前と位置を出し、止めたレーンは止めたフェーズを言う", () => {
     narrowUpperRow()
     renderStrip(B_STOPPED_IN_ACCEPT_STALLED)
     openLaneList()
@@ -162,10 +161,8 @@ describe("「ほか」から開く一覧", () => {
     const rowA = screen.getByRole("menuitemradio", { name: /T-a/u })
     const rowB = screen.getByRole("menuitemradio", { name: /T-b/u })
 
-    expect(rowA.textContent).toContain("架空の実装役 T-a")
-    expect(rowA.textContent).toMatch(/\d\/\d/u)
-    expect(rowB.textContent).toContain("架空の受け入れで止めた")
-    expect(rowB.textContent).toContain("応答が止まった")
+    expect(rowA.textContent).toContain("架空の受け入れ3/4")
+    expect(rowB.textContent).toContain("架空の受け入れで止めた3/4")
   })
 
   it("済んだレーンの行は「マージ済み」を出し、位置を出さない", () => {

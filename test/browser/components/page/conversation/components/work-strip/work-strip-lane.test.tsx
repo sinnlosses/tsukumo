@@ -12,8 +12,11 @@ import {
   B_STOPPED_IN_ACCEPT_STALLED,
   BOTH_RUNNING,
 } from "../../../../../../fixture/lane-event.ts"
+import { laneOf, laneStartedEvent } from "../../../../../../fixture/lane.ts"
 import { requestEvent } from "../../../../../../fixture/session-event.ts"
-import { plan, stateAfter } from "../../../../../../fixture/work-strip-event.ts"
+import { checkedTaskId } from "../../../../../../fixture/task-id.ts"
+import { checkedToolUseId } from "../../../../../../fixture/tool-use-id.ts"
+import { bashStarted, plan, stateAfter } from "../../../../../../fixture/work-strip-event.ts"
 import { putSession } from "../../../../../session-store.ts"
 
 function renderStrip(events: readonly SessionEvent[]): HTMLElement {
@@ -42,12 +45,68 @@ function segmentStates(strip: HTMLElement): readonly (string | null)[] {
   )
 }
 
-function openSteps(): HTMLElement {
+function click(target: HTMLElement): void {
   act(() => {
-    fireEvent.click(screen.getByRole("button", { name: /^手順/ }))
+    fireEvent.click(target)
   })
+}
+
+function openSteps(): HTMLElement {
+  click(screen.getByRole("button", { name: /^手順/ }))
   return screen.getByRole("region", { name: "依頼の手順" })
 }
+
+/** 面に並ぶ行のタスク ID と、工程表を開いているか。 */
+function laneRowsOf(list: HTMLElement): readonly (readonly [string | undefined, boolean])[] {
+  return [...list.querySelectorAll<HTMLElement>("[data-lane]")].map((row) => [
+    row.dataset["lane"],
+    row.dataset["openLane"] === "true",
+  ])
+}
+
+const expandedStagesOf = (list: HTMLElement): readonly (string | undefined)[] =>
+  [...list.querySelectorAll("li[data-stage-key] > button[aria-expanded='true']")].map(
+    (button) => button.closest("li")?.dataset["stageKey"],
+  )
+
+const LANE_B = laneOf("T-b", "wf-b")
+
+/** 止まった T-b を起こし直し、T-a より後に手順が始まる。 */
+const B_RESTARTED: readonly SessionEvent[] = [
+  {
+    kind: "background-tasks-changed",
+    tasks: [
+      { taskId: checkedTaskId("wf-a"), kind: "workflow", description: "架空の流れ T-a" },
+      { taskId: LANE_B.run, kind: "workflow", description: "架空の流れ T-b" },
+    ],
+  },
+  laneStartedEvent(LANE_B),
+  {
+    kind: "workflow-progress",
+    progress: {
+      taskId: LANE_B.run,
+      phases: [],
+      agents: [
+        {
+          index: 0,
+          agentId: "agent-T-b",
+          label: "架空の実装役",
+          phaseTitle: "impl-1",
+          state: "progress",
+          startedAt: 0,
+        },
+      ],
+    },
+  },
+  {
+    kind: "workflow-step-started",
+    agentId: "agent-T-b",
+    toolUseId: checkedToolUseId("tu-b-again"),
+    name: "Read",
+    input: {},
+    cwd: "/架空/作業",
+  },
+]
 
 describe("WorkStrip のレーン", () => {
   it("レーンの無い依頼にはタブを出さない", () => {
@@ -69,69 +128,136 @@ describe("WorkStrip のレーン", () => {
     expect(strip.querySelector("[class*='work-strip-head']")?.textContent).toBe("架空の実装")
   })
 
-  it("「手順」の詳細はレーンを開始の順に並べ、表示中の1本だけを開いてほかは1行に畳む", () => {
+  it("「手順」の面は表示中のレーンだけを工程表で開き、別の行を押すとピルごと替わって、並びは変わらない", () => {
     renderStrip(BOTH_RUNNING)
 
     const list = openSteps()
-    const laneA = within(list).getByRole("region", { name: "T-a の図" })
+    const laneA = within(list).getByRole("region", { name: "T-a の工程表" })
     expect(within(laneA).getByText("架空の索引の作り直し")).toBeTruthy()
-    expect(within(list).queryByRole("region", { name: "T-b の図" })).toBeNull()
-    const folded = within(list).getByRole("button", { name: /^T-b 架空の並び順の調整/ })
-    expect(laneA.compareDocumentPosition(folded) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
-  })
-
-  it("手元は開いたレーンの図の中に1つだけある", () => {
-    renderStrip(BOTH_RUNNING)
-
-    const list = openSteps()
-    const laneA = within(list).getByRole("region", { name: "T-a の図" })
-
-    expect(within(list).getAllByRole("region", { name: /の手元$/ })).toHaveLength(1)
     expect(within(laneA).getByRole("region", { name: /の手元$/ })).toBeTruthy()
+    expect(laneRowsOf(list)).toEqual([
+      ["T-a", true],
+      ["T-b", false],
+    ])
+
+    click(within(list).getByRole("button", { name: /^T-b 架空の並び順の調整/ }))
+
+    expect(selectedTabLabel()).toMatch(/^T-b、/u)
+    expect(laneRowsOf(list)).toEqual([
+      ["T-a", false],
+      ["T-b", true],
+    ])
+    expect(within(list).getAllByRole("region", { name: /の手元$/ })).toHaveLength(1)
   })
 
-  it("全部のレーンが決着していても、押したレーンの図を開き、その中に手元がある", () => {
+  it("全部のレーンが決着していても、押したレーンの工程表を1つだけ開き、その中に担当と手元がある", () => {
     renderStrip(ALL_SETTLED)
 
     const list = openSteps()
-    act(() => {
-      fireEvent.click(within(list).getByRole("button", { name: /^T-b 架空の並び順の調整/ }))
-    })
+    click(within(list).getByRole("button", { name: /^T-a / }))
+    click(within(list).getByRole("button", { name: /^T-b / }))
 
-    const laneB = within(list).getByRole("region", { name: "T-b の図" })
-    expect(within(list).queryByRole("region", { name: "T-a の図" })).toBeNull()
+    expect(laneRowsOf(list)).toEqual([
+      ["T-a", false],
+      ["T-b", true],
+    ])
+    const laneB = within(list).getByRole("region", { name: "T-b の工程表" })
     expect(within(laneB).getByRole("region", { name: /の手元$/ })).toBeTruthy()
-    expect(within(laneB).queryByText("ピルに表示中")).toBeNull()
+    expect(screen.queryByRole("tablist")).toBeNull()
   })
 
-  it("畳んだレーンの行は区間の下線を持ち、押すとピルの表示がそのレーンに替わって図が移り、並びは替わらない", () => {
-    renderStrip(BOTH_RUNNING)
-
+  it("手順が後から始まった別のレーンへ追随するが、工程表の行を開いたあとは表示中のレーンに留まる", () => {
+    renderStrip(B_STOPPED_IN_ACCEPT)
     const list = openSteps()
-    const rowB = within(list).getByRole("button", { name: /^T-b 架空の並び順の調整/ })
-    expect(list.querySelectorAll("[data-lane='T-b'] [data-row-segment]")).toHaveLength(4)
-    act(() => {
-      fireEvent.click(rowB)
-    })
-
+    const restartB = (): void => {
+      act(() => {
+        putSession(stateAfter([...B_STOPPED_IN_ACCEPT, ...B_RESTARTED]))
+      })
+    }
+    restartB()
     expect(selectedTabLabel()).toMatch(/^T-b、/u)
-    const laneB = within(list).getByRole("region", { name: "T-b の図" })
-    expect(within(list).queryByRole("region", { name: "T-a の図" })).toBeNull()
-    const rowA = within(list).getByRole("button", { name: /^T-a 架空の索引の作り直し/ })
-    expect(rowA.compareDocumentPosition(laneB) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
-    expect(screen.getByRole("region", { name: "依頼の手順" })).toBeTruthy()
+
+    act(() => {
+      putSession(stateAfter(B_STOPPED_IN_ACCEPT))
+    })
+    expect(selectedTabLabel()).toMatch(/^T-a、/u)
+    click(within(list).getByRole("button", { name: /^済み 架空の実装/ }))
+    restartB()
+
+    expect(selectedTabLabel()).toMatch(/^T-a、/u)
+    expect(expandedStagesOf(list)).toEqual(["segment-1"])
   })
 
-  it("開いたレーンの見出しは「ピルに表示中」と位置を出し、止めたレーンは止めた事情を出す", () => {
-    renderStrip(B_STOPPED_IN_ACCEPT_STALLED)
+  it("開くレーンが替わると、前のレーンで開いた行は初めの姿に戻る", () => {
+    renderStrip(B_STOPPED_IN_ACCEPT)
+    const list = openSteps()
+    click(within(list).getByRole("button", { name: /^済み 架空の実装/ }))
+    expect(expandedStagesOf(list)).toEqual(["segment-1"])
+
+    click(within(list).getByRole("button", { name: /^T-b / }))
+    expect(expandedStagesOf(list)).toEqual([])
+    click(within(list).getByRole("button", { name: /^T-a / }))
+
+    expect(expandedStagesOf(list)).toEqual([])
+  })
+
+  it("止めた事情はピルの下段だけが言い、面の頭は ID と題だけにする", () => {
+    const strip = renderStrip(B_STOPPED_IN_ACCEPT_STALLED)
 
     pickLane("T-b")
-    const list = openSteps()
-    const laneB = within(list).getByRole("region", { name: "T-b の図" })
+    const laneB = within(openSteps()).getByRole("region", { name: "T-b の工程表" })
 
-    expect(within(laneB).getByText("ピルに表示中")).toBeTruthy()
-    expect(within(laneB).getAllByText("応答が止まった").length).toBeGreaterThan(0)
-    expect(laneB.textContent).toMatch(/\d\/\d/)
+    expect(strip.querySelector("[class*='work-strip-statement']")?.textContent).toBe(
+      "応答が止まった",
+    )
+    expect(laneB.firstElementChild?.textContent).toBe("T-b架空の並び順の調整")
+    expect(laneB.querySelector("[data-stage-state='stopped']")?.textContent).toContain(
+      "架空の受け入れ",
+    )
+  })
+
+  it("レーンの並びの下の1行はメインの工程を言い、手順のある項を押すとその手元が開く", () => {
+    renderStrip([
+      ...BOTH_RUNNING.slice(0, 1),
+      bashStarted("tu-before"),
+      ...BOTH_RUNNING.slice(1),
+      bashStarted("tu-main"),
+    ])
+
+    const line = within(openSteps()).getByRole("region", { name: "メインの工程" })
+    expect(within(line).getAllByRole("listitem")).toHaveLength(3)
+    expect(line.textContent).toContain("架空の着手")
+    expect(line.textContent).toContain("レーン 2本決着 0")
+    expect(within(line).queryByRole("region", { name: /の手元$/ })).toBeNull()
+
+    click(within(line).getByRole("button", { name: /レーン 2本/ }))
+
+    expect(within(line).getByRole("region", { name: "レーン 2本 の手元" }).textContent).toContain(
+      "tu-main",
+    )
+  })
+
+  it("「メイン」を選ぶと「メイン」の行の場所にメインの工程表が開き、下の1行は消える", () => {
+    renderStrip([...BOTH_RUNNING, requestEvent(), plan(1)])
+    const list = openSteps()
+    expect(laneRowsOf(list)).toEqual([
+      ["メイン", true],
+      ["T-a", false],
+      ["T-b", false],
+    ])
+    expect(within(list).queryByRole("region", { name: "メインの工程" })).toBeNull()
+
+    click(within(list).getByRole("button", { name: /^T-a / }))
+    expect(laneRowsOf(list)).toEqual([
+      ["メイン", false],
+      ["T-a", true],
+      ["T-b", false],
+    ])
+    expect(within(list).getByRole("region", { name: "メインの工程" })).toBeTruthy()
+
+    click(within(list).getByRole("button", { name: /^メイン / }))
+    expect(within(list).getByRole("region", { name: "メイン の工程表" })).toBeTruthy()
+    expect(within(list).queryByRole("region", { name: "メインの工程" })).toBeNull()
   })
 
   it("開いた面の頭にレーンの数の札を出さない", () => {
@@ -146,11 +272,13 @@ describe("WorkStrip のレーン", () => {
     renderStrip(BOTH_RUNNING)
 
     const list = openSteps()
-    const merge = within(list).getByText("架空のマージ").closest("li")
-    const prep = within(list).getByText("架空の着手").closest("li")
+    const line = within(list).getByRole("region", { name: "メインの工程" })
 
-    expect(merge?.getAttribute("aria-current")).toBeNull()
-    expect(prep?.getAttribute("aria-current")).toBeNull()
+    expect(
+      [...line.querySelectorAll("[data-main-stage]")].map((stage) =>
+        stage.getAttribute("data-stage-state"),
+      ),
+    ).toEqual(["done", "current", "upcoming"])
   })
 
   it("狭い画面の「手順」の口は山形だけにし、板の頭にレーンの数を出す", () => {
@@ -234,7 +362,7 @@ describe("WorkStrip のレーン", () => {
     expect(strip.querySelector("[data-work-strip-now]")?.textContent).toContain("tu-main")
 
     const list = openSteps()
-    expect(within(list).queryByRole("region", { name: /^T-. の図$/ })).toBeNull()
+    expect(within(list).queryByRole("region", { name: /の工程表$/ })).toBeNull()
     expect(
       within(list).getByRole("button", { name: "T-a 架空の索引の作り直し、止めた" }),
     ).toBeTruthy()

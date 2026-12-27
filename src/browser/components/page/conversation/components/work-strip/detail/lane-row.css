@@ -1,20 +1,16 @@
-/* レーンの1行の列の並べ方。行ごとに別の要素でも列の左端がそろうよう、列の幅を中身に依らず面の幅と `--lane-id-chars`（並べる側が渡す最長の ID の字数）だけで決める。
-   小さな下線の色は `.work-strip-segment-line` の状態ごとの色と同じで、動きは付けない。
-   区間の状態は `data-row-segment` に置き、帯の下線の `data-segment-state` と取り違えない。 */
+/* レーンの1行の列の並べ方。行ごとに別の要素でも列の左端がそろうよう、列の幅を中身に依らず面の幅と `--lane-id-chars`（並べる側が渡す最長の ID の字数）だけで決める。 */
 .work-strip-lane-row {
   display: grid;
   grid-template-columns:
-    13px
+    14px
     calc((var(--lane-id-chars, 7) + 0.5) * 1ch)
-    minmax(3rem, 12rem)
-    minmax(1.5rem, 7rem)
-    minmax(3rem, 9.5rem)
-    minmax(2rem, 6rem)
-    1.75rem;
-  gap: var(--inline-control);
+    minmax(0, 1fr)
+    minmax(0, 15em)
+    34px;
+  gap: 0 var(--inline-control);
   align-items: center;
   box-sizing: border-box;
-  max-inline-size: 100%;
+  inline-size: 100%;
   color: var(--ink);
   white-space: nowrap;
 }
@@ -31,17 +27,13 @@
   font-family: var(--font-mono);
 }
 .work-strip-lane-row-title,
-.work-strip-lane-row-phase,
-.work-strip-lane-row-role {
+.work-strip-lane-row-phase {
   min-inline-size: 0;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 .work-strip-lane-row-phase {
-  font-weight: 700;
-}
-.work-strip-lane-row-role {
-  color: var(--ink-quiet);
+  color: var(--ink-soft);
 }
 .work-strip-lane-row-position {
   color: var(--ink-quiet);
@@ -49,37 +41,22 @@
   font-variant-numeric: tabular-nums;
   text-align: end;
 }
-.work-strip-lane-row[data-status="merged"] > .work-strip-lane-row-id,
-.work-strip-lane-row[data-status="merged"] > .work-strip-lane-row-title,
-.work-strip-lane-row[data-status="merged"] > .work-strip-lane-row-phase {
+.work-strip-lane-row[data-status="merged"] > .work-strip-lane-row-title {
   color: var(--ink-quiet);
 }
-.work-strip-lane-row-track {
-  display: flex;
-  gap: var(--stack-tight);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.work-strip-lane-row-segment {
-  flex: 1;
-  block-size: 3px;
-  border-radius: var(--radius-pill);
-  background: color-mix(in srgb, var(--ink) 12%, transparent);
-}
-.work-strip-lane-row-segment[data-row-segment="done"] {
-  background: color-mix(in srgb, var(--accent) 62%, transparent);
-}
-.work-strip-lane-row-segment[data-row-segment="current"],
-.work-strip-lane-row-segment[data-row-segment="asking"] {
-  block-size: 5px;
-  background: color-mix(in srgb, var(--accent) 22%, transparent);
-}
-.work-strip-lane-row-segment[data-row-segment="asking"] {
-  background: color-mix(in srgb, var(--state-warn) 72%, transparent);
-}
-.work-strip-lane-row-track[data-settle="stopped"]
-  > .work-strip-lane-row-segment[data-row-segment="current"] {
-  background: color-mix(in srgb, var(--ink) 12%, transparent);
-  box-shadow: inset 0 0 0 1px var(--ink-quiet);
+/* 今のフェーズの名前を2行目へ送る。 */
+@container (inline-size < 560px) {
+  .work-strip-lane-row {
+    grid-template-columns:
+      14px
+      calc((var(--lane-id-chars, 7) + 0.5) * 1ch)
+      minmax(0, 1fr)
+      34px;
+  }
+  .work-strip-lane-row-phase {
+    grid-area: 2 / 2 / auto / 4;
+  }
+  .work-strip-lane-row-position {
+    grid-area: 1 / 4 / span 2;
+  }
 }

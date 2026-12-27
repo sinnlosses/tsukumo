@@ -248,28 +248,28 @@ test.describe("進み具合のプログレスバー", () => {
     const toggle = strip.getByRole("button", { name: "手順", exact: true })
     await toggle.click()
     const list = room.page.getByRole("region", { name: "依頼の手順" })
-    const openLane = list.getByRole("region", { name: "T-a の図" })
+    const openLane = list.getByRole("region", { name: "T-a の工程表" })
     const foldedLane = list.getByRole("button", { name: "T-b 架空の並び順を調整する、止めた" })
     await expect(openLane).toBeVisible()
     await expect(foldedLane).toBeVisible()
     expect((await boxOf(openLane)).bottom).toBeLessThanOrEqual((await boxOf(foldedLane)).top)
     await room.page.keyboard.press("ArrowDown")
     await expect(selected).toHaveAttribute("aria-label", /^T-b、/u)
-    await expect(list.getByRole("region", { name: "T-b の図" })).toBeVisible()
+    await expect(list.getByRole("region", { name: "T-b の工程表" })).toBeVisible()
     await room.page.keyboard.press("ArrowUp")
     await expect(selected).toHaveAttribute("aria-label", /^T-a、/u)
     await expect(openLane).toBeVisible()
 
     await tabB.click()
     await expect(selected).toHaveAttribute("aria-label", /^T-b、止めた、/u)
-    await expect(list.getByRole("region", { name: "T-b の図" })).toBeVisible()
+    await expect(list.getByRole("region", { name: "T-b の工程表" })).toBeVisible()
     await expect(tabB).toBeFocused()
     await tabB.press("ArrowLeft")
     await expect(selected).toHaveAttribute("aria-label", /^T-a、/u)
     await expect(openLane).toBeVisible()
   })
 
-  test("新しい依頼が届いても、前の依頼のレーンは区分の見出しの下に残り、段の名前はレーンのワークプランの名前で出て、マージ待ちのレーンを開くと図が出る", async ({
+  test("新しい依頼が届いても、前の依頼のレーンは区分の見出しの下に残り、フェーズの名前はレーンのワークプランの名前で出て、マージ待ちのレーンを開くと工程表が出る", async ({
     run,
   }) => {
     const room = await run.open({
@@ -310,9 +310,9 @@ test.describe("進み具合のプログレスバー", () => {
     await strip.getByRole("button", { name: "手順", exact: true }).click()
     const list = room.page.getByRole("region", { name: "依頼の手順" })
     await expect(list.getByRole("region", { name: "前の依頼のレーン" })).toBeVisible()
-    await list.locator('[data-lane="T-c"] > div').click()
+    await list.getByRole("button", { name: /^T-c / }).click()
     await expect(selected).toHaveAttribute("aria-label", /^T-c、マージ待ち、/u)
-    const openLane = list.getByRole("region", { name: "T-c の図" })
+    const openLane = list.getByRole("region", { name: "T-c の工程表" })
     await expect(openLane).toContainText("架空の送り出し")
     await expect(openLane).not.toContainText("ship")
   })

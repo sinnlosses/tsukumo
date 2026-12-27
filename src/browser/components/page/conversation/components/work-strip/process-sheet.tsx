@@ -8,7 +8,6 @@ import { CheckIcon, CloseIcon, ReturnIcon } from "../../../../ui/icon/icon.tsx"
 import { RowButton } from "../../../../ui/row-button/row-button.tsx"
 import { Text, type TextTone, type TextWeight } from "../../../../ui/text/text.tsx"
 import { VisuallyHidden } from "../../../../ui/visually-hidden/visually-hidden.tsx"
-import { MAIN_DIAGRAM_SCOPE } from "../../stores/work-strip-step-list.ts"
 import { BandMark, TAIL_TONE } from "./agent-band.tsx"
 import type { AgentBand } from "./domain/band-group.ts"
 import { type AgentKey, isSameAgent } from "./domain/process-sheet-hand.ts"
@@ -29,7 +28,7 @@ const STATE_WORD = {
   upcoming: "これから",
 } satisfies Record<StageState, string>
 
-const NAME_LOOK = {
+export const NAME_LOOK = {
   done: { tone: "ink-soft", weight: "normal" },
   skipped: { tone: "ink-soft", weight: "normal" },
   current: { tone: "ink", weight: "bold" },
@@ -99,19 +98,47 @@ export function ProcessSheetBoard(props: {
           </ol>
         </section>
       )}
-      {loose !== undefined && (
-        <div className={styles["process-sheet-loose"]}>
-          <Collapsible
-            key={String(loose.open)}
-            defaultOpen={loose.open}
-            textSize="label"
-            trigger={`フェーズの外の手順 ${String(loose.hand.total)}`}
-          >
-            <StageHandBody hand={loose.hand} label="フェーズの外" onExpand={steps.onExpandHand} />
-          </Collapsible>
-        </div>
-      )}
+      {loose !== undefined && <LooseSteps loose={loose} onExpandHand={steps.onExpandHand} />}
     </>
+  )
+}
+
+export function LooseSteps(props: {
+  readonly loose: NonNullable<ProcessSheet["loose"]>
+  readonly onExpandHand: (key: string) => void
+}): ReactElement {
+  const { loose } = props
+  return (
+    <div className={styles["process-sheet-loose"]}>
+      <Collapsible
+        key={String(loose.open)}
+        defaultOpen={loose.open}
+        textSize="label"
+        trigger={`フェーズの外の手順 ${String(loose.hand.total)}`}
+      >
+        <StageHandBody hand={loose.hand} label="フェーズの外" onExpand={props.onExpandHand} />
+      </Collapsible>
+    </div>
+  )
+}
+
+export function StageMark(props: { readonly state: StageState }): ReactElement {
+  const { state } = props
+  return (
+    <span className={styles["process-sheet-mark"]} data-state={state}>
+      <span aria-hidden="true" className={styles["process-sheet-mark-shape"]}>
+        {(state === "done" || state === "skipped") && <CheckIcon />}
+        {(state === "current" || state === "asking") && (
+          <span className={styles["process-sheet-dot"]} />
+        )}
+        {state === "stopped" && <span className={styles["process-sheet-square"]} />}
+        {state === "failed" && <CloseIcon />}
+        {state === "upcoming" && <span className={styles["process-sheet-ring"]} />}
+      </span>
+      {STATE_WORD[state] !== "" && (
+        <VisuallyHidden element="span">{STATE_WORD[state]} </VisuallyHidden>
+      )}
+    </span>
   )
 }
 
@@ -203,26 +230,6 @@ function RowFace(props: {
         {props.duration}
       </Text>
     </>
-  )
-}
-
-function StageMark(props: { readonly state: StageState }): ReactElement {
-  const { state } = props
-  return (
-    <span className={styles["process-sheet-mark"]} data-state={state}>
-      <span aria-hidden="true" className={styles["process-sheet-mark-shape"]}>
-        {(state === "done" || state === "skipped") && <CheckIcon />}
-        {(state === "current" || state === "asking") && (
-          <span className={styles["process-sheet-dot"]} />
-        )}
-        {state === "stopped" && <span className={styles["process-sheet-square"]} />}
-        {state === "failed" && <CloseIcon />}
-        {state === "upcoming" && <span className={styles["process-sheet-ring"]} />}
-      </span>
-      {STATE_WORD[state] !== "" && (
-        <VisuallyHidden element="span">{STATE_WORD[state]} </VisuallyHidden>
-      )}
-    </span>
   )
 }
 
@@ -341,7 +348,7 @@ function Crew(props: {
           className={styles["process-sheet-badge"]}
           hover="self"
           onClick={() => {
-            steps.onUnfoldColumn(MAIN_DIAGRAM_SCOPE, stageKey)
+            steps.onUnfoldStage(stageKey)
           }}
         >
           <Text element="span" size="label" tone="inherit" weight="normal" className="">

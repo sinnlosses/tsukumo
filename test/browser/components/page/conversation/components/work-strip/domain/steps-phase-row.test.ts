@@ -1,146 +1,84 @@
 import { describe, expect, it } from "vitest"
 
-import {
-  type StepsPhaseSlotSource,
-  type StepsPhaseSource,
-  stepsPhaseRowsOf,
-} from "../../../../../../../../src/browser/components/page/conversation/components/work-strip/domain/steps-phase-row.ts"
+import { stepsPhaseRowsOf } from "../../../../../../../../src/browser/components/page/conversation/components/work-strip/domain/steps-phase-row.ts"
+import type { PhaseRecap } from "../../../../../../../../src/browser/components/page/conversation/domain/phase-recap.ts"
+import type { CurrentWorkStepGroup } from "../../../../../../../../src/browser/features/current-work/current-work-step.ts"
 import type {
-  CurrentWorkStep,
-  CurrentWorkStepGroup,
-} from "../../../../../../../../src/browser/features/current-work/current-work-step.ts"
+  WorkSegmentState,
+  WorkStripSegment,
+} from "../../../../../../../../src/shared/session/work-segment.ts"
 
-function phase(index: number, overrides: Partial<StepsPhaseSource> = {}): StepsPhaseSource {
+function segment(
+  indexes: readonly number[],
+  state: WorkSegmentState,
+  skipped = false,
+): WorkStripSegment {
   return {
-    index,
-    name: `架空のフェーズ${String(index)}`,
-    mark: String(index + 1),
-    state: "upcoming",
-    skipped: false,
-    duration: { kind: "unknown" },
-    summary: "",
-    ...overrides,
+    key: `segment-${String(indexes[0])}`,
+    state,
+    label: "架空の読み上げ",
+    phases: indexes.map((index) => ({
+      index,
+      name: `架空のフェーズ${String(index)}`,
+      mark: String(index + 1),
+      state,
+      skipped,
+      recapKey: `key-${String(index)}`,
+    })),
+    spanName: "",
+    parallelLabel: "",
   }
 }
 
-function slot(
-  phases: readonly StepsPhaseSource[],
-  overrides: Partial<StepsPhaseSlotSource> = {},
-): StepsPhaseSlotSource {
-  return { spanName: "", parallelLabel: "", phases, ...overrides }
-}
+const recapsOf = (seconds: Readonly<Record<string, number>>): ReadonlyMap<string, PhaseRecap> =>
+  new Map(
+    Object.entries(seconds).map(([key, value]) => [
+      key,
+      { duration: { kind: "known", milliseconds: value * 1000 }, summary: "" },
+    ]),
+  )
 
-function step(key: string, failed = false): CurrentWorkStep {
-  return {
-    key,
-    label: `Bash: ${key}`,
-    nested: false,
-    status: failed
-      ? {
-          kind: "failed",
-          output: { head: "架空の出力", omittedLength: 0 },
-          finishedAt: { kind: "restored" },
-        }
-      : { kind: "done", finishedAt: { kind: "restored" } },
-    failure: failed
-      ? { kind: "failed", outputText: "架空の出力", inputText: "{}" }
-      : { kind: "none" },
-  }
-}
-
-function group(
-  key: string,
-  indexes: readonly number[] | undefined,
-  steps: readonly CurrentWorkStep[],
-): CurrentWorkStepGroup {
-  return {
-    key,
-    heading:
-      indexes === undefined
-        ? { kind: "none" }
-        : { kind: "phase", spanName: "", label: "架空", phaseIndexes: indexes },
-    steps,
-  }
-}
+const group = (key: string, indexes?: readonly number[]): CurrentWorkStepGroup => ({
+  key,
+  heading:
+    indexes === undefined
+      ? { kind: "none" }
+      : { kind: "phase", spanName: "", label: "架空", phaseIndexes: indexes },
+  steps: [],
+})
 
 describe("stepsPhaseRowsOf", () => {
-  it("手順の無いフェーズも含め、全フェーズを並びの順に1行ずつ出す。これからのフェーズは手順も所要も持たない", () => {
-    const { rows } = stepsPhaseRowsOf(
+  it("手順の無いフェーズも含めて1行ずつ持ち、所要は今のフェーズなら「〜」付き、まだ・飛ばした・測れなければ空", () => {
+    const rows = stepsPhaseRowsOf(
       [
-        slot([
-          phase(0, { state: "done", mark: "✓", duration: { kind: "known", milliseconds: 48000 } }),
-        ]),
-        slot([phase(1, { state: "current", duration: { kind: "known", milliseconds: 20000 } })]),
-        slot([phase(2)]),
+        segment([0], "done"),
+        segment([1], "done", true),
+        segment([2], "done"),
+        segment([3], "current"),
+        segment([4], "upcoming"),
       ],
-      [group("g1", [1], [step("s1")])],
-    )
-
-    expect(rows.map((row) => [row.name, row.mark, row.duration, row.stepCount])).toEqual([
-      ["架空のフェーズ0", "✓", "48秒", 0],
-      ["架空のフェーズ1", "2", "20秒〜", 1],
-      ["架空のフェーズ2", "3", "", 0],
-    ])
-  })
-
-  it("まとめは済んだ行にだけ写る", () => {
-    const { rows } = stepsPhaseRowsOf(
-      [
-        slot([phase(0, { state: "done", summary: "架空のまとめ" })]),
-        slot([phase(1, { state: "current", summary: "架空のまとめ" })]),
-      ],
+      recapsOf({ "key-0": 48, "key-1": 1, "key-3": 20 }),
       [],
     )
 
-    expect(rows.map((row) => row.summary)).toEqual(["架空のまとめ", ""])
-  })
-
-  it("飛ばしたフェーズは所要を出さず印を持ち越し、並列のフェーズと群の名は先頭の行だけが持つ", () => {
-    const { rows } = stepsPhaseRowsOf(
-      [
-        slot(
-          [
-            phase(0, {
-              state: "done",
-              skipped: true,
-              mark: "/",
-              duration: { kind: "known", milliseconds: 1000 },
-            }),
-          ],
-          {
-            spanName: "前",
-          },
-        ),
-        slot([phase(1), phase(2)], { parallelLabel: "並列 2" }),
-      ],
-      [],
-    )
-
-    expect(
-      rows.map((row) => [row.mark, row.skipped, row.duration, row.spanName, row.parallelLabel]),
-    ).toEqual([
-      ["/", true, "", "前", ""],
-      ["2", false, "", "", "並列 2"],
-      ["3", false, "", "", ""],
+    expect(rows.map((row) => [row.phaseIndex, row.duration])).toEqual([
+      [0, "48秒"],
+      [1, ""],
+      [2, ""],
+      [3, "20秒〜"],
+      [4, ""],
     ])
   })
 
-  it("並列のフェーズをまたぐ群は先頭の行に1回だけ付け、行に付かない群は rest に残す", () => {
-    const shared = group("g", [1, 2], [step("a")])
-    const before = group("before", undefined, [step("b")])
-    const { rows, rest } = stepsPhaseRowsOf(
-      [slot([phase(1, { state: "current" }), phase(2, { state: "current" })])],
-      [shared, before],
-    )
+  it("並列のフェーズをまたぐ群は先頭のフェーズに1回だけ、小見出しを外して付ける。どのフェーズでもない群は付けない", () => {
+    const rows = stepsPhaseRowsOf([segment([1, 2], "current")], new Map(), [
+      group("shared", [1, 2]),
+      group("before"),
+    ])
 
-    expect(rows.map((row) => row.groups.map((g) => g.key))).toEqual([["g"], []])
-    expect(rows[0]?.groups[0]?.heading.kind).toBe("none")
-    expect(rest.map((g) => g.key)).toEqual(["before"])
-  })
-
-  it("ワークプランの無い依頼は行を持たず、群をそのまま rest に返す", () => {
-    const groups = [group("g", undefined, [step("a")])]
-
-    expect(stepsPhaseRowsOf([], groups)).toEqual({ rows: [], rest: groups })
+    expect(rows.map((row) => row.groups)).toEqual([
+      [{ key: "shared", heading: { kind: "none" }, steps: [] }],
+      [],
+    ])
   })
 })

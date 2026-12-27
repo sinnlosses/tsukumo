@@ -9,6 +9,7 @@
   /* 上の余白は貼り付く頭が持つ。転がす器に上の余白があると、貼り付きはその内側で止まり、
      器の端と頭の間を中身が通って見える。 */
   padding-inline: var(--gutter-region);
+  container-type: inline-size;
   overflow-y: auto;
   color: var(--ink-soft);
   font-size: var(--font-secondary);
@@ -42,34 +43,14 @@
 .work-strip-phase-times {
   padding-top: var(--stack-group);
 }
-/* フェーズの行の並び（縦の `Stepper`）。行の下に、そのフェーズの手順を畳みか開きで置く。 */
-.work-strip-plan {
-  padding: 0 var(--inline-control);
-}
-.work-strip-plan-time {
-  flex: none;
-  font-family: var(--font-mono);
-  font-size: var(--font-label);
-}
-/* 題の下に置く、まとめと「手順 n」。 */
-.work-strip-plan-body {
-  display: flex;
-  flex-direction: column;
-  gap: var(--stack-tight);
-  color: var(--ink-quiet);
-}
-/* 頭は、面の中で転がしても上に貼り付く。地を塗って、下を通る中身を隠す。 */
+/* 面の上の余白。面の中で転がしても上に貼り付き、地を塗って、下を通る中身を隠す。 */
 .work-strip-steps-head {
   position: sticky;
   inset-block-start: 0;
   z-index: 1;
-  display: flex;
-  justify-content: space-between;
   margin: 0;
   padding: var(--stack-block) var(--inline-control) 0;
   background: var(--surface);
-  color: var(--ink-quiet);
-  font-size: var(--font-label);
 }
 /* 根の上端の帯。いつも面の上端に貼り付く頭に重ねて描く（器の影や地で描くと頭の地に隠れ、根の子にすると並びの隙間が増える）。
    左右は器の横の余白と同じトークンで延ばし、面の端まで届かせる。2値のトークンを calc に渡すと宣言ごと無効になる。 */
@@ -80,21 +61,4 @@
   inset-inline: calc(-1 * var(--gutter-region));
   block-size: 3px;
   background: var(--accent);
-}
-.work-strip-plan-summary {
-  margin: 0;
-  color: var(--ink-quiet);
-  line-height: 1.5;
-}
-.work-strip-plan-fold {
-  display: flex;
-  margin: 0;
-  padding: 0 var(--inline-control);
-  color: var(--ink-quiet);
-}
-.work-strip-plan-note {
-  font-size: var(--font-label);
-}
-.work-strip-plan-more {
-  align-self: flex-start;
 }

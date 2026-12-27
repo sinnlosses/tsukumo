@@ -1,14 +1,13 @@
-// 進み具合のプログレスバーの「手順」で開く全体の詳細の中身を組む。開いているときだけ、行と手順の群を組む。
+// 進み具合のプログレスバーの「手順」で開く全体の詳細の中身を組む。開いているときだけ、工程表とレーンの並びを組む。
 
 import type { BackgroundTask } from "../../../../../../../shared/session-driver/background-task.ts"
 import type { TaskId } from "../../../../../../../shared/session-driver/task-id.ts"
 import type { LaneTaskId } from "../../../../../../../shared/session/lane.ts"
 import type { ModelEffortSupport } from "../../../../../../../shared/session/session-event-setting.ts"
-import type { DelegatedRange } from "../../../../../../../shared/session/work-plan.ts"
 import type { WorkStripSegment } from "../../../../../../../shared/session/work-segment.ts"
 import type { WorkStripResult } from "../../../../../../../shared/session/work-strip-status.ts"
 import type { WorkflowRun } from "../../../../../../../shared/session/workflow-run.ts"
-import { LANE_STATUS_LOOK, type LaneView } from "../../../../../../domain/lane-view.ts"
+import type { LaneView } from "../../../../../../domain/lane-view.ts"
 import type { PhaseTimesView } from "../../../../../../domain/report/report-phase-time.ts"
 import type { TurnStep } from "../../../../../../domain/turn-step.ts"
 import { workflowBoxStateOf } from "../../../../../../domain/workflow-box-state.ts"
@@ -16,91 +15,82 @@ import {
   currentWorkStepGroups,
   toBackgroundListView,
   type CurrentWorkBackgroundList,
-  type CurrentWorkStepGroup,
 } from "../../../../../../features/current-work/current-work-step.ts"
 import type { PhaseRecap } from "../../../domain/phase-recap.ts"
 import {
-  type DiagramScope,
-  MAIN_DIAGRAM_SCOPE,
-  type OpenedStage,
-  type SelectedWorkflowAgent,
+  MAIN_SHEET,
+  type SheetOwner,
+  type SheetTouch,
+  sheetTouchOf,
   type StepsLanding,
-  unfoldedColumnsOf,
-  type UnfoldedWorkflowColumn,
 } from "../../../stores/work-strip-step-list.ts"
 import {
   laneDiagramsOf,
   type WorkStripLaneDiagrams,
   type WorkStripSectioning,
 } from "./lane-diagram.ts"
-import { type ProcessSheet, processSheetOf } from "./process-sheet.ts"
-import { phaseRowSlotOf, type StepsPhaseRow, stepsPhaseRowsOf } from "./steps-phase-row.ts"
-import { type StepsPlanItem, stepsPlanCardOf } from "./steps-plan-card.ts"
+import { type MainLine, mainLineOf } from "./main-line.ts"
+import { type ProcessSheet, processSheetOf, type SheetOpening } from "./process-sheet.ts"
 
-/** 全体の詳細が開いているか。`landing` は開いた面をどこへ連れていくか。 */
+/** 全体の詳細が開いているか。`landing` は開いた面をどこへ連れていくか。`openedOwner` は全部のレーンが決着したあとに押して開いた1つ。 */
 export type WorkStripStepsList =
   | { readonly kind: "closed" }
   | {
       readonly kind: "open"
       readonly landing: StepsLanding
-      readonly doneExpanded: boolean
-      readonly stepsExpanded: boolean
-      readonly openedStage: OpenedStage
-      readonly expandedHand?: string
-      readonly unfoldedWorkflowColumns: readonly UnfoldedWorkflowColumn[]
-      readonly openedWorkflowRuns: readonly TaskId[]
-      readonly selectedWorkflowAgent: SelectedWorkflowAgent
+      readonly touch?: SheetTouch
+      readonly openedOwner?: SheetOwner
     }
 
 /**
- * 詳細の頭の図。`sheet` はレーンの無い依頼の工程表、
- * `lanes` はレーンのある依頼のレーンの図（開始の順）と最下部の手元。
+ * 詳細の中身。`sheet` はレーンの無い依頼の工程表、`lanes` はレーンのある依頼のレーンの並び。
+ * `mainLine` はその下のメインの工程で、メインの工程表を「メイン」の行の場所に開いているあいだは無い。
  */
 export type WorkStripDiagrams =
   | { readonly kind: "sheet"; readonly sheet: ProcessSheet }
-  | ({ readonly kind: "lanes" } & WorkStripLaneDiagrams)
+  | ({ readonly kind: "lanes"; readonly mainLine?: MainLine } & WorkStripLaneDiagrams)
 
 /**
- * 詳細が描くレーン。`none` はレーンの無い依頼。`shownRun` はプログレスバーに出ているレーンの実行（全部のレーンが決着してメインを出しているあいだは無い）、
- * `countedUntil` は段の所要を閉じる時刻。
+ * 詳細が描くレーン。`none` はレーンの無い依頼。`shown` はプログレスバーに出ているレーンか「メイン」（全部のレーンが決着したあとは無い）、
+ * `countedUntil` は行の所要を閉じる時刻。
  */
 export type WorkStripStepsLanes =
   | { readonly kind: "none" }
   | {
       readonly kind: "lanes"
       readonly views: readonly LaneView[]
-      readonly shownRun?: TaskId
+      readonly shown?: SheetOwner
       readonly countedUntil: number
       readonly sectioning: WorkStripSectioning
     }
 
+/** 開いている工程表1つで、行・担当・手元を押したときの動き。 */
+export type SheetPress = {
+  readonly onExpandDone: () => void
+  readonly onUnfoldStage: (key: string) => void
+  readonly onAgentPress: (run: TaskId, index: number) => void
+  readonly onOpenStage: (key: string) => void
+  /** 今の行のほかに開いた行を閉じる。 */
+  readonly onCloseStage: () => void
+  readonly onExpandHand: (key: string) => void
+}
+
 /** 「手順」の口と、押すと重なって開く依頼の全体の詳細。 */
-export type WorkStripSteps = {
+export type WorkStripSteps = SheetPress & {
   readonly list: WorkStripStepsList
   readonly onToggle: () => void
-  readonly onExpandDone: () => void
-  readonly onExpandSteps: () => void
   /** 開いていないときは中身が無い（行の無い工程表か、空のレーンの並び）。 */
   readonly diagrams: WorkStripDiagrams
-  readonly onUnfoldColumn: (scope: DiagramScope, column: string) => void
-  readonly onOpenRun: (taskId: TaskId) => void
+  /** 「メインの工程」の項を開く。閉じるのは `onCloseStage`。 */
+  readonly onOpenMainStage: (key: string) => void
+  /** 全部のレーンが決着したあとに、畳んだ行を押して開く。 */
+  readonly onOpenSheet: (owner: SheetOwner) => void
   readonly onPickLane: (taskId: LaneTaskId) => void
-  readonly onAgentPress: (taskId: TaskId, index: number) => void
-  /** 工程表の行を開く。 */
-  readonly onOpenStage: (key: string) => void
-  /** 工程表の、今の行のほかに開いた行を閉じる。 */
-  readonly onCloseStage: () => void
-  /** 工程表の手元の手順を全部出す。 */
-  readonly onExpandHand: (key: string) => void
   /** レーンの数「2 レーン」。工程表の依頼は空。 */
   readonly phaseCountLabel: string
-  /** 並べる項目（済んだ n フェーズの畳み・フェーズの行・ほか n フェーズ）。工程表の依頼は空。 */
-  readonly card: readonly StepsPlanItem[]
-  /** どの行にも付かない手順の群。工程表の依頼は、工程表の `loose` が持つので空。 */
-  readonly rest: readonly CurrentWorkStepGroup[]
-  /** 済んだ姿のときだけ末尾に出す、最終レポートのフェーズごとの所要時間。作業中は `none`。 */
+  /** 済んだ姿のときだけ出す、最終レポートのフェーズごとの所要時間。作業中は `none`。 */
   readonly phaseTimes: PhaseTimesView
-  /** 実行中の手順と依頼の手順の間に出す「バックグラウンドタスク」の区画。 */
+  /** 「バックグラウンドタスク」の区画。 */
   readonly backgroundList: CurrentWorkBackgroundList
   /** 失敗したエージェントがいるか（閉じていても言う）。 */
   readonly hasFailedAgent: boolean
@@ -108,42 +98,46 @@ export type WorkStripSteps = {
   readonly elapsedLabel: string
 }
 
+/** 押したときの動き。どれも、いま開いている工程表の持ち主と組で返す。 */
+export type StepsActions = {
+  readonly onToggle: () => void
+  readonly onPickLane: (taskId: LaneTaskId) => void
+  readonly onOpenSheet: (owner: SheetOwner) => void
+  readonly sheetPressOf: (owner: SheetOwner) => SheetPress & Pick<WorkStripSteps, "onOpenMainStage">
+}
+
 /**
- * 詳細の材料。`segments`・`recaps`・`steps`・`phaseIds`・`delegatedRange` はメインのワークプランと依頼の手順のもの。
+ * 詳細の材料。`segments`・`recaps`・`steps`・`phaseIds` はメインのワークプランと依頼の手順のもの。`segments` は `ProcessSheetSource` の `segments`。
  * `cwd` は会話の作業ディレクトリで、メインの手順の対象のパスの基準。`models` はモデルの表示名を引く表。
- * `sheetSegments` は `ProcessSheetSource` の `segments`。
  */
 type StepsInput = {
   readonly result: WorkStripResult
-  readonly sheetSegments: readonly WorkStripSegment[]
+  readonly segments: readonly WorkStripSegment[]
   readonly cwd?: string
   readonly list: WorkStripStepsList
   readonly steps: readonly TurnStep[]
-  readonly segments: readonly WorkStripSegment[]
   readonly recaps: ReadonlyMap<string, PhaseRecap>
   readonly finished: boolean
   readonly phaseTimes: PhaseTimesView
   readonly backgroundTasks: readonly BackgroundTask[]
   readonly workflowRuns: readonly WorkflowRun[]
   readonly phaseIds: readonly string[]
-  readonly delegatedRange: DelegatedRange
   readonly lanes: WorkStripStepsLanes
   readonly models: readonly ModelEffortSupport[]
   readonly now: number
   readonly elapsedLabel: string
-  readonly onToggle: () => void
-  readonly onExpandDone: () => void
-  readonly onExpandSteps: () => void
-  readonly onUnfoldColumn: (scope: DiagramScope, column: string) => void
-  readonly onOpenRun: (taskId: TaskId) => void
-  readonly onPickLane: (taskId: LaneTaskId) => void
-  readonly onAgentPress: (taskId: TaskId, index: number) => void
-  readonly onOpenStage: (key: string) => void
-  readonly onCloseStage: () => void
-  readonly onExpandHand: (key: string) => void
+  readonly actions: StepsActions
 }
 
-/** 図にしないエージェント0件の実行は、工程表に出ないのでバックグラウンドタスクの区画に残す。 */
+type OpenList = Extract<WorkStripStepsList, { readonly kind: "open" }>
+
+const CLOSED_SHEET = {
+  planned: false,
+  stages: [],
+  outside: [],
+} as const satisfies ProcessSheet
+
+/** 工程表に出ない、エージェント0件の実行は、バックグラウンドタスクの区画に残す。 */
 export function workStripStepsOf(input: StepsInput): WorkStripSteps {
   const { list, lanes } = input
   if (lanes.kind === "lanes") {
@@ -153,156 +147,142 @@ export function workStripStepsOf(input: StepsInput): WorkStripSteps {
     input.workflowRuns.filter((run) => run.agents.length > 0).map((run) => run.taskId),
   )
   return {
-    ...sharedStepsOf(input),
-    diagrams: { kind: "sheet", sheet: list.kind === "open" ? sheetOf(input, list) : CLOSED_SHEET },
+    ...sharedStepsOf(input, MAIN_SHEET),
+    diagrams: {
+      kind: "sheet",
+      sheet:
+        list.kind === "open"
+          ? mainSheetOf(input, input.workflowRuns, openingOf(list, MAIN_SHEET, "open"))
+          : CLOSED_SHEET,
+    },
     phaseCountLabel: "",
-    card: [],
-    rest: [],
     backgroundList: toBackgroundListView(
       input.backgroundTasks.filter((task) => !sheetRuns.has(task.taskId)),
     ),
   }
 }
 
-const CLOSED_SHEET = {
-  planned: false,
-  stages: [],
-  outside: [],
-} as const satisfies ProcessSheet
-
-function sheetOf(
+function mainSheetOf(
   input: StepsInput,
-  list: Extract<WorkStripStepsList, { readonly kind: "open" }>,
+  runs: readonly WorkflowRun[],
+  opening: SheetOpening,
 ): ProcessSheet {
-  const { selectedWorkflowAgent: selected } = list
   return processSheetOf({
-    segments: input.sheetSegments,
+    segments: input.segments,
     result: input.result,
     recaps: input.recaps,
     groups: currentWorkStepGroups(input.steps, input.cwd),
-    runs: input.workflowRuns,
+    runs,
     phaseIds: input.phaseIds,
     models: input.models,
     now: input.now,
-    opening: {
-      doneExpanded: list.doneExpanded,
-      stage: list.openedStage,
-      ...(selected.kind === "agent"
-        ? { agent: { run: selected.taskId, index: selected.index } }
-        : {}),
-      unfolded: unfoldedColumnsOf(list.unfoldedWorkflowColumns, MAIN_DIAGRAM_SCOPE),
-      ...(list.expandedHand === undefined ? {} : { expandedHand: list.expandedHand }),
-      landsOnFailure: list.landing.kind === "failure",
-    },
+    opening,
   })
 }
 
-/** 図とメインの行の組み方に関わらず、口・畳みの操作・所要時間の帯・経過は同じ。 */
+/** 持ち主が `owner` の工程表が開いているときの、`sheet` の側の開閉。もう片方の側で行を開いているあいだは、こちらの行を閉じる。 */
+function openingOf(list: OpenList, owner: SheetOwner, sheet: "open" | "main"): SheetOpening {
+  const touch = sheetTouchOf(list.touch, owner)
+  const { stage } = touch
+  return {
+    doneExpanded: touch.doneExpanded,
+    stage:
+      stage.kind !== "stage"
+        ? stage
+        : stage.sheet === sheet
+          ? { kind: "stage", key: stage.key }
+          : { kind: "none" },
+    ...(touch.agent === undefined ? {} : { agent: touch.agent }),
+    unfolded: touch.unfoldedStages,
+    ...(touch.expandedHand === undefined ? {} : { expandedHand: touch.expandedHand }),
+    landsOnFailure: list.landing.kind === "failure",
+  }
+}
+
+/** レーンの有無に関わらず、口・押したときの動き・所要時間の帯・経過は同じ。 */
 function sharedStepsOf(
   input: StepsInput,
-): Omit<WorkStripSteps, "diagrams" | "phaseCountLabel" | "card" | "rest" | "backgroundList"> {
+  owner: SheetOwner,
+): Omit<WorkStripSteps, "diagrams" | "phaseCountLabel" | "backgroundList"> {
+  const { actions } = input
   return {
     list: input.list,
     hasFailedAgent: input.workflowRuns.some((run) =>
       run.agents.some((agent) => workflowBoxStateOf(agent, run.ended) === "failed"),
     ),
-    onToggle: input.onToggle,
-    onExpandDone: input.onExpandDone,
-    onExpandSteps: input.onExpandSteps,
-    onUnfoldColumn: input.onUnfoldColumn,
-    onOpenRun: input.onOpenRun,
-    onPickLane: input.onPickLane,
-    onAgentPress: input.onAgentPress,
-    onOpenStage: input.onOpenStage,
-    onCloseStage: input.onCloseStage,
-    onExpandHand: input.onExpandHand,
+    onToggle: actions.onToggle,
+    onPickLane: actions.onPickLane,
+    onOpenSheet: actions.onOpenSheet,
+    ...actions.sheetPressOf(owner),
     phaseTimes: input.phaseTimes,
     elapsedLabel: input.elapsedLabel,
   }
 }
 
-/** メインのワークプランのフェーズの行と、どの行にも付かない手順の群。閉じているあいだは組まない。 */
-function planRowsOf(input: StepsInput): ReturnType<typeof stepsPhaseRowsOf> {
-  return input.list.kind === "open"
-    ? stepsPhaseRowsOf(
-        input.segments.map((segment) => phaseRowSlotOf(segment, input.recaps)),
-        currentWorkStepGroups(input.steps, input.cwd),
-      )
-    : { rows: [], rest: [] }
-}
-
-function cardOf(input: StepsInput, rows: readonly StepsPhaseRow[]): readonly StepsPlanItem[] {
-  const { list } = input
-  return list.kind === "open"
-    ? stepsPlanCardOf({
-        rows,
-        finished: input.finished,
-        landing: list.landing,
-        doneExpanded: list.doneExpanded,
-        stepsExpanded: list.stepsExpanded,
-      })
-    : []
-}
-
-function laneGroupLabelOf(views: readonly LaneView[]): string {
-  const settled = views.filter((view) => LANE_STATUS_LOOK[view.status].settled).length
-  return `レーン ${String(views.length)} 本 · 決着 ${String(settled)}`
-}
-
-/**
- * レーンのある依頼の詳細。図はレーンの枝（{@link laneDiagramsOf}）で描き、メインの行からは id がレーンのタスク ID の行（図で描いた）を外して、その位置に `lanes` の項目を置く。
- * レーンでない実行は図にせず、バックグラウンドタスクの区画に残す。
- */
+/** レーンのある依頼の詳細。レーンでない実行は工程表に出さず、バックグラウンドタスクの区画に残す。 */
 function laneStepsOf(
   input: StepsInput,
   lanes: Extract<WorkStripStepsLanes, { readonly kind: "lanes" }>,
 ): WorkStripSteps {
   const { list } = input
-  const laneTaskIds = new Set<string>(lanes.views.map((view) => view.lane.taskId))
   const laneRuns = new Set<TaskId>(lanes.views.map((view) => view.lane.run))
-  const planRows = planRowsOf(input)
-  const isLaneRow = (row: StepsPhaseRow): boolean => {
-    const key = input.phaseIds[row.phaseIndex]
-    return key !== undefined && laneTaskIds.has(key)
-  }
-  const firstLaneRow = planRows.rows.findIndex(isLaneRow)
-  const card: readonly StepsPlanItem[] =
-    firstLaneRow < 0
-      ? cardOf(input, planRows.rows)
-      : [
-          ...cardOf(input, planRows.rows.slice(0, firstLaneRow)),
-          { kind: "lanes", label: laneGroupLabelOf(lanes.views) },
-          ...cardOf(
-            input,
-            planRows.rows.slice(firstLaneRow).filter((row) => !isLaneRow(row)),
-          ),
-        ]
   return {
-    ...sharedStepsOf(input),
+    ...sharedStepsOf(input, openOwnerOf(lanes, list) ?? MAIN_SHEET),
     diagrams:
       list.kind === "open"
-        ? {
-            kind: "lanes",
-            ...laneDiagramsOf({
-              views: lanes.views,
-              shownRun: lanes.shownRun,
-              workflowRuns: input.workflowRuns,
-              unfoldedWorkflowColumns: list.unfoldedWorkflowColumns,
-              openedWorkflowRuns: list.openedWorkflowRuns,
-              selectedWorkflowAgent: list.selectedWorkflowAgent,
-              finished: input.finished,
-              models: input.models,
-              now: input.now,
-              countedUntil: lanes.countedUntil,
-              sectioning: lanes.sectioning,
-            }),
-          }
-        : { kind: "lanes", lanes: [], sections: [] },
+        ? laneSheetsOf(input, lanes, list)
+        : { kind: "lanes", sections: [], press: "pick" },
     phaseCountLabel: `${String(lanes.views.length)} レーン`,
-    card,
-    rest: planRows.rest,
     backgroundList: toBackgroundListView(
       input.backgroundTasks.filter((task) => !laneRuns.has(task.taskId)),
     ),
+  }
+}
+
+/** 開く工程表の持ち主。ピルに出ているもの、無ければ押して開いたもの。どちらも無ければ、どれも開かない。 */
+function openOwnerOf(
+  lanes: Extract<WorkStripStepsLanes, { readonly kind: "lanes" }>,
+  list: WorkStripStepsList,
+): SheetOwner | undefined {
+  return lanes.shown ?? (list.kind === "open" ? list.openedOwner : undefined)
+}
+
+function laneSheetsOf(
+  input: StepsInput,
+  lanes: Extract<WorkStripStepsLanes, { readonly kind: "lanes" }>,
+  list: OpenList,
+): WorkStripDiagrams {
+  const open = openOwnerOf(lanes, list)
+  const owner = open ?? MAIN_SHEET
+  const mainOpen = open?.kind === "main" && lanes.sectioning.mainRow !== undefined
+  const lineOpening = openingOf(list, owner, "main")
+  const mainSheet = mainSheetOf(input, [], mainOpen ? openingOf(list, owner, "open") : lineOpening)
+  return {
+    kind: "lanes",
+    ...laneDiagramsOf({
+      views: lanes.views,
+      ...(lanes.shown === undefined ? {} : { shown: lanes.shown }),
+      ...(open === undefined ? {} : { open }),
+      opening: { ...openingOf(list, owner, "open"), landsOnFailure: false },
+      mainSheet,
+      workflowRuns: input.workflowRuns,
+      finished: input.finished,
+      models: input.models,
+      now: input.now,
+      countedUntil: lanes.countedUntil,
+      sectioning: lanes.sectioning,
+    }),
+    ...(mainOpen
+      ? {}
+      : {
+          mainLine: mainLineOf({
+            sheet: mainSheet,
+            segments: input.segments,
+            phaseIds: input.phaseIds,
+            views: lanes.views,
+            ...(lineOpening.stage.kind === "stage" ? { openKey: lineOpening.stage.key } : {}),
+            landsOnFailure: lineOpening.landsOnFailure && lineOpening.stage.kind === "untouched",
+          }),
+        }),
   }
 }

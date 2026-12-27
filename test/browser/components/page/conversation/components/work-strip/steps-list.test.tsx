@@ -48,7 +48,7 @@ const agentsOf = (lane: Lane, count: number): SessionEvent => ({
   },
 })
 
-/** 3本のレーンが実装にいて、最後に動いた T-b が表示中。T-a には帯が2本ある。 */
+/** 3本のレーンが実装にいて、最後に始まった T-c が表示中。T-a には担当が2つある。 */
 const THREE_LANES: readonly SessionEvent[] = [
   requestEvent(),
   MAIN_PLAN,
@@ -98,7 +98,7 @@ describe("「手順」の面のキー操作", () => {
     expect(pillLane()).toBe("T-a")
     press(list, "ArrowDown")
     expect(pillLane()).toBe("T-b")
-    expect(within(list).getByRole("region", { name: "T-b の図" })).toBeTruthy()
+    expect(within(list).getByRole("region", { name: "T-b の工程表" })).toBeTruthy()
     press(list, "ArrowDown")
     press(list, "ArrowDown")
     expect(pillLane()).toBe("T-c")
@@ -120,20 +120,25 @@ describe("「手順」の面のキー操作", () => {
     expect(pillLane()).toBe("T-b")
   })
 
-  it("←→ で開いたレーンの手元の持ち主が前後へ替わり、Esc で面が閉じる", () => {
+  it("←→ は、開いたレーンの担当の並びの中だけで手元を替え、Esc で面が閉じる", () => {
     const list = openSteps(THREE_LANES)
     press(list, "ArrowUp")
     press(list, "ArrowUp")
-    press(list, "ArrowUp")
+    expect(pillLane()).toBe("T-a")
     const before = handName(list)
-
     press(list, "ArrowLeft")
-    const left = handName(list)
     press(list, "ArrowRight")
-    const right = handName(list)
+    expect(handName(list)).toBe(before)
 
-    expect(new Set([before, left, right]).size).toBeGreaterThan(1)
-    expect(left).not.toBe(right)
+    const badges = within(within(list).getByRole("group", { name: "担当" })).getAllByRole("button")
+    act(() => {
+      badges[1]?.focus()
+    })
+    press(document.activeElement ?? list, "ArrowLeft")
+
+    expect(document.activeElement).toBe(badges[0])
+    expect(handName(list)).toBe("架空の実装役0 の手元")
+    expect(pillLane()).toBe("T-a")
     press(list, "Escape")
     expect(screen.queryByRole("region", { name: "依頼の手順" })).toBeNull()
   })
@@ -152,23 +157,16 @@ describe("「手順」の面のキー操作", () => {
     }
 
     expect(pillLane()).toBe("T-c")
-    expect(within(list).getByRole("region", { name: "T-c の図" })).toBeTruthy()
+    expect(within(list).getByRole("region", { name: "T-c の工程表" })).toBeTruthy()
     expect(handName(list)).toBe(hand)
     input.remove()
   })
 
-  it("下の一覧の空けた番号の位置に、レーンの群の1行（本数と決着の数）が出る", () => {
+  it("下端の案内の行は、レーンのある依頼で「開くレーン」「閉じる」だけを持つ", () => {
     const list = openSteps(THREE_LANES)
 
-    expect(within(list).getByText("レーン 3 本 · 決着 0")).toBeTruthy()
-    expect(within(list).getByText("架空のマージ")).toBeTruthy()
-  })
-
-  it("下端の案内の行は、レーンのある依頼で「開くレーン」「エージェント」「閉じる」を持つ", () => {
-    const list = openSteps(THREE_LANES)
-
-    const keys = within(list).getByText(/閉じる/).parentElement
-    expect(keys?.textContent).toContain("開くレーン")
-    expect(keys?.textContent).toContain("エージェント")
+    expect(within(list).getByText(/閉じる/).parentElement?.textContent).toBe(
+      "↑↓ 開くレーン Esc 閉じる",
+    )
   })
 })

@@ -1,14 +1,31 @@
-/* 「手順」の面の開いたレーンの見出し。枠と地は開いたワークフローの図の器（`.workflow-diagram`）と同じ。
-   見出しは、印・タスク ID・題・「ピルに表示中」・止めた事情を左から並べ、位置を右端へ押す。 */
+/* 「手順」の面のレーンの並び。畳んだレーンは押せる1行、開いたレーンは1枚の地に頭と工程表を載せる。 */
+.work-strip-lane-press {
+  flex: none;
+  box-sizing: border-box;
+  min-block-size: 32px;
+  padding: 0 var(--inline-control);
+  border-radius: var(--radius-md);
+}
+.work-strip-lane-open {
+  flex: none;
+  padding-block: var(--stack-tight) var(--stack-block);
+  border-radius: var(--radius-lg);
+  background: color-mix(in srgb, var(--surface), var(--ink) 5%);
+}
 .work-strip-lane-head {
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
+  align-items: baseline;
   gap: var(--inline-control);
   min-width: 0;
+  padding: 0 var(--gutter-region) var(--stack-tight);
 }
-.work-strip-lane-head > .workflow-diagram-name {
-  flex: 0 1 auto;
+.work-strip-lane-id {
+  flex: none;
+  font-family: var(--font-mono);
+}
+.work-strip-lane-name {
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 /* 区分（この依頼・前の依頼のレーン）。見出しは語と起点の依頼の題・時刻を1行に並べ、題は長ければ省く。 */
 .work-strip-lane-section {
@@ -30,19 +47,48 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.work-strip-lane-id {
-  font-family: var(--font-mono);
+/* メインの工程の1行。レーンの並びとは線で分け、狭ければ項の切れ目で折り返す。 */
+.main-line {
+  flex: none;
+  margin-block-start: var(--stack-tight);
+  padding: var(--stack-tight) var(--inline-control) 0;
+  border-block-start: 1px solid var(--rule-quiet);
 }
-.work-strip-lane-stop {
+.main-line-stages {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 var(--inline-control);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.main-line-item {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--inline-control);
   min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
-.work-strip-lane-position {
-  flex: 1 1 auto;
-  text-align: end;
-  font-family: var(--font-mono);
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
+.main-line-stage {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--inline-tight);
+  box-sizing: border-box;
+  inline-size: auto;
+  min-width: 0;
+  min-block-size: 24px;
+  border-radius: var(--radius-sm);
+}
+button.main-line-stage {
+  padding-inline: var(--inline-tight);
+}
+button.main-line-stage .main-line-name {
+  text-decoration: underline;
+}
+.main-line-name {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.main-line-hand {
+  padding-block: var(--stack-tight);
 }
