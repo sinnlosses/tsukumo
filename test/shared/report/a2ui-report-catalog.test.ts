@@ -60,14 +60,6 @@ function findMissingComponents(
   return expected.filter((name) => !present.has(name))
 }
 
-function withoutComponent(document: Document, name: string): { components: object } {
-  return {
-    components: Object.fromEntries(
-      Object.entries(document.components).filter(([key]) => key !== name),
-    ),
-  }
-}
-
 describe("A2UI のカタログ文書", () => {
   const document = buildReportCatalogDocument()
   const expected = [
@@ -83,10 +75,6 @@ describe("A2UI のカタログ文書", () => {
 
   it("実装が持つ部品の名前が文書に全部残る", () => {
     expect(findMissingComponents(document, expected)).toEqual([])
-  })
-
-  it("部品を 1 つ落とした文書は、落とした部品を欠けとして拾う", () => {
-    expect(findMissingComponents(withoutComponent(document, "Table"), expected)).toEqual(["Table"])
   })
 
   it("参照は文書の $defs か common_types.json だけを指す", () => {

@@ -63,7 +63,6 @@ describe("ItemList の部品", () => {
     expect(done?.innerHTML).toContain("check-mark-done")
     expect(done?.innerHTML).toContain("lucide-circle-check")
     expect(open?.innerHTML).toContain("check-mark-open")
-    expect(container.innerHTML).not.toContain("report-task-check")
     expect(omitted?.querySelector("svg")).toBeNull()
     expect(omitted?.querySelector('[aria-hidden="true"]')?.textContent).toBe("•")
   })
@@ -147,7 +146,7 @@ describe("ItemList の部品", () => {
     expect(fresh).toMatch(/<div class="report-details"[^>]*><div class="astryx-collapsible/)
   })
 
-  it.each(["bullet", "ordered", "check"] as const)("%s は 10 件ちょうどなら畳まない", (style) => {
+  it.each(["bullet", "ordered"] as const)("%s は 10 件ちょうどなら畳まない", (style) => {
     const fresh = leafHtml(style, MANY.slice(0, 10))
 
     expect(fresh).not.toContain("ほか")

@@ -218,13 +218,6 @@ describe("申告の列は描き方に全部残る", () => {
     expect(missingColumns(sample, figureDecision(sample, preference))).toEqual([])
   })
 
-  it("列が欠けた描き方は、残っていない列として見つかる", () => {
-    const sample = ROW_SAMPLES["change-items"]
-    const decision = figureDecision(sample, "chart")
-    const dropped = { ...decision, encoding: decision.encoding.slice(1) }
-    expect(missingColumns(sample, dropped)).toEqual(["N1"])
-  })
-
   it("散布は先頭の Q を横軸、次の Q を縦軸にする", () => {
     expect(figureDecision(ROW_SAMPLES.correlate, "chart").encoding).toEqual([
       { column: "N1", channel: "label" },

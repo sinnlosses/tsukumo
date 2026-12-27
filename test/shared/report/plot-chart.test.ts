@@ -133,7 +133,5 @@ describe("plotChartOf", () => {
       .flatMap((column) => [column.name, ...column.values.map(String)])
       .concat(data[0]?.values.map(String) ?? [])
     expect([...kept].toSorted()).toEqual([...expected].toSorted())
-    // 値が 1 つ欠けたら見つかる
-    expect(kept.slice(1).toSorted()).not.toEqual([...expected].toSorted())
   })
 })

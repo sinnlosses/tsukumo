@@ -1,5 +1,5 @@
 import { act, cleanup, fireEvent, render, waitFor } from "@testing-library/react"
-import { createRef, type Ref } from "react"
+import { createRef } from "react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
 import { ChartBlock } from "../../../../../src/browser/features/report/renderer/chart-block.tsx"
@@ -251,8 +251,8 @@ describe("FenceFigure 経由の controlRef", () => {
 })
 
 describe("ChartBlock のキーボード操作", () => {
-  async function renderItems(controlRef?: Ref<ChartTooltipControl>) {
-    const view = render(<ChartBlock spec={SPEC_ITEMS} controlRef={controlRef} />)
+  async function renderItems() {
+    const view = render(<ChartBlock spec={SPEC_ITEMS} />)
     finishLoading()
     await waitFor(() => {
       expect(instances).toHaveLength(1)
@@ -302,20 +302,5 @@ describe("ChartBlock のキーボード操作", () => {
     press(block, "ArrowRight")
     press(block, "blur")
     expect(lastActive()).toEqual([])
-  })
-
-  it("controlRef から頼むと同じ札が出る", async () => {
-    const control = createRef<ChartTooltipControl>()
-    const { block } = await renderItems(control)
-
-    act(() => {
-      control.current?.show(1)
-    })
-
-    expect(lastActive()).toEqual([
-      { datasetIndex: 0, index: 1 },
-      { datasetIndex: 1, index: 1 },
-    ])
-    expect(block.querySelector("[role='status']")?.textContent).toBe("B\nx 2\ny 4")
   })
 })

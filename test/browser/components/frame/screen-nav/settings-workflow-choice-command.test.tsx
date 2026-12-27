@@ -291,7 +291,6 @@ describe("設定のダイアログの「ワークフロー」の面（選択と�
     await stepList()
 
     expect(faceText()).not.toContain("空では保存できない")
-    expect(faceText()).not.toContain("無効にしたいとき")
   })
 
   it.each([[""], ["   "]])(

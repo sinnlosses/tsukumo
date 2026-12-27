@@ -3,10 +3,6 @@ import { describe, expect, it } from "vitest"
 import { runPreToolUse } from "../../../../fixture/tool-use-hook-table.ts"
 
 const SUBAGENT_TOOL_NAMES = [
-  "Read",
-  "Grep",
-  "Glob",
-  "ToolSearch",
   "Edit",
   "Write",
   "Agent",

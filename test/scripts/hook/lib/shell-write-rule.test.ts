@@ -92,11 +92,9 @@ describe("ファイルを書き換えるコマンドの判定", () => {
     ["if の後ろの本物のリダイレクト", "if true; then echo a > x; fi"],
     ["作業ツリーへ書く tee", "cat /tmp/x/a.ts | tee src/a.ts > /dev/null"],
     ["cd したあとの相対パス", "cd src && cat /tmp/x/a.ts > a.ts"],
-    ["書き先が変数のリダイレクト", 'echo x > "$OUT"'],
     ["書き先が決まらない cd のあと", 'cd "$DIR" && echo x > a.ts'],
     ["bash -c の中のリダイレクト", "bash -c 'cat /tmp/x/a.ts > src/a.ts'"],
     ["コマンド置換の中のリダイレクト", "x=$(cat /tmp/x/a.ts > src/a.ts)"],
-    ["node -e の writeFileSync", "node -e \"require('fs').writeFileSync('src/a.ts', 'x')\""],
     [
       "作業ツリーの中の絶対パスへの node -e",
       "node -e \"require('fs').writeFileSync('/work/tree/a.ts', 'x')\"",

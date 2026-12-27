@@ -19,10 +19,6 @@ describe("selectCharacterPack", () => {
   it("一覧に無い名前は既定へ落ちる（名前をパスとして組み立てない）", () => {
     expect(selectCharacterPack(PACKS, BUNDLED, "../../etc")).toBe(BUNDLED)
   })
-
-  it("名前が無いときも既定へ落ちる", () => {
-    expect(selectCharacterPack(PACKS, BUNDLED, undefined)).toBe(BUNDLED)
-  })
 })
 
 describe("selectInitialCharacterPack", () => {

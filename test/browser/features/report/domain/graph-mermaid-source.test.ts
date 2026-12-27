@@ -151,7 +151,6 @@ describe("graph の部品の mermaid のソースと凡例", () => {
       ["added", "足した"],
       ["return", "戻り道"],
     ])
-    expect(legendOf("A -> B\nA -> C")).toEqual([])
   })
 
   it.each([

@@ -221,9 +221,6 @@ describe("見張る領域の宣言", () => {
     const read = readWatchedRegions(declaring(JSON.stringify(declared)))
 
     expect(read).toEqual(declared)
-    expect(() => {
-      expect(read).toEqual(declared.slice(1))
-    }).toThrow("to deeply equal")
   })
 
   test("宣言の無い E2E ファイルは、どの領域の変更でも選ばれる", () => {

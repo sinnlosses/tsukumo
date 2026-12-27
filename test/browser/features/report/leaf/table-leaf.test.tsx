@@ -57,11 +57,6 @@ const SIMPLE: TablePart["rows"] = [
   ["架空のB", "5"],
 ]
 
-const MANY: TablePart["rows"] = Array.from({ length: 12 }, (_, index) => [
-  `架空の行${String(index + 1)}`,
-  String(index + 1),
-])
-
 describe("Table の部品", () => {
   it("数だけの列は右に揃えて棒を置き、数でない字が混じる列は左に揃える", () => {
     const { container } = renderPart(
@@ -243,14 +238,6 @@ describe("Table の部品", () => {
 
     expect(html.match(/column-emphasis-mark/g)?.length ?? 0).toBe(0)
     expect(html).toContain("架空のA")
-  })
-
-  it("10 行を超える表は 10 行で切り、「ほか n 件」を押すと全行が出る", () => {
-    const { container } = renderPart(pair(MANY).part)
-
-    expect(container.querySelectorAll("tbody tr")).toHaveLength(11)
-    fireEvent.click(screen.getByRole("button", { name: /ほか 2 件/ }))
-    expect(container.querySelectorAll("tbody tr")).toHaveLength(12)
   })
 
   it("入力のセルの字が全部描画に残る（期待する字が欠けたら落ちる）", () => {

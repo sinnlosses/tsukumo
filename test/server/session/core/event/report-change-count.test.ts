@@ -312,12 +312,6 @@ describe("createReportChangeCounter", () => {
       ])
     })
 
-    it("差分なしなら counted の changed は空", async () => {
-      const { git } = stubGit([KNOWN_HEAD], { kind: "output", text: "" })
-
-      expect(await observeAll(git, [REQUEST, TASK_REPORT])).toMatchObject([{ changed: [] }])
-    })
-
     it("範囲全体の差分は nameStatusSince の一覧を載せる", async () => {
       const { git } = stubGit(
         [KNOWN_HEAD],

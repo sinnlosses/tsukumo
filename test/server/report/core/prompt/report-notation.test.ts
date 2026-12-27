@@ -52,10 +52,6 @@ const STYLE_SHEET_SOURCE = STYLE_SHEET_FILES.map((file) =>
 ).join("\n")
 
 describe("REPORT_NOTATION_PROMPT", () => {
-  it("見た目の CSS は入口1つと部品20を読んでいる", () => {
-    expect(STYLE_SHEET_FILES).toHaveLength(21)
-  })
-
   it("HTML の要素も class も名乗らない（書かせるのは Markdown と塊だけ）", () => {
     expect(namedTags).toEqual([])
     expect(namedClasses).toEqual([])

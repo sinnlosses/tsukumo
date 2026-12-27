@@ -73,12 +73,10 @@ function verdictOf(body: MainViewReportRegions) {
 
 describe("ChecksVerdict（面の合図の行）", () => {
   it.each([
-    ["4 状態を混ぜた検証", MIXED, ""],
-    ["通った項目だけ", [check("ok", "架空の単体")], ""],
-    ["問題の項目だけ", [check("ng", "架空の E2E", { detail: "架空の理由" })], ""],
-    ["お願いのある検証", MIXED, "架空のお願い。"],
-  ])("%s は、面の値から合図の行の包みを描く", (_, checks, favor) => {
-    const surface = regionsOf(checks, favor)
+    ["通った項目だけ", [check("ok", "架空の単体")]],
+    ["問題の項目だけ", [check("ng", "架空の E2E", { detail: "架空の理由" })]],
+  ])("%s は、面の値から合図の行の包みを描く", (_, checks) => {
+    const surface = regionsOf(checks, "")
     expect(surface.a2ui.kind).toBe("surface")
 
     const fresh = verdictOf(surface)

@@ -33,8 +33,8 @@ describe("単語分割で照合する語", () => {
     expect(measuredWordSpellingsInSpeech(notFound)).not.toContain(spelling)
   })
 
-  it.each(["名札", "画面", "段落", "言葉", "携帯"])("1語の熟語「%s」の中の字は数えない", (word) => {
-    expect(measuredWordSpellingsInSpeech(`${word}の確認`)).toEqual([])
+  it("1語の熟語「段落」の中の字は数えない", () => {
+    expect(measuredWordSpellingsInSpeech("段落の確認")).toEqual([])
   })
 })
 

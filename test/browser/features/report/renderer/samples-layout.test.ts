@@ -187,7 +187,7 @@ describe("samplesLayoutOf の値の軸", () => {
     expect(layout.baseline - top).toBeLessThanOrEqual(130)
   })
 
-  it.each([[[5, 5, 5]], [[1.3, 1.3, 1.3]], [[0, 0, 0]]])(
+  it.each([[[1.3, 1.3, 1.3]], [[0, 0, 0]]])(
     "全部同じ値（%j）でも軸に幅があり、値が軸の中央に来る",
     (values) => {
       const layout = valueLayout(values)

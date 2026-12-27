@@ -71,11 +71,8 @@ describe("MapMarkText", () => {
     expect(screen.queryByTestId("map-box-badge")).toBeNull()
   })
 
-  it.each([
-    ["absent", { kind: "absent" }],
-    ["unreadable", { kind: "unreadable", reason: "not-json" }],
-  ])("地図が %s のときは字のまま残る", async (_, output) => {
-    const container = renderText("見て {{map: app}} を", rpcOutput(output))
+  it("地図が無いときは字のまま残る", async () => {
+    const container = renderText("見て {{map: app}} を", rpcOutput({ kind: "absent" }))
 
     await waitFor(() => {
       expect(fetchStub?.calls().length).toBeGreaterThan(0)

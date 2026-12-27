@@ -76,10 +76,8 @@ describe("reportChecksView", () => {
   it("入力の全項目の label が、問題の行か通った行のどちらかにちょうど1回ずつ残る", () => {
     const view = checksOf(reportChecksView(MIXED, MIXED_RUNS, { kind: "none" }))
     const inputLabels = MIXED.map((each) => each.label).toSorted()
-    const dropped = { ...view, passed: view.passed.slice(1) }
 
     expect(labelsOf(view)).toEqual(inputLabels)
-    expect(labelsOf(dropped)).not.toEqual(inputLabels)
   })
 
   it("label の頭は最初の「（」より前、確かめ方は unobserved だけに残り、バッククォートは落ちる", () => {

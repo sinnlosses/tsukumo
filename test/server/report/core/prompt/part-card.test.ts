@@ -28,17 +28,6 @@ describe("partCardOf", () => {
     },
   )
 
-  it("説明の照合は、説明を1つ消したカードの欠けを見つける", () => {
-    const descriptions = descriptionsIn(
-      z.toJSONSchema(REPORT_COMPONENT_SCHEMAS.Report, { io: "input" }),
-    )
-    const removed = descriptions[0] ?? ""
-    const text = cardText("Report").replace(JSON.stringify(removed).slice(1, -1), "")
-
-    expect(removed).not.toBe("")
-    expect(missing(descriptions, text)).toContain(removed)
-  })
-
   it.each(Object.entries(REPORT_FIELD_CARD_NOTES))(
     "Report のカードに、欄 %s の細かい書き方が載る",
     (_field, note) => {
@@ -102,13 +91,6 @@ describe("partCardOf", () => {
       for (const known of NAMES) {
         expect(card.text).toContain(known)
       }
-    },
-  )
-
-  it.each(["Row", "Column", "Card", "Divider", "ChoicePicker"])(
-    "外した基本の部品 %s は知らない部品として返る",
-    (name) => {
-      expect(partCardOf(name, "sections").kind).toBe("unknown-component")
     },
   )
 

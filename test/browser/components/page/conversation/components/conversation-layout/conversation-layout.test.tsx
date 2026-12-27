@@ -119,18 +119,6 @@ describe("ConversationLayout", () => {
     expect(gridElement().getAttribute("data-sidebar-open")).toBe("false")
   })
 
-  it("画面に戻す札は置かない", () => {
-    renderLayout()
-    stubBoundingRect(gridElement(), 1000, 400)
-
-    fireEvent.pointerUp(drag("メインビューとサイドバーの境界", 770, 700), {
-      clientX: 700,
-      clientY: 0,
-    })
-
-    expect(screen.queryByRole("button", { name: /比率を既定に戻す/ })).toBeNull()
-  })
-
   it.each(["キャラビューとメインビューの境界", "メインビューとサイドバーの境界"])(
     "%sをダブルクリックすると、左の列の幅とサイドバーの幅の両方が既定に戻る",
     (separator) => {

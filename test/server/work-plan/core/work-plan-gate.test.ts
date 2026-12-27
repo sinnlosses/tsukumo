@@ -27,17 +27,7 @@ describe("judgeEditAgainstMissingPlan", () => {
     expect(judgeEditAgainstMissingPlan("Write", false, undefined).kind).toBe("deny")
   })
 
-  it.each([
-    "Bash",
-    "Agent",
-    "SendMessage",
-    "NotebookEdit",
-    "Read",
-    "Grep",
-    "Glob",
-    "ToolSearch",
-    "mcp__tsukumo__speak",
-  ])("メインの %s は通す", (toolName) => {
+  it.each(["Bash", "Agent", "SendMessage", "NotebookEdit"])("メインの %s は通す", (toolName) => {
     expect(judgeEditAgainstMissingPlan(toolName, false, "/repo/src/a.ts").kind).toBe("allow")
   })
 

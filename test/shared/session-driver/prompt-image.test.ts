@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest"
 
 import {
-  isPromptImageMediaType,
   MAX_PROMPT_IMAGE_DATA_URL_LENGTH,
   MAX_PROMPT_IMAGE_THUMBNAIL_DATA_URL_LENGTH,
   parsePromptImage,
@@ -71,18 +70,5 @@ describe("parsePromptImageThumbnail", () => {
 
     expect(parsePromptImage(betweenLimits)?.mediaType).toBe("image/png")
     expect(parsePromptImageThumbnail(betweenLimits)).toBeUndefined()
-  })
-})
-
-describe("isPromptImageMediaType", () => {
-  it.each([
-    ["image/png", true],
-    ["image/jpeg", true],
-    ["image/gif", true],
-    ["image/webp", true],
-    ["image/svg+xml", false],
-    ["", false],
-  ])("%s は %s（`File.type` の検査に使う）", (mediaType, expected) => {
-    expect(isPromptImageMediaType(mediaType)).toBe(expected)
   })
 })

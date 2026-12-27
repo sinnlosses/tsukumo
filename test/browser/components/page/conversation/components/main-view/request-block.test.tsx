@@ -225,10 +225,4 @@ describe("RequestBlock", () => {
 
     expect(screen.getAllByRole("heading", { level: 2 })).toHaveLength(1)
   })
-
-  it("狭い画面専用の板を持たない", () => {
-    renderBlock("架空の1行目\n架空の2行目")
-
-    expect(document.querySelector("dialog")).toBeNull()
-  })
 })

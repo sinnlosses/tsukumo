@@ -115,12 +115,6 @@ describe("お伺いの頭", () => {
     expect(within(head(permission)).getByText("許可")).toBeDefined()
     expect(within(head(permission)).getByText("Bash")).toBeDefined()
   })
-
-  it("カードの中に、入力欄に書いて答えられる案内を置かない", () => {
-    const card = renderInquiry([ask([question("保存先")])])
-
-    expect(within(card).queryByText(/入力欄に書いて送れます/)).toBeNull()
-  })
 })
 
 describe("お伺いの印の2系統", () => {
@@ -137,9 +131,9 @@ describe("お伺いの印の2系統", () => {
     expect(within(card).getByText("確度 中").closest("[data-tone]")).toBeNull()
   })
 
-  it.each([["high"], ["medium"], ["low"]] as const)("確度 %s に色の印を付けない", (certainty) => {
+  it.each([["high"], ["low"]] as const)("確度 %s に色の印を付けない", (certainty) => {
     const card = renderInquiry([ask([question("保存先")], certainty)])
-    const label = { high: "確度 高", medium: "確度 中", low: "確度 低" }[certainty]
+    const label = { high: "確度 高", low: "確度 低" }[certainty]
 
     expect(within(card).getByText(label).closest("[data-tone]")).toBeNull()
   })

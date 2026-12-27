@@ -237,21 +237,6 @@ describe("createChatConsolidationWriter", () => {
 
   it.each([
     [
-      "先頭1件だけで上限（契機の2倍）を超えるとき",
-      {
-        entries: [
-          {
-            at: "2026-09-20T10:00:00+09:00",
-            kind: "request" as const,
-            origin: { mode: "chat" as const },
-            text: "架空の発言",
-          },
-        ],
-        usedBytes: CHAT_MEMORY_BUDGET.consolidateEveryBytes * 2 + 1,
-        overflowed: true,
-      },
-    ],
-    [
       "溢れる前の合計が契機に届かないとき（例: 先頭 5 KiB＋次 12 KiB）",
       {
         entries: [

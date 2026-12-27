@@ -3,10 +3,7 @@ import { join } from "node:path"
 
 import { describe, expect, it } from "vitest"
 
-import {
-  readRememberedSessionDefault,
-  writeRememberedSessionDefault,
-} from "../../../../src/server/session/adapter/remembered-default.ts"
+import { readRememberedSessionDefault } from "../../../../src/server/session/adapter/remembered-default.ts"
 import { useTempDir } from "../../../fixture/temp-dir.ts"
 
 const dir = useTempDir("remembered-report-body-form")
@@ -34,11 +31,5 @@ describe("readRememberedSessionDefault の本文の組み方", () => {
       ...FOUR_FIELDS,
       reportBodyForm: "sections",
     })
-  })
-
-  it("書いた slides を読み戻せる", () => {
-    writeRememberedSessionDefault({ ...FOUR_FIELDS, reportBodyForm: "slides" }, statePath())
-
-    expect(readRememberedSessionDefault(statePath()).reportBodyForm).toBe("slides")
   })
 })

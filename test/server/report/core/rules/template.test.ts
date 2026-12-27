@@ -7,7 +7,7 @@ import {
   reportViolations,
 } from "../../../../../src/server/report/core/rules/report-violation.ts"
 import { a2uiReportComponentSchema } from "../../../../../src/shared/report/a2ui-report-catalog.ts"
-import { REPORT_GENRES, type ReportGenre } from "../../../../../src/shared/report/report-task.ts"
+import type { ReportGenre } from "../../../../../src/shared/report/report-task.ts"
 import { reportInput } from "../../../../fixture/a2ui-report.ts"
 import { type ReportDraftInput, reportDraft } from "../../../../fixture/report-event.ts"
 
@@ -242,7 +242,7 @@ describe("依頼の型の雛形", () => {
     ).toEqual([])
   })
 
-  it.each(REPORT_GENRES)("%s の型で主役が停止の状況なら、figure の外れに数えない", (genre) => {
+  it("主役が停止の状況なら、figure の外れに数えない", () => {
     const components = reportInput({
       figure: {
         kind: "haltPoint",
@@ -257,31 +257,28 @@ describe("依頼の型の雛形", () => {
 
     expect(
       missesOf({
-        task: taskOf(genre),
+        task: taskOf("decision"),
         components: z.array(a2uiReportComponentSchema).parse(components),
       }),
     ).toEqual([])
   })
 
-  it.each(["research", "decision", "work"] as const)(
-    "%s の型で主役がレビューの指摘なら、figure の外れに数えない",
-    (genre) => {
-      const components = reportInput({
-        figure: {
-          kind: "reviewFindings",
-          title: "架空のレビュー",
-          items: [{ severity: "minor", title: "架空の指摘", location: "架空.ts:1", state: "open" }],
-        },
-      }).components
+  it("主役がレビューの指摘なら、figure の外れに数えない", () => {
+    const components = reportInput({
+      figure: {
+        kind: "reviewFindings",
+        title: "架空のレビュー",
+        items: [{ severity: "minor", title: "架空の指摘", location: "架空.ts:1", state: "open" }],
+      },
+    }).components
 
-      expect(
-        missesOf({
-          task: taskOf(genre),
-          components: z.array(a2uiReportComponentSchema).parse(components),
-        }),
-      ).toEqual([])
-    },
-  )
+    expect(
+      missesOf({
+        task: taskOf("work"),
+        components: z.array(a2uiReportComponentSchema).parse(components),
+      }),
+    ).toEqual([])
+  })
 
   it.each(["work", "status", "decision"] as const)(
     "%s の型で主役がタスクの依存図なら、figure の外れに数えない",

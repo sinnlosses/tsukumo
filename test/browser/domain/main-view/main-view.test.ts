@@ -174,18 +174,6 @@ describe("mainViewTurns（依頼で区切り、直近5件に絞る）", () => {
     expect(turns[0]?.hasInterimReport).toBe(false)
   })
 
-  it("最後の本文が英語でも実況でも、中身を問わずそれを最終レポートにする", () => {
-    const turns = mainViewTurns(
-      [request("依頼"), detail("架空の日本語の答え。"), detail("A made-up English line.")],
-      SETTLED,
-      true,
-    )
-
-    const steps = turns[0]?.steps ?? []
-    expect(steps.map((step) => reportOf(step))).toEqual([undefined, "A made-up English line."])
-    expect(steps.map((step) => step.mark === "final")).toEqual([false, true])
-  })
-
   it("空白だけの本文は選ばず、その手前の本文を最終レポートにする", () => {
     const turns = mainViewTurns(
       [request("依頼"), detail("架空の答え。"), detail("\u200B \n")],

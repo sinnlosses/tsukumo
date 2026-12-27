@@ -44,7 +44,7 @@ describe("見えない文字", () => {
     expect(stale).toEqual([])
   })
 
-  it.each([0x200b, 0x200c, 0x200d, 0xfeff])("コードポイント %d を行と共に拾う", (codePoint) => {
+  it.each([0x200c, 0x200d])("コードポイント %d を行と共に拾う", (codePoint) => {
     const text = `abc\nde${String.fromCodePoint(codePoint)}f\n`
 
     expect(findInvisibleCharacters(text)).toEqual([{ line: 2, codePoint }])

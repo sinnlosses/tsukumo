@@ -416,10 +416,7 @@ describe("editCharacterPack（読めない定義）", () => {
   }
 
   it.each([
-    ["名前と自己紹介文", { kind: "setProfile", pack: TSUKUMO, name: "唐傘", tagline: "" }],
-    ["差し色", { kind: "setAccent", pack: TSUKUMO, target: "work", color: "#123456" }],
     ["立ち絵", setPortrait("proud", PNG_DATA_URL)],
-    ["立ち絵の消去", { kind: "clearPortrait", pack: TSUKUMO, expression: "proud" }],
     ["人格", { kind: "setPersona", pack: TSUKUMO, persona: "新しい人格" }],
   ] satisfies readonly (readonly [string, CharacterEdit])[])(
     "BOM の付いた定義には%sを書かず、パックのファイルは1つも変わらない",

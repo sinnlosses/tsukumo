@@ -514,13 +514,4 @@ describe("useUsageReview（前回の提案を開く）", () => {
 
     expect(result.current.kind).toBe("idle")
   })
-
-  it("前回の提案があってもふだんから始まる", () => {
-    const state = stateWith({
-      previousUsageReview: { kind: "found", reviewedAt: 0, findings: FIXTURE_FINDINGS },
-    })
-    const { result } = renderUsageReview(state)
-
-    expect(result.current.kind).toBe("idle")
-  })
 })

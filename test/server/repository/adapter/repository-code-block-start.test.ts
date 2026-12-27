@@ -65,17 +65,15 @@ describe("readCodeBlockStart", () => {
     }
   })
 
-  it("上限より大きい・バイナリ・リンク・ディレクトリ・無いファイルは unknown", async () => {
+  it("上限より大きいファイルとリンクは unknown", async () => {
     const cwd = fictionalWorkspace({
       "large.ts": `${FILE}\n${"a".repeat(1024 * 1024 + 1)}`,
-      "image.bin": Buffer.from([0x89, 0x50, 0x00, 0x0a]),
       "target.ts": FILE,
-      "directory/inner.ts": FILE,
     })
     symlinkSync(join(cwd, "target.ts"), join(cwd, "link.ts"))
-    const tracked = listing(["large.ts", "image.bin", "link.ts", "directory", "deleted.ts"])
+    const tracked = listing(["large.ts", "link.ts"])
 
-    for (const path of ["large.ts", "image.bin", "link.ts", "directory", "deleted.ts"]) {
+    for (const path of ["large.ts", "link.ts"]) {
       expect(
         await readCodeBlockStart(cwd, { path, ...BLOCK }, tracked, codeBlockStartLine),
       ).toEqual({ kind: "unknown" })

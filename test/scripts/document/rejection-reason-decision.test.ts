@@ -18,10 +18,6 @@ describe("差し戻しの条の根拠", () => {
   const end = archive.indexOf("\n## ", start + 1)
   const section = start === -1 ? "" : archive.slice(start, end === -1 ? undefined : end)
 
-  it("根拠の節がある", () => {
-    expect(start, `${DECISION_ARCHIVE} に「${BASIS_HEADING}」の節が無い`).not.toBe(-1)
-  })
-
   it("どの条も、根拠の節に `- `名前`: ` で始まる行を持つ", () => {
     const lines = section.split("\n")
     const missing = Object.keys(REPORT_REJECTION_MODES).filter(

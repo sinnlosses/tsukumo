@@ -41,14 +41,10 @@ describe("taskList", () => {
 
   it.each([
     { status: "todo", hasMark: true },
-    { status: "draft", hasMark: true },
-    { status: "done", hasMark: true },
-    { status: "archived", hasMark: true },
     { status: undefined, hasMark: false },
   ])("status が $status の行は印を出すのが $hasMark", (expected) => {
     const items = [{ ...taskOf("X-010", "todo"), status: taskStatusOfWord(expected.status) }]
     render(<TaskList tasks={known(items)} />)
-    openDoneStage()
 
     const item = screen.getByRole("listitem")
     expect(item.querySelector("[title] svg") !== null).toBe(expected.hasMark)

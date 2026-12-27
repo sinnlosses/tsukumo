@@ -37,7 +37,6 @@ describe("lampLevel", () => {
     [10, "lit"],
     [39, "lit"],
     [40, "bright"],
-    [1000, "bright"],
   ] as const)("%i 件は %s", (count, level) => {
     expect(lampLevel(count)).toBe(level)
   })

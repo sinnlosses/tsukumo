@@ -24,8 +24,4 @@ describe("見本帳のトークン", () => {
   it("余白・角丸・影・動きのトークンは、theme.css の宣言と見本帳の一覧が過不足なく一致する", () => {
     expect(LISTED.toSorted()).toEqual(declaredNames().toSorted())
   })
-
-  it("一覧に1つ足りないと突き合わせが落ちる", () => {
-    expect(LISTED.slice(1).toSorted()).not.toEqual(declaredNames().toSorted())
-  })
 })

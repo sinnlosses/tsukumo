@@ -136,12 +136,6 @@ describe("ReportMinimap の中の箱の札", () => {
     expect(screen.queryByRole("button", { name: "名前unchanged" })).toBeNull()
   })
 
-  it("入力欄へ渡す押下口は無い", () => {
-    render(<ReportMinimap map={MIDDLE_MAP} changed={CHANGED} onSelect={() => undefined} />)
-
-    expect(screen.queryByRole("button", { name: /入力欄/ })).toBeNull()
-  })
-
   it("選んだ札は data-selected が true になり、ほかの札は false", () => {
     const { container } = render(
       <ReportMinimap

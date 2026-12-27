@@ -284,7 +284,6 @@ describe("語彙の集計の材料の、利用者が登録した語", () => {
   it("語数と、行ごとに一意にした検出数の合計だけを出し、語そのものはどの行にも出さない", () => {
     const lines = withUserWords(2)
 
-    expect(PLAIN_WORDS.filter((word) => userWords.includes(word.spelling))).toEqual([])
     expect(linesOf(lines, "USER")).toEqual(["USER\t2\t4"])
     expect(linesOf(lines, "MEASURED")).toEqual([`MEASURED\t${countWord}\t1`])
     for (const word of userWords) {

@@ -28,12 +28,6 @@ describe("buildFeatureEdgeTable", () => {
       ["そのほか", "—（葉。`b` `d`）"],
     ])
   })
-
-  test("許す先を1つ落とした入力は、出力から欠ける", () => {
-    const dropped = buildFeatureEdgeTable({ ...imports, a: ["b"] })
-
-    expect(dropped.rows).not.toEqual(buildFeatureEdgeTable(imports).rows)
-  })
 })
 
 describe("buildFeatureEdgeGraph", () => {

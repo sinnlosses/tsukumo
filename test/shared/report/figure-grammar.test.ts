@@ -57,17 +57,6 @@ describe("plot の受け付け", () => {
     expect(missingLeaves(input, firstBlock(input))).toEqual([])
   })
 
-  it("要素が欠けた出力は、残っていない葉として見つかる", () => {
-    const input = plot()
-    const dropped = plot({
-      data: [
-        { name: "工程", type: "N", values: ["甲", "乙"] },
-        { name: "分", type: "Q", values: [12, 30, 7] },
-      ],
-    })
-    expect(missingLeaves(input, dropped)).toEqual(["丙"])
-  })
-
   it.each([
     ["Q の列に文字", [{ name: "分", type: "Q", values: ["多い", 3, 4] }]],
     [

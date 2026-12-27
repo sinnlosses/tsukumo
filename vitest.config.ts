@@ -28,9 +28,16 @@ const DOM_SETUP_FILES = ["./test/dom-setup.ts", "./test/popover-setup.ts"]
 const WORKER_STATE_REWRITE =
   /\bvi\.(?:mock|doMock|resetModules|stubEnv|stubGlobal)\(|process\.chdir\(|process\.env(?:\.\w+|\[[^\]]+\])\s*=(?!=)|delete process\.env/
 
-const NODE_REWRITING_TEST_FILES = globSync("test/**/*.test.{ts,tsx}", {
+// 外のコマンド（git・node など）を起こすテストは、所要のほとんどが子プロセスの待ちになる。
+// worker 1つの `node` で1ファイルずつ待たせず、ほかの隔離した project と並べて走らせる。
+const PROCESS_SPAWN = /\/fixture\/(?:subprocess|git-repository)\.ts"|"node:child_process"/
+
+const NODE_ISOLATED_TEST_FILES = globSync("test/**/*.test.{ts,tsx}", {
   exclude: ["test/e2e/**", ...DOM_TEST_FILES],
-}).filter((file) => WORKER_STATE_REWRITE.test(readFileSync(file, "utf8")))
+}).filter((file) => {
+  const text = readFileSync(file, "utf8")
+  return WORKER_STATE_REWRITE.test(text) || PROCESS_SPAWN.test(text)
+})
 
 const DOM_REWRITING_TEST_FILES = globSync(DOM_TEST_FILES).filter((file) =>
   WORKER_STATE_REWRITE.test(readFileSync(file, "utf8")),
@@ -111,14 +118,14 @@ export default defineConfig({
           isolate: false,
           fileParallelism: false,
           sequence: { groupOrder: 2 },
-          exclude: [...NODE_TEST_EXCLUDE, ...NODE_REWRITING_TEST_FILES],
+          exclude: [...NODE_TEST_EXCLUDE, ...NODE_ISOLATED_TEST_FILES],
         },
       },
       {
         extends: true,
         test: {
           name: "node-isolated",
-          include: NODE_REWRITING_TEST_FILES,
+          include: NODE_ISOLATED_TEST_FILES,
           exclude: NODE_TEST_EXCLUDE,
         },
       },

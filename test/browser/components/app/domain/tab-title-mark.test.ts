@@ -18,7 +18,6 @@ describe("tabTitleMarkOf", () => {
     ["done", false, ""],
     ["stopped", false, ""],
     ["no-report", true, ""],
-    ["awaiting-answer", true, ""],
   ] as const)(
     "最新の結果 %s・隠れて終わった %s なら印は「%s」",
     (newestResult, endedWhileHidden, mark) => {

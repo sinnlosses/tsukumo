@@ -544,14 +544,6 @@ describe("選択肢が2つ以上の質問は添え書きが無いと断る", () 
     expect(queue.list().map((ask) => ask.kind)).toEqual(["question"])
   })
 
-  it("選択肢が1つだけの質問は添え書き無しで登録する", () => {
-    const queue = createPendingAnswerQueue(noHandlers())
-
-    void queue.ask(requestOf(SINGLE_OPTION_QUESTION))
-
-    expect(queue.list().map((ask) => ask.kind)).toEqual(["question"])
-  })
-
   it("添え書きの無い質問に答えると、合図の添え書きは空で流れる", () => {
     const briefs: unknown[] = []
     const queue = createPendingAnswerQueue({

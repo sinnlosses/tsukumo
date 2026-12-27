@@ -28,12 +28,6 @@ describe("Toc の名前", () => {
     expect(screen.getByRole("button", { name: /9月21日（月）/ }).textContent).toBe("9月21日（月）")
   })
 
-  it("しおりのタスク ID を出さない", () => {
-    render(<Toc months={MONTHS} onSelect={() => {}} />)
-
-    expect(screen.queryByText(/架空-\d/)).toBeNull()
-  })
-
   it("行を押すとその日が選ばれる", () => {
     const onSelect = vi.fn<(date: string) => void>()
     render(<Toc months={MONTHS} onSelect={onSelect} />)

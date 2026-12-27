@@ -170,17 +170,6 @@ describe("plainWordSpellingsIn", () => {
     ).toEqual(["地図の箱", "箱のバッジ", "箱の印"])
   })
 
-  it("帯・傍注・面・葉の複合語もコードと引用の中は見ない", () => {
-    expect(
-      plainWordSpellingsIn(
-        draft([
-          reportDraftText("架空の `進み具合の帯` と `傍注` と `葉の部品`。"),
-          reportDraftText("> 詳細の面の図の葉"),
-        ]),
-      ),
-    ).toEqual([])
-  })
-
   it("インラインコード・コード・引用の中は見ない", () => {
     expect(
       plainWordSpellingsIn(

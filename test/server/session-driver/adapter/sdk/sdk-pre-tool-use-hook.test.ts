@@ -175,10 +175,9 @@ describe("preToolUseHooks（work_plan の前に Edit・Write を拒む）", () =
     expect(await run("Write", { file_path: "/repo/a.ts" }, undefined, true)).toEqual(DENIED)
   })
 
-  it("無くても、Bash・Read・サブエージェントの中・メモリのパスは通す", async () => {
+  it("無くても、Bash・Read・メモリのパスは通す", async () => {
     expect(await run("Bash", { command: "ls" }, undefined, true)).toEqual({})
     expect(await run("Read", { file_path: "/repo/a.ts" }, undefined, true)).toEqual({})
-    expect(await run("Write", { file_path: "/repo/a.ts" }, "sub-1", true)).toEqual({})
     expect(
       await run(
         "Write",

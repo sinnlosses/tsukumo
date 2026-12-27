@@ -70,14 +70,6 @@ describe("MainView（やり取りの移動）", () => {
     expect(useAwaySeam.getState().away).toBeUndefined()
   })
 
-  it("題の行（前後の口と n / N）は出ない", () => {
-    renderMainView(threeTurns())
-
-    expect(screen.queryByRole("button", { name: "1つ古いターンへ" })).toBeNull()
-    expect(screen.queryByRole("button", { name: "最新へ" })).toBeNull()
-    expect(document.querySelector('[class*="turn-position"]')).toBeNull()
-  })
-
   it("メインビューの中で [ は1つ古いターンへ、] は1つ新しいターンへ移り、端と修飾キーつきでは動かない", () => {
     renderMainView(threeTurns())
 

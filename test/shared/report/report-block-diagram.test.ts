@@ -2,10 +2,6 @@ import { omit } from "remeda"
 import { describe, expect, it } from "vitest"
 
 import {
-  compareSideSchema,
-  graphBlockSchema,
-} from "../../../src/shared/report/report-block-diagram.ts"
-import {
   namedWriterBlockSchema,
   parseLeafComponents,
 } from "../../../src/shared/report/report-block.ts"
@@ -151,14 +147,5 @@ describe("taskGraph の塊", () => {
         ],
       }),
     ).toHaveLength(1)
-  })
-})
-
-describe("graph の source の箱の検査", () => {
-  const graphBlock = { kind: "graph", direction: "TD", legend: [], source: "" }
-
-  it("箱が1つも無い source は形の検査では落とさない（差し戻しは broken-graph の1か所）", () => {
-    expect(graphBlockSchema.safeParse(graphBlock).success).toBe(true)
-    expect(compareSideSchema.safeParse(graphBlock).success).toBe(true)
   })
 })

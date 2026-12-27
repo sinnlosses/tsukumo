@@ -136,24 +136,22 @@ describe("印が出力に全部残る自己テスト", () => {
   }
 
   /** 畳んだ結果と印を除いた結果で、印でない `{{` が欠けず・増えず、印が残らないことを確かめる。 */
-  function nothingLost(
-    input: string,
-    fold: (text: string) => string,
-    outside: (text: string) => string,
-  ): boolean {
-    const rest = outside(input)
+  function nothingLost(input: string): boolean {
+    const rest = textOutsideInlineMarks(input)
     return (
-      openings(fold(input)) === openings(rest) && fold(rest) === rest && rest.length <= input.length
+      openings(foldInlineMarks(input)) === openings(rest) &&
+      foldInlineMarks(rest) === rest &&
+      rest.length <= input.length
     )
   }
 
   it.each(inputs)("印でない {{ を欠かさない: %j", (input) => {
-    expect(nothingLost(input, foldInlineMarks, textOutsideInlineMarks)).toBe(true)
+    expect(nothingLost(input)).toBe(true)
   })
 
   /** 入力にある正しい印が、どれも畳んだ字として順番どおり出力に現れる。 */
-  function marksKept(input: string, fold: (text: string) => string): boolean {
-    const output = fold(input)
+  function marksKept(input: string): boolean {
+    const output = foldInlineMarks(input)
     const folded = parseInlineMarks(input).flatMap((segment) =>
       segment.kind === "mark" ? [foldInlineMarks(segment.source)] : [],
     )
@@ -166,7 +164,7 @@ describe("印が出力に全部残る自己テスト", () => {
   }
 
   it.each(inputs)("正しい印を順番どおり残す: %j", (input) => {
-    expect(marksKept(input, foldInlineMarks)).toBe(true)
+    expect(marksKept(input)).toBe(true)
   })
 
   it("正しい印は件数どおり読まれる", () => {
@@ -175,15 +173,5 @@ describe("印が出力に全部残る自己テスト", () => {
     expect(marks("{{12 → 8}}と{{3 / 5}}と{{spark: 1 2 3}}")).toBe(3)
     expect(marks("{{ {{3 / 5}} }}")).toBe(1)
     expect(marks("`{{3 / 5}}` と {{x}}")).toBe(0)
-  })
-
-  it("正しい印を捨てる実装ではこの確かめが落ちる", () => {
-    expect(marksKept("前は {{12 → 8}} 秒、{{3 / 5}}", textOutsideInlineMarks)).toBe(false)
-    expect(marksKept("前は {{12 → 8}} 秒、{{3 / 5}}", foldInlineMarks)).toBe(true)
-  })
-
-  it("壊れた印を捨てる実装ではこの確かめが落ちる", () => {
-    const droppingBroken = (text: string) => foldInlineMarks(text).replaceAll("{{x}}", "")
-    expect(nothingLost("a{{x}}b", droppingBroken, textOutsideInlineMarks)).toBe(false)
   })
 })

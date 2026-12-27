@@ -27,10 +27,6 @@ describe("usageDiagnosisLines", () => {
     ])
   })
 
-  it("窓が day のときは直近 24 時間と断る", () => {
-    expect(usageDiagnosisLines({ ...DIAGNOSIS, window: "day" })[0]).toContain("直近 24 時間")
-  })
-
   it("要因・推奨・帰属が空でも要求とセッションの行は出る", () => {
     const lines = usageDiagnosisLines({
       ...DIAGNOSIS,

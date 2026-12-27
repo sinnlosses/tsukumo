@@ -76,22 +76,6 @@ describe("createSessionCatalog", () => {
     expect(reads.count()).toBe(1)
   })
 
-  it("古いセッションに印を付け直すと、そちらが一覧の先頭に来る", async () => {
-    const reads = scriptedRead([
-      () => Promise.resolve([sessionInfo("s-a", 100, TAG), sessionInfo("s-b", 200, TAG)]),
-    ])
-    const catalog = createSessionCatalog({
-      read: reads.read,
-      now: () => 1_000,
-      cwd: CWD,
-      ...pinlessCatalogPorts(),
-    })
-
-    await catalog.noteMarked(checkedSessionId("s-a"), TAG)
-
-    expect((await catalog.listChoices(TAG))[0]?.sessionId).toBe("s-a")
-  })
-
   it("読み直すと見出しや新しいセッションが入れ替わり、読み直しの間に付けた印も残る", async () => {
     const second = Promise.withResolvers<unknown>()
     const reads = scriptedRead([

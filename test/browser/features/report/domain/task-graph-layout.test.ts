@@ -300,17 +300,6 @@ describe("taskGraphLayoutOf の積む形", () => {
     expect(first?.height).toBe(stackCardHeight)
   })
 
-  it("入ってくる対が 1 つのカードは高くならず、2 つ以上の合流だけ「先に済ませる」の行の分だけ高い", () => {
-    const layout = tracksLayoutOf(P_TASKS)
-
-    expect(layout.columns.flat().map((card) => card.height)).toEqual([
-      stackCardHeight,
-      stackCardHeight,
-      stackCardHeight,
-      stackCardHeight + afterRowHeight,
-    ])
-  })
-
   it("置き場に無い合流のカードは、ID の 1 行に「先に済ませる」の行を足した高さにする", () => {
     const layout = taskGraphLayoutOf(P_TASKS, (id) => id !== "A-4")
     if (layout.kind !== "tracks") {

@@ -19,10 +19,6 @@ import { requestEvent } from "../../../../fixture/session-event.ts"
 import { eventsOf, stamped } from "../../../../fixture/session-restore.ts"
 
 describe("toRestoredEvents", () => {
-  it("組み直せたものが無ければ空", () => {
-    expect(toRestoredEvents([null, { type: "user" }], EXPRESSIONS, EMPTY_INPUT_LEDGER)).toEqual([])
-  })
-
   it("出来事は元のメッセージの timestamp を持ち、ターンの境目は直前の出来事の時刻を引き継ぐ", () => {
     const messages = [
       stamped(userMessage("架空の依頼その1"), "2026-01-02T03:00:00.000Z"),

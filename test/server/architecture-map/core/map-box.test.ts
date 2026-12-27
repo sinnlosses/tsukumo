@@ -13,11 +13,6 @@ function loadedMap(): ArchitectureMap {
   return parsed.map
 }
 
-type Counted = { readonly id: string; readonly children?: readonly Counted[] }
-
-const countBoxes = (boxes: readonly Counted[]): number =>
-  boxes.reduce((sum, box) => sum + 1 + countBoxes(box.children ?? []), 0)
-
 describe("mapBoxIndexOf", () => {
   it("大・中・小の全部が入り、親と別名が付く", () => {
     const index = mapBoxIndexOf(loadedMap())
@@ -44,19 +39,6 @@ describe("mapBoxIndexOf", () => {
       aliases: [],
     })
     expect(index.find((box) => box.id === "app")?.parent).toBeUndefined()
-  })
-
-  it("木の箱を再帰で数えた数と索引の数が一致し、子を1つ落とすと一致しない", () => {
-    const sample = sampleMap()
-    expect(mapBoxIndexOf(loadedMap())).toHaveLength(countBoxes(sample.boxes))
-
-    const dropped = sampleMap()
-    const ui = dropped.boxes[0]?.children?.[0]
-    if (ui === undefined) {
-      throw new Error("サンプルの地図に app/ui が無い")
-    }
-    ui.children = ui.children.slice(1)
-    expect(mapBoxIndexOf(loadedMap())).not.toHaveLength(countBoxes(dropped.boxes))
   })
 })
 

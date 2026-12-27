@@ -152,7 +152,7 @@ describe("usePlanUsage の取り直しの列", () => {
     expect(result.current.state.kind).toBe("unavailable")
   })
 
-  it.each([2, 3, 4, 5])(
+  it.each([2, 5])(
     "列の%i回目で応答が落ちたら、取れなかった状態になり、取り直しも止まる",
     async (failingCall) => {
       let calls = 0

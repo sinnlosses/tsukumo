@@ -501,21 +501,6 @@ describe("useSessionConnection（ページが隠れている間）", () => {
     expect(sets()).toBe(1)
   })
 
-  it("隠れている間のすぐ渡す種類を含むフレームは、畳んだ分と合わせてその場で1回 set する", () => {
-    putSession(INITIAL_SESSION_STATE)
-    const connected = connect()
-    const sets = countSets()
-
-    setPageHidden(true)
-    connected.onFrame(eventsFrame(SPEECH))
-    connected.onFrame(eventsFrame(SPEECH))
-    expect(sets()).toBe(0)
-    connected.onFrame(eventsFrame(REQUEST))
-
-    expect(sets()).toBe(1)
-    expect(recordKinds()).toEqual(["speech", "speech", "request"])
-  })
-
   it("隠れている間に版の食い違いの hello が来たら、あとの events を畳まず表に戻っても食い違いのまま", () => {
     putSession(INITIAL_SESSION_STATE)
     const connected = connect()

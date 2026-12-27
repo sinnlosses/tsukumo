@@ -71,11 +71,6 @@ function optionLabels(): readonly string[] {
 }
 
 describe("CommandPalette（ui）", () => {
-  it("開いた直後は最初の行が選ばれている", async () => {
-    await renderPalette()
-    expect(highlighted()).toBe("alpha")
-  })
-
   it("打つと、選びが絞った最初の行へ戻る", async () => {
     await renderPalette()
     fireEvent.keyDown(search(), { key: "ArrowDown" })

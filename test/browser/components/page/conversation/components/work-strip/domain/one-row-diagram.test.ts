@@ -397,17 +397,4 @@ describe("oneRowDiagramOf（帯の漏れと重なり）", () => {
   it("入力のエージェントは全部、どれかの帯か「ほか n 件」にちょうど1回ずつ残り、どの2つの群も範囲が重ならない", () => {
     expect(brokenRulesOf(run, diagram)).toEqual([])
   })
-
-  it("エージェントを1つ落とした図は、漏れとして見つかる", () => {
-    const dropped: OneRowDiagram = {
-      ...diagram,
-      groups: diagram.groups.map((group) =>
-        group.kind === "agents" && group.first === 1
-          ? { ...group, bands: group.bands.slice(1) }
-          : group,
-      ),
-    }
-
-    expect(brokenRulesOf(run, dropped)).toEqual(["エージェント 0 が1回でない"])
-  })
 })

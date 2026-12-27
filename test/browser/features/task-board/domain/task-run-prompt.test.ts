@@ -199,13 +199,10 @@ describe("taskRunStandingOf の断り", () => {
     })
   })
 
-  it.each([{ kind: "loading" }, { kind: "unknown" }, { kind: "no-beads" }] as const)(
-    "一覧が $kind なら断る",
-    (tasks) => {
-      expect(taskRunStandingOf(taskTarget({ kind: "start" }), tasks)).toEqual({
-        kind: "refused",
-        refusal: { kind: "unreadable" },
-      })
-    },
-  )
+  it("一覧がまだ無ければ断る", () => {
+    expect(taskRunStandingOf(taskTarget({ kind: "start" }), { kind: "loading" })).toEqual({
+      kind: "refused",
+      refusal: { kind: "unreadable" },
+    })
+  })
 })

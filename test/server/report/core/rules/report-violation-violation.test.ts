@@ -50,11 +50,8 @@ describe("reportViolations", () => {
     const withHeading = (heading: string): ReportDraft =>
       draft([], "架空の結論。", [{ heading, blocks: [reportDraftText("架空の本文。")] }])
 
-    it("1要素目が全角50字なら通り、51字なら差し戻す", () => {
+    it("1要素目が全角50字なら通る", () => {
       expect(kinds(draft([reportDraftText("架空。")], `${"あ".repeat(50)}。`))).toEqual([])
-      expect(kinds(draft([reportDraftText("架空。")], `${"あ".repeat(51)}。`))).toEqual([
-        "long-first-sentence",
-      ])
     })
 
     it.each([

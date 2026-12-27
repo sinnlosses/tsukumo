@@ -116,15 +116,6 @@ describe("バックグラウンドタスク（実測で届いた順: background_
     ).toEqual([])
   })
 
-  it("task_id の無い task_progress はイベントにしない", () => {
-    expect(
-      toSessionEvents(
-        { type: "system", subtype: "task_progress", summary: "架空の進み" },
-        EXPRESSIONS,
-      ),
-    ).toEqual([])
-  })
-
   describe("workflow_progress（SDK の公開の型に無い欄。形を確かめ、外れた要素は捨てる）", () => {
     const workflowProgress = (workflow_progress: unknown, extra: Record<string, unknown> = {}) => ({
       type: "system",

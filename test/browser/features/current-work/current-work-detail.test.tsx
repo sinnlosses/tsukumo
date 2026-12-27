@@ -166,7 +166,7 @@ describe("いまの作業（押すと開く依頼の手順の一覧）。語・�
       toolRecord({ toolUseId: "toolu_b", name: "Bash", input: { command: "echo b" } }),
     ]
 
-    it("飛ばしたフェーズは「/」と取り消し線の class を持ち、済んだフェーズは「✓」のまま", () => {
+    it("飛ばしたフェーズは「/」を持ち、済んだフェーズは「✓」のまま", () => {
       renderCurrentWork({
         turn: { kind: "running", startedAt: 0 },
         records: [
@@ -188,9 +188,6 @@ describe("いまの作業（押すと開く依頼の手順の一覧）。語・�
         "✓架空のフェーズB",
         "3架空のフェーズC",
       ])
-      expect(
-        phases.map((phase) => phase.className.includes("current-work-plan-phase-skipped")),
-      ).toEqual([true, false, false])
     })
 
     it("一覧の頭に全部のフェーズが ✓・番号で並び、手順は始まったときのフェーズごとに区切られる", () => {

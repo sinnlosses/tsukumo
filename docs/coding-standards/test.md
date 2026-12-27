@@ -29,6 +29,7 @@
   worker がモジュールの記録・環境変数・グローバル・作業ディレクトリを次のファイルへ持ち越すので、
   `vi.mock`・`vi.doMock`・`vi.resetModules`・`vi.stubEnv`・`vi.stubGlobal`・`process.chdir`・`process.env` への代入と `delete` を書いたファイルは、
   設定が自動で移し（`dom` のファイルは `dom-isolated`、ほかは `node-isolated` project）、隔離したまま走らせる。`vi.mock` はそのファイルの頭に書いてよい。
+  `test/fixture/subprocess.ts`・`test/fixture/git-repository.ts`・`node:child_process` を import するファイルも `node-isolated` へ移す。所要のほとんどが子プロセスの待ちなので、worker 1つの `node` で直列に待たせず並べて走らせる。
   `dom` の持ち越しの5つの経路（store の記録・時計の関数・storage・`document.body`・Astryx の入力の手段の記録）は、共通の準備（`test/dom-setup.ts`）がファイルの終わりに断つ。
   新しく持ち越しで落ちたら、経路を特定する。後始末か自動の振り分けに当たればそれを直し、当たらなければ持ち越させた側のファイルを経路つきで `dom-isolated` へ回す（落ちた側は回さない。ADR 0173 の論点 4）。
   **描画の後始末（`cleanup()`）と、zustand の `create` が作った store の初期状態への復帰は、共通の準備（`test/dom-setup.ts`）の `afterEach` が it のたびに行う**ので、テストファイルに書かない。
