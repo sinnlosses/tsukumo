@@ -112,9 +112,15 @@ describe("DiaryReply", () => {
 
     const enter = fireEvent.keyDown(input(), { key: "Enter" })
     const composing = fireEvent.keyDown(input(), { key: "Enter", isComposing: true })
+    const committing = fireEvent.keyDown(input(), {
+      key: "Enter",
+      isComposing: false,
+      keyCode: 229,
+    })
 
     expect(enter).toBe(false)
     expect(composing).toBe(true)
+    expect(committing).toBe(true)
     expect(onSave).not.toHaveBeenCalled()
   })
 

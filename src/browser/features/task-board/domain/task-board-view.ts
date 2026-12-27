@@ -221,7 +221,7 @@ type TaskBoardConfirm =
 
 /** `onKeyDown` がフックの中で読む分だけの、キー入力の形（React の `KeyboardEvent` はそのまま渡せる）。 */
 type TaskBoardKeyEvent = {
-  readonly nativeEvent: { readonly isComposing: boolean }
+  readonly nativeEvent: { readonly isComposing: boolean; readonly keyCode: number }
   readonly metaKey: boolean
   readonly ctrlKey: boolean
   readonly altKey: boolean

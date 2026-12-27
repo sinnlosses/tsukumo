@@ -11,6 +11,7 @@ import { useNowWhile } from "../../../../../../stores/clock.ts"
 import { returnFocusToComposerOnEscape } from "../../../../../../stores/composer-focus.ts"
 import { useFirstNoteList } from "../../../../../../stores/first-note-seen.ts"
 import { useInquiryJump } from "../../../../../../stores/inquiry-jump.ts"
+import { isComposingKey } from "../../../../../../utils/composing-key.ts"
 import { mergeRefs } from "../../../../../../utils/merge-ref.ts"
 import type { InquiryModel, InquiryOptionRow } from "../../../domain/inquiry-answer.ts"
 import { mainViewRootOf } from "../../../domain/main-view-focus.ts"
@@ -184,7 +185,7 @@ function answerKey(
   holdFocus: () => void,
   onNeedChoice: () => void,
 ): void {
-  if (event.isComposing || event.metaKey || event.ctrlKey || event.altKey) {
+  if (isComposingKey(event) || event.metaKey || event.ctrlKey || event.altKey) {
     return
   }
   if (CHOICE_KEY.test(event.key)) {

@@ -11,6 +11,7 @@ import type { SessionId } from "../../../../../shared/session/session-id.ts"
 import type { SessionSwitcherRow } from "../../../../features/session-switcher/session-switcher-row.ts"
 import type { SessionDigestView } from "../../../../features/session-switcher/use-session-digest.ts"
 import { useSessionSelection } from "../../../../features/session-switcher/use-session-selection.ts"
+import { isComposingKey } from "../../../../utils/composing-key.ts"
 import { foldForSearch } from "../../../../utils/search-fold.ts"
 
 type SessionSwitcherSelection = {
@@ -49,7 +50,7 @@ export function useSessionSwitcherSelection(
     digest: selection.digest,
     onSelect: selection.select,
     onKeyDown: (event) => {
-      if (event.nativeEvent.isComposing) {
+      if (isComposingKey(event.nativeEvent)) {
         return
       }
       if (event.key === "ArrowDown" || (event.ctrlKey && !event.metaKey && event.key === "n")) {

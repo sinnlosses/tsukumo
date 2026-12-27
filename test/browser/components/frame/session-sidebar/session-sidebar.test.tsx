@@ -371,6 +371,22 @@ describe("SessionSidebar のセッションを始める・作業ツリーを作�
     expect(sidebarRowAt(1).textContent).toContain(reason)
   })
 
+  it("名前の欄の、Safari が変換の確定で送る Enter（keyCode 229）では作成しない", async () => {
+    const { rpcReply } = worktreeServer()
+    const sidebar = renderSessionSidebar([fakeSessionOverview(1)], { rpcReply })
+    fireEvent.click(
+      await screen.findByRole("button", { name: "架空のリポジトリに作業ツリーを作る" }),
+    )
+    const dialog = screen.getByRole("dialog", { name: "セッションを追加" })
+    const name = await within(dialog).findByRole<HTMLInputElement>("textbox", { name: "名前" })
+
+    const passed = fireEvent.keyDown(name, { key: "Enter", isComposing: false, keyCode: 229 })
+
+    expect(passed).toBe(true)
+    expect(sidebar.rpcCalls().map(({ procedure }) => procedure)).not.toContain("worktree/create")
+    expect(screen.getByRole("dialog", { name: "セッションを追加" })).toBe(dialog)
+  })
+
   it("見出しの「＋」から作ると、作成の行を1秒おきに読み直し、現れた件を選ぶ", async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true })
     onTestFinished(() => {

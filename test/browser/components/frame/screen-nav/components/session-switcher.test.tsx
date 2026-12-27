@@ -229,6 +229,18 @@ describe("セッションのラベルと切り替え画面", () => {
     expect(selectedHeading()).toContain("架空の別の作業ツリーの作業")
   })
 
+  it("Safari が変換の確定で送る Enter（keyCode 229）では切り替えない", () => {
+    const sent: SentCommand[] = []
+    renderNav({}, (command) => sent.push(command))
+    openByTag()
+
+    fireEvent.keyDown(searchBox(), { key: "n", ctrlKey: true })
+    fireEvent.keyDown(searchBox(), { key: "Enter", isComposing: false, keyCode: 229 })
+
+    expect(sent).toEqual([])
+    expect(switcherOpen()).toBe(true)
+  })
+
   it("Ctrl+N で下の行を選び Enter で switchSession を送り、閉じる", () => {
     const sent: SentCommand[] = []
     renderNav({}, (command) => sent.push(command))

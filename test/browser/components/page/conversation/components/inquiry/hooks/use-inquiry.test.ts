@@ -123,6 +123,15 @@ describe("useInquiry のキー", () => {
     expect(calls).toEqual([])
   })
 
+  it("Safari が変換の確定で送る ⏎（keyCode 229）では答えない", () => {
+    const { result, calls } = renderCard([permissionPending])
+    pressOnCard(result, { key: "2" })
+
+    pressOnCard(result, { key: "Enter", isComposing: false, keyCode: 229 })
+
+    expect(calls).toEqual([])
+  })
+
   it("選ぶ前の ⏎ は答えず理由を示し、選ぶと消える", () => {
     const { result, calls } = renderCard([permissionPending])
     expect(shown(result.current).face.choiceNote).toBeUndefined()

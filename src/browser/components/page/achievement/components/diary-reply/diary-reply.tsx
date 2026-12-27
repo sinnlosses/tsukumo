@@ -3,6 +3,7 @@
 // 紙片はキャラクターの吹き出しと向き・顔を分け、取り違えないようにする。
 import { useId, type KeyboardEvent, type ReactElement } from "react"
 
+import { isComposingKey } from "../../../../../utils/composing-key.ts"
 import { Button } from "../../../../ui/button/button.tsx"
 import { PencilIcon } from "../../../../ui/icon/icon.tsx"
 import { TextField } from "../../../../ui/text-field/text-field.tsx"
@@ -200,7 +201,7 @@ function Composer(props: {
  * IME の変換を確定する Enter は止めない（止めると確定できなくなる）。
  */
 function keepEnterFromSending(event: KeyboardEvent<HTMLTextAreaElement>): void {
-  if (event.key === "Enter" && !event.nativeEvent.isComposing) {
+  if (event.key === "Enter" && !isComposingKey(event.nativeEvent)) {
     event.preventDefault()
   }
 }

@@ -105,6 +105,14 @@ describe("タスクのモーダルの検索欄の Enter", () => {
     expect(confirmDialog()).toBeNull()
   })
 
+  it("Safari が変換の確定で送る Enter（keyCode 229）では開かない", () => {
+    renderSelectionBoard(RUN_TASKS, OPEN_FIRST)
+
+    fireEvent.keyDown(searchBox(), { key: "Enter", isComposing: false, keyCode: 229 })
+
+    expect(confirmDialog()).toBeNull()
+  })
+
   it.each(["X-002", "X-003"])("頼めない・口が2つのタスク（%s）では何も開かない", (id) => {
     renderSelectionBoard(RUN_TASKS, OPEN_FIRST)
     fireEvent.click(screen.getByRole("option", { name: new RegExp(id) }))

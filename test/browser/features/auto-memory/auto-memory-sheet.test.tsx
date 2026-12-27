@@ -113,6 +113,19 @@ describe("記憶の面", () => {
     expect(memoryRow("beta.md").hasAttribute("aria-selected")).toBe(false)
   })
 
+  it("探す欄の、Safari が変換の確定で送る Enter（keyCode 229）では記憶が開かない", async () => {
+    renderScreen(ready(ENTRIES))
+    await screen.findByRole("button", { name: /架空のアルファ/ })
+    const input = screen.getByLabelText("記憶を探す")
+    fireEvent.change(input, { target: { value: "架空" } })
+
+    fireEvent.keyDown(input, { key: "Enter", isComposing: false, keyCode: 229 })
+    expect(sheetTitle()).toBeUndefined()
+
+    fireEvent.keyDown(input, { key: "Enter" })
+    expect(sheetTitle()).toBe("架空のアルファ")
+  })
+
   it("本文の .md へのリンクでその記憶へ移り、パンくずで戻る", async () => {
     renderScreen(ready(ENTRIES))
     fireEvent.click(await screen.findByRole("button", { name: /架空のアルファ/ }))

@@ -8,6 +8,7 @@ import { LINK_LOST_TITLE } from "../../../../domain/link-lost-title.ts"
 import { SERVER_WIDE_QUERY } from "../../../../lib/query-client.ts"
 import { rpc } from "../../../../stores/rpc.ts"
 import { useSession } from "../../../../stores/session.ts"
+import { isComposingKey } from "../../../../utils/composing-key.ts"
 import { Button } from "../../../ui/button/button.tsx"
 import { RadioList } from "../../../ui/radio-list/radio-list.tsx"
 import { SegmentedControl } from "../../../ui/segmented-control/segmented-control.tsx"
@@ -89,7 +90,7 @@ function AddSessionFields(
   })
   const { form } = model
   const onEnter = (event: KeyboardEvent<HTMLInputElement>): void => {
-    if (event.key === "Enter" && !event.nativeEvent.isComposing) {
+    if (event.key === "Enter" && !isComposingKey(event.nativeEvent)) {
       event.preventDefault()
       model.onSubmit()
     }

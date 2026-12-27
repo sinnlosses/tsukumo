@@ -14,6 +14,7 @@ import { useAutoMemoryBoardRequest } from "../../stores/auto-memory-board-reques
 import { useComposerFocus } from "../../stores/composer-focus.ts"
 import { useSideSheet } from "../../stores/side-sheet.ts"
 import { localTimeZoneId } from "../../utils/clock.ts"
+import { isComposingKey } from "../../utils/composing-key.ts"
 import {
   autoMemoryOverviewOf,
   autoMemoryTabStopsOf,
@@ -116,7 +117,7 @@ export function useAutoMemoryOverviewModel(): {
   }
 
   const onSearchKeyDown = (event: KeyboardEvent<HTMLInputElement>): void => {
-    if (event.nativeEvent.isComposing || event.metaKey || event.ctrlKey || event.altKey) {
+    if (isComposingKey(event.nativeEvent) || event.metaKey || event.ctrlKey || event.altKey) {
       return
     }
     switch (event.key) {

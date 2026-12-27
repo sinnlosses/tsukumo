@@ -83,6 +83,16 @@ describe("taskList（キーボードとフォーカス）", () => {
     expect(sheet()).toBeNull()
   })
 
+  it("探す欄の、Safari が変換の確定で送る Enter（keyCode 229）では行が開かない", () => {
+    render(<TaskList tasks={known(TASKS)} />)
+    const input = screen.getByRole("combobox", { name: "タスクを探す" })
+    fireEvent.change(input, { target: { value: "架空" } })
+
+    fireEvent.keyDown(input, { key: "Enter", isComposing: false, keyCode: 229 })
+
+    expect(sheet()).toBeNull()
+  })
+
   it("行と段の見出しの口は Tab で1つだけ止まり、閉じていれば先頭、開いていれば開いている行、分類なら「仕分ける」に止まる", () => {
     render(<TaskList tasks={known(GROUP_TASKS)} />)
 

@@ -21,6 +21,7 @@ import {
 import { useExternalSync } from "../../../hooks/use-external-sync.ts"
 import { useTurnRunning } from "../../../stores/session.ts"
 import type { TaskBoardRequest } from "../../../stores/task-board-request.ts"
+import { isComposingKey } from "../../../utils/composing-key.ts"
 import { returnFocus } from "../../../utils/focus-return.ts"
 import { draftTasksOf } from "../domain/draft-sort-sheet-content.ts"
 import {
@@ -239,7 +240,7 @@ export function useTaskBoard(
       }
     },
     onSearchKeyDown: (event) => {
-      if (event.nativeEvent.isComposing || event.metaKey || event.ctrlKey || event.altKey) {
+      if (isComposingKey(event.nativeEvent) || event.metaKey || event.ctrlKey || event.altKey) {
         return
       }
       if (event.key === "Escape") {

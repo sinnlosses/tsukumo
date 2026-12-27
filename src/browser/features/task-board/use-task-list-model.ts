@@ -15,6 +15,7 @@ import { usePhoneWidth } from "../../hooks/use-phone-width.ts"
 import { useComposerFocus } from "../../stores/composer-focus.ts"
 import { useSideSheet, type SideSheetSubject } from "../../stores/side-sheet.ts"
 import { useTaskBoardRequest } from "../../stores/task-board-request.ts"
+import { isComposingKey } from "../../utils/composing-key.ts"
 import { boardEntries } from "./domain/task-board-content.ts"
 import { filteredEpicOf } from "./domain/task-epic.ts"
 import { taskListTabStopsOf } from "./domain/task-list-tab-stop.ts"
@@ -149,7 +150,7 @@ export function useTaskListModel(tasks: TaskSummaryResult): {
   }
 
   const onSearchKeyDown = (event: KeyboardEvent<HTMLInputElement>): void => {
-    if (event.nativeEvent.isComposing || event.metaKey || event.ctrlKey || event.altKey) {
+    if (isComposingKey(event.nativeEvent) || event.metaKey || event.ctrlKey || event.altKey) {
       return
     }
     switch (event.key) {
