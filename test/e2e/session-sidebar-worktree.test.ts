@@ -48,6 +48,8 @@ test("作業ツリーを作ってセッションを始め、その作業ツリ�
     })
     await expect(added.getByRole("button").first()).toHaveAttribute("aria-pressed", "true")
     expect(existsSync(worktree)).toBe(true)
+    // 検査と削除のあいだに状態が作業中から完了へ変わると、サーバは削除を断る。場面の最後の状態を待ってから検査を開く。
+    await expect(added).toContainText("完了")
 
     await added.hover()
     await added.getByRole("button", { name: /の操作$/u }).click()
