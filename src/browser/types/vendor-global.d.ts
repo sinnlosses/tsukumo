@@ -161,8 +161,17 @@ declare global {
         }
       }
     }
+    /** `left`・`right`・`bottom` は、目盛りの字を含む軸の箱の辺の座標。 */
     readonly scales: Readonly<
-      Record<string, { readonly getPixelForValue: (value: number) => number }>
+      Record<
+        string,
+        {
+          readonly left: number
+          readonly right: number
+          readonly bottom: number
+          readonly getPixelForValue: (value: number) => number
+        }
+      >
     >
     readonly isDatasetVisible: (index: number) => boolean
     /** 棒・点は `x` `y`（値側の端の座標）、扇は `x` `y` が中心で `startAngle` `endAngle` `outerRadius` を持つ。`height` は横棒の太さで、棒以外では読まない。 */

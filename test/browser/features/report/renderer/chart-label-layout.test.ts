@@ -191,7 +191,7 @@ describe("shareLabelRows", () => {
     ])
   })
 
-  it("字が幅に収まらない部分は棒の下の凡例にし、値の大きい順に左端から並べる", () => {
+  it("字が幅に収まらない部分は棒の下の凡例にし、値の大きい順に中央へ寄せて並べる", () => {
     expect(
       shareLabelRows(
         [
@@ -203,8 +203,8 @@ describe("shareLabelRows", () => {
       ),
     ).toEqual([
       { row: -1, left: 50 },
-      { row: 0, left: 83 },
-      { row: 0, left: 0 },
+      { row: 0, left: 165 },
+      { row: 0, left: 82 },
     ])
   })
 
@@ -220,10 +220,10 @@ describe("shareLabelRows", () => {
         160,
       ),
     ).toEqual([
-      { row: 0, left: 0 },
-      { row: 0, left: 83 },
-      { row: 1, left: 0 },
-      { row: 1, left: 83 },
+      { row: 0, left: 2 },
+      { row: 0, left: 85 },
+      { row: 1, left: 2 },
+      { row: 1, left: 85 },
     ])
   })
 })
@@ -495,31 +495,37 @@ describe("shiftIntoArea", () => {
 })
 
 describe("barEndPadding", () => {
-  it("横棒は右に字の幅、上に凡例の高さを取る", () => {
-    expect(barEndPadding(true, 20, 0)).toEqual({ left: 0, right: 26, top: 0, bottom: 0 })
-    expect(barEndPadding(true, 40, 18)).toEqual({ left: 0, right: 46, top: 18, bottom: 0 })
+  it("横棒は右に字の幅を取る", () => {
+    expect(barEndPadding(true, 20)).toEqual({ left: 0, right: 26, top: 0, bottom: 0 })
+    expect(barEndPadding(true, 40)).toEqual({ left: 0, right: 46, top: 0, bottom: 0 })
   })
 
-  it("縦棒は上に字の1行と凡例の高さを取る", () => {
-    expect(barEndPadding(false, 20, 0)).toEqual({ left: 0, right: 0, top: 22, bottom: 0 })
-    expect(barEndPadding(false, 20, 36).top).toBe(58)
+  it("縦棒は上に字の1行を取る", () => {
+    expect(barEndPadding(false, 20)).toEqual({ left: 0, right: 0, top: 22, bottom: 0 })
   })
 })
 
 describe("markedRows", () => {
-  it("渡した順に左端から並べ、全幅を超える手前で次の行へ折る", () => {
-    // 1組は四角の 13 と字の幅、組の間は 10
-    expect(markedRows([40, 40, 40], 120)).toEqual([
-      { row: 0, left: 0 },
-      { row: 0, left: 63 },
-      { row: 1, left: 0 },
+  // 1組は四角の 13 と字の幅、組の間は 10
+  it("1行に収まる組は渡した順に並べ、行を全幅の中央へ寄せる", () => {
+    expect(markedRows([40, 40], 200)).toEqual([
+      { row: 0, left: 42 },
+      { row: 0, left: 105 },
     ])
   })
 
-  it("全幅より広い組は、その行に1つだけ置く", () => {
+  it("全幅を超える手前で次の行へ折り、行ごとに中央へ寄せる", () => {
+    expect(markedRows([40, 40, 40], 120)).toEqual([
+      { row: 0, left: 2 },
+      { row: 0, left: 65 },
+      { row: 1, left: 33.5 },
+    ])
+  })
+
+  it("全幅より広い組は、その行に1つだけ左端から置く", () => {
     expect(markedRows([200, 40], 120)).toEqual([
       { row: 0, left: 0 },
-      { row: 1, left: 0 },
+      { row: 1, left: 33.5 },
     ])
   })
 })

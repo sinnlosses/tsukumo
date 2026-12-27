@@ -1,4 +1,4 @@
-// 折れ線の線端に系列名の札を描く。基準線の名前とは縦に離して並べる。
+// 折れ線の線端に系列名と値の札を描く。系列が1つなら系列名は値の軸の題にあるので値だけを書く。基準線の名前とは縦に離して並べる。
 // 字を描く・測る道具は directLabelPlugin と共有するので、循環の import にならないようここに置く。
 
 import { z } from "zod"
@@ -12,12 +12,7 @@ import {
   SERIES_SIDE_PADDING,
   spreadLabels,
 } from "./chart-label-layout.ts"
-import {
-  chartMarksOf,
-  drawReferences,
-  referenceLabelsOf,
-  referenceLinesOf,
-} from "./chart-reference-mark.ts"
+import { drawReferences, referenceLabelsOf, referenceLinesOf } from "./chart-reference-mark.ts"
 
 export const LABEL_GAP = 14
 const FONT_SIZE = 12
@@ -61,12 +56,8 @@ export function drawText(
   ctx.fillText(text, x, y)
 }
 
-// 基準線があるときは系列が1つでも系列名を書き、基準線の名前と合わせて縦に離す。
 export function drawLineEnds(chart: ChartInstance, withValues: boolean): void {
   const references = referenceLabelsOf(chart)
-  if (chart.data.datasets.length < 2 && !withValues && references.length === 0) {
-    return
-  }
   const { ctx } = chart
   const ends = visibleEnds(chart, withValues).map((end) => ({
     ...end,
@@ -96,52 +87,42 @@ export function drawLineEnds(chart: ChartInstance, withValues: boolean): void {
   drawReferences(chart, references, ys.slice(ends.length))
 }
 
-/** 線端の札を描く条件を満たすときの右の余白。折ったあとの行の幅を測って決める。描かないときは 0。 */
+/** 線端の札のための右の余白。折ったあとの行の幅を測って決める。札が無ければ 0。 */
 export function lineEndSeriesPadding(chart: ChartInstance, withValues: boolean): number {
-  if (
-    chart.data.datasets.length < 2 &&
-    !withValues &&
-    chartMarksOf(chart).references.length === 0
-  ) {
-    return 0
-  }
-  const widths = lineEndTexts(chart, withValues).flatMap((text) =>
-    lineEndLabelLines(text, (line) => measuredWidth(chart.ctx, [line]), SERIES_SIDE_PADDING).map(
+  const widths = lineEndLabels(chart, withValues).flatMap(({ label }) =>
+    lineEndLabelLines(label, (line) => measuredWidth(chart.ctx, [line]), SERIES_SIDE_PADDING).map(
       (line) => measuredWidth(chart.ctx, [line]),
     ),
   )
   return lineEndPadding(widths, SERIES_SIDE_PADDING)
 }
 
-function lineEndTexts(chart: ChartInstance, withValues: boolean): string[] {
-  const format = chartValueFormatOf(chart)
-  return chart.data.datasets.flatMap((dataset, index) =>
-    chart.isDatasetVisible(index) ? [lineEndLabel(dataset, withValues, format)] : [],
-  )
-}
-
-function lineEndLabel(
-  dataset: ChartInstance["data"]["datasets"][number],
-  withValues: boolean,
-  format: (value: unknown) => string,
-) {
-  return withValues ? lineEndText(dataset, format) : (dataset.label ?? "")
-}
-
 function visibleEnds(chart: ChartInstance, withValues: boolean) {
-  const format = chartValueFormatOf(chart)
-  return chart.data.datasets.flatMap((dataset, index) => {
+  return lineEndLabels(chart, withValues).flatMap(({ index, label }) => {
     const point = chart.getDatasetMeta(index).data.at(-1)
-    return point === undefined || !chart.isDatasetVisible(index)
-      ? []
-      : [{ point, label: lineEndLabel(dataset, withValues, format) }]
+    return point === undefined ? [] : [{ point, label }]
   })
 }
 
-function lineEndText(
-  dataset: ChartInstance["data"]["datasets"][number],
-  format: (value: unknown) => string,
-): string {
-  const value = dataset.data.at(-1)
-  return dataset.label === undefined ? format(value) : barEndText(dataset.label, value, format)
+function lineEndLabels(
+  chart: ChartInstance,
+  withValues: boolean,
+): readonly { readonly index: number; readonly label: string }[] {
+  const { datasets } = chart.data
+  const named = datasets.length >= 2
+  if (!named && !withValues) {
+    return []
+  }
+  const format = chartValueFormatOf(chart)
+  return datasets.flatMap((dataset, index) => {
+    if (!chart.isDatasetVisible(index)) {
+      return []
+    }
+    const value = dataset.data.at(-1)
+    if (!named) {
+      return [{ index, label: format(value) }]
+    }
+    const name = dataset.label ?? ""
+    return [{ index, label: withValues ? barEndText(name, value, format) : name }]
+  })
 }

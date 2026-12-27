@@ -465,24 +465,17 @@ export function minForNegativeLabels(
   return min
 }
 
-/**
- * bar の端の字と系列の凡例が描く領域の外へはみ出さないための余白。横棒は右に字の幅（`textWidth`）、縦棒は上に字の1行。
- * どちらも上に凡例の高さ（`legendHeight`）を足す。
- */
-export function barEndPadding(
-  horizontal: boolean,
-  textWidth: number,
-  legendHeight: number,
-): Padding {
+/** bar の端の字が描く領域の外へはみ出さないための余白。横棒は右に字の幅（`textWidth`）、縦棒は上に字の1行。 */
+export function barEndPadding(horizontal: boolean, textWidth: number): Padding {
   const none = { left: 0, right: 0, top: 0, bottom: 0 }
   return horizontal
-    ? { ...none, top: legendHeight, right: BAR_END_GAP + textWidth }
-    : { ...none, top: NAME_ROW_PADDING + legendHeight }
+    ? { ...none, right: BAR_END_GAP + textWidth }
+    : { ...none, top: NAME_ROW_PADDING }
 }
 
 /**
  * share の部分ごとの字の位置。幅に収まる部分は棒の中で部分の中心、収まらない部分（幅0を含む）は棒の下の凡例にする。
- * 凡例は部分の色の四角と字を、値（幅）の大きい順に左端から並べ、`total`（棒の全幅）を超える手前で次の行へ折る。
+ * 凡例は部分の色の四角と字を、値（幅）の大きい順に `total`（棒の全幅）の中へ {@link markedRows} で並べる。
  */
 export function shareLabelRows(
   segments: readonly ShareSegment[],
@@ -509,22 +502,26 @@ export function shareLabelRows(
 }
 
 /**
- * 色の四角と字（幅 `textWidths`）の組を、渡した順に左端から並べ、`total` を超える手前で次の行へ折る。
- * `left` は四角の左端。
+ * 色の四角と字（幅 `textWidths`）の組を渡した順に並べ、`total` を超える手前で次の行へ折り、行ごとに `total` の中央へ寄せる。
+ * `total` より広い組は左端から置く。`left` は四角の左端。
  */
 export function markedRows(textWidths: readonly number[], total: number): ShareLabelPlace[] {
-  let row = 0
-  let next = 0
-  return textWidths.map((textWidth) => {
+  const rowWidths: number[] = []
+  const places = textWidths.map((textWidth) => {
     const unitWidth = SHARE_MARK_WIDTH + textWidth
-    if (next > 0 && next + unitWidth > total) {
-      row += 1
-      next = 0
+    const joined = (rowWidths.at(-1) ?? Infinity) + SHARE_TEXT_GAP + unitWidth
+    if (joined > total) {
+      rowWidths.push(unitWidth)
+    } else {
+      rowWidths[rowWidths.length - 1] = joined
     }
-    const place = { row, left: next }
-    next += unitWidth + SHARE_TEXT_GAP
-    return place
+    const row = rowWidths.length - 1
+    return { row, left: (rowWidths[row] ?? 0) - unitWidth }
   })
+  return places.map(({ row, left }) => ({
+    row,
+    left: left + Math.max(0, (total - (rowWidths[row] ?? 0)) / 2),
+  }))
 }
 
 function crossesBox({ from, to }: Segment, box: TextBox): boolean {

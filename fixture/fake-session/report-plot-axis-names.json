@@ -31,7 +31,7 @@
             "id": "section-1",
             "component": "Section",
             "heading": "架空の分布と相関",
-            "children": ["section-1-1", "section-1-2", "section-1-3"]
+            "children": ["section-1-1", "section-1-2", "section-1-3", "section-1-4"]
           },
           {
             "id": "section-1-1",
@@ -103,6 +103,27 @@
               }
             ],
             "relation": "compare",
+            "form": "auto",
+            "fold": "",
+            "aside": ""
+          },
+          {
+            "id": "section-1-4",
+            "component": "Plot",
+            "question": "架空の処理時間は日ごとにどう変わったか",
+            "data": [
+              {
+                "name": "架空の日",
+                "type": "T",
+                "values": ["1日", "2日", "3日", "4日", "5日"]
+              },
+              {
+                "name": "処理時間（秒）",
+                "type": "Q",
+                "values": [42, 38, 35, 29, 24]
+              }
+            ],
+            "relation": "trend",
             "form": "auto",
             "fold": "",
             "aside": ""

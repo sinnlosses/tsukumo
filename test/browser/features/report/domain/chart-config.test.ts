@@ -20,6 +20,7 @@ describe("chartConfigOf", () => {
     { name: "架空の後", values: [3, 0] },
   ]
   const integerScale = { scales: { y: { ticks: { precision: 0 } } } }
+  const title = { "tsukumo-axis-title": { text: "架空系列" } }
   const direct = (mode: "arrow" | "slope" | "span") => ({
     "tsukumo-direct-label": { mode, names: ["架空の前", "架空の後"] },
   })
@@ -58,7 +59,7 @@ describe("chartConfigOf", () => {
       {
         type: "bar",
         data: { labels, datasets: [{ label: "架空系列", data: [1, 2] }] },
-        options: integerScale,
+        options: { plugins: title, ...integerScale },
       },
     ],
     [
@@ -69,7 +70,7 @@ describe("chartConfigOf", () => {
       {
         type: "bar",
         data: { labels, datasets: [{ label: "架空系列", data: [0.5, 2] }] },
-        options: {},
+        options: { plugins: title },
       },
     ],
     [
@@ -83,6 +84,7 @@ describe("chartConfigOf", () => {
         options: {
           indexAxis: "y",
           scales: { y: { ticks: { autoSkip: false } }, x: { ticks: { precision: 0 } } },
+          plugins: title,
         },
         tsukumo: { height: 320 },
       },
@@ -95,7 +97,7 @@ describe("chartConfigOf", () => {
       {
         type: "line",
         data: { labels, datasets: [{ label: "架空系列", data: [1, 2] }] },
-        options: integerScale,
+        options: { plugins: title, ...integerScale },
       },
     ],
     [
@@ -255,6 +257,7 @@ describe("chartConfigOf", () => {
         options: {
           indexAxis: "y",
           scales: { y: { ticks: { autoSkip: false } }, x: { ticks: { precision: 0 } } },
+          plugins: title,
         },
         tsukumo: { height },
       }),
@@ -329,6 +332,38 @@ describe("chartConfigOf", () => {
     expect(chartConfigOf(chartOf("share", one, true))).not.toHaveProperty("tsukumo")
   })
 
+  describe("値の軸の題", () => {
+    it.each([
+      ["縦棒", "bar", false, false],
+      ["横棒", "bar", true, false],
+      ["line", "line", false, false],
+      ["値の印のある line", "line", false, true],
+    ] as const)(
+      "系列が1つの%sは系列名を題にして plugin へ渡す",
+      (_, chartKind, horizontal, values) => {
+        const config = chartConfigOf(chartOf(chartKind, one, horizontal), { values })
+        expect(config).toHaveProperty(["options", "plugins", "tsukumo-axis-title"], {
+          text: "架空系列",
+        })
+      },
+    )
+
+    it.each([
+      ["pie", "pie", one, false],
+      ["share", "share", one, false],
+      ["系列が2つの縦棒", "bar", two, false],
+      ["系列が2つの横棒", "bar", two, true],
+      ["系列が2つの line", "line", two, false],
+      ["arrow", "arrow", pair, false],
+      ["slope", "slope", pair, false],
+      ["span", "span", pair, false],
+      ["系列名が空の縦棒", "bar", [{ name: "", values: [1, 2] }], false],
+    ] as const)("%sには題を渡さない", (_, chartKind, series, horizontal) => {
+      const config = chartConfigOf(chartOf(chartKind, series, horizontal))
+      expect(JSON.stringify(config)).not.toContain("tsukumo-axis-title")
+    })
+  })
+
   describe("line の基準線と点の注記", () => {
     const reference = { value: 1.5, label: "架空の目標" }
     const marked: ChartBlock = {
@@ -358,8 +393,8 @@ describe("chartConfigOf", () => {
       })
     })
 
-    it("基準線も注記も無ければ plugin を足さない", () => {
-      expect(chartConfigOf(chartOf("line", one, false)).options).toEqual(integerScale)
+    it("基準線も注記も題も無ければ plugin を足さない", () => {
+      expect(chartConfigOf(chartOf("line", two, false)).options).toEqual(integerScale)
     })
 
     const marksOf = (block: ChartBlock) => {
@@ -437,6 +472,12 @@ describe("chartGrid の値の軸", () => {
       expect(range?.max).toBeGreaterThanOrEqual(Math.max(...allValues(valuesList)))
       expect(configs.map((panel) => panel.heading)).toEqual(["架空の図0", "架空の図1", "架空の図2"])
     }
+  })
+
+  it.each(["bar", "line"] as const)("系列が1つの %s でも値の軸の題を渡さない", (chartKind) => {
+    expect(JSON.stringify(chartGridConfigsOf(gridOf(chartKind, [[1, 2, 3]])))).not.toContain(
+      "tsukumo-axis-title",
+    )
   })
 
   it("目盛りの刻みを範囲から決めて渡し、0〜10 なら線は6本になる", () => {

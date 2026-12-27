@@ -1,9 +1,10 @@
 // Chart.js の凡例を出さない代わりに、系列名・項目名を線と棒の端に直接書く Chart.js の plugin。
-// 系列が2つ以上の棒だけは、系列名を図の上の色の印つきの行にする。
+// 系列が2つ以上の棒だけは、系列名を図の下の色の印つきの行にする。
 // arrow・slope・span・share の種類と系列名は `options.plugins["tsukumo-direct-label"]` から読む。
 // 折れ線・棒の基準線と点の注記も、系列名の札と重ならないよう同じ plugin で描く。
 
 import { horizontalBarHeightOf, SHARE_BAR_THICKNESS } from "../domain/chart-config.ts"
+import { axisTitleHeight, drawAxisTitle } from "./chart-axis-title.ts"
 import { DIRECT_LABEL_PLUGIN_ID, directLabelOptionOf } from "./chart-direct-label-option.ts"
 import {
   ARROW_HEAD,
@@ -132,9 +133,10 @@ export const directLabelPlugin = {
     } else if (chart.config.type === "bar") {
       drawBarReferences(chart)
       drawBarEnds(chart)
-      drawSeriesLegend(chart, firstEmphasized(chart) ?? 0)
+      drawSeriesLegend(chart, firstEmphasized(chart) ?? 0, omittedRowHeight(chart))
     }
-    drawAnnotations(chart, hasOmittedRoom(chart) ? OMITTED_ROW_HEIGHT : 0)
+    drawAnnotations(chart, omittedRowHeight(chart) + seriesLegendHeight(chart))
+    drawAxisTitle(chart)
     ctx.restore()
   },
 }
@@ -174,7 +176,7 @@ function paddingFor(chart: ChartInstance): Padding {
     case "line": {
       return {
         ...none,
-        top: annotationHeadroom(chart),
+        top: axisTitleHeight(chart) + annotationHeadroom(chart),
         right: Math.max(
           lineEndSeriesPadding(chart, option?.mode === "values"),
           referenceRightPadding(chart),
@@ -183,15 +185,15 @@ function paddingFor(chart: ChartInstance): Padding {
     }
     case "bar": {
       const horizontal = chart.options.indexAxis === "y"
-      const base = barEndPadding(horizontal, barEndTextWidth(chart), seriesLegendHeight(chart))
-      // 値のラベルを省く図は、下に省いた件数の行、縦棒は上に字をずらす段を取る
-      const omittedRow = hasOmittedRoom(chart) ? OMITTED_ROW_HEIGHT : 0
+      const base = barEndPadding(horizontal, barEndTextWidth(chart))
+      const title = axisTitleHeight(chart)
+      const bottom = seriesLegendHeight(chart) + omittedRowHeight(chart)
       const withNotes = horizontal
-        ? { ...base, bottom: omittedRow }
+        ? { ...base, bottom: title + bottom }
         : {
             ...base,
-            top: base.top + liftRoom(chart),
-            bottom: noteListPadding(chart) + omittedRow,
+            top: title + liftRoom(chart) + base.top,
+            bottom: noteListPadding(chart) + bottom,
           }
       if (chartMarksOf(chart).references.length === 0) {
         return withNotes
@@ -351,6 +353,10 @@ function hasOmittedRoom(chart: ChartInstance): boolean {
   return omittedLabels.get(chart)?.size === sizeOf(chart)
 }
 
+function omittedRowHeight(chart: ChartInstance): number {
+  return hasOmittedRoom(chart) ? OMITTED_ROW_HEIGHT : 0
+}
+
 // 値のラベルを省く縦棒の、字を上へずらす段の高さ。
 function liftRoom(chart: ChartInstance): number {
   return chart.options.indexAxis !== "y" && hasOmittedRoom(chart) ? LIFT_STEPS * NAME_STACK_STEP : 0
@@ -400,9 +406,11 @@ function wrapHorizontalNames(chart: ChartInstance, padding: Padding): void {
     // 起点は項目数から決める。広げたあとの入れ物の高さを起点にすると、幅が戻っても縮まない。
     const height = horizontalBarsHeight(
       chart.data.labels.map((name) => linesOf(name).length),
-      horizontalBarHeightOf(chart.data.labels.length) + padding.top,
+      horizontalBarHeightOf(chart.data.labels.length),
     )
-    container.style.height = `${String(height)}px`
+    // 省いた件数の行の高さは足さない。図の大きさが変わると `omittedLabels` の照合が外れ、配置が往復する
+    const frame = padding.top + axisTitleHeight(chart) + seriesLegendHeight(chart)
+    container.style.height = `${String(height + frame)}px`
   }
 }
 

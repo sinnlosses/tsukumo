@@ -29,18 +29,8 @@ export type ChartBody = {
     )[]
   }
   readonly options:
-    | {
-        readonly indexAxis: "y"
-        readonly scales: HorizontalScales
-      }
-    | {
-        readonly indexAxis: "y"
-        readonly scales: HorizontalScales
-        readonly plugins: SeriesPlugins
-      }
-    | PluginOptions
-    | VerticalIntegerScale
-    | (VerticalIntegerScale & Exclude<PluginOptions, Record<string, never>>)
+    | ({ readonly indexAxis: "y"; readonly scales: HorizontalScales } & PluginOptions)
+    | (Partial<VerticalIntegerScale> & PluginOptions)
     | {
         readonly indexAxis: "y"
         readonly scales: { readonly y: { readonly display: false } }
@@ -65,13 +55,9 @@ export type ChartBody = {
       }
 }
 
-/** 縦の棒・折れ線の設定のうち、軸に触らない plugin だけの形。 */
-type PluginOptions =
-  | Record<string, never>
-  | { readonly plugins: SeriesPlugins }
-  | { readonly plugins: MarksPlugins }
-  | { readonly plugins: DirectLabelPlugins }
-  | { readonly plugins: DirectLabelPlugins & MarksPlugins }
+type PluginOptions = {
+  readonly plugins?: Partial<DirectLabelPlugins & SeriesPlugins & MarksPlugins & AxisTitlePlugins>
+}
 
 /** 横向きの棒の軸。項目の軸（`y`）は目盛りを間引かず、値の軸（`x`）は値が整数だけのときに目盛りを整数に限る。 */
 type HorizontalScales = {
@@ -113,6 +99,8 @@ export type ChartMarks = {
 
 export type MarksPlugins = { readonly "tsukumo-chart-marks": ChartMarks }
 
+type AxisTitlePlugins = { readonly "tsukumo-axis-title": { readonly text: string } }
+
 /** 値の軸の目盛りを整数に限る設定。値が整数だけのグラフ（`hasOnlyIntegers`）に添える。 */
 const INTEGER_AXIS = { ticks: { precision: 0 } } as const satisfies IntegerAxis
 
@@ -132,8 +120,8 @@ const CHART_GRID_HEIGHT = 220
  * `arrow` は前→後を浮き棒1本ずつ、`slope` は項目ごとに前→後の線1本にして、描く側の plugin に系列名を渡す。
  * `span` は項目ごとの始まり〜終わりを矢じりの無い太い浮き棒にする。`share` は先頭の系列を百分率にして、部分ごとに1系列の積み上げ横棒1本にする。
  * どれも項目名・部分の名前は plugin が書くので、縦の軸（`y`）は出さない。
- * `annotation.values` は `plot` 由来の印で、line は線端に系列名と終点の値を plugin に書かせる。
- * line・bar の基準線（`references`）と点の注記（`annotations`）も plugin に描かせる。
+ * `annotation.values` は `plot` 由来の印で、line は線端に終点の値も plugin に書かせる。
+ * line・bar の基準線（`references`）と点の注記（`annotations`）、系列が1つのときの値の軸の題も plugin に描かせる。
  */
 export function chartConfigOf(
   block: Extract<LeafComponent, { readonly kind: "chart" }>,
@@ -211,9 +199,8 @@ export function chartConfigOf(
     datasets: series.map(({ name, values }) => ({ label: name, data: [...values] })),
   }
   const integers = hasOnlyIntegers(block)
-  const integerY: VerticalIntegerScale | Record<string, never> = integers
-    ? { scales: { y: INTEGER_AXIS } }
-    : {}
+  const integerY: Partial<VerticalIntegerScale> = integers ? { scales: { y: INTEGER_AXIS } } : {}
+  const plugins = pluginsOf(block, annotation.values)
   if (block.chartKind === "bar" && block.horizontal) {
     return {
       type: block.chartKind,
@@ -221,35 +208,15 @@ export function chartConfigOf(
       options: {
         indexAxis: "y",
         scales: { y: { ticks: { autoSkip: false } }, ...(integers ? { x: INTEGER_AXIS } : {}) },
-        ...seriesAndMarksOf(block),
+        ...plugins,
       },
       tsukumo: { height: horizontalBarHeightOf(block.labels.length) },
-    }
-  }
-  if (block.chartKind === "line") {
-    const marks = marksPluginsOf(block)
-    if (!annotation.values) {
-      return { type: block.chartKind, data, options: { ...marks, ...integerY } }
-    }
-    const direct = {
-      "tsukumo-direct-label": { mode: "values", names: [] },
-    } satisfies DirectLabelPlugins
-    return {
-      type: block.chartKind,
-      data,
-      options: {
-        plugins: "plugins" in marks ? { ...direct, ...marks.plugins } : direct,
-        ...integerY,
-      },
     }
   }
   return {
     type: block.chartKind,
     data,
-    options: {
-      ...seriesAndMarksOf(block),
-      ...(block.chartKind === "bar" ? integerY : {}),
-    },
+    options: { ...plugins, ...(block.chartKind === "pie" ? {} : integerY) },
   }
 }
 
@@ -378,10 +345,31 @@ function seriesPluginsOf(
     : {}
 }
 
-function seriesAndMarksOf(
+/** 題は系列名をそのまま使う。系列が2つ以上なら量の名前を1つに決められず、`pie` は値の軸を持たないので渡さない。 */
+function axisTitlePluginsOf(
   block: Extract<LeafComponent, { readonly kind: "chart" }>,
-): { readonly plugins: SeriesPlugins & Partial<MarksPlugins> } | Record<string, never> {
-  const plugins = { ...seriesPluginsOf(block).plugins, ...marksPluginsOf(block).plugins }
+): { readonly plugins: AxisTitlePlugins } | Record<string, never> {
+  const [only, ...others] = block.series
+  const titled =
+    (block.chartKind === "bar" || block.chartKind === "line") &&
+    others.length === 0 &&
+    only !== undefined &&
+    only.name !== ""
+  return titled ? { plugins: { "tsukumo-axis-title": { text: only.name } } } : {}
+}
+
+function pluginsOf(
+  block: Extract<LeafComponent, { readonly kind: "chart" }>,
+  withValues: boolean,
+): PluginOptions {
+  const plugins: PluginOptions["plugins"] = {
+    ...(withValues && block.chartKind === "line"
+      ? { "tsukumo-direct-label": { mode: "values", names: [] } }
+      : {}),
+    ...seriesPluginsOf(block).plugins,
+    ...marksPluginsOf(block).plugins,
+    ...axisTitlePluginsOf(block).plugins,
+  }
   return Object.keys(plugins).length === 0 ? {} : { plugins }
 }
 
