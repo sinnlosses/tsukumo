@@ -20,6 +20,10 @@ export function TaskEpicFilter(props: {
   const turnInProgress = useTurnRunning()
   const startable =
     props.tasks.kind === "known" ? startableEpicTaskIdsOf(props.tasks.items, props.epic.id) : []
+  const progress =
+    props.tasks.kind === "known"
+      ? props.tasks.epics?.find((epic) => epic.id === props.epic.id)
+      : undefined
   const refusal = turnInProgress
     ? "いまターンが動いているので頼めない"
     : startable.length === 0
@@ -29,44 +33,59 @@ export function TaskEpicFilter(props: {
   return (
     <div className={styles["task-epic-filter"]}>
       <div className={styles["task-epic-condition"]}>
-        <Text
-          element="span"
-          size="label"
-          tone="inherit"
-          weight="semibold"
-          className={styles["task-epic-title"]}
-        >
-          {props.epic.title}
-        </Text>
-        <Button
-          variant="ghost"
-          size="label"
-          pressed="none"
-          disabled={false}
-          disclosure={{ kind: "none" }}
-          ariaLabel="エピックの絞り込みを外す"
-          title="エピックの絞り込みを外す"
-          className={styles["task-epic-clear"]}
-          onClick={props.onClear}
-        >
-          <CloseIcon />
-        </Button>
+        <div className={styles["task-epic-line"]}>
+          <Text
+            element="span"
+            size="label"
+            tone="inherit"
+            weight="semibold"
+            className={styles["task-epic-title"]}
+          >
+            {props.epic.title}
+          </Text>
+          <Button
+            variant="ghost"
+            size="label"
+            pressed="none"
+            disabled={false}
+            disclosure={{ kind: "none" }}
+            ariaLabel="エピックの絞り込みを外す"
+            title="エピックの絞り込みを外す"
+            className={styles["task-epic-clear"]}
+            onClick={props.onClear}
+          >
+            <CloseIcon />
+          </Button>
+        </div>
+        <div className={styles["task-epic-line"]}>
+          <Text
+            element="span"
+            size="label"
+            tone="ink-quiet"
+            weight="inherit"
+            className={styles["task-epic-progress"]}
+          >
+            {progress !== undefined &&
+              `${String(progress.childCount)}件中${String(progress.doneCount)}件が済み`}
+          </Text>
+          <Button
+            variant="ghost"
+            size="label"
+            pressed="none"
+            disabled={refusal !== ""}
+            ariaLabel="このエピックを進める"
+            disclosure={{ kind: "dialog" }}
+            title={refusal === "" ? "このエピックを進める" : refusal}
+            className={styles["task-epic-run"]}
+            onClick={() => {
+              setConfirming(true)
+            }}
+          >
+            進める
+            <ArrowRightIcon />
+          </Button>
+        </div>
       </div>
-      <Button
-        variant="secondary"
-        size="label"
-        pressed="none"
-        disabled={refusal !== ""}
-        disclosure={{ kind: "dialog" }}
-        {...(refusal === "" ? {} : { title: refusal })}
-        className={styles["task-epic-run"]}
-        onClick={() => {
-          setConfirming(true)
-        }}
-      >
-        このエピックを進める
-        <ArrowRightIcon />
-      </Button>
       {confirming && (
         <TaskRunConfirm
           target={{ kind: "epic", epic: props.epic }}

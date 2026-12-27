@@ -47,6 +47,7 @@ import {
   Undo2,
   UserRound,
   X,
+  Zap,
 } from "lucide-react"
 import type { ReactElement } from "react"
 
@@ -243,6 +244,11 @@ export function ChevronRightIcon(): ReactElement {
 /** ループで回せる（∞）。 */
 export function InfinityIcon(): ReactElement {
   return <Icon icon={InfinityGlyph} {...ICON_ATTRIBUTES} />
+}
+
+/** エピック（稲妻）。小さい字の頭に添えるので、大きさを字に合わせる。 */
+export function EpicIcon(): ReactElement {
+  return <Icon icon={Zap} {...ICON_ATTRIBUTES} size="xsm" />
 }
 
 /** 探す（虫眼鏡）。 */

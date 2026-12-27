@@ -1,27 +1,36 @@
-/* 絞っているエピックの条件。題は省かず折り返す。 */
 .task-epic-filter {
-  display: flex;
-  flex-direction: column;
-  gap: var(--stack-tight);
-  padding-block-start: var(--stack-tight);
+  padding-block-start: var(--stack-block);
 }
+/* 絞っているエピックの条件。枠を付けず、淡い面で一覧と分ける。 */
 .task-epic-condition {
   display: flex;
-  align-items: center;
-  gap: var(--inline-tight);
+  flex-direction: column;
   padding-block: var(--stack-tight);
   padding-inline: var(--gutter-region) var(--inline-tight);
-  border: 1px solid var(--accent);
   border-radius: var(--radius-md);
+  background: color-mix(in srgb, var(--ink) 7%, transparent);
 }
+.task-epic-line {
+  display: flex;
+  align-items: center;
+  gap: var(--inline-control);
+}
+/* 行では省いた題の全文を、ここで折り返して見せる。 */
 .task-epic-title {
   flex: 1;
   min-width: 0;
   word-break: auto-phrase;
 }
-.task-epic-clear {
-  flex: none;
+.task-epic-progress {
+  flex: 1;
+  min-width: 0;
 }
+.task-epic-clear,
 .task-epic-run {
-  align-self: flex-start;
+  flex: none;
+  height: auto;
+  min-height: 24px;
+  padding-block: 0;
+  padding-inline: var(--inline-control);
+  font-size: var(--font-label);
 }

@@ -96,8 +96,8 @@ describe("taskList", () => {
           active={false}
           open={false}
           onToggle={() => {}}
-          epicPressed={false}
-          onToggleEpic={() => {}}
+          epicShown
+          onFilterEpic={() => {}}
         />
         <div data-testid="modal-row">
           <TaskState state={state} display="labeled" />

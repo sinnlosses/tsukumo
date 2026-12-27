@@ -44,7 +44,8 @@ export type TaskListModel = {
   readonly searching: boolean
   /** 絞っているエピック。絞っていなければ無い。 */
   readonly epic?: TaskEpic
-  readonly onToggleEpic: (epicId: string) => void
+  /** `taskId` は題を押した行。絞ると題のボタンが消えるので、フォーカスをその行へ移す。 */
+  readonly onFilterEpic: (epicId: string, taskId: string) => void
   readonly onClearEpic: () => void
   readonly groups: readonly TaskStageGroup[]
   readonly doneOpen: boolean
@@ -78,7 +79,7 @@ export function useTaskListModel(tasks: TaskSummaryResult): {
   const query = useTaskSearchQuery((state) => state.query)
   const setQuery = useTaskSearchQuery((state) => state.setQuery)
   const epicId = useTaskSearchQuery((state) => state.epicId)
-  const toggleEpic = useTaskSearchQuery((state) => state.toggleEpic)
+  const filterEpic = useTaskSearchQuery((state) => state.filterEpic)
   const clearEpic = useTaskSearchQuery((state) => state.clearEpic)
   const [activeIndex, setActiveIndex] = useState(-1)
   const [doneOpen, setDoneOpen] = useState(false)
@@ -221,9 +222,10 @@ export function useTaskListModel(tasks: TaskSummaryResult): {
     query,
     searching,
     ...(epic === undefined ? {} : { epic }),
-    onToggleEpic: (id) => {
-      toggleEpic(id)
+    onFilterEpic: (id, taskId) => {
+      filterEpic(id)
       resetActive()
+      focusRow(taskId)
     },
     onClearEpic: () => {
       clearEpic()

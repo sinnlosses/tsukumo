@@ -7,8 +7,7 @@ type TaskSearchQueryState = {
   /** 絞るエピックの ID。空なら絞らない。 */
   readonly epicId: string
   readonly setQuery: (query: string) => void
-  /** 絞っているエピックを渡すと外れる。 */
-  readonly toggleEpic: (epicId: string) => void
+  readonly filterEpic: (epicId: string) => void
   readonly clearEpic: () => void
 }
 
@@ -18,8 +17,8 @@ export const useTaskSearchQuery = create<TaskSearchQueryState>()((set) => ({
   setQuery: (query) => {
     set({ query })
   },
-  toggleEpic: (epicId) => {
-    set((state) => ({ epicId: state.epicId === epicId ? "" : epicId }))
+  filterEpic: (epicId) => {
+    set({ epicId })
   },
   clearEpic: () => {
     set({ epicId: "" })

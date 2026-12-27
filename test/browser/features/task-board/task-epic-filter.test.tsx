@@ -1,7 +1,10 @@
-import { fireEvent, render, screen } from "@testing-library/react"
+import { fireEvent, render, screen, within } from "@testing-library/react"
 import { describe, expect, it } from "vitest"
 
-import type { TaskSummaryItem } from "../../../../src/shared/repository/task-summary.ts"
+import type {
+  TaskSummaryItem,
+  TaskSummaryResult,
+} from "../../../../src/shared/repository/task-summary.ts"
 import {
   INITIAL_SESSION_STATE,
   type SessionState,
@@ -22,16 +25,24 @@ const EPIC_TASKS: readonly TaskSummaryItem[] = [
   fakeTaskItem("X-004", { summary: "架空の通知の整理", status: "doing", epic: EPIC }),
 ]
 
-function chipOf(id: string): HTMLElement | null {
-  return row(id).parentElement?.querySelector<HTMLElement>("button[aria-pressed]") ?? null
+/** 行の下のエピックの題のボタン。 */
+function epicOf(id: string): HTMLElement | null {
+  const item = row(id).parentElement
+  return item === null
+    ? null
+    : within(item).queryByRole<HTMLElement>("button", { name: EPIC.title })
 }
 
-function pressChip(id: string): void {
-  const chip = chipOf(id)
-  if (chip === null) {
-    throw new Error(`${id} の札が無い`)
+function pressEpic(id: string): void {
+  const epic = epicOf(id)
+  if (epic === null) {
+    throw new Error(`${id} にエピックの題が無い`)
   }
-  fireEvent.click(chip)
+  fireEvent.click(epic)
+}
+
+function clearFilter(): void {
+  fireEvent.click(screen.getByRole("button", { name: "エピックの絞り込みを外す" }))
 }
 
 function shownIds(): readonly string[] {
@@ -40,32 +51,54 @@ function shownIds(): readonly string[] {
   )
 }
 
-describe("タスクの行のエピックの札", () => {
-  it("エピックに属する行にだけ札が出る", () => {
+describe("タスクの行のエピックの題", () => {
+  it("エピックに属する行にだけ題が出る", () => {
     render(<TaskList tasks={known(EPIC_TASKS)} />)
 
-    // ToggleButton は幅の確保用に字を2回描くので、部分一致で見る。
-    expect(chipOf("X-001")?.textContent).toContain("架空のエピック")
-    expect(chipOf("X-003")).toBeNull()
+    expect(epicOf("X-001")).not.toBeNull()
+    expect(epicOf("X-003")).toBeNull()
   })
 
-  it("札を押すと子だけが段の並びのまま残り、もう一度押すと戻る", () => {
+  it("題を押すと子だけが段の並びのまま残り、条件を外すと戻る", () => {
     render(<TaskList tasks={known(EPIC_TASKS)} />)
     openDoneStage()
 
-    pressChip("X-001")
+    pressEpic("X-001")
 
     expect(shownIds()).toEqual(["X-004", "X-001", "X-002"])
-    expect(chipOf("X-001")?.getAttribute("aria-pressed")).toBe("true")
 
-    pressChip("X-001")
+    clearFilter()
 
     expect(shownIds()).toEqual(["X-004", "X-001", "X-003", "X-002"])
   })
 
+  it("絞っているあいだは題を条件の欄にだけ出し、フォーカスは押した行に残る", () => {
+    render(<TaskList tasks={known(EPIC_TASKS)} />)
+
+    pressEpic("X-001")
+
+    expect(screen.getAllByText(EPIC.title)).toHaveLength(1)
+    expect(epicOf("X-001")).toBeNull()
+    expect(document.activeElement).toBe(row("X-001"))
+  })
+
+  it("条件の欄に、一覧から落ちた子も含めた件数を出す", () => {
+    const tasks: TaskSummaryResult = {
+      kind: "known",
+      items: EPIC_TASKS,
+      omittedClosedCount: 4,
+      epics: [{ ...EPIC, childCount: 7, doneCount: 5 }],
+    }
+    render(<TaskList tasks={tasks} />)
+
+    pressEpic("X-001")
+
+    expect(screen.queryByText("7件中5件が済み")).not.toBeNull()
+  })
+
   it("語の絞り込みと重なる", () => {
     render(<TaskList tasks={known(EPIC_TASKS)} />)
-    pressChip("X-001")
+    pressEpic("X-001")
 
     fireEvent.change(screen.getByRole("combobox"), { target: { value: "架空の起動" } })
 
@@ -76,9 +109,9 @@ describe("タスクの行のエピックの札", () => {
 
   it("条件の外すボタンで絞りが解ける", () => {
     render(<TaskList tasks={known(EPIC_TASKS)} />)
-    pressChip("X-001")
+    pressEpic("X-001")
 
-    fireEvent.click(screen.getByRole("button", { name: "エピックの絞り込みを外す" }))
+    clearFilter()
 
     expect(shownIds()).toContain("X-003")
     expect(screen.queryByRole("button", { name: "エピックの絞り込みを外す" })).toBeNull()
@@ -86,7 +119,7 @@ describe("タスクの行のエピックの札", () => {
 
   it("一覧から子が消えたら絞りが解けた扱いになる", () => {
     const view = render(<TaskList tasks={known(EPIC_TASKS)} />)
-    pressChip("X-001")
+    pressEpic("X-001")
 
     view.rerender(<TaskList tasks={known([fakeTaskItem("X-003")])} />)
 
@@ -114,7 +147,7 @@ describe("このエピックを進める", () => {
       },
     )
     render(<TaskList tasks={known(tasks)} />)
-    pressChip("X-001")
+    pressEpic("X-001")
   }
 
   function runButton(): HTMLElement {

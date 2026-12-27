@@ -1,6 +1,7 @@
 // 区画の一覧1件分。行全体が1つのボタンで、押すとサイドシートが開く。
 // 1段目は状態の印と題（2行まで）、2段目は ID・受付の印（受付から来た行だけ）・難しさの目盛り・∞ の順。
 // 保留・待ちは状態の印が言うので字にしない。
+// エピックに属する行は、行のボタンの下にエピックの題を1行で出す（別のボタンで、押すとそのエピックで絞る）。
 // 難しさと ∞ は無いときも幅を取る空欄にして、行をまたいで縦の位置をそろえる。
 // ∞ はループ可の `todo`・`hold`・`doing` の行に限り、難しさは決まっているときだけ出す。
 
@@ -9,6 +10,7 @@ import type { ReactElement } from "react"
 
 import { hasTaskStatus, type TaskSummaryItem } from "../../../../shared/repository/task-summary.ts"
 import { Button } from "../../../components/ui/button/button.tsx"
+import { EpicIcon } from "../../../components/ui/icon/icon.tsx"
 import { RowButton } from "../../../components/ui/row-button/row-button.tsx"
 import { codeSpanParts } from "../../../domain/code-span.ts"
 import { scrollIntoNearest } from "../../../utils/scroll-into-nearest.ts"
@@ -36,12 +38,12 @@ export function TaskItem(props: {
   /** サイドシートで開いている行。 */
   readonly open: boolean
   readonly onToggle: () => void
-  /** この行のエピックで絞っているか。 */
-  readonly epicPressed: boolean
-  readonly onToggleEpic: (epicId: string) => void
+  /** エピックの題の行を出すか。絞っているあいだは条件の欄が題を出すので、行には出さない。 */
+  readonly epicShown: boolean
+  readonly onFilterEpic: (epicId: string) => void
 }): ReactElement {
   const { open, state } = props
-  const { epic } = props.task
+  const epic = props.epicShown ? props.task.epic : undefined
   return (
     <li className={taskBoardStyles["task-item"]}>
       <RowButton
@@ -85,19 +87,20 @@ export function TaskItem(props: {
       {epic !== undefined && (
         <div className={styles["task-item-epic-slot"]}>
           <Button
-            variant="outline"
+            variant="text-link"
             size="label"
-            pressed={props.epicPressed ? "on" : "off"}
+            pressed="none"
             disabled={false}
             disclosure={{ kind: "none" }}
             tabIndex={props.tabIndex}
-            title={props.epicPressed ? "エピックの絞り込みを外す" : "このエピックで絞る"}
+            title={`${epic.title}（押すとこのエピックで絞る）`}
             className={styles["task-item-epic"]}
             onClick={() => {
-              props.onToggleEpic(epic.id)
+              props.onFilterEpic(epic.id)
             }}
           >
-            {epic.title}
+            <EpicIcon />
+            <span className={styles["task-item-epic-title"]}>{epic.title}</span>
           </Button>
         </div>
       )}
