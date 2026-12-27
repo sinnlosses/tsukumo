@@ -10,8 +10,9 @@ import type { Expression } from "../character-pack/expression.ts"
  * - `failed`: 失敗で閉じた
  * - `limited`: 利用上限で閉じた
  * - `idle`: 依頼を待つ間が続いた（Claude Code が待ちの一言を書かなかったときの控え）
+ * - `intake`: 受付の依頼の登録が完了した（姿からは導かず、`intake-reaction-voiced` で記録に登録する）
  */
-export type ReactionKind = "welcome" | WrittenReactionKind
+export type ReactionKind = "welcome" | "intake" | WrittenReactionKind
 
 /** 反応の1行（セリフと、そのときの表情）。 */
 export type ReactionLine = {

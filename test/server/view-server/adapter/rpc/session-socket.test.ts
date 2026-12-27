@@ -45,6 +45,7 @@ import {
 } from "../../../../fixture/command-router.ts"
 import { createStubDriver } from "../../../../fixture/session-driver.ts"
 import { UNUSED_SESSION_REGISTRY_COMMANDS } from "../../../../fixture/session-registry-command.ts"
+import { UNUSED_TASK_INTAKE } from "../../../../fixture/task-intake.ts"
 
 // 会話は流さない（フレームの中身は初期状態と架空のセリフだけ）。
 const TOKEN = createStartupToken()
@@ -164,6 +165,7 @@ async function start(writeResult: "written" | "rejected" = "written"): Promise<S
         return () => {}
       },
       sessionRegistry: UNUSED_SESSION_REGISTRY_COMMANDS,
+      taskIntake: UNUSED_TASK_INTAKE,
     }),
     sessions: registry,
     yieldsUpgrade: (request) => request.url === YIELDED_UPGRADE_PATH,

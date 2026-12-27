@@ -4,6 +4,7 @@
 import { basename, dirname } from "node:path"
 import { setTimeout as sleep } from "node:timers/promises"
 
+import type { CharacterPack } from "../server/character-pack/adapter/character-pack.ts"
 import { type Config, readConfig } from "../server/core/config.ts"
 import type { ReportArchiveStore } from "../server/report/adapter/report-archive-file.ts"
 import { readReportImageFile } from "../server/report/adapter/report-image-file.ts"
@@ -15,6 +16,7 @@ import type { SessionLaunchRequest } from "../server/session/core/command-sessio
 import { EVENT_BATCH_INTERVAL_MS } from "../server/session/core/event/event-batch.ts"
 import type { SessionManager } from "../server/session/core/session-manager-port.ts"
 import { createSessionManager } from "../server/session/core/session-manager.ts"
+import type { IntakeVoice } from "../server/task-intake/core/task-intake-draft.ts"
 import type { TokenUsageLog } from "../server/usage/core/token-usage.ts"
 import {
   createRpcHandler,
@@ -25,6 +27,7 @@ import {
   type SessionCommandEndpoint,
 } from "../server/view-server/adapter/rpc/session-socket.ts"
 import type { SlotWelcomeKeeper } from "../server/welcome-greeting/core/kept-welcome.ts"
+import { expressionChoices } from "../shared/character-pack/expression-choice.ts"
 import type { SessionSlot } from "../shared/session/session-slot.ts"
 import type { wireAchievement } from "./achievement.ts"
 import type { wireArchitectureMap } from "./architecture-map.ts"
@@ -102,6 +105,8 @@ export type StartedSession = {
   readonly workplace: SessionWorkplace
   /** `/character/<pack>/<file>` に配る1件の出どころ。 */
   readonly serveCharacterAsset: CurrentCharacter["serveAsset"]
+  /** いま起きているキャラクターの人格と表情の選択肢。起こすまでは人格が空で、表情は既定だけ。 */
+  readonly readIntakeVoice: () => IntakeVoice
 } & SessionCommandEndpoint &
   SessionReadEndpoint
 
@@ -133,6 +138,8 @@ export async function startSession(options: SessionStartOptions): Promise<Starte
     experienceMetric: usageLogs.experienceMetric,
     wait: (ms) => sleep(ms),
   })
+  // 起こし直しとキャラクターの切り替えで替わるので、起こすたびに覚え直す。
+  let launchedPack: CharacterPack | undefined = undefined
   const launch = wireSessionLaunch({
     context,
     workplace,
@@ -146,6 +153,7 @@ export async function startSession(options: SessionStartOptions): Promise<Starte
     diagnosticLog,
     presentSceneSourceOf: presentScene.sourceOf,
     onLaunch: (seed, onEvent, restored) => {
+      launchedPack = seed.pack
       diary.noteLaunched(seed)
       usageReview.noteLaunched(seed)
       const observeWelcome = welcomeGreeting.noteLaunched(seed, onEvent, restored)
@@ -225,6 +233,10 @@ export async function startSession(options: SessionStartOptions): Promise<Starte
     },
     workplace,
     serveCharacterAsset: character.serveAsset,
+    readIntakeVoice: () => ({
+      persona: launchedPack?.persona ?? "",
+      expressions: expressionChoices(launchedPack?.definition),
+    }),
     commandHandler: createCommandHandler(commandRouter),
     readHandler: createRpcHandler(
       createRpcRouter({

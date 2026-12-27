@@ -29,14 +29,17 @@
 ### 反応
 
 - **英語識別子**: 出来事は `ReactionKind` で、値は迎える `welcome` / 再試行 `retrying` / 失敗 `failed` /
-  利用上限 `limited` / 待ち `idle`。1行は `ReactionLine`、反応の行の問い合わせが書く4つの行は
+  利用上限 `limited` / 待ち `idle` / 受付の登録の完了 `intake`（姿から導かず、イベント `intake-reaction-voiced` で
+  記録に登録する。出し手は `src/server/task-intake/core/task-intake-reaction.ts` の `createIntakeReaction`）。
+  1行は `ReactionLine`、反応の行の問い合わせが書く4つの行は
   `WrittenReactions`（状態の欄は `writtenReactions` で型は `WrittenReactionsState`、イベントは
   `reactions-written`）・`ShownReaction`（いま出す反応。導く関数は
   `src/shared/session/shown-reaction.ts` の `shownReaction`）・記録の種類 `reaction`（出し始めた出来事で登録する。
   登録する関数は `src/shared/session/session-fold.ts` の `applySessionEvent`）・待ちの一言を出す時刻が来た合図の
   イベント `waiting-line-due`
 - **定義**: 機械の出来事に応えて、吹き出しに出す1行のセリフと表情。迎えるは下の
-  「迎えの挨拶」、ほかは挨拶とは別の問い合わせが代（起こした1回）につき1回書いた行（パックには書かない。
+  「迎えの挨拶」、受付の登録の完了はドラフトの原稿の問い合わせが書いた一言、ほかは挨拶とは別の問い合わせが
+  代（起こした1回）につき1回書いた行（パックには書かない。
   `/clear` では書き直さない）
 - **注記**: **`speak` ではない**。吹き出しに出すものはセッションの状態から導き、出し始めた時刻で記録（`reaction`）に
   1件登録して会話の流れの行に残す。

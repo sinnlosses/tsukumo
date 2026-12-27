@@ -28,6 +28,11 @@
 
 読まないもの: 担当（`assignee`）、スキルが足した独自の状態・ラベルの意味、本文の節の書式（`## やること` のフェーズなど）、ID の書き換え。
 
+**受付のドラフトは `tw new --draft --summary <題> --difficulty <値> --loopable <値> --intake-request=<依頼の文> --body-file -` で登録する。** 作業先の `home` で打ち、本文は stdin で渡す。
+本文は `## 目的・背景` で、作業先が登録簿の別リポジトリのときだけ `## やること` に `### 作業先` の節を足す。
+依頼の文は metadata の `intake_request` に逐語で残る。タスクの欄には写さず、時間切れとやり直しの照合（`intake_request` と `work_repo` の一致）にだけ読む。
+作業先の候補に足す別リポジトリは、`tw config --json` の `repos`（`name`）から引き、Issue への掲載の有無は `tracker` の値で決める。
+
 ## 設定コマンド
 
 **ワークフローは、設定の欄を `tw config --schema` で返し、`tw config set` で書かせる。**

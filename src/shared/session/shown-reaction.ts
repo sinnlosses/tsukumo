@@ -35,13 +35,16 @@ import type { RecordTime, SessionRecord } from "./session-record.ts"
 import type { SessionState } from "./session-state.ts"
 import { waitingLineDelayMs } from "./speaking-pace.ts"
 
+/** 姿から導いて吹き出しに出す反応の種類。受付の一言は記録だけに載る。 */
+type DerivedReactionKind = Exclude<ReactionKind, "intake">
+
 export type ShownReaction =
   | { readonly kind: "none" }
   /** 迎えの挨拶を書いている途中と、依頼を受けて最初の `speak` までの間。吹き出しには「…」を出す。 */
   | { readonly kind: "writing" }
   | {
       readonly kind: "shown"
-      readonly reaction: ReactionKind
+      readonly reaction: DerivedReactionKind
       readonly line: ReactionLine
       /** 出し始めた時刻。分からなければ（続きから起こした直後のおかえりなど）`restored`。 */
       readonly time: RecordTime
@@ -54,7 +57,7 @@ export type GreetingOnShow =
 
 type UntimedReaction =
   | Exclude<ShownReaction, { readonly kind: "shown" }>
-  | { readonly kind: "shown"; readonly reaction: ReactionKind; readonly line: ReactionLine }
+  | { readonly kind: "shown"; readonly reaction: DerivedReactionKind; readonly line: ReactionLine }
 
 /** 戻る時刻（エポックミリ秒）と現在時刻から、画面に出す時刻の字を組む。 */
 export type ResetTimeText = (resetsAt: number, now: number) => string
@@ -128,7 +131,7 @@ export function waitingLineDueAt(state: SessionState): number | undefined {
  * 登録した同じ種類の記録があればその時刻（流れの行と同じ時刻を出すため）。
  * 記録がまだ無ければ姿から導く: 再試行は呼び直しが始まった時刻、失敗と利用上限はターンが閉じた時刻、待ちの一言は出す時刻、迎えるは分からない。
  */
-function reactionTime(state: SessionState, reaction: ReactionKind): RecordTime {
+function reactionTime(state: SessionState, reaction: DerivedReactionKind): RecordTime {
   return recordedReaction(state, reaction)?.time ?? derivedReactionTime(state, reaction)
 }
 
@@ -138,7 +141,7 @@ function reactionTime(state: SessionState, reaction: ReactionKind): RecordTime {
  */
 function recordedReaction(
   state: SessionState,
-  reaction: ReactionKind,
+  reaction: DerivedReactionKind,
 ): Extract<SessionRecord, { readonly kind: "reaction" }> | undefined {
   const { records, turn } = state
   const recorded = records
@@ -157,7 +160,7 @@ function recordedReaction(
     : undefined
 }
 
-function derivedReactionTime(state: SessionState, reaction: ReactionKind): RecordTime {
+function derivedReactionTime(state: SessionState, reaction: DerivedReactionKind): RecordTime {
   switch (reaction) {
     case "retrying":
       return state.apiTrouble.kind === "retrying"
@@ -390,7 +393,7 @@ function reactionLineOf({ text, expression }: ReactionLine): ReactionLine {
 /** 吹き出しに出す反応の種類。`waiting` は依頼を待つ間で、待ちの一言は出す時刻が来てから出す。 */
 function reactionKindOf(
   state: SessionState,
-): Exclude<ReactionKind, "idle"> | "accepted" | "welcome-back" | "waiting" | "none" {
+): Exclude<DerivedReactionKind, "idle"> | "accepted" | "welcome-back" | "waiting" | "none" {
   if (state.chatMode || state.character === undefined) {
     return "none"
   }

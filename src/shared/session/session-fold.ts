@@ -3,6 +3,7 @@
 //
 // 前と後の姿を `shownReaction` で比べるので、比べるのは反応を出し始めうる出来事だけにする。
 // 迎えの挨拶は札の名前を画面が差し込むので、ここでは登録せず、画面が表示した文（`welcome-greeting-shown`）で登録する。
+// 受付の一言は姿から導けないので、イベント（`intake-reaction-voiced`）が持つ行を登録する。
 // 挨拶の記録は挨拶1つにつき1件で、文が札で変わったら文と表情だけを差し替える（時刻は最初に登録したときのまま）。
 // 挨拶を出している間の記録には依頼が無く、`/clear` と起こし直しで空になるので、そこにある `welcome` の反応の記録はいまの挨拶のものだけ
 // （続きから起こした直後のおかえりは、組み直した依頼のあとにしか登録されない）。
@@ -40,6 +41,21 @@ export function applySessionEvent(
   const next = advanceSessionState(state, event, at)
   if (event.kind === "welcome-greeting-shown") {
     return recordWelcomeGreeting(next, event.line, at)
+  }
+  if (event.kind === "intake-reaction-voiced") {
+    return {
+      ...next,
+      records: [
+        ...next.records,
+        {
+          kind: "reaction",
+          reaction: "intake",
+          text: event.line.text,
+          expression: event.line.expression,
+          time: { kind: "stamped", at },
+        },
+      ],
+    }
   }
   if (!REACTION_START_EVENT_KINDS.has(event.kind)) {
     return next

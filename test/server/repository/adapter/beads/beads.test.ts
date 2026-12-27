@@ -1,6 +1,55 @@
-import { describe, expect, it } from "vitest"
+import { chmod, mkdtemp, rm, writeFile } from "node:fs/promises"
+import { tmpdir } from "node:os"
+import { delimiter, join } from "node:path"
 
-import { beadsOutcomeOf } from "../../../../../src/server/repository/adapter/beads/beads.ts"
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+
+import {
+  beadsOutcomeOf,
+  findBeadsIntakeIssue,
+} from "../../../../../src/server/repository/adapter/beads/beads.ts"
+
+describe("findBeadsIntakeIssue", () => {
+  let dir: string
+
+  beforeEach(async () => {
+    dir = await mkdtemp(join(tmpdir(), "tsukumo-bd-intake-"))
+    await writeFile(join(dir, "bd"), `#!/bin/sh\ncat "${dir}/stdout"\n`)
+    await chmod(join(dir, "bd"), 0o755)
+    vi.stubEnv("PATH", `${dir}${delimiter}${process.env["PATH"] ?? ""}`)
+  })
+
+  afterEach(async () => {
+    vi.unstubAllEnvs()
+    await rm(dir, { recursive: true, force: true })
+  })
+
+  const stdout = JSON.stringify([
+    { id: "gh-1", metadata: { intake_request: "架空の依頼" } },
+    { id: "gh-2", metadata: { intake_request: "別の依頼", work_repo: "架空の別" } },
+    { id: "gh-3" },
+  ])
+
+  it.each([
+    { request: "架空の依頼", workRepo: undefined, found: true },
+    { request: "架空の依頼", workRepo: "架空の別", found: false },
+    { request: "別の依頼", workRepo: "架空の別", found: true },
+    { request: "別の依頼", workRepo: undefined, found: false },
+    { request: "無い依頼", workRepo: undefined, found: false },
+  ])(
+    "依頼の文と作業先の両方が一致する課題だけを当てる（$request・$workRepo）",
+    async ({ request, workRepo, found }) => {
+      await writeFile(join(dir, "stdout"), stdout)
+      const query = {
+        request,
+        receivedAtEpochMilliseconds: 0,
+        ...(workRepo === undefined ? {} : { workRepo }),
+      }
+
+      expect(await findBeadsIntakeIssue(dir, query)).toBe(found)
+    },
+  )
+})
 
 function issueOf(extra: Record<string, unknown>): unknown {
   return {

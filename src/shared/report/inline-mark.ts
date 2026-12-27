@@ -1,9 +1,8 @@
 // 文中に置く行内の印 `{{12 → 8}}`（前後の差）・`{{spark: 3 5 4 8}}`（折れ線）・`{{3 / 5}}`（帯）・`{{cite: s1}}`（出典の番号札）・`{{map: <ID>}}`（地図の箱の指し示し）の読み方と、素の文字への畳み。
 // 書式に当たらない `{{` は壊れた印で、畳みも描画もせず字のまま残す。inline code の中は読まない。
 
-import { sumBy } from "remeda"
-
 import { isBoxId } from "../architecture-map/architecture-map.ts"
+import { displayWidth } from "../utils/display-width.ts"
 
 /** 出典の id の形。印の中の id と `sources` の id が同じ定数を読む。 */
 export const SOURCE_ID_PATTERN = /^[a-z0-9][a-z0-9-]{0,15}$/
@@ -192,8 +191,4 @@ function diffOf(body: string): InlineMark | undefined {
     !DIFF_FORBIDDEN.test(body)
     ? { kind: "diff", from, to }
     : undefined
-}
-
-function displayWidth(text: string): number {
-  return sumBy([...text], (char) => ((char.codePointAt(0) ?? 0) > 0x7f ? 2 : 1))
 }

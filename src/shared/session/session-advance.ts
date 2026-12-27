@@ -278,6 +278,7 @@ const SESSION_EVENT_FOLDS = {
   }),
   "waiting-line-due": keepState,
   "welcome-greeting-shown": keepState,
+  "intake-reaction-voiced": keepState,
   // `sessionId` もここで決まる（`session-info` は最初の依頼まで届かないので、それまで「いまどのセッションに居るか」を言えるのはこの経路だけ）。
   // 新規に起こしたときは `current` が undefined で、そのときは今の `session` を動かさない。
   // すでに `running` なら `permissionMode` は引き継ぎ、`sessionId` だけ差し替える。`starting` / `identified` からは `sessionId` だけの `identified` になる。

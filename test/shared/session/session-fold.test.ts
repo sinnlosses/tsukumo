@@ -612,6 +612,32 @@ describe("applySessionEvent の反応の記録", () => {
 
     expect(reactionRecords(restored)).toEqual([])
   })
+
+  it("受付の一言は記録に1件足すだけで、ターンの状態も後続の畳み込みも変えない", () => {
+    const running = stateAfter([[1, REQUEST]])
+    const voiced = applySessionEvent(
+      running,
+      { kind: "intake-reaction-voiced", line: { text: "架空の受付", expression: "default" } },
+      2,
+    )
+
+    expect(reactionRecords(voiced)).toEqual(["intake@2:架空の受付"])
+    expect({ ...voiced, records: running.records }).toEqual(running)
+
+    const rest = (state: SessionState): SessionState =>
+      [SPEECH, COMPLETED].reduce<SessionState>(
+        (next, event, index) => applySessionEvent(next, event, 3 + index),
+        state,
+      )
+    const [withIntake, without] = [rest(voiced), rest(running)]
+
+    expect({
+      ...withIntake,
+      records: withIntake.records.filter(
+        (record) => record.kind !== "reaction" || record.reaction !== "intake",
+      ),
+    }).toEqual(without)
+  })
 })
 
 describe("advanceSessionState の知らない kind", () => {

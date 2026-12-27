@@ -67,6 +67,8 @@ export const FRAME_ERROR_REASON = {
     "いま日記を書いている最中は、ほかの日を振り返れない（書き終わると頼める）",
   achievementReflectionUnavailable: "その日の成果が読めない、または振り返る成果が無い",
   welcomeGreetingNotShown: "いま出している迎えの挨拶から組める文ではない",
+  taskIntakeWorkplaceUnlisted: "受付の作業先の候補に無い",
+  taskIntakeNotFailed: "失敗した依頼でない",
 } as const
 
 /** ピンを挿せない理由（`SessionPinRefusal`）ごとの文。 */

@@ -30,6 +30,7 @@ import { sessionClaimContract } from "./contract/session-claim.ts"
 import { sessionDigestContract } from "./contract/session-digest.ts"
 import { sessionRegistryContract } from "./contract/session-registry.ts"
 import { sessionContract } from "./contract/session.ts"
+import { taskIntakeContract } from "./contract/task-intake.ts"
 import { tokenUsageContract } from "./contract/token-usage.ts"
 import { usageReviewContract } from "./contract/usage-review.ts"
 import { userPlainWordCommandContract, userPlainWordContract } from "./contract/user-plain-word.ts"
@@ -85,7 +86,11 @@ export type CommandDestination = { readonly slot?: SessionSlot }
 export type CommandClient = ContractRouterClient<typeof commandContract, CommandDestination>
 
 /** `/ws` の手続きのうち、番号の指す1件へ渡さずサーバそのものが受けるもの。{@link commandContract} と名前を重ねない（こちらが先に当たる）。 */
-export const serverContract = { frame: frameContract, sessionRegistry: sessionRegistryContract }
+export const serverContract = {
+  frame: frameContract,
+  sessionRegistry: sessionRegistryContract,
+  taskIntake: taskIntakeContract,
+}
 
 /** サーバに1つの手続きを呼ぶ client の型（契約から導く）。 */
 export type ServerClient = ContractRouterClient<typeof serverContract, CommandDestination>

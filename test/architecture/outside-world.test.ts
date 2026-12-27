@@ -87,6 +87,11 @@ const DYNAMIC_COMMAND_SITES = [
     reason: "設定から受ける `tw` のパスか名前",
   },
   {
+    file: "src/server/task-intake/adapter/tw-draft-registration.ts",
+    commands: ["tw"],
+    reason: "取り込んだ `bin/tw` の絶対パス（疑似セッションでは `TSUKUMO_TW` の差し替え）",
+  },
+  {
     file: "src/server/usage/adapter/tw-claim-list.ts",
     commands: ["tw"],
     reason: "設定から受ける `tw` のパスか名前",

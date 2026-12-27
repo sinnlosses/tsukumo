@@ -22,6 +22,7 @@ import { type SessionAssembly, type StartedSession, startSession } from "./sessi
 import type { SessionWorkplace } from "./session-workplace.ts"
 import type { StartupAssembly } from "./startup-assembly.ts"
 import type { SessionPlugins, StartupPrerequisites } from "./startup-prerequisite.ts"
+import { wireTaskIntake } from "./task-intake.ts"
 import {
   type ServedView,
   startViewDelivery,
@@ -136,6 +137,13 @@ export function serveView(options: {
           },
         }),
         receiveResidentRequest: wireResident({ startup, shutdown, view: served, isSealed, addAt }),
+        taskIntake: wireTaskIntake({
+          config,
+          now: startup.context.now,
+          record: startup.context.throwawayQuery,
+          sessions: startup.sessions,
+          workflowTw: plugins.workflowTw,
+        }),
       }
     },
     sessionlessRpc: { ...startup.rpc, ...sessionAssembly.rpc },

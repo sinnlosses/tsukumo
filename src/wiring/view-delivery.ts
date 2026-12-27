@@ -14,6 +14,7 @@ import { readRememberedGearPreferences } from "../server/session/adapter/remembe
 import { subscribeSessionOverviews } from "../server/session/core/session-overview-subscription.ts"
 import type { SessionRegistryCommands } from "../server/session/core/session-registry-command.ts"
 import type { SessionRegistry } from "../server/session/core/session-registry.ts"
+import type { TaskIntakeQueue } from "../server/task-intake/core/task-intake-queue.ts"
 import type { UiBundle } from "../server/view-server/adapter/build/bundle.ts"
 import { watchSource } from "../server/view-server/adapter/build/source-watch.ts"
 import {
@@ -80,6 +81,7 @@ export type ViewDeliveryOptions = {
   readonly receiversOf: (view: ServedView) => {
     readonly sessionRegistry: SessionRegistryCommands
     readonly receiveResidentRequest: ReceiveResidentRequest
+    readonly taskIntake: TaskIntakeQueue
   }
   /** セッションが1件も無いあいだに `/rpc` が答える読み口。 */
   readonly sessionlessRpc: Omit<RpcRouterPorts, keyof SessionReadPorts>
@@ -211,6 +213,7 @@ export async function startViewDelivery(options: ViewDeliveryOptions): Promise<V
         }
       },
       sessionRegistry: receivers.sessionRegistry,
+      taskIntake: receivers.taskIntake,
     }),
     sessions: options.sessions,
     yieldsUpgrade: uiDelivery.yieldsUpgrade,

@@ -35,6 +35,7 @@ const SERVER_FEATURE_IMPORTS = {
   "auto-memory": [],
   "work-plan": [],
   question: [],
+  "task-intake": [],
 } as const
 
 type ServerFeature = keyof typeof SERVER_FEATURE_IMPORTS
@@ -104,6 +105,7 @@ export const FEATURE_REGISTRY = {
     "repository",
     "session",
     "session-driver",
+    "task-intake",
     "usage",
     "view-server",
     "workflow-setting",

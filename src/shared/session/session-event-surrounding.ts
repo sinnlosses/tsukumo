@@ -36,6 +36,10 @@ export type SurroundingEvent =
    */
   | { readonly kind: "welcome-greeting-shown"; readonly line: ReactionLine }
   /**
+   * 受付の依頼の登録が完了し、送信のときに選択していたセッションに一言を出す（出し手はサーバの `createIntakeReaction`）。
+   */
+  | { readonly kind: "intake-reaction-voiced"; readonly line: ReactionLine }
+  /**
    * 反応の行が書けた（代を起こすたびに1回、書けたときだけ。`/clear` では流れない。出し手はサーバの迎えの書き手 `createWelcomeGreeter`）。
    */
   | { readonly kind: "reactions-written"; readonly reactions: WrittenReactions }

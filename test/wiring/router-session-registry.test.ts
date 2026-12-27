@@ -18,6 +18,7 @@ import { createServerClient, refusalOf } from "../fixture/command-client.ts"
 import type { StubDriver } from "../fixture/session-driver.ts"
 import { startManagerWithStub } from "../fixture/session-manager.ts"
 import { checkedSessionSlot } from "../fixture/session-slot.ts"
+import { UNUSED_TASK_INTAKE } from "../fixture/task-intake.ts"
 import { fakeWorktreeRepository } from "../fixture/worktree-list.ts"
 
 type Session = { readonly manager: SessionManager; readonly workplace: SessionWorkplace }
@@ -79,6 +80,7 @@ async function start() {
       isSealed: seal.isSealed,
       reportFailure: (error) => failures.push(error),
     }),
+    taskIntake: UNUSED_TASK_INTAKE,
   })
   const overviews = (await client.frame.overviews())[Symbol.asyncIterator]()
   return {

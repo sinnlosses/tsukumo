@@ -16,3 +16,6 @@ weekly_material = "node scripts/runtime/vocabulary-material.ts --days 28"
 lane_setup = "pnpm install --offline --frozen-lockfile"
 lanes = "3"
 steps = ["implement", "accept"]
+
+[repos.tsukumo-plugins]
+base_branch = "main"

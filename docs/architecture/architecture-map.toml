@@ -160,6 +160,11 @@ edges = [
   { from = "server/wiring", to = "server/session", reason = "配線が機能ごとに組み立て、外の世界の実装を選んで渡す" },
   { from = "server/wiring", to = "server/session-driver", reason = "配線が機能ごとに組み立て、外の世界の実装を選んで渡す" },
   { from = "server/wiring", to = "server/system-prompt", reason = "配線が機能ごとに組み立て、外の世界の実装を選んで渡す" },
+  { from = "server/wiring", to = "server/task-intake", reason = "配線が機能ごとに組み立て、外の世界の実装を選んで渡す" },
+  { from = "server/task-intake", to = "server/adapter", reason = "機能の語彙を名乗らない判断・境界は共有に置き、機能から読む" },
+  { from = "server/task-intake", to = "server/core", reason = "機能の語彙を名乗らない判断・境界は共有に置き、機能から読む" },
+  { from = "shared/contract", to = "shared/task-intake", reason = "契約が機能の語彙を読む一方向で、機能は contract を読まない" },
+  { from = "shared/task-intake", to = "shared/session", reason = "作業先を既定にするセッションの番号は session の語彙" },
   { from = "server/wiring", to = "server/usage", reason = "配線が機能ごとに組み立て、外の世界の実装を選んで渡す" },
   { from = "server/wiring", to = "server/view-server", reason = "配線が機能ごとに組み立て、外の世界の実装を選んで渡す" },
   { from = "server/wiring", to = "server/welcome-greeting", reason = "配線が機能ごとに組み立て、外の世界の実装を選んで渡す" },
@@ -393,6 +398,15 @@ purpose = "質問の書き方の規約を機能として独立させ、書き手
 overview = "質問に添える説明の検査と、利用者に出す質問との突き合わせを持つ。質問の書き方の規約もここにまとめる。"
 paths = ["src/server/question/**"]
 links = { adr = ["docs/architecture/adr/0054-question-design-human-ai-guidelines.md"] }
+
+[[boxes.children]]
+id = "server/task-intake"
+title = "受付"
+summary = "あとでやる依頼を預かり、1件ずつドラフトの課題へ登録する"
+purpose = "依頼の登録を会話から切り離し、セッションの作業を止めずに受け取れるようにする"
+overview = "受付キューと受付の手続きを持つ。依頼の文はメモリにだけ置き、原稿の作成と登録の呼び出しは配線が渡す。"
+paths = ["src/server/task-intake/**"]
+links = { adr = ["docs/architecture/adr/0179-task-intake-queue-and-draft.md"], terms = ["受付"] }
 
 [[boxes.children]]
 id = "server/system-prompt"
@@ -929,6 +943,15 @@ purpose = "手続きの名前と機能の名前は1対1でないので、機能�
 overview = "手続きごとに入力と出力の形・断る条件を定義する。機能の語彙を読み、サーバとブラウザの両方がここを読む。"
 paths = ["src/shared/contract/**"]
 links = { terms = ["契約", "手続き"] }
+
+[[boxes.children]]
+id = "shared/task-intake"
+title = "受付の語彙"
+summary = "受付の依頼・作業先の候補・失敗の理由の型を定義する"
+purpose = "受付の状態をサーバが配り画面が描くため、形を共有層に置く"
+overview = "受付の状態の全体と、依頼1件の番号・進行・作業先の型を持つ。"
+paths = ["src/shared/task-intake/**"]
+links = { adr = ["docs/architecture/adr/0179-task-intake-queue-and-draft.md"] }
 
 [[boxes.children]]
 id = "shared/utils"

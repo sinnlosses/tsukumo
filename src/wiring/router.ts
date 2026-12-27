@@ -63,6 +63,10 @@ import {
 } from "../server/session/adapter/session-registry-procedure.ts"
 import type { SessionCommandPorts } from "../server/session/core/session-command.ts"
 import {
+  taskIntakeProcedure,
+  type TaskIntakeProcedurePorts,
+} from "../server/task-intake/adapter/task-intake-procedure.ts"
+import {
   type ContextUsageProcedurePorts,
   contextUsageProcedure,
 } from "../server/usage/adapter/context-usage-procedure.ts"
@@ -152,14 +156,20 @@ export type CommandRouterPorts = {
   readonly experienceMetric: ExperienceMetricProcedurePorts
 }
 
-export type ServerRouterPorts = FrameProcedurePorts & SessionRegistryProcedurePorts
+export type ServerRouterPorts = FrameProcedurePorts &
+  SessionRegistryProcedurePorts &
+  TaskIntakeProcedurePorts
 
 /** サーバに1つの手続きを束ね、照合のミドルウェアを全部の前に掛ける（`/ws` に載る）。どのセッションの姿も見ないので、断る条件（{@link commandGuard}）は無い。 */
 export function createServerRouter(ports: ServerRouterPorts) {
   return implement(serverContract)
     .$context<RpcContext>()
     .use(rpcGuard)
-    .router({ frame: frameProcedure(ports), sessionRegistry: sessionRegistryProcedure(ports) })
+    .router({
+      frame: frameProcedure(ports),
+      sessionRegistry: sessionRegistryProcedure(ports),
+      taskIntake: taskIntakeProcedure(ports),
+    })
 }
 
 /** セッション1件ぶんのコマンドの手続きを束ね、照合と断る条件のミドルウェアを全部の前に掛ける（`/ws` に載る）。 */

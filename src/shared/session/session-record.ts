@@ -219,7 +219,7 @@ export type SessionRecord =
       readonly answersAside: boolean
     }
   /**
-   * 吹き出しに出し始めた反応（`ShownReaction`）の1行。`time` は出し始めた時刻。
+   * 吹き出しに出し始めた反応（`ShownReaction` と、受付の登録が完了したときの一言）の1行。`time` は出し始めた時刻。
    * 会話の流れの行（`conversationStreamRows`）だけが拾い、メインビューの本文・雑談のログ・会話のアーカイブは拾わない。
    */
   | {

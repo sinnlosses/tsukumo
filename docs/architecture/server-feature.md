@@ -41,6 +41,7 @@
 | `architecture-map/` | アーキテクチャの地図。地図のファイルの読み込みと契約の検証・縮尺ごとの箱とエッジの束ね・地図を引く手続き                                                                           |
 | `auto-memory/`      | 自動の記憶。コンテキストの内訳から決めた保存先の読み・頭の読み手と並び・閲覧の手続き                                                                                               |
 | `resident/`         | 常駐のサーバ。錠前と所在・ログの置き場・端末から切り離しての起動・端末からの頼み（`POST /resident`）の受け渡し・起こし直しの引き継ぎ                                               |
+| `task-intake/`      | 受付。あとでやる依頼を預かり、1件ずつドラフトの課題へ登録する                                                                                                                      |
 | `worktree/`         | リポジトリの作業ツリー。開いたことのあるリポジトリの覚え・一覧とレーンと様子の読み・作成・消す前の検査と削除・パスごとの進行中の操作の占有                                         |
 
 **機能の下限**: 機能は `core/` と `adapter/` の両方を持つか、`src/shared/<機能>/` を持つ。どちらも
@@ -100,7 +101,7 @@
 - **番号の指す1件へ渡すのは、`/ws` と `/rpc` の入口だけ。** レジストリの1件（`StartedSession`）は、自分のコマンドのルータと読み取りのルータの受け口を1つずつ持ち、
   入口（`view-server/adapter/rpc/session-socket.ts`・`rpc-bridge.ts`）がヘッダの番号で1件を引いて要求を渡す。
   機能の手続きは「自分のセッション」だけを知り、番号を受け取らない。
-  番号を見ない手続き（押し出しの `frame`・レジストリとサーバを扱う `sessionRegistry`）は、サーバに1つのルータ（`createServerRouter`）が先に受ける
+  番号を見ない手続き（押し出しの `frame`・レジストリとサーバを扱う `sessionRegistry`・受付の `taskIntake`）は、サーバに1つのルータ（`createServerRouter`）が先に受ける
 - **Agent SDK を import してよいのは、機能の `adapter/` の直下（または `adapter/sdk/`。`usage/` は `adapter/review/` も）の `sdk-` で始まるファイルだけ**
   （原則3）。1つの箱にはまとめない（「core と adapter」）。
   例外は共有モジュールの `server/adapter/` 直下の `sdk-` で始まる、どの機能の語彙も名乗らない使い捨ての問い合わせの関数
@@ -116,20 +117,20 @@
 
 <!-- feature-edge-table:start -->
 
-| 機能（import する側） | 読んでよい機能                                                                                                                                                                            |
-| --------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `session`             | `session-driver` `chat` `diary` `usage` `diagnostic` `character-pack` `report` `repository`                                                                                               |
-| `system-prompt`       | `session-driver` `chat` `report` `work-plan` `question`                                                                                                                                   |
-| `view-server`         | `session` `resident`                                                                                                                                                                      |
-| `resident`            | `host`                                                                                                                                                                                    |
-| `chat`                | `character-pack`                                                                                                                                                                          |
-| `usage`               | `session-driver`                                                                                                                                                                          |
-| `session-driver`      | `report` `work-plan` `question` `architecture-map`                                                                                                                                        |
-| `diary`               | `repository`                                                                                                                                                                              |
-| `achievement`         | `repository`                                                                                                                                                                              |
-| `worktree`            | `repository` `usage`                                                                                                                                                                      |
-| `checkout`            | `character-pack`                                                                                                                                                                          |
-| そのほか              | —（葉。`diagnostic` `character-pack` `host` `repository` `recommendation` `welcome-greeting` `workflow-setting` `report` `item` `architecture-map` `auto-memory` `work-plan` `question`） |
+| 機能（import する側） | 読んでよい機能                                                                                                                                                                                          |
+| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `session`             | `session-driver` `chat` `diary` `usage` `diagnostic` `character-pack` `report` `repository`                                                                                                             |
+| `system-prompt`       | `session-driver` `chat` `report` `work-plan` `question`                                                                                                                                                 |
+| `view-server`         | `session` `resident`                                                                                                                                                                                    |
+| `resident`            | `host`                                                                                                                                                                                                  |
+| `chat`                | `character-pack`                                                                                                                                                                                        |
+| `usage`               | `session-driver`                                                                                                                                                                                        |
+| `session-driver`      | `report` `work-plan` `question` `architecture-map`                                                                                                                                                      |
+| `diary`               | `repository`                                                                                                                                                                                            |
+| `achievement`         | `repository`                                                                                                                                                                                            |
+| `worktree`            | `repository` `usage`                                                                                                                                                                                    |
+| `checkout`            | `character-pack`                                                                                                                                                                                        |
+| そのほか              | —（葉。`diagnostic` `character-pack` `host` `repository` `recommendation` `welcome-greeting` `workflow-setting` `report` `item` `architecture-map` `auto-memory` `work-plan` `question` `task-intake`） |
 
 <!-- feature-edge-table:end -->
 

@@ -71,6 +71,7 @@ const SESSION_EVENT_KINDS = {
   "recommendation-changed": true,
   "welcome-greeting-changed": true,
   "welcome-greeting-shown": true,
+  "intake-reaction-voiced": true,
   "reactions-written": true,
   "waiting-line-due": true,
   "sessions-changed": true,

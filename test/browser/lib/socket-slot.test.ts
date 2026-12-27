@@ -17,6 +17,7 @@ import { SESSION_SLOT_HEADER_NAME } from "../../../src/shared/view-server/sessio
 import { createServerRouter } from "../../../src/wiring/router.ts"
 import { UNUSED_SESSION_REGISTRY_COMMANDS } from "../../fixture/session-registry-command.ts"
 import { checkedSessionSlot } from "../../fixture/session-slot.ts"
+import { UNUSED_TASK_INTAKE } from "../../fixture/task-intake.ts"
 import { type FakeWebSocket, stubWebSockets } from "../fake-web-socket.ts"
 
 const FIRST_RECONNECT_DELAY_MS = 500
@@ -108,6 +109,7 @@ function startServer(first: SessionOverviewChange, options: { readonly knowsOver
         }
       },
       sessionRegistry: UNUSED_SESSION_REGISTRY_COMMANDS,
+      taskIntake: UNUSED_TASK_INTAKE,
     }),
     {
       interceptors: [

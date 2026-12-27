@@ -140,6 +140,7 @@ flowchart LR
     auto_memory["auto-memory"]
     work_plan["work-plan"]
     question["question"]
+    task_intake["task-intake"]
   end
   session --> session_driver
   session --> chat

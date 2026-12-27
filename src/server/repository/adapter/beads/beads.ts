@@ -53,10 +53,45 @@ export const readBeadsIssuesById: BeadsIssuesByIdReader = (cwd, ids) =>
     ? Promise.resolve({ kind: "issues", issues: [] })
     : listBeadsIssues(cwd, ["--all", "-n", "0", "--id", ids.join(",")])
 
-/** `.beads` が見つからなければ `missing`。あれば課題の変化の印と `.beads` の場所（印が取れないときは `undefined`）。 */
-export type BeadsStamp =
-  | { readonly kind: "missing" }
-  | { readonly kind: "present"; readonly stamp?: BeadsStampKey }
+/** 受付が登録した課題を照合する手掛かり。 */
+export type BeadsIntakeQuery = {
+  /** 依頼の文の逐語（metadata `intake_request`）。 */
+  readonly request: string
+  /** 作業先の登録簿の名前（metadata `work_repo`）。 */
+  readonly workRepo?: string
+  /** 依頼を受け取った時刻。 */
+  readonly receivedAtEpochMilliseconds: number
+}
+
+/**
+ * `home` に、この依頼から登録された課題があるか。読めないときは無いとする。
+ * 依頼の文は `bd` の引数に渡さず、出力と突き合わせる。
+ */
+export function findBeadsIntakeIssue(home: string, query: BeadsIntakeQuery): Promise<boolean> {
+  // `--created-after` は指定の時刻ちょうどを含まないので、秒未満を落として1秒引く。
+  const after = (Math.floor(query.receivedAtEpochMilliseconds / 1000) - 1) * 1000
+  return new Promise((resolve) => {
+    execFile(
+      "bd",
+      [
+        "list",
+        "--json",
+        "--flat",
+        "--all",
+        "-n",
+        "0",
+        "--has-metadata-key",
+        "intake_request",
+        "--created-after",
+        Temporal.Instant.fromEpochMilliseconds(after).toString(),
+      ],
+      { cwd: home, timeout: GIT_TIMEOUT_MS, maxBuffer: MAX_OUTPUT_BYTES, encoding: "utf8" },
+      (error, stdout) => {
+        resolve(error === null && hasBeadsIntakeIssue(stdout, query))
+      },
+    )
+  })
+}
 
 /**
  * `.beads` の有無と課題の変化の印（{@link readBeadsStampOf}）を読む関数を作る。
@@ -98,18 +133,6 @@ export function createBeadsStampReader(
   }
 }
 
-/** {@link createBeadsStampReader} が `bd` を起こす2つの口。 */
-export type BeadsStampReaders = {
-  readonly readWorkspace: (cwd: string) => Promise<BeadsWorkspace>
-  readonly readStamp: (cwd: string) => Promise<string | undefined>
-}
-
-/** `bd where` の結果。`missing` は `.beads` が見つからない・`bd` が無い。 */
-export type BeadsWorkspace =
-  | { readonly kind: "found"; readonly dir: string }
-  | { readonly kind: "missing" }
-  | { readonly kind: "timed-out" }
-
 /** `cwd` から `bd` が使う `.beads` の場所を `bd where` で調べる。 */
 export function readBeadsWorkspace(cwd: string): Promise<BeadsWorkspace> {
   return new Promise((resolve) => {
@@ -132,6 +155,23 @@ export function readBeadsWorkspace(cwd: string): Promise<BeadsWorkspace> {
     )
   })
 }
+
+/** `.beads` が見つからなければ `missing`。あれば課題の変化の印と `.beads` の場所（印が取れないときは `undefined`）。 */
+export type BeadsStamp =
+  | { readonly kind: "missing" }
+  | { readonly kind: "present"; readonly stamp?: BeadsStampKey }
+
+/** {@link createBeadsStampReader} が `bd` を起こす2つの口。 */
+export type BeadsStampReaders = {
+  readonly readWorkspace: (cwd: string) => Promise<BeadsWorkspace>
+  readonly readStamp: (cwd: string) => Promise<string | undefined>
+}
+
+/** `bd where` の結果。`missing` は `.beads` が見つからない・`bd` が無い。 */
+export type BeadsWorkspace =
+  | { readonly kind: "found"; readonly dir: string }
+  | { readonly kind: "missing" }
+  | { readonly kind: "timed-out" }
 
 /** 1件ぶんの形。読めない1件はその1件だけ読み飛ばす（ほかの課題まで「読めない」にしない）。 */
 const beadsIssueSchema = z.object({
@@ -189,6 +229,22 @@ const vcStatusSchema = z.object({ commit: z.string().min(1) })
 function beadsStampOfVcStatus(stdout: string): string | undefined {
   const status = vcStatusSchema.safeParse(parsedJsonOf(stdout))
   return status.success ? status.data.commit : undefined
+}
+
+const intakeIssuesSchema = z.array(
+  z.object({ metadata: z.record(z.string(), z.unknown()).optional().catch(undefined) }),
+)
+
+/** `bd list --json` の出力に、依頼の文と作業先の両方が一致する課題があるか。 */
+function hasBeadsIntakeIssue(stdout: string, query: BeadsIntakeQuery): boolean {
+  const issues = intakeIssuesSchema.safeParse(parsedJsonOf(stdout))
+  return (
+    issues.success &&
+    issues.data.some(
+      ({ metadata }) =>
+        metadata?.["intake_request"] === query.request && metadata["work_repo"] === query.workRepo,
+    )
+  )
 }
 
 /** JSON として読めなければ `undefined`（JSON の値に `undefined` は無いので、読めた値と混ざらない）。 */
