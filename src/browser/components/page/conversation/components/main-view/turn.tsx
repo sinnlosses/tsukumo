@@ -338,7 +338,7 @@ function StreamItemView(props: StreamItemViewProps): ReactNode {
 
 type StepProps = {
   readonly step: MainViewStep
-  /** このステップが載っているやり取り（`<Report>` から筆先へ渡る）。 */
+  /** このステップが載っているやり取り（`<Report>` へ渡る）。 */
   readonly turnId: number
   readonly reveal: boolean
   /** いちばん新しいやり取りの最後のレポートか。そのお願いの選択肢だけを押せる形にする。 */

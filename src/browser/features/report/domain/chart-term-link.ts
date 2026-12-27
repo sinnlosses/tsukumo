@@ -72,14 +72,11 @@ export function chartTermSpans(text: string, terms: ChartTermLinks): readonly Ch
     }
     offset += char.length
   }
-  const haystack = folded.join("")
-  // folded は code point 単位で積んだので、位置は code point の添字で引く
-  const codePoints = [...haystack]
   const candidates: { start: number; end: number; term: string }[] = []
   for (const term of terms.keys()) {
     const needle = [...term]
-    for (let i = 0; i + needle.length <= codePoints.length; i += 1) {
-      if (needle.every((piece, k) => codePoints[i + k] === piece)) {
+    for (let i = 0; i + needle.length <= folded.length; i += 1) {
+      if (needle.every((piece, k) => folded[i + k] === piece)) {
         candidates.push({ start: starts[i] ?? 0, end: ends[i + needle.length - 1] ?? 0, term })
       }
     }

@@ -6,6 +6,7 @@ import { sortBy, zip } from "remeda"
 
 import type { A2uiReportComponent } from "../../../../shared/report/a2ui-report-catalog.ts"
 import { quantileOf } from "../../../../shared/report/plot-quantile.ts"
+import { escapeRegExp } from "../../../../shared/utils/escape-regexp.ts"
 import { niceStep, roundedTick } from "../../../../shared/utils/nice-step.ts"
 import { textWidth } from "../domain/graph-fold-text.ts"
 import { type GaugeAxis, positionOf } from "./gauge-layout.ts"
@@ -273,10 +274,9 @@ function groupedOf(value: number, digits: number): string {
 /** 線の名前に値の字が数として含まれていれば、値と単位は足さない。区切り無しで書いた数も同じ値として照らす。 */
 function targetTextOf(label: string, valueText: string, unit: string): string {
   const spellings = new Set([valueText, valueText.replaceAll(",", "")])
-  const found = [...spellings].some((spelling) => {
-    const escaped = spelling.replaceAll(/[.\-,]/g, String.raw`\$&`)
-    return new RegExp(`(?<![\\d.])${escaped}(?![\\d.]|,\\d)`).test(label)
-  })
+  const found = [...spellings].some((spelling) =>
+    new RegExp(`(?<![\\d.])${escapeRegExp(spelling)}(?![\\d.]|,\\d)`).test(label),
+  )
   return found ? label : `${label} ${valueText} ${unit}`
 }
 

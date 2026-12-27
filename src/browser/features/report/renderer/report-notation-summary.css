@@ -115,8 +115,6 @@
   @container report-body (max-width: calc(40em + 0.75rem)) {
     & .report-labeled-list > :is(ul, ol) {
       display: block;
-      padding-left: 0;
-      list-style: none;
     }
   }
   & .report-labeled-list li {
@@ -220,7 +218,6 @@
     gap: var(--space-md) var(--space-2xl);
   }
   & .report-flow-row .report-flow-step {
-    position: relative;
     box-sizing: border-box;
     margin-top: 0;
     display: flex;

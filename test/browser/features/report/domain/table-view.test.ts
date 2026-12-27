@@ -37,6 +37,5 @@ describe("セルの文字", () => {
     expect(tableRowFilterTexts(cells, undefined)).toEqual(["甲", "乙", "丙"])
     expect(tableRowFilterTexts(cells, 1)).toEqual(["乙"])
     expect(tableRowFilterTexts({ cells, emphasis: true }, 2)).toEqual(["丙"])
-    expect(tableRowFilterTexts("壊れた行", undefined)).toEqual([])
   })
 })

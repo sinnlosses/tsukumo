@@ -26,25 +26,13 @@ export function ChecksVerdict(props: {
   readonly view: Checks
   readonly proof?: ReportProofView
 }): ReactElement {
-  const { summary, problems, passed } = props.view
+  const { summary } = props.view
   const { proof } = props
-  if (proof?.kind === "band") {
-    return (
-      <div className={checksClassName("verdict")} role="group" aria-label="検証結果">
-        <div className={checksClassName("checks")}>
-          <ChecksSummary summary={summary} />
-          {proof.unboundProblems.length > 0 && (
-            <div role="table" aria-label="検証結果の問題">
-              {proof.unboundProblems.map((row, index) => (
-                <ProblemRow key={`${String(index)}:${row.label}`} row={row} />
-              ))}
-            </div>
-          )}
-          {proof.unboundPassed.length > 0 && <PassedFold passed={proof.unboundPassed} />}
-        </div>
-      </div>
-    )
-  }
+  // 検証の帯があるときは、節に結べなかった行だけを頭に出す。
+  const { problems, passed } =
+    proof?.kind === "band"
+      ? { problems: proof.unboundProblems, passed: proof.unboundPassed }
+      : props.view
   return (
     <div className={checksClassName("verdict")} role="group" aria-label="検証結果">
       <div className={checksClassName("checks")}>

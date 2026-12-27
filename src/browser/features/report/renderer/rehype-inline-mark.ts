@@ -3,12 +3,13 @@
 // 出典の印だけは畳むと空で、描くときは番号と札の題・ホスト名を字に持つ。番号の表を渡さない（レポートの外の）ときは何も描かない。
 // 壊れた印と inline code（`code`・`pre`）の中は元の文字のまま残す。
 
-import type { Element, ElementContent, Properties, Root, RootContent } from "hast"
+import type { Element, ElementContent, Properties, Root } from "hast"
 
 import { foldInlineMarks, parseInlineMarks } from "../../../../shared/report/inline-mark.ts"
 import type { CitationTable } from "../domain/citation-number.ts"
 import { reportExportMark } from "../report-export-copy.ts"
 import styles from "./report-notation.module.css"
+import { rewriteHastText } from "./rewrite-hast-text.ts"
 
 type MarkSegment = Extract<ReturnType<typeof parseInlineMarks>[number], { readonly kind: "mark" }>
 
@@ -46,21 +47,12 @@ export function isInlineMarkElement(node: Element): boolean {
 }
 
 export function rehypeInlineMark(options: InlineMarkOptions = {}): (tree: Root) => Root {
-  const rewriteContent = (node: ElementContent): ElementContent[] => {
-    if (node.type === "text") {
-      return markNodes(node.value, options)
-    }
-    if (node.type !== "element" || SKIPPED_TAG_NAMES.has(node.tagName)) {
-      return [node]
-    }
-    return [{ ...node, children: node.children.flatMap(rewriteContent) }]
-  }
-  return (tree) => ({
-    ...tree,
-    children: tree.children.flatMap((child): RootContent[] =>
-      child.type === "doctype" ? [child] : rewriteContent(child),
-    ),
-  })
+  return (tree) =>
+    rewriteHastText(
+      tree,
+      (node) => SKIPPED_TAG_NAMES.has(node.tagName),
+      (value) => markNodes(value, options),
+    )
 }
 
 function markNodes(value: string, options: InlineMarkOptions): ElementContent[] {

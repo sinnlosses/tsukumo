@@ -9,12 +9,11 @@ import {
 } from "../../../../shared/repository/task-summary.ts"
 
 /** `todo` は待ちの有無で 2 つに分かれ、ほかの状態は同じ名前の印になる。 */
-export type TaskMarkKind = "ready" | "waiting" | Exclude<TaskStatus, "todo">
+type TaskMarkKind = "ready" | "waiting" | Exclude<TaskStatus, "todo">
 
 export type TaskMarkRole = "ok" | "warn" | "emphasis" | "quiet"
 
 export type TaskMark = {
-  readonly kind: TaskMarkKind
   readonly symbol: string
   readonly label: string
   readonly role: TaskMarkRole
@@ -39,7 +38,7 @@ const TASK_MARKS = {
   hold: { symbol: "‖", label: "保留", role: "warn" },
   draft: { symbol: "◇", label: "ドラフト", role: "quiet" },
   done: { symbol: "✓", label: "完了", role: "ok" },
-} as const satisfies Record<TaskMarkKind, Omit<TaskMark, "kind">>
+} as const satisfies Record<TaskMarkKind, TaskMark>
 
 const LOOPABLE_WORDS = { Y: "ループ可", N: "手で進める" } as const satisfies Record<
   TaskLoopable,
@@ -63,7 +62,7 @@ export function taskViewOf(tasks: TaskSummaryResult, id: string): TaskView {
     kind: "listed",
     id: item.id,
     summary: item.summary,
-    ...(markKind === "unmarked" ? {} : { mark: { kind: markKind, ...TASK_MARKS[markKind] } }),
+    ...(markKind === "unmarked" ? {} : { mark: TASK_MARKS[markKind] }),
     attributes: attributesOf(item),
   }
 }

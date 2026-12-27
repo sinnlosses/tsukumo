@@ -29,19 +29,14 @@ import {
 import { figureLegendMark } from "./renderer/figure-legend.ts"
 import { ZoomableSvgFigure } from "./renderer/figure-zoom.tsx"
 import { diffLines, sideLines, type SideLineDiff } from "./renderer/line-diff.ts"
-import {
-  FoldedList as LongBlockFoldedList,
-  FoldedTableBody as LongBlockFoldedTableBody,
-  type FoldedListProps,
-  type FoldedTableBodyProps,
-} from "./renderer/long-block-fold.tsx"
+import { FoldedList, FoldedTableBody } from "./renderer/long-block-fold.tsx"
 import type {
   CodeFenceProps,
   MarkdownProps,
   QuestionPreviewMarkdownProps,
 } from "./renderer/markdown-renderer.tsx"
 import { MermaidBlock } from "./renderer/mermaid-block.tsx"
-import { NoteLabel as NoteLabelView } from "./renderer/note-label.tsx"
+import { NoteLabel } from "./renderer/note-label.tsx"
 import { CodeSpan } from "./renderer/report-code.tsx"
 import { ReportFold } from "./renderer/report-fold.tsx"
 import { ImageGalleryContext, ReportImage, zoomableImageSrc } from "./renderer/report-image.tsx"
@@ -290,6 +285,8 @@ export { ExportDetailToggle, ReportFold }
 
 export { diffLines, sideLines, type SideLineDiff }
 
+export { FoldedList, FoldedTableBody, NoteLabel }
+
 /**
  * mermaid のソースを図に描く。
  * フェンスから読んだ code は末尾に改行が付き、図の枠の高さの見積もりがその行を数えるので、同じ形にして渡す。
@@ -306,24 +303,6 @@ export function MermaidFigure(props: {
       graph={props.graph === true}
     />
   )
-}
-
-/** `note` の種別のラベル。 */
-export function NoteLabel(props: {
-  readonly kindName: string
-  readonly label: string
-}): ReactElement {
-  return <NoteLabelView kindName={props.kindName} label={props.label} />
-}
-
-/** 10 件を超える一覧を 10 件で切り、残りを「ほか n 件」を押すと出す。 */
-export function FoldedList(props: FoldedListProps): ReactElement {
-  return <LongBlockFoldedList {...props} />
-}
-
-/** 本体の行が 10 を超える表の `tbody`。残りは「ほか n 件」を押すと出す。 */
-export function FoldedTableBody(props: FoldedTableBodyProps): ReactElement {
-  return <LongBlockFoldedTableBody {...props} />
 }
 
 /** 描画一式を読み込む。何度呼んでも読み込みは1回で、済めば待っている部品が描き直る。 */

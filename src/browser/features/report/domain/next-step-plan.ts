@@ -234,14 +234,13 @@ function continueStepOf(
   remainingVoiced: boolean,
   options: readonly { readonly name: string; readonly verdict: string }[],
 ): DraftStep | undefined {
-  const remainingText = remaining.kind === "remaining" ? remaining.text.trim() : ""
-  if (remainingText !== "") {
-    const request = remaining.kind === "remaining" ? (remaining.request?.trim() ?? "") : ""
+  if (remaining.kind === "remaining" && remaining.text.trim() !== "") {
+    const request = remaining.request?.trim() ?? ""
     return draftStep(
       "continue",
       "続ける",
       request === "" ? "続きを進めて。" : request,
-      request === "" && !remainingVoiced ? remainingText : "",
+      request === "" && !remainingVoiced ? remaining.text.trim() : "",
     )
   }
   const adopted = options.find((item) => item.verdict === "adopt")?.name.trim() ?? ""

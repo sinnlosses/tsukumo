@@ -1,5 +1,5 @@
 import { cleanup, fireEvent, screen } from "@testing-library/react"
-import { afterEach, beforeAll, describe, expect, it } from "vitest"
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest"
 
 import { loadMarkdown } from "../../../../../src/browser/features/report/markdown.tsx"
 import { newLeafHtml, renderDirectLeaf } from "../../../../fixture/direct-leaf-compare.tsx"
@@ -98,6 +98,21 @@ describe("ItemList の部品", () => {
     expect(short).toContain('data-orientation="horizontal"')
     expect(branched).toContain('data-orientation="vertical"')
     expect(long).toContain('data-orientation="vertical"')
+  })
+
+  it("flow は器が段の数に足りない幅なら縦に並べ、足りれば横に並べる", () => {
+    const width = vi.spyOn(HTMLElement.prototype, "clientWidth", "get")
+    const orientationAt = (clientWidth: number) => {
+      cleanup()
+      width.mockReturnValue(clientWidth)
+      const { container } = renderDirectLeaf(
+        pair("flow", [{ text: "架空の一段目" }, { text: "架空の二段目" }]).part,
+      )
+      return container.querySelector('[aria-label="流れ"]')?.getAttribute("data-orientation")
+    }
+
+    expect(orientationAt(200)).toBe("vertical")
+    expect(orientationAt(2000)).toBe("horizontal")
   })
 
   it("flow の名前が番号そのままなら丸と二重に出さない", () => {

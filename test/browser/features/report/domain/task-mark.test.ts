@@ -49,7 +49,7 @@ describe("taskViewOf の引き方", () => {
       kind: "listed",
       id: "a-1",
       summary: "架空の索引を作り直す",
-      mark: { kind: "ready", symbol: "●", label: "着手可能", role: "emphasis" },
+      mark: { symbol: "●", label: "着手可能", role: "emphasis" },
       attributes: "難しさ opus・ループ可",
     })
   })

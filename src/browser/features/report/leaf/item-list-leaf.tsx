@@ -1,6 +1,6 @@
 // `ItemList`（箇条・番号・チェック・流れ・カード・名前つきの並び）を Markdown に戻さず直接描く。
 
-import { type ReactElement, type ReactNode, useRef } from "react"
+import type { ReactElement, ReactNode } from "react"
 
 import type { A2uiReportComponent } from "../../../../shared/report/a2ui-report-catalog.ts"
 import type { A2uiReportPart } from "../../../../shared/report/a2ui-report-outline.ts"
@@ -115,9 +115,8 @@ function CheckMark(props: { readonly done?: boolean }): ReactElement {
 }
 
 function FlowList(props: { readonly items: readonly Item[] }): ReactElement {
-  const rowRef = useRef<HTMLDivElement>(null)
   // 横の並びは器が狭いと Astryx が畳んで中身を描かないので、収まらない幅では縦に並べる。
-  const fitsRow = useStepRowFit(rowRef, props.items.length)
+  const [rowRef, fitsRow] = useStepRowFit(props.items.length)
   return (
     <div ref={rowRef} data-report-flow>
       <Stepper

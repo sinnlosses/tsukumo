@@ -2,12 +2,13 @@
 // 語ごとに木の前から最初の1か所だけを替え、2か所目からは字のまま残す。
 // `code`・`pre`・`a` と行内の印の中は読まない（初出の決め方 `firstTermPlaces` と同じ範囲）。
 
-import type { Element, ElementContent, Root, RootContent } from "hast"
+import type { Element, ElementContent, Root } from "hast"
 
 import type { TermNotes } from "../domain/term-note.ts"
 import { reportExportMark } from "../report-export-copy.ts"
 import { isInlineMarkElement } from "./rehype-inline-mark.ts"
 import styles from "./report-notation.module.css"
+import { rewriteHastText } from "./rewrite-hast-text.ts"
 
 export type RehypeTermNoteOptions = {
   readonly notes: TermNotes
@@ -18,25 +19,11 @@ const SKIPPED_TAG_NAMES: ReadonlySet<string> = new Set(["code", "pre", "a"])
 export function rehypeTermNote(options: RehypeTermNoteOptions): (tree: Root) => Root {
   return (tree) => {
     const placed = new Set<string>()
-    const rewriteContent = (node: ElementContent): ElementContent[] => {
-      if (node.type === "text") {
-        return termNodes(node.value, options.notes, placed)
-      }
-      if (
-        node.type !== "element" ||
-        SKIPPED_TAG_NAMES.has(node.tagName) ||
-        isInlineMarkElement(node)
-      ) {
-        return [node]
-      }
-      return [{ ...node, children: node.children.flatMap(rewriteContent) }]
-    }
-    return {
-      ...tree,
-      children: tree.children.flatMap((child): RootContent[] =>
-        child.type === "doctype" ? [child] : rewriteContent(child),
-      ),
-    }
+    return rewriteHastText(
+      tree,
+      (element) => SKIPPED_TAG_NAMES.has(element.tagName) || isInlineMarkElement(element),
+      (value) => termNodes(value, options.notes, placed),
+    )
   }
 }
 

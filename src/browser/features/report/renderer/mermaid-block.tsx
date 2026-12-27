@@ -112,7 +112,7 @@ export function MermaidBlock(props: MermaidBlockProps): ReactElement {
           if (cancelled || node === null) {
             return
           }
-          if (!showRendered(node, diagram)) {
+          if (!insertDiagram(node, diagram)) {
             await fit(node)
           }
         }).catch(reportError)
@@ -210,7 +210,7 @@ function initializeFor(themeVariables: FigureTheme["variables"]): void {
 }
 
 /**
- * 覚えた SVG を差し込む。同じ図が1画面に2つ並んでも、SVG の id と `<style>` の範囲が重ならないよう、id は毎回新しく付ける。
+ * 覚えた SVG を差し込み、段に置けたかを返す。同じ図が1画面に2つ並んでも、SVG の id と `<style>` の範囲が重ならないよう、id は毎回新しく付ける。
  */
 function insertDiagram(node: HTMLPreElement, diagram: DrawnDiagram): boolean {
   node.innerHTML = diagram.svg.replaceAll(diagram.id, newDiagramId())
@@ -243,14 +243,6 @@ function withSheet(svg: string, sheet: string): string {
 }
 
 const SVG_NAMESPACE = "http://www.w3.org/2000/svg"
-
-/** 描いたばかりの SVG を差し、段に置けたかを返す。 */
-function showRendered(node: HTMLPreElement, diagram: DrawnDiagram): boolean {
-  node.innerHTML = diagram.svg
-  node.dataset["processed"] = "true"
-  writeTokenColors(node)
-  return placeInMeasure(node)
-}
 
 type TopDownFit = {
   readonly node: HTMLPreElement

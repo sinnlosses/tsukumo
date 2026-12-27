@@ -33,7 +33,7 @@ import { TASK_PROPERTY } from "./task-check.ts"
 const TASK_STATE_PATTERN = /^(?:done|open)$/
 
 /**
- * 通してよい要素（46個）。ここに無い要素は、中身のテキストだけを残してタグが落ちる。
+ * 通してよい要素。ここに無い要素は、中身のテキストだけを残してタグが落ちる。
  *
  * `img` は通すが、`src` は tsukumo のサーバが格納先から配る `/report-image/` だけを通す（外部の URL・`data:`・ほかのパスは属性ごと落ちる）。
  *
@@ -172,7 +172,7 @@ const ALLOWED_CLASS_NAMES = [
 const ALLOWED_MARKER_REFERENCE_PATTERN = /^url\(#[A-Za-z0-9_-]+\)$/
 
 /**
- * レポートの HTML を削ぎ落とす rehype-sanitize の schema（46要素・値を見ない31属性）。
+ * レポートの HTML を削ぎ落とす rehype-sanitize の schema（値を見ない31属性）。
  *
  * - `clobber: []`。defaultSchema の既定は `id` 等に `user-content-` を前置して DOM クロバー対策をするが、それをやると SVG の `marker-end="url(#foo)"` が指す `id="foo"` と値がズレて参照が壊れる
  * - `strip` に script 等7要素を指定し、中身ごと捨てる（既定の `strip` は `script` だけなので明示する必要がある）

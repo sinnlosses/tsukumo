@@ -20,7 +20,7 @@ type ReportProps = {
   readonly body: MainViewReportBody
   /** 書き上げていくように見せるか。見るのはマウントした時点の値だけ。 */
   readonly reveal: boolean
-  /** この本文が載っているやり取り（`MainViewTurn.id`）。配る筆先に添える。 */
+  /** この本文が載っているやり取り（`MainViewTurn.id`）。出典と用語の行の `id` の頭に使う。 */
   readonly turnId: number
   /** 置く側が足す class(狭い画面で隠すなど)。 */
   readonly className: string
@@ -59,7 +59,6 @@ function ReportBody(props: ReportProps): ReactElement {
       <MarkdownReport
         markdown={body.markdown}
         reveal={props.reveal}
-        turnId={props.turnId}
         className={props.className}
         revealClassName={props.revealClassName}
         blockClassName={props.blockClassName}
@@ -86,7 +85,6 @@ function ReportBody(props: ReportProps): ReactElement {
   return (
     <ReportFrame
       reveal={props.reveal}
-      turnId={props.turnId}
       className={props.className}
       revealClassName={props.revealClassName}
       blockClassName={props.blockClassName}

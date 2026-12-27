@@ -37,7 +37,7 @@ type CompareZoomProps = {
   readonly onClose: () => void
 }
 
-const SIDES = ["before", "after"] as const satisfies readonly CompareZoomSide[]
+export const SIDES = ["before", "after"] as const satisfies readonly CompareZoomSide[]
 
 const ARROW_SIDE = { ArrowLeft: "before", ArrowRight: "after" } as const satisfies Record<
   string,

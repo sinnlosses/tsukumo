@@ -61,7 +61,7 @@ describe("gaugeLayoutOf", () => {
   it("値が区間の外でも軸が広がり、印は軸の内に収まる", () => {
     const layout = bullet([{ value: 15, target: 10, bands: [10] }])
     if (layout.kind !== "bullet") throw new Error("bullet のはず")
-    expect(layout.axis).toEqual({ min: 0, max: 15 })
+    expect([layout.minText, layout.maxText]).toEqual(["0", "15"])
     const [row] = layout.rows
     expect(row?.valueAt).toBeCloseTo(layout.maxAt)
     expect(row?.bands[0]?.to).toBeLessThan(layout.maxAt)
@@ -127,7 +127,7 @@ describe("gaugeLayoutOf", () => {
       { value: 30, target: 20, bands: [20] },
     ])
     if (layout.kind !== "bullet") throw new Error("bullet のはず")
-    expect(layout.axis.max).toBe(30)
+    expect(layout.maxText).toBe("30")
   })
 
   it("数直線は最小と最大だけを札にし、1 点でも軸が潰れない", () => {
@@ -142,6 +142,7 @@ describe("gaugeLayoutOf", () => {
     expect(layout.points.map((point) => point.anchor)).toEqual(["start", "end", "middle"])
     const single = gaugeLayoutOf({ kind: "numberLine", title: "題", unit: "分", values: [5] })
     if (single.kind !== "numberLine") throw new Error("numberLine のはず")
-    expect(single.axis.max).toBeGreaterThan(single.axis.min)
+    expect(single.points[0]?.at).toBeGreaterThanOrEqual(single.minAt)
+    expect(single.points[0]?.at).toBeLessThanOrEqual(single.maxAt)
   })
 })

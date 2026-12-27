@@ -19,7 +19,6 @@ export function FailedReport(props: A2uiReportProps & { readonly error: unknown 
   return (
     <ReportFrame
       reveal={props.reveal}
-      turnId={props.turnId}
       className={props.className}
       revealClassName={props.revealClassName}
       blockClassName={props.blockClassName}

@@ -71,7 +71,6 @@ type BulletRowLayout = {
 type GaugeFrame = {
   readonly title: string
   readonly unitName: AxisName
-  readonly axis: GaugeAxis
   readonly minAt: number
   readonly maxAt: number
   readonly height: number
@@ -106,7 +105,6 @@ export function gaugeLayoutOf(spec: GaugeSpec): GaugeLayout {
         anchor: "end",
       },
       height: NUMBER_LINE_HEIGHT,
-      axis,
       minAt: positionOf(axis, axis.min),
       maxAt: positionOf(axis, axis.max),
       points: spec.values.map((value, index) => {
@@ -139,7 +137,6 @@ export function gaugeLayoutOf(spec: GaugeSpec): GaugeLayout {
     axisTextY,
     minText: valueText(axis.min),
     maxText: valueText(axis.max),
-    axis,
     minAt: positionOf(axis, axis.min),
     maxAt: positionOf(axis, axis.max),
     rows: spec.rows.map((row, rowIndex) => {

@@ -4,7 +4,7 @@
 import clsx from "clsx"
 import type { ReactElement } from "react"
 
-import { type GaugeSpec, gaugeSpecSchema } from "../../../../shared/report/plot-gauge.ts"
+import { gaugeSpecSchema } from "../../../../shared/report/plot-gauge.ts"
 import { parseJsonWith } from "../../../../shared/utils/parse-json.ts"
 import { Text } from "../../../components/ui/text/text.tsx"
 import styles from "./gauge-block.module.css"
@@ -30,7 +30,7 @@ const ANCHOR_SHIFT = {
 } as const satisfies Record<GaugeAnchor, string>
 
 export function GaugeBlock(props: GaugeBlockProps): ReactElement {
-  const spec = parseSpec(props.spec)
+  const spec = parseJsonWith(gaugeSpecSchema, props.spec)
   if (spec === undefined) {
     return <pre>{props.spec}</pre>
   }
@@ -193,8 +193,4 @@ function verdictRowShift(at: number, anchor: GaugeAnchor): string {
   const toLeftEdge = `${String(-at * 100)}cqi`
   const toRightEdge = `${String((1 - at) * 100)}cqi - 100%`
   return `translateX(clamp(${toLeftEdge}, ${ANCHOR_SHIFT[anchor]}, ${toRightEdge}))`
-}
-
-function parseSpec(source: string): GaugeSpec | undefined {
-  return parseJsonWith(gaugeSpecSchema, source)
 }

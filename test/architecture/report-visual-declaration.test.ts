@@ -91,5 +91,5 @@ const VISUAL_DECLARATION_LIMITS: Readonly<Record<string, number>> = {
   "browser/features/report/renderer/report-notation-summary.css": 63,
   "browser/features/report/renderer/report-notation-table.css": 10,
   "browser/features/report/renderer/report-notation-term.css": 12,
-  "browser/features/report/renderer/report-notation-timeline.css": 30,
+  "browser/features/report/renderer/report-notation-timeline.css": 28,
 }

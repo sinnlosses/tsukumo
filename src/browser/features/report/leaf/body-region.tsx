@@ -18,8 +18,6 @@ import { SelectionPort } from "./selection-port.tsx"
 type ReportFrameProps = {
   /** 書き上げていくように見せるか。見るのはマウントした時点の値だけ。 */
   readonly reveal: boolean
-  /** この本文が載っているやり取り（`MainViewTurn.id`）。配る筆先に添える。 */
-  readonly turnId: number
   /** 置く側が足す class(狭い画面で隠すなど)。 */
   readonly className: string
   /** 書き上げの演出が付けるポンの class。 */
@@ -70,7 +68,6 @@ export function MarkdownReport(
   return (
     <ReportFrame
       reveal={props.reveal}
-      turnId={props.turnId}
       className={props.className}
       revealClassName={props.revealClassName}
       blockClassName={props.blockClassName}

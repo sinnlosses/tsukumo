@@ -68,7 +68,7 @@ describe("Turn（書き上げる演出を掛ける相手）", () => {
     expect(revealTargets()).toEqual(["届いた本文"])
   })
 
-  it("本文にはやり取りの番号を渡す（残った筆先が別のやり取りの上へ出ないため）", () => {
+  it("本文にはやり取りの番号を渡す（出典と用語の行の id が別のやり取りとぶつからないため）", () => {
     render(
       <Turn
         turn={turn([step({ id: 0, body: turnBodyText("確定した本文"), mark: "final" })])}

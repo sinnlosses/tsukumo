@@ -1,7 +1,9 @@
-// 操作できる `Table`（`sortable`・`filterable`）の、サーバの検査とブラウザの描画が共有する決まり。
+// 操作できる `Table`（`sortable`・`filterable`）の描画の決まり。
 // セルから絞り込みに使う文字を取る手と、操作の状態を置くデータモデルの path。
 
 import { isPlainObject } from "remeda"
+
+import { tableRowCells } from "../../../../shared/report/report-block-comparison.ts"
 
 /** 操作の状態のキー。表は `sort`・`filter`（`ChoicePicker` が結ぶのは `filter` だけ）、つまみは `value`。 */
 type PartViewKey = "sort" | "filter" | "value"
@@ -18,16 +20,12 @@ export function tableIdOfFilterPath(path: unknown): string | undefined {
   return typeof path === "string" ? FILTER_PATH.exec(path)?.[1] : undefined
 }
 
-/**
- * 行の絞り込みに使う文字。`column` があればその列のセルだけ、なければ全列のセル。
- * 行は、セルの並びか、強調の行（`cells` を持つ）。
- */
-export function tableRowFilterTexts(row: unknown, column?: number): readonly string[] {
-  const cells: unknown = isPlainObject(row) ? row.cells : row
-  if (!Array.isArray(cells)) {
-    return []
-  }
-  return cells.flatMap((cell: unknown, position) =>
+/** 行の絞り込みに使う文字。`column` があればその列のセルだけ、なければ全列のセル。 */
+export function tableRowFilterTexts(
+  row: Parameters<typeof tableRowCells>[0],
+  column?: number,
+): readonly string[] {
+  return tableRowCells(row).flatMap((cell, position) =>
     column === undefined || column === position ? tableCellTexts(cell) : [],
   )
 }

@@ -56,9 +56,6 @@ function tooltipTextOf(
   datasets: readonly TooltipDataset[],
   index: number,
 ): string {
-  if (index < 0 || index >= labels.length) {
-    return ""
-  }
   const lines = datasets.map((dataset) =>
     `${dataset.label ?? ""} ${String(dataset.data[index])}`.trim(),
   )

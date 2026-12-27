@@ -2,7 +2,7 @@
 // 残したものと戻したものを狭い器で縦に積む切り替えは halt-point-leaf.css が決める。
 // 段の帯は、器が狭くて横1列に収まらなければ縦に並べる。
 
-import { use, useRef, type ReactElement } from "react"
+import { use, type ReactElement } from "react"
 
 import type { A2uiReportPart } from "../../../../shared/report/a2ui-report-outline.ts"
 import {
@@ -23,8 +23,7 @@ export function HaltPointLeaf(props: {
   readonly value: LeafValue
 }): ReactElement {
   const { part, value } = props
-  const rowRef = useRef<HTMLDivElement>(null)
-  const fitsRow = useStepRowFit(rowRef, part.steps.length)
+  const [rowRef, fitsRow] = useStepRowFit(part.steps.length)
   return (
     <ReportLeafFrame value={value} title="" fit={false}>
       <LeafFold fold={part.fold} empty={false}>

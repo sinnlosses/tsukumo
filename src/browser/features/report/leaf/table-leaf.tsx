@@ -2,7 +2,7 @@
 // 列の揃え・数の棒・凡例・濃淡の段は全行から決め、札の色はセルの色の字と表の凡例から決める。
 
 import clsx from "clsx"
-import { type ComponentProps, Fragment, type ReactElement, type ReactNode } from "react"
+import { Fragment, type ReactElement, type ReactNode } from "react"
 
 import type { A2uiReportPart } from "../../../../shared/report/a2ui-report-outline.ts"
 import {
@@ -136,7 +136,7 @@ export function TableFigure(props: {
           )}
         </div>
       )}
-      <TableGrid
+      <LeafTable
         head={
           totalled
             ? [...headCells(part, layout.aligns, sorting), TOTAL_LABEL]
@@ -145,9 +145,7 @@ export function TableFigure(props: {
         headSorts={sorting === undefined ? undefined : headSortsOf(part, sorting, totalled)}
         aligns={totalled ? [...layout.aligns, "right"] : layout.aligns}
         foot={totals.kind === "totals" ? footRows(part.columns.length, heat, totals) : []}
-        part={part}
-        figure={{ layout, heat, totals }}
-        rowOrder={rowOrder}
+        rows={bodyRows(part, { layout, heat, totals }, rowOrder)}
       />
       {heat.kind === "heat" && <HeatLegend part={part} heat={heat} />}
       {part.rest.trim() !== "" && (
@@ -157,18 +155,6 @@ export function TableFigure(props: {
       )}
     </FoldedLeafFrame>
   )
-}
-
-/** 外枠の中で単位の口を読み、行を指せる単位にした表を描く。 */
-function TableGrid(
-  props: Omit<ComponentProps<typeof LeafTable>, "rows"> & {
-    readonly part: TablePart
-    readonly figure: FigureLayout
-    readonly rowOrder: readonly number[]
-  },
-): ReactElement {
-  const { part, figure, rowOrder, ...tableProps } = props
-  return <LeafTable {...tableProps} rows={bodyRows(part, figure, rowOrder)} />
 }
 
 /** 並べ替えの印は字の外側へはみ出させるので、右寄せの列は字の左、ほかは字の右に置く。 */

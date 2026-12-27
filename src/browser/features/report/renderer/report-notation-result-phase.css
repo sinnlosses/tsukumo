@@ -54,6 +54,7 @@
     height: 14px;
   }
   & .report-phase-waterfall-bar {
+    position: relative;
     display: block;
     min-width: 2px;
     height: 14px;
@@ -80,9 +81,6 @@
   }
   & .report-phase-time-wall-longest {
     outline-color: var(--phase-band-longest);
-  }
-  & .report-phase-waterfall-bar {
-    position: relative;
   }
   & .report-phase-waterfall-longest {
     background: var(--phase-band-longest);

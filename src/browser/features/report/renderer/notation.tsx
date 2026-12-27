@@ -42,12 +42,6 @@ const NOTATION_CLASS_NAMES: ReadonlyMap<string, string> = new Map(
   ]),
 )
 
-/**
- * `note` の種別（モデルが書く class 名）→ tsukumo が文字として描くラベル。
- * 上から順に見て最初に当たったものを使う（並びの理由は `REPORT_NOTE_KINDS`）。
- */
-const NOTE_LABELS = REPORT_NOTE_KINDS
-
 /** 項目数の class（`<名前>-of-<項目数>`）を足す塊。 */
 const COUNTED_BLOCKS = ["stats", "cols"] as const
 
@@ -212,10 +206,10 @@ function resolveNotationClassName(className?: string): string | undefined {
 }
 
 /** `note` の塊なら種別のラベルを、そうでなければ何も返さない（`cols` などにはラベルを足さない）。 */
-function noteKind(className: string): (typeof NOTE_LABELS)[number] | undefined {
+function noteKind(className: string): (typeof REPORT_NOTE_KINDS)[number] | undefined {
   const tokens = classNameTokens(className)
 
-  return NOTE_LABELS.find(([name]) => tokens.includes(name))
+  return REPORT_NOTE_KINDS.find(([name]) => tokens.includes(name))
 }
 
 function classNameTokens(className: string): readonly string[] {

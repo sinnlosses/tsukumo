@@ -183,11 +183,10 @@ function AffixedCodeText(props: {
   )
 }
 
-function Spark(props: { readonly spark: StatLayout["spark"] }): ReactElement {
+function Spark(props: {
+  readonly spark: Exclude<StatLayout["spark"], { readonly kind: "none" }>
+}): ReactElement {
   const { spark } = props
-  if (spark.kind === "none") {
-    return <></>
-  }
   return (
     <svg
       viewBox={`0 0 ${String(STAT_SPARK_WIDTH)} ${String(STAT_SPARK_HEIGHT)}`}

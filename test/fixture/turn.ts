@@ -6,7 +6,7 @@ import type {
   MainViewTurn,
 } from "../../src/browser/domain/main-view/main-view-shape.ts"
 
-/** やり取りの番号。筆先に添えて配られるので、`<Report>` まで届いていることを見る。 */
+/** やり取りの番号。`<Report>` まで届いていることを見る。 */
 export const TURN_ID = 5
 
 /** 本文を持つステップの `body`。先頭行は本文そのもの（1行の本文しか使わないため）。 */

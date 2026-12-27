@@ -11,7 +11,7 @@ import {
   type ReactComponentImplementation,
 } from "@a2ui/react/v0_9"
 import { Catalog, MessageProcessor } from "@a2ui/web_core/v0_9"
-import { type ReactElement, useId, useRef, useState } from "react"
+import { type ReactElement, useId, useState } from "react"
 
 import type { A2uiReportComponent } from "../../../shared/report/a2ui-report-catalog.ts"
 import {
@@ -174,7 +174,6 @@ function ReportRoot(): ReactElement {
       <TermNoteScope table={termNotes}>
         <ReportFrame
           reveal={report.reveal}
-          turnId={report.turnId}
           className={report.className}
           revealClassName={report.revealClassName}
           blockClassName={report.blockClassName}
@@ -202,10 +201,10 @@ function ReportRoot(): ReactElement {
             >
               <SectionContent
                 id={slot.componentId}
-                proofs={
+                proof={
                   proof.kind === "band"
-                    ? proof.sections.filter((entry) => entry.sectionId === slot.componentId)
-                    : []
+                    ? proof.sections.find((entry) => entry.sectionId === slot.componentId)
+                    : undefined
                 }
               />
               {slot.componentId === openedSlide && <OpenedTaskMark />}
@@ -260,16 +259,16 @@ function LeafRegionContent(props: {
 /**
  * 根の子1つが写った節の中身。`Section` なら見出しと子、`Slide` なら {@link SlideContent}、それ以外はその部品を見出し無しで描く。
  * 草稿でまだ届いていない根の子（次に届く見込みのもの）は、見出しの骨組みを置く（中身の骨組みは `PartRun` が置く）。
- * `proofs` はこの節に結ばれた検証の帯。
+ * `proof` はこの節に結ばれた検証の帯。
  */
 function SectionContent(props: {
   readonly id: string
-  readonly proofs: readonly ReportSectionProof[]
+  readonly proof?: ReportSectionProof
 }): ReactElement {
   const report = useReport()
   const part = report.parts.get(props.id)
   if (part?.component === "Slide") {
-    return <SlideContent slide={part} proofs={props.proofs} />
+    return <SlideContent slide={part} proof={props.proof} />
   }
   const heading = sectionHeadingOf(report, props.id)
   const drawnDirectly = heading.line !== "" && isPlainHeadingText(heading.text)
@@ -281,7 +280,7 @@ function SectionContent(props: {
       <ChartTermLinkScope charts={chartLinkInputsOf(ids, report.parts, report.leaves)}>
         <PartRun lead={drawnDirectly ? "" : heading.line} ids={ids} />
       </ChartTermLinkScope>
-      <SectionProofs proofs={props.proofs} />
+      {props.proof !== undefined && <SectionProof section={props.proof} />}
     </>
   )
 }
@@ -289,7 +288,7 @@ function SectionContent(props: {
 /** スライド1枚の中身。草稿で畳む並びを待つ骨組みは、閉じた畳みに隠れないよう畳みの直後に置く。 */
 function SlideContent(props: {
   readonly slide: A2uiReportPart<"Slide">
-  readonly proofs: readonly ReportSectionProof[]
+  readonly proof?: ReportSectionProof
 }): ReactElement {
   const report = useReport()
   const heading = sectionHeadingOf(report, props.slide.id)
@@ -301,7 +300,7 @@ function SlideContent(props: {
     <ChartTermLinkScope charts={chartLinkInputsOf([props.slide.id], report.parts, report.leaves)}>
       {drawnDirectly && <ReportHeading level="section">{heading.text}</ReportHeading>}
       <PartRun lead={drawnDirectly ? "" : heading.line} ids={runs.shown} />
-      <SectionProofs proofs={props.proofs} />
+      {props.proof !== undefined && <SectionProof section={props.proof} />}
       {foldedIds.length > 0 && (
         <ReportFold trigger={SLIDE_FOLD_TRIGGER} defaultOpen={false}>
           {foldedIds.map((id) => (
@@ -317,16 +316,6 @@ function SlideContent(props: {
 }
 
 const SLIDE_FOLD_TRIGGER = "詳しく"
-
-function SectionProofs(props: { readonly proofs: readonly ReportSectionProof[] }): ReactElement {
-  return (
-    <>
-      {props.proofs.map((entry) => (
-        <SectionProof key={entry.sectionId} section={entry} />
-      ))}
-    </>
-  )
-}
 
 /**
  * ID の並びを描く。`lead`（見出しの行）は欄の描画と同じ手で先頭に描く。
@@ -364,7 +353,7 @@ function PartView(props: { readonly id: string }): ReactElement {
     return <></>
   }
   if (part.component === "Section" || part.component === "Slide") {
-    return <SectionContent id={props.id} proofs={[]} />
+    return <SectionContent id={props.id} />
   }
   return <PartBody id={props.id} />
 }
@@ -486,8 +475,7 @@ function GridCells(props: {
   readonly ids: readonly string[]
   readonly maxColumns: number
 }): ReactElement {
-  const gridRef = useRef<HTMLDivElement>(null)
-  const columns = useGridColumnCount(gridRef, props.ids.length, props.maxColumns)
+  const [gridRef, columns] = useGridColumnCount(props.ids.length, props.maxColumns)
   return (
     <div
       ref={gridRef}

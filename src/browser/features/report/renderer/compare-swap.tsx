@@ -19,18 +19,11 @@ import type { ChangedRegion } from "../domain/changed-region.ts"
 import { reportExportMark } from "../report-export-copy.ts"
 import { compareLoadedImages } from "./compare-loaded-image.ts"
 import { type CompareView, loadCompareView, saveCompareView } from "./compare-view.ts"
-import { CompareZoom } from "./compare-zoom.tsx"
+import { CompareZoom, type CompareZoomImage, type CompareZoomSide, SIDES } from "./compare-zoom.tsx"
 import { FigureCaptionScope, useCaptionedScope } from "./figure-caption.tsx"
 import styles from "./report-notation.module.css"
 
-export type SwapSide = "before" | "after"
-
-type SwapThumb = {
-  readonly side: SwapSide
-  readonly src: string
-  readonly alt: string
-  readonly region?: ImageRegion
-}
+export type SwapSide = CompareZoomSide
 
 type NaturalSize = { readonly width: number; readonly height: number }
 
@@ -54,7 +47,7 @@ type ImageZoomTarget =
  */
 type CompareSwapContextValue = {
   readonly reportMissing: () => void
-  readonly reportImage: (thumb: SwapThumb) => void
+  readonly reportImage: (thumb: CompareZoomImage) => void
   readonly reportSize: (side: SwapSide, size: NaturalSize) => void
   readonly reportLoaded: (side: SwapSide, element: HTMLImageElement, hasRegion: boolean) => void
   /** 書き手が `region` を渡さなかった対を、tsukumo が画素で比べた結果。「後」の側が枠にする。 */
@@ -93,8 +86,6 @@ export type SwapSettings = {
   readonly paperSwitch: boolean
 }
 
-const SWAP_SIDES = ["before", "after"] as const satisfies readonly SwapSide[]
-
 const SWAP_VIEW_LABEL = {
   side: "並べる",
   switch: "切り替え",
@@ -122,7 +113,7 @@ export function CompareSwap(props: CompareSwapProps): ReactElement {
   const [chosen, setChosen] = useState<CompareView>(loadCompareView)
   const [shown, setShown] = useState<SwapSide>("before")
   const [missing, setMissing] = useState(false)
-  const [thumbs, setThumbs] = useState<readonly SwapThumb[]>([])
+  const [thumbs, setThumbs] = useState<readonly CompareZoomImage[]>([])
   const [sizes, setSizes] = useState<Partial<Record<SwapSide, NaturalSize>>>({})
   const [position, setPosition] = useState(OVERLAY_START_POSITION)
   const [zoom, setZoom] = useState<SwapZoom | undefined>(undefined)
@@ -263,7 +254,7 @@ export function CompareSwap(props: CompareSwapProps): ReactElement {
         )}
         {switches && (
           <div className={styles["report-compare-swap-thumbs"]} {...reportExportMark.drop}>
-            {SWAP_SIDES.map((side) => {
+            {SIDES.map((side) => {
               const thumb = thumbs.find((candidate) => candidate.side === side)
               return (
                 thumb !== undefined && (
@@ -318,7 +309,10 @@ function sameRatio(a?: NaturalSize, b?: NaturalSize): boolean {
   return Math.abs(ratioA - ratioB) / ratioB <= OVERLAY_RATIO_TOLERANCE
 }
 
-function withThumb(thumbs: readonly SwapThumb[], next: SwapThumb): readonly SwapThumb[] {
+function withThumb(
+  thumbs: readonly CompareZoomImage[],
+  next: CompareZoomImage,
+): readonly CompareZoomImage[] {
   const current = thumbs.find((thumb) => thumb.side === next.side)
   if (
     current?.src === next.src &&

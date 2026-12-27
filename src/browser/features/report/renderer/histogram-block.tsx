@@ -4,10 +4,7 @@
 import clsx from "clsx"
 import type { ReactElement } from "react"
 
-import {
-  type HistogramSpec,
-  histogramSpecSchema,
-} from "../../../../shared/report/plot-histogram.ts"
+import { histogramSpecSchema } from "../../../../shared/report/plot-histogram.ts"
 import { parseJsonWith } from "../../../../shared/utils/parse-json.ts"
 import { percent } from "./gauge-layout.ts"
 import { histogramLayoutOf } from "./histogram-layout.ts"
@@ -22,7 +19,7 @@ type HistogramBlockProps = {
 }
 
 export function HistogramBlock(props: HistogramBlockProps): ReactElement {
-  const spec = parseSpec(props.spec)
+  const spec = parseJsonWith(histogramSpecSchema, props.spec)
   if (spec === undefined) {
     return <pre>{props.spec}</pre>
   }
@@ -128,8 +125,4 @@ export function HistogramBlock(props: HistogramBlockProps): ReactElement {
       </text>
     </svg>
   )
-}
-
-function parseSpec(source: string): HistogramSpec | undefined {
-  return parseJsonWith(histogramSpecSchema, source)
 }

@@ -4,7 +4,7 @@
 import clsx from "clsx"
 import type { ReactElement } from "react"
 
-import { type ScatterSpec, scatterSpecSchema } from "../../../../shared/report/plot-scatter.ts"
+import { scatterSpecSchema } from "../../../../shared/report/plot-scatter.ts"
 import { parseJsonWith } from "../../../../shared/utils/parse-json.ts"
 import { percent } from "./gauge-layout.ts"
 import styles from "./plot-figure.module.css"
@@ -19,7 +19,7 @@ const DOT_RADIUS = 3.5
 const OUTLIER_RADIUS = 5
 
 export function ScatterBlock(props: ScatterBlockProps): ReactElement {
-  const spec = parseSpec(props.spec)
+  const spec = parseJsonWith(scatterSpecSchema, props.spec)
   if (spec === undefined) {
     return <pre>{props.spec}</pre>
   }
@@ -115,8 +115,4 @@ export function ScatterBlock(props: ScatterBlockProps): ReactElement {
       </text>
     </svg>
   )
-}
-
-function parseSpec(source: string): ScatterSpec | undefined {
-  return parseJsonWith(scatterSpecSchema, source)
 }
