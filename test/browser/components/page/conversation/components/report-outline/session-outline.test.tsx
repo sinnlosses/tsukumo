@@ -222,6 +222,82 @@ describe("左の札のセッション側", () => {
   })
 })
 
+describe("左の札のセッション側の ↑↓", () => {
+  const NOW_NAME = /^架空のいまの依頼/u
+  const YESTERDAY_NAME = /^架空の昨日の作業/u
+  const OPENER_NAME = /ほかの作業ツリー・探す/u
+
+  async function renderedRows(
+    over: Partial<Pick<SessionState, "sessions">> = {},
+  ): Promise<{ readonly now: HTMLElement; readonly yesterday: HTMLElement }> {
+    renderOutline(() => {}, over)
+    const occupied = await screen.findByRole("button", { name: /架空の使用中の作業/u })
+    await waitFor(() => {
+      expect(occupied.getAttribute("aria-disabled")).toBe("true")
+    })
+    return {
+      now: screen.getByRole("button", { name: NOW_NAME }),
+      yesterday: screen.getByRole("button", { name: YESTERDAY_NAME }),
+    }
+  }
+
+  function press(from: HTMLElement, key: "ArrowDown" | "ArrowUp"): Element | null {
+    from.focus()
+    fireEvent.keyDown(from, { key })
+    return document.activeElement
+  }
+
+  function pinButtonOf(body: HTMLElement): HTMLElement {
+    return within(itemOf(body)).getByRole("button", { name: "ピン留めする" })
+  }
+
+  it("行の本体から ↓↑ で使用中を飛ばして隣の行の本体へ移る", async () => {
+    const { now, yesterday } = await renderedRows()
+
+    expect(press(now, "ArrowDown")).toBe(yesterday)
+    expect(press(yesterday, "ArrowUp")).toBe(now)
+  })
+
+  it("末尾の行の本体で ↓ を押しても動かない", async () => {
+    const { yesterday } = await renderedRows()
+
+    expect(press(yesterday, "ArrowDown")).toBe(yesterday)
+  })
+
+  it("「ピン留めする」からは、その行の隣の行の本体へ移る", async () => {
+    const { now, yesterday } = await renderedRows()
+
+    expect(press(pinButtonOf(now), "ArrowDown")).toBe(yesterday)
+    expect(press(pinButtonOf(yesterday), "ArrowUp")).toBe(now)
+  })
+
+  it("ピンの行の「に戻る」で ↓ を押すと、次の行の本体へ移る", async () => {
+    const { now } = await renderedRows({
+      sessions: [pinned(listed(PINNED_ID, "架空のピンの作業", 3 * DAY_MS)), ...LISTED_SESSIONS],
+    })
+
+    const back = screen.getByRole("button", { name: "架空のピンの作業に戻る" })
+
+    expect(press(back, "ArrowDown")).toBe(now)
+  })
+
+  it("末尾の口は ↑ で末尾の行の本体へ移り、↓ では動かない", async () => {
+    const { yesterday } = await renderedRows()
+    const opener = screen.getByRole("button", { name: OPENER_NAME })
+
+    expect(press(opener, "ArrowDown")).toBe(opener)
+    expect(press(opener, "ArrowUp")).toBe(yesterday)
+  })
+
+  it("詳細を開いた末尾の行で ↓ を押しても動かない", async () => {
+    const { yesterday } = await renderedRows()
+    fireEvent.click(yesterday)
+    await screen.findByRole("region", { name: /セッション 7B/u })
+
+    expect(press(yesterday, "ArrowDown")).toBe(yesterday)
+  })
+})
+
 describe("左の札のピンの行の ↩ と挿す口", () => {
   const PINNED_SESSIONS = [
     pinned(listed(PINNED_ID, "架空のピンの作業", 3 * DAY_MS)),

@@ -49,13 +49,13 @@ export function SessionOutline({
       return
     }
     event.preventDefault()
+    // 外側の `nav` も ↑↓ で全部のボタンを送るので、ここで止める。
+    event.stopPropagation()
     if (detail !== undefined) {
       onMove(step)
       return
     }
-    const rows = [...event.currentTarget.querySelectorAll<HTMLElement>(SESSION_ROW_SELECTOR)]
-    const focused = rows.findIndex((element) => element === document.activeElement)
-    rows[focused + step]?.focus()
+    focusNextRow(event.currentTarget, step)
   }
   return (
     <>
@@ -104,11 +104,28 @@ export function SessionOutline({
 }
 
 /** ↑ は前へ、↓ は次へ。ほかのキーは 0。 */
-function stepOf(key: string): number {
+function stepOf(key: string): -1 | 0 | 1 {
   if (key === "ArrowDown") {
     return 1
   }
   return key === "ArrowUp" ? -1 : 0
+}
+
+/**
+ * フォーカスのある行（右端の口にあるときも、その行）から `step` の向きで、使用中でない行の本体へ移る。
+ * どの行にも無いとき（末尾の口）は、並びの後ろから数える。
+ */
+function focusNextRow(list: HTMLElement, step: -1 | 1): void {
+  const rows = [...list.querySelectorAll<HTMLElement>("button[data-session-row]")]
+  const focused = rows.findIndex((row) => row.parentElement?.contains(document.activeElement))
+  const from = focused === -1 ? rows.length : focused
+  const next =
+    step === 1 ? rows.slice(from + 1).find(isReachable) : rows.slice(0, from).findLast(isReachable)
+  next?.focus()
+}
+
+function isReachable(row: HTMLElement): boolean {
+  return row.matches(SESSION_ROW_SELECTOR)
 }
 
 type SessionRowEnd =
