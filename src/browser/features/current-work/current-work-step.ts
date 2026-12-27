@@ -92,7 +92,7 @@ export function currentWorkStepGroups(
  * 復元した手順は測れないので添えない。
  */
 export function currentWorkStepLabel(step: TurnStep, cwd?: string): string {
-  const summary = summarizeToolInput(step.name, step.input, cwd)
+  const summary = summarizeToolInput(step.name, step.input, "drop", cwd)
   const base = summary === "" ? step.name : `${step.name}: ${summary}`
   const duration = toolDuration(step)
   return duration.kind === "known"

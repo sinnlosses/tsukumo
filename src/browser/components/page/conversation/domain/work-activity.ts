@@ -94,7 +94,7 @@ function lineOf(
 }
 
 function toolLine(name: string, input: unknown, cwd?: string): string {
-  const summary = summarizeToolInput(name, input, cwd)
+  const summary = summarizeToolInput(name, input, "drop", cwd)
   return summary === "" ? name : `${name}  ${summary}`
 }
 

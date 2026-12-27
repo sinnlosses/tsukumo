@@ -160,7 +160,7 @@ function mainHandStepOf(step: TurnStep, now: number, cwd?: string): WorkflowHand
     clock: startedAt === undefined ? "" : CLOCK.format(startedAt),
     state: step.status.kind,
     tool: step.name,
-    target: summarizeToolInput(step.name, step.input, cwd),
+    target: summarizeToolInput(step.name, step.input, "drop", cwd),
     elapsed,
   }
 }
@@ -172,7 +172,7 @@ function handStepOf(step: WorkflowAgentStep, now: number): WorkflowHandStep {
     clock: CLOCK.format(step.startedAt),
     state: step.finishedAt === undefined ? "running" : step.failed ? "failed" : "done",
     tool: step.name,
-    target: summarizeToolInput(step.name, step.input, step.cwd),
+    target: summarizeToolInput(step.name, step.input, "drop", step.cwd),
     elapsed: formatElapsed(Math.max(0, Math.round((finishedAt - step.startedAt) / 1000))),
   }
 }

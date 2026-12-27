@@ -6,20 +6,35 @@ import { toolSummaryField } from "./tool-summary-field.ts"
 /** ツール入力の要約に出す1行の長さの上限（目安）。 */
 const MAX_TOOL_SUMMARY_LENGTH = 120
 
+/** `cd` に渡すパス1語（二重引用符・単引用符・引用符なし）。 */
+const CD_PATH = String.raw`(?:"(?:\\.|[^"\\])*"|'[^']*'|(?:\\.|[^\s;&|"'\\])+)`
+
+/** コマンドの先頭に続く `cd <パス> &&`。後ろに本体が残るときだけ当たる。 */
+const LEADING_CD = new RegExp(String.raw`^(?:\s*cd\s+${CD_PATH}\s*&&\s*)+(?=\S)`)
+
 /**
  * ツール名＋入力を、画面に出してよい1行の要約にする。入力がオブジェクトの形でないときは空文字。
  * どの欄を読むかは `toolSummaryField` の1箇所で決める。
+ * `leadingCd` が `drop` なら、コマンドの先頭の `cd <パス> &&` を外す。実行する場所が判断の材料になる
+ * 許可のお伺いは `keep` にする。
  * 欄が `file_path` で `cwd`（その手順を実行したエージェントの作業ディレクトリ）があれば、その下のパスは基準を外した相対パスにする。
  * 要約は空白を保って組まれることもあるので、改行を残すと1行に収まらない。
  */
-export function summarizeToolInput(toolName: string, input: unknown, cwd?: string): string {
+export function summarizeToolInput(
+  toolName: string,
+  input: unknown,
+  leadingCd: "drop" | "keep",
+  cwd?: string,
+): string {
   const picked = toolSummaryField(toolName, input)
   const text =
     picked === undefined
       ? ""
       : picked.field === "file_path" && cwd !== undefined
         ? relativeToCwd(picked.value, cwd)
-        : picked.value
+        : picked.field === "command" && leadingCd === "drop"
+          ? picked.value.replace(LEADING_CD, "")
+          : picked.value
   return clipWithEllipsis(text.replaceAll(/\s*[\r\n]+\s*/g, " "), MAX_TOOL_SUMMARY_LENGTH)
 }
 

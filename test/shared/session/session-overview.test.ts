@@ -199,6 +199,25 @@ describe("sessionOverviewOf", () => {
     expect(overview.inquiries.map((inquiry) => inquiry.id)).toEqual(["denied-1"])
   })
 
+  it("許可のお伺いの対象には、コマンドの先頭の cd が残る", () => {
+    const overview = overviewAfter([
+      requestEvent(),
+      {
+        kind: "pending-changed",
+        pending: [
+          {
+            kind: "permission",
+            id: "ask-command",
+            toolName: "Bash",
+            input: { command: "cd /架空/作業 && ls" },
+          },
+        ],
+      },
+    ])
+
+    expect(overview.inquiries).toMatchObject([{ target: "cd /架空/作業 && ls" }])
+  })
+
   it("最新のやり取りが失敗で終わったときだけ、その理由を持つ", () => {
     const failed = [
       requestEvent(),

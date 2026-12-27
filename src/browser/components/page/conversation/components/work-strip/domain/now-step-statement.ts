@@ -197,7 +197,7 @@ function toolStatement(tool: {
     return { ...delegationStatement(delegationOf(input)), elapsed }
   }
   const known = NOW_STEP_VERBS[name]
-  const target = known === undefined ? name : summarizeToolInput(name, input, cwd)
+  const target = known === undefined ? name : summarizeToolInput(name, input, "drop", cwd)
   const toolKind = NOW_STEP_TOOL_KINDS[name]
   return {
     ...PLAIN,

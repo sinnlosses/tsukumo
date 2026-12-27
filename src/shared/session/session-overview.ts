@@ -212,7 +212,7 @@ function inquiryOfPending(ask: StampedPendingAsk, cwd: string): SessionOverviewI
         id,
         askedAt,
         toolName: ask.toolName,
-        target: summarizeToolInput(ask.toolName, ask.input, cwd),
+        target: summarizeToolInput(ask.toolName, ask.input, "keep", cwd),
       }
     case "question":
       return {
