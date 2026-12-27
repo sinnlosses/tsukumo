@@ -114,17 +114,32 @@ function readBranch(root: string, branch: string, base: string): NightBranch | u
 
 /** いまの `main` に古い順に載せたときの、コミットごとのコンフリクト。前のコミットを載せた結果の上で判定する。 */
 function predictConflicts(root: string, takes: NightChainReading["takes"]) {
-  let tree = readGit(root, ["rev-parse", `${PRIMARY_BRANCH}^{tree}`]).trim()
+  let onto: string = PRIMARY_BRANCH
   return takes.map((take) => {
-    const merged = mergeOnto(root, tree, take.sha)
-    tree = merged.tree
+    const merged = mergeOnto(root, onto, take.sha)
+    onto = commitTree(root, merged.tree)
     return { ...take, conflicts: merged.conflicts }
   })
 }
 
+// git 2.43 の merge-tree はツリーを受け付けないので、参照を持たないコミットに包んで渡す。
+// 身元は、git の設定が無い環境でも commit-tree が通るように指定する。
+function commitTree(root: string, tree: string): string {
+  return readGit(root, [
+    "-c",
+    "user.name=night-intake",
+    "-c",
+    "user.email=night-intake@localhost",
+    "commit-tree",
+    tree,
+    "-m",
+    "night-intake: 判定用の載せ先",
+  ]).trim()
+}
+
 function mergeOnto(
   root: string,
-  tree: string,
+  onto: string,
   sha: string,
 ): { readonly tree: string; readonly conflicts: readonly string[] } {
   const { status, stdout, stderr } = spawnSync(
@@ -136,7 +151,7 @@ function mergeOnto(
       "--no-messages",
       "-z",
       `--merge-base=${sha}^`,
-      tree,
+      onto,
       sha,
     ],
     { cwd: root, encoding: "utf8" },

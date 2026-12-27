@@ -48,10 +48,17 @@ export function readNightChain(
     }
   }
 
-  const commits = branch.commits.map((commit) => ({
+  const identified = branch.commits.map((commit) => ({
     ...commit,
     id: ids.find((id) => commit.subject.startsWith(`${id}:`)),
   }))
+  // 再開して完了したタスクの停止のコミットは、ブランチに残っていても判定に使わない。
+  const commits = identified.filter(
+    ({ id, status }, index) =>
+      id === undefined ||
+      status !== "stopped" ||
+      !identified.slice(index + 1).some((later) => later.id === id && later.status === "done"),
+  )
   const pending = (status: string): NightTaskCommit[] =>
     commits.flatMap(({ id, sha, status: actual }) =>
       id === undefined || landedIds.has(id) || actual !== status ? [] : [{ id, sha }],

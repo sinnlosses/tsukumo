@@ -91,6 +91,61 @@ describe("readNightChain", () => {
       "T-2 のコミットが無い",
     ])
   })
+
+  test("停止のあとに再開して完了したタスクは、取り込むものだけに出る", () => {
+    expect(
+      read([
+        commit("s1", "T-1: 停止", "stopped"),
+        commit("s2", "T-2: 二つ目"),
+        commit("s3", "T-1: 一つ目"),
+      ]),
+    ).toEqual({
+      takes: [
+        { id: "T-2", sha: "s2" },
+        { id: "T-1", sha: "s3" },
+      ],
+      stopped: [],
+      landed: [],
+      problems: [],
+    })
+  })
+
+  test("停止のあとに完了して取り込まれたタスクは、取り込み済みだけに出る", () => {
+    const commits = [
+      commit("s1", "T-1: 停止", "stopped"),
+      commit("s2", "T-1: 一つ目"),
+      commit("s3", "T-2: 二つ目"),
+    ]
+    expect(read(commits, { landed: ["T-1"] })).toEqual({
+      takes: [{ id: "T-2", sha: "s3" }],
+      stopped: [],
+      landed: ["T-1"],
+      problems: [],
+    })
+  })
+
+  test("完了のあとに停止したタスクは、停止が残り、件数つきの問題になる", () => {
+    const chain = read([
+      commit("s1", "T-1: 一つ目"),
+      commit("s2", "T-1: 停止", "stopped"),
+      commit("s3", "T-2: 二つ目"),
+    ])
+    expect(chain.stopped).toEqual([{ id: "T-1", sha: "s2" }])
+    expect(chain.problems).toEqual(["T-1 のコミットが2件ある"])
+  })
+
+  test("件名に ID の無い停止は、あとに完了があっても問題に残る", () => {
+    const chain = read([
+      commit("s1", "停止", "stopped"),
+      commit("s2", "整形する"),
+      commit("s3", "T-1: 一つ目"),
+      commit("s4", "T-2: 二つ目"),
+    ])
+    expect(chain.problems).toEqual([
+      "計画に無いコミット s1「停止」",
+      "計画に無いコミット s2「整形する」",
+    ])
+  })
 })
 
 describe("orderNightTakes", () => {
