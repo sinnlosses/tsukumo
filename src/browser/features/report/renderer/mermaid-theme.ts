@@ -127,7 +127,7 @@ const SCREEN_PIN_ATTRIBUTE = "data-mermaid-token-pin"
 function pinScreenTokens(): void {
   const declarations = [...pinnedHexOfToken()].map(([token, hex]) => `${token}: ${hex};`).join(" ")
   screenPinStyle().textContent =
-    declarations === "" ? "" : `@media screen { body pre.mermaid svg { ${declarations} } }`
+    declarations === "" ? "" : `@media screen { body pre.mermaid-figure svg { ${declarations} } }`
 }
 
 /** 固定を書く head の `<style>`。文書に1つ。 */

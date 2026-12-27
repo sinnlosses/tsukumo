@@ -71,9 +71,13 @@ describe("isShortReport（短いレポートは演出しない）", () => {
   })
 
   it("図は1つにつき100字ぶんで数える", () => {
-    expect(isShortReport(rootWith(section(0, '<div class="mermaid"></div>')))).toBe(true)
+    expect(isShortReport(rootWith(section(0, '<div class="mermaid-figure"></div>')))).toBe(true)
     expect(
-      isShortReport(rootWith(section(0, '<div class="mermaid"></div><div class="mermaid"></div>'))),
+      isShortReport(
+        rootWith(
+          section(0, '<div class="mermaid-figure"></div><div class="mermaid-figure"></div>'),
+        ),
+      ),
     ).toBe(false)
   })
 })

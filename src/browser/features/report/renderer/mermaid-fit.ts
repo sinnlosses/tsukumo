@@ -44,7 +44,7 @@ export function shrinkToFull(node: HTMLPreElement): void {
  * 呼ぶたびに幅の指定を外して測り直すので、見せる側が減れば残りの図は大きく戻る。
  */
 export function fitCompareDiagrams(frame: HTMLElement): void {
-  const nodes = [...frame.querySelectorAll<HTMLPreElement>("pre.mermaid[data-processed]")]
+  const nodes = [...frame.querySelectorAll<HTMLPreElement>("pre.mermaid-figure[data-processed]")]
   for (const node of nodes) {
     node.querySelector("svg")?.style.removeProperty("width")
   }

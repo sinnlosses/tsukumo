@@ -4,7 +4,7 @@ import { revealUnseen } from "./seen-reveal.ts"
 
 const REVEAL_LIMIT_MS = 10_000
 
-const PENDING = "pre.mermaid[data-pending='unseen']"
+const PENDING = "pre.mermaid-figure[data-pending='unseen']"
 
 export async function revealFiguresForExport(
   root: Element,

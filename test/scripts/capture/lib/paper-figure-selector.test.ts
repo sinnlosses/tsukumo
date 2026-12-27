@@ -13,7 +13,7 @@ describe("FIGURE_SELECTOR", () => {
   test("mermaid・timeline・カードの連鎖の根だけに当たり、子の class と無関係な要素には当たらない", () => {
     expect(
       matchedIds(`
-      <pre class="mermaid" id="mermaid"></pre>
+      <pre class="mermaid-figure" id="mermaid"></pre>
       <div class="report-timeline_x1" id="timeline"><div class="report-timeline-axis_x3" id="axis"></div></div>
       <ol class="report-card-chain_x2" id="chain"><li class="report-card-chain-card_x4" id="card"></li></ol>
       <div id="other"></div>`),

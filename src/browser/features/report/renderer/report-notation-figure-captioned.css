@@ -40,14 +40,14 @@
    無いとき（描き終わる前）と body は縮尺の本文の段（42em）。
    題と凡例の幅は `--figure-measure` で包みの段にそろう。
    `placeInMeasure` は段を替えた同じタスクで寸法を読むので、幅を遷移させない。 */
-  & .report-captioned:has(pre:global(.mermaid)) {
+  & .report-captioned:has(pre:global(.mermaid-figure)) {
     inline-size: min(100%, var(--figure-measure, var(--report-measure)));
     min-inline-size: 0;
     align-items: stretch;
     transition-property: none;
   }
   /* 段が決まって `<pre>` が描いた図の幅を持ったら（`data-figure-fit`）、包みを図の幅に縮め、題を図の幅の中で中央にする。測っている間は段の幅のまま。 */
-  & .report-captioned:has(> pre:global(.mermaid)[data-figure-fit]) {
+  & .report-captioned:has(> pre:global(.mermaid-figure)[data-figure-fit]) {
     inline-size: fit-content;
     max-inline-size: 100%;
   }
@@ -56,19 +56,21 @@
     max-inline-size: 100%;
     min-inline-size: 0;
   }
-  & .report-captioned:has(> :is(.report-svg-figure, pre:global(.mermaid))) > .report-graph-legend {
+  &
+    .report-captioned:has(> :is(.report-svg-figure, pre:global(.mermaid-figure)))
+    > .report-graph-legend {
     contain: inline-size;
   }
-  & .report-captioned:has(> pre:global(.mermaid)[data-measure="wide"]) {
+  & .report-captioned:has(> pre:global(.mermaid-figure)[data-measure="wide"]) {
     --figure-measure: var(--report-measure-wide);
   }
-  & .report-captioned:has(> pre:global(.mermaid)[data-measure="full"]) {
+  & .report-captioned:has(> pre:global(.mermaid-figure)[data-measure="full"]) {
     --figure-measure: 100%;
   }
-  & .report-captioned pre:global(.mermaid) svg {
+  & .report-captioned pre:global(.mermaid-figure) svg {
     display: block;
   }
-  & .report-captioned > pre:global(.mermaid) {
+  & .report-captioned > pre:global(.mermaid-figure) {
     inline-size: var(--figure-width, auto);
   }
   /* 拡大の `<dialog>` は図の子として描かれるので除く（上下の margin を 0 にすると、中央寄せの `margin: auto` が効かず上端に貼り付く）。 */

@@ -16,7 +16,7 @@ const LEAD_PART_ROOT_CLASSES = {
 } as const satisfies Record<(typeof NON_DIAGRAM_PLACED_KINDS)[number], string>
 
 export const FIGURE_SELECTOR = [
-  "pre.mermaid",
+  "pre.mermaid-figure",
   ".chart-block",
   '[class*="report-svg-figure_"]',
   '[class*="report-image-zoom_"]',

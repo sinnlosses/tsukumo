@@ -15,6 +15,8 @@ vi.mock("../../../../../src/browser/features/report/renderer/theme-color.ts", ()
     property === "--surface-raised" ? "#aabbcc" : property === "--ink" ? "#445566" : "#000000",
 }))
 
+const FRAME = "pre.mermaid-figure"
+
 const scripts: Node[] = []
 
 const initialize = vi.fn<(config: unknown) => void>()
@@ -71,7 +73,7 @@ describe("MermaidBlock の描いた SVG の使い回し", () => {
     first.unmount()
     const second = render(<MermaidBlock code="graph A1" />)
 
-    expect(second.container.querySelector("pre.mermaid svg")).not.toBeNull()
+    expect(second.container.querySelector(`${FRAME} svg`)).not.toBeNull()
     expect(second.container.querySelector("pre")?.getAttribute("data-processed")).toBe("true")
     expect(renderDiagram).toHaveBeenCalledTimes(1)
     expect(initialize).toHaveBeenCalledTimes(1)
@@ -212,12 +214,12 @@ describe("MermaidBlock の描いた SVG の外部の参照", () => {
     await waitFor(() => {
       expect(first.container.querySelector("pre svg")).not.toBeNull()
     })
-    expectNoExternalReference(first.container.querySelector("pre.mermaid"))
+    expectNoExternalReference(first.container.querySelector(FRAME))
     first.unmount()
 
     const second = render(<MermaidBlock code="graph X1" />)
     expect(renderDiagram).toHaveBeenCalledTimes(1)
-    expectNoExternalReference(second.container.querySelector("pre.mermaid"))
+    expectNoExternalReference(second.container.querySelector(FRAME))
   })
 })
 
@@ -297,11 +299,11 @@ describe("MermaidBlock の幅の段", () => {
     const view = render(<MermaidBlock code={code} />)
     await finishLoading()
     await waitFor(() => {
-      expect(view.container.querySelector("pre.mermaid svg")).not.toBeNull()
+      expect(view.container.querySelector(`${FRAME} svg`)).not.toBeNull()
     })
-    const pre = view.container.querySelector<HTMLElement>("pre.mermaid")
+    const pre = view.container.querySelector<HTMLElement>(FRAME)
     if (pre === null) {
-      throw new Error("pre.mermaid が無い")
+      throw new Error(`${FRAME} が無い`)
     }
     return pre
   }
@@ -385,7 +387,7 @@ describe("MermaidBlock の幅の段", () => {
     const sideView = render(<MermaidBlock code={code} />, { container: side })
     await finishLoading()
     await waitFor(() => {
-      expect(sideView.container.querySelector("pre.mermaid svg")).not.toBeNull()
+      expect(sideView.container.querySelector(`${FRAME} svg`)).not.toBeNull()
     })
     sideView.unmount()
     side.remove()
@@ -422,10 +424,10 @@ describe("MermaidBlock の幅の段", () => {
     const view = render(<MermaidBlock code={"flowchart LR\n  A6 --> B6"} />, { container: side })
     await finishLoading()
     await waitFor(() => {
-      expect(view.container.querySelector("pre.mermaid svg")).not.toBeNull()
+      expect(view.container.querySelector(`${FRAME} svg`)).not.toBeNull()
     })
     expect(renderDiagram).toHaveBeenCalledTimes(1)
-    expect(view.container.querySelector("pre.mermaid")?.hasAttribute("data-measure")).toBe(false)
+    expect(view.container.querySelector(FRAME)?.hasAttribute("data-measure")).toBe(false)
     side.remove()
   })
 })
@@ -438,7 +440,7 @@ describe("MermaidBlock の見えてから描く", () => {
     const view = render(<MermaidBlock code={"graph A\nA --> B\nB --> C"} />)
     await finishLoading()
 
-    const pre = view.container.querySelector("pre.mermaid")
+    const pre = view.container.querySelector(FRAME)
     expect(scripts).toHaveLength(0)
     expect(renderDiagram).not.toHaveBeenCalled()
     expect(pre?.getAttribute("data-pending")).toBe("unseen")
@@ -458,16 +460,16 @@ describe("MermaidBlock の見えてから描く", () => {
     })
     await finishLoading()
     await waitFor(() => {
-      expect(view.container.querySelector("pre.mermaid svg")).not.toBeNull()
+      expect(view.container.querySelector(`${FRAME} svg`)).not.toBeNull()
     })
-    expect(view.container.querySelector("pre.mermaid")?.hasAttribute("data-pending")).toBe(false)
+    expect(view.container.querySelector(FRAME)?.hasAttribute("data-pending")).toBe(false)
   })
 })
 
 describe("MermaidBlock の拡大", () => {
   it("描く前に押しても開かず、描き終えたあとに押すと拡大の面が開く", async () => {
     const view = render(<MermaidBlock code="graph Z1" />)
-    const pre = view.container.querySelector("pre.mermaid")
+    const pre = view.container.querySelector(FRAME)
     expect(pre?.getAttribute("role")).toBe("button")
 
     fireEvent.click(pre ?? view.container)
@@ -475,7 +477,7 @@ describe("MermaidBlock の拡大", () => {
 
     await finishLoading()
     await waitFor(() => {
-      expect(view.container.querySelector("pre.mermaid svg")).not.toBeNull()
+      expect(view.container.querySelector(`${FRAME} svg`)).not.toBeNull()
     })
     fireEvent.click(pre ?? view.container)
 
@@ -549,7 +551,7 @@ describe("mermaid の図の色をトークンの参照で書く", () => {
   it("画面だけ、図の中のトークンを描いたときの hex に固定する", () => {
     theme.writeTokenColors(drawnFigure())
 
-    expect(pinText()).toMatch(/^@media screen \{ body pre\.mermaid svg \{ .* \} \}$/u)
+    expect(pinText()).toMatch(/^@media screen \{ body pre\.mermaid-figure svg \{ .* \} \}$/u)
     expect(pinText()).toContain("--ink: #112233;")
     expect(pinText()).toContain("--surface-raised: #aabbcc;")
   })

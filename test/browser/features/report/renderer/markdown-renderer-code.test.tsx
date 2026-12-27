@@ -67,8 +67,8 @@ describe("Markdown（unified への置き換えが求める記法）", () => {
       expect(container.querySelector(".mermaid-broken")).not.toBeNull()
     })
 
-    // mermaid 自身のエラー図（pre.mermaid の中身が書き換わる形）ではなく、専用の表示に替わる。
-    expect(container.querySelector("pre.mermaid")).toBeNull()
+    // mermaid 自身のエラー図（図の枠の中身が書き換わる形）ではなく、専用の表示に替わる。
+    expect(container.querySelector("pre.mermaid-figure")).toBeNull()
     const broken = container.querySelector(".mermaid-broken")
     expect(broken).not.toBeNull()
     // (b) 元のコードがそのまま読める。

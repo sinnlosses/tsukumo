@@ -131,7 +131,9 @@ export async function measurePaperMetric(page: Page): Promise<PaperMetric> {
       ).length
       const firstFigure = figures.slice(0, 1)
       const diagramTextPx = blocks
-        .flatMap((block) => Array.from(block.querySelectorAll<SVGSVGElement>("pre.mermaid svg")))
+        .flatMap((block) =>
+          Array.from(block.querySelectorAll<SVGSVGElement>("pre.mermaid-figure svg")),
+        )
         .flatMap((svg) => {
           const natural = svg.viewBox.baseVal
           const box = svg.getBoundingClientRect()

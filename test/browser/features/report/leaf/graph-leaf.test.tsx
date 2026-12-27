@@ -99,6 +99,6 @@ describe("Graph の部品", () => {
   it("それ以外は mermaid の描画に回る", () => {
     const { block, part } = pair(BRANCH, [])
 
-    expect(newLeafHtml(block, part)).toContain('class="mermaid')
+    expect(newLeafHtml(block, part)).toContain('class="mermaid-figure')
   })
 })

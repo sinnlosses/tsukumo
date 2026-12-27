@@ -144,11 +144,11 @@ ${paper} ${value}::before {
   display: block !important;
 }
 ${chartRules(paper)}
-${paper} pre.mermaid:not([data-processed]) {
+${paper} pre.mermaid-figure:not([data-processed]) {
   min-height: 0 !important;
   outline: 0 !important;
 }
-${paper} pre.mermaid:not([data-processed])::before,
+${paper} pre.mermaid-figure:not([data-processed])::before,
 ${paper} ${chart}:not(:has(${chartImage}[src]))::before {
   content: "${UNDRAWN_FIGURE_NOTE}" !important;
   display: block !important;

@@ -184,7 +184,7 @@ describe("SvgZoom", () => {
 
   it("mermaid の描き方の `graph` の画像にも、ページの凡例の字が同じ順で入る", () => {
     const { container } = renderDirectLeaf(graphPart(MERMAID, TONES))
-    const figure = container.querySelector("pre.mermaid")
+    const figure = container.querySelector("pre.mermaid-figure")
     if (figure === null) {
       throw new Error("mermaid の図が無い")
     }

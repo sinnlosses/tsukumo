@@ -82,7 +82,7 @@ test.describe("最終レポートの HTML での書き出し", () => {
     const { file } = await saveReport(run)
 
     const html = await readFile(file, "utf8")
-    const diagram = /<pre[^>]*class="mermaid[ "][^>]*>[\s\S]*?<\/pre>/u.exec(html)?.[0] ?? ""
+    const diagram = /<pre[^>]*class="mermaid-figure[ "][^>]*>[\s\S]*?<\/pre>/u.exec(html)?.[0] ?? ""
     expect(diagram).toContain("<svg")
     expect(html).not.toMatch(EXTERNAL_REFERENCE)
   })

@@ -23,7 +23,7 @@ export const FIGURE_WEIGHT = 100
  */
 export const SHORT_REPORT_WEIGHT = 200
 
-const FIGURE_SELECTOR = ".mermaid, .mermaid-broken, .chart-block, canvas, svg, img"
+const FIGURE_SELECTOR = ".mermaid-figure,.mermaid-broken, .chart-block, canvas, svg, img"
 
 /** 頭の欄（結論と検証結果）。演出の対象にせず、最初から出す。 */
 const HEAD_REGION_SELECTOR = '[data-report-region="head"]'

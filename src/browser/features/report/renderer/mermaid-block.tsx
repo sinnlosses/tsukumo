@@ -152,7 +152,8 @@ export function MermaidBlock(props: MermaidBlockProps): ReactElement {
     <>
       <pre
         ref={mergeRefs(nodeRef, seenRef)}
-        className={clsx("mermaid", styles["figure-frame"])}
+        // 素の `mermaid` は付けない。mermaid は読み込まれた時点で `.mermaid` を自動で描き、空の枠にエラー図を差す
+        className={clsx("mermaid-figure", styles["figure-frame"])}
         data-pending={seen ? undefined : "unseen"}
         data-graph-figure={props.graph === true ? "" : undefined}
         style={{ [FRAME_HEIGHT_PROPERTY]: `${mermaidFrameHeight(props.code)}px` }}

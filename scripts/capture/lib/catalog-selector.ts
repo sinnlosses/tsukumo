@@ -20,7 +20,7 @@ export const NOTE_FAVOR_SELECTOR = `${MAIN_REGION_SELECTOR} [class*="report-note
 /** 番号つきの題を持つ図と表の包み。 */
 export const CAPTIONED_SELECTOR = `${MAIN_REGION_SELECTOR} [class*="report-captioned_"]`
 /** mermaid の包み。画面に入るまで svg を持たないので、送る先はこちら。 */
-export const CAPTIONED_MERMAID_SELECTOR = `${CAPTIONED_SELECTOR} pre.mermaid`
+export const CAPTIONED_MERMAID_SELECTOR = `${CAPTIONED_SELECTOR} pre.mermaid-figure`
 export const CAPTIONED_FIGURE_SELECTOR = `${CAPTIONED_MERMAID_SELECTOR} svg`
 export const IMAGE_NOTES_SELECTOR = `${MAIN_REGION_SELECTOR} [class*="report-image-notes_"]`
 /** 前後の部品（`report-before-after` 場面の先頭は画像の前後）と、その中の最初のコード・箇条。 */

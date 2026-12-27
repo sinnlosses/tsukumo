@@ -37,7 +37,7 @@ const SPECS = {
 } as const satisfies Record<FenceFigureLanguage, string>
 
 const MARKERS = {
-  mermaid: ".mermaid",
+  mermaid: ".mermaid-figure",
   chart: ".chart-block",
   "number-line": "pre, svg",
   bullet: "pre, svg",
@@ -59,6 +59,15 @@ describe("FenceFigure", () => {
     const { container } = render(<FenceFigure language={language} spec={SPECS[language]} />)
 
     expect(container.querySelector(MARKERS[language])).not.toBeNull()
+  })
+
+  it("mermaid の枠は、mermaid の自動実行の対象（`.mermaid`）に当たらない", () => {
+    const { container } = render(<FenceFigure language="mermaid" spec={SPECS.mermaid} />)
+    const frame = container.querySelector("pre.mermaid-figure")
+    const autoRunTargets = container.querySelectorAll(".mermaid")
+
+    expect(frame).not.toBeNull()
+    expect(autoRunTargets).toHaveLength(0)
   })
 
   it("図の言語だけを見分ける", () => {

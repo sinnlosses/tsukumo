@@ -85,10 +85,10 @@
    図の高さの上限も外す（残すと縦長の図は絵が広がらない。パネルは縦にスクロールする）。 */
 :global([data-report-board])
   .detail-block
-  .report-captioned:has(svg[data-graph], pre:global(.mermaid)[data-graph-figure]) {
+  .report-captioned:has(svg[data-graph], pre:global(.mermaid-figure)[data-graph-figure]) {
   inline-size: 100%;
 }
-:global([data-report-board]) .detail-block pre:global(.mermaid)[data-graph-figure] {
+:global([data-report-board]) .detail-block pre:global(.mermaid-figure)[data-graph-figure] {
   inline-size: 100%;
 
   & svg {
@@ -104,6 +104,6 @@
 }
 
 /* スライドは地が面の色（`--surface-raised`）で、紙を敷かない幅では箱の塗りと同じ色になる。枠の線を `--rule` に上げて輪郭を残す。 */
-.detail-block .report-slide :is(pre:global(.mermaid), .report-svg-figure) {
+.detail-block .report-slide :is(pre:global(.mermaid-figure), .report-svg-figure) {
   --rule-soft: var(--rule);
 }

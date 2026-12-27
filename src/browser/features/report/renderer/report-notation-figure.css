@@ -70,11 +70,11 @@
     list-style: revert;
     padding-left: var(--space-lg);
   }
-  /* 側の mermaid の図は側の幅に収める（`mermaid` の class は `MermaidBlock` が素の名前で付ける）。 */
-  & .report-compare-figure-side pre:global(.mermaid) {
+  /* 側の mermaid の図は側の幅に収める（`mermaid-figure` の class は `MermaidBlock` が素の名前で付ける）。 */
+  & .report-compare-figure-side pre:global(.mermaid-figure) {
     min-width: 0;
   }
-  & .report-compare-figure-side pre:global(.mermaid) svg {
+  & .report-compare-figure-side pre:global(.mermaid-figure) svg {
     display: block;
     max-width: 100%;
     height: auto;

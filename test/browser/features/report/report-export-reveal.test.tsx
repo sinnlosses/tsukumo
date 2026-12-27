@@ -17,7 +17,7 @@ function Figure({ fail = false }: { readonly fail?: boolean }): ReactElement | n
   return (
     <pre
       ref={ref}
-      className="mermaid"
+      className="mermaid-figure"
       data-pending={seen ? undefined : "unseen"}
       data-processed={settled ? "true" : undefined}
     />
@@ -51,7 +51,7 @@ describe("revealFiguresForExport", () => {
     stubIntersectionObserver(false)
     const view = render(<div data-box="yes" />)
     const pre = document.createElement("pre")
-    pre.className = "mermaid"
+    pre.className = "mermaid-figure"
     pre.setAttribute("data-pending", "unseen")
     view.container.append(pre)
     let done = false
