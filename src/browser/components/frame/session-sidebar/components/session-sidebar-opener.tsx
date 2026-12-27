@@ -1,4 +1,5 @@
-// 畳んだサイドバー・引き出しを開くボタン。画面のナビの帯の左端に差し込む。会話の画面と並べているあいだは、件数もボタンもサイドバーの頭が持つ。
+// 畳んだサイドバー・引き出しを開くボタン。画面のナビの帯の左端に差し込む。
+// 会話の画面と並べているあいだは件数もボタンもサイドバーの頭が、ドックのあいだは開くボタンをドックが持つ。
 
 import type { ReactElement } from "react"
 
@@ -12,6 +13,7 @@ export function SessionSidebarOpener(): ReactElement {
   const awaiting = useSessionOverview((state) => awaitingCountOf(state.overviews ?? []))
   switch (placement.kind) {
     case "beside":
+    case "dock":
       return <></>
     case "folded":
       return <SidebarToggle label="セッションの一覧を開く" awaiting={awaiting} />

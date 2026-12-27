@@ -12,6 +12,7 @@ import { TSUKUMO_HOME_PLACES } from "../../src/server/adapter/tsukumo-home.ts"
 import { writeBeadsConfig } from "../fixture/beads-repository.ts"
 import { runSubprocess, type SubprocessResult } from "../fixture/subprocess.ts"
 import { REPOSITORY_ROOT } from "./artifact.ts"
+import { VIEWPORTS } from "./scenario-viewport.ts"
 import { makeTempDirectory } from "./tsukumo-process.ts"
 
 export const WATCHED_REGIONS = ["session-sidebar"] as const satisfies readonly E2eRegion[]
@@ -97,6 +98,8 @@ const test = base.extend<{ readonly resident: ResidentHome }>({
 })
 
 test.skip(process.platform !== "darwin", "錠前は macOS だけで効く")
+// サイドバーの行と下端の「止めて終わる」を読むので、ドックに替わらず並べる幅で開く。
+test.use({ viewport: VIEWPORTS.ultrawide })
 
 test("古い所在を片付けて起動し、2回目は同じサーバにセッションを加える", async ({ resident }) => {
   const { home, cwd, enter, readLocation, readLogs, openRows } = resident

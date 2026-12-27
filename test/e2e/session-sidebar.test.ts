@@ -42,7 +42,7 @@ test.describe("セッションのサイドバー", () => {
       scene: "turn-interrupted",
       laterScenes: ["work-strip-ask"],
       showsSessionSidebar: true,
-      viewport: "large",
+      viewport: "ultrawide",
       domRoots: [],
     })
     const first = page.getByText(FIRST_REQUEST)
@@ -68,7 +68,7 @@ test.describe("セッションのサイドバー", () => {
       scene: "turn-interrupted",
       laterScenes: ["work-strip-ask"],
       showsSessionSidebar: true,
-      viewport: "large",
+      viewport: "ultrawide",
       domRoots: [],
     })
     const second = rowOf(page, 2)
@@ -92,7 +92,7 @@ test.describe("セッションのサイドバー", () => {
       scene: "turn-interrupted",
       laterScenes: ["work-strip-ask"],
       showsSessionSidebar: true,
-      viewport: "large",
+      viewport: "ultrawide",
       domRoots: [],
     })
     const rows = page.getByRole("complementary", { name: "セッション" }).getByRole("listitem")
@@ -120,7 +120,7 @@ test.describe("セッションのサイドバー", () => {
       scene: "turn-interrupted",
       laterScenes: ["work-strip-ask"],
       showsSessionSidebar: true,
-      viewport: "large",
+      viewport: "ultrawide",
       domRoots: [],
     })
     const { page } = room

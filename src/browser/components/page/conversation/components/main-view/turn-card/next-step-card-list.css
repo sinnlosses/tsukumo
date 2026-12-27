@@ -1,5 +1,5 @@
 /* 区画「次の一手」。カードの格子と形は welcome/welcome.css の .cards・.card を使い、
-   区画の幅が 45rem 以下なら1列に積む。カードの字はどの幅でも省かず全文を出す。 */
+   区画の幅が 45rem 以下なら1列に積んで、カードの高さを中身に合わせる。カードの字はどの幅でも省かず全文を出す。 */
 .next-steps {
   display: flex;
   flex-direction: column;
@@ -27,6 +27,9 @@
 @container (max-width: 45rem) {
   .next-steps .cards {
     grid-template-columns: 1fr;
+  }
+  .next-steps .card {
+    min-height: 0;
   }
 }
 /* welcome.css の行数の打ち切りと、高さの低い画面で理由を隠す規則を打ち消す。

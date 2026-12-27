@@ -16,7 +16,7 @@ import { queryClientWrapper } from "./query-client.tsx"
 import { type RpcCall, type RpcStubReply, stubRpcFetch } from "./rpc-fetch-stub.ts"
 
 /** サイドバーを会話の画面と並べて出す幅。 */
-const BESIDE_WIDTH = 1440
+const BESIDE_WIDTH = 1920
 
 type SentToSlot = {
   readonly procedure: string

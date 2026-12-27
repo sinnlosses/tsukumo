@@ -1,5 +1,5 @@
 // サイドバーの置き方の材料（窓の幅）を store へ流し、決まった置き方を `:root` へ書く。
-// 書くのは、並べたサイドバーの幅 `--session-sidebar-room`（本文の左に空ける幅）と、会話の画面の段 `data-conversation-tier` の2つ。
+// 書くのは、並べたサイドバーかドックの幅 `--session-sidebar-room`（本文の左に空ける幅）と、会話の画面の段 `data-conversation-tier` の2つ。
 
 import { sessionSidebarRoomOf } from "../domain/session-sidebar-placement.ts"
 import { useSessionSidebar } from "./session-sidebar.ts"

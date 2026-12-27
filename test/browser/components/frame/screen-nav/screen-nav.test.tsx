@@ -72,13 +72,21 @@ describe("ScreenNav", () => {
 
   it("セッションのサイドバーを並べているあいだは、行に出ている部屋の名前を帯に出さない", () => {
     drawSlot(3)
-    useSessionSidebar.getState().follow({ viewportWidth: 1440 })
+    useSessionSidebar.getState().follow({ viewportWidth: 1920 })
     renderScreenNav()
     expect(screen.queryAllByText("菜の花の間")).toEqual([])
 
     act(() => {
       useSessionSidebar.getState().toggle()
     })
+
+    expect(screen.queryAllByText("菜の花の間")).not.toEqual([])
+  })
+
+  it("セッションのドックのあいだは、ドックが名前を出さないので帯に部屋の名前を出す", () => {
+    drawSlot(3)
+    useSessionSidebar.getState().follow({ viewportWidth: 1440 })
+    renderScreenNav()
 
     expect(screen.queryAllByText("菜の花の間")).not.toEqual([])
   })

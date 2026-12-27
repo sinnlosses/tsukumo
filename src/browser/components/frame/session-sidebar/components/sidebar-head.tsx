@@ -5,6 +5,7 @@ import type { ReactElement } from "react"
 import type { SessionOverview } from "../../../../../shared/session/session-overview.ts"
 import { awaitingCountOf, nextAwaitingSlot } from "../../../../domain/awaiting-session.ts"
 import { ROOM_STATUS_MARKS } from "../../../../domain/room-status-mark.ts"
+import { hasDrawer } from "../../../../domain/session-sidebar-placement.ts"
 import { shownSlotOf, useSessionOverview } from "../../../../stores/session-overview.ts"
 import { useSessionSidebar } from "../../../../stores/session-sidebar.ts"
 import { Button } from "../../../ui/button/button.tsx"
@@ -25,7 +26,7 @@ export function SidebarHead(props: {
   const shownSlot = useSessionOverview((state) => shownSlotOf(state.shown))
   const awaiting = awaitingCountOf(props.overviews)
   const next = nextAwaitingSlot(props.overviews, shownSlot)
-  const inDrawer = useSessionSidebar((state) => state.placement.kind === "overlay")
+  const inDrawer = useSessionSidebar((state) => hasDrawer(state.placement))
   return (
     <div className={styles["sidebar-head"]}>
       <span className={styles["sidebar-name"]}>

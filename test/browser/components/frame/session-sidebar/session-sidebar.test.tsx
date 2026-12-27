@@ -795,3 +795,67 @@ describe("SessionSidebar の引き出し", () => {
     expect(selected).toEqual([])
   })
 })
+
+describe("SessionSidebar のドック", () => {
+  const dockOverviews = [fakeSessionOverview(3), fakeSessionOverview(1), permissionOverview(2)]
+  const dockFaces = (): readonly HTMLElement[] =>
+    within(screen.getByRole("complementary", { name: "セッション" }))
+      .getAllByRole("listitem")
+      .map((item) => within(item).getByRole("button"))
+  const drawer = (): HTMLElement | null => screen.queryByRole("dialog", { name: "セッション" })
+
+  it("並べると本文の列が狭くなる幅では、行の代わりに顔を行の順に並べ、押した顔の件を選ぶ", () => {
+    const { selected } = renderSessionSidebar(dockOverviews, { viewportWidth: 1440 })
+
+    expect(dockFaces().map((face) => face.getAttribute("aria-label"))).toEqual([
+      "菜の花の間",
+      "空色の間",
+      "若葉の間（答え待ち）",
+    ])
+    expect(dockFaces().map((face) => face.getAttribute("aria-pressed"))).toEqual([
+      "false",
+      "true",
+      "false",
+    ])
+    expect(screen.queryByText("作業ツリー-1")).toBeNull()
+
+    fireEvent.click(dockFaces()[2] ?? document.body)
+
+    expect(selected).toEqual([2])
+  })
+
+  it("開くボタンで行の全体を重ねて開き、行を押すと選んで閉じる", () => {
+    const { selected } = renderSessionSidebar(dockOverviews, { viewportWidth: 1440 })
+
+    fireEvent.click(screen.getByRole("button", { name: "セッションの一覧を開く" }))
+    const [firstRow] = within(drawer() ?? document.body).getAllByRole("listitem")
+    expect(firstRow?.textContent).toContain("作業ツリー-3")
+    fireEvent.click(within(firstRow ?? document.body).getAllByRole("button")[0] ?? document.body)
+
+    expect(selected).toEqual([3])
+    expect(drawer()).toBeNull()
+  })
+
+  it("⌥ の2度押しで重ねた全体を開閉する", () => {
+    renderSessionSidebar(dockOverviews, { viewportWidth: 1440 })
+    const tapOptionTwice = (): void => {
+      fireEvent.keyDown(document.body, { code: "AltLeft" })
+      fireEvent.keyDown(document.body, { code: "AltLeft" })
+    }
+
+    tapOptionTwice()
+    expect(drawer()?.textContent).toContain("作業ツリー-1")
+
+    tapOptionTwice()
+    expect(drawer()).toBeNull()
+  })
+
+  it("「＋」は全体を開かずに「セッションを追加」を開く", () => {
+    renderSessionSidebar(dockOverviews, { viewportWidth: 1440 })
+
+    fireEvent.click(screen.getByRole("button", { name: "セッションを追加" }))
+
+    expect(screen.getByRole("dialog", { name: "セッションを追加" })).toBeTruthy()
+    expect(drawer()).toBeNull()
+  })
+})

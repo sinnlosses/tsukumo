@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8" />
+<title>1440px 前後の本文の列の幅の配り方 — 今と3案（2026-12-27・GH-3593）</title>
+<style>
+  :root { color-scheme: dark; }
+  body { margin: 0; padding: 24px 28px 64px; background: #141318; color: #ece9ef; font: 14px/1.7 system-ui, "Hiragino Sans", sans-serif; }
+  h1 { font-size: 30px; line-height: 1.3; margin: 0 0 12px; }
+  h2 { font-size: 23px; line-height: 1.35; margin: 40px 0 8px; padding-top: 14px; border-top: 1px solid #2c2a33; }
+  h3 { font-size: 18px; margin: 20px 0 6px; }
+  p, ul { margin: 0 0 12px; color: #b9b4bf; max-width: 1180px; }
+  ul { padding-left: 20px; }
+  code { font-size: 12.5px; color: #d9d3df; }
+  img { display: block; max-width: 100%; height: auto; margin: 6px 0 12px; border: 1px solid #2c2a33; border-radius: 6px; }
+  table { border-collapse: collapse; margin: 8px 0 16px; font-size: 13px; }
+  th, td { border-bottom: 1px solid #2c2a33; padding: 6px 12px; text-align: left; vertical-align: top; }
+  th { color: #d9d3df; font-weight: 600; }
+  td.num { text-align: right; font-variant-numeric: tabular-nums; }
+  .rec { display: inline-block; margin-left: 6px; padding: 0 8px; border-radius: 999px; background: rgb(135 186 253 / 0.18); color: #bfd8fa; font-size: 12px; font-weight: 600; line-height: 21px; }
+  .row { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; align-items: start; }
+  .row figure { margin: 0; }
+  .row figcaption { font-size: 13px; color: #d9d3df; }
+</style>
+</head>
+<body>
+<h1>1440px 前後の本文の列の幅の配り方 — 今と3案</h1>
+<p>GH-3531 で左のセッションのサイドバー（320px）が本体のページに入り、1440px の窓では会話の画面に残る幅が 1120px になった。3列の境目（残りの幅 1101px 以上）を越えるので、左の列（立ち絵と席）と右の列（地図・記憶・使用量）を出したまま、本文の列が 826px（2026-12-25）から 576px に縮んだ（GH-3593）。値はすべて架空の疑似セッション（<code>TSUKUMO_DRIVER=fake</code>）で、案は CSS と段の印を差して撮った再現。</p>
+<ul>
+  <li>目標は本文の列 780px 以上。レポートの器（本文の列 − 82px）が 698px を超えると、案の比較の4案の表（器 680px から）・出典と用語の注の浮かせる形（692px から）が効き、次の一手の区画（本文の列 − 48px）が 720px を超えてカードが3列に並ぶ。</li>
+  <li>どの案も、並べたサイドバーを引いても本文の列が 780px 残る窓（サイドバー 320px なら 1700px 以上）では今の形に戻る。1920px は全案とも今と同じ 952px。</li>
+  <li>今は 1280px（柱の段、635px）のほうが 1440px（3列の段、576px）より本文が広い。</li>
+</ul>
+<p><strong>利用者が案B「セッションのサイドバーをドックに畳む」を選択した（2026-12-27）。選んだときの題は「顔の柱」だったが、右の列の柱（<code>rail</code>）と紛れるので、呼び名を「セッションのドック」に改めた。</strong></p>
+
+<h2>計測（本文の列の幅、px）</h2>
+<table>
+  <tr><th>案</th><th>1440px</th><th>1280px</th><th>1920px</th><th>1440px で畳むもの</th></tr>
+  <tr><td>今</td><td class="num">576</td><td class="num">635</td><td class="num">952</td><td>なし（本文が縮む）</td></tr>
+  <tr><td>案A 右の列を柱に畳む</td><td class="num">782</td><td class="num">654</td><td class="num">952</td><td>右の列（地図・記憶・使用量）。左の列は 258→224px</td></tr>
+  <tr><td>案B セッションのサイドバーをドックに畳む<span class="rec">推奨</span></td><td class="num">783</td><td class="num">657</td><td class="num">952</td><td>サイドバーの行の字・吹き出し・行の中の答え（顔・番号・答え待ちの点は残る）</td></tr>
+  <tr><td>案C セッションのサイドバーを引き出しにする</td><td class="num">827</td><td class="num">701</td><td class="num">952</td><td>サイドバー全体（帯の左端の開くボタンと答え待ちの件数は残る）</td></tr>
+</table>
+<p>参考: サイドバーの既定の幅を 240px に細くするだけでは 1440px で 639px（器 557px）に留まり、どの部品の並びも変わらない。同梱の 320px は 2026-12-22 の利用者の決定でもあるので、案から外した。案A で左の列の上限を今の 22% のまま残すと 760px（器 678px）で、4案の表と注の浮かせる形の手前で止まる。</p>
+
+<h2>案ごとの 1440px の画面</h2>
+<h3>案A 右の列を柱に畳む</h3>
+<p>会話の画面の段を、残りの幅でなく「3列にしたときの本文の列が 780px を割るか」で決め、割るなら右の列を右端の柱に畳む（今の 1280px と同じ形）。柱の段の左の列の上限を 22% から 20% に下げる。使用量（ctx・5h・7d）と地図・記憶は柱を押して開くまで見えない。</p>
+<img src="top-1440-a.jpg" alt="案A の 1440px" />
+<h3>案B セッションのサイドバーをドックに畳む<span class="rec">推奨</span></h3>
+<p>並べると本文の列が 780px を割る窓では、セッションのサイドバーを幅 56px のドックにし、顔・番号・答え待ちの点と「＋」だけを縦に並べる。行の字・吹き出し・行の中の答えは、ドックの開くボタンから重ねて開く。右の列（使用量を含む）と左の列は今のまま。新しい部品（セッションのドック）が要る。</p>
+<img src="top-1440-b.jpg" alt="案B の 1440px" />
+<h3>案C セッションのサイドバーを引き出しにする</h3>
+<p>並べると本文の列が 780px を割る窓では、サイドバーを並べず、今の 1000px 以下と同じ引き出しにする。帯の左端の開くボタンが答え待ちの件数を持つ。セッションの顔と吹き出しは、開くまで見えない。</p>
+<img src="top-1440-c.jpg" alt="案C の 1440px" />
+<h3>今</h3>
+<img src="top-1440-now.jpg" alt="今の 1440px" />
+
+<h2>1440px の部品の並び（本文の列だけを切り出し）</h2>
+<h3>案の比較（OptionCompare の4案）</h3>
+<div class="row">
+  <figure><figcaption>今（器 494px・縦積み）</figcaption><img src="option-1440-now.jpg" alt="" /></figure>
+  <figure><figcaption>案A（器 700px・4案の表）</figcaption><img src="option-1440-a.jpg" alt="" /></figure>
+  <figure><figcaption>案B（器 701px・4案の表）</figcaption><img src="option-1440-b.jpg" alt="" /></figure>
+  <figure><figcaption>案C（器 745px・4案の表）</figcaption><img src="option-1440-c.jpg" alt="" /></figure>
+</div>
+<h3>ChartGrid の4枚</h3>
+<div class="row">
+  <figure><figcaption>今（1列に4枚）</figcaption><img src="grid-1440-now.jpg" alt="" /></figure>
+  <figure><figcaption>案A（2列）</figcaption><img src="grid-1440-a.jpg" alt="" /></figure>
+  <figure><figcaption>案B（2列）</figcaption><img src="grid-1440-b.jpg" alt="" /></figure>
+  <figure><figcaption>案C（2列）</figcaption><img src="grid-1440-c.jpg" alt="" /></figure>
+</div>
+<h3>出典の注（番号に触れたところ）</h3>
+<div class="row">
+  <figure><figcaption>今（文を割って押し下げる）</figcaption><img src="note-1440-now.jpg" alt="" /></figure>
+  <figure><figcaption>案A（浮かせる）</figcaption><img src="note-1440-a.jpg" alt="" /></figure>
+  <figure><figcaption>案B（浮かせる）</figcaption><img src="note-1440-b.jpg" alt="" /></figure>
+  <figure><figcaption>案C（浮かせる）</figcaption><img src="note-1440-c.jpg" alt="" /></figure>
+</div>
+<h3>次の一手のカード</h3>
+<div class="row">
+  <figure><figcaption>今（1列・各 196px 以上）</figcaption><img src="next-1440-now.jpg" alt="" /></figure>
+  <figure><figcaption>案A（3列）</figcaption><img src="next-1440-a.jpg" alt="" /></figure>
+  <figure><figcaption>案B（3列）</figcaption><img src="next-1440-b.jpg" alt="" /></figure>
+  <figure><figcaption>案C（3列）</figcaption><img src="next-1440-c.jpg" alt="" /></figure>
+</div>
+
+<h2>1280px の画面</h2>
+<p>1280px ではどの案も本文の列が 780px に届かず、器が 680px 未満なので4案の表と注の浮かせる形は効かない。</p>
+<div class="row">
+  <figure><figcaption>今（635px）</figcaption><img src="top-1280-now.jpg" alt="" /></figure>
+  <figure><figcaption>案A（654px）</figcaption><img src="top-1280-a.jpg" alt="" /></figure>
+  <figure><figcaption>案B（657px）</figcaption><img src="top-1280-b.jpg" alt="" /></figure>
+  <figure><figcaption>案C（701px）</figcaption><img src="top-1280-c.jpg" alt="" /></figure>
+</div>
+</body>
+</html>

@@ -1,28 +1,37 @@
-// サイドバーのセッションの行に出す値。概況（`SessionOverview`）から選んで並べるだけで、判定は概況の側が済ませている。
+// サイドバーのセッションの行と、セッションのドックの顔に出す値。概況（`SessionOverview`）から選んで並べるだけで、判定は概況の側が済ませている。
 
 import type { SessionOverview } from "../../../../../shared/session/session-overview.ts"
 import { elapsedTextAt } from "../../../../../shared/session/turn-elapsed.ts"
 import { ROOM_STATUS_MARKS } from "../../../../domain/room-status-mark.ts"
 import type { SessionRowProps } from "../components/session-row/session-row.tsx"
 
-type SessionRowView = Pick<
-  SessionRowProps,
-  "number" | "place" | "status" | "opened" | "face" | "accent" | "speech" | "progress"
->
+/** 行の値のうち、時計に依らないもの。 */
+type SessionFaceView = Pick<SessionRowProps, "number" | "status" | "opened" | "face" | "accent">
+
+type SessionRowView = SessionFaceView & Pick<SessionRowProps, "place" | "speech" | "progress">
+
+export function sessionFaceViewOf(
+  overview: SessionOverview,
+  { selected }: { readonly selected: boolean },
+): SessionFaceView {
+  const { character } = overview
+  return {
+    number: overview.slot,
+    status: overview.status === "none" ? "hidden" : overview.status,
+    opened: selected,
+    face: { url: character?.face, alt: character?.name },
+    accent: character?.accent,
+  }
+}
 
 /** 選んだ件のセリフは会話の画面にあるので、行には出さない。 */
 export function sessionRowViewOf(
   overview: SessionOverview,
   { selected, now }: { readonly selected: boolean; readonly now: number },
 ): SessionRowView {
-  const { character } = overview
   return {
-    number: overview.slot,
+    ...sessionFaceViewOf(overview, { selected }),
     place: worktreeNameOf(overview.cwd),
-    status: overview.status === "none" ? "hidden" : overview.status,
-    opened: selected,
-    face: { url: character?.face, alt: character?.name },
-    accent: character?.accent,
     speech: selected ? undefined : overview.latestSpeech,
     progress: progressOf(overview, now),
   }

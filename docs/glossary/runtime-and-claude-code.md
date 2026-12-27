@@ -45,12 +45,20 @@
 
 ### セッションのサイドバー
 
-- **英語識別子**: `SessionSidebar`（置き方は `SessionSidebarPlacement`。`none` / `beside` / `folded` / `overlay`）
+- **英語識別子**: `SessionSidebar`（置き方は `SessionSidebarPlacement`。`none` / `beside` / `dock` / `folded` / `overlay`）
 - **定義**: 本体のページの左に置く、レジストリの全セッションの行をリポジトリの群に並べた領域。行を押すと、会話の画面に描くセッションが替わる。
   作業ツリーの作成と削除もここから行う
 - **注記**: 会話の画面の右の「サイドバー」（`sidebar`）とは別の領域。狭いほうの画面では引き出しになる
   （`docs/architecture/screen-design/session-sidebar.md`「置き方と段」）
 - **避ける言い方**: 左のサイドバー、セッションの一覧（切り替え画面の一覧と紛れる）
+
+### セッションのドック
+
+- **英語識別子**: `SessionDock`（置き方は `SessionSidebarPlacement` の `dock`）
+- **定義**: 並べると本文の列が狭くなりすぎる窓で、セッションのサイドバーの代わりに左端へ置く、セッションごとの顔を縦に並べた細い領域。
+  顔を押すとそのセッションを選び、開くボタンでサイドバーの全体を会話の画面の上に重ねて開く
+- **注記**: 出す条件・寸法は `docs/architecture/screen-design/session-sidebar.md`「置き方と段」
+- **避ける言い方**: 顔の柱（単独の「柱」は会話の画面の右の `rail` を指す）、顔の列（会話の画面の3列と紛れる）
 
 ### サイドバーの群
 

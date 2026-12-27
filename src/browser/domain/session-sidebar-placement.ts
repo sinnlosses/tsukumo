@@ -1,12 +1,22 @@
 // セッションのサイドバーの置き方と、残りの幅で決まる会話の画面の段（`docs/architecture/screen-design/session-sidebar.md`「置き方と段」）。
 // 単位はビューポートの CSS px。
 
+import { clamp } from "remeda"
+
 import { HUB_LIST_WIDTH_RANGE } from "../../shared/session/gear-preference.ts"
 
 /** 会話の画面と横に並べるビューポートの幅の下限。これより狭いと引き出しにする。 */
 const BESIDE_MIN_VIEWPORT_PX = 1001
 
-/** 並べたときに会話の画面へ残す幅の下限。760px 以下は `@media` の狭い画面の並びになる。 */
+/**
+ * 並べたときに会話の画面へ残る幅がこれ以下なら、ドックにする。
+ * 既定の仕切り（左の列 258px・右の列 21.6%）で、本文の列が 780px を割る残りの幅の上限。
+ */
+const DOCK_MAX_CONVERSATION_WIDTH_PX = 1380
+
+const DOCK_WIDTH_PX = 56
+
+/** 会話の画面の幅の下限。これより狭いと `@media` の狭い画面の並びになる。 */
 const CONVERSATION_MIN_WIDTH_PX = 761
 
 /** サイドバーを柱に畳む段の上限。 */
@@ -20,12 +30,17 @@ export type SessionSidebarWidth = {
 
 /**
  * `beside` は会話の画面の左に並べ、`folded` は並べられる幅で畳んだ姿。
+ * `dock` は並べると会話の画面が狭くなりすぎる幅で、顔だけを並べ、開いたときだけ全体を重ねる。
  * `overlay` は並べられない幅で、開いたときだけ重ねる引き出し。
  */
 export type SessionSidebarPlacement =
   | { readonly kind: "beside"; readonly width: SessionSidebarWidth }
+  | { readonly kind: "dock"; readonly open: boolean }
   | { readonly kind: "folded" }
   | { readonly kind: "overlay"; readonly open: boolean }
+
+/** サイドバーの全体を会話の画面の上に重ねて開く置き方。 */
+type DrawerPlacement = Extract<SessionSidebarPlacement, { readonly kind: "dock" | "overlay" }>
 
 export type ConversationTier = "wide" | "rail" | "phone"
 
@@ -39,14 +54,36 @@ export function sessionSidebarPlacementOf(input: {
   if (input.viewportWidth < BESIDE_MIN_VIEWPORT_PX) {
     return { kind: "overlay", open: input.drawerOpen }
   }
-  return input.folded
-    ? { kind: "folded" }
-    : { kind: "beside", width: sessionSidebarWidthOf(input.viewportWidth, input.width) }
+  if (input.folded) {
+    return { kind: "folded" }
+  }
+  const now = Math.round(clamp(input.width, HUB_LIST_WIDTH_RANGE))
+  if (input.viewportWidth - now <= DOCK_MAX_CONVERSATION_WIDTH_PX) {
+    return { kind: "dock", open: input.drawerOpen }
+  }
+  // 上限は、つまみで広げる途中でドックに替わらない幅。
+  const max = Math.min(
+    HUB_LIST_WIDTH_RANGE.max,
+    input.viewportWidth - DOCK_MAX_CONVERSATION_WIDTH_PX - 1,
+  )
+  return { kind: "beside", width: { now, min: HUB_LIST_WIDTH_RANGE.min, max } }
 }
 
-/** 並べたサイドバーが会話の画面の左に取る幅。 */
+export function hasDrawer(placement: SessionSidebarPlacement): placement is DrawerPlacement {
+  return placement.kind === "dock" || placement.kind === "overlay"
+}
+
+/** サイドバーが会話の画面の左に取る幅。 */
 export function sessionSidebarRoomOf(placement: SessionSidebarPlacement): number {
-  return placement.kind === "beside" ? placement.width.now : 0
+  switch (placement.kind) {
+    case "beside":
+      return placement.width.now
+    case "dock":
+      return DOCK_WIDTH_PX
+    case "folded":
+    case "overlay":
+      return 0
+  }
 }
 
 export function conversationTierOf(
@@ -58,14 +95,4 @@ export function conversationTierOf(
     return "phone"
   }
   return width <= RAIL_MAX_WIDTH_PX ? "rail" : "wide"
-}
-
-/** 望みの幅を可動域に収めた幅と、可動域の下限・上限。 */
-function sessionSidebarWidthOf(viewportWidth: number, wanted: number): SessionSidebarWidth {
-  const { min } = HUB_LIST_WIDTH_RANGE
-  const max = Math.max(
-    min,
-    Math.min(HUB_LIST_WIDTH_RANGE.max, viewportWidth - CONVERSATION_MIN_WIDTH_PX),
-  )
-  return { now: Math.round(Math.min(max, Math.max(min, wanted))), min, max }
 }

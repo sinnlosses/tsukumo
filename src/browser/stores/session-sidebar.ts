@@ -12,6 +12,7 @@ import { BUILTIN_GEAR_PREFERENCES } from "../../shared/session/gear-preference.t
 import {
   type ConversationTier,
   conversationTierOf,
+  hasDrawer,
   type SessionSidebarPlacement,
   sessionSidebarPlacementOf,
 } from "../domain/session-sidebar-placement.ts"
@@ -38,7 +39,7 @@ type SessionSidebarStoreState = {
     change: Partial<Pick<SessionSidebarInput, "viewportWidth" | "defaultWidth">>,
   ) => void
   /**
-   * 並べられる幅では畳む・開く、引き出しの幅では引き出しを閉じる・開く。
+   * 並べる・畳む置き方では畳む・開く、ドックと引き出しでは重ねた全体を閉じる・開く。
    * `focusesToggle` は、押したボタンにフォーカスがあって、入れ替わりに出るボタンへ渡すとき真。
    */
   readonly toggle: (options?: { readonly focusesToggle: boolean }) => void
@@ -62,8 +63,8 @@ export const useSessionSidebar = create<SessionSidebarStoreState>()((set, get) =
     })
     set({
       focusesToggle,
-      // 引き出しでなくなった幅から戻ったときに、開いたままで出さない。
-      input: { ...input, drawerOpen: input.drawerOpen && placement.kind === "overlay" },
+      // 重ねて開く置き方でなくなった幅から戻ったときに、開いたままで出さない。
+      input: { ...input, drawerOpen: input.drawerOpen && hasDrawer(placement) },
       placement: isDeepEqual(placement, current.placement) ? current.placement : placement,
       tier: conversationTierOf(input.viewportWidth, placement),
     })
@@ -91,6 +92,7 @@ export const useSessionSidebar = create<SessionSidebarStoreState>()((set, get) =
           put({ ...input, folded }, focusesToggle)
           return
         }
+        case "dock":
         case "overlay":
           put({ ...input, drawerOpen: !placement.open })
       }

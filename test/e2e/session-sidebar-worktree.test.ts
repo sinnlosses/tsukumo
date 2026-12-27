@@ -19,7 +19,7 @@ test("作業ツリーを作ってセッションを始め、その作業ツリ�
     scenario: "session-sidebar-worktree",
     scene: "turn-interrupted",
     showsSessionSidebar: true,
-    viewport: "large",
+    viewport: "ultrawide",
     domRoots: [],
   })
   const { page } = room

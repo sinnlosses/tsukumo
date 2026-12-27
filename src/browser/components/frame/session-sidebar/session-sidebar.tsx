@@ -1,5 +1,5 @@
 // 本体のページの左に置くセッションのサイドバー。レジストリの全セッションの行をリポジトリの群に並べ、押した行の件を会話の画面に出す。
-// 会話の画面と並べる・畳む・引き出しで重ねるのどれにするかは `SessionSidebarPlacement` が決める。
+// 会話の画面と並べる・畳む・ドックに替える・引き出しで重ねるのどれにするかは `SessionSidebarPlacement` が決める。
 
 import { type ReactElement, useState } from "react"
 
@@ -13,6 +13,7 @@ import { AddSessionDialog } from "./components/add-session-dialog.tsx"
 import { RemoveWorktreeDialog } from "./components/remove-worktree-dialog.tsx"
 import { ServerStopDialog } from "./components/server-stop-dialog.tsx"
 import { SessionCloseDialog } from "./components/session-close-dialog.tsx"
+import { SessionDock } from "./components/session-dock.tsx"
 import { SidebarFoot } from "./components/sidebar-foot.tsx"
 import { SidebarGroupSection } from "./components/sidebar-group-section.tsx"
 import { SidebarHead } from "./components/sidebar-head.tsx"
@@ -115,9 +116,22 @@ export function SessionSidebar(): ReactElement {
           {dialogs}
         </>
       )
+    case "dock":
     case "overlay":
+      // ドックの「＋」は全体を開かずに追加のダイアログを開くので、ドックのあいだは閉じていても描く。
       return (
         <>
+          {placement.kind === "dock" && (
+            <SessionDock
+              arrived={arrived}
+              overviews={overviewsInRowOrder(groups)}
+              open={placement.open}
+              onSelect={selectSession}
+              onAdd={() => {
+                setDialog({ kind: "add", start: { kind: "default" } })
+              }}
+            />
+          )}
           <Dialog
             open={placement.open}
             ariaLabel={SIDEBAR_LABEL}
@@ -128,7 +142,7 @@ export function SessionSidebar(): ReactElement {
           >
             {placement.open && list}
           </Dialog>
-          {placement.open && dialogs}
+          {(placement.kind === "dock" || placement.open) && dialogs}
         </>
       )
   }
