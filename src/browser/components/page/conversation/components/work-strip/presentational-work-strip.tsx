@@ -106,6 +106,7 @@ export function PresentationalWorkStrip(props: {
               top: stepsOpener.pop.place.top,
             }}
             onClose={stepsOpener.pop.onClose}
+            keepsOpenAt={isInLaneTabs}
             className=""
           >
             {strip.steps.list.kind === "open" && (
@@ -129,6 +130,11 @@ export function PresentationalWorkStrip(props: {
       )}
     </section>
   )
+}
+
+/** レーンのタブは「手順」の面の外にあるが、押しても面を開いたままにして、面の中身だけを替える。 */
+function isInLaneTabs(target: Element): boolean {
+  return target.closest(`.${styles["work-strip-lane-tab-list"]}`) !== null
 }
 
 /** 狭い画面の「手順」の口と、押すと下から上がる板の中の「いまの作業」の一覧。`countsPhases` は板の頭にレーンの数の札を出す。 */

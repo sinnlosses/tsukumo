@@ -1,4 +1,4 @@
-// 「手順」の面とピルのプルダウンの並びを区分に分ける。区分は「この依頼」と、起点の依頼ごとの「前の依頼のレーン」。
+// 「手順」の面とピルの「ほか」の一覧の並びを区分に分ける。区分は「この依頼」と、起点の依頼ごとの「前の依頼のレーン」。
 
 import { parseLaneTaskId } from "../../../../../../../shared/session/lane.ts"
 import type { LaneTaskId } from "../../../../../../../shared/session/lane.ts"

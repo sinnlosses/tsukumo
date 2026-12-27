@@ -7,14 +7,19 @@ import type {
   WorkStripResult,
   WorkStripStatus,
 } from "../../../../../../../shared/session/work-strip-status.ts"
+import type { LaneTab } from "./lane-tab.ts"
 import type { Doing } from "./now-step-statement.ts"
 
+type StripFaceTabs =
+  | { readonly kind: "none" }
+  | { readonly kind: "lanes"; readonly tabs: readonly LaneTab[]; readonly soleTitle: string }
+
 /**
- * `tabs` が `none` なら上段は `headline`・下段は `detail`、`lanes` なら上段はレーンの口・下段は `headline` と `detail`。
- * 出さない字は空。
+ * `tabs` が `none` なら上段は `headline`・下段は `detail`、`lanes` なら上段は `tabs`・下段は `headline` と `detail`。
+ * 出さない字は空。`position` はレーンのあるときも空で、選んだタブが持つ。
  */
 export type StripFace = {
-  readonly tabs: { readonly kind: "none" } | { readonly kind: "lanes" }
+  readonly tabs: StripFaceTabs
   readonly headline: {
     readonly text: string
     readonly shortText: string
@@ -43,7 +48,7 @@ export type StripFaceSource = {
     readonly statement: string
     readonly statementTone: WorkStripStatus["statementTone"]
     readonly estimate: RemainingEstimate
-    readonly lanePick: { readonly kind: "none" | "lanes" }
+    readonly lanePick: StripFaceTabs
     readonly steps: { readonly elapsedLabel: string }
   }
   readonly now: { readonly kind: "none" } | { readonly kind: "shown"; readonly statement: Doing }
@@ -56,10 +61,14 @@ const NONE = { kind: "none" } as const
 
 export function stripFaceOf(source: StripFaceSource): StripFace {
   const { strip, now, position, opener } = source
-  const lanes = strip.lanePick.kind === "lanes"
+  const { lanePick } = strip
+  const lanes = lanePick.kind === "lanes"
   const sheet = opener === "sheet"
   return {
-    tabs: lanes ? { kind: "lanes" } : NONE,
+    tabs:
+      lanePick.kind === "lanes"
+        ? { kind: "lanes", tabs: lanePick.tabs, soleTitle: sheet ? "" : lanePick.soleTitle }
+        : NONE,
     headline: {
       text: strip.headLabel,
       shortText: strip.shortHeadLabel,
@@ -67,7 +76,7 @@ export function stripFaceOf(source: StripFaceSource): StripFace {
       tone: strip.result === "awaiting-answer" ? "warn" : "ink",
     },
     detail: sheet ? NONE : detailOf(strip, now),
-    position: position.kind === "shown" ? position.text : "",
+    position: !lanes && position.kind === "shown" ? position.text : "",
     estimate: sheet ? NONE : strip.estimate,
     elapsed: sheet ? sheetElapsedOf(strip, lanes) : strip.steps.elapsedLabel,
   }

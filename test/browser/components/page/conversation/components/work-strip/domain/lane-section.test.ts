@@ -89,7 +89,7 @@ describe("laneSectionsOf", () => {
   })
 })
 
-describe("「メイン」の行を足したピルのプルダウン", () => {
+describe("「メイン」の行を足したピルのタブと一覧", () => {
   const views = [
     viewOf("T-a", "running", originOf(1, 1000)),
     viewOf("T-b", "awaiting-merge", originOf(1, 1000)),
@@ -107,7 +107,9 @@ describe("「メイン」の行を足したピルのプルダウン", () => {
     })
 
     expect(lane.kind).toBe("main")
-    expect(model.kind === "lanes" ? model.selected.taskId : undefined).toBe(MAIN_ROW_ID)
+    expect(
+      model.kind === "lanes" ? model.tabs.find((tab) => tab.selected)?.taskId : undefined,
+    ).toBe(MAIN_ROW_ID)
     expect(model.kind === "lanes" ? model.options.map((option) => option.taskId) : []).toEqual([
       MAIN_ROW_ID,
       "T-a",
@@ -115,7 +117,7 @@ describe("「メイン」の行を足したピルのプルダウン", () => {
     ])
   })
 
-  it("レーンを選ぶと「メイン」の印が先頭に付き、区切りの前に置かれる", () => {
+  it("レーンを選んでも「メイン」のタブは先頭に残る", () => {
     const lane = shownLaneOf(
       views,
       {
@@ -136,7 +138,11 @@ describe("「メイン」の行を足したピルのプルダウン", () => {
 
     expect(lane.kind).toBe("lane")
     expect(
-      model.kind === "lanes" ? model.others?.marks.map((mark) => mark.taskId) : undefined,
-    ).toEqual([MAIN_ROW_ID, "T-b"])
+      model.kind === "lanes" ? model.tabs.map((tab) => [tab.taskId, tab.selected]) : undefined,
+    ).toEqual([
+      [MAIN_ROW_ID, false],
+      ["T-a", true],
+      ["T-b", false],
+    ])
   })
 })

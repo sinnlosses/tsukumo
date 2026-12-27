@@ -2,7 +2,8 @@ import type { Locator, Page } from "playwright-core"
 
 import type { E2eRegion } from "../../scripts/dev/lib/e2e-watch.ts"
 import { expectReadable } from "./readability-scan.ts"
-import { expect, test } from "./room-fixture.ts"
+import { expect, test, VIEWPORTS } from "./room-fixture.ts"
+import { advanceClockUntilVisible } from "./scenario-wait.ts"
 import { LONG_TOOL_OCCURRENCE, nowStatementOf, phaseStates, stripOf } from "./work-strip-probe.ts"
 
 export const WATCHED_REGIONS = ["main", "dispatch"] as const satisfies readonly E2eRegion[]
@@ -220,7 +221,7 @@ test.describe("進み具合のプログレスバー", () => {
     )
   })
 
-  test("レーンが2つの依頼は、手順の新しいレーンを追い、止まったレーンをトリガーの四角の印と「手順」の畳みで知らせ、一覧と ↑↓ で選んだレーンに替わる", async ({
+  test("レーンが2つの依頼は、手順の新しいレーンを追い、止まったレーンをタブの四角の印と「手順」の畳みで知らせ、面を開いたまま押したタブと ↑↓ で選んだレーンに替わる", async ({
     run,
   }) => {
     const room = await run.open({
@@ -230,25 +231,20 @@ test.describe("進み具合のプログレスバー", () => {
       domRoots: ["work-strip"],
     })
     const strip = stripOf(room.page)
-    const trigger = strip.getByRole("button", { name: /^レーンを選ぶ/ })
+    const selected = strip.getByRole("tab", { selected: true })
+    const tabB = strip.getByRole("tab", { name: /^T-b、/u })
 
     await room.waitForEvent("workflow-step-started", 1)
-    await expect(trigger).toHaveAttribute(
-      "aria-label",
-      "レーンを選ぶ（いま T-b、動いている。ほかに 1 レーン。動いている 1）",
-    )
+    await expect(selected).toHaveAttribute("aria-label", /^T-b、動いている、/u)
     await expect(strip).toContainText("架空のレビュー")
 
     await room.waitForEvent("workflow-step-started", 2)
-    await expect(trigger).toHaveAttribute("aria-label", /^レーンを選ぶ（いま T-a、動いている。/u)
+    await expect(selected).toHaveAttribute("aria-label", /^T-a、動いている、/u)
     await expect(strip).toContainText("架空の索引の形を決める")
 
     await room.waitForEvent("background-tasks-changed", 2)
-    await expect(trigger).toHaveAttribute(
-      "aria-label",
-      "レーンを選ぶ（いま T-a、動いている。ほかに 1 レーン。止めた 1）",
-    )
-    await expect(trigger.locator("[data-mark='square']")).toHaveCount(1)
+    await expect(tabB).toHaveAttribute("aria-label", "T-b、止めた、架空の並び順を調整する")
+    await expect(tabB.locator("[data-mark='square']")).toHaveCount(1)
     const toggle = strip.getByRole("button", { name: "手順", exact: true })
     await toggle.click()
     const list = room.page.getByRole("region", { name: "依頼の手順" })
@@ -258,18 +254,19 @@ test.describe("進み具合のプログレスバー", () => {
     await expect(foldedLane).toBeVisible()
     expect((await boxOf(openLane)).bottom).toBeLessThanOrEqual((await boxOf(foldedLane)).top)
     await room.page.keyboard.press("ArrowDown")
-    await expect(trigger).toHaveAttribute("aria-label", /^レーンを選ぶ（いま T-b、/u)
+    await expect(selected).toHaveAttribute("aria-label", /^T-b、/u)
     await expect(list.getByRole("region", { name: "T-b の図" })).toBeVisible()
     await room.page.keyboard.press("ArrowUp")
-    await expect(trigger).toHaveAttribute("aria-label", /^レーンを選ぶ（いま T-a、/u)
-    await toggle.click()
+    await expect(selected).toHaveAttribute("aria-label", /^T-a、/u)
+    await expect(openLane).toBeVisible()
 
-    await trigger.click()
-    await room.page.getByRole("menuitemradio", { name: /T-b/ }).click()
-    await expect(trigger).toHaveAttribute(
-      "aria-label",
-      "レーンを選ぶ（いま T-b、止めた。ほかに 1 レーン。動いている 1）",
-    )
+    await tabB.click()
+    await expect(selected).toHaveAttribute("aria-label", /^T-b、止めた、/u)
+    await expect(list.getByRole("region", { name: "T-b の図" })).toBeVisible()
+    await expect(tabB).toBeFocused()
+    await tabB.press("ArrowLeft")
+    await expect(selected).toHaveAttribute("aria-label", /^T-a、/u)
+    await expect(openLane).toBeVisible()
   })
 
   test("新しい依頼が届いても、前の依頼のレーンは区分の見出しの下に残り、段の名前はレーンのワークプランの名前で出て、マージ待ちのレーンを開くと図が出る", async ({
@@ -282,26 +279,39 @@ test.describe("進み具合のプログレスバー", () => {
       domRoots: [],
     })
     const strip = stripOf(room.page)
-    const trigger = strip.getByRole("button", { name: /^レーンを選ぶ/ })
+    const selected = strip.getByRole("tab", { selected: true })
+    const more = room.page.getByRole("button", { name: /^レーンを選ぶ/ })
 
     await room.waitForEvent("work-plan", 2)
-    await expect(trigger).toHaveAttribute(
-      "aria-label",
-      "レーンを選ぶ（いま メイン、動いている。ほかに 3 レーン。動いている 2・マージ待ち 1）",
-    )
+    await expect(selected).toHaveAttribute("aria-label", /^メイン、動いている、/u)
+    await expect(strip.getByRole("tab")).toHaveCount(4)
+    await expect(more).toHaveCount(0)
 
-    await trigger.click()
-    const menu = room.page.getByRole("menu")
-    await expect(menu.getByRole("group", { name: "この依頼" })).toBeVisible()
-    await expect(menu.getByRole("group", { name: /^前の依頼のレーン/u })).toBeVisible()
-    await expect(menu.getByRole("menuitemradio", { name: /T-c.*架空の送り出し/u })).toBeVisible()
+    await room.resize(VIEWPORTS.phone)
+    await expect(more).toHaveAttribute(
+      "aria-label",
+      "レーンを選ぶ（ほかに 3 レーン。動いている 2・マージ待ち 1）",
+    )
+    await more.click()
+    const sheet = room.page.getByRole("dialog", { name: "レーンを選ぶ" })
+    await advanceClockUntilVisible(room.page, sheet.getByRole("group", { name: "この依頼" }))
+    await expect(sheet.getByRole("group", { name: /^前の依頼のレーン/u })).toBeVisible()
+    await expect(sheet.getByRole("button", { name: /T-c.*架空の送り出し/u })).toBeVisible()
     await room.page.keyboard.press("Escape")
+    await expect
+      .poll(async () => {
+        await room.page.clock.runFor(100)
+        return sheet.count()
+      })
+      .toBe(0)
+    await room.resize(VIEWPORTS.large)
+    await expect(more).toHaveCount(0)
 
     await strip.getByRole("button", { name: "手順", exact: true }).click()
     const list = room.page.getByRole("region", { name: "依頼の手順" })
     await expect(list.getByRole("region", { name: "前の依頼のレーン" })).toBeVisible()
     await list.locator('[data-lane="T-c"] > div').click()
-    await expect(trigger).toHaveAttribute("aria-label", /^レーンを選ぶ（いま T-c、/u)
+    await expect(selected).toHaveAttribute("aria-label", /^T-c、マージ待ち、/u)
     const openLane = list.getByRole("region", { name: "T-c の図" })
     await expect(openLane).toContainText("架空の送り出し")
     await expect(openLane).not.toContainText("ship")

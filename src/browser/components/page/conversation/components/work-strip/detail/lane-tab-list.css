@@ -1,0 +1,188 @@
+/* ピルの上段のレーンのタブと「ほか」。押せる範囲の擬似要素が切れるので、器に overflow を付けない。 */
+.work-strip-lane-tabs {
+  --lane-tab-height: 22px;
+  --lane-tab-press: -1px;
+  --lane-tab-start: 7px;
+  --lane-tab-end: 9px;
+  --lane-tab-gap: 6px;
+  --lane-more-count-gap: 3px;
+  --lane-tab-id-head-max: 9ch;
+  position: relative;
+  display: flex;
+  flex: 1 1 0;
+  align-items: center;
+  gap: var(--lane-tab-between);
+  min-width: 0;
+}
+.work-strip-lane-tab-list {
+  display: flex;
+  flex: 0 1 auto;
+  align-items: center;
+  gap: var(--lane-tab-between);
+  min-width: 0;
+}
+.work-strip-lane-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--lane-tab-gap);
+}
+.work-strip-lane-tab,
+.work-strip-lane-more {
+  position: relative;
+  flex: none;
+  box-sizing: border-box;
+  block-size: var(--lane-tab-height);
+  padding: 0 var(--lane-tab-end) 0 var(--lane-tab-start);
+  border: none;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--ink-soft);
+  font-size: var(--font-label);
+  white-space: nowrap;
+  cursor: pointer;
+}
+.work-strip-lane-tab {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+.work-strip-lane-more {
+  font-family: inherit;
+}
+.work-strip-lane-more-face {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--lane-tab-gap);
+}
+.work-strip-lane-more-count {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--lane-more-count-gap);
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+.work-strip-lane-tab::after,
+.work-strip-lane-more::after {
+  position: absolute;
+  inset-block: var(--lane-tab-press);
+  inset-inline: 0;
+  content: "";
+}
+.work-strip-lane-tab:hover,
+.work-strip-lane-more:hover {
+  background: var(--surface-raised);
+  color: var(--ink);
+}
+.work-strip-lane-more[aria-expanded="true"] {
+  background: var(--surface-accent);
+}
+.work-strip-lane-tab[data-selected="true"] {
+  flex: 0 1 auto;
+  min-width: 0;
+  background: color-mix(in srgb, var(--accent) 20%, transparent);
+  color: var(--ink);
+  font-weight: 700;
+}
+.work-strip-lane-tab:focus-visible,
+.work-strip-lane-more:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+/* 長いタスク ID は頭だけを縮め、見分けの付く末尾を残す。 */
+.work-strip-lane-tab-id {
+  display: flex;
+  min-width: 0;
+}
+.work-strip-lane-tab-id-head {
+  min-width: 0;
+  max-inline-size: var(--lane-tab-id-head-max);
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.work-strip-lane-tab-id-tail {
+  flex: none;
+}
+.work-strip-lane-tab-position {
+  flex: none;
+  color: var(--ink-soft);
+  font-weight: 500;
+}
+/* 「メイン」のタブと、レーンのタブとの間の区切り。 */
+.work-strip-lane-tab-main {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: var(--lane-tab-between);
+}
+.work-strip-lane-tab-divider {
+  flex: none;
+  width: 1px;
+  height: 14px;
+  background: var(--rule);
+}
+.work-strip-lane-tab-main:only-child .work-strip-lane-tab-divider {
+  display: none;
+}
+/* 測るだけの並び。全部のタブの幅は器を超えるので、ここで切って頁の横のスクロールを増やさない。 */
+.work-strip-lane-ruler-clip {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  visibility: hidden;
+  pointer-events: none;
+}
+.work-strip-lane-ruler {
+  display: flex;
+  width: max-content;
+}
+.work-strip-lane-ruler-stack {
+  display: grid;
+}
+.work-strip-lane-ruler-stack > * {
+  grid-area: 1 / 1;
+}
+.work-strip-lane-sole-title {
+  flex: 1 1 0;
+  min-width: 0;
+  max-inline-size: max-content;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.work-strip-lane-bar {
+  display: inline-block;
+  flex: none;
+  overflow: hidden;
+  inline-size: 0.875rem;
+  block-size: 0.25rem;
+  border-radius: var(--radius-pill);
+  background: color-mix(in srgb, var(--accent) 22%, transparent);
+}
+.work-strip-lane-bar-fill {
+  display: block;
+  block-size: 100%;
+  background: var(--accent);
+}
+/* 見た目は行の高さに収め、押せる範囲は縁から縁までのピルの高さ 44px の全体にする。 */
+.work-strip[data-steps-opener="sheet"] .work-strip-lane-tabs {
+  --lane-tab-height: 18px;
+  --lane-tab-press: -3px -23px;
+  --lane-tab-start: 6px;
+  --lane-tab-end: 7px;
+  --lane-tab-gap: 5px;
+}
+@container work-strip (inline-size < 300px) {
+  .work-strip-lane-tabs {
+    --lane-tab-id-head-max: 4ch;
+  }
+}
+/* タブ1つと「ほか n」も収まらない幅。位置は下段の区間の線にも出ているので、ここでは ID を残す。 */
+@container work-strip (inline-size < 180px) {
+  .work-strip[data-steps-opener="sheet"] .work-strip-lane-tabs {
+    --lane-tab-start: 4px;
+    --lane-tab-end: 5px;
+    --lane-tab-gap: 4px;
+  }
+  .work-strip-lane-tab-position {
+    display: none;
+  }
+}

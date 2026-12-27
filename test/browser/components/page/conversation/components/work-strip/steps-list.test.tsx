@@ -73,8 +73,8 @@ function openSteps(events: readonly SessionEvent[]): HTMLElement {
   return screen.getByRole("region", { name: "依頼の手順" })
 }
 
-const pillLabel = (): string =>
-  screen.getByRole("button", { name: /^レーンを選ぶ/ }).getAttribute("aria-label") ?? ""
+const pillLane = (): string | undefined =>
+  screen.getByRole("tab", { selected: true }).getAttribute("aria-label")?.split("、")[0]
 
 const press = (target: Element, key: string): void => {
   act(() => {
@@ -95,13 +95,13 @@ describe("「手順」の面のキー操作", () => {
     press(list, "ArrowUp")
     press(list, "ArrowUp")
     press(list, "ArrowUp")
-    expect(pillLabel()).toContain("いま T-a")
+    expect(pillLane()).toBe("T-a")
     press(list, "ArrowDown")
-    expect(pillLabel()).toContain("いま T-b")
+    expect(pillLane()).toBe("T-b")
     expect(within(list).getByRole("region", { name: "T-b の図" })).toBeTruthy()
     press(list, "ArrowDown")
     press(list, "ArrowDown")
-    expect(pillLabel()).toContain("いま T-c")
+    expect(pillLane()).toBe("T-c")
     expect(document.activeElement).toBe(list)
   })
 
@@ -114,10 +114,10 @@ describe("「手順」の面のキー操作", () => {
       fireEvent.click(folded)
     })
 
-    expect(pillLabel()).toContain("いま T-a")
+    expect(pillLane()).toBe("T-a")
     expect(document.activeElement).toBe(list)
     press(list, "ArrowDown")
-    expect(pillLabel()).toContain("いま T-b")
+    expect(pillLane()).toBe("T-b")
   })
 
   it("←→ で開いたレーンの手元の持ち主が前後へ替わり、Esc で面が閉じる", () => {
@@ -141,7 +141,7 @@ describe("「手順」の面のキー操作", () => {
   it("面の外の入力欄にフォーカスがあるときは、↑↓←→ で何も替わらない", () => {
     const list = openSteps(THREE_LANES)
     press(list, "ArrowDown")
-    expect(pillLabel()).toContain("いま T-c")
+    expect(pillLane()).toBe("T-c")
     const input = document.createElement("textarea")
     document.body.append(input)
     input.focus()
@@ -151,7 +151,7 @@ describe("「手順」の面のキー操作", () => {
       press(input, key)
     }
 
-    expect(pillLabel()).toContain("いま T-c")
+    expect(pillLane()).toBe("T-c")
     expect(within(list).getByRole("region", { name: "T-c の図" })).toBeTruthy()
     expect(handName(list)).toBe(hand)
     input.remove()

@@ -1,8 +1,8 @@
 // 進み具合のプログレスバーの上段と下段と、それぞれの右の数。
-// レーンの無い依頼は上段が見出し・下段が一文、レーンのある依頼は上段がレーンの口・下段が見出しと一文。
+// レーンの無い依頼は上段が見出し・下段が一文、レーンのある依頼は上段がレーンのタブ・下段が見出しと一文。
 // 狭い頭（`sheet`）は右の数の列を持たず、位置と経過を下段に並べる。
 
-import type { ReactElement } from "react"
+import { type ReactElement, useId } from "react"
 
 import { remainingEstimateTextOf } from "../../../../../../shared/session/remaining-estimate.ts"
 import type { WorkStripMark } from "../../../../../../shared/session/work-strip-mark.ts"
@@ -12,7 +12,7 @@ import { Text } from "../../../../ui/text/text.tsx"
 import type { StripFace } from "./domain/strip-face.ts"
 import type { WorkStripNow } from "./hooks/use-work-strip-now.ts"
 import type { WorkStripLanePick } from "./hooks/use-work-strip.ts"
-import { LanePickMenu } from "./lane-pick-menu.tsx"
+import { laneTabIdOf, LaneTabList } from "./lane-tab-list.tsx"
 import { NowStatement } from "./now-statement.tsx"
 import styles from "./work-strip.module.css"
 
@@ -35,19 +35,34 @@ export function StripRowSet(props: {
     <span className={styles["work-strip-position"]}>{face.position}</span>
   )
   const elapsed = face.elapsed !== "" && <Elapsed text={face.elapsed} />
-  const lanePickMenu = lanePick.kind === "lanes" && (
-    <LanePickMenu pick={lanePick} presentation={sheet ? "bottom-sheet" : "popover"} />
-  )
+  const panelId = useId()
+  const selectedTab =
+    face.tabs.kind === "lanes" ? face.tabs.tabs.find((tab) => tab.selected) : undefined
 
   return (
     <>
       <div className={styles["work-strip-upper"]}>
-        {lanes && inProgress && !sheet && mark}
-        {lanePickMenu}
+        {face.tabs.kind === "lanes" && lanePick.kind === "lanes" && (
+          <LaneTabList
+            face={face.tabs}
+            pick={lanePick}
+            panelId={panelId}
+            presentation={sheet ? "bottom-sheet" : "popover"}
+          />
+        )}
         {!lanes && !sheet && mark}
         {!lanes && head}
       </div>
-      <div className={styles["work-strip-lower"]}>
+      <div
+        className={styles["work-strip-lower"]}
+        {...(selectedTab === undefined
+          ? {}
+          : {
+              role: "tabpanel",
+              id: panelId,
+              "aria-labelledby": laneTabIdOf(panelId, selectedTab.taskId),
+            })}
+      >
         {(lanes || sheet) && (
           // 段は折り返すので、印と見出しは1つにまとめて見出しだけが次の行へ送られないようにする。
           <span className={styles["work-strip-lead"]}>

@@ -1,14 +1,15 @@
-// 進み具合のプログレスバーの頭の、レーンを選ぶプルダウン。口は選んだレーンのタスク ID・ほかのレーンの印の並び・山形。
+// 「ほか」のボタンと、押すと開く全部のレーンの一覧。
 // 広い画面は口の下に重なる一覧（行はレーンの1行の部品）、狭い画面は下から上がる板（行は題とフェーズの2行）で出す。
 
-import { Fragment, type ReactElement } from "react"
+import type { ReactElement } from "react"
 
-import { ChevronRightIcon } from "../../../../ui/icon/icon.tsx"
 import { OptionMenu } from "../../../../ui/option-menu/option-menu.tsx"
-import type { LanePickOption, OtherLaneMark } from "./domain/lane-pick-option.ts"
-import { laneSectionOriginOf, MAIN_ROW_ID } from "./domain/lane-section.ts"
+import type { LanePickOption } from "./domain/lane-pick-option.ts"
+import { laneSectionOriginOf } from "./domain/lane-section.ts"
+import { type LaneTab, moreSummaryOf } from "./domain/lane-tab.ts"
 import type { WorkStripLanePick } from "./hooks/use-work-strip.ts"
 import { LaneMark } from "./lane-mark.tsx"
+import { LaneMoreFace } from "./lane-more-face.tsx"
 import { LaneRow, laneIdCharsOf } from "./lane-row.tsx"
 import styles from "./work-strip.module.css"
 
@@ -16,35 +17,20 @@ const MENU_LABEL = "レーンを選ぶ"
 
 export function LanePickMenu(props: {
   readonly pick: Extract<WorkStripLanePick, { readonly kind: "lanes" }>
+  /** 上段に収まらず、タブに出していないレーン。 */
+  readonly hidden: readonly LaneTab[]
+  readonly form: "counts" | "plain"
   readonly presentation: "popover" | "bottom-sheet"
 }): ReactElement {
-  const { pick, presentation } = props
-  const { selected, others } = pick
+  const { pick, hidden, form, presentation } = props
   const idChars = laneIdCharsOf(pick.options)
   const hasCarried = pick.sections.some((section) => section.head.kind === "carried")
   return (
     <OptionMenu
       label={MENU_LABEL}
-      triggerLabel={`${MENU_LABEL}（いま ${selected.taskId}、${selected.statusLabel}。${others?.summary ?? "ほかのレーンなし"}）`}
+      triggerLabel={`${MENU_LABEL}（${moreSummaryOf(hidden)}）`}
       trigger={
-        <>
-          <span className={styles["work-strip-lane-pick-id"]}>{selected.taskId}</span>
-          {others !== undefined && (
-            <span aria-hidden="true" className={styles["work-strip-lane-others"]}>
-              {others.marks.map((mark) => (
-                <Fragment key={mark.taskId}>
-                  <OtherMark mark={mark} />
-                  {mark.taskId === MAIN_ROW_ID && (
-                    <span className={styles["work-strip-lane-others-divider"]} />
-                  )}
-                </Fragment>
-              ))}
-            </span>
-          )}
-          <span aria-hidden="true" className={styles["work-strip-lane-pick-chevron"]}>
-            <ChevronRightIcon />
-          </span>
-        </>
+        <LaneMoreFace hidden={hidden} form={form} compact={presentation === "bottom-sheet"} />
       }
       presentation={presentation}
       items={pick.sections.flatMap((section) => {
@@ -67,24 +53,9 @@ export function LanePickMenu(props: {
           ...(hasCarried ? { group } : {}),
         }))
       })}
-      className={styles["work-strip-lane-pick"]}
+      className={styles["work-strip-lane-more"]}
     />
   )
-}
-
-function OtherMark(props: { readonly mark: OtherLaneMark }): ReactElement {
-  const { mark } = props
-  if (mark.kind === "bar") {
-    return (
-      <span className={styles["work-strip-lane-bar"]} data-mark="bar">
-        <span
-          className={styles["work-strip-lane-bar-fill"]}
-          style={{ inlineSize: `${String(Math.round(mark.fill * 100))}%` }}
-        />
-      </span>
-    )
-  }
-  return <LaneMark mark={mark.kind} />
 }
 
 /** 狭い画面の板の行の頭（タスク ID・題。状態の印は行の印に置く）。 */

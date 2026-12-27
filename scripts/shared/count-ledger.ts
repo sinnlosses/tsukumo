@@ -32,7 +32,13 @@ export const COUNT_LEDGERS = {
     measure: rawButtonTotal,
     increasedHint:
       "components/ui/ のラッパー部品を使う。素のまま残すなら docs/research/raw-button-classification.md の D の型に当たるかを見る",
-    raises: [],
+    raises: [
+      {
+        count: 1,
+        reason:
+          "ピルの上段のレーンのタブ。Astryx の TabList は ←→ が端で回り込み、移った時点で選べず、字だけの label ではタスク ID の頭を縮めて末尾を残せない（work-strip/lane-tab-list.tsx。ADR 0184 論点 2）",
+      },
+    ],
   },
   "margin-declaration": {
     measure: (table) => browserCssTotal(table, marginDeclarationCount),

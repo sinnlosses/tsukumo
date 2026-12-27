@@ -35,12 +35,14 @@ import {
 import { useWorkStripSource } from "./use-work-strip-source.ts"
 
 /**
- * 帯の頭のプルダウン。レーンを出していない依頼（レーンが無い・全部のレーンが決着した）は `none`。`onPick` はレーンを選んだとき（フェーズの詳細を閉じる）。
+ * 帯の上段のタブと「ほか」の一覧。レーンを出していない依頼（レーンが無い・全部のレーンが決着した）は `none`。
+ * `onPick` は一覧で、`onPickTab` はタブで選んだとき。どちらもフェーズの詳細を閉じ、`onPick` だけが開いている「手順」の面へフォーカスを移す。
  */
 export type WorkStripLanePick =
   | { readonly kind: "none" }
   | (Extract<LanePickModel, { readonly kind: "lanes" }> & {
       readonly onPick: (taskId: LaneTaskId) => void
+      readonly onPickTab: (taskId: LaneTaskId) => void
     })
 
 /**
@@ -154,24 +156,28 @@ export function useWorkStrip(): WorkStripModel {
     ...mainRowMaterial,
     originTitleOf,
   })
-  const onPick = (taskId: LaneTaskId): void => {
+  const pickShown = (taskId: LaneTaskId): boolean => {
     if (taskId === MAIN_ROW_ID) {
       pickMain(exchange)
       closePhase()
-      landOnLane(exchange)
-      return
+      return true
     }
     const run =
       lane.kind === "lane" || lane.kind === "main"
         ? lane.views.find((v) => v.lane.taskId === taskId)?.lane.run
         : undefined
     if (pickModel.kind === "none" || run === undefined) {
-      return
+      return false
     }
     const option = pickModel.options.find((candidate) => candidate.taskId === taskId)
     pickLane(exchange, taskId, run, option?.settled ?? false)
     closePhase()
-    landOnLane(exchange)
+    return true
+  }
+  const onPick = (taskId: LaneTaskId): void => {
+    if (pickShown(taskId)) {
+      landOnLane(exchange)
+    }
   }
   const steps = workStripStepsOf({
     ...(cwd === undefined ? {} : { cwd }),
@@ -220,7 +226,7 @@ export function useWorkStrip(): WorkStripModel {
     },
   })
   const lanePick: WorkStripLanePick =
-    pickModel.kind === "none" ? pickModel : { ...pickModel, onPick }
+    pickModel.kind === "none" ? pickModel : { ...pickModel, onPick, onPickTab: pickShown }
 
   if (!working) {
     return {

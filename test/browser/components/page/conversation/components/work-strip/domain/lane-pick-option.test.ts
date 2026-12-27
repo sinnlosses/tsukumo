@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest"
 
-import { lanePickModelOf } from "../../../../../../../../src/browser/components/page/conversation/components/work-strip/domain/lane-pick-option.ts"
+import {
+  type LanePickModel,
+  lanePickModelOf,
+} from "../../../../../../../../src/browser/components/page/conversation/components/work-strip/domain/lane-pick-option.ts"
 import { shownLaneOf } from "../../../../../../../../src/browser/components/page/conversation/domain/shown-lane.ts"
 import type { LaneView } from "../../../../../../../../src/browser/domain/lane-view.ts"
 import type { LaneStatus } from "../../../../../../../../src/shared/session/lane.ts"
@@ -17,7 +20,8 @@ function viewOf(taskId: string, status: LaneStatus, current = 1): LaneView {
   }
 }
 
-function modelWith(...views: readonly LaneView[]) {
+/** T-z を選んだ依頼。 */
+function modelWith(...views: readonly LaneView[]): LanePickModel {
   const lane = shownLaneOf(
     views,
     {
@@ -25,7 +29,7 @@ function modelWith(...views: readonly LaneView[]) {
       exchange: 1,
       taskId: checkedLaneTaskId("T-z"),
       run: laneOf("T-z", "wf-T-z").run,
-      settledWhenPicked: false,
+      settledWhenPicked: true,
     },
     1,
     [],
@@ -33,53 +37,56 @@ function modelWith(...views: readonly LaneView[]) {
   return lanePickModelOf(lane, [], 0)
 }
 
-describe("lanePickModelOf のほかのレーンの印", () => {
-  it("開始の順に、動いているは割合つきの横棒・済んだはチェック・止めたは四角になる", () => {
-    const model = modelWith(
-      viewOf("T-a", "running", 1),
-      viewOf("T-b", "stopped"),
-      viewOf("T-c", "merged"),
-      viewOf("T-d", "awaiting-merge", 2),
-      viewOf("T-z", "running"),
+function lanesOf(model: LanePickModel) {
+  if (model.kind !== "lanes") {
+    throw new Error("レーンを出す依頼のはず")
+  }
+  return model
+}
+
+describe("lanePickModelOf のタブ", () => {
+  it("開始の順に、動いているは割合つきの横棒・済んだはチェック・止めたは四角の印を持つ", () => {
+    const { tabs } = lanesOf(
+      modelWith(
+        viewOf("T-a", "running", 1),
+        viewOf("T-b", "stopped"),
+        viewOf("T-c", "merged"),
+        viewOf("T-d", "awaiting-merge", 2),
+        viewOf("T-z", "running"),
+      ),
     )
 
-    expect(model.kind === "lanes" ? model.others?.marks : undefined).toEqual([
+    expect(tabs.map((tab) => tab.mark)).toEqual([
       { kind: "bar", taskId: "T-a", fill: 0.25 },
       { kind: "square", taskId: "T-b" },
       { kind: "check", taskId: "T-c" },
       { kind: "bar", taskId: "T-d", fill: 0.5 },
+      { kind: "bar", taskId: "T-z", fill: 0.25 },
     ])
   })
 
-  it("読み上げの文は状態ごとの数を言い、数が0の状態は言わない", () => {
-    const model = modelWith(
-      viewOf("T-a", "running"),
-      viewOf("T-b", "stopped"),
-      viewOf("T-c", "merged"),
-      viewOf("T-d", "running"),
-      viewOf("T-z", "running"),
-    )
+  it("位置は選んだタブだけが持ち、読み上げの名前はタスク ID・状態・位置・題の順に言う", () => {
+    const { tabs } = lanesOf(modelWith(viewOf("T-a", "awaiting-merge"), viewOf("T-z", "running")))
 
-    expect(model.kind === "lanes" ? model.others?.summary : undefined).toBe(
-      "ほかに 4 レーン。動いている 2・止めた 1・済んだ 1",
-    )
+    expect(tabs.map((tab) => [tab.selected, tab.position, tab.label])).toEqual([
+      [false, "", "T-a、マージ待ち、架空の題 T-a"],
+      [true, "2/4", "T-z、動いている、2/4、架空の題 T-z"],
+    ])
   })
 
-  it("マージ待ちのレーンは「動いている」に混ぜず、一覧の行と同じ語で数える", () => {
-    const model = modelWith(
-      viewOf("T-a", "running"),
-      viewOf("T-b", "awaiting-merge"),
-      viewOf("T-z", "running"),
-    )
+  it("決着したレーンを選んでも、タブは位置を持たない", () => {
+    const { tabs } = lanesOf(modelWith(viewOf("T-a", "running"), viewOf("T-z", "stopped")))
 
-    expect(model.kind === "lanes" ? model.others?.summary : undefined).toBe(
-      "ほかに 2 レーン。動いている 1・マージ待ち 1",
-    )
+    expect(tabs.map((tab) => tab.label)).toEqual([
+      "T-a、動いている、架空の題 T-a",
+      "T-z、止めた、架空の題 T-z",
+    ])
   })
 
-  it("ほかのレーンが無ければ印を持たない", () => {
-    const model = modelWith(viewOf("T-z", "running"))
-
-    expect(model.kind === "lanes" ? model.others : "none").toBeUndefined()
+  it("レーンが1本のときだけ、そのレーンの題を持つ", () => {
+    expect(lanesOf(modelWith(viewOf("T-z", "running"))).soleTitle).toBe("架空の題 T-z")
+    expect(lanesOf(modelWith(viewOf("T-a", "running"), viewOf("T-z", "running"))).soleTitle).toBe(
+      "",
+    )
   })
 })

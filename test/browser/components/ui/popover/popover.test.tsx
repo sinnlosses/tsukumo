@@ -59,4 +59,19 @@ describe("Popover", () => {
     fireEvent.pointerDown(document.body)
     expect(onClose).toHaveBeenCalledTimes(1)
   })
+
+  it("keepsOpenAt が真を返す要素は、外でも押して onClose を呼ばない", () => {
+    const anchor = anchorButton()
+    const kept = document.body.appendChild(document.createElement("div"))
+    const onClose = vi.fn<() => void>()
+    render(
+      <Popover {...popoverProps(anchor, { onClose, keepsOpenAt: (target) => target === kept })} />,
+    )
+
+    fireEvent.pointerDown(kept)
+    expect(onClose).not.toHaveBeenCalled()
+
+    fireEvent.pointerDown(document.body)
+    expect(onClose).toHaveBeenCalledTimes(1)
+  })
 })

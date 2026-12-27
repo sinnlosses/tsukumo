@@ -10,6 +10,7 @@
 @import "./detail/lane-diagram.css";
 @import "./detail/segment-track.css";
 @import "./detail/now-statement.css";
+@import "./detail/lane-tab-list.css";
 @import "./detail/lane-pick.css";
 
 .work-strip {
@@ -233,7 +234,6 @@
   --work-strip-top: 2px;
   --work-strip-end: 5px;
   --work-strip-row-gap: 6px;
-  --work-strip-pick-bleed: 3px;
   grid-template-columns: minmax(0, 1fr) auto;
   grid-template-rows: 18px 17px;
   column-gap: var(--inline-tight);
@@ -253,35 +253,6 @@
 .work-strip[data-steps-opener="sheet"] .work-strip-head > .work-strip-phone-text {
   font-size: var(--font-phone-strip);
 }
-/* レーンの口は見た目を行の高さ 18px に収め、押せる高さ 24px は行の外へ上下対称に食み出させて残す。 */
-.work-strip[data-steps-opener="sheet"] .work-strip-lane-pick {
-  position: relative;
-  z-index: 0;
-  border-color: transparent;
-  background: transparent;
-  font-size: var(--font-phone-strip);
-}
-.work-strip[data-steps-opener="sheet"] .work-strip-lane-pick::before {
-  position: absolute;
-  z-index: -1;
-  inset: calc(var(--work-strip-pick-bleed) - 1px) -1px;
-  border: 1px solid var(--rule-control);
-  border-radius: var(--radius-pill);
-  background: var(--surface-raised);
-  content: "";
-}
-.work-strip[data-steps-opener="sheet"] .work-strip-lane-pick[aria-expanded="true"]::before {
-  background: var(--surface-accent);
-}
-/* 幅が足りないときは、タスク ID より先にほかのレーンの印を切る。 */
-.work-strip[data-steps-opener="sheet"] .work-strip-lane-pick-id {
-  flex: none;
-  max-inline-size: 12ch;
-}
-.work-strip[data-steps-opener="sheet"] .work-strip-lane-others {
-  min-width: 0;
-  overflow: hidden;
-}
 .work-strip[data-steps-opener="sheet"] .work-strip-position,
 .work-strip[data-steps-opener="sheet"] .work-strip-elapsed > .work-strip-phone-text {
   font-size: var(--font-phone-strip);
@@ -291,9 +262,6 @@
 }
 .work-strip[data-steps-opener="sheet"] .work-strip-segment {
   cursor: auto;
-}
-.work-strip[data-steps-opener="sheet"] .work-strip-lane-pick > .work-strip-lane-mark {
-  display: none;
 }
 /* 「手順」は山形だけの 32px のボタンにし、透明な擬似要素で押せる範囲を 44px へ広げる。 */
 .work-strip[data-steps-opener="sheet"] .work-strip-toggle {

@@ -18,7 +18,7 @@ const OPEN_LANE = "[data-open-lane='true']"
 const STICKY_HEAD = `.${styles["work-strip-steps-head"]}`
 const STICKY_KEYS = `.${styles["work-strip-steps-keys"]}`
 
-/** 押した畳んだ行の、転がす祖先の上端からの位置。押していない（↑↓・プルダウン）ときは `none`。 */
+/** 押した畳んだ行の、転がす祖先の上端からの位置。押していない（↑↓・ピルのタブ）ときは `none`。 */
 type PressedRow = { readonly kind: "none" } | { readonly kind: "at"; readonly top: number }
 
 const NO_PRESSED_ROW = { kind: "none" } as const satisfies PressedRow

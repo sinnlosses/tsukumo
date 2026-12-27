@@ -22,6 +22,7 @@ const doing: Doing = {
 
 const none = { kind: "none" } as const
 const estimate = { kind: "shown", low: 4, high: 5 } as const
+const lanes = { kind: "lanes", tabs: [], soleTitle: "架空の題" } as const
 
 function sourceOf(
   strip: Partial<StripFaceSource["strip"]>,
@@ -113,18 +114,15 @@ describe("stripFaceOf", () => {
     ],
     [
       "止めたレーン",
-      sourceOf({ statement: "架空の事情", statementTone: "ng", lanePick: { kind: "lanes" } }),
+      sourceOf({ statement: "架空の事情", statementTone: "ng", lanePick: lanes }),
       wordDetail("架空の事情", "ng"),
-      "2/3",
+      "",
       none,
       "経過 6分",
     ],
     [
       "マージ済みのレーン",
-      sourceOf(
-        { headLabel: "マージ済み", lanePick: { kind: "lanes" } },
-        { position: { kind: "none" } },
-      ),
+      sourceOf({ headLabel: "マージ済み", lanePick: lanes }, { position: { kind: "none" } }),
       none,
       "",
       none,
@@ -161,9 +159,9 @@ describe("stripFaceOf", () => {
     expect(face.elapsed).toBe("許可 2件")
   })
 
-  it("狭い頭のレーンのある依頼は、経過を出さない", () => {
-    const face = stripFaceOf(sourceOf({ lanePick: { kind: "lanes" } }, { opener: "sheet" }))
+  it("狭い頭のレーンのある依頼は、位置も経過もタスクの題も出さない", () => {
+    const face = stripFaceOf(sourceOf({ lanePick: lanes }, { opener: "sheet" }))
 
-    expect(face.elapsed).toBe("")
+    expect(face).toMatchObject({ position: "", elapsed: "", tabs: { soleTitle: "" } })
   })
 })

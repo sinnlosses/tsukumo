@@ -38,6 +38,8 @@ export type PopoverProps = {
   readonly width: number
   readonly placement: PopoverPlacement
   readonly onClose: () => void
+  /** 口と面の外でも、押して閉じない要素。省くと外は全部閉じる。 */
+  readonly keepsOpenAt?: (target: Element) => boolean
   /** 面の箱（余白・高さの上限・字）を渡す。 */
   readonly className: string
   readonly children: ReactNode
@@ -48,7 +50,7 @@ type Nudge = { readonly x: number; readonly y: number }
 const NO_NUDGE = { x: 0, y: 0 } as const satisfies Nudge
 
 export function Popover(props: PopoverProps): ReactElement {
-  const { open, anchorRef, placement, onClose } = props
+  const { open, anchorRef, placement, onClose, keepsOpenAt } = props
   const bodyRef = useRef<HTMLDivElement>(undefined)
   // Astryx の層は口の要素が無いと描けないので、ref が指す口を描いたあとに写し取る。一度結んだ口は開き直すまで残す。
   const [anchor, setAnchor] = useState<PopoverAnchor>(NO_ANCHOR)
@@ -99,6 +101,9 @@ export function Popover(props: PopoverProps): ReactElement {
       // 層は `popover` 属性を付けて最上層に出るが、DOM の上では中身を包んでいる。
       const layer = bodyRef.current?.closest("[popover]")
       if (anchorRef.current?.contains(target) === true || layer?.contains(target) === true) {
+        return
+      }
+      if (target instanceof Element && keepsOpenAt?.(target) === true) {
         return
       }
       onClose()

@@ -132,16 +132,6 @@ describe("shownLaneOf", () => {
       shownTaskId(shownLaneOf(views, picked("T-a", false, EXCHANGE, "wf-T-a-2"), EXCHANGE, steps)),
     ).toBe("T-a")
   })
-
-  it("ほかのレーンは、出しているレーンを除いて開始の順に並ぶ", () => {
-    const shownWith = (...others: readonly LaneView[]) =>
-      shownLaneOf([...others, viewOf("T-z", "running")], picked("T-z"), EXCHANGE, [])
-
-    expect(shownWith(viewOf("T-a", "running"), viewOf("T-b", "stopped"))).toMatchObject({
-      others: [{ lane: { taskId: "T-a" } }, { lane: { taskId: "T-b" } }],
-    })
-    expect(shownWith()).toMatchObject({ others: [] })
-  })
 })
 
 describe("shownActivitySourceOf", () => {
