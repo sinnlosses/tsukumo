@@ -5,7 +5,7 @@ import {
   nextTaskOf,
   presentSceneOf,
   type PresentSceneInput,
-  restoredRequestTimes,
+  restoredTimes,
 } from "../../../../src/server/session-driver/core/present-scene.ts"
 import type { TaskSummaryItem } from "../../../../src/shared/repository/task-summary.ts"
 import type { RestoredEvent, SessionEvent } from "../../../../src/shared/session/session-event.ts"
@@ -113,8 +113,8 @@ describe("presentSceneOf: 次に着手できるタスク", () => {
   })
 })
 
-describe("restoredRequestTimes", () => {
-  it("時刻の分かる依頼の時刻だけを昇順に取り出し、依頼でない出来事と、時刻の分からない依頼・送り直した依頼を除く", () => {
+describe("restoredTimes", () => {
+  it("依頼の時刻を昇順に取り出し、依頼でない出来事と、時刻の分からない依頼・送り直した依頼を除く。最後の出来事の時刻も返す", () => {
     const resent: SessionEvent = {
       kind: "request",
       text: "架空の依頼",
@@ -130,7 +130,11 @@ describe("restoredRequestTimes", () => {
       { event: requestEvent(), time: { kind: "known", at: 10 }, promptImages: [] },
     ]
 
-    expect(restoredRequestTimes(restored)).toEqual([10, 30])
+    expect(restoredTimes(restored)).toEqual({
+      requestTimes: [10, 30],
+      asideTimes: [],
+      lastActiveAt: 40,
+    })
   })
 })
 

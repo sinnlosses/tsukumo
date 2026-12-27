@@ -111,7 +111,7 @@ describe("handbackNoteHooks（メインの入力にいまの様子を添える�
   /** 夜更けで、先頭の札がある架空の口。 */
   const SOURCE: PresentSceneSource = {
     localHourAt: () => 1,
-    earlierRequestTimes: () => Promise.resolve([]),
+    earlierTimes: () => Promise.resolve({ requestTimes: [], asideTimes: [] }),
     doneToday: () => Promise.resolve({ kind: "unknown" }),
     nextTask: () => ({ kind: "known", id: "bd-a1" }),
     draftBacklog: () => ({ kind: "unknown" }),

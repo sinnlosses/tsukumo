@@ -53,6 +53,10 @@ export type PresentSceneInput = {
   readonly hour: number
   /** 依頼の時刻（エポックミリ秒。昇順）。 */
   readonly requestTimes: readonly number[]
+  /** 補足メッセージの時刻（エポックミリ秒）。続けて働いた時間の空きの判定にだけ使う。 */
+  readonly asideTimes?: readonly number[]
+  /** 利用者の入力が無いまま長く空いた区切り。これより前の時刻は、続けて働いた時間に数えない。 */
+  readonly workBrokenAt?: number
   readonly doneToday?: number
   readonly planUsage?: PlanUsage
   readonly nextTaskId?: string
@@ -67,7 +71,7 @@ const DAY_MS = 24 * HOUR_MS
 /** 週ごとの振り返りが期限で閉じる候補の label。仕分け待ちに数えない。 */
 const CANDIDATE_LABEL = "candidate"
 
-/** 隣の依頼との間がこれ以上あいたら、続けて働いた時間を数え直す。 */
+/** 隣の利用者の入力との間（またはターンの終わりからの間）がこれ以上あいたら、続けて働いた時間を数え直す。 */
 const WORK_BREAK_MS = 30 * 60_000
 
 /** 続けて働いた時間を渡し始める時。 */
@@ -83,7 +87,7 @@ const PLAN_USAGE_ALERT_UTILIZATION = 80
 export function presentSceneOf(input: PresentSceneInput): PresentScene {
   return {
     timeBand: timeBandOf(input.hour),
-    workedHours: workedHoursOf(input.requestTimes, input.now),
+    workedHours: workedHoursOf(input),
     doneToday: input.doneToday,
     away: awayOf(input.requestTimes),
     overUsage: input.planUsage === undefined ? undefined : overUsageOf(input.planUsage),
@@ -96,13 +100,33 @@ export function presentSceneOf(input: PresentSceneInput): PresentScene {
   }
 }
 
-/** 組み直した履歴から、時刻の分かる利用者の依頼の時刻だけを昇順に取り出す（文面は読まない）。 */
-export function restoredRequestTimes(restored: readonly RestoredEvent[]): readonly number[] {
-  return restored
-    .flatMap(({ event, time }) =>
-      event.kind === "request" && !isResentRequest(event) && time.kind === "known" ? [time.at] : [],
-    )
-    .toSorted((left, right) => left - right)
+/** 組み直した履歴の時刻。 */
+export type EarlierTimes = {
+  /** 依頼の時刻（昇順）。 */
+  readonly requestTimes: readonly number[]
+  /** 補足メッセージの時刻（昇順）。 */
+  readonly asideTimes: readonly number[]
+  /** 最後の出来事の時刻。時刻の分かる出来事が無ければ無い。 */
+  readonly lastActiveAt?: number
+}
+
+/** 組み直した履歴から、時刻の分かる出来事の時刻だけを取り出す（文面は読まない）。 */
+export function restoredTimes(restored: readonly RestoredEvent[]): EarlierTimes {
+  const timed = restored
+    .flatMap(({ event, time }) => (time.kind === "known" ? [{ event, at: time.at }] : []))
+    .toSorted((left, right) => left.at - right.at)
+  return {
+    requestTimes: timed
+      .filter(({ event }) => event.kind === "request" && !isResentRequest(event))
+      .map(({ at }) => at),
+    asideTimes: timed.filter(({ event }) => event.kind === "aside").map(({ at }) => at),
+    lastActiveAt: timed.at(-1)?.at,
+  }
+}
+
+/** `from` から `to` までが、働きの区切りになる空きか。 */
+export function isWorkBreak(from: number, to: number): boolean {
+  return to - from >= WORK_BREAK_MS
 }
 
 /** タスクの一覧から、おすすめの順の先頭の着手できる札。一覧が読めていない・無ければ `none`。 */
@@ -130,12 +154,18 @@ export function isTaskIdWord(id: string): boolean {
   return /^[A-Za-z0-9._-]+$/.test(id)
 }
 
-function workedHoursOf(requestTimes: readonly number[], now: number): PresentScene["workedHours"] {
-  // 最後の空きの直後の依頼が、続いている働きの先頭。空きが無ければ最初の依頼。
-  const resumedAt = requestTimes.findLastIndex(
-    (at, index) => at - (requestTimes[index - 1] ?? at) >= WORK_BREAK_MS,
-  )
-  const start = requestTimes[Math.max(resumedAt, 0)]
+function workedHoursOf({
+  requestTimes,
+  asideTimes = [],
+  workBrokenAt = 0,
+  now,
+}: PresentSceneInput): PresentScene["workedHours"] {
+  const times = [...requestTimes, ...asideTimes]
+    .filter((at) => at >= workBrokenAt)
+    .toSorted((left, right) => left - right)
+  // 最後の空きの直後の入力が、続いている働きの先頭。空きが無ければ最初の入力。
+  const resumedAt = times.findLastIndex((at, index) => isWorkBreak(times[index - 1] ?? at, at))
+  const start = times[Math.max(resumedAt, 0)]
   if (start === undefined) {
     return undefined
   }

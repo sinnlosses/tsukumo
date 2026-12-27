@@ -39,7 +39,7 @@ describe("wirePresentScene", () => {
     })
   })
 
-  it("続きの依頼の時刻を、時刻の昇順で返す", async () => {
+  it("続きの依頼と補足の時刻を、時刻の昇順で返す", async () => {
     const { wired } = wireWith(() => Promise.resolve({ kind: "unknown" }))
     const request = (at: number) => ({
       event: { kind: "request" as const, text: "架空の依頼", images: [], documents: [] },
@@ -47,10 +47,13 @@ describe("wirePresentScene", () => {
       promptImages: [],
     })
 
-    const source = wired.sourceOf(Promise.resolve([request(30), request(10), request(20)]))
+    const aside = { ...request(40), event: { ...request(40).event, kind: "aside" as const } }
 
-    expect(await source.earlierRequestTimes()).toEqual([10, 20, 30])
-    expect(await source.earlierRequestTimes()).toEqual([10, 20, 30])
+    const source = wired.sourceOf(Promise.resolve([request(30), aside, request(10), request(20)]))
+    const expected = { requestTimes: [10, 20, 30], asideTimes: [40], lastActiveAt: 40 }
+
+    expect(await source.earlierTimes()).toEqual(expected)
+    expect(await source.earlierTimes()).toEqual(expected)
   })
 
   it("turn-finished で今日終えた数を1回読んでおく", () => {

@@ -20,7 +20,7 @@ export const FAKE_CWD = "/tmp/tsukumo-架空のcwd"
 /** いまの様子の、何も読めない架空の口（時は 0・依頼の時刻は空・数は unknown・札は none）。 */
 export const FAKE_PRESENT_SCENE_SOURCE: PresentSceneSource = {
   localHourAt: () => 0,
-  earlierRequestTimes: () => Promise.resolve([]),
+  earlierTimes: () => Promise.resolve({ requestTimes: [], asideTimes: [] }),
   doneToday: () => Promise.resolve({ kind: "unknown" }),
   nextTask: () => ({ kind: "none" }),
   draftBacklog: () => ({ kind: "unknown" }),

@@ -7,7 +7,7 @@ import {
   type DoneTodayRead,
   type DraftBacklogRead,
   type NextTask,
-  restoredRequestTimes,
+  restoredTimes,
 } from "../server/session-driver/core/present-scene.ts"
 import {
   ESTIMATE_FIT_WINDOW_DAYS,
@@ -44,10 +44,10 @@ export function wirePresentScene(ports: {
     ])
   return {
     sourceOf: (restored) => {
-      const requestTimes = restored.then(restoredRequestTimes)
+      const earlierTimes = restored.then(restoredTimes)
       return {
         localHourAt: (at) => localCalendarAt(at).hour,
-        earlierRequestTimes: () => requestTimes,
+        earlierTimes: () => earlierTimes,
         doneToday: readDoneToday,
         nextTask: ports.nextTask,
         draftBacklog: ports.draftBacklog,

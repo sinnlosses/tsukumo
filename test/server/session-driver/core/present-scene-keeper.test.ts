@@ -7,15 +7,27 @@ import {
 import type { PresentSceneKind } from "../../../../src/shared/diagnostic/present-scene.ts"
 import type { SessionEvent } from "../../../../src/shared/session/session-event.ts"
 import { requestEvent } from "../../../fixture/session-event.ts"
+import { checkedTaskId } from "../../../fixture/task-id.ts"
 
 // 値はすべて架空。
 
 const HOUR = 3_600_000
 
+const ASIDE: SessionEvent = { kind: "aside", text: "架空の補足", images: [], documents: [] }
+
+const TURN_FINISHED: SessionEvent = { kind: "turn-finished", outcome: { kind: "completed" } }
+
+function delegating(kind: "agent" | "shell"): SessionEvent {
+  return {
+    kind: "background-tasks-changed",
+    tasks: [{ taskId: checkedTaskId("t-1"), kind, description: "架空の作業" }],
+  }
+}
+
 /** 昼で、ほかの材料を読めない口。 */
 const SOURCE: PresentSceneSource = {
   localHourAt: () => 12,
-  earlierRequestTimes: () => Promise.resolve([]),
+  earlierTimes: () => Promise.resolve({ requestTimes: [], asideTimes: [] }),
   doneToday: () => Promise.resolve({ kind: "unknown" }),
   nextTask: () => ({ kind: "none" }),
   draftBacklog: () => ({ kind: "unknown" }),
@@ -98,6 +110,78 @@ describe("createPresentSceneKeeper", () => {
     expect(again).toContain("- 続けて働いた時間: 2時間を超えた")
   })
 
+  it("長い空きのあとの補足では、空き時間を続けて働いた時間に入れない", async () => {
+    const { keeper, advance } = keeperWith()
+    keeper.observe(requestEvent())
+    await keeper.take()
+
+    advance(15 * HOUR)
+    keeper.observe(ASIDE)
+
+    expect(await keeper.take()).not.toContain("続けて働いた時間")
+  })
+
+  it.each([
+    ["委譲の返却", { kind: "turn-resumed" }],
+    ["差し込み", { kind: "progress-nudged" }],
+  ] as const)(
+    "長い空きの直後の最初の入力が%sなら、次の依頼まで続けて働いた時間を渡さない",
+    async (_, opening) => {
+      const { keeper, advance } = keeperWith()
+      keeper.observe(requestEvent())
+      keeper.observe(TURN_FINISHED)
+      await keeper.take()
+
+      advance(15 * HOUR)
+      expect(await keeper.take()).not.toContain("続けて働いた時間")
+
+      keeper.observe(opening)
+      keeper.observe(TURN_FINISHED)
+      advance(10 * 60_000)
+      expect(await keeper.take()).not.toContain("続けて働いた時間")
+    },
+  )
+
+  it("委譲先が走ったままターンが閉じた時間は、空きにしない", async () => {
+    const { keeper, advance } = keeperWith()
+    keeper.observe(requestEvent())
+    keeper.observe(delegating("agent"))
+    keeper.observe(TURN_FINISHED)
+    await keeper.take()
+
+    advance(3 * HOUR)
+    keeper.observe({ kind: "background-tasks-changed", tasks: [] })
+    keeper.observe({ kind: "turn-resumed" })
+
+    expect(await keeper.take()).toContain("- 続けて働いた時間: 3時間を超えた")
+  })
+
+  it("残っているのがシェルだけなら、ターンが閉じたあとは空き", async () => {
+    const { keeper, advance } = keeperWith()
+    keeper.observe(requestEvent())
+    keeper.observe(delegating("shell"))
+    keeper.observe(TURN_FINISHED)
+    await keeper.take()
+
+    advance(15 * HOUR)
+
+    expect(await keeper.take()).not.toContain("続けて働いた時間")
+  })
+
+  it("組み直した会話の最後の出来事から長く空いて、依頼でない入力が届いたら渡さない", async () => {
+    const { keeper } = keeperWith({
+      ...SOURCE,
+      earlierTimes: () =>
+        Promise.resolve({
+          requestTimes: [1_000 * HOUR - 15 * HOUR],
+          asideTimes: [],
+          lastActiveAt: 1_000 * HOUR - 15 * HOUR,
+        }),
+    })
+
+    expect(await keeper.take()).not.toContain("続けて働いた時間")
+  })
+
   it("ready でない使用量は覚えない", async () => {
     const { keeper } = keeperWith()
     await keeper.take()
@@ -115,8 +199,11 @@ describe("createPresentSceneKeeper", () => {
     const start = 1_000 * HOUR - 3 * HOUR
     const { keeper } = keeperWith({
       ...SOURCE,
-      earlierRequestTimes: () =>
-        Promise.resolve(Array.from({ length: 8 }, (_, index) => start + index * 25 * 60_000)),
+      earlierTimes: () =>
+        Promise.resolve({
+          requestTimes: Array.from({ length: 8 }, (_, index) => start + index * 25 * 60_000),
+          asideTimes: [],
+        }),
     })
     keeper.observe(requestEvent())
 
