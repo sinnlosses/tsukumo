@@ -2,7 +2,7 @@
 // 左の列は px、サイドバーは器の幅に対する %。
 // 読み書きに失敗しても既定へ落ちるだけで、例外は投げない。
 
-import { clamp, isPlainObject, round } from "remeda"
+import { clamp, round } from "remeda"
 import { z } from "zod"
 
 import { localPreference } from "../../../../../../utils/local-preference.ts"
@@ -64,14 +64,10 @@ function clampLeftPx(px: number): number {
 // 左の列の幅が無い保存値は、読むときに `inheritedLeftPx` で補う。
 const preference = localPreference<SavedSplit>(
   "tsukumo-layout-split:v2",
-  z.preprocess(
-    (stored) =>
-      isPlainObject(stored) ? { leftPx: stored["leftPx"], sidebar: stored["sidebar"] } : stored,
-    z.object({
-      leftPx: z.number().transform(clampLeftPx).optional().catch(undefined),
-      sidebar: z.number().min(SIDEBAR_MIN_PERCENT).max(SIDEBAR_MAX_PERCENT),
-    }),
-  ),
+  z.object({
+    leftPx: z.number().transform(clampLeftPx).optional().catch(undefined),
+    sidebar: z.number().min(SIDEBAR_MIN_PERCENT).max(SIDEBAR_MAX_PERCENT),
+  }),
   { sidebar: DEFAULT_SPLIT.sidebar },
 )
 
@@ -79,10 +75,7 @@ const preference = localPreference<SavedSplit>(
 // 鍵はやり取りの列の保存と同じ字で、幅だけを読む（書き込まない）。
 const legacyOutlinePreference = localPreference(
   "tsukumo-outline-panel:v1",
-  z.preprocess(
-    (stored) => (isPlainObject(stored) ? { widthPx: stored["widthPx"] } : stored),
-    z.object({ widthPx: z.number().transform(clampLeftPx).optional().catch(undefined) }),
-  ),
+  z.object({ widthPx: z.number().transform(clampLeftPx).optional().catch(undefined) }),
   { widthPx: undefined },
 )
 

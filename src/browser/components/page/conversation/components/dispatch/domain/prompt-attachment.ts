@@ -8,6 +8,7 @@
 import { MAX_PROMPT_ATTACHMENTS } from "../../../../../../../shared/session-driver/prompt-attachment.ts"
 import {
   isPromptDocumentName,
+  MAX_PROMPT_PDF_BYTES,
   MAX_PROMPT_TEXT_BYTES,
   PROMPT_DOCUMENT_FORMAT_LABEL,
   promptDocumentSchema,
@@ -22,9 +23,6 @@ import {
 import { byteLength } from "../../../../../../../shared/utils/byte-length.ts"
 import { readDataUrl } from "../../../../../../utils/data-url.ts"
 import { shrinkToThumbnail } from "../../../domain/prompt-image-thumbnail.ts"
-
-/** 画像以外（PDF・テキスト）を読む候補にする大きさの上限。PDF の上限と同じで、テキストの上限はスキーマが読んだあとに確かめる。 */
-const MAX_DOCUMENT_CANDIDATE_BYTES = 5 * 1024 * 1024
 
 const PDF_SIGNATURE = [0x25, 0x50, 0x44, 0x46, 0x2d] as const
 
@@ -78,9 +76,8 @@ export function sortPromptAttachmentFiles(files: readonly File[]): {
   let empty = 0
   let tooLarge = 0
   for (const file of files) {
-    const limit = isPromptImageMediaType(file.type)
-      ? MAX_PROMPT_IMAGE_BYTES
-      : MAX_DOCUMENT_CANDIDATE_BYTES
+    // 画像以外は PDF の上限で候補にする。テキストの上限はスキーマが読んだあとに確かめる。
+    const limit = isPromptImageMediaType(file.type) ? MAX_PROMPT_IMAGE_BYTES : MAX_PROMPT_PDF_BYTES
     if (file.size === 0) {
       empty += 1
     } else if (file.size > limit) {

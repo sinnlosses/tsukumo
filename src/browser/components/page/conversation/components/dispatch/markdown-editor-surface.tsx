@@ -29,36 +29,22 @@ import {
   type DecorationSet,
 } from "@codemirror/view"
 import { tags } from "@lezer/highlight"
-import {
-  useEffectEvent,
-  useImperativeHandle,
-  useRef,
-  useState,
-  type ReactElement,
-  type Ref,
-} from "react"
+import { useEffectEvent, useImperativeHandle, useRef, useState, type ReactElement } from "react"
 
 import { useExternalSync } from "../../../../../hooks/use-external-sync.ts"
 import { carriesFiles } from "../../domain/file-drag.ts"
 import { useComposerDraft, type Draft } from "../../stores/composer-draft.ts"
 import styles from "./dispatch.module.css"
-import type {
-  ComposerKey,
-  ComposerSurface,
-  ComposerSurfaceHandlers,
+import {
+  composerKeyOf,
+  type ComposerKey,
+  type ComposerSurface,
+  type ComposerSurfaceProps,
 } from "./domain/composer-surface.ts"
 import { linkedPaste } from "./domain/markdown-link-paste.ts"
 import { concealedMarks, type ConcealedMark } from "./domain/markdown-mark-concealment.ts"
 import { continueMarkupOnEnter } from "./domain/markdown-newline-continuation.ts"
 import { FormatBar, type FormatBarProps } from "./format-bar.tsx"
-
-type MarkdownEditorSurfaceProps = ComposerSurfaceHandlers & {
-  readonly ref: Ref<ComposerSurface | null>
-  /** マウント時に1回だけ読む。以後の書き換えは `ComposerSurface.replace`・`reset` で受ける。 */
-  readonly initialDraft: Draft
-  readonly placeholder: string
-  readonly label: string
-}
 
 export function MarkdownEditorSurface({
   ref,
@@ -68,7 +54,7 @@ export function MarkdownEditorSurface({
   onChange,
   onKeyDown,
   onPaste,
-}: MarkdownEditorSurfaceProps): ReactElement {
+}: ComposerSurfaceProps): ReactElement {
   const hostRef = useRef<HTMLDivElement | null>(null)
   const viewRef = useRef<EditorView | undefined>(undefined)
 
@@ -135,18 +121,7 @@ export function MarkdownEditorSurface({
           // 補完のキーと Command+Enter の送信は、CodeMirror の keymap より先にこちらが取る。
           Prec.highest(
             EditorView.domEventHandlers({
-              keydown: (event) =>
-                keyDown({
-                  key: event.key,
-                  ctrlKey: event.ctrlKey,
-                  metaKey: event.metaKey,
-                  shiftKey: event.shiftKey,
-                  keyCode: event.keyCode,
-                  isComposing: event.isComposing,
-                  preventDefault: () => {
-                    event.preventDefault()
-                  },
-                }),
+              keydown: (event) => keyDown(composerKeyOf(event)),
               // 画像を取ったときだけ `preventDefault` されるので、そのときだけ字の挿入へ流さない。
               paste: (event, pastedView) => {
                 paste(event)
@@ -316,10 +291,6 @@ function decorationOf(mark: ConcealedMark): ReturnType<Decoration["range"]> {
 
 /** 箇条書きの印（`-`・`*`・`+`）の代わりに出す `•`。 */
 class BulletWidget extends WidgetType {
-  override eq(): boolean {
-    return true
-  }
-
   toDOM(): HTMLElement {
     const bullet = document.createElement("span")
     bullet.className = styles["markdown-bullet"]

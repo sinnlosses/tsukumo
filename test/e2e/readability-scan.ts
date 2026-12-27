@@ -124,7 +124,7 @@ export async function scanReadability(page: Page): Promise<ReadabilityReport> {
     // 絵を1画素も読まず、覆いの下に真っ白と真っ黒を敷いた2通りで測り、悪いほうを採る。
     // `data-panel-backdrop` が立つあいだ、静止した背景の上の面は backdrop-filter の代わりに覆いと絵の下地を敷き、面の色（`--panel-tint`）をその上に重ねる。
     const veil = parse(
-      getComputedStyle(document.querySelector("[data-narrow-ground]") ?? document.body)
+      getComputedStyle(document.querySelector("[data-sidebar-open]") ?? document.body)
         .getPropertyValue("--character-veil")
         .trim() || "transparent",
     )

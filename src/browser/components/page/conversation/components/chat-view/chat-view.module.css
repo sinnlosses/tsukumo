@@ -152,7 +152,6 @@
   z-index: 1;
   width: 100%;
   height: var(--stage-portrait-height);
-  translate: 0 var(--stage-portrait-drop);
   padding: 0;
   border: none;
   background: none;
@@ -203,7 +202,7 @@
 /* 字の段・色は `Text` が持つ。箱（置き方・余白・角丸・地・出し入れ）・行の高さ・字揃えだけここに置く。 */
 .chat-poke-hint {
   position: absolute;
-  bottom: calc(var(--stage-portrait-drop) + 0.6rem);
+  bottom: 0.6rem;
   left: 50%;
   width: max-content;
   max-width: 11rem;

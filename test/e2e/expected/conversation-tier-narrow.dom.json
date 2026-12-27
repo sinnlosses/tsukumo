@@ -371,7 +371,6 @@
         {
           "tag": "div",
           "attributes": {
-            "data-narrow-ground": "false",
             "data-sidebar-open": "false"
           },
           "children": [

@@ -7,7 +7,6 @@
 // 旗 `collapseCharacter` を立てると、左の列と左の仕切りを描かず、中央・右の2列にする（雑談モード）。
 // 列の幅（`--layout-left-width`）は書き換えないので、旗を外すと覚えた幅の3列に戻る。
 // 印 `data-collapse-character` は旗が立つときだけ付け、仕事の画面の DOM には足さない。
-// 旗 `narrowGround` を立てると、狭い画面（760px 以下）で左の列を出さない（背景の絵は旗によらず敷く。`data-narrow-ground`）。
 // 印 `data-inquiry-shown` は答え待ちのカードが描かれるときだけ付け、狭い画面の行の配分を CSS が読む。差し込み口の中身と同じ描画で決まる値を受けるので、カードとずれない。
 //
 // 狭い画面では縦の1列に積み、サイドバーと仕切りを出さない。
@@ -45,8 +44,6 @@ type PresentationalConversationLayoutProps = UseConversationLayoutResult & {
     /** 柱の、開くボタンの中に置くもの。 */
     readonly badge: ReactNode
   }
-  /** 狭い画面（760px 以下）で、左の列を出さないか（雑談モード）。背景の絵は旗によらず敷く。 */
-  readonly narrowGround: boolean
   /** 左の列と左の仕切りを描かず、2列にするか（雑談モード）。 */
   readonly collapseCharacter: boolean
 }
@@ -77,14 +74,12 @@ export function PresentationalConversationLayout({
   sheet,
   map,
   rail: { badge: railBadge },
-  narrowGround,
   collapseCharacter,
 }: PresentationalConversationLayoutProps): ReactElement {
   return (
     <div
       className={clsx(styles["layout-grid"], styles["layout-ground"])}
       ref={gridRef}
-      data-narrow-ground={narrowGround}
       data-collapse-character={collapseCharacter ? "true" : undefined}
       data-inquiry-shown={inquiryShown ? "true" : undefined}
       data-sidebar-open={sidebarOpen}

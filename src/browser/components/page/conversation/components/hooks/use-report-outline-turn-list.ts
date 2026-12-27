@@ -17,7 +17,7 @@ import { turnResultsOf } from "../../domain/turn-result.ts"
 import { turnTitle } from "../../domain/turn-title.ts"
 
 /** やり取り1件。題・結果・脇の話の数。 */
-type ReportOutlineTurnEntry = {
+export type ReportOutlineTurnEntry = {
   readonly id: number
   readonly title: string
   readonly result: TurnResult

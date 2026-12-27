@@ -86,7 +86,7 @@ export type ComposerModel = {
   >
   /** 質問の答え待ちのあいだ札があるときの知らせ（字の答えには添付が載らず、次の依頼まで入力欄に残る）。 */
   readonly attachmentHeldNotice?: string
-  /** `<textarea>` の上の帯（質問に答えている間だけ出る）。 */
+  /** `<textarea>` の上の帯。 */
   readonly band: ComposerBand
   /** 質問に答えている間か（狭い画面だけ枠を `--state-warn` にする。送るボタンの字は広い画面でも変える）。 */
   readonly answering: boolean

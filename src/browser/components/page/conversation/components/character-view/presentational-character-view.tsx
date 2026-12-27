@@ -34,12 +34,6 @@ export function PresentationalCharacterView({
   seats,
   packFaceAt,
 }: PresentationalCharacterViewProps): ReactElement {
-  const portraitProps = {
-    altText,
-    expression,
-    motion,
-    className: styles["portrait"],
-  }
   const press = {
     label: `${speakerName ?? altText}${pinnedSpeech === undefined ? PRESS_TO_NEWEST : PRESS_TO_PINNED}`,
     onPress: onPortraitPress,
@@ -52,7 +46,10 @@ export function PresentationalCharacterView({
     <Portrait
       url={portraitImage.url}
       fallbackUrl={portraitImage.fallbackUrl}
-      {...portraitProps}
+      altText={altText}
+      expression={expression}
+      motion={motion}
+      className={styles["portrait"]}
       listening={listeningPose}
       overlay={failShade}
       press={press}

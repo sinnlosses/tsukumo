@@ -15,7 +15,7 @@ import { useState } from "react"
 import type { FaceAt } from "../../../../../../../shared/character-pack/character-definition.ts"
 import { faceAtOf } from "../../../../../../../shared/character-pack/character.ts"
 import type { Expression } from "../../../../../../../shared/character-pack/expression.ts"
-import type { ItemSeatMap } from "../../../../../../../shared/item/item.ts"
+import { EMPTY_SEATS, type ItemSeatMap } from "../../../../../../../shared/item/item.ts"
 import { reportDraftingOf } from "../../../../../../../shared/session/turn-progress.ts"
 import type { Speech } from "../../../../../../../shared/session/turn-speech.ts"
 import { turnSpeeches } from "../../../../../../../shared/session/turn-speech.ts"
@@ -200,10 +200,4 @@ function scrollToFollowedRow(): void {
     return
   }
   row.scrollIntoView({ block: "nearest", behavior: smoothScrollBehavior() })
-}
-
-const EMPTY_SEATS: ItemSeatMap = {
-  topLeft: undefined,
-  belowLeft: undefined,
-  belowRight: undefined,
 }

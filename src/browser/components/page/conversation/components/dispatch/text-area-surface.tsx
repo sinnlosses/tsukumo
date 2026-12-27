@@ -3,29 +3,18 @@
 // 外からの書き換えは、履歴に登録するときは `insertText` で打ち、履歴を新しく始めるときは要素を作り直す。
 // `value` の代入と `setRangeText` は履歴と中身をずらし、⌘Z・⌘⇧Z が古い字を入れ直す。
 
-import {
-  useEffectEvent,
-  useImperativeHandle,
-  useRef,
-  useState,
-  type ReactElement,
-  type Ref,
-} from "react"
+import { useEffectEvent, useImperativeHandle, useRef, useState, type ReactElement } from "react"
 import { flushSync } from "react-dom"
 
 import { useExternalSync } from "../../../../../hooks/use-external-sync.ts"
-import { useComposerDraft, type Draft } from "../../stores/composer-draft.ts"
+import { useComposerDraft } from "../../stores/composer-draft.ts"
 import styles from "./dispatch.module.css"
 import { changedSpan } from "./domain/changed-span.ts"
-import type { ComposerSurface, ComposerSurfaceHandlers } from "./domain/composer-surface.ts"
-
-type TextAreaSurfaceProps = ComposerSurfaceHandlers & {
-  readonly ref: Ref<ComposerSurface | null>
-  /** マウント時に1回だけ読む。以後の書き換えは `ComposerSurface.replace`・`reset` で受ける。 */
-  readonly initialDraft: Draft
-  readonly placeholder: string
-  readonly label: string
-}
+import {
+  composerKeyOf,
+  type ComposerSurface,
+  type ComposerSurfaceProps,
+} from "./domain/composer-surface.ts"
 
 /** いまの `<textarea>` の世代と、その要素の初期の文面。`reset` のたびに世代を進めて作り直す。 */
 type TextAreaElementState = {
@@ -41,7 +30,7 @@ export function TextAreaSurface({
   onChange,
   onKeyDown,
   onPaste,
-}: TextAreaSurfaceProps): ReactElement {
+}: ComposerSurfaceProps): ReactElement {
   const textAreaRef = useRef<HTMLTextAreaElement | null>(null)
   /** `replace` が打った `insertText` の `input` が、その場で同期に届くあいだ true。 */
   const writingRef = useRef(false)
@@ -120,17 +109,7 @@ export function TextAreaSurface({
         onChange({ text: event.target.value, caret: event.target.selectionStart })
       }}
       onKeyDown={(event) => {
-        onKeyDown({
-          key: event.key,
-          ctrlKey: event.ctrlKey,
-          metaKey: event.metaKey,
-          shiftKey: event.shiftKey,
-          keyCode: event.keyCode,
-          isComposing: event.nativeEvent.isComposing,
-          preventDefault: () => {
-            event.preventDefault()
-          },
-        })
+        onKeyDown(composerKeyOf(event.nativeEvent))
       }}
       onPaste={onPaste}
       required

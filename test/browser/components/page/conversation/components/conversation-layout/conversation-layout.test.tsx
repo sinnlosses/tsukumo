@@ -14,7 +14,7 @@ import { useLayoutSplitReset } from "../../../../../../../src/browser/stores/lay
  * （`<ConversationLayout>` は他の `features/` を import しない。層のエッジの検査が守る）。
  */
 function renderLayout(
-  flags: { readonly narrowGround?: boolean; readonly collapseCharacter?: boolean } = {},
+  flags: { readonly collapseCharacter?: boolean } = {},
 ): (collapseCharacter: boolean) => void {
   const layout = (collapseCharacter: boolean): ReactElement => (
     <ConversationLayout
@@ -29,7 +29,6 @@ function renderLayout(
       sheet="sheet"
       map="map"
       rail={{ badge: "railBadge" }}
-      narrowGround={flags.narrowGround ?? false}
       collapseCharacter={collapseCharacter}
     />
   )
@@ -217,18 +216,15 @@ describe("ConversationLayout", () => {
     expect(localStorage.getItem("tsukumo-layout-split:v2")).toBeNull()
   })
 
-  it.each([{}, { narrowGround: true }])(
-    "旗が %j のとき、左の列を描き、仕切りは左の列とサイドバーの2本だけ（やり取りの列に仕切りは無い）",
-    (flags) => {
-      renderLayout(flags)
+  it("左の列を畳まないとき、左の列を描き、仕切りは左の列とサイドバーの2本だけ（やり取りの列に仕切りは無い）", () => {
+    renderLayout()
 
-      expect(document.querySelector('[data-region="character"]')).not.toBeNull()
-      expect(screen.getAllByRole("separator")).toHaveLength(2)
-    },
-  )
+    expect(document.querySelector('[data-region="character"]')).not.toBeNull()
+    expect(screen.getAllByRole("separator")).toHaveLength(2)
+  })
 
   it("左の列を畳む旗が立つと、左の列と左の仕切りを描かず、サイドバーの仕切りだけ残す", () => {
-    renderLayout({ narrowGround: true, collapseCharacter: true })
+    renderLayout({ collapseCharacter: true })
 
     expect(document.querySelector('[data-region="character"]')).toBeNull()
     expect(screen.queryByRole("separator", { name: "キャラビューとメインビューの境界" })).toBeNull()

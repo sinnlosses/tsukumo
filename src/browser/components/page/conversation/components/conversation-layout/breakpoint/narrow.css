@@ -20,10 +20,6 @@
   .layout-ground::before {
     inset: calc(-1 * var(--screen-nav-gap)) 0 0;
   }
-  /* 雑談モードの顔は中央の列の入力欄の上に出るので、左の列は出さない。 */
-  .layout-grid[data-narrow-ground="true"] .layout-region.layout-left {
-    display: none;
-  }
   .layout-center {
     display: contents;
   }

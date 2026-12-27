@@ -7,7 +7,7 @@ import { useRef, type RefObject } from "react"
 import { useExternalSync } from "../../../../../../hooks/use-external-sync.ts"
 import { smoothScrollBehavior } from "../../../../../../stores/gear-preference-seed.ts"
 import type { InquiryJump } from "../../../../../../stores/inquiry-jump.ts"
-import { scrollWithinDocument } from "../../../../../../utils/scroller.ts"
+import { scrollerOf, scrollWithinDocument } from "../../../../../../utils/scroller.ts"
 import type { InquiryModel } from "../../../domain/inquiry-answer.ts"
 
 /** 札の中で最初にフォーカスを受ける選択肢。 */
@@ -105,18 +105,8 @@ function isFootCutOff(box: VerticalSpan, viewport: VerticalSpan): boolean {
   return box.top >= viewport.top && box.top < viewport.bottom && box.bottom > viewport.bottom
 }
 
-/** 札をいちばん近くで転がす祖先。無ければ文書の根。 */
-function scrollerOf(element: HTMLElement): HTMLElement {
-  const parent = element.parentElement
-  if (parent === null) {
-    return document.documentElement
-  }
-  const overflowY = getComputedStyle(parent).overflowY
-  return overflowY === "auto" || overflowY === "scroll" ? parent : scrollerOf(parent)
-}
-
 /** 文書の根が転がすときは画面の見える範囲。 */
-function viewportOf(scroller: HTMLElement): VerticalSpan {
+function viewportOf(scroller: Element): VerticalSpan {
   return scroller === document.documentElement
     ? { top: 0, bottom: window.innerHeight }
     : scroller.getBoundingClientRect()

@@ -51,7 +51,6 @@ export function PresentationalConversation(props: PresentationalConversationProp
       sheet={<RequestedSideSheet listModeAvailable={!props.chatMode} />}
       map={!props.chatMode && <ArchitectureMapExpanded />}
       rail={{ badge: !props.chatMode && <TaskDoingCount /> }}
-      narrowGround={props.chatMode}
       collapseCharacter={props.chatMode}
     />
   )

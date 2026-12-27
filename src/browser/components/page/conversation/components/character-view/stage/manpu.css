@@ -5,7 +5,6 @@
    錨に transform・filter・scale を掛けない。掛けると中の fixed の箱（影・雨）が画面の座標から外れる。 */
 .manpu {
   --manpu-fill: color-mix(in srgb, var(--accent) 10%, white);
-  --manpu-line: color-mix(in srgb, var(--accent) 20%, black);
   --u: calc(var(--pic-w, 292px) / 292);
   position: fixed;
   left: var(--face-x);

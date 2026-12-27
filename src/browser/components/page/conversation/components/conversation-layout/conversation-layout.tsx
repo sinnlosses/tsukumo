@@ -20,7 +20,6 @@ type ConversationLayoutProps = {
   readonly sheet: ReactNode
   readonly map: ReactNode
   readonly rail: { readonly badge: ReactNode }
-  readonly narrowGround: boolean
   readonly collapseCharacter: boolean
 }
 

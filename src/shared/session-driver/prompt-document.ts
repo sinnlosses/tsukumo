@@ -14,7 +14,7 @@ import {
 } from "../utils/image-data-url.ts"
 
 /** PDF 1件（デコード後）の上限。画像1枚と同じ枠に収め、1件の依頼の最悪値を画像2枚のときのままにする。 */
-const MAX_PROMPT_PDF_BYTES = 5 * 1024 * 1024
+export const MAX_PROMPT_PDF_BYTES = 5 * 1024 * 1024
 
 /** テキスト1件（UTF-8 のバイト数）の上限。添付は transcript に残り、以後の毎ターンでコンテキストを占める。 */
 export const MAX_PROMPT_TEXT_BYTES = 128 * 1024

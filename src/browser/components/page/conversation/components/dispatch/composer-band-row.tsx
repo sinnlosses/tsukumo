@@ -1,12 +1,12 @@
 // 入力欄の上の帯（`ComposerBand`）を描く。帯が無いときは何も描かない。
 
-import { useId, type ReactElement } from "react"
+import { useId, type ReactElement, type ReactNode } from "react"
 
 import { useExternalSync } from "../../../../../hooks/use-external-sync.ts"
 import { Button } from "../../../../ui/button/button.tsx"
 import { HStack } from "../../../../ui/h-stack/h-stack.tsx"
 import { Kbd } from "../../../../ui/kbd/kbd.tsx"
-import { Text } from "../../../../ui/text/text.tsx"
+import { Text, type TextProps } from "../../../../ui/text/text.tsx"
 import styles from "./dispatch.module.css"
 import type { ComposerBand } from "./domain/composer-band.ts"
 
@@ -18,45 +18,13 @@ export function ComposerBandRow({ band }: { readonly band: ComposerBand }): Reac
         band.kind === "prompt-too-long" ||
         band.kind === "send-during-turn" ||
         band.kind === "project-settings-skipped") && (
-        <HStack
-          element="div"
-          name={{ kind: "none" }}
-          gap="sm"
-          align="center"
-          justify="between"
-          wrap="wrap"
-          className={styles["dispatch-band"]}
-        >
-          <Text
-            element="p"
-            size="secondary"
-            tone={band.kind === "disconnected" ? "state-ng" : "state-warn"}
-            weight="inherit"
-            className={styles["dispatch-band-text"]}
-          >
-            <span role="status">{band.text}</span>
-          </Text>
-        </HStack>
+        <BandFrame
+          tone={band.kind === "disconnected" ? "state-ng" : "state-warn"}
+          text={<span role="status">{band.text}</span>}
+        />
       )}
       {band.kind === "ended" && (
-        <HStack
-          element="div"
-          name={{ kind: "none" }}
-          gap="sm"
-          align="center"
-          justify="between"
-          wrap="wrap"
-          className={styles["dispatch-band"]}
-        >
-          <Text
-            element="p"
-            size="secondary"
-            tone="state-ng"
-            weight="inherit"
-            className={styles["dispatch-band-text"]}
-          >
-            <span role="status">{band.text}</span>
-          </Text>
+        <BandFrame tone="state-ng" text={<span role="status">{band.text}</span>}>
           <Button
             variant="secondary"
             size="label"
@@ -68,29 +36,12 @@ export function ComposerBandRow({ band }: { readonly band: ComposerBand }): Reac
           >
             {RESTART_LABEL}
           </Button>
-        </HStack>
+        </BandFrame>
       )}
       {band.kind === "new-session-return" && <NewSessionReturnRow band={band} />}
       {/* 答え待ちのあいだだけ出る帯（誰が何を待っているか）と、お伺いのカードへフォーカスを移す口。 */}
-      {band.kind === "inquiry" && (
-        <HStack
-          element="div"
-          name={{ kind: "none" }}
-          gap="sm"
-          align="center"
-          justify="between"
-          wrap="wrap"
-          className={styles["dispatch-band"]}
-        >
-          <Text
-            element="p"
-            size="secondary"
-            tone="state-warn"
-            weight="inherit"
-            className={styles["dispatch-band-text"]}
-          >
-            {band.text}
-          </Text>
+      {(band.kind === "inquiry" || band.kind === "favor") && (
+        <BandFrame tone={band.kind === "inquiry" ? "state-warn" : "accent"} text={band.text}>
           <Button
             variant="secondary"
             size="label"
@@ -102,45 +53,10 @@ export function ComposerBandRow({ band }: { readonly band: ComposerBand }): Reac
             ariaDescription={JUMP_CONDITION_NOTE}
             onClick={band.onJump}
           >
-            {INQUIRY_JUMP_LABEL}
+            {band.kind === "inquiry" ? INQUIRY_JUMP_LABEL : FAVOR_JUMP_LABEL}
             <JumpKeyMark />
           </Button>
-        </HStack>
-      )}
-      {band.kind === "favor" && (
-        <HStack
-          element="div"
-          name={{ kind: "none" }}
-          gap="sm"
-          align="center"
-          justify="between"
-          wrap="wrap"
-          className={styles["dispatch-band"]}
-        >
-          <Text
-            element="p"
-            size="secondary"
-            tone="accent"
-            weight="inherit"
-            className={styles["dispatch-band-text"]}
-          >
-            {band.text}
-          </Text>
-          <Button
-            variant="secondary"
-            size="label"
-            pressed="none"
-            disabled={false}
-            disclosure={{ kind: "none" }}
-            className={styles["dispatch-band-jump"]}
-            title={JUMP_CONDITION_NOTE}
-            ariaDescription={JUMP_CONDITION_NOTE}
-            onClick={band.onJump}
-          >
-            {FAVOR_JUMP_LABEL}
-            <JumpKeyMark />
-          </Button>
-        </HStack>
+        </BandFrame>
       )}
     </>
   )
@@ -152,6 +68,40 @@ const JUMP_KEY = "↑"
 const JUMP_CONDITION_NOTE = "入力欄が空のとき ↑ でも移れます"
 const RESTART_LABEL = "新しく始める"
 const RETURN_LABEL = "前のセッションへ戻る"
+
+/** 帯の枠。本文の右に `children`（口）を並べる。 */
+function BandFrame({
+  tone,
+  text,
+  children,
+}: {
+  readonly tone: TextProps["tone"]
+  readonly text: ReactNode
+  readonly children?: ReactNode
+}): ReactElement {
+  return (
+    <HStack
+      element="div"
+      name={{ kind: "none" }}
+      gap="sm"
+      align="center"
+      justify="between"
+      wrap="wrap"
+      className={styles["dispatch-band"]}
+    >
+      <Text
+        element="p"
+        size="secondary"
+        tone={tone}
+        weight="inherit"
+        className={styles["dispatch-band-text"]}
+      >
+        {text}
+      </Text>
+      {children}
+    </HStack>
+  )
+}
 
 /** 戻る帯。口へのフォーカスは、`focus` が真の帯を描いたときに1回だけ移す。 */
 function NewSessionReturnRow({
@@ -168,24 +118,7 @@ function NewSessionReturnRow({
     }
   }, [focus, onFocusTaken, returnId])
   return (
-    <HStack
-      element="div"
-      name={{ kind: "none" }}
-      gap="sm"
-      align="center"
-      justify="between"
-      wrap="wrap"
-      className={styles["dispatch-band"]}
-    >
-      <Text
-        element="p"
-        size="secondary"
-        tone="ink"
-        weight="inherit"
-        className={styles["dispatch-band-text"]}
-      >
-        <span role="status">{band.text}</span>
-      </Text>
+    <BandFrame tone="ink" text={<span role="status">{band.text}</span>}>
       <Button
         id={returnId}
         variant="secondary"
@@ -198,7 +131,7 @@ function NewSessionReturnRow({
       >
         {RETURN_LABEL}
       </Button>
-    </HStack>
+    </BandFrame>
   )
 }
 

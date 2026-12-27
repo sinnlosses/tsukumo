@@ -9,17 +9,11 @@
 
 import type { ReactElement, ReactNode } from "react"
 
-import type { ItemSeatMap } from "../../../../../../shared/item/item.ts"
+import { EMPTY_SEATS } from "../../../../../../shared/item/item.ts"
 import { useSession } from "../../../../../stores/session.ts"
 import { ChatViewContext, useChatViewModel } from "./hooks/use-chat-view-model.ts"
 import { useChatView } from "./hooks/use-chat-view.ts"
 import { PresentationalChatView } from "./presentational-chat-view.tsx"
-
-const EMPTY_SEATS: ItemSeatMap = {
-  topLeft: undefined,
-  belowLeft: undefined,
-  belowRight: undefined,
-}
 
 /** メインビューに出す雑談の立ち絵・席・ログ。`ChatViewProvider` の中に置く。 */
 export function ChatView(): ReactElement {

@@ -2,44 +2,22 @@
 .character-stage {
   display: contents;
 }
-/* 立ち絵は下端で揃える（床に立つ見え方にするため）。
-   overflow: hidden は --portrait-drop で下へはみ出した立ち絵の足元をここで切るためのもの。
-   領域そのもの（.layout-region の overflow-y: auto）にスクロールバーを出さない。 */
+/* overflow: hidden は、領域そのもの（.layout-region の overflow-y: auto）にスクロールバーを出さないためのもの。 */
 .character-layout {
   height: 100%;
   overflow: hidden;
 }
-/* 立ち絵の置き方（`<Portrait>` に className で渡す）。
-   大きさは領域の高さを基準にする（幅は画の縦横比で決まる）。
-   幅を基準にすると、キャラビューが横長・浅めの領域（既定で画面の 40% の高さ）のときに小さくなりすぎる。
-   いっぱいには広げず --portrait-height ぶんに留め、下端で揃えたうえで --portrait-drop ぶん下へずらして床に置く。
-   右端を透明へ抜く（`mask-image`）。立ち絵の輪郭が右で唐突に切れて見えないようにするため。
-   マスクは不透明度だけを読むので、途中の色（black）自体に意味は無い。 */
-.portrait {
-  margin: 0 0 calc(-1 * var(--portrait-drop));
-  flex: 0 1 auto;
-  height: var(--portrait-height);
-  max-width: 45%;
-  -webkit-mask-image: linear-gradient(90deg, black 78%, transparent);
-  mask-image: linear-gradient(90deg, black 78%, transparent);
-  z-index: 1;
-}
-/* 左の列に立つ立ち絵。
+/* 左の列に立つ立ち絵（`<Portrait>` に className で渡す）。
    高さは見本の値（`--stage-portrait-height`）で、列の幅いっぱいの箱に画を収める。
    画は縦横比を保ったまま箱に収め、下端で揃える（`.portrait` の flex が下端に寄せる）。表情ごとに構図が違うので、顔の位置を決め打ちした切り抜きはしない。
    押しを受けるのは描いた画の矩形だけで、箱の画の無い所（正方形の画なら頭の上）は受けない。箱の高さは頭上の席の位置の基準なので縮めない。
-   列が狭いときに右端を抜くと絵が欠けて見えるので、マスクは外す。
    `.character-layout` に stacking context を作ると、席と立ち絵の重なりの順が壊れる。 */
 .character-layout > .portrait {
   position: relative;
   width: 100%;
-  max-width: none;
   height: var(--stage-portrait-height);
-  margin: 0;
-  translate: 0 var(--stage-portrait-drop);
-  -webkit-mask-image: none;
-  mask-image: none;
   pointer-events: none;
+  z-index: 1;
 }
 /* 画は列の幅いっぱいまで拡大し、高さは縦横比から決める（箱より小さい素材も拡大する）。
    箱より縦長の画だけは高さが箱で頭打ちになり、そのぶん左右が `object-fit` の余白になる。 */

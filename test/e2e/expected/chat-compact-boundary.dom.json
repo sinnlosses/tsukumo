@@ -326,7 +326,6 @@
         {
           "tag": "div",
           "attributes": {
-            "data-narrow-ground": "true",
             "data-sidebar-open": "false",
             "data-collapse-character": "true"
           },

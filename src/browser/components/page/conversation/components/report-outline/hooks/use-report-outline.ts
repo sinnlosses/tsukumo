@@ -9,7 +9,6 @@
 
 import { useEffectEvent, useRef, useState, type KeyboardEvent, type RefObject } from "react"
 
-import type { TurnResult } from "../../../../../../../shared/session/conversation-moment.ts"
 import { REVEAL_PENDING_ATTRIBUTE } from "../../../../../../domain/reveal/start-pop.ts"
 import { useBeforePaintSync } from "../../../../../../hooks/use-before-paint-sync.ts"
 import { useMountEffect } from "../../../../../../hooks/use-mount-effect.ts"
@@ -20,8 +19,9 @@ import {
 import { subscribeScrollFrame } from "../../../../../../utils/scroll-frame.ts"
 import { MAIN_VIEW_ATTRIBUTE } from "../../../domain/main-view-focus.ts"
 import { outlineReportHeadOf } from "../../../domain/outline-report-head.ts"
-import { isReportTitleHeading, type OutlineReport } from "../../../domain/outline-report-row.ts"
+import { isReportTitleHeading } from "../../../domain/outline-report-row.ts"
 import { readableOutlineItems, type OutlineItem } from "../../../domain/report-heading.ts"
+import type { ReportOutlineTurnEntry } from "../../hooks/use-report-outline-turn-list.ts"
 import {
   activeLineOf,
   bandRootMargin,
@@ -36,26 +36,15 @@ import {
 } from "../domain/outline-panel.ts"
 import { isScrolledToEnd, readHeadingIndexOf } from "../domain/reading-section.ts"
 
-/** 上の段に並べるやり取り1件。 */
-type ReportOutlineTurn = {
-  readonly id: number
-  readonly title: string
-  readonly result: TurnResult
-  readonly asideCount: number
-  /** 本文に見出しのある節の欄の ID。 */
-  readonly headedSectionIds: readonly number[]
-  readonly report: OutlineReport
-}
-
 export type ReportOutlineProps = {
   /** 集計期間の中のやり取り。古い順（末尾が最新）。 */
-  readonly turns: readonly ReportOutlineTurn[]
+  readonly turns: readonly ReportOutlineTurnEntry[]
   readonly activeTurnId: number
   readonly onSelectTurn: (turnId: number) => void
 }
 
 /** 上の段の1行ぶん。 */
-export type ReportOutlineTurnRow = ReportOutlineTurn & {
+export type ReportOutlineTurnRow = ReportOutlineTurnEntry & {
   /** 見ているやり取りか。この行の下にだけ見出しの行を出す。 */
   readonly isActive: boolean
 }

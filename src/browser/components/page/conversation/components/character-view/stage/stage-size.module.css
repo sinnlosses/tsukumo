@@ -3,5 +3,4 @@
    置かれた側が `--stage-portrait-room` で上限を渡せば、それを超えない（背の低い窓では 260px を割って縮む）。 */
 .stage-size {
   --stage-portrait-height: min(clamp(260px, 38dvb, 420px), var(--stage-portrait-room, 420px));
-  --stage-portrait-drop: 0px;
 }

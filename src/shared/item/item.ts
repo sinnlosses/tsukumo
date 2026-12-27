@@ -38,6 +38,13 @@ export type ItemInfo = {
 /** 1つのパックの席。空の席は undefined。 */
 export type ItemSeatMap = Readonly<Record<SeatKey, ItemInfo | undefined>>
 
+/** どの席も空のパックの席。 */
+export const EMPTY_SEATS: ItemSeatMap = {
+  topLeft: undefined,
+  belowLeft: undefined,
+  belowRight: undefined,
+}
+
 /** 名前を前後の空白を除いて 1〜20 字で受ける。満たさないときは undefined。 */
 export function parseItemName(value: string): string | undefined {
   const name = value.trim()
