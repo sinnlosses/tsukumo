@@ -258,7 +258,7 @@ type PolicyDirectives = Readonly<Record<string, readonly string[]>>
  * `style-src` の `'unsafe-inline'` は、mermaid が `innerHTML` で差す図の `<style>` 要素が要る。
  * `connect-src 'self'` は `/rpc` と、同じホスト・ポートの `ws:`（`/ws` と開発時の `/vite-hmr`）を覆う。
  */
-export const PAGE_POLICY_DIRECTIVES = {
+const PAGE_POLICY_DIRECTIVES = {
   "default-src": ["'self'"],
   "style-src": ["'self'", "'unsafe-inline'"],
   "img-src": ["'self'", "data:"],
@@ -270,7 +270,7 @@ export const PAGE_POLICY_DIRECTIVES = {
 } as const satisfies PolicyDirectives
 
 /** 指令を並べた順に `; ` でつないだ CSP の値。 */
-export function buildContentSecurityPolicy(directives: PolicyDirectives): string {
+function buildContentSecurityPolicy(directives: PolicyDirectives): string {
   return Object.entries(directives)
     .map(([name, sources]) => [name, ...sources].join(" "))
     .join("; ")
@@ -290,7 +290,7 @@ const CHARACTER_ASSET_CONTENT_SECURITY_POLICY =
   "default-src 'none'; style-src 'unsafe-inline'; img-src data:; sandbox"
 
 /** 上書きのある色だけの `<html style>` の宣言。値は `#rrggbb` に検査済みなので、属性の中でそのまま書ける。 */
-export function appearanceColorDeclarations(color: AppearanceColorOverride): readonly string[] {
+function appearanceColorDeclarations(color: AppearanceColorOverride): readonly string[] {
   return (["ground", "surface", "ink"] as const).flatMap((key) => {
     const value = color[key]
     return value === undefined ? [] : [`${APPEARANCE_COLOR_TOKEN_NAME[key]}:${value}`]

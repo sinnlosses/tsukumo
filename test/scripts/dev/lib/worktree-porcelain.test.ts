@@ -2,7 +2,7 @@
 
 import { describe, expect, test } from "vitest"
 
-import { parseWorktreePorcelain } from "../../../scripts/shared/worktree-porcelain.ts"
+import { parseWorktreePorcelain } from "../../../../scripts/dev/lib/worktree-porcelain.ts"
 
 /** 欄は NUL で終わり、作業ツリーのあとに空の欄を置く。 */
 function porcelain(records: readonly (readonly string[])[]): string {
@@ -10,7 +10,7 @@ function porcelain(records: readonly (readonly string[])[]): string {
 }
 
 describe("parseWorktreePorcelain", () => {
-  test("作業ツリーごとにパス・refs/heads/ を外した枝・detached・locked・bare・prunable を読む", () => {
+  test("作業ツリーごとにパス・refs/heads/ を外した枝・detached・locked を読む", () => {
     const output = porcelain([
       ["worktree /架空/本体.git", "bare"],
       ["worktree /架空/枝つき", "HEAD 0123", "branch refs/heads/feature/x"],
@@ -25,14 +25,14 @@ describe("parseWorktreePorcelain", () => {
       ],
     ])
 
-    const plain = { detached: false, locked: false, bare: false, prunable: false }
+    const plain = { detached: false, locked: false }
     expect(parseWorktreePorcelain(output)).toStrictEqual([
-      { ...plain, path: "/架空/本体.git", bare: true },
+      { ...plain, path: "/架空/本体.git" },
       { ...plain, path: "/架空/枝つき", branch: "feature/x" },
       { ...plain, path: "/架空/切り離し", detached: true },
       { ...plain, path: "/架空/鍵つき", detached: true, locked: true },
       { ...plain, path: "/架空/理由\nつき", detached: true, locked: true },
-      { ...plain, path: "/架空/消えた", branch: "gone", prunable: true },
+      { ...plain, path: "/架空/消えた", branch: "gone" },
     ])
   })
 })

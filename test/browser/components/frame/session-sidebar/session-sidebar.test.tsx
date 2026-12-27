@@ -140,18 +140,6 @@ describe("SessionSidebar の移るボタンとキー", () => {
 
     expect(selected).toEqual([2])
   })
-
-  it("ハブの iframe の中では読まない", () => {
-    const { selected } = renderSessionSidebar(overviews)
-    act(() => {
-      useSessionSidebar.getState().follow({ embedded: true })
-    })
-
-    pressKey("KeyA")
-    pressKey("Digit3")
-
-    expect(selected).toEqual([])
-  })
 })
 
 /** 本体と作業-2 のある架空のリポジトリ1つ。番号の件をその順の作業ツリーに置く。 */
@@ -268,12 +256,6 @@ describe("SessionSidebar の群", () => {
 
     expect(await screen.findAllByText("読めない")).toHaveLength(2)
     expect(callCountOf(sidebar, "worktree/list")).toBe(2)
-  })
-
-  it("ハブの iframe の中では一覧を読まない", () => {
-    const { rpcCalls } = renderSessionSidebar([fakeSessionOverview(1)], { embedded: true })
-
-    expect(rpcCalls()).toEqual([])
   })
 })
 

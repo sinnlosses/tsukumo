@@ -1,6 +1,6 @@
 // セッションのサイドバーの置き方と、残りの幅で決まる会話の画面の段。
 // 決めるのは `sessionSidebarPlacementOf` と `conversationTierOf` で、ここは材料を持って、変わったときだけ組み直す。
-// 窓の幅・埋め込みは `followSessionSidebar`、歯車の既定の幅は `applyGearPreferences` が流し込む。
+// 窓の幅は `followSessionSidebar`、歯車の既定の幅は `applyGearPreferences` が流し込む。
 //
 // 畳んだ状態は `sessionStorage` に残す。動かした幅はどこにも残さず、開き直すと歯車の幅に戻る。
 
@@ -18,7 +18,6 @@ import {
 import { sessionPreference } from "../utils/local-preference.ts"
 
 type SessionSidebarInput = {
-  readonly embedded: boolean
   readonly viewportWidth: number
   readonly defaultWidth: number
   readonly folded: boolean
@@ -36,7 +35,7 @@ type SessionSidebarStoreState = {
   /** 開く・畳むボタンが、描いた時点でフォーカスを受けるか。 */
   readonly focusesToggle: boolean
   readonly follow: (
-    change: Partial<Pick<SessionSidebarInput, "embedded" | "viewportWidth" | "defaultWidth">>,
+    change: Partial<Pick<SessionSidebarInput, "viewportWidth" | "defaultWidth">>,
   ) => void
   /**
    * 並べられる幅では畳む・開く、引き出しの幅では引き出しを閉じる・開く。
@@ -71,13 +70,12 @@ export const useSessionSidebar = create<SessionSidebarStoreState>()((set, get) =
   }
   return {
     input: {
-      embedded: false,
       viewportWidth: 0,
       defaultWidth: BUILTIN_GEAR_PREFERENCES.hubListWidth,
       folded: foldedPreference.load(),
       drawerOpen: false,
     },
-    placement: { kind: "none" },
+    placement: { kind: "overlay", open: false },
     tier: "wide",
     focusesToggle: false,
     follow: (change) => {
@@ -86,8 +84,6 @@ export const useSessionSidebar = create<SessionSidebarStoreState>()((set, get) =
     toggle: ({ focusesToggle } = { focusesToggle: false }) => {
       const { input, placement } = get()
       switch (placement.kind) {
-        case "none":
-          return
         case "beside":
         case "folded": {
           const folded = placement.kind === "beside"

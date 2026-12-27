@@ -46,11 +46,6 @@ export const COUNT_LEDGERS = {
       {
         count: 1,
         reason:
-          "ハブのマスの頭で、題を出さない表示でもボタンを右端へ寄せる auto の余白。部品の中の並びで、親の gap は片側だけの余りを作れない（room-cell.module.css の .room-number）",
-      },
-      {
-        count: 1,
-        reason:
           "仕分けのカードの頭で、登録からの経過だけを右端へ寄せる auto の余白。部品の中の並びで、親の gap は片側だけの余りを作れない（draft-sort-sheet.module.css の .draft-sort-age）",
       },
       {

@@ -47,7 +47,7 @@ export function SessionSidebar(): ReactElement {
   const closeDrawer = useSessionSidebar((state) => state.closeDrawer)
   const arrived = useSessionOverview((state) => state.overviews !== undefined)
   const overviews = useSessionOverview((state) => state.overviews) ?? []
-  const worktreeList = useWorktreeList(overviews, { enabled: arrived && placement.kind !== "none" })
+  const worktreeList = useWorktreeList(overviews, { enabled: arrived })
   const groups = sidebarGroupsOf(overviews, worktreeList)
   const selectSession = useSessionSelection()
   const close = useSessionClose()
@@ -103,7 +103,6 @@ export function SessionSidebar(): ReactElement {
   )
 
   switch (placement.kind) {
-    case "none":
     case "folded":
       return <></>
     case "beside":

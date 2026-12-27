@@ -6,7 +6,7 @@ import { existsSync } from "node:fs"
 import path from "node:path"
 import process from "node:process"
 
-import { parseWorktreePorcelain } from "../../shared/worktree-porcelain.ts"
+import { parseWorktreePorcelain } from "./worktree-porcelain.ts"
 
 /**
  * `root` から見た `worktree list --porcelain` の中から、`branch` を出している作業ツリーの

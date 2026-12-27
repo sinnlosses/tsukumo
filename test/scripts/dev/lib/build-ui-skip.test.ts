@@ -50,25 +50,25 @@ describe("入力が同じ組み立ての省略", () => {
   test("ソースも入力ファイルも前回と同じなら、組み立て直さない", async () => {
     await writeBuilt()
 
-    await expect(isBuiltUiCurrent("room", builtDir(), root())).resolves.toBe(true)
+    await expect(isBuiltUiCurrent(builtDir(), root())).resolves.toBe(true)
   })
 
   test.each(INPUT_FILE_NAMES)("%s が変わったら組み立てる", async (name) => {
     await writeBuilt()
     writeFileSync(join(root(), name), "変えた")
 
-    await expect(isBuiltUiCurrent("room", builtDir(), root())).resolves.toBe(false)
+    await expect(isBuiltUiCurrent(builtDir(), root())).resolves.toBe(false)
   })
 
   test("ソースの指紋が違う・入力の指紋が無い・成果物が無いなら組み立てる", async () => {
-    await expect(isBuiltUiCurrent("room", builtDir(), root())).resolves.toBe(false)
+    await expect(isBuiltUiCurrent(builtDir(), root())).resolves.toBe(false)
 
     await writeBuilt()
     writeFileSync(join(builtDir(), SOURCE_FINGERPRINT_FILE_NAME), "別のソース")
-    await expect(isBuiltUiCurrent("room", builtDir(), root())).resolves.toBe(false)
+    await expect(isBuiltUiCurrent(builtDir(), root())).resolves.toBe(false)
 
     await writeBuilt()
     writeFileSync(join(builtDir(), "build-input-fingerprint.txt"), "")
-    await expect(isBuiltUiCurrent("room", builtDir(), root())).resolves.toBe(false)
+    await expect(isBuiltUiCurrent(builtDir(), root())).resolves.toBe(false)
   })
 })

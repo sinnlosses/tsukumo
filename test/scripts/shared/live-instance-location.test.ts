@@ -7,7 +7,6 @@ import { describe, expect, test } from "vitest"
 
 import {
   readInstanceLocation,
-  readLiveInstanceLocations,
   readServingInstanceLocations,
 } from "../../../scripts/shared/live-instance-location.ts"
 import { useTempDir } from "../../fixture/temp-dir.ts"
@@ -25,7 +24,7 @@ function location(pid: number): Record<string, unknown> {
   return { pid, port: 7330, url: "http://127.0.0.1:7330/?t=架空", cwd: "/架空" }
 }
 
-describe("readLiveInstanceLocations", () => {
+describe("readServingInstanceLocations", () => {
   test("書いたプロセスが生きているものだけを返し、死んだものは消さずに無視する", () => {
     const deadPid = 2 ** 22 + 12345
     put(`${String(process.pid)}.json`, location(process.pid))
@@ -33,16 +32,20 @@ describe("readLiveInstanceLocations", () => {
     put("not-a-pid.json", location(process.pid))
     put("999.json", "壊れた中身")
 
-    expect(readLiveInstanceLocations(dir()).map((entry) => entry.pid)).toEqual([process.pid])
+    const found = readServingInstanceLocations(dir(), (port) => ({
+      port,
+      pid: process.pid,
+      command: "node",
+    }))
+
+    expect(found.map((entry) => entry.pid)).toEqual([process.pid])
     expect(readInstanceLocation(deadPath)?.pid).toBe(deadPid)
   })
 
   test("保存先が無ければ空", () => {
-    expect(readLiveInstanceLocations(join(dir(), "無い"))).toEqual([])
+    expect(readServingInstanceLocations(join(dir(), "無い"))).toEqual([])
   })
-})
 
-describe("readServingInstanceLocations", () => {
   test("pid が生きていても、port でその pid が待ち受けていないファイルは落とす", async () => {
     const server = createServer()
     await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve))

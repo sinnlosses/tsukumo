@@ -369,7 +369,7 @@ describe("readRememberedGearPreferences", () => {
     expect(read.stored.appearanceAdjust).toBe(true)
   })
 
-  it("ハブのサイドバーの幅は範囲の外なら範囲へ収め、数でなければ既定の320pxへ畳む", () => {
+  it("セッションのサイドバーの幅は範囲の外なら範囲へ収め、数でなければ既定の320pxへ畳む", () => {
     writeFileSync(statePath(), JSON.stringify({ hubListWidth: 9999 }))
     expect(readRememberedGearPreferences(statePath()).values.hubListWidth).toBe(
       HUB_LIST_WIDTH_RANGE.max,

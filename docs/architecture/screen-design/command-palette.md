@@ -26,7 +26,6 @@ Ctrl・Option を伴う押し方は、セッションのサイドバーのキー
 - **ほかの重なる面（設定・切り替え画面・タスクのモーダルなど）が開いているあいだは読まない**。パレットが開いているときだけは、パレットを閉じてから操作を走らせる
 - 受けるのは `CommandPalette` の `document` の `keydown` 1つで、読み取りは `shortcutOf` に閉じる
 - **⌃⌥ と数字、⌃⌥A、単独の ⌥ の2度押しは、セッションのサイドバーが読む**（`docs/architecture/screen-design/session-sidebar.md`「キー」）。⌃ だけと数字は cmux がペインの中のタブの切り替えに使う。⌥ と英字は `key` が別の字になるので `code` で読む。⌘ と英字・`/` とは重ならない
-- **ハブの格子の iframe に入っているときは、同じキーをビューが読んで格子へ渡す**（`gridKeyMessage`・`readOptionDoubleTap`。行き先は `docs/architecture/screen-design/hub-page.md`「格子・一覧・全面の切り替えとキー」）
 - ホスト（cmux の埋め込みブラウザ・既定のブラウザ）のタブの中で開くので、ホスト自身が先に取るキーとはぶつかりうる。割り当ては ⌘T・⌘W・⌘N・⌘Q・⌘R など、ウィンドウやタブを操るキーを避けて選んだ
 
 ## パレット

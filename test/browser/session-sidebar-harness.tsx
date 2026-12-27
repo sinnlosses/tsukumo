@@ -43,10 +43,7 @@ export function renderSessionSidebar(
     viewportWidth = BESIDE_WIDTH,
     reply = () => Promise.resolve(undefined),
     rpcReply = () => ({ kind: "pending" }),
-    embedded = false,
   }: {
-    /** ハブの iframe の中か。 */
-    readonly embedded?: boolean
     readonly viewportWidth?: number
     readonly reply?: () => Promise<unknown>
     readonly rpcReply?: (call: RpcCall) => RpcStubReply
@@ -74,7 +71,7 @@ export function renderSessionSidebar(
     useSession.getState().setConnection("open")
     useSessionOverview.getState().putOverviews(overviews)
     useSessionOverview.getState().showSlot(checkedSessionSlot(1))
-    useSessionSidebar.getState().follow({ viewportWidth, embedded })
+    useSessionSidebar.getState().follow({ viewportWidth })
   })
   render(<SessionSidebar />, { wrapper: queryClientWrapper(queryClient) })
   return { selected, sent, rpcCalls: rpcStub.calls }

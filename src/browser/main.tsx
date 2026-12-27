@@ -18,15 +18,6 @@ import { planGearPreferenceMigration } from "./domain/gear-preference-migration.
 import { parseGearPreferenceSeed } from "./domain/gear-preference-seed.ts"
 import { loadMarkdown } from "./features/report/markdown.tsx"
 import { loadTaskBody } from "./features/task-board/deferred-task-body.tsx"
-import {
-  GRID_ROOM_READY_MESSAGE_KIND,
-  GRID_TOGGLE_MESSAGE_KIND,
-  gridDigestRequestOriginOf,
-  gridKeyMessage,
-  type OptionTapState,
-  readOptionDoubleTap,
-  toGrid,
-} from "./lib/grid-key.ts"
 import { reportBrowserError } from "./stores/browser-error-report.ts"
 import {
   holdMigratingGearPreferences,
@@ -35,7 +26,6 @@ import {
 } from "./stores/gear-preference-legacy.ts"
 import { applyGearPreferences } from "./stores/gear-preference-root.ts"
 import { currentGearPreferences, holdGearPreferenceSeed } from "./stores/gear-preference-seed.ts"
-import { useGridOrigin } from "./stores/grid-origin.ts"
 import { followOsMotionPreference } from "./stores/motion-preference-root.ts"
 import { followViewportForPanelBackdrop } from "./stores/panel-backdrop-root.ts"
 import { followSessionSidebar } from "./stores/session-sidebar-root.ts"
@@ -68,38 +58,6 @@ window.addEventListener("error", (event) => {
 window.addEventListener("unhandledrejection", (event) => {
   reportBrowserError("unhandledrejection", event.reason)
 })
-
-// ハブの格子に iframe で埋め込まれたときだけ、⌃⌥ と数字・⌃⌥A・⌥ の2度押しを格子へ渡す。
-if (window.parent !== window) {
-  let optionTap: OptionTapState = {}
-  window.addEventListener(
-    "keydown",
-    (event) => {
-      const tap = readOptionDoubleTap(optionTap, event, event.timeStamp)
-      optionTap = tap.state
-      if (tap.doubleTap) {
-        toGrid({ kind: GRID_TOGGLE_MESSAGE_KIND })
-        return
-      }
-      const message = gridKeyMessage(event)
-      if (message === "none") {
-        return
-      }
-      event.preventDefault()
-      event.stopPropagation()
-      toGrid(message)
-    },
-    { capture: true },
-  )
-  // 格子は READY を受けてすぐ様子を求めるので、READY より先に受け口を付ける。
-  window.addEventListener("message", (event) => {
-    const origin = gridDigestRequestOriginOf(event)
-    if (origin !== "none") {
-      useGridOrigin.getState().receiveRequest(origin)
-    }
-  })
-  toGrid({ kind: GRID_ROOM_READY_MESSAGE_KIND })
-}
 
 // 最初のレポートとタスクの本文を出す前に読み終えるよう、描き始める前に起こす。
 void loadMarkdown()

@@ -57,7 +57,6 @@ const LOCAL_FONT_SIZE_VARIABLES = [
   "--balloon-latest-scale",
   "--balloon-past-scale",
   "--task-title-size",
-  "--hub-fine-print-size",
   "--room-fine-print-size",
   "--speech-toggle-size",
   "--report-stat-size",

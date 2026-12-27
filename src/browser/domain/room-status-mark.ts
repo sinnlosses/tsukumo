@@ -1,5 +1,5 @@
 // 部屋の状態の語（`RoomStatus`）ごとの記号と字の表。
-// タブの題の印と ハブのサイドバーの行が同じ語と記号を使い、やり取りの結果の印（`TURN_RESULT_MARKS`）も共通の4つをここから引く。
+// タブの題の印とセッションのサイドバーの行が同じ語と記号を使い、やり取りの結果の印（`TURN_RESULT_MARKS`）も共通の4つをここから引く。
 
 import type { RoomStatus } from "../../shared/session/conversation-moment.ts"
 

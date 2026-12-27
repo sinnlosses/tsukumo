@@ -14,7 +14,7 @@ import { tmpdir } from "node:os"
 import { join } from "node:path"
 import process from "node:process"
 
-import { parseWorktreePorcelain } from "../../shared/worktree-porcelain.ts"
+import { parseWorktreePorcelain } from "./worktree-porcelain.ts"
 
 const OWNER_FILE = "owner.pid"
 const BRANCH_PREFIX = "harness-replay/"

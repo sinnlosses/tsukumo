@@ -22,7 +22,7 @@ type SettingGroupHeading = {
 export const SETTING_GROUP_HEADING = {
   "custom-color": { label: "カスタムの色", note: "地・領域・字の3色を 16 進で決める" },
   backdrop: { label: "背景とパネル", note: "背景の絵とパネルの重なり方" },
-  hub: { label: "セッションのサイドバー", note: "左に並べるセッションの行。ハブの画面と共通" },
+  hub: { label: "セッションのサイドバー", note: "左に並べるセッションの行" },
   "background-model": {
     label: "裏方のモデル",
     note: "画面の小さな文を作るモデル。既定のままでよい",

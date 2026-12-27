@@ -21,10 +21,6 @@ describe("sessionSidebarPlacementOf", () => {
     expect(placementAt({ viewportWidth: 1000, folded: true }).kind).toBe("overlay")
   })
 
-  it("格子の iframe の中では置かない", () => {
-    expect(placementAt({ embedded: true })).toEqual({ kind: "none" })
-  })
-
   it("幅は 240px から 480px まで、会話の画面に 761px を残す範囲に収める", () => {
     expect(widthAt(1440, 320)).toEqual({ now: 320, min: 240, max: 480 })
     expect(widthAt(1440, 100)).toMatchObject({ now: 240 })
@@ -37,7 +33,7 @@ describe("sessionSidebarPlacementOf", () => {
 describe("conversationTierOf", () => {
   it("並べていなければビューポートの幅で決める", () => {
     const tierAt = (viewportWidth: number): string =>
-      conversationTierOf(viewportWidth, { kind: "none" })
+      conversationTierOf(viewportWidth, { kind: "folded" })
 
     expect([760, 761, 1100, 1101].map(tierAt)).toEqual(["phone", "rail", "rail", "wide"])
   })
@@ -58,7 +54,6 @@ type PlacementInput = Parameters<typeof sessionSidebarPlacementOf>[0]
 
 function placementAt(change: Partial<PlacementInput>): SessionSidebarPlacement {
   return sessionSidebarPlacementOf({
-    embedded: false,
     viewportWidth: 1440,
     folded: false,
     drawerOpen: false,

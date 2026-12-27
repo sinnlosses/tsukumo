@@ -6,7 +6,7 @@ import {
 } from "../../../src/shared/session/gear-preference.ts"
 
 describe("gearPreferenceChangeSchema", () => {
-  it("ハブのサイドバーの幅は範囲の外を上下どちらの側でも書き込みで受け取らない", () => {
+  it("セッションのサイドバーの幅は範囲の外を上下どちらの側でも書き込みで受け取らない", () => {
     const accepts = (value: number) =>
       gearPreferenceChangeSchema.safeParse({ field: "hubListWidth", value }).success
     expect(accepts(HUB_LIST_WIDTH_RANGE.min - 1)).toBe(false)

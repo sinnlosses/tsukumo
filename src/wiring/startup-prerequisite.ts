@@ -51,7 +51,7 @@ export async function checkStartupPrerequisites(
   // 理由に `pnpm run build` を添える（無いと、起動できない側は何を打てばよいか分からない）。
   // fake driver はプラグインを載せないので見ない。
   const { built, workflowPlugin } = await readStartupPrerequisites({
-    readBundle: () => readUiBundle("room"),
+    readBundle: () => readUiBundle(),
     checkPlugin: () => {
       const { driver } = config
       switch (driver.kind) {

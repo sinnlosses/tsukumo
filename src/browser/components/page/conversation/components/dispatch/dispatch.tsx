@@ -1,15 +1,13 @@
 // 入力欄一式（<Composer>）。
-// 答え待ちの枠の色・ハブの格子へ渡す状態の語・タブの知らせはここが出す。
+// 答え待ちの枠の色・タブの知らせはここが出す。
 
 import { useRef, type ReactElement } from "react"
 
 import {
   hasInquiry,
   newestTurnResultOf,
-  roomStatusOf,
 } from "../../../../../../shared/session/conversation-moment.ts"
 import { useExternalSync } from "../../../../../hooks/use-external-sync.ts"
-import { GRID_ROOM_STATUS_MESSAGE_KIND, toGrid } from "../../../../../lib/grid-key.ts"
 import { useSession } from "../../../../../stores/session.ts"
 import { VStack } from "../../../../ui/v-stack/v-stack.tsx"
 import { viewNoticeOf } from "../../domain/view-notice.ts"
@@ -50,14 +48,6 @@ export function Dispatch(): ReactElement {
       void dispatch.host.noticeView({ notice: { kind: "raise", event } })
     }
   }, [pendingActive, newestResult, dispatch])
-
-  const roomStatus = roomStatusOf({ pendingActive, newestResult })
-  const awaitingHello = useSession((session) => session.generation === 0)
-  useExternalSync(() => {
-    if (!awaitingHello) {
-      toGrid({ kind: GRID_ROOM_STATUS_MESSAGE_KIND, status: roomStatus })
-    }
-  }, [roomStatus, awaitingHello])
 
   return (
     <VStack

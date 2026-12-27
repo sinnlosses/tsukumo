@@ -1,4 +1,4 @@
-// セッション1つの行（顔と3段）と、行の右上の ⋯、部屋の画面がまだ無い行（起動中・起動に失敗）。本体のサイドバーとハブのサイドバーの両方が描く。
+// セッション1つの行（顔と3段）と、行の右上の ⋯、会話の画面がまだ無い行（起動中・起動に失敗）。
 // 値と呼び先だけを受け、store を読まない。
 // 行の器の `data-status` が状態の色 `--room-tone` を決め、顔の枠と状態の図柄が同じ色を読む。
 // 差し色は行の器の `--room-accent` に流し、吹き出しと「続き」の地が読む。
@@ -10,7 +10,6 @@ import type { RoomStatus } from "../../../../../../shared/session/conversation-m
 import type { WorkSegmentState } from "../../../../../../shared/session/work-segment.ts"
 import { ROOM_STATUS_MARKS } from "../../../../../domain/room-status-mark.ts"
 import { useResizeObservedRef } from "../../../../../hooks/use-observed-ref.ts"
-import { Button } from "../../../../ui/button/button.tsx"
 import { Menu, type MenuSection } from "../../../../ui/menu/menu.tsx"
 import { RowButton } from "../../../../ui/row-button/row-button.tsx"
 import { Spinner } from "../../../../ui/spinner/spinner.tsx"
@@ -32,8 +31,6 @@ export type SessionRowProgress =
 
 export type SessionRowProps = {
   readonly number: number
-  /** 番号の札へそのまま載せる印。 */
-  readonly numberAttributes?: Readonly<Record<`data-${string}`, string>>
   readonly name: string
   /** 空なら出さない。 */
   readonly place: string
@@ -107,9 +104,7 @@ export function SessionRow(props: SessionRowProps): ReactElement {
             <span className={styles["head-text"]}>
               <span className={styles["room-title"]}>
                 <span className={styles["number-slot"]}>
-                  <span className={styles["room-number"]} {...props.numberAttributes}>
-                    {props.number}
-                  </span>
+                  <span className={styles["room-number"]}>{props.number}</span>
                 </span>
                 <span className={styles["room-name"]}>{props.name}</span>
               </span>
@@ -201,25 +196,19 @@ export function RowMenu(props: {
 }
 
 /**
- * 部屋の画面がまだ無い行（起動中・起動に失敗）。押しても開かない。
+ * 会話の画面がまだ無い行（起動中・起動に失敗）。押しても開かない。
  * 顔の場所に起動中の輪か失敗の図柄を置き、1段目に作業ツリー名と状態の語、その下に段の字か理由を出す。
  */
-export function SlotRow(
-  props: {
-    readonly name: string
-    readonly label: string
-    readonly note: string
-    readonly cwd: string
-    readonly menu: readonly MenuSection[]
-    /** 操作を送っているあいだ、⋯ と「ログを開く」を押せなくする。 */
-    readonly busy: boolean
-  } & (
-    | { readonly status: "starting" }
-    /** `onOpenLog` が無ければ「ログを開く」を出さない。 */
-    | { readonly status: "failed"; readonly onOpenLog?: () => void }
-  ),
-): ReactElement {
-  const onOpenLog = props.status === "failed" ? props.onOpenLog : undefined
+export function SlotRow(props: {
+  readonly status: "starting" | "failed"
+  readonly name: string
+  readonly label: string
+  readonly note: string
+  readonly cwd: string
+  readonly menu: readonly MenuSection[]
+  /** 操作を送っているあいだ、⋯ を押せなくする。 */
+  readonly busy: boolean
+}): ReactElement {
   return (
     <div
       className={styles["slot-row"]}
@@ -241,23 +230,7 @@ export function SlotRow(
           <span className={styles["slot-name"]}>{props.name}</span>
           <RowStatus mark="" label={props.label} />
         </span>
-        <span className={styles["slot-note"]}>
-          <span className={styles["slot-note-text"]}>{props.note}</span>
-          {onOpenLog !== undefined && (
-            <Button
-              variant="ghost"
-              size="label"
-              pressed="none"
-              disabled={props.busy}
-              disclosure={{ kind: "none" }}
-              ariaLabel={`${props.name}のログを開く`}
-              className={styles["open-log"]}
-              onClick={onOpenLog}
-            >
-              ログを開く
-            </Button>
-          )}
-        </span>
+        <span className={styles["slot-note"]}>{props.note}</span>
       </span>
       <RowMenu label={`${props.name}の操作`} sections={props.menu} busy={props.busy} />
     </div>

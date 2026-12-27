@@ -1,6 +1,4 @@
 // ポートで listen しているプロセスを lsof で引く、という概念1つを持つ。
-// 動いている tsukumo を数え上げて止める道具と、動いている部屋を格子に並べる道具の
-// 両方が同じ探し方を要るので、ここに1つだけ置く。
 
 import { execFileSync } from "node:child_process"
 

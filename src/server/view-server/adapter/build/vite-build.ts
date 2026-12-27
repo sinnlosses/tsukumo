@@ -12,9 +12,7 @@ import { stripVTControlCharacters } from "node:util"
 
 import { clipText } from "../../../../shared/utils/clip-text.ts"
 import { bundledFilePath } from "../../../adapter/bundled-path.ts"
-import { type UiTarget, viteModeArguments } from "./ui-target.ts"
 
-/** Vite の設定ファイル。対象（`UI_TARGETS`）を mode で選ぶ。 */
 export const VITE_CONFIG_RELATIVE_PATH: readonly string[] = ["vite.config.ts"]
 
 /** `vite` の CLI の実体（`node_modules/.bin/vite` が指す先）。 */
@@ -37,7 +35,7 @@ const FAILURE_REASON_MAX_CHARS = 2000
 export type ViteBuildFailure = { readonly kind: "failed"; readonly reason: string }
 
 /**
- * `sourceDir` にある `target` の入口を `vite build` で `outDir` へまとめる。
+ * `sourceDir` にある入口を `vite build` で `outDir` へまとめる。
  * うまくいったら `undefined`、だめなら `vite build` が書いた理由を持った結果を返す。
  *
  * 失敗しても `outDir` には手を触れないので、前に置いた成果物はそのまま残る
@@ -45,7 +43,6 @@ export type ViteBuildFailure = { readonly kind: "failed"; readonly reason: strin
  * `vite build` が出し先を空にするのは、組み立てが通って書き出す直前だけ。
  */
 export function runViteBuild(
-  target: UiTarget,
   sourceDir: string,
   outDir: string,
 ): Promise<ViteBuildFailure | undefined> {
@@ -58,7 +55,6 @@ export function runViteBuild(
         sourceDir,
         "--config",
         bundledFilePath(...VITE_CONFIG_RELATIVE_PATH),
-        ...viteModeArguments(target),
         "--outDir",
         outDir,
       ],

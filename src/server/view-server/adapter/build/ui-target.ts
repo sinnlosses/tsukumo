@@ -1,7 +1,5 @@
-// ブラウザ側を組み立てる対象の表。Vite の設定・組み立て・読み込みが同じ表から名前と出し先を引く。
+// ブラウザ側の組み立ての入口と出す名前。Vite の設定・組み立て・読み込みが同じ値を引く。
 // Vite の設定ファイルも import するので、node の組み込み以外を読まず純粋に保つ。
-
-export type UiTarget = "room" | "hub"
 
 type UiTargetFiles = {
   /** `src/browser/` からの入口。 */
@@ -13,19 +11,9 @@ type UiTargetFiles = {
   readonly builtDir: readonly string[]
 }
 
-export const UI_TARGETS = {
-  room: { entry: "main.tsx", script: "ui.js", style: "main.css", builtDir: ["dist", "browser"] },
-  hub: { entry: "hub.tsx", script: "hub.js", style: "hub.css", builtDir: ["dist", "hub"] },
-} as const satisfies Record<UiTarget, UiTargetFiles>
-
-const HUB_MODE = "hub"
-
-/** Vite の mode から対象を引く。`hub` 以外（組み立ての既定 `production`・開発サーバの `development`）は部屋。 */
-export function uiTargetOfMode(mode: string): UiTarget {
-  return mode === HUB_MODE ? "hub" : "room"
-}
-
-/** `vite build` に足す mode の引数。部屋は足さず、既定の mode のまま組む。 */
-export function viteModeArguments(target: UiTarget): readonly string[] {
-  return target === "hub" ? ["--mode", HUB_MODE] : []
-}
+export const UI_TARGET = {
+  entry: "main.tsx",
+  script: "ui.js",
+  style: "main.css",
+  builtDir: ["dist", "browser"],
+} as const satisfies UiTargetFiles

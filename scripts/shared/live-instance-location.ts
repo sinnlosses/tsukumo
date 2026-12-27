@@ -21,24 +21,18 @@ export function readInstanceLocation(path: string): InstanceLocation | undefined
   }
 }
 
-/** 所在のファイルの保存先 `dir` の中で、書いたプロセスがまだ生きているものだけ。 */
-export function readLiveInstanceLocations(dir: string): readonly InstanceLocation[] {
-  return listFileNames(dir)
-    .flatMap((name) => readInstanceLocation(join(dir, name)) ?? [])
-    .filter((location) => isProcessAlive(location.pid))
-}
-
 /**
- * `readLiveInstanceLocations` のうち、書いたプロセスが `port` で実際に待ち受けているものだけ。
+ * 所在のファイルの保存先 `dir` の中で、書いたプロセスが生きていて `port` で実際に待ち受けているものだけ。
  * 消し損ねたファイルの pid が別のプロセスに再利用されると、pid の生存だけでは見分けられない。
  */
 export function readServingInstanceLocations(
   dir: string,
   listenerAt: (port: number) => Listener | undefined = findListener,
 ): readonly InstanceLocation[] {
-  return readLiveInstanceLocations(dir).filter(
-    (location) => listenerAt(location.port)?.pid === location.pid,
-  )
+  return listFileNames(dir)
+    .flatMap((name) => readInstanceLocation(join(dir, name)) ?? [])
+    .filter((location) => isProcessAlive(location.pid))
+    .filter((location) => listenerAt(location.port)?.pid === location.pid)
 }
 
 function listFileNames(dir: string): readonly string[] {

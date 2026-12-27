@@ -11,7 +11,6 @@ export function SessionSidebarOpener(): ReactElement {
   const placement = useSessionSidebar((state) => state.placement)
   const awaiting = useSessionOverview((state) => awaitingCountOf(state.overviews ?? []))
   switch (placement.kind) {
-    case "none":
     case "beside":
       return <></>
     case "folded":

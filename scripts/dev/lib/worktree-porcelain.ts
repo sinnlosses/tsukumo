@@ -6,8 +6,6 @@ export type PorcelainWorktree = {
   readonly branch?: string
   readonly detached: boolean
   readonly locked: boolean
-  readonly bare: boolean
-  readonly prunable: boolean
 }
 
 const BRANCH_REF_PREFIX = "refs/heads/"
@@ -27,8 +25,6 @@ export function parseWorktreePorcelain(output: string): readonly PorcelainWorktr
           : {}),
         detached: hasField(fields, "detached"),
         locked: hasField(fields, "locked"),
-        bare: hasField(fields, "bare"),
-        prunable: hasField(fields, "prunable"),
       },
     ]
   })

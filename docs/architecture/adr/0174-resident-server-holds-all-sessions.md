@@ -11,7 +11,7 @@
 - **部屋ごとにサーバ・claude の子・描画が重なる。** 部屋1つが tsukumo のプロセス1つで、ハブはその部屋を iframe で丸ごと描く。2部屋とハブで物理フットプリントの計が 2424MB になり、うち 1283MB がハブのタブの描画だった（下の「計測」）
 - **部屋どうしの調停を、ホームの下の錠と占有のファイルで行っている。** 使用中のセッション・Beads の読み取りの共有・雑談の定着・推薦の問い合わせが、別々のプロセスのあいだで競合しないように、ファイルの錠と書き置きを使う（論点 8 の表）
 - **ハブは会話を読まないので、横断の機能が狭い。** 答え待ちの問いにハブからその場で答えることができず、部屋が `postMessage` で渡す様子の範囲に縛られる（ADR 0152 論点 1）
-- **フォーカスとキーが iframe をまたぐ。** 部屋からハブへキーを中継する知らせ（`src/browser/lib/grid-key.ts`）と、中継を整える前後の分岐が要る
+- **フォーカスとキーが iframe をまたぐ。** 部屋からハブへキーを中継する知らせ（`src/browser/lib/` の `grid-key.ts`）と、中継を整える前後の分岐が要る
 - **寿命が2つある。** 部屋の寿命とハブの寿命の決めごとが ADR 0110・0126・0157 で揺れ、ハブの外の部屋・ハブが起こした部屋の区別も要る
 
 ## 利用者が決めたこと（2026-12-26）
@@ -52,7 +52,7 @@ Beads の dolt（1454MB）は部屋の数に比例しないので計から外し
 | 3    | セッションの印と部屋の名前はポートから決まる        | `session-mark.ts` の `sessionTag`、`screen-nav/domain/room.ts`                   | 目印はポート番号、部屋の名前はポートの並びの色の名前。全セッションが同じポートなら目印が重なる                                                                    |
 | 3    | ファイルを開く操作はプロセスの cwd に頼る           | `src/server/host/adapter/` の `orca-host.ts` の `openFile`                       | 相対パスを `process.cwd()` から解く                                                                                                                               |
 | 4    | 接続は1つのセッションに固定されている               | `rpc/session-socket.ts`、`src/shared/contract/frame.ts`、`src/shared/frame.ts`   | 全接続が同じ `CommandSession` を持ち、`hello` はセッションを名乗らない。`frame.subscribe` の名前と `hello` の封筒は版をまたいで変えない。`PROTOCOL_VERSION` は 82 |
-| 4    | 行の様子はブラウザが作る                            | `work-strip/domain/grid-room-digest.ts`、`src/browser/lib/grid-key.ts`           | 部屋が stores から様子（`GridRoomDigest`）を作り、`postMessage` でハブへ送る                                                                                      |
+| 4    | 行の様子はブラウザが作る                            | `work-strip/domain/grid-room-digest.ts`、`src/browser/lib/` の `grid-key.ts`     | 部屋が stores から様子（`GridRoomDigest`）を作り、`postMessage` でハブへ送る                                                                                      |
 | 4    | ブラウザの覚えはオリジンごと                        | `src/browser/utils/local-preference.ts`                                          | 今は部屋（ポート）ごとに分かれる                                                                                                                                  |
 | 5    | ハブの規模                                          | `wc -l`                                                                          | サーバ `scripts/hub/` が 4,774行、ページ `src/browser/components/page/hub/` が 4,813行、テストが約 7,600行                                                        |
 | 6    | `--dev` が取り込むのは画面の改修だけ                | `view-delivery.ts` の `deliverUiWithLazyDevServer`                               | `src/browser/` の変更で Vite を差し込み、サーバ側の変更では上げ直しが要る                                                                                         |
@@ -123,7 +123,7 @@ Beads の dolt（1454MB）は部屋の数に比例しないので計から外し
 - 全面の代わりに、サイドバーを畳んで会話画面を窓いっぱいにする操作を置く（見た目とキーは画面の段で正典の子に書く）
 - 作業ツリーの操作の口は常駐のサーバの `POST` に移し、今の守り（起動トークン・`Origin` がページ自身のオリジンであること・パスを git の作業ツリーの一覧との一致で確かめること。ADR 0157 論点 7）をそのまま持つ。作業ツリーを作り終えたら、その作業ツリーで新しいセッションを台帳に加える
 - 部屋の無い作業ツリーの行は「セッションの無い作業ツリー」の行になり、そこから新しいセッションを始める
-- ハブのページのキーと遷移の表（`docs/architecture/screen-design/hub-page.md`）は、格子の行と列を除いて引き継ぐ
+- ハブのページのキーと遷移の表（`docs/architecture/screen-design/` の `hub-page.md`）は、格子の行と列を除いて引き継ぐ
 
 ### 論点 6: 版の扱い — 常駐は本体のチェックアウトで動き、ほかのチェックアウトは開発用のインスタンスとして前面で動く
 
@@ -178,7 +178,7 @@ Beads の dolt（1454MB）は部屋の数に比例しないので計から外し
 - `docs/architecture/chat-mode/mode-and-switch.md`（プロセスが覚える直前のセッション・迎えの挨拶）と `docs/architecture/chat-mode/consolidation.md`（作業ツリーごとに並ぶ tsukumo を錠の理由にした段）
 - `docs/requirements/session-restore-condition.md`「別のウィンドウで使用中のセッション」（論点 8）
 - `docs/glossary/runtime-and-claude-code.md` の「部屋」「ハブ」「チェックアウト」の項
-- `docs/architecture/screen-design/hub-page.md`（本体のページの正典の子に改める）
+- `docs/architecture/screen-design/` の `hub-page.md`（本体のページの正典の子に改める）
 - `README.md`・`docs/readme/development.md` の `tsukumo-hub` と `pnpm run dev` の説明
 - コードのコメントにある同じ前提（`session-manager.ts`・`session-manager-port.ts`・`sdk-driver.ts`・`session-claim-file.ts`・`room.ts`・`session-mark.ts`）
 

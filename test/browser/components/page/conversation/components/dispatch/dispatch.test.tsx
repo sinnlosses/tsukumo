@@ -5,8 +5,6 @@ import { afterEach, describe, expect, it, vi } from "vitest"
 import { Dispatch } from "../../../../../../../src/browser/components/page/conversation/components/dispatch/dispatch.tsx"
 import { useComposerDraft } from "../../../../../../../src/browser/components/page/conversation/stores/composer-draft.ts"
 import { useInquiryDraft } from "../../../../../../../src/browser/components/page/conversation/stores/inquiry-draft.ts"
-import { GRID_ROOM_STATUS_MESSAGE_KIND } from "../../../../../../../src/browser/lib/grid-key.ts"
-import { useSession } from "../../../../../../../src/browser/stores/session.ts"
 import type { NoticeEvent } from "../../../../../../../src/shared/contract/host.ts"
 import type { SessionEvent } from "../../../../../../../src/shared/session/session-event.ts"
 import { applySessionEvent } from "../../../../../../../src/shared/session/session-fold.ts"
@@ -16,16 +14,12 @@ import {
 } from "../../../../../../../src/shared/session/session-state.ts"
 import { reportEvent } from "../../../../../../fixture/report-event.ts"
 import { requestEvent } from "../../../../../../fixture/session-event.ts"
-import { requestRecord, workPlanRecord } from "../../../../../../fixture/session-record.ts"
-import { embedInGrid } from "../../../../../grid-parent.ts"
 import { createTestQueryClient } from "../../../../../query-client.tsx"
 import {
   advanceState,
   type CommandSpy,
   putSession,
-  putState,
   type SentCommand,
-  stateWith,
 } from "../../../../../session-store.ts"
 
 afterEach(() => {
@@ -158,51 +152,5 @@ describe("Dispatch", () => {
     })
 
     expect(viewNoticesIn(sent)).toEqual([])
-  })
-
-  it("格子の iframe の中では、状態の語が替わるたびに1回だけ、語だけを格子へ渡す", () => {
-    const grid = embedInGrid()
-    const pending = [
-      { kind: "permission", id: "ask-1", toolName: "Bash", input: {}, askedAt: 0 },
-    ] as const satisfies SessionState["pending"]
-    const running = { kind: "running", startedAt: 0 } as const
-    renderDispatch({ pending })
-    const advance = (patch: Partial<SessionState>): void => {
-      act(() => {
-        putState(stateWith(patch))
-      })
-    }
-    advance({ pending, turn: running, records: [requestRecord()] })
-    advance({ turn: running, records: [requestRecord()] })
-    advance({ turn: running, records: [requestRecord(), workPlanRecord({ current: 1 })] })
-
-    expect(grid.received()).toEqual([
-      { kind: GRID_ROOM_STATUS_MESSAGE_KIND, status: "awaiting-answer" },
-      { kind: GRID_ROOM_STATUS_MESSAGE_KIND, status: "working" },
-    ])
-  })
-
-  it("格子の iframe の中では、最初の hello が届くまで状態の語を渡さない", () => {
-    const grid = embedInGrid()
-    act(() => {
-      useSession.setState(useSession.getInitialState(), true)
-    })
-    render(
-      <QueryClientProvider client={createTestQueryClient()}>
-        <Dispatch />
-      </QueryClientProvider>,
-    )
-
-    expect(grid.received()).toEqual([])
-
-    const done = [requestEvent(), reportEvent(), COMPLETED].reduce(
-      (state, event) => applySessionEvent(state, event, 0),
-      INITIAL_SESSION_STATE,
-    )
-    act(() => {
-      putState(done)
-    })
-
-    expect(grid.received()).toEqual([{ kind: GRID_ROOM_STATUS_MESSAGE_KIND, status: "done" }])
   })
 })

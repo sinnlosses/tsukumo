@@ -5,7 +5,7 @@ import { existsSync, readFileSync, realpathSync, statSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join, resolve, sep } from "node:path"
 
-import { parseWorktreePorcelain } from "../../shared/worktree-porcelain.ts"
+import { parseWorktreePorcelain } from "./worktree-porcelain.ts"
 
 /** これより長く触られていない木を、放っておかれたとみなす。撮り比べの最中の木を消さないための猶予。 */
 const ABANDONED_AFTER_MS = 3 * 60 * 60 * 1000

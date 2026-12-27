@@ -1,14 +1,15 @@
 # ハブのページを tsukumo の React と Astryx の部品で組み直し、地と字を部屋と同じトークンにして差し色を灰にする（2026-12-21）
 
-ステータス: 一部置き換え（→ 0174）
+ステータス: 置き換え済み（→ 0174）
 
 覆された決定:
 
+- 0174: ハブのページそのもの（決定の全体）。地と色と部品の高さは本体のサイドバーへ引き継ぎ、`docs/architecture/screen-design/session-sidebar.md`「地と色と部品の高さ」が持つ
 - 0174: ハブのサーバを `scripts/hub/` に残してページへ `HubSnapshot` を渡し、ハブは tsukumo の外の道具のままにすること（論点 2: サーバとページの境・論点 7: 位置づけ）。常駐のサーバが全セッションの要約を流し、ハブのページは本体のページへ吸収する
 
 **tsukumo-hub のページを、サーバが文字列で組む HTML から、`src/browser/` の2つ目の入口で組む React のページに替え、`src/browser/components/ui/` のラッパーと tsukumo のテーマ（`ThemeRoot`）で描く。ハブのサーバ（部屋の拾い上げ・起動・作業ツリー・tw・ログ）は `scripts/hub/` に残し、ページへは表示の形 `HubSnapshot` を JSON の口1つで渡す。地・面・字は部屋と同じトークン（`ground`・`surface`・`ink`）にし、ハブのページだけ `accent` を固定の灰 `#d9d9df` に差し替え、状態の色を本体の `state-*` に寄せる。ADR 0161 の寸法と字の段（12px・10px・9px）は保ち、Astryx の部品の高さを器ごとに上書きする。文字列のページを `/room-grid` に残したまま、並走の経路で6段に分けて育て、最後の段で差し替えて文字列のページを消す。**
 
-変えないもの: ハブは tsukumo の外の道具で、プロセスと寿命は `bin/tsukumo-hub` と `scripts/hub/` のサーバが持つ（ADR 0157 論点 3）・ハブのサーバは部屋のセッションにつながず会話を読まない、ハブのページは字を作らない（ADR 0152 論点 1）・表示の状態 `{ view, room }` と遷移の表とキー（ADR 0152 論点 2）・マスの iframe を 1600×900 で描いて縮める形（ADR 0153）・部屋との約束（`src/browser/lib/grid-key.ts` の知らせの種類）とブラウザに覚える鍵の名前（`tsukumo-hub-view`・`tsukumo-hub-room-statuses`・`tsukumo-hub-list-width`）・口ごとの鍵と送り手の守り（ADR 0157 論点 7）・起動トークン入りの URL をディスクに書かないこと（ADR 0110 決まっていること 7）・ADR 0161 の行の情報と配置（顔と3段・吹き出し2行と「続き」・1行の頭）・`@astryxdesign` を読めるのは `src/browser/components/ui/` だけという依存の規則（`.dependency-cruiser.cjs` の `astryx-reader`）。
+変えないもの: ハブは tsukumo の外の道具で、プロセスと寿命は `bin/tsukumo-hub` と `scripts/hub/` のサーバが持つ（ADR 0157 論点 3）・ハブのサーバは部屋のセッションにつながず会話を読まない、ハブのページは字を作らない（ADR 0152 論点 1）・表示の状態 `{ view, room }` と遷移の表とキー（ADR 0152 論点 2）・マスの iframe を 1600×900 で描いて縮める形（ADR 0153）・部屋との約束（`src/browser/lib/` の `grid-key.ts` の知らせの種類）とブラウザに覚える鍵の名前（`tsukumo-hub-view`・`tsukumo-hub-room-statuses`・`tsukumo-hub-list-width`）・口ごとの鍵と送り手の守り（ADR 0157 論点 7）・起動トークン入りの URL をディスクに書かないこと（ADR 0110 決まっていること 7）・ADR 0161 の行の情報と配置（顔と3段・吹き出し2行と「続き」・1行の頭）・`@astryxdesign` を読めるのは `src/browser/components/ui/` だけという依存の規則（`.dependency-cruiser.cjs` の `astryx-reader`）。
 
 ## 何が困っていたか
 
@@ -36,7 +37,7 @@
 | 1    | Vite の入口は1つ                                    | `vite.config.ts`                                                                                            | `rolldownOptions.input` は `main.tsx` だけ。`entryFileNames: "ui.js"`・`assetFileNames: "main[extname]"`・`cssCodeSplit: false`                                                                                  |
 | 1    | 本体は起動時に組み立て物を読む                      | `src/server/view-server/adapter/build/bundle.ts` の `readUiBundle`                                          | `dist/browser/` を読んでメモリに持つ。無ければ起動の前提不足、ソースの指紋が違えば知らせて続ける                                                                                                                 |
 | 1    | 画面どうしは import できない                        | `.dependency-cruiser.cjs` の `browser-feature-screen`                                                       | `scripts/shared/feature-registry.ts` の `browserScreens` の1つから別の1つは読めない。ハブの画面から `src/browser/components/page/conversation/domain/` に置く `tab-title-mark.ts` の `tabTitleMarkOf` は読めない |
-| 1    | `src/` は `scripts/` を読まない                     | `docs/architecture/directory.md`「`scripts/` の配置」                                                       | 向きは `scripts/` → `src/` だけ。`scripts/hub/` は `src/browser/lib/grid-key.ts` と `ROOM_STATUS_MARKS` を既に読んでいる                                                                                         |
+| 1    | `src/` は `scripts/` を読まない                     | `docs/architecture/directory.md`「`scripts/` の配置」                                                       | 向きは `scripts/` → `src/` だけ。`scripts/hub/` は `src/browser/lib/` の `grid-key.ts` と `ROOM_STATUS_MARKS` を既に読んでいる                                                                                   |
 | 2    | ページに焼き込む値に起動トークンが入る              | `scripts/hub/` にあった `room-grid-page.ts` の `buildRoomGridHtml`                                          | マスの iframe の `src` が部屋の所在の `url`（`?t=<起動トークン>` 付き）                                                                                                                                          |
 | 3    | ⋯ のメニューに見出しの組とキーの添え字が要る        | `src/browser/components/ui/menu/menu.tsx` の `Menu`、`pnpm exec astryx component MoreMenu --props`          | ラッパーは区切りの線（`separatorBefore`）だけを持つ。Astryx の `MoreMenu` の `items` は見出しつきの組（`type: "section"`・`title`）を受け、項目は後ろに置く中身（`endContent`）を受ける                          |
 | 3    | ダイアログとメニューの作法は ADR 0157 論点 6 のまま | Astryx の `Dialog`・`DropdownMenu` の実装                                                                   | `Dialog` は `showModal()`、`DropdownMenu` は `popover` で出す                                                                                                                                                    |
@@ -140,17 +141,17 @@ type HubAddRoomChoices = {
 | --------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
 | `revision`                              | 子の今の版。起動中の行があるあいだ、版の口と比べて読み直しを決める                                                                       |
 | `stopAllRoomPorts`                      | 「全部止めて終わる」で止まる部屋（ハブが起こした子）の port                                                                              |
-| `rooms`                                 | 番号の順（`scripts/hub/room-group.ts` の `roomsInNumberOrder`）。格子のマスと 1〜9 のキーの並び                                          |
+| `rooms`                                 | 番号の順（`scripts/hub/` の `room-group.ts` の `roomsInNumberOrder`）。格子のマスと 1〜9 のキーの並び                                    |
 | `HubRoom.url`                           | 起動トークン入りの部屋の URL。ページのメモリにだけ置く                                                                                   |
-| `HubRoom.place`・`detail`               | `scripts/hub/room-label.ts` の `roomPlace`・`roomDetail` が作る字                                                                        |
+| `HubRoom.place`・`detail`               | `scripts/hub/` の `room-label.ts` の `roomPlace`・`roomDetail` が作る字                                                                  |
 | `HubRoom.owner`                         | ハブが起こした部屋は操作の宛先の子の番号と、確認の文に使う作業ツリー名を持つ。外の部屋は持たない                                         |
 | `HubGroup.rows`                         | `groupRows` の順                                                                                                                         |
 | `HubWorktreeRef.place`                  | ホームを `~` にしたパス。削除のダイアログの導入文に使う                                                                                  |
 | `HubWorktreeRef.removal`                | ⋯ のメニューに出す削除の項目。`none` は出さない、`remove` は「作業ツリーを削除…」、`stop-and-remove` は「部屋を止めて作業ツリーを削除…」 |
-| `starting`・`failed` の `note`・`label` | `scripts/hub/room-slot.ts` の `STARTING_STEPS`・`FAILED_REASONS` の語                                                                    |
+| `starting`・`failed` の `note`・`label` | `scripts/hub/` の `room-slot.ts` の `STARTING_STEPS`・`FAILED_REASONS` の語                                                              |
 | `HubAddRoomChoices`                     | 追加のダイアログの選択肢。パスの字は `~` にして渡し、ページはホームを知らない                                                            |
 
-- 口: `GET /room-grid/snapshot?t=<鍵>`。`scripts/hub/room-grid.ts` の `HUB_ROUTES` に `sender: "key"` で足し、`cache-control: no-store`・`referrer-policy: no-referrer` で返す
+- 口: `GET /room-grid/snapshot?t=<鍵>`。`scripts/hub/` の `room-grid.ts` の `HUB_ROUTES` に `sender: "key"` で足し、`cache-control: no-store`・`referrer-policy: no-referrer` で返す
 - ページの殻 `GET /room-grid?t=<鍵>` はデータを持たない（`<div>`・組み立て物の `<script>` と `<link>`・歯車の色の `<html style>` だけ）
 - 組み立て物 `GET /room-grid/assets/<名前>` は鍵を求めない。中身は `dist/hub/` と同じバイトで秘密を持たず、入口が `import()` で分けたチャンクを相対の URL で読むので、クエリの鍵を運べない。配る名前は組み立て物の表にあるものだけ（本体の `writeBundledAsset` と同じ）
 
@@ -176,16 +177,16 @@ type HubAddRoomChoices = {
 **採る: 上の「データの形」。ページは開いたとき・受けられた操作のあと・「↻」・起動中の行があるあいだ版が変わったときに snapshot を読み直し、丸ごと差し替える。**
 
 - 鍵はページが自分の URL の `t` から読み、ログ・storage・組み立て物に出さない。起動トークン入りの `url` は snapshot の JSON とページのメモリにだけ載り、ディスクに書かない（ADR 0110 決まっていること 7 を保つ）
-- 口の表（パスとクエリの名前）はページも組むので、`scripts/hub/room-grid.ts` の `HUB_ROUTES` のパスと `PORT_QUERY_NAME`・`CHILD_QUERY_NAME` をハブの画面の `domain/` へ移し、`scripts/hub/room-grid.ts` がそれを読む（`src/browser/lib/grid-key.ts` と同じ向き）。鍵と送り手の照合はサーバに残す
+- 口の表（パスとクエリの名前）はページも組むので、`scripts/hub/` の `room-grid.ts` の `HUB_ROUTES` のパスと `PORT_QUERY_NAME`・`CHILD_QUERY_NAME` をハブの画面の `domain/` へ移し、`scripts/hub/` の `room-grid.ts` がそれを読む（`src/browser/lib/` の `grid-key.ts` と同じ向き）。鍵と送り手の照合はサーバに残す
 - 語の表（`STARTING_STEPS`・`FAILED_REASONS`）は端末の出力（`scripts/hub/` にあった `grid-launch.ts`）も読むので `scripts/hub/` に残し、snapshot には語で載せる
 - iframe は port を鍵に描くので、snapshot を差し替えても変わらない部屋は読み直されない（今は操作のたびに `location.replace` で全部の部屋を読み直す）
 - 作業ツリーの様子は今の `worktree-states` の口のまま、見えているあいだ30秒おき・見えるようになったとき・操作のあとに読む
 - ページだけが持つ状態は port を鍵にする。表示 `{ view, room }`（今の `nextView` の表を純粋な関数にしてハブの画面の `domain/` へ）・部屋から届いた状態の語と未読・様子（セリフ。メモリにだけ持つ）・キーの中継の有無・作業ツリーの様子・開いているダイアログ（判別合併型1つ）
-- 部屋からの知らせ（準備・状態・様子・キー・切り替え）とハブから部屋への知らせ（様子の求め・開いた知らせ）は、`src/browser/lib/grid-key.ts` の種類のまま、送り主が自分の iframe か確かめてから受ける
+- 部屋からの知らせ（準備・状態・様子・キー・切り替え）とハブから部屋への知らせ（様子の求め・開いた知らせ）は、`src/browser/lib/` の `grid-key.ts` の種類のまま、送り主が自分の iframe か確かめてから受ける
 
 採らない:
 
-- 生の部屋と作業ツリー（`RoomSlot`・`RepositoryWorktrees`・レーン・消せるパス・ホーム）を渡し、ページが群と番号を組む。`src/` は `scripts/` を読めないので、`scripts/hub/room-group.ts` の群と番号の規則と作業ツリーの型を `src/browser/` へ移すことになり、番号を使う端末の出力と打ち直し（`gridRoomPorts`）のサーバもそれを読む。ログのパス・pid などページが描かない欄が境を越え、`~` の置き換えをページでもう一度書く
+- 生の部屋と作業ツリー（`RoomSlot`・`RepositoryWorktrees`・レーン・消せるパス・ホーム）を渡し、ページが群と番号を組む。`src/` は `scripts/` を読めないので、`scripts/hub/` の `room-group.ts` の群と番号の規則と作業ツリーの型を `src/browser/` へ移すことになり、番号を使う端末の出力と打ち直し（`gridRoomPorts`）のサーバもそれを読む。ログのパス・pid などページが描かない欄が境を越え、`~` の置き換えをページでもう一度書く
 - 初めの値を HTML に焼き、読み直しだけ JSON の口で受ける。同じ形を2つの経路で運ぶ
 
 ### 論点 3: 部品の対応 — 本体のラッパーで組み、ハブにしか使わない部品はハブの画面に置く
@@ -283,7 +284,7 @@ type HubAddRoomChoices = {
 
 ### 直さない文書
 
-- `docs/glossary/runtime-and-claude-code.md`「ハブ」の英語識別子の行（置き場 `scripts/hub/`）: 今はページもまだ `scripts/hub/` にある。ページの置き場ができる段①の変更と同じ変更で直す
+- `docs/glossary/runtime-and-claude-code.md` にあったハブの項目の、英語識別子の行（置き場 `scripts/hub/`）: 今はページもまだ `scripts/hub/` にある。ページの置き場ができる段①の変更と同じ変更で直す
 - `docs/architecture/directory.md`「`scripts/` の配置」の `hub/`: サーバは `scripts/hub/` に残るので変わらない
 - `docs/architecture/conversation-safety.md` のハブのログ: サーバの仕事なので変わらない
 

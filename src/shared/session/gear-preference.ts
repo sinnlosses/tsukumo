@@ -1,4 +1,4 @@
-// 歯車で選ぶ見た目と演出の6つ（地・領域・字の色、背景の暗さ・パネルのぼかし・濃さ、書き上げる演出の速さ、動きを減らす、起動するスキル、ハブのサイドバーの既定の幅）。
+// 歯車で選ぶ見た目と演出の6つ（地・領域・字の色、背景の暗さ・パネルのぼかし・濃さ、書き上げる演出の速さ、動きを減らす、起動するスキル、セッションのサイドバーの既定の幅）。
 // 覚え先は `state.json` の最上位の6欄で、欄ごとに読み、読めない欄だけ同梱の既定へ畳む（ほかの欄は読んだ値のまま）。
 // 欄の中も項ごとに畳む（色の1色・調整の1項が壊れていても、ほかの項は生かす）。
 
@@ -69,7 +69,7 @@ export type MotionPreference = (typeof MOTION_PREFERENCES)[number]
 
 const DEFAULT_MOTION_PREFERENCE: MotionPreference = "system"
 
-/** ハブのサイドバーの既定の幅（px）の範囲。ハブは覚えた幅が無いときにこの幅で出る。 */
+/** セッションのサイドバーの既定の幅（px）の範囲。つまみで動かした幅は覚えず、開き直すとこの幅の設定で出る。 */
 export const HUB_LIST_WIDTH_RANGE = { min: 240, max: 480 } as const
 
 const DEFAULT_HUB_LIST_WIDTH = 320
@@ -86,7 +86,7 @@ export type GearPreferences = {
 
 export type GearPreferenceField = keyof GearPreferences
 
-/** `localStorage` の古い鍵から写す欄。ハブの幅は最初から `state.json` にあり、写すものが無い。 */
+/** `localStorage` の古い鍵から写す欄。サイドバーの幅は最初から `state.json` にあり、写すものが無い。 */
 export type LegacyGearPreferenceField = Exclude<GearPreferenceField, "hubListWidth">
 
 /** 同梱の既定。覚えた値が無い・読めない・知らない値の欄だけ、ここへ畳む。 */

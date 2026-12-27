@@ -142,7 +142,7 @@
           },
           {
             "name": "fetch",
-            "message": "fetch を呼ぶのは browser/stores/rpc.ts とハブのページの stores/hub-request.ts だけ"
+            "message": "fetch を呼ぶのは browser/stores/rpc.ts だけ"
           }
         ],
         "no-restricted-properties": [
@@ -165,7 +165,7 @@
           {
             "object": "globalThis",
             "property": "fetch",
-            "message": "fetch を呼ぶのは browser/stores/rpc.ts とハブのページの stores/hub-request.ts だけ"
+            "message": "fetch を呼ぶのは browser/stores/rpc.ts だけ"
           },
           { "object": "window", "property": "fetch" },
           { "object": "self", "property": "fetch" },
@@ -406,10 +406,7 @@
     },
     {
       // fetch を許す
-      "files": [
-        "src/browser/stores/rpc.ts",
-        "src/browser/components/page/hub/stores/hub-request.ts"
-      ],
+      "files": ["src/browser/stores/rpc.ts"],
       "rules": {
         "no-restricted-globals": [
           "error",
