@@ -103,6 +103,9 @@ export function useSuggestion(args: UseSuggestionArgs): SuggestionModel {
     }
     args.onConfirmed(confirmed)
     setSelectedIndex(0)
+    // 後ろが空白の位置で確定すると、キャレットの直前が確定済みの語のまま残るので閉じる。
+    // `onConfirmed` の書き換えは面の `onChange` を通らないので、直後に `reset` は呼ばれない。
+    setDismissed(true)
   }
 
   return {

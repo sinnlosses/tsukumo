@@ -268,6 +268,72 @@ describe("Composer", () => {
     expect(textArea().selectionStart).toBe(11)
   })
 
+  const confirmations = [
+    { name: "Tab", confirm: () => fireEvent.keyDown(textArea(), { key: "Tab" }) },
+    { name: "Enter", confirm: () => fireEvent.keyDown(textArea(), { key: "Enter" }) },
+    { name: "クリック", confirm: () => fireEvent.mouseDown(screen.getByRole("listitem")) },
+  ]
+
+  /** 文の途中の `@src/cli`（すぐ後ろが空白）で候補を出し、`confirm` で確定する。 */
+  async function confirmFileMidText(confirm: () => void): Promise<void> {
+    fireEvent.change(textArea(), { target: { value: "@src/cli を直して", selectionStart: 8 } })
+    await waitFor(() => {
+      expect(screen.getAllByRole("listitem")).toHaveLength(1)
+    })
+    confirm()
+  }
+
+  it.each(confirmations)(
+    "文の途中で @ の候補を $name で確定すると候補が閉じ、改行でき、次の @ で再び出る",
+    async ({ confirm }) => {
+      stubFileListFetch()
+      renderComposer()
+
+      await confirmFileMidText(confirm)
+
+      expect(textArea().value).toBe("@src/cli.ts を直して")
+      expect(screen.queryAllByRole("listitem")).toHaveLength(0)
+      expect(fireEvent.keyDown(textArea(), { key: "Enter" })).toBe(true)
+
+      // 送信を挟まない（送信の後始末も候補を開き直すので、打鍵だけで開くかを見る）。
+      fireEvent.change(textArea(), { target: { value: "@src/cli.ts を直して @src" } })
+
+      expect(screen.getAllByRole("listitem")).toHaveLength(FIXTURE_FILE_PATHS.length)
+    },
+  )
+
+  it.each(confirmations)(
+    "文の途中で @ の候補を $name で確定した直後に ⌘Enter で送信できる",
+    async ({ confirm }) => {
+      stubFileListFetch()
+      const calls: unknown[] = []
+      renderComposer({}, (command) => calls.push(command))
+
+      await confirmFileMidText(confirm)
+      fireEvent.keyDown(textArea(), { key: "Enter", metaKey: true })
+
+      expect(calls).toEqual([expect.objectContaining({ text: "@src/cli.ts を直して" })])
+    },
+  )
+
+  it.each([
+    { place: "文頭", value: "/be", caret: 3, confirmed: "/beta " },
+    {
+      place: "文の途中",
+      value: "/alpha /be\n架空の続き",
+      caret: 10,
+      confirmed: "/alpha /beta \n架空の続き",
+    },
+  ])("$place の / の候補を確定すると名前が入って候補が閉じる", ({ value, caret, confirmed }) => {
+    renderComposer({ slashCommands: ["alpha", "beta"] })
+
+    fireEvent.change(textArea(), { target: { value, selectionStart: caret } })
+    fireEvent.keyDown(textArea(), { key: "Tab" })
+
+    expect(textArea().value).toBe(confirmed)
+    expect(screen.queryAllByRole("listitem")).toHaveLength(0)
+  })
+
   it("/ の補完が出ている間はファイルの一覧を取りに行かない（候補は同時に出ない）", () => {
     stubFileListFetch()
     renderComposer({
