@@ -22,9 +22,14 @@ function conversationPrintCss(): string {
   const absent = selectorOf(printMark.absent)
   const withPaper = `:root:has(${paper})`
   const withoutPaper = `:root:has(${absent}):not(:has(${paper}))`
+  const root = `:root:has(${paper}, ${absent})`
+  // テーマの入れ物は自分で暗い `color-scheme` と色のトークンを宣言するので、根への指定は届かない。入れ物にも明るい側を置く。
+  // `--color-on-warning` だけはテーマが固定の黒なので、明るい側の成功の地に載る字（白）に差し替える。
   return `@media print {
-:root:has(${paper}, ${absent}) {
+${root},
+${root} [data-astryx-theme] {
 ${reportPrintLightTokens("important")}
+--color-on-warning: var(--color-on-success) !important;
 }
 ${isolationRules(paper, withPaper)}
 ${isolationRules(absent, withoutPaper)}
@@ -105,6 +110,10 @@ function paperRules(paper: string): string {
   return `${reportPrintRules(paper)}
 ${paper} [role="figure"] {
   break-inside: avoid;
+}
+/* 欄外注の列は画面の広い幅のもの。用紙が広くても注記を本文の幅に置くため、器の名前から report-gutter を外す。 */
+${paper} [class*="detail-block"] {
+  container-name: report-body !important;
 }
 ${paper} > :not(${head}) {
   background: none !important;
