@@ -58,7 +58,7 @@ export const REPORT_FIELD_CARD_NOTES = {
     "戻せない操作を含む案は irreversible を付け、わけは favor の本文に書く。recommended は1つまで。favor が無ければ渡さない。" +
     "同じ比較を OptionCompare に重ねて描かない。",
   checks:
-    "結論の下に総括行と、落ちた・確かめていない項目の行で描かれ、通った項目は畳む。" +
+    "結論の下に総括行と、失敗・停止・未確認の項目の行で描かれ、通過の項目は畳む。" +
     "結果の数は figure に、打ったコマンドは command に分ける。" +
     "label・figure・detail・howToVerify は素の文字で描かれる。" +
     "supports には、その行が裏づける節（Section）の id を並べる。" +

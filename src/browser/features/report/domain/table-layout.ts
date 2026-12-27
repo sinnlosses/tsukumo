@@ -16,6 +16,7 @@ import {
 } from "../../../../shared/report/report-block-field.ts"
 import type { LeafComponent } from "../../../../shared/report/report-block.ts"
 import { plainInlineMarkdown } from "../../../../shared/report/report-inline-markdown.ts"
+import { REPORT_STATUS_WORDS } from "../../../domain/report/report-status-word.ts"
 
 type TableBlock = Extract<LeafComponent, { readonly kind: "table" }>
 type MatrixBlock = Extract<LeafComponent, { readonly kind: "matrix" }>
@@ -38,17 +39,17 @@ type StatusMark = {
 
 /** 表のセルの状態 → 印の class（記法の `cell-status-*`）・書き手の文字に関わらず付ける語。 */
 export const CELL_STATUS_MARKS = {
-  ok: { className: "cell-status-ok", label: "OK" },
-  warn: { className: "cell-status-warn", label: "要注意" },
-  ng: { className: "cell-status-ng", label: "NG" },
+  ok: { className: "cell-status-ok", label: REPORT_STATUS_WORDS.ok },
+  warn: { className: "cell-status-warn", label: REPORT_STATUS_WORDS.warn },
+  ng: { className: "cell-status-ng", label: REPORT_STATUS_WORDS.ng },
 } as const satisfies Record<CellStatus, StatusMark>
 
 /** 対応表の状態 → 印の class・読み上げと凡例の語。 */
 export const MATRIX_MARKS = {
-  ok: { className: "matrix-mark-ok", label: "OK" },
-  warn: { className: "matrix-mark-warn", label: "要注意" },
-  ng: { className: "matrix-mark-ng", label: "NG" },
-  na: { className: "matrix-mark-na", label: "該当なし" },
+  ok: { className: "matrix-mark-ok", label: REPORT_STATUS_WORDS.ok },
+  warn: { className: "matrix-mark-warn", label: REPORT_STATUS_WORDS.warn },
+  ng: { className: "matrix-mark-ng", label: REPORT_STATUS_WORDS.ng },
+  na: { className: "matrix-mark-na", label: REPORT_STATUS_WORDS.na },
 } as const satisfies Record<MatrixStatus, StatusMark>
 
 /** 値として読める数字（負号・桁区切り・小数点・末尾の % を許す）。棒・濃淡・合計・並べ替えに使う。 */

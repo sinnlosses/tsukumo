@@ -1,15 +1,4 @@
-/* 表の系統（`Table`・`Matrix`）の `Badge` の置き方だけ。顔（色・地・字）は `Badge` が持つ。 */
-
-.matrix-mark-badge {
-  justify-content: center;
-  min-inline-size: 1.5rem;
-  box-sizing: border-box;
-}
-
-/* 札の字の行に載せると、絵の下端が字の基準線に乗って中央から上へずれる。 */
-.matrix-mark-glyph {
-  display: block;
-}
+/* 対応表（`Matrix`）の見出しの `Badge` の置き方だけ。顔（色・地・字）は `Badge` が持つ。 */
 
 .matrix-emphasis-badge {
   margin-inline-start: var(--space-xs);

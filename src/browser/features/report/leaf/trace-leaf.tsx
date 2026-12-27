@@ -4,6 +4,7 @@ import type { ReactElement } from "react"
 
 import type { A2uiReportComponent } from "../../../../shared/report/a2ui-report-catalog.ts"
 import type { A2uiReportPart } from "../../../../shared/report/a2ui-report-outline.ts"
+import { REPORT_CHECK_WORDS } from "../../../../shared/report/report-check-view.ts"
 import { Collapsible } from "../../../components/ui/collapsible/collapsible.tsx"
 import {
   CircleCheckIcon,
@@ -20,8 +21,16 @@ import { LeafFold, ReportLeafFrame } from "./report-leaf-frame.tsx"
 type TraceItem = Extract<A2uiReportComponent, { readonly component: "Trace" }>["items"][number]
 
 const STATUS_MARKS = {
-  ok: { icon: <CircleCheckIcon />, label: "済み", className: styles["check-mark-done"] },
-  ng: { icon: <CircleXIcon />, label: "落ちた", className: styles["trace-mark-ng"] },
+  ok: {
+    icon: <CircleCheckIcon />,
+    label: REPORT_CHECK_WORDS.ok,
+    className: styles["check-mark-done"],
+  },
+  ng: {
+    icon: <CircleXIcon />,
+    label: REPORT_CHECK_WORDS.ng,
+    className: styles["trace-mark-ng"],
+  },
   notStarted: {
     icon: <CircleDashedIcon />,
     label: "未着手",
@@ -66,7 +75,7 @@ function TraceRow(props: { readonly item: TraceItem }): ReactElement {
           heading
         ) : (
           <div {...reportExportMark.fold}>
-            <Collapsible trigger={heading} defaultOpen={false} chevronPosition="end">
+            <Collapsible trigger={heading} defaultOpen={false}>
               <pre>{output}</pre>
             </Collapsible>
           </div>

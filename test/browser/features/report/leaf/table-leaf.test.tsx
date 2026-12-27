@@ -119,8 +119,8 @@ describe("Table の部品", () => {
 
     expect(
       [...container.querySelectorAll("tbody tr")].map((row) => row.lastElementChild?.textContent),
-    ).toEqual(["良好", "要注意", "状態なし"])
-    expect([legend.includes("OK"), legend.includes("要注意"), legend.includes("NG")]).toEqual([
+    ).toEqual(["良好", "注意", "状態なし"])
+    expect([legend.includes("正常"), legend.includes("注意"), legend.includes("異常")]).toEqual([
       false,
       true,
       false,
@@ -138,7 +138,7 @@ describe("Table の部品", () => {
       ).part,
     )
 
-    expect(container.textContent).not.toContain("要注意")
+    expect(container.textContent).not.toContain("注意")
   })
 
   it("凡例の無い表の札は、字によらず1色で描き、色の凡例を出さない", () => {
@@ -275,8 +275,8 @@ describe("Table の部品", () => {
     ])
     renderPart(part)
 
-    expect(screen.getByRole("img", { name: "要注意" })).toBeTruthy()
-    expect(screen.getByRole("img", { name: "NG" })).toBeTruthy()
+    expect(screen.getByRole("img", { name: "注意" })).toBeTruthy()
+    expect(screen.getByRole("img", { name: "異常" })).toBeTruthy()
   })
 })
 

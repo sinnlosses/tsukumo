@@ -44,9 +44,9 @@ describe("Matrix の部品", () => {
     renderPart(partOf(ALL_STATUSES))
 
     expect(screen.getAllByRole("img").map((mark) => mark.getAttribute("aria-label"))).toEqual([
-      "OK",
-      "要注意",
-      "NG",
+      "正常",
+      "注意",
+      "異常",
       "該当なし",
     ])
   })
@@ -66,7 +66,7 @@ describe("Matrix の部品", () => {
       partOf([{ name: "架空のA", cells: ["ok", { status: "warn", note: "7日まで" }] }]),
     )
 
-    expect(screen.getByRole("img", { name: "要注意（7日まで）" })).toBeTruthy()
+    expect(screen.getByRole("img", { name: "注意（7日まで）" })).toBeTruthy()
     expect(container.querySelector("[class*='matrix-note']")?.textContent).toBe("7日まで")
   })
 

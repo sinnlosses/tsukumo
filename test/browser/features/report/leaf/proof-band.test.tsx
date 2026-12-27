@@ -94,7 +94,7 @@ describe("検証のまとめ", () => {
     expect(container.querySelector("[data-proof]")).toBeNull()
     expect(screen.getByText("2件")).toBeTruthy()
     expect(container.textContent?.split("確かめたこと").length).toBe(2)
-    expect(screen.getByText("通った 1/2・落ちた 1/2")).toBeTruthy()
+    expect(screen.getByText("通過 1/2・失敗 1/2")).toBeTruthy()
   })
 
   it("欄の題の中に置く形は、語を外して件数だけから始める", () => {
@@ -160,6 +160,6 @@ describe("検証のまとめ", () => {
     )
 
     expect(screen.getByText("確かめたこと 1件")).toBeTruthy()
-    expect(screen.getByText("通った 1/1")).toBeTruthy()
+    expect(screen.getByText("通過 1/1")).toBeTruthy()
   })
 })

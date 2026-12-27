@@ -75,10 +75,10 @@ describe("ShotsLeaf", () => {
     expect(
       items.map((item) =>
         within(item)
-          .getByRole("img", { name: /^(OK|要注意|NG)$/ })
+          .getByRole("img", { name: /^(正常|注意|異常)$/ })
           .getAttribute("aria-label"),
       ),
-    ).toEqual(["OK", "要注意", "NG"])
+    ).toEqual(["正常", "注意", "異常"])
   })
 
   it("場面ごとに名前と撮った幅を出す", () => {

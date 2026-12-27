@@ -3,8 +3,8 @@
 import type { ReactElement } from "react"
 
 import {
-  REPORT_CHECK_PROBLEM_MARKS,
-  REPORT_CHECK_PROBLEM_WORDS,
+  REPORT_CHECK_MARKS,
+  REPORT_CHECK_WORDS,
   type ReportCheckProblemRow,
   type ReportCheckProblemStatus,
   type ReportChecksView,
@@ -46,7 +46,7 @@ export function RecordedMark(props: {
 }
 
 /**
- * 検証のまとめの1行。「確かめたこと n件」「通った a/n・確かめていない b/n」を字で言う。
+ * 検証のまとめの1行。「確かめたこと n件」「通過 a/n・未確認 b/n」を字で言う。
  * 項目ごとの figure は label と並ぶ一覧の側にだけ出す（label から離すと何の数か読めない）。
  * 欄の題「確かめたこと」の中に置くときは leadWord を false にして件数だけにする。
  */
@@ -59,10 +59,8 @@ export function ChecksTotalLine(props: {
   const total = problems.reduce((sum, { count }) => sum + count, passedCount)
   const ofTotal = (count: number): string => `${String(count)}/${String(total)}`
   const verdicts = [
-    ...(passedCount > 0 ? [`通った ${ofTotal(passedCount)}`] : []),
-    ...problems.map(
-      ({ status, count }) => `${REPORT_CHECK_PROBLEM_WORDS[status]} ${ofTotal(count)}`,
-    ),
+    ...(passedCount > 0 ? [`${REPORT_CHECK_WORDS.ok} ${ofTotal(passedCount)}`] : []),
+    ...problems.map(({ status, count }) => `${REPORT_CHECK_WORDS[status]} ${ofTotal(count)}`),
   ]
   return (
     <div className={styles.total}>
@@ -81,7 +79,7 @@ export function ProblemRow(props: { readonly row: ReportCheckProblemRow }): Reac
     <div className={checksClassName("checks-problem")} role="row">
       <span className={checksClassName("checks-problem-mark")}>
         <Badge tone={PROBLEM_TONE[row.status]} className={leafStyles["verdict-badge"]}>
-          {`${REPORT_CHECK_PROBLEM_MARKS[row.status]} ${REPORT_CHECK_PROBLEM_WORDS[row.status]}`}
+          {`${REPORT_CHECK_MARKS[row.status]} ${REPORT_CHECK_WORDS[row.status]}`}
         </Badge>
       </span>
       <div className={checksClassName("checks-problem-body")}>
@@ -136,7 +134,7 @@ export function SectionProof(props: { readonly section: ReportSectionProof }): R
             <RecordedMark runCount={runCount} className={styles["seal-outline"]} />
           ) : (
             <Badge tone="ok" className={styles["seal"]}>
-              ✓ 通った
+              {`${REPORT_CHECK_MARKS.ok} ${REPORT_CHECK_WORDS.ok}`}
             </Badge>
           )}
           {passed.map((row, index) => (

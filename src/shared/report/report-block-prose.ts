@@ -21,7 +21,7 @@ export const listBlockSchema = z.object({
   kind: z.literal("list"),
   style: partCardNote(
     z.enum(["bullet", "ordered", "check", "flow", "cards"]),
-    "bullet は発見の一覧（項目ごとに言うことが2つ以上なら表）/ ordered は順番に意味がある手順 / check は済み（done）と未了が混じる並び / " +
+    "bullet は発見の一覧（項目ごとに言うことが2つ以上なら表）/ ordered は順番に意味がある手順 / check は済み（done）と未了が混じる並び。未了は done: false と書く / " +
       "flow はフェーズごとに文が要る一本道（A → B → C と書かず項目をフェーズにする。フェーズの名前が短い一本道・分岐・合流・戻りがあるなら graph）/ " +
       "cards は読む順・因果の無い2〜4枚の並列（label 必須）",
   ),
@@ -33,7 +33,10 @@ export const listBlockSchema = z.object({
           `箇条の中の名前（「名前: 説明」と text に書かず、名前をここに分ける。${String(MAX_ITEM_LABEL)}字以内）。名前と値だけの並びは descriptionList`,
         ),
         text: inlineText,
-        done: omittable(z.boolean(), false),
+        done: partCardNote(
+          z.boolean().optional(),
+          "true は済み・false は未了。省けば印なし（中黒）",
+        ),
         source: partCardNote(
           omittable(inlineText, ""),
           "flow のみ。フェーズの出どころの1行（ファイル名・コマンド名など。80字以内）",

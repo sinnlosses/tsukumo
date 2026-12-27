@@ -46,12 +46,7 @@ export function RenewedList(props: {
         </>
       )}
       {list.quiet.length > 0 && (
-        <Collapsible
-          defaultOpen={false}
-          chevronPosition="start"
-          textSize="label"
-          trigger={quietLabel}
-        >
+        <Collapsible defaultOpen={false} textSize="label" trigger={quietLabel}>
           <List hasDividers={false} numbered={false} textSize="compact">
             {list.quiet.map((row) => (
               <RenewedItem key={row.sessionId} row={row} onOpen={onOpen} />

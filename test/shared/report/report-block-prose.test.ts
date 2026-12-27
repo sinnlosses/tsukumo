@@ -1,10 +1,24 @@
 import { omit } from "remeda"
 import { describe, expect, it } from "vitest"
 
+import { listBlockSchema } from "../../../src/shared/report/report-block-prose.ts"
 import {
   namedWriterBlockSchema,
   parseLeafComponents,
 } from "../../../src/shared/report/report-block.ts"
+
+describe("list の塊", () => {
+  it("省いた done は値にせず、未了（false）に埋めない", () => {
+    const parsed = listBlockSchema.parse({
+      kind: "list",
+      style: "check",
+      items: [{ text: "架空の省略" }, { text: "架空の未了", done: false }],
+    })
+
+    expect(parsed.items[0]).not.toHaveProperty("done")
+    expect(parsed.items[1]?.done).toBe(false)
+  })
+})
 
 describe("haltPoint の塊", () => {
   const halt = {

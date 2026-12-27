@@ -57,8 +57,8 @@ describe("Trace の部品", () => {
         return [mark?.getAttribute("aria-label"), mark?.querySelector("svg") !== null]
       }),
     ).toEqual([
-      ["済み", true],
-      ["落ちた", true],
+      ["通過", true],
+      ["失敗", true],
       ["未着手", true],
     ])
     expect(rows[1]?.textContent).toContain("2.1 秒")

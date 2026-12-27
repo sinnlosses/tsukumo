@@ -14,7 +14,7 @@
         { "tag": "table" },
         "出どころ: 架空の集計",
         "表2",
-        { "tag": "span", "attributes": { "role": "img", "aria-label": "NG" } },
+        { "tag": "span", "attributes": { "role": "img", "aria-label": "異常" } },
         { "tag": "p", "children": ["架空の表の読み方の一文。"] }
       ] },
       { "tag": "div", "attributes": { "data-report-region": "section", "data-report-section": "2" }, "children": [

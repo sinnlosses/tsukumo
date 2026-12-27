@@ -63,7 +63,6 @@ export function ChangedFilesFold(props: {
         <Collapsible
           isOpen={open}
           onOpenChange={setOpen}
-          chevronPosition="end"
           trigger={
             <span className={workRecordClassName("work-record-fold-title")}>
               <span>{`${String(count)} ファイル`}</span>

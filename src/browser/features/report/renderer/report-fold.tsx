@@ -35,7 +35,7 @@ export function ReportFold(props: {
 }): ReactElement {
   return (
     <div className={styles["report-details"]} {...reportExportMark.fold}>
-      <Collapsible trigger={props.trigger} defaultOpen={props.defaultOpen} chevronPosition="end">
+      <Collapsible trigger={props.trigger} defaultOpen={props.defaultOpen}>
         <div className={styles["report-details-body"]}>{props.children}</div>
       </Collapsible>
     </div>

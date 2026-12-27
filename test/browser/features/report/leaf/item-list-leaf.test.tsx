@@ -27,7 +27,7 @@ function items(fields: readonly ItemFields[]) {
   return fields.map((item) => ({
     label: item.label ?? "",
     text: item.text,
-    done: item.done ?? false,
+    ...(item.done !== undefined && { done: item.done }),
     source: item.source ?? "",
     branch: item.branch ?? "",
     branchTone: item.branchTone ?? ("warn" as const),
@@ -50,13 +50,22 @@ function leafHtml(style: Style, fields: readonly ItemFields[], fold = ""): strin
 const MANY = Array.from({ length: 12 }, (_, index) => ({ text: `架空の項目${String(index + 1)}` }))
 
 describe("ItemList の部品", () => {
-  it("check は済みを CircleCheck、未了を Circle の線の丸で描く", () => {
-    const fresh = leafHtml("check", [{ text: "架空の済み", done: true }, { text: "架空の未了" }])
+  it("check は済みを CircleCheck、未了を Circle の線の丸、done の省略を中黒で描く", () => {
+    const { container } = renderDirectLeaf(
+      pair("check", [
+        { text: "架空の済み", done: true },
+        { text: "架空の未了", done: false },
+        { text: "架空の省略" },
+      ]).part,
+    )
+    const [done, open, omitted] = [...container.querySelectorAll("li")]
 
-    expect(fresh).toContain("check-mark-done")
-    expect(fresh).toContain("lucide-circle-check")
-    expect(fresh).toContain("check-mark-open")
-    expect(fresh).not.toContain("report-task-check")
+    expect(done?.innerHTML).toContain("check-mark-done")
+    expect(done?.innerHTML).toContain("lucide-circle-check")
+    expect(open?.innerHTML).toContain("check-mark-open")
+    expect(container.innerHTML).not.toContain("report-task-check")
+    expect(omitted?.querySelector("svg")).toBeNull()
+    expect(omitted?.querySelector('[aria-hidden="true"]')?.textContent).toBe("•")
   })
 
   it("名前つきは名前をラベル、説明を説明に置き、名前の無い項目は本文をラベルにする", () => {

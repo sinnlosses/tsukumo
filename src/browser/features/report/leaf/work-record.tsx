@@ -5,7 +5,7 @@ import clsx from "clsx"
 import type { ReactElement, ReactNode } from "react"
 
 import {
-  REPORT_CHECK_PROBLEM_MARKS,
+  REPORT_CHECK_MARKS,
   type ReportCheckPassedRow,
   type ReportCheckProblemRow,
   type ReportChecksView,
@@ -116,8 +116,8 @@ function stageDisplayName(name: string): string {
 }
 
 /**
- * フェーズの札の列（届いたときだけ）の下に、通った・確かめていない（止まっている含む）・落ちた の順に1項目1行で並べる。
- * 札の列があるときは、通ったコマンドの検証の行だけを札と重ねて出さない（落ちた・確かめていない行は隠さない）。お願いがあれば末尾に飛び印を添える。
+ * フェーズの札の列（届いたときだけ）の下に、通過・未確認（停止を含む）・失敗の順に1項目1行で並べる。
+ * 札の列があるときは、通過のコマンドの検証の行だけを札と重ねて出さない（失敗・未確認の行は隠さない）。お願いがあれば末尾に飛び印を添える。
  */
 function CheckLines(props: {
   readonly view: ReportChecksView
@@ -204,7 +204,7 @@ function PassedLine(props: { readonly row: ReportCheckPassedRow }): ReactElement
           workRecordClassName("work-record-check-mark-ok"),
         )}
       >
-        ✓
+        {REPORT_CHECK_MARKS.ok}
       </span>
       <span>
         <PhrasedText text={lineText(label, figure)} />
@@ -223,7 +223,7 @@ function ProblemLine(props: { readonly row: ReportCheckProblemRow }): ReactEleme
   return (
     <div className={workRecordClassName("work-record-check")}>
       <span className={clsx(workRecordClassName("work-record-check-mark"), tone)}>
-        {REPORT_CHECK_PROBLEM_MARKS[status]}
+        {REPORT_CHECK_MARKS[status]}
       </span>
       <span>
         <PhrasedText text={lineText(label, figure)} />

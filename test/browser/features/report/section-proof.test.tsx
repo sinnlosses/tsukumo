@@ -46,7 +46,7 @@ describe("節の末尾の印とやっていないことの欄", () => {
 
     const sections = [...container.querySelectorAll("[data-report-section]")]
     expect(sections).toHaveLength(2)
-    expect(sections[0]?.textContent).toContain("✕ 落ちた")
+    expect(sections[0]?.textContent).toContain("✕ 失敗")
     expect(sections[1]?.querySelector("[data-proof]")).toBeNull()
   })
 

@@ -41,7 +41,7 @@ export type ReportFavorTarget =
  * `recorded` は `command` が同じやり取りで打った Bash の記録と照らせたこと（所要時間の字の有無とは別に持つ）。
  * `runCount` は照らせた行で `command` を打った回数、照らせなかった行は 0。
  * `detail` は空白だけなら空文字、`howToVerify` は `unobserved` で空白だけでないときだけ残す。
- * `supports` は裏づける節の id を入力のまま運ぶ（通った1項目も同じ）。
+ * `supports` は裏づける節の id を入力のまま運ぶ（通過の1項目も同じ）。
  */
 export type ReportCheckProblemRow = {
   readonly status: ReportCheckProblemStatus
@@ -56,7 +56,7 @@ export type ReportCheckProblemRow = {
   readonly howToVerify: string
 }
 
-/** 通った1項目。`labelHead` は label の最初の全角の括弧「（」より前（無ければ全文）。 */
+/** 通過の1項目。`labelHead` は label の最初の全角の括弧「（」より前（無ければ全文）。 */
 export type ReportCheckPassedRow = {
   readonly label: string
   readonly labelHead: string
@@ -96,17 +96,19 @@ const REPORT_CHECK_SUMMARY_ORDER = [
   "ng",
 ] as const satisfies readonly ReportCheckProblemStatus[]
 
-export const REPORT_CHECK_PROBLEM_MARKS = {
+export const REPORT_CHECK_MARKS = {
+  ok: "✓",
   ng: "✕",
   blocked: "⊘",
   unobserved: "？",
-} as const satisfies Record<ReportCheckProblemStatus, string>
+} as const satisfies Record<ReportCheckStatus, string>
 
-export const REPORT_CHECK_PROBLEM_WORDS = {
-  ng: "落ちた",
-  blocked: "止まっている",
-  unobserved: "確かめていない",
-} as const satisfies Record<ReportCheckProblemStatus, string>
+export const REPORT_CHECK_WORDS = {
+  ok: "通過",
+  ng: "失敗",
+  blocked: "停止",
+  unobserved: "未確認",
+} as const satisfies Record<ReportCheckStatus, string>
 
 /** 検証結果を値にする。`checkRuns` は `rawChecks` と同じ添字の並び。 */
 export function reportChecksView(

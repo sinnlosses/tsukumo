@@ -4,7 +4,10 @@
 import { Icon, type IconColor, type IconName } from "@astryxdesign/core/Icon"
 import type { ReactElement } from "react"
 
-type StatusIconStatus = "ok" | "warn" | "ng"
+import { CircleMinusIcon } from "../icon/icon.tsx"
+import styles from "./status-icon.module.css"
+
+type StatusIconStatus = "ok" | "warn" | "ng" | "na"
 
 export type StatusIconProps = {
   readonly status: StatusIconStatus
@@ -15,9 +18,19 @@ const STATUS_ICON = {
   ok: { icon: "success", color: "success" },
   warn: { icon: "warning", color: "warning" },
   ng: { icon: "error", color: "error" },
-} satisfies Record<StatusIconStatus, { readonly icon: IconName; readonly color: IconColor }>
+} satisfies Record<
+  Exclude<StatusIconStatus, "na">,
+  { readonly icon: IconName; readonly color: IconColor }
+>
 
 export function StatusIcon(props: StatusIconProps): ReactElement {
+  if (props.status === "na") {
+    return (
+      <span className={styles["na"]}>
+        <CircleMinusIcon label={props.label} />
+      </span>
+    )
+  }
   const entry = STATUS_ICON[props.status]
   return <Icon icon={entry.icon} color={entry.color} size="sm" label={props.label} />
 }

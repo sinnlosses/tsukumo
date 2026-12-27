@@ -6,6 +6,7 @@
 // claude に教える文面（`REPORT_NOTATION_PROMPT`）はここから組み立てず、手で書く。
 // 印を足すときは見た目（`report-notation.module.css` の `report-<名前>`）にも書き足す（書き忘れはテストが落とす）。
 
+import { REPORT_STATUS_WORDS } from "./report-status-word.ts"
 import { TIMELINE_MARK_NAMES } from "./timeline-layout.ts"
 
 /**
@@ -13,8 +14,8 @@ import { TIMELINE_MARK_NAMES } from "./timeline-layout.ts"
  * 並びは種別を言っている側から素の `note` の順（`class="note note-warn"` のように種別と素の `note` を並べて書くので、種別を言っているほうを先に見つける。素の `note` は「情報」の受け皿なので最後）。
  */
 export const REPORT_NOTE_KINDS = [
-  ["note-warn", "注意"],
-  ["note-ng", "異常"],
+  ["note-warn", REPORT_STATUS_WORDS.warn],
+  ["note-ng", REPORT_STATUS_WORDS.ng],
   ["note-ask", "疑問"],
   ["note-memo", "メモ"],
   ["note-favor", "お願い"],

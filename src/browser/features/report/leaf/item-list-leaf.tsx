@@ -57,7 +57,7 @@ function PlainList(props: {
         props.style === "check" ? (
           <CheckMark done={item.done} />
         ) : props.style === "bullet" ? (
-          <span aria-hidden="true">•</span>
+          <BulletMark />
         ) : undefined
       }
       label={
@@ -95,7 +95,14 @@ function PlainList(props: {
   )
 }
 
-function CheckMark(props: { readonly done: boolean }): ReactElement {
+function BulletMark(): ReactElement {
+  return <span aria-hidden="true">•</span>
+}
+
+function CheckMark(props: { readonly done?: boolean }): ReactElement {
+  if (props.done === undefined) {
+    return <BulletMark />
+  }
   return props.done ? (
     <span className={styles["check-mark-done"]}>
       <CircleCheckIcon />

@@ -18,6 +18,7 @@ import {
   CircleCheck,
   CircleDashed,
   CircleDot,
+  CircleMinus,
   CirclePause,
   CircleQuestionMark,
   CircleX,
@@ -166,6 +167,11 @@ export function CircleDotIcon(): ReactElement {
 /** 砂時計。 */
 export function HourglassIcon(): ReactElement {
   return <Icon icon={Hourglass} {...ICON_ATTRIBUTES} />
+}
+
+/** 円に横線（該当なし）。状態の図柄の1つなので、色と読み上げの名前を持つ。 */
+export function CircleMinusIcon(props: { readonly label: string }): ReactElement {
+  return <Icon icon={CircleMinus} {...ICON_ATTRIBUTES} color="disabled" label={props.label} />
 }
 
 /** 円に二本線。 */

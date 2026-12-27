@@ -139,12 +139,7 @@ export function ContextUsageCard(props: ContextUsageCardProps): ReactElement {
         ))}
       </dl>
 
-      <Collapsible
-        trigger={DETAIL_SUMMARY}
-        defaultOpen={false}
-        chevronPosition="start"
-        textSize="label"
-      >
+      <Collapsible trigger={DETAIL_SUMMARY} defaultOpen={false} textSize="label">
         <ItemTable label="MCP ツール" head="ツール" items={card.mcpTools} />
         <ItemTable label="メモリファイル" head="ファイル" items={card.memoryFiles} />
         <ItemTable label="スキル" head="スキル" items={card.skills} />
@@ -228,12 +223,7 @@ function ContextUsageCardSkeleton(): ReactElement {
         })}
       </dl>
 
-      <Collapsible
-        trigger={DETAIL_SUMMARY}
-        defaultOpen={false}
-        chevronPosition="start"
-        textSize="label"
-      >
+      <Collapsible trigger={DETAIL_SUMMARY} defaultOpen={false} textSize="label">
         {undefined}
       </Collapsible>
     </section>

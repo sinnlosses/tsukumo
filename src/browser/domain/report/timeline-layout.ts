@@ -1,7 +1,8 @@
 // `timeline` の塊の本体（時刻の軸・行ごとの帯・延びた分・出来事・凡例）を、位置を % にした値に組む。
 
-import { keys, sortBy, unique } from "remeda"
+import { sortBy, unique } from "remeda"
 
+import { REPORT_CELL_STATUSES } from "../../../shared/report/report-block-field.ts"
 import type { ReportTimeline } from "../../../shared/report/timeline-block.ts"
 import {
   MAX_TICK_SPANS,
@@ -13,6 +14,7 @@ import {
   timelineTicks,
 } from "../../../shared/report/timeline-scale.ts"
 import { phrasesOf } from "./phrase.ts"
+import { REPORT_STATUS_WORDS } from "./report-status-word.ts"
 import { eventsOf, type TimelineEventLayout } from "./timeline-event-label.ts"
 import { LABEL_FONT_PX, labelWidthPx } from "./timeline-label-width.ts"
 
@@ -473,12 +475,6 @@ function countIn(flags: readonly boolean[], from: number, to: number): number {
   return flags.slice(from, to).filter(Boolean).length
 }
 
-const TIMELINE_TONE_LABELS = {
-  ok: "正常",
-  warn: "注意",
-  ng: "異常",
-} as const satisfies Record<TimelineTone, string>
-
 function legendOf(
   drawn: readonly DrawnRow[],
   paints: ReadonlySet<TimelinePaint>,
@@ -495,9 +491,9 @@ function legendOf(
     { swatch: "emphasis", label: "注目", shown: emphasized },
     { swatch: "plain", label: "ほか", shown: emphasized },
     { swatch: "emphasis-mark", label: "注目の行", shown: hasEmphasisMark },
-    ...keys(TIMELINE_TONE_LABELS).map((tone) => ({
+    ...REPORT_CELL_STATUSES.map((tone) => ({
       swatch: tone,
-      label: TIMELINE_TONE_LABELS[tone],
+      label: REPORT_STATUS_WORDS[tone],
       shown: paints.has(tone),
     })),
     {

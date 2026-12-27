@@ -119,7 +119,6 @@ function FailureDetail(props: {
 }): ReactElement {
   return (
     <Collapsible
-      chevronPosition="start"
       defaultOpen={false}
       textSize="label"
       trigger={

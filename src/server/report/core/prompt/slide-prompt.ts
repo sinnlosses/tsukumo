@@ -104,7 +104,7 @@ export const SLIDES_REPORT_FIELD_CARD_NOTES = {
     "checks の figure・1枚目のスライドの visual（図1）に出る数と、作業の規模の数（ファイル数・コミット数・撮った幅）は載せない（checks と同じ数だけのカードは描かれない）。" +
     "項目の形と欄の書き方は Stats の items と同じ（Stats のカードに載る）。目標があれば target と better、差は targetGap。",
   checks:
-    "結論の下に総括行と、落ちた・確かめていない項目の行で描かれ、通った項目は畳む。" +
+    "結論の下に総括行と、失敗・停止・未確認の項目の行で描かれ、通過の項目は畳む。" +
     "結果の数は figure に、打ったコマンドは command に分ける。" +
     "label・figure・detail・howToVerify は素の文字で描かれる。" +
     "supports には、その行が裏づけるスライド（Slide）の id を並べる。帯はそのスライドの本文の下・details の上に出る。" +

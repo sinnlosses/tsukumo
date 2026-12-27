@@ -98,11 +98,9 @@ describe("ChecksVerdict（面の合図の行）", () => {
     const rendered = verdictOf(regionsOf(MIXED, ""))
 
     expect(rendered.textNodes).toContain("確かめたこと 5件")
-    expect(rendered.textNodes).toContain(
-      "通った 2/5・確かめていない 1/5・止まっている 1/5・落ちた 1/5",
-    )
+    expect(rendered.textNodes).toContain("通過 2/5・未確認 1/5・停止 1/5・失敗 1/5")
     expect(rendered.textNodes).toContain("単体 12")
-    expect(rendered.textNodes.filter((text) => text.startsWith("✓ "))).toEqual(["✓ 通った 2件"])
+    expect(rendered.textNodes.filter((text) => text.startsWith("✓ "))).toEqual(["✓ 通過 2件"])
   })
 
   it("お願いの印を押すと、location.hash を書かずにお願いの欄へ転がす", () => {

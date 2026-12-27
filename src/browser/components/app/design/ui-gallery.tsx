@@ -47,7 +47,7 @@ import { OverlayGroups } from "./ui-gallery-overlay.tsx"
 const BADGE_TONES = ["neutral", "ok", "warn", "ng", "accent", "outline-accent"] as const
 const CLICKABLE_CARD_TONES = ["plain", "accent", "danger", "dashed"] as const
 const STATUS_DOT_TONES = ["accent", "ok", "ng", "neutral"] as const
-const STATUS_ICON_STATUSES = ["ok", "warn", "ng"] as const
+const STATUS_ICON_STATUSES = ["ok", "warn", "ng", "na"] as const
 const DIVIDER_TONES = ["strong", "soft", "ng", "warn"] as const
 const SURFACE_TONES = ["surface", "raised", "accent", "ground"] as const
 const SURFACE_RADII = ["sm", "md", "lg", "xl"] as const
@@ -371,14 +371,11 @@ export function UiGallery(): ReactElement {
         </Stepper>
       </Group>
       <Group title="Collapsible（開いた形・閉じた形）" parts={["collapsible"]}>
-        <Collapsible trigger="開いた形" defaultOpen chevronPosition="end">
+        <Collapsible trigger="開いた形" defaultOpen>
           架空の本文。字の大きさは本文の段にそろう
         </Collapsible>
-        <Collapsible trigger="閉じた形" defaultOpen={false} chevronPosition="end">
+        <Collapsible trigger="閉じた形" defaultOpen={false}>
           架空の本文
-        </Collapsible>
-        <Collapsible trigger="印が前の形" defaultOpen chevronPosition="start">
-          架空の本文。山形の印が見出しの字の前に来る
         </Collapsible>
       </Group>
       <Group title="CodeBlock（長い行は横にスクロール）" parts={["code-block"]}>

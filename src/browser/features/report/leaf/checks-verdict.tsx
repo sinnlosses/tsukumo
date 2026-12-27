@@ -3,10 +3,12 @@
 import clsx from "clsx"
 import { createContext, type ReactElement, use } from "react"
 
-import type {
-  ReportCheckPassedRow,
-  ReportFavorTarget,
-  ReportChecksView,
+import {
+  REPORT_CHECK_MARKS,
+  REPORT_CHECK_WORDS,
+  type ReportCheckPassedRow,
+  type ReportFavorTarget,
+  type ReportChecksView,
 } from "../../../../shared/report/report-check-view.ts"
 import { plainInline } from "../../../../shared/report/report-inline-markdown.ts"
 import { Badge } from "../../../components/ui/badge/badge.tsx"
@@ -100,7 +102,7 @@ function ChecksSummary(props: { readonly summary: Checks["summary"] }): ReactEle
   )
 }
 
-/** 通った項目を畳んだ `Collapsible`。見出しは件数と label の頭、開くと figure・所要時間つきの一覧。 */
+/** 通過の項目を畳んだ `Collapsible`。見出しは件数と label の頭、開くと figure・所要時間つきの一覧。 */
 function PassedFold(props: { readonly passed: readonly ReportCheckPassedRow[] }): ReactElement {
   const { passed } = props
   const recordedRuns = passed
@@ -110,13 +112,12 @@ function PassedFold(props: { readonly passed: readonly ReportCheckPassedRow[] })
     <div className={checksClassName("checks-passed")} {...reportExportMark.fold}>
       <Collapsible
         defaultOpen={false}
-        chevronPosition="end"
         textSize="label"
         trigger={
           <span className={styles["passed-head"]}>
             <span className={checksClassName("checks-passed-mark")}>
               <Badge tone="ok" className={styles["verdict-badge"]}>
-                {`✓ 通った ${String(passed.length)}件`}
+                {`${REPORT_CHECK_MARKS.ok} ${REPORT_CHECK_WORDS.ok} ${String(passed.length)}件`}
               </Badge>
             </span>
             <span className={checksClassName("checks-passed-labels")}>
@@ -141,7 +142,7 @@ function PassedFold(props: { readonly passed: readonly ReportCheckPassedRow[] })
               className={clsx(checksClassName("check"), checksClassName("check-ok"))}
               role="row"
             >
-              <span className={checksClassName("check-mark")}>✓</span>
+              <span className={checksClassName("check-mark")}>{REPORT_CHECK_MARKS.ok}</span>
               <span className={checksClassName("check-label")}>
                 <PhrasedText text={plainInline(row.label)} />
               </span>

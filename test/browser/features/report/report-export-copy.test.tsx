@@ -285,14 +285,14 @@ describe("最終レポートの写し", () => {
         body={body}
       />,
     )
-    expect(container.textContent).toContain("✓ 通った 1件")
+    expect(container.textContent).toContain("✓ 通過 1件")
 
     const copy = parsed(reportExport(firstChild(container)).html)
 
     const summaries = [...copy.querySelectorAll("details > summary")].map(
       (summary) => summary.textContent,
     )
-    expect(summaries.some((text) => text.includes("✓ 通った 1件"))).toBe(true)
+    expect(summaries.some((text) => text.includes("✓ 通過 1件"))).toBe(true)
     expect(copy.querySelector("details")?.textContent).toContain("架空の単体")
   })
 

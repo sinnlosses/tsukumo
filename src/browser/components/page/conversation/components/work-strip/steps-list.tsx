@@ -307,7 +307,6 @@ function PhaseRow(props: {
         {row.stepCount > 0 && (
           <Collapsible
             key={String(item.open)}
-            chevronPosition="start"
             defaultOpen={item.open}
             textSize="label"
             trigger={`手順 ${String(row.stepCount)}`}

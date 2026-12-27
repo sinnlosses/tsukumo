@@ -104,12 +104,7 @@ export function UsageProposalCard(props: {
             <span className={styles["usage-review-proposal-note-label"]}>やること：</span>
             {proposal.action}
           </p>
-          <Collapsible
-            defaultOpen={false}
-            chevronPosition="start"
-            textSize="label"
-            trigger={MORE_LABEL}
-          >
+          <Collapsible defaultOpen={false} textSize="label" trigger={MORE_LABEL}>
             <ProposalFacts proposal={proposal} />
           </Collapsible>
           {proposal.run.kind !== "none" && <ProposalRunRow run={proposal.run} />}

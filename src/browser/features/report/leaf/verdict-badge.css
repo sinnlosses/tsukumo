@@ -5,10 +5,15 @@
   vertical-align: top;
 }
 
-/* 通った項目の畳みの見出し。問題の行と同じ2列（`--report-checks-side` は検証結果の枠が持つ）。 */
+/*
+ * 通過した項目の畳みの見出し。問題の行と同じ2列（`--report-checks-side` は検証結果の枠が持つ）。
+ * 1列目は、見出しの前に立つ開閉の印と余白のぶんを引き、2列目の左端を問題の行にそろえる。
+ */
 .passed-head {
   display: grid;
-  grid-template-columns: var(--report-checks-side) minmax(0, 1fr);
+  grid-template-columns:
+    calc(var(--report-checks-side) - var(--text-large-size) - var(--spacing-2))
+    minmax(0, 1fr);
   column-gap: var(--gutter-region);
   align-items: baseline;
   min-height: 24px;
