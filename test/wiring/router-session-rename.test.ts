@@ -37,7 +37,7 @@ const TURN_FINISHED_EVENT = {
 
 const BACKGROUND_TASKS_EVENT = {
   kind: "background-tasks-changed",
-  tasks: [{ taskId: checkedTaskId("t1"), kind: "shell", description: "架空の背景" }],
+  tasks: [{ taskId: checkedTaskId("t1"), kind: "shell", description: "架空のバックグラウンド" }],
 } satisfies SessionEvent
 
 /** パックが届き、いまのセッションとほかの1件が一覧に載った受け手。 */

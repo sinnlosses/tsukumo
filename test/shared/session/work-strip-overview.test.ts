@@ -160,7 +160,7 @@ describe("workStripOverviewOf の経過の起点", () => {
       {
         turn: ENDED,
         backgroundTasks: [
-          { taskId: checkedTaskId("t1"), kind: "shell", description: "架空の背景" },
+          { taskId: checkedTaskId("t1"), kind: "shell", description: "架空のバックグラウンド" },
         ],
       },
       { kind: "counting", startedAt: 1_000 },

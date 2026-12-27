@@ -55,14 +55,14 @@ describe("NowLine", () => {
     expect(rows[0]).toMatch(/^Bash\s+架空のコマンド/u)
   })
 
-  it("走っている手順とバックグラウンドタスクがあれば、2行目に「背景で」と要約を添える", () => {
+  it("走っている手順とバックグラウンドタスクがあれば、2行目に「バックグラウンドで」と要約を添える", () => {
     putSession(stateAfter([REQUEST, BACKGROUND, RUNNING_TOOL]))
     render(<NowLine />)
 
     const rows = shownRows()
     expect(rows).toHaveLength(2)
     expect(rows[0]).toMatch(/^Bash\s+架空のコマンド/u)
-    expect(rows[1]).toBe("背景で 架空の待ち")
+    expect(rows[1]).toBe("バックグラウンドで 架空の待ち")
   })
 
   it("バックグラウンドタスクだけなら、1行目がそれを言い、2行目は出さない", () => {

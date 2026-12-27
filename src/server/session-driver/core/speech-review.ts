@@ -215,7 +215,7 @@ function speakRefusal(reason: string): GateRefusedEvent {
 
 /**
  * 新しい事実の無い `speak` を差し戻すときの戻り値。固定の文面だけで、モデルが書いたセリフも画面の状態も写さない。
- * 委譲先も受け取るので、背景が動いていても「次のツール」を先に言う（ターンの終了だけだと作業の途中で終わる）。
+ * 委譲先も受け取るので、バックグラウンドが動いていても「次のツール」を先に言う（ターンの終了だけだと作業の途中で終わる）。
  */
 function nothingNewRejectionText(backgroundRunning: boolean): string {
   const waiting = backgroundRunning

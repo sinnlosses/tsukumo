@@ -65,7 +65,7 @@ for (const id of options.tasks) {
     process.stdout.write(`${line}\n`)
   }
   cases.push({ id, summary })
-  // 背景の上限で止められても済んだ件を比べに使えるよう、1件ごとに書き直す。
+  // バックグラウンドの上限で止められても済んだ件を比べに使えるよう、1件ごとに書き直す。
   if (options.out !== undefined) {
     writeFileSync(
       options.out,

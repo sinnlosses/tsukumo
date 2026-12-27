@@ -14,5 +14,5 @@ export function stdoutPipeWarning(kind: StdoutKind): string | undefined {
   if (!kind.isFIFO()) {
     return undefined
   }
-  return "警告: 標準出力がパイプで、この道具は居座るので、パイプの先は戻らない。パイプに繋がず `> ログ 2>&1 &` で背景に回す\n"
+  return "警告: 標準出力がパイプで、この道具は居座るので、パイプの先は戻らない。パイプに繋がず `> ログ 2>&1 &` でバックグラウンドに回す\n"
 }

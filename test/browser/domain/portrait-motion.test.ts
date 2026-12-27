@@ -71,7 +71,7 @@ describe("resolvePortraitMotion", () => {
     expect(resolvePortraitMotion(input, 1000 + SUCCESS_MOTION_WINDOW_MS)).toBe("reading")
   })
 
-  it("背景の作業が残ったままターンが閉じたら、跳ねずに「待っている」（歩く）", () => {
+  it("バックグラウンドの作業が残ったままターンが閉じたら、跳ねずに「待っている」（歩く）", () => {
     const input: PortraitMotionInput = {
       turn: ENDED_TURN,
       lastToolFailureAt: undefined,
@@ -82,7 +82,7 @@ describe("resolvePortraitMotion", () => {
     expect(nextPortraitMotionTransitionDelayMs(input, 1001)).toBeUndefined()
   })
 
-  it("背景の作業が無くなって完了で閉じたら跳ねる", () => {
+  it("バックグラウンドの作業が無くなって完了で閉じたら跳ねる", () => {
     const input: PortraitMotionInput = {
       turn: ENDED_TURN,
       lastToolFailureAt: undefined,
@@ -103,7 +103,7 @@ describe("resolvePortraitMotion", () => {
     expect(resolvePortraitMotion({ ...input, backgroundRunning: true }, 1001)).toBe("reading")
   })
 
-  it("失敗で閉じたあとは、背景の作業が残っていても歩かない", () => {
+  it("失敗で閉じたあとは、バックグラウンドの作業が残っていても歩かない", () => {
     const input: PortraitMotionInput = {
       turn: FAILED_TURN,
       lastToolFailureAt: undefined,

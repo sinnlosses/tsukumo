@@ -1,7 +1,7 @@
 # フックの入力の差し替えと auto mode の拒否の実機の確認（2026-11-28）
 
 ステータス: 調査（実機で確かめた結果の記録）。
-責務: PreToolUse フックが入力を差し替えたとき auto mode が拒む条件と、出し方の候補（`allow` の併用・書き換えの絞り込み・プラグインのフックのファイル・PostToolUse）ごとの効き目を、Agent SDK の試作で確かめた結果を持つ。Bash の書き換えと、委譲の背景固定のそれぞれで勧める出し方を決める材料にする。
+責務: PreToolUse フックが入力を差し替えたとき auto mode が拒む条件と、出し方の候補（`allow` の併用・書き換えの絞り込み・プラグインのフックのファイル・PostToolUse）ごとの効き目を、Agent SDK の試作で確かめた結果を持つ。Bash の書き換えと、委譲のバックグラウンド固定のそれぞれで勧める出し方を決める材料にする。
 読む時: `src/server/session-driver/adapter/sdk/sdk-hook-output.ts` の `toPreToolUseOutput`・`rtk-rewrite.ts`・`core/background-delegation.ts` の `pinToBackground` の出し方を直すとき。
 直す時: SDK を上げて挙動が変わったとき、下の「未確認」を確かめたとき。
 
@@ -61,12 +61,12 @@
 - PostToolUse の入力に `tool_response`・`duration_ms` はあるが、組み込みの Bash の出力は `updatedToolOutput` で置き換わらなかった。出力側で縮める道は閉じている
 - (b) は終了コード 0 の書き換えを残しても、並べた別の呼び出しの巻き添えは消えない
 
-## 委譲（Agent）の背景固定
+## 委譲（Agent）のバックグラウンド固定
 
-- `run_in_background` を **省いた**呼び出しは、既定で背景になる（`Async agent launched successfully` が返る。3 回中 1 回はモデルが省き、背景になった）。`sdk-tools.d.ts` の説明も「背景が既定。`false` にするのは次の一手が結果に依るときだけ」
+- `run_in_background` を **省いた**呼び出しは、既定でバックグラウンドになる（`Async agent launched successfully` が返る。3 回中 1 回はモデルが省き、バックグラウンドになった）。`sdk-tools.d.ts` の説明も「バックグラウンドが既定。`false` にするのは次の一手が結果に依るときだけ」
 - モデルは `run_in_background: false` を明示して打つことがある（3 回中 2 回）。このとき前景で走り、報告が `SubagentHandback` で渡される
-- `pinToBackground` は `true` でない呼び出しを全部書き換えている。省いた呼び出しは書き換えなくても背景になるので、書き換えるのは明示の `false` のときだけで足りる
-- 明示の `false` を `true` へ書き換えるとき、差し替えだけでは拒まれる（上の表）。`permissionDecision: "allow"` を併用すると、拒否なしで背景に起動した（明示の `false` の形でも確かめた）。Agent の起動そのものはフックなしでも分類器・許可の画面を通らずに起動できるので、`allow` を併用しても許可は広がらない（フックなし・`false` のままの呼び出しで確認）
+- `pinToBackground` は `true` でない呼び出しを全部書き換えている。省いた呼び出しは書き換えなくてもバックグラウンドになるので、書き換えるのは明示の `false` のときだけで足りる
+- 明示の `false` を `true` へ書き換えるとき、差し替えだけでは拒まれる（上の表）。`permissionDecision: "allow"` を併用すると、拒否なしでバックグラウンドに起動した（明示の `false` の形でも確かめた）。Agent の起動そのものはフックなしでも分類器・許可の画面を通らずに起動できるので、`allow` を併用しても許可は広がらない（フックなし・`false` のままの呼び出しで確認）
 
 ## `permission_mode`
 
@@ -92,7 +92,7 @@ Bash は auto で書き換えず、委譲は明示の `false` のときだけ許
 | 形                                              | 回数 | 拒否・巻き添え | 結果                                                                                 |
 | ----------------------------------------------- | ---- | -------------- | ------------------------------------------------------------------------------------ |
 | 同じ応答に Bash 2 件（一方は `cd <dir> && ls`） | 2    | 0 件           | 2 件ともフックを通り、書き換えは 0 件（`permission_mode` は `auto`）。ツールエラー 0 |
-| 明示の `run_in_background: false` の Agent 起動 | 2    | 0 件           | 2 回とも `true` に差し替え、背景で起動した                                           |
+| 明示の `run_in_background: false` の Agent 起動 | 2    | 0 件           | 2 回とも `true` に差し替え、バックグラウンドで起動した                               |
 
 ## 未確認
 

@@ -37,7 +37,7 @@ const REFUSAL = `この作業ツリーでは複数の tsukumo が同時に動い
   node scripts/runtime/stop.ts                 # いま動いている tsukumo を一覧する（止めない）
   node scripts/runtime/stop.ts --port 7398     # そのポートで待っているものだけ止める
 
-背景シェルで起こしたなら、そのシェルごと止める（KillShell）のがいちばん確実。
+バックグラウンドシェルで起こしたなら、そのシェルごと止める（KillShell）のがいちばん確実。
 pid が分かっているなら kill <pid> はそのまま使える。
 分からなければ ps で PID を確かめてから kill <PID> で止める。`
 

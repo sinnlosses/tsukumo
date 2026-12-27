@@ -1,6 +1,6 @@
-// 委譲先が `tw verify` を背景で打つ形を、止めずに記録だけ残す hook（log-only）の契約を、
+// 委譲先が `tw verify` をバックグラウンドで打つ形を、止めずに記録だけ残す hook（log-only）の契約を、
 // スクリプトを実際に起こして確かめる。記録は一時の git リポジトリの共有の git dir に置かれる。
-// コマンドの形の表は runsTwVerify のテストが持ち、ここは委譲先と背景の組み合わせを見る。
+// コマンドの形の表は runsTwVerify のテストが持ち、ここは委譲先とバックグラウンドの組み合わせを見る。
 //
 // 入力の形（`agent_id`・`tool_input.run_in_background`）は、この hook を実機で起こして
 // 記録した形に合わせている。
@@ -25,8 +25,8 @@ beforeEach(async () => {
   await runSubprocess("git", ["init", "--quiet"], { cwd: repoDir })
 })
 
-describe("委譲先の背景の tw verify を記録だけする hook", () => {
-  test("委譲先の背景の tw verify は止めず、規則のキーを log-only で記録する", async () => {
+describe("委譲先のバックグラウンドの tw verify を記録だけする hook", () => {
+  test("委譲先のバックグラウンドの tw verify は止めず、規則のキーを log-only で記録する", async () => {
     const result = await runHook("tw verify", { fromSubagent: true, runInBackground: true })
     expect(result.exitCode).toBe(0)
     expect(result.stderr).toBe("")
@@ -46,7 +46,7 @@ describe("委譲先の背景の tw verify を記録だけする hook", () => {
     expect(readDenialLines()).toEqual([])
   })
 
-  test("メインの背景の tw verify は記録しない", async () => {
+  test("メインのバックグラウンドの tw verify は記録しない", async () => {
     const result = await runHook("tw verify", { fromSubagent: false, runInBackground: true })
     expect(result.exitCode).toBe(0)
     expect(readDenialLines()).toEqual([])

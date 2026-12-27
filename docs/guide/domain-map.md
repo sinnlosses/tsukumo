@@ -57,7 +57,7 @@ classDiagram
 
 ## 2. 作業のまとまり
 
-作業中のターンで `work_plan` が渡すフェーズの並びと、背景で委譲した先からの返却。
+作業中のターンで `work_plan` が渡すフェーズの並びと、バックグラウンドで委譲した先からの返却。
 
 ```mermaid
 classDiagram
@@ -83,14 +83,14 @@ classDiagram
   委譲の返却 --> 委譲ゲート : 届くと立てる
 ```
 
-「委譲」は用語集に独立した項が無く、`docs/glossary/delegation.md` の各項（委譲の返却・委譲先のフェーズの範囲・委譲ゲート）の中で、背景のサブエージェントへ仕事を渡すこととして使われている。
+「委譲」は用語集に独立した項が無く、`docs/glossary/delegation.md` の各項（委譲の返却・委譲先のフェーズの範囲・委譲ゲート）の中で、バックグラウンドのサブエージェントへ仕事を渡すこととして使われている。
 
 | 語                     | 1行の意味                                                         | 用語集                                       | 主な型                                                           |
 | ---------------------- | ----------------------------------------------------------------- | -------------------------------------------- | ---------------------------------------------------------------- |
 | ワークプラン           | 作業中のターンで `work_plan` が渡す、フェーズの並び               | `docs/glossary/work-plan.md`                 | `src/shared/session/work-plan.ts`（`WorkPlan`）                  |
 | フェーズ               | 作業のまとまり1つ                                                 | `docs/glossary/work-plan.md`（ワークプラン） | `src/shared/session/work-plan.ts`（`PlannedPhase`・`WorkPhase`） |
 | 並列のフェーズ         | 同時に進めるフェーズの束                                          | `docs/glossary/work-plan.md`                 | `src/shared/session/work-plan.ts`（`PhaseGroup`）                |
-| 委譲                   | 背景のサブエージェントへフェーズを任せること                      | `docs/glossary/delegation.md`                | `src/server/session-driver/core/background-delegation.ts`        |
+| 委譲                   | バックグラウンドのサブエージェントへフェーズを任せること          | `docs/glossary/delegation.md`                | `src/server/session-driver/core/background-delegation.ts`        |
 | 委譲先のフェーズの範囲 | 委譲するフェーズの `first` と `count`                             | `docs/glossary/delegation.md`                | `src/shared/session/work-plan.ts`                                |
 | phase_result           | 委譲先がフェーズの結果を返すツール                                | `docs/glossary/delegation.md`                | `src/server/work-plan/core/phase-result.ts`（`PhaseResult`）     |
 | 委譲の返却             | 委譲先がメインへ返す報告                                          | `docs/glossary/delegation.md`                | `src/shared/session/delegate-return.ts`（`DelegateReturn`）      |

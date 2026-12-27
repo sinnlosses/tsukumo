@@ -50,7 +50,7 @@ const toolStarted = (toolUseId: string, parentToolUseId?: string): SessionEvent 
 const backgroundTask = (taskId: string, kind: BackgroundTask["kind"]): BackgroundTask => ({
   taskId: checkedTaskId(taskId),
   kind,
-  description: "架空の背景",
+  description: "架空のバックグラウンド",
 })
 const tasksChanged = (...tasks: readonly BackgroundTask[]): SessionEvent => ({
   kind: "background-tasks-changed",
@@ -151,7 +151,7 @@ describe("CallReview の預かり（speak）", () => {
     ])
   })
 
-  it("背景が無いときの新しい事実の無い speak は、次のツールを呼ぶことを返し、ターンの終了を言わない", () => {
+  it("バックグラウンドが無いときの新しい事実の無い speak は、次のツールを呼ぶことを返し、ターンの終了を言わない", () => {
     const review = createCallReview()
     speak(review, "toolu_s1", "架空のセリフ1")
 
@@ -165,7 +165,7 @@ describe("CallReview の預かり（speak）", () => {
     })
   })
 
-  it("背景が動いているときは、次のツールを呼ぶことと、完了を待つだけならターンを終了することの両方を返す", () => {
+  it("バックグラウンドが動いているときは、次のツールを呼ぶことと、完了を待つだけならターンを終了することの両方を返す", () => {
     const review = createCallReview()
     speak(review, "toolu_s1", "架空のセリフ1")
     review.pass(tasksChanged(backgroundTask("task_1", "agent")))
@@ -499,7 +499,7 @@ describe("CallReview の新しい事実（report）", () => {
     expect(isReportRejectedForNothingNew(review, OTHER)).toBe(true)
   })
 
-  it("session-ended のあとは背景のシェルの顔ぶれが空に戻って通す", () => {
+  it("session-ended のあとはバックグラウンドのシェルの顔ぶれが空に戻って通す", () => {
     const review = createCallReview()
     review.pass(tasksChanged(backgroundTask("task_a", "shell")))
     review.pass({ kind: "session-ended", reason: "架空の終わり" })

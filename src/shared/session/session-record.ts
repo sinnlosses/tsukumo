@@ -53,10 +53,10 @@ export type ToolRunStatus =
     }
 
 /**
- * 背景で走らせた Bash（`run_in_background` が true）が走り終えたか。
+ * バックグラウンドで走らせた Bash（`run_in_background` が true）が走り終えたか。
  * その tool_result は起動を受け付けた時点で届くので、走り終えた時刻は `background-tool-finished` が届いた時刻にする。
  *
- * - `foreground`: 背景で走らせていない
+ * - `foreground`: バックグラウンドで走らせていない
  * - `awaiting`: 完了の知らせがまだ届いていない
  * - `notified`: 完了の知らせが届いた。`at` はその時刻
  */

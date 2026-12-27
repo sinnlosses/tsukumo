@@ -29,7 +29,7 @@ describe("applySessionEvent（バックグラウンドタスク）", () => {
   })
 })
 
-describe("applySessionEvent（背景で走らせた Bash の終わり）", () => {
+describe("applySessionEvent（バックグラウンドで走らせた Bash の終わり）", () => {
   const bashStarted = (toolUseId: string, input: unknown): SessionEvent => ({
     kind: "tool-started",
     toolUseId: checkedToolUseId(toolUseId),

@@ -98,7 +98,7 @@ describe("conversationMoment", () => {
         ...REQUESTED,
         turn: ENDED,
         backgroundTasks: [
-          { taskId: checkedTaskId("t1"), kind: "shell", description: "架空の背景" },
+          { taskId: checkedTaskId("t1"), kind: "shell", description: "架空のバックグラウンド" },
         ],
       },
       "work",
@@ -174,7 +174,11 @@ describe("conversationMoment", () => {
 })
 
 describe("isExchangeClosed と restartRefused は同じ状況を逆に言う", () => {
-  const TASK = { taskId: checkedTaskId("t1"), kind: "shell", description: "架空の背景" } as const
+  const TASK = {
+    taskId: checkedTaskId("t1"),
+    kind: "shell",
+    description: "架空のバックグラウンド",
+  } as const
 
   it.each([
     ["走っている", { ...REQUESTED, turn: RUNNING }, false],

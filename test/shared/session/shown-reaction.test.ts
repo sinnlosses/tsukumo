@@ -334,7 +334,7 @@ describe("shownReaction", () => {
             kind: "background-tasks-changed",
             tasks: [
               {
-                taskId: checkedTaskId("架空の背景"),
+                taskId: checkedTaskId("架空のバックグラウンド"),
                 kind: "shell",
                 description: "架空のバックグラウンドタスク",
               },

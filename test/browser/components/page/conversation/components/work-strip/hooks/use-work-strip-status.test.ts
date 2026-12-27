@@ -51,7 +51,7 @@ describe("useWorkStrip（状態）", () => {
     expect(resultAfter([workRequest, plan, askedPending()])).toBe("awaiting-answer")
   })
 
-  it("ターンが終わってバックグラウンドタスクだけ残るあいだはバックグラウンドで作業中、答え待ちがあれば答え待ち、背景が無ければ今までどおり", () => {
+  it("ターンが終わってバックグラウンドタスクだけ残るあいだはバックグラウンドで作業中、答え待ちがあれば答え待ち、バックグラウンドが無ければ今までどおり", () => {
     const left: SessionEvent = {
       kind: "background-tasks-changed",
       tasks: [{ taskId: checkedTaskId("fake-bg-1"), kind: "shell", description: "架空の待ち" }],

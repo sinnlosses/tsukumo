@@ -1,5 +1,5 @@
 // 推薦役。タスク一覧が届くたびに候補を作り直し、候補の並びが変わったときだけ札を作り直して配る。
-// キャッシュに同じ候補があればそれを配り、無ければ背景で問い合わせる。誰もこの問い合わせを待たない。
+// キャッシュに同じ候補があればそれを配り、無ければバックグラウンドで問い合わせる。誰もこの問い合わせを待たない。
 
 import type { RecommendationCard } from "../../../shared/recommendation/recommendation-card.ts"
 import type { TaskSummaryResult } from "../../../shared/repository/task-summary.ts"

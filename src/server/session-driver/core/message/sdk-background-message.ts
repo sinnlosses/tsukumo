@@ -40,7 +40,7 @@ export function backgroundTaskEvents(tasks: unknown): readonly SessionEvent[] {
 }
 
 /**
- * `task_notification` から、Bash の背景実行の終わり（`tool_use_id` があるとき）と、タスクの完了の知らせ（`task_id` があるとき）を出す。
+ * `task_notification` から、Bash のバックグラウンド実行の終わり（`tool_use_id` があるとき）と、タスクの完了の知らせ（`task_id` があるとき）を出す。
  * どちらも無ければ空の並び。
  */
 export function taskNotificationEvents(
@@ -185,7 +185,7 @@ function numberOrUndefined(
 
 /**
  * SDK の `task_type` を4つに畳む（{@link BackgroundTaskKind}）。
- * 実測で見たのは `local_bash`（`run_in_background` の Bash）と `local_agent`（背景のサブエージェント）と `local_workflow`（ワークフロースクリプト）の3つ。
+ * 実測で見たのは `local_bash`（`run_in_background` の Bash）と `local_agent`（バックグラウンドのサブエージェント）と `local_workflow`（ワークフロースクリプト）の3つ。
  */
 function backgroundTaskKind(taskType: unknown): BackgroundTaskKind {
   switch (taskType) {

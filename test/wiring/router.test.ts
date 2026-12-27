@@ -51,7 +51,7 @@ describe("createCommandRouter（session）", () => {
     const prompt = (text: string, routing: PromptRouting) =>
       commands.session.prompt({ text, images: [], routing })
 
-    await prompt("架空の背景の無い問い", "aside-while-working")
+    await prompt("架空のバックグラウンドの無い問い", "aside-while-working")
     observe({
       kind: "background-tasks-changed",
       tasks: [
@@ -64,7 +64,7 @@ describe("createCommandRouter（session）", () => {
     await prompt("架空の雑談の一言", "aside-while-working")
 
     expect(stub.calls).toEqual([
-      "prompt:request:架空の背景の無い問い",
+      "prompt:request:架空のバックグラウンドの無い問い",
       "prompt:aside:架空の委譲中の問い",
       "prompt:request:架空の新しい依頼",
       "prompt:request:架空の雑談の一言",

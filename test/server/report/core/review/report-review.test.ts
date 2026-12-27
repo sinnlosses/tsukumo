@@ -327,12 +327,12 @@ describe("createReportReview の judge（差し戻しの種類）", () => {
   })
 })
 
-describe("createReportReview の judge（背景のシェルが残っている report）", () => {
+describe("createReportReview の judge（バックグラウンドのシェルが残っている report）", () => {
   const OTHER: ReportDraft = reportDraft({ conclusion: "別の架空の結論。" })
   const backgroundTask = (
     taskId: string,
     kind: BackgroundTask["kind"],
-    description = "架空の背景",
+    description = "架空のバックグラウンド",
   ): BackgroundTask => ({ taskId: checkedTaskId(taskId), kind, description })
   const withTasks = (...tasks: readonly BackgroundTask[]): TestReview => {
     const review = createReportReview(noPlan)
@@ -349,15 +349,15 @@ describe("createReportReview の judge（背景のシェルが残っている re
 
   it.each([
     ["架空の書き出し", "架空の書き出し"],
-    ["", "背景のコマンド"],
+    ["", "バックグラウンドのコマンド"],
   ])(
-    "kind が shell のバックグラウンドタスク（description「%s」）が残っていて初めての report は、ID と description（空なら「背景のコマンド」）を載せて差し戻す",
+    "kind が shell のバックグラウンドタスク（description「%s」）が残っていて初めての report は、ID と description（空なら「バックグラウンドのコマンド」）を載せて差し戻す",
     (description, shown) => {
       const verdict = withTasks(backgroundTask("task_a", "shell", description)).judge(VALID)
 
       expect(verdict).toMatchObject({ kind: "rejected", reasons: ["background-running"] })
       expect(rejectedText(verdict)).toBe(
-        `背景で動いているコマンドが残っている: \`task_a\`（${shown}）。${BACKGROUND_REJECTION_TAIL}`,
+        `バックグラウンドで動いているコマンドが残っている: \`task_a\`（${shown}）。${BACKGROUND_REJECTION_TAIL}`,
       )
     },
   )
@@ -389,7 +389,7 @@ describe("createReportReview の judge（背景のシェルが残っている re
     expect(review.judge(VALID)).toEqual({ kind: "accepted" })
   })
 
-  it("新しい事実の無い report の差し戻しが先で、背景の差し戻しはそのあと", () => {
+  it("新しい事実の無い report の差し戻しが先で、バックグラウンドの差し戻しはそのあと", () => {
     const review = createReportReview(noPlan)
     draw(review, "toolu_r1", VALID)
     review.setTasks([backgroundTask("task_a", "shell")])

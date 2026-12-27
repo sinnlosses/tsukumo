@@ -248,7 +248,7 @@ describe("ProgressNudge", () => {
     ],
     ["新しい要約が無いときは差し込まない", DELEGATING, [DUE_AT], [NONE]],
     [
-      "委譲先でないタスク（背景の mcp_task など）の要約は拾わない",
+      "委譲先でないタスク（バックグラウンドの mcp_task など）の要約は拾わない",
       [
         [requestEvent(), 0],
         [tasks("other"), 0],
@@ -278,7 +278,7 @@ describe("ProgressNudge", () => {
     expect(takes.map((at) => watch.take(at))).toEqual(expected)
   })
 
-  describe("背景の Bash だけを待っているとき", () => {
+  describe("バックグラウンドの Bash だけを待っているとき", () => {
     const WAITING: Scene = [
       [requestEvent(), 0],
       [tasks("shell"), 0],
@@ -316,7 +316,7 @@ describe("ProgressNudge", () => {
     it("文面は件数だけを運び、差し込みの包みとして読める", () => {
       const text = progressNudgeSendText({ kind: "shell-wait", count: 2 }, "")
 
-      expect(text).toContain("背景の Bash を 2 件待っている")
+      expect(text).toContain("バックグラウンドの Bash を 2 件待っている")
       expect(isProgressNudgePrompt(text)).toBe(true)
     })
   })

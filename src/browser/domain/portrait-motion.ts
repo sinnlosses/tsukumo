@@ -35,10 +35,10 @@ export type PortraitMotionInput = {
   readonly lastToolFailureAt?: number
   /**
    * メインがいま `report` の引数を書いているか（`SessionState.sdkTurn` の `reportDrafting` が `drafting`）。
-   * `report` の外に書く本文（背景の委譲を待つ一言など）は画面に出ないので、「書いている」の材料にしない。
+   * `report` の外に書く本文（バックグラウンドの委譲を待つ一言など）は画面に出ないので、「書いている」の材料にしない。
    */
   readonly draftingReport: boolean
-  /** 背景の作業（`SessionState.backgroundTasks`）が1件でも残っているか。省くと残っていない。 */
+  /** バックグラウンドの作業（`SessionState.backgroundTasks`）が1件でも残っているか。省くと残っていない。 */
   readonly backgroundRunning?: boolean
   /** いちばん新しいやり取りが、利用者が止めて終わったか（記録の `turn-interrupted`）。`turn` の `ending` は中断を完了と同じ `ended` に畳むので、記録から渡す。省くと止めていない。 */
   readonly interrupted?: boolean
@@ -101,14 +101,14 @@ const ARRIVAL_MOTION_WINDOW_MS = {
  * 1. ツールが失敗した直後・ターンが失敗で終わった直後（{@link FAILURE_MOTION_WINDOW_MS} 以内）。ターンが進行中でも、他のツールが動いていても割り込む
  * 2. ターンが完了で終わった直後。タスクの作業の完了（`taskFinished`）なら「祝う」（{@link CELEBRATE_MOTION_WINDOW_MS} 以内。動きを減らす設定では出さず「跳ねる」）、
  *    そうでなければ「跳ねる」（{@link SUCCESS_MOTION_WINDOW_MS} 以内）。
- *    失敗・中断で終わったターンと、背景の作業が残っているときには「完了の反応」を出さない
+ *    失敗・中断で終わったターンと、バックグラウンドの作業が残っているときには「完了の反応」を出さない
  * 3. 答え待ちが始まった直後・隠れていたタブが見えるようになった直後（{@link BECKON_MOTION_WINDOW_MS} 以内）は「呼ぶ」。
  *    タブが隠れているあいだと、動きを減らす設定では出さない
  * 4. 声が届いた直後（動きごとの {@link ARRIVAL_MOTION_WINDOW_MS} 以内）は、その動き。動きを減らす設定では出さない
  * 5. 送る操作の直後（{@link NOD_MOTION_WINDOW_MS} 以内）は「うなずく」。動きを減らす設定では出さない
  * 6. 答え待ちのあいだは、ターンが進行中でも「呼吸」だけの「読んでいる」
  * 7. ターンが進行中で `report` の引数を書いている最中なら「書いている」
- * 8. ターンが進行中か、背景の作業を待っているあいだは「待っている間の移動」、そうでなければ「呼吸」だけの「読んでいる」
+ * 8. ターンが進行中か、バックグラウンドの作業を待っているあいだは「待っている間の移動」、そうでなければ「呼吸」だけの「読んでいる」
  *
  * `now` は呼び出し側が渡す現在時刻（エポックミリ秒）。時計はここでは読まない（サーバとブラウザの結果を揃える）。
  */
@@ -176,7 +176,7 @@ const ENDING_MANPU_WINDOW_MS = 3000
  * `at` は再生の起点で、呼ぶ側が `key` にして1回だけ再生させる。動きを減らす設定では出さない。
  *
  * 失敗は {@link lastFailureAt}（ツールの失敗・失敗で終わったターン）だけ。声が届いた瞬間の `failure`（あわわ）は材料に入れない。
- * 完了は「祝う」と同じ条件（タスクの完了で、背景の作業が残らず、止めずに終わった）。
+ * 完了は「祝う」と同じ条件（タスクの完了で、バックグラウンドの作業が残らず、止めずに終わった）。
  * 答え待ちは「呼ぶ」と同じ契機（始まった直後・隠れていたタブが見えるようになった直後）で、隠れているあいだは出さない。
  */
 export function endingManpuOf(input: PortraitMotionTimingInput, now: number): EndingManpuShown {
@@ -295,7 +295,7 @@ function finishedWindow(input: PortraitMotionTimingInput): {
     : { motion: "success", durationMs: SUCCESS_MOTION_WINDOW_MS }
 }
 
-/** 閉じていて、背景の作業も残っておらず、利用者が止めずに完了で終わったか。祝う・跳ねるのはこのときだけ。 */
+/** 閉じていて、バックグラウンドの作業も残っておらず、利用者が止めずに完了で終わったか。祝う・跳ねるのはこのときだけ。 */
 function isSuccessCandidate(input: PortraitMotionTimingInput): boolean {
   return (
     input.turn.kind === "finished" &&
@@ -305,7 +305,7 @@ function isSuccessCandidate(input: PortraitMotionTimingInput): boolean {
   )
 }
 
-/** ターンは閉じているが背景の作業が残っているあいだ（失敗・中断のあとは歩かない）。 */
+/** ターンは閉じているがバックグラウンドの作業が残っているあいだ（失敗・中断のあとは歩かない）。 */
 function isWaitingInBackground(input: PortraitMotionTimingInput): boolean {
   return (
     input.backgroundRunning === true &&

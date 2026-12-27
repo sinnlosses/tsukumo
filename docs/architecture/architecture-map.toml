@@ -843,9 +843,9 @@ links = { adr = ["docs/architecture/adr/0120-auto-memory-viewer-in-sidebar-tab.m
 [[boxes.children]]
 id = "browser/current-work"
 title = "いまの作業"
-summary = "いま進んでいる作業のフェーズと背景のタスクを描く"
+summary = "いま進んでいる作業のフェーズとバックグラウンドタスクを描く"
 purpose = "進行の表示は複数の領域が置くので、画面に属さない機能にして共有する"
-overview = "進行中のフェーズの一覧、フェーズのグループ、背景で動く作業を描く。値の算出はこの機能の中の状態が受け持つ。"
+overview = "進行中のフェーズの一覧、フェーズのグループ、バックグラウンドで動く作業を描く。値の算出はこの機能の中の状態が受け持つ。"
 paths = ["src/browser/features/current-work/**"]
 links = { adr = [
   "docs/architecture/adr/0070-work-strip-pill-with-now-and-segments.md",
@@ -955,9 +955,9 @@ links = { adr = [
 [[boxes.children]]
 id = "shared/session-driver"
 title = "ドライバの語彙"
-summary = "Claude Code との通信で現れる質問・背景の作業・制限の語彙を定義する"
+summary = "Claude Code との通信で現れる質問・バックグラウンドの作業・制限の語彙を定義する"
 purpose = "ドライバが外から受ける値の形を共有層に置き、サーバとブラウザが同じに読めるようにする"
-overview = "答え待ちの質問・背景の作業・利用制限・画像つきの依頼など、ドライバが作る値の型と検証を持つ。"
+overview = "答え待ちの質問・バックグラウンドの作業・利用制限・画像つきの依頼など、ドライバが作る値の型と検証を持つ。"
 paths = ["src/shared/session-driver/**"]
 
 [[boxes.children]]

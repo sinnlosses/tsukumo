@@ -7,6 +7,6 @@
   ],
   "turn-outline": [
     { "tag": "button", "attributes": { "data-outline-turn": "0", "data-result": "done" } },
-    { "tag": "button", "attributes": { "data-level": "report" }, "children": ["最終", "短い背景の待ちが終わった"] }
+    { "tag": "button", "attributes": { "data-level": "report" }, "children": ["最終", "短いバックグラウンドの待ちが終わった"] }
   ]
 }

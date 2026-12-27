@@ -84,7 +84,7 @@ describe("stopHooks（report の関所と effort の読み取り）", () => {
     ])
   })
 
-  it("背景の仕事が無いのに report の無い本文で止まろうとしたら、固定の理由文で block を返し、止めたことを1回知らせる（仕事のときだけ）", async () => {
+  it("バックグラウンドの仕事が無いのに report の無い本文で止まろうとしたら、固定の理由文で block を返し、止めたことを1回知らせる（仕事のときだけ）", async () => {
     const gate = createReportGate(
       () => false,
       () => false,
@@ -109,7 +109,7 @@ describe("stopHooks（report の関所と effort の読み取り）", () => {
     expect(blocks).toBe(1)
   })
 
-  it("背景の仕事が走っていれば、待つ一言では何も返さず、止めたことも知らせない（止まってよい）", async () => {
+  it("バックグラウンドの仕事が走っていれば、待つ一言では何も返さず、止めたことも知らせない（止まってよい）", async () => {
     const gate = createReportGate(
       () => false,
       () => true,

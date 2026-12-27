@@ -145,7 +145,9 @@ describe("reportExport の手続き", () => {
 
   it("ターン本体が終わっても、バックグラウンドタスクが残るいちばん新しいターンは断る", async () => {
     const state = stateWith(TASK_TURN, {
-      backgroundTasks: [{ taskId: checkedTaskId("t1"), kind: "shell", description: "架空の背景" }],
+      backgroundTasks: [
+        { taskId: checkedTaskId("t1"), kind: "shell", description: "架空のバックグラウンド" },
+      ],
     })
 
     expect(await refusalOf(setUp({ state }).client.save(SAVE_INPUT))).toBe(

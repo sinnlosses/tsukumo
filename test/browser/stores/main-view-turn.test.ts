@@ -48,7 +48,7 @@ describe("mainViewTurnsOf", () => {
     expect(mainViewTurnsOf(FIXTURE_STATE)).toBe(mainViewTurnsOf(FIXTURE_STATE))
   })
 
-  // 背景の仕事を待って黙ると `turn-finished` が届いてターンが `finished` に落ちる。通知で
+  // バックグラウンドの仕事を待って黙ると `turn-finished` が届いてターンが `finished` に落ちる。通知で
   // 再開したぶんは新しい依頼ではないので二度と立たず、そこから伸びる本文が「確定済み」として
   // 1文字目から出ていた（書き上げる演出が数十文字ぶんで終わり、ミニ立ち絵が本文の途中に残った）。
   it("ターンが終わった印でも、書きかけがあるあいだは締めの本文を出さない", () => {
@@ -140,7 +140,7 @@ describe("mainViewTurnsOf（claude が自分で始めた続きのターン）", 
   })
 
   // report の外の本文は、report を呼ぶまでのつなぎの独り言のことが多い（英語のこともある）。
-  // 背景の委譲を待つあいだに前の SDK ターンの本文として出て、report が来ると消えていた。
+  // バックグラウンドの委譲を待つあいだに前の SDK ターンの本文として出て、report が来ると消えていた。
   it("report の無いやり取りの本文は、続きのターンが動いているあいだ出さない", () => {
     const state = fold([ask, { kind: "utterance", text: "架空の一言" }, finished, resumed])
 
@@ -403,7 +403,7 @@ describe("mainViewTurnsOf（閉じたやり取りを使い回す）", () => {
     expect(after[2]).toBe(before[2])
   })
 
-  it("背景の完了の知らせで閉じたやり取りのツールの記録が差し替わっても、畳みも流れの行の数も等しい", () => {
+  it("バックグラウンドの完了の知らせで閉じたやり取りのツールの記録が差し替わっても、畳みも流れの行の数も等しい", () => {
     const records = Array.from({ length: ROUNDS }, (_, id) => roundOf(id)).flat()
     mainViewTurnsOf(stateOf(records))
     rowCountsOf(records)

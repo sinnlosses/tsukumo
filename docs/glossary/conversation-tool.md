@@ -39,7 +39,7 @@
   新しい事実が無いターンは `report` を呼ばずに終えてよい（条は `src/server/report/core/prompt/report-notation.ts`）。レポートにするのはメインの呼び出しだけで、
   サブエージェントの呼び出しは捨てる。1つでも呼ばれたターンではツールの外に書いた本文を出さず、
   最後の呼び出しが最終レポート、それより前が中間レポートになる。`Stop` フックの関所は
-  `src/server/report/core/prompt/report-tool.ts` にあり、背景の仕事（シェル・サブエージェントなど）が
+  `src/server/report/core/prompt/report-tool.ts` にあり、バックグラウンドの仕事（シェル・サブエージェントなど）が
   走っていないのに `report` を呼ばずに本文を書いて止まろうとしたターンを差し戻し、`report` で渡し直させる。
   **呼び出しそのものも検査する**: 機械で判定できる記法の条に違反した呼び出しは描かずに、違反と
   直し方を戻り値で返して呼び直させる（1ターンに1回まで。`src/server/report/core/review/report-decision.ts`）。

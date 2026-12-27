@@ -49,7 +49,7 @@ const MAX_MAIN_VIEW_ENTRIES = 40
  * `closed` はセッション全体が閉じているか（ターンが `running` でなく、バックグラウンドタスクも残っていない）。
  * いちばん新しいやり取りにだけ渡す（それより前のやり取りは、次の依頼が始まった時点で既に閉じている）。
  * `unsettled` は「まだ伸びる本文をそもそも出すか」、`closed` は「出した本文に最終レポートの札を立ててよいか」で、独立に false になりうる
- * （背景の仕事を待って `turn-finished` が届くと `unsettled.report` は確定扱いに変わるが、バックグラウンドタスクが残っているあいだは `closed` は false のまま）。
+ * （バックグラウンドの仕事を待って `turn-finished` が届くと `unsettled.report` は確定扱いに変わるが、バックグラウンドタスクが残っているあいだは `closed` は false のまま）。
  *
  * 伏せた `report` は、ステップに出るまでのあいだ草稿（`MainViewTurn.drafts`）として描き続ける。
  */

@@ -2,7 +2,7 @@
 //
 // ここに置くのは、ツールの説明文と `Stop` フックの関所（`createReportGate`）。
 // 通った `report` はそこでターンを閉じる（handler が結果に `claude/endTurn` を付ける）ので、`report` のあとに本文が書かれることは無い。
-// 関所が止めるのは、背景の仕事が走っていないのに `report` を呼ばずに本文を書いて止まろうとしたターンだけで、`report` で渡し直させる。
+// 関所が止めるのは、バックグラウンドの仕事が走っていないのに `report` を呼ばずに本文を書いて止まろうとしたターンだけで、`report` で渡し直させる。
 // `report` の呼び出しそのものの検査と差し戻しは `ReportReview` が持つ。
 
 import type { NON_DIAGRAM_PLACED_KINDS } from "../../../../shared/report/a2ui-report-catalog.ts"
@@ -136,7 +136,7 @@ export type ReportGate = {
   readonly observe: (event: SessionEvent) => void
   /**
    * 差し戻すか。`stopHookActive`（すでに一度差し戻して続けているところ）なら差し戻さない（ループさせない）。
-   * それ以外は、背景の仕事が走っておらず、覚えた本文が1字でもあれば差し戻す。
+   * それ以外は、バックグラウンドの仕事が走っておらず、覚えた本文が1字でもあれば差し戻す。
    */
   readonly verdict: (stopHookActive: boolean) => ReportGateVerdict
 }
@@ -150,7 +150,7 @@ export type ReportGateVerdict =
  * {@link ReportGate} を1つ作る。セッション1つに1つ（ターンの区切りを自分で見ている）。
  * `nothingNewRejected` が true を返すターンは、`CallReview.judgeReport` が「新しい事実が無い」で
  * `report` を差し戻している。渡し直す本文は無いので、本文の量によらず通す。
- * `backgroundRunning` が true を返すあいだは、背景の仕事（シェル・サブエージェントなど種類を問わない）の終わりを待つ一言を書いて止まるので、通す。
+ * `backgroundRunning` が true を返すあいだは、バックグラウンドの仕事（シェル・サブエージェントなど種類を問わない）の終わりを待つ一言を書いて止まるので、通す。
  */
 export function createReportGate(
   nothingNewRejected: () => boolean,

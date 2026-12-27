@@ -139,7 +139,7 @@ function blocks(
 }
 
 describe("createReportGate（Stop の関所）", () => {
-  it("補足メッセージのターンは、背景の仕事が無くても report の無い本文を通し、次の依頼で戻る", () => {
+  it("補足メッセージのターンは、バックグラウンドの仕事が無くても report の無い本文を通し、次の依頼で戻る", () => {
     const aside: SessionEvent = { kind: "aside", text: "架空の問い", images: [], documents: [] }
     const request: SessionEvent = { kind: "request", text: "架空の依頼", images: [], documents: [] }
 
@@ -176,12 +176,12 @@ describe("createReportGate（Stop の関所）", () => {
     ).toBe(false)
   })
 
-  it("背景の仕事が無ければ、report の無い本文は短い1行でも差し戻す", () => {
+  it("バックグラウンドの仕事が無ければ、report の無い本文は短い1行でも差し戻す", () => {
     expect(blocks([INIT, LONG_BODY])).toBe(true)
     expect(blocks([INIT, ONE_LINE])).toBe(true)
   })
 
-  it("背景の仕事が走っていれば、report の無い本文（委譲を待つ一言も長い本文も）を通す", () => {
+  it("バックグラウンドの仕事が走っていれば、report の無い本文（委譲を待つ一言も長い本文も）を通す", () => {
     expect(
       blocks(
         [INIT, utterance("架空の委譲を待つ一言")],
@@ -209,7 +209,7 @@ describe("createReportGate（Stop の関所）", () => {
     expect(blocks([INIT, LONG_BODY, REPORT])).toBe(false)
   })
 
-  it("stop_hook_active（差し戻したあとの続き）なら、背景の仕事が無くても通す", () => {
+  it("stop_hook_active（差し戻したあとの続き）なら、バックグラウンドの仕事が無くても通す", () => {
     expect(blocks([INIT, LONG_BODY], true)).toBe(false)
     expect(blocks([INIT, ONE_LINE], true)).toBe(false)
   })
@@ -226,7 +226,7 @@ describe("createReportGate（Stop の関所）", () => {
     expect(blocks([INIT, LONG_BODY, FINISHED])).toBe(false)
   })
 
-  it("新しい事実が無い差し戻しがあったターンでは、背景の仕事が無くても通す", () => {
+  it("新しい事実が無い差し戻しがあったターンでは、バックグラウンドの仕事が無くても通す", () => {
     expect(blocks([INIT, LONG_BODY], false, () => true)).toBe(false)
     expect(blocks([INIT, ONE_LINE], false, () => true)).toBe(false)
   })

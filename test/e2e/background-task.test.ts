@@ -15,7 +15,7 @@ const ELAPSED_MS = 60_000
 const RESUMED_TURN_FINISHED_OCCURRENCE = 2
 
 test.describe("バックグラウンドタスク", () => {
-  test("ターンが終わってもバックグラウンドタスクが帯に残り、背景の待ちが終わると turn-resumed で続きのターンが流れて消える", async ({
+  test("ターンが終わってもバックグラウンドタスクが帯に残り、バックグラウンドの待ちが終わると turn-resumed で続きのターンが流れて消える", async ({
     run,
   }) => {
     const room = await run.open({

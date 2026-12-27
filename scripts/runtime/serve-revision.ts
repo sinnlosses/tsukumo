@@ -11,7 +11,7 @@
 // 使い方:
 //   node scripts/runtime/serve-revision.ts HEAD~1                      # 1つ前のコミットを起こす
 //   node scripts/runtime/serve-revision.ts HEAD~1 --port 7336 --scene notation-figure
-//   node scripts/runtime/serve-revision.ts HEAD~1 > ログ 2>&1 &       # 背景に回す（| tail に繋がない）
+//   node scripts/runtime/serve-revision.ts HEAD~1 > ログ 2>&1 &       # バックグラウンドに回す（| tail に繋がない）
 //   node scripts/runtime/stop.ts --port 7338                           # 止める（必ず打つ）
 //
 // 起こしたものは自分では止まらない。撮り終えたら `node scripts/runtime/stop.ts --port` で止める

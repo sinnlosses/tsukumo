@@ -81,7 +81,7 @@ describe("applySessionEvent", () => {
   it("turn-resumed は始まった時刻を付け直さない（バックグラウンドタスクを挟んだ続きのターンでも、入力欄の経過時間が依頼を送った時刻から数え続ける）", () => {
     const started = applySessionEvent(
       INITIAL_SESSION_STATE,
-      requestEvent("背景へ委譲する依頼"),
+      requestEvent("バックグラウンドへ委譲する依頼"),
       100,
     )
     expect(started.turn).toEqual({ kind: "running", startedAt: 100 })

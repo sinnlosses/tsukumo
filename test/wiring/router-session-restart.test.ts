@@ -240,7 +240,9 @@ describe("createCommandRouter（session）", () => {
   describe("ターンが終わっていても委譲先が動いている間", () => {
     const BACKGROUND_TASKS_EVENT = {
       kind: "background-tasks-changed",
-      tasks: [{ taskId: checkedTaskId("t1"), kind: "shell", description: "架空の背景" }],
+      tasks: [
+        { taskId: checkedTaskId("t1"), kind: "shell", description: "架空のバックグラウンド" },
+      ],
     } satisfies SessionEvent
 
     it("駆動を起こし直す4つのコマンドは定型文の理由で受け付けず、駆動を閉じない", async () => {

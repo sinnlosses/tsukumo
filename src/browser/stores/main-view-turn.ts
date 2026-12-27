@@ -115,7 +115,7 @@ function entriesOfSegment(segment: Turn<MainViewEntry>): readonly MainViewEntry[
 /**
  * 閉じたやり取り1つぶんの表示の記録から畳んだやり取り。
  * 表示の記録は記録1件ごとに覚えられていて（`mainViewEntries`）、記録も頼る値も変わらなければ同じ参照で返る。
- * そのため、全部の参照が前と同じなら畳み直さず前の結果を返し、1件でも違えば（背景の完了の知らせや `report` の要約で差し替わったとき）そのやり取りだけ畳み直す。
+ * そのため、全部の参照が前と同じなら畳み直さず前の結果を返し、1件でも違えば（バックグラウンドの完了の知らせや `report` の要約で差し替わったとき）そのやり取りだけ畳み直す。
  */
 function closedTurnOf(entries: readonly MainViewEntry[]): SegmentTurns {
   const first = entries[0]
@@ -178,7 +178,7 @@ function rowsOfTurn(turn: Turn<SessionRecord>): readonly ConversationStreamRow[]
  * そこで前の SDK ターンで確定した `report` まで伏せると、通知が届くたびに出ていた中間レポートが消えて、ターンが終わると同じものが出直す（画面で出た）。
  *
  * ターンが `running` かどうかだけでは足りない。
- * 背景の仕事（サブエージェント・背景のコマンド）を待って黙ると SDK が `result` を出すので `turn-finished` が届き、`finished` に落ちる。
+ * バックグラウンドの仕事（サブエージェント・バックグラウンドのコマンド）を待って黙ると SDK が `result` を出すので `turn-finished` が届き、`finished` に落ちる。
  * 通知で再開したぶんは新しい依頼ではないので二度と立たず、そこから伸びる本文が「確定済み」として1文字目から出てしまう。
  * 書き上げる演出はマウントした時点の DOM しか相手にしないので、演出は数十文字ぶんで終わり、残りは隠されないまま流れ込み、ミニ立ち絵が本文の途中に立ったまま残る（画面で出た）。
  *

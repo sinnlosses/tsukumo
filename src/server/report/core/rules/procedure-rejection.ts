@@ -1,4 +1,4 @@
-// `report` の手続きの差し戻し（送り直し・新しい事実・ワークプラン・`ng` のある `finished`・背景のシェル）の名前と、差し戻すときの戻り値の文面。
+// `report` の手続きの差し戻し（送り直し・新しい事実・ワークプラン・`ng` のある `finished`・バックグラウンドのシェル）の名前と、差し戻すときの戻り値の文面。
 // 文面は固定で、モデルが書いた本文も画面の状態（描けたか・どこに出たか）も写さない。判定の順は `ReportReview.judge` が持つ。
 
 import type { BackgroundTask } from "../../../../shared/session-driver/background-task.ts"
@@ -87,16 +87,16 @@ export const REPORT_FINISHED_WITH_NG_REJECTION_TEXT =
   REPORT_CHANGED_FIELDS_ONLY_TEXT +
   "この差し戻しは利用者には見えないので、セリフでもレポートでも触れない。"
 
-/** 背景のシェルが残っている `report` を差し戻すときの戻り値。残りのシェルの ID と `description` だけを載せる。 */
+/** バックグラウンドのシェルが残っている `report` を差し戻すときの戻り値。残りのシェルの ID と `description` だけを載せる。 */
 export function reportBackgroundRunningRejectionText(shells: readonly BackgroundTask[]): string {
   const listing = shells
     .map(
       (task) =>
-        `\`${task.taskId}\`（${task.description === "" ? "背景のコマンド" : task.description}）`,
+        `\`${task.taskId}\`（${task.description === "" ? "バックグラウンドのコマンド" : task.description}）`,
     )
     .join("、")
   return (
-    `背景で動いているコマンドが残っている: ${listing}。` +
+    `バックグラウンドで動いているコマンドが残っている: ${listing}。` +
     "`TaskStop` で停止するか、待つなら待つと決定してから `report` を呼び直すこと。" +
     REPORT_CHANGED_FIELDS_ONLY_TEXT +
     "この差し戻しは利用者には見えないので、セリフでもレポートでも触れない。"

@@ -121,7 +121,7 @@ export function extractHtml(text: string): string | undefined {
 /**
  * 本番の `report` と同じ順で判定する: 引数の検査（部品ごとの形）→ 構造の検査 → 省けない欄 → 記法の条。
  * `spent` は、このターンですでに差し戻した1回きりの段。使い切った段は通す。
- * 手続きの差し戻し（ワークプラン・背景のシェルなど）は、ターンの外の状態を読むので見ない。
+ * 手続きの差し戻し（ワークプラン・バックグラウンドのシェルなど）は、ターンの外の状態を読むので見ない。
  */
 export function judgeReport(text: string, spent: ReadonlySet<OnceRejectionStage>): ReportJudgement {
   const components = extractComponents(text)

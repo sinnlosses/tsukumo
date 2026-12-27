@@ -50,7 +50,7 @@
   **パックに書いた定型文は出さない**（パックの `reactions` の節は読まない。
   `docs/architecture/character-pack.md`「キャラクターパック」）。
   - 迎える局面に入るたび（新しく起こした仕事のセッション・仕事のセッションでの `/clear`。続きから起こした
-    セッションの `/clear` も含む）と、続きから起こした仕事のセッションに、サーバが背景の
+    セッションの `/clear` も含む）と、続きから起こした仕事のセッションに、サーバがバックグラウンドの
     使い捨ての `query()`（`sonnet`）でパックの `persona.md` の口調の挨拶を書かせ、
     状態の `welcomeGreeting`（`none` / `writing` / `written` / `unwritten`）で配る。
   - そのセッション用の反応の行（再試行 `retrying`・失敗 `failed`・利用上限 `limited`・待ち `idle` の4つ。

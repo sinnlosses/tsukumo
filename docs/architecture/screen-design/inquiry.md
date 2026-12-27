@@ -198,7 +198,7 @@
 #### おすすめのカードの中身
 
 **始め方の一覧に並べるタスクは決まった順で選び（`recommendationOrder`）、各カードの理由の1行（`recommendation`）だけを、
-サーバが背景の使い捨ての `query()`（`haiku`）1回で書いて状態の `recommendation` で配る**（見本は
+サーバがバックグラウンドの使い捨ての `query()`（`haiku`）1回で書いて状態の `recommendation` で配る**（見本は
 `docs/history/mockup/welcome-cards-2026-10-04/` の案A）。ここに書くのは中身の作り方だけで、カードの形は書かない。
 
 - **おすすめの順**は、タスク一覧のうち着手できる（`TaskReadiness` が `ready`）未着手を、次の決め手で並べた順。

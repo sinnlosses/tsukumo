@@ -123,7 +123,7 @@ export type DelegateEvent =
       readonly omittedLength?: number
     }
   /**
-   * 背景で走らせたツールが走り終えた（SDK の `system` / `task_notification` の `tool_use_id`）。
+   * バックグラウンドで走らせたツールが走り終えた（SDK の `system` / `task_notification` の `tool_use_id`）。
    * 完了・失敗・停止を区別しない。
    * 前景のツールでも数秒を越えると届く（実測）ので、効かせるかは畳み込みが記録の側で決める。
    */
@@ -142,7 +142,7 @@ export type DelegateEvent =
    */
   | { readonly kind: "progress-nudged" }
   /**
-   * バックグラウンドタスクの顔ぶれが変わった（SDK の `system` / `background_tasks_changed`。実測: 背景の Bash・サブエージェントが始まったときと終わったときに1回ずつ届く）。
+   * バックグラウンドタスクの顔ぶれが変わった（SDK の `system` / `background_tasks_changed`。実測: バックグラウンドの Bash・サブエージェントが始まったときと終わったときに1回ずつ届く）。
    * 運ぶのは変わったあとの全員で、受け取る側は丸ごと置き換える
    * （SDK の型定義が「REPLACE semantics」と言う水準の知らせ。始まり・終わりの対を数えないので、片方を取りこぼしても「動いている」が居残らない）。
    * 活動でないもの（SDK の `ambient`。見張り役など）は変換で落としてある。

@@ -78,7 +78,7 @@ export type PreToolUseHookPorts = {
  *   handler は呼び手を見分けられないので、レーンの声かはここで預けた呼び出しの ID で決まる
  * - `Workflow`: 起動の `phaseIds` を照らし（`judgeWorkflowPhaseIds`）、通したメインの isolated の起動を `holdLaunch` で預ける
  * - `Edit|Write`: `planMissing` が真のあいだ、メインの呼び出しを拒む（`judgeEditAgainstMissingPlan`。渡さなければ登録しない）
- * - `Agent`: メインの明示の `run_in_background: false` だけを背景へ差し替える（許可を添える）
+ * - `Agent`: メインの明示の `run_in_background: false` だけをバックグラウンドへ差し替える（許可を添える）
  * - `Bash`: `permission_mode` が `auto` でなければ、`command` を `rewriteBash` が返した短い出力の版へ差し替える（入力の差し替えだけ。サブエージェントの中の呼び出しも対象）
  * - 一度だけの許可（`Bash` はその差し替えのあと、ほかは委譲ゲートと同じ範囲から `Bash` を除いた matcher）: 呼び出しを `reviewByGrant` で印と照らし、当たれば `ask` を返して `canUseTool` へ回す。
  *   `Bash` は差し替えの前と後の両方の入力で照らす（拒否が見た入力と打ち直しの入力が、どちらの版でもずれないように）。
@@ -149,7 +149,7 @@ export function preToolUseHooks({
               return {}
             }
             hookClock.started(input.tool_use_id)
-            // 背景へ回った（detached の）結果では Claude Code が PostToolUse を呼ばずに結果を返すので、ここでも印を立てる。
+            // バックグラウンドへ回った（detached の）結果では Claude Code が PostToolUse を呼ばずに結果を返すので、ここでも印を立てる。
             externalToolMark.observeTool(input.tool_name)
             const inSubagent = isInSubagent(input)
             if (inSubagent || !isGatedTool(input.tool_name)) {

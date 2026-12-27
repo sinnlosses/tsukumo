@@ -74,13 +74,14 @@
 - **英語識別子**: `backgroundTask`（型は `src/shared/session-driver/background-task.ts` の
   `BackgroundTask`、状態は `SessionState.backgroundTasks`、イベントは `background-tasks-changed`）
 - **定義**: ターンが終わったあとも claude が動かし続けているもの（`run_in_background` の Bash・
-  背景のサブエージェントなど）。SDK の `system` / `background_tasks_changed` が顔ぶれ全体を
+  バックグラウンドのサブエージェントなど）。SDK の `system` / `background_tasks_changed` が顔ぶれ全体を
   運び、`ambient`（活動でないもの）は数えない
 - **注記**: 帯の「いまの作業」が、ターンの外でも「バックグラウンドで作業中」として出す
   （`docs/architecture/screen-design.md` 13.9「バックグラウンドタスク」）。**Beads の課題のタスク（サイドバーの
   タスク一覧）とは別のもの**
 - **避ける言い方**: 背景のタスク・背景タスク（旧称）、バックグラウンドジョブ、タスク単独（タスク一覧と紛れるので、
-  「バックグラウンド」を付けて言う）
+  「バックグラウンド」を付けて言う）、処理を裏で走らせる意味の「背景」（立ち絵の後ろの絵・CSS の地と、本文の枠の
+  「目的・背景」は「背景」のままでよい）
 
 ### 予約された再開
 

@@ -144,18 +144,18 @@ describe("pickWorkSource", () => {
       picked: { kind: "parallel", beneath: { kind: "running" } },
     },
     {
-      name: "走っている手順は背景の手順より強い",
+      name: "走っている手順はバックグラウンドの手順より強い",
       overrides: { backgroundTasks: [WORKFLOW], workflowSteps: [WORKFLOW_STEP] },
       steps: [RUNNING_READ],
       picked: { kind: "running" },
     },
     {
-      name: "背景の手順は背景の説明より強い",
+      name: "バックグラウンドの手順はバックグラウンドの説明より強い",
       overrides: { backgroundTasks: [SHELL, WORKFLOW], workflowSteps: [WORKFLOW_STEP] },
       picked: { kind: "background-step" },
     },
     {
-      name: "背景の説明は考えているより強い",
+      name: "バックグラウンドの説明は考えているより強い",
       overrides: { backgroundTasks: [SHELL] },
       picked: { kind: "background-summary" },
     },

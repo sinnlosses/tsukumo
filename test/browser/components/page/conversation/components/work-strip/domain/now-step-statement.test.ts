@@ -161,7 +161,7 @@ describe("nowStepStatementOf", () => {
     description: "架空の流れ",
   } satisfies BackgroundTask
 
-  it("背景のワークフロースクリプトの agent が手順の合間に走っていればフェーズの題を対象にする（agentId の無い門で待つエージェントは見ない）", () => {
+  it("バックグラウンドのワークフロースクリプトの agent が手順の合間に走っていればフェーズの題を対象にする（agentId の無い門で待つエージェントは見ない）", () => {
     const statement = doing(
       nowStepStatementOf(
         sourceOf({
@@ -231,7 +231,7 @@ describe("nowStepStatementOf", () => {
     expect(statement.target).toContain("架空の流れ")
   })
 
-  it("背景の手順が走っていれば、その対象と経過を言う", () => {
+  it("バックグラウンドの手順が走っていれば、その対象と経過を言う", () => {
     const statement = doing(
       nowStepStatementOf(
         sourceOf({
@@ -259,7 +259,7 @@ describe("nowStepStatementOf", () => {
     })
   })
 
-  it("背景の手順の対象のファイルパスは、その手順の作業ディレクトリからの相対パスで言う", () => {
+  it("バックグラウンドの手順の対象のファイルパスは、その手順の作業ディレクトリからの相対パスで言う", () => {
     const statement = doing(
       nowStepStatementOf(
         sourceOf({

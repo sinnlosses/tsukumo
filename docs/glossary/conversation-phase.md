@@ -119,7 +119,7 @@
 
 - **英語識別子**: `NowLine`・`nowLineOf`（`src/browser/components/page/conversation/components/main-view/domain/now-line.ts`）。1行目の中身は `WorkActivity`・`workActivityOf`（`src/browser/components/page/conversation/domain/work-activity.ts`）。1行目の源は `PickedWorkSource`・`pickWorkSource`（`src/browser/components/page/conversation/domain/work-source-pick.ts`）が選ぶ
 - **定義**: 狭い画面（760px 以下）の作業中だけ、流れの末尾に置く1〜2行。1行目は差し色の丸 ● と、いましていること（レポートを書いている途中 → 走っている手順 → バックグラウンドタスク → 考えている、の優先順の1つ）。
-  2行目は中抜きの丸 ○ と「背景で <バックグラウンドタスクの要約>」で、1行目の出どころがバックグラウンドタスクでなく、バックグラウンドタスクがあるときだけ添える
+  2行目は中抜きの丸 ○ と「バックグラウンドで <バックグラウンドタスクの要約>」で、1行目の出どころがバックグラウンドタスクでなく、バックグラウンドタスクがあるときだけ添える
 - **注記**: 2行目の有無は `WorkActivity` の出どころの判別子（`kind`）で決め、1行目の字では決めない。
   答え待ち・草稿のあいだ・過去のやり取り・広い画面では出さない（答え待ちは答え待ちのカードが、広い画面はいまの手順の一文が言う。`docs/architecture/adr/0108-phone-work-stream.md` 論点 3）
 - **避ける言い方**: いまの段、いまのフェーズ（外した見出しの名前）、実況
@@ -204,7 +204,7 @@
 - **英語識別子**: `recommendation`（機能 `src/server/recommendation/`・状態の欄・イベントは
   `recommendation-changed`）。1枚は `RecommendationCard`、理由を書く元の1件は `RecommendationCandidate`
 - **定義**: 始め方の一覧に並べる始め方（前回の続きと、おすすめの順で先頭に来る着手できる未着手のタスク）の
-  各枚に添える理由の1行。背景の使い捨ての `query()`（`haiku`）が書く。並びは運ばない
+  各枚に添える理由の1行。バックグラウンドの使い捨ての `query()`（`haiku`）が書く。並びは運ばない
 - **注記**: 理由は「効き目」「軽さ」「つながり（前の作業の続き）」のどれかが分かる言い方にし、数を
   競わせない。候補が同じあいだは `~/.tsukumo/recommendation.json` の結果を使い回す。作り方は
   `docs/architecture/screen-design.md` 13.13「おすすめのカードの中身」

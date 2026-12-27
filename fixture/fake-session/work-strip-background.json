@@ -5,7 +5,7 @@
       "afterMs": 0,
       "event": {
         "kind": "request",
-        "text": "背景で待つあいだも、帯の段の丸が動かないか見たい（架空の依頼）",
+        "text": "バックグラウンドで待つあいだも、帯の段の丸が動かないか見たい（架空の依頼）",
         "images": [],
         "documents": []
       }
@@ -46,7 +46,7 @@
       "event": {
         "kind": "tool-finished",
         "toolUseId": "fake-strip-bg-1",
-        "content": "架空の背景実行の受付（ID: fake-bg-strip-1）",
+        "content": "架空のバックグラウンド実行の受付（ID: fake-bg-strip-1）",
         "isError": false
       }
     },
@@ -67,7 +67,7 @@
       "afterMs": 4000,
       "event": {
         "kind": "utterance",
-        "text": "## 背景で1件走らせた\n\nこれは架空の本文で、実物の会話ではない。"
+        "text": "## バックグラウンドで1件走らせた\n\nこれは架空の本文で、実物の会話ではない。"
       }
     },
     {

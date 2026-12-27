@@ -1,8 +1,8 @@
 // 進みの差し込み。委譲中に吹き出しが黙り続けたとき、委譲先の進みの1行（`delegate-progress`）をメインへ差し込む。
-// 背景のサブエージェントがいなくて背景の Bash だけを待っているときは、要約の代わりに待っている件数だけを差し込む。
+// バックグラウンドのサブエージェントがいなくてバックグラウンドの Bash だけを待っているときは、要約の代わりに待っている件数だけを差し込む。
 // 黙りの間（既定5分）で差し込むかは3つの状態だけで決め、要約の文面は見ない:
-// 委譲中か（背景のサブエージェントか Bash が顔ぶれにいる）、最後に描いたセリフからの経過、
-// そのあとに新しい要約が届いたか（背景の Bash だけの待ちでは要らない）。
+// 委譲中か（バックグラウンドのサブエージェントか Bash が顔ぶれにいる）、最後に描いたセリフからの経過、
+// そのあとに新しい要約が届いたか（バックグラウンドの Bash だけの待ちでは要らない）。
 // これとは別に、`phase_result` が帯を動かしたとき（`delegate-returned` の `phase-done`・`phase-skipped`）は黙りを待たずに差し込む。
 // 預けているあいだに何度進んでも最新の1通だけで、`stopped` は差し込まない。
 // レーンの返却（`lane-returned`）は、レーンごとの最新の1通を預け、1回の差し込みにまとめる（行ごとにタスクの ID を添える）。メインの預かりも同時にあれば同じ1回に含める。
@@ -48,9 +48,9 @@ export type ProgressNudgeSend = Exclude<ProgressNudgeTake, { readonly kind: "non
 export type ProgressNudge = {
   /** 駆動が送り出すイベントを、送り出した時刻と一緒に渡す。 */
   readonly observe: (event: SessionEvent, at: number) => void
-  /** いまの状態のままなら差し込む時刻。背景の待ちが無い・背景のサブエージェントがいるのに新しい要約が無い・ターンの途中なら `none`。背景の Bash だけの待ちは要約が無くても差し込む。 */
+  /** いまの状態のままなら差し込む時刻。バックグラウンドの待ちが無い・バックグラウンドのサブエージェントがいるのに新しい要約が無い・ターンの途中なら `none`。バックグラウンドの Bash だけの待ちは要約が無くても差し込む。 */
   readonly due: () => ProgressNudgeDue
-  /** `at` が差し込む時刻を過ぎていれば最新の要約を1通（背景の Bash だけの待ちなら待っている件数を）取り出し、時計をそこから測り直す。 */
+  /** `at` が差し込む時刻を過ぎていれば最新の要約を1通（バックグラウンドの Bash だけの待ちなら待っている件数を）取り出し、時計をそこから測り直す。 */
   readonly take: (at: number) => ProgressNudgeTake
 }
 
@@ -218,7 +218,7 @@ const PROGRESS_NOTE =
   "tsukumo の差し込み。委譲先の進み。`speak` を 1 回で言い直し、`report` は呼ばない"
 
 const BACKGROUND_WAIT_NOTE =
-  "tsukumo の差し込み。背景の Bash の待ち。`speak` を 1 回で、待っている様子を知らせ、`report` は呼ばない"
+  "tsukumo の差し込み。バックグラウンドの Bash の待ち。`speak` を 1 回で、待っている様子を知らせ、`report` は呼ばない"
 
 const STEP_LIMIT_NOTE =
   "tsukumo の差し込み。1 ターンのツール呼び出しが多い。`speak` を 1 回で、いまの様子を知らせ、`report` は呼ばない"
@@ -266,9 +266,9 @@ function progressNudgePromptText(summary: string): string {
   return wrapProgress(PROGRESS_NOTE, summary)
 }
 
-/** 要約の無い背景 Bash の待ちを、件数だけの事実でメインへ送る文面に包む。 */
+/** 要約の無いバックグラウンド Bash の待ちを、件数だけの事実でメインへ送る文面に包む。 */
 function backgroundWaitPromptText(count: number): string {
-  return wrapProgress(BACKGROUND_WAIT_NOTE, `背景の Bash を ${count} 件待っている`)
+  return wrapProgress(BACKGROUND_WAIT_NOTE, `バックグラウンドの Bash を ${count} 件待っている`)
 }
 
 /** 返却が帯を動かしたなら進んだフェーズ。`stopped` と位置の無い返却は動かさないので `none`。 */

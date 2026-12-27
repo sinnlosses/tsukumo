@@ -27,5 +27,5 @@ export function nowLineOf(
     activity.kind === "background" ? undefined : backgroundSummaryLabel(backgroundTasks)
   return summary === undefined
     ? { kind: "shown", lead: activity }
-    : { kind: "shown", lead: activity, background: { text: `背景で ${summary}` } }
+    : { kind: "shown", lead: activity, background: { text: `バックグラウンドで ${summary}` } }
 }

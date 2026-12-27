@@ -69,7 +69,7 @@ describe("preToolUseHooks（matcher で当てるツールを分ける）", () =>
   })
 })
 
-describe("preToolUseHooks（Agent を背景に固定し、委譲ゲートで作業のツールを拒む）", () => {
+describe("preToolUseHooks（Agent をバックグラウンドに固定し、委譲ゲートで作業のツールを拒む）", () => {
   const DENIED = {
     hookSpecificOutput: {
       hookEventName: "PreToolUse",

@@ -43,7 +43,7 @@ export function createReplayWorktree(
 
 /**
  * 持ち主のプロセスが生きていない一時の作業ツリーと、作業ツリーの無い再試の枝を消す。消した数を返す。
- * 背景の上限で止められた再試は後始末が走らないため、次の起動で片付ける。
+ * バックグラウンドの上限で止められた再試は後始末が走らないため、次の起動で片付ける。
  */
 export function sweepStaleReplayWorktrees(repositoryRoot: string): number {
   let removed = 0

@@ -52,7 +52,7 @@ describe("祝う動きの解決", () => {
     }
   })
 
-  it("背景の作業が残るあいだは祝わず待つ", () => {
+  it("バックグラウンドの作業が残るあいだは祝わず待つ", () => {
     expect(resolvePortraitMotion(finished({ backgroundRunning: true }), F + 1)).toBe("waiting")
   })
 

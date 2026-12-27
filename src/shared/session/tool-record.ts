@@ -1,4 +1,4 @@
-// ツールの記録（`SessionRecord` の `tool`）を、結果と背景の完了の知らせが届くたびに更新する畳み込みと、記録からの所要時間・コマンドの読み取り。
+// ツールの記録（`SessionRecord` の `tool`）を、結果とバックグラウンドの完了の知らせが届くたびに更新する畳み込みと、記録からの所要時間・コマンドの読み取り。
 
 import { isPlainObject } from "remeda"
 
@@ -16,7 +16,7 @@ export type ToolRecord = Extract<SessionRecord, { readonly kind: "tool" }>
 
 type ToolResult = Extract<ToolRunStatus, { readonly kind: "finished" }>["result"]
 
-/** 所要時間を測るのに要る、ツール1件の始まり・終わり・背景の完了。 */
+/** 所要時間を測るのに要る、ツール1件の始まり・終わり・バックグラウンドの完了。 */
 type TimedToolRun = {
   readonly startedAt: RecordTime
   readonly status:
@@ -27,7 +27,7 @@ type TimedToolRun = {
 
 /**
  * ツール1件の所要時間。実行中、または開始・終了のどちらかが `restored`（前のセッションから読み戻したもの）なら `unknown`。
- * 背景で走らせた Bash の終了は完了の知らせの時刻で（{@link BackgroundEnd}）、知らせが届いていなければ `unknown`。
+ * バックグラウンドで走らせた Bash の終了は完了の知らせの時刻で（{@link BackgroundEnd}）、知らせが届いていなければ `unknown`。
  */
 export function toolDuration(run: TimedToolRun): MeasuredTime {
   if (run.status.kind === "running" || run.backgroundEnd.kind === "awaiting") {

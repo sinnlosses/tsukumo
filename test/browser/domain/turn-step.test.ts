@@ -197,7 +197,7 @@ describe("toolDuration（所要時間。tool-started / tool-finished の at か�
     expect(toolDuration(firstStep(list))).toEqual(expected)
   })
 
-  it("背景で走らせた Bash は、済みでも知らせを待つあいだは unknown、届いたら開始から知らせまで", () => {
+  it("バックグラウンドで走らせた Bash は、済みでも知らせを待つあいだは unknown、届いたら開始から知らせまで", () => {
     const backgroundBash = (backgroundEnd: TurnStep["backgroundEnd"]) =>
       toolRecord({
         startedAt: { kind: "stamped", at: 1_000 },
