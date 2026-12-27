@@ -22,6 +22,7 @@ import {
   WorkIcon,
 } from "../../ui/icon/icon.tsx"
 import { SideSheetFrame } from "../../ui/side-sheet-frame/side-sheet-frame.tsx"
+import { SkeletonBarSet } from "../../ui/skeleton-bar-set/skeleton-bar-set.tsx"
 import { Skeleton } from "../../ui/skeleton/skeleton.tsx"
 import { Spinner } from "../../ui/spinner/spinner.tsx"
 import { Stack } from "../../ui/stack/stack.tsx"
@@ -106,6 +107,9 @@ export function LayoutGroups(): ReactElement {
       </Group>
       <Group title="Skeleton（読み込み中の塊）" parts={["skeleton"]}>
         <Skeleton className={styles["design-skeleton"]}>{undefined}</Skeleton>
+      </Group>
+      <Group title="SkeletonBarSet（読み込み中の3本の帯）" parts={["skeleton-bar-set"]}>
+        <SkeletonBarSet className="" label="見本の読み込み中" />
       </Group>
       <Group title="Spinner（回る輪）" parts={["spinner"]}>
         <Spinner className="" />
