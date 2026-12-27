@@ -24,16 +24,7 @@ import summarize_pricing as sp  # noqa: E402
 import summarize_render as sr  # noqa: E402
 import summarize_speaking as ss  # noqa: E402
 import summarize_usage as su  # noqa: E402
-
-failures: list[str] = []
-
-
-def check(label: str, cond: bool, detail: str = "") -> None:
-    if cond:
-        print(f"  ok   {label}")
-    else:
-        print(f"  FAIL {label}{(': ' + detail) if detail else ''}")
-        failures.append(label)
+from selftest_summarize_transcripts import check, failures  # noqa: E402
 
 
 def session(sid: str, day: str, memory_name: str) -> tuple[list[dict], dict]:
@@ -345,7 +336,7 @@ def test_estimate_item_has_both_shares() -> None:
     def run() -> None:
         records = estimate_records()
         assumptions = {"resultTrim": 0.5, "memoryTrim": 0.3, "sessionThreshold": 200_000}
-        est = se.estimates(records, [], {"rows": []}, assumptions, 10)
+        est = se.estimates(records, [], {"rows": []}, assumptions)
         item = next((i for i in est["items"] if i["kind"] == "tool-result"), None)
         check("tool-result の件が出る", item is not None, f"{est['status']} {est['reasons']}")
         if item is None:
@@ -377,7 +368,7 @@ def test_estimate_denominator_excludes_bursts() -> None:
         records = estimate_records()
         assumptions = {"resultTrim": 0.5, "memoryTrim": 0.3, "sessionThreshold": 200_000}
         bursts = {"tokens": 2_000_000, "weighted": 4.0}
-        est = se.estimates(records, [], {"rows": []}, assumptions, 10, bursts)
+        est = se.estimates(records, [], {"rows": []}, assumptions, bursts)
         item = next((i for i in est["items"] if i["kind"] == "tool-result"), None)
         check("tool-result の件が出る", item is not None, f"{est['status']} {est['reasons']}")
         if item is None:
@@ -408,7 +399,7 @@ def test_render_two_columns() -> None:
         turns = {"records": records, "found_days": ["2026-11-27"], "missing_days": [], "broken_lines": 0}
         sessions = {"sessions": [], "found_days": [], "missing_days": [], "lines": 0, "broken_lines": 0}
         assumptions = {"resultTrim": 0.5, "memoryTrim": 0.3, "sessionThreshold": 200_000}
-        report = su.build_report(Path("/nonexistent"), ["2026-11-27", "2026-11-28"], turns, sessions, 5, assumptions)
+        report = su.build_report(Path("/nonexistent"), ["2026-11-27", "2026-11-28"], turns, sessions, assumptions)
         text = sr.render(report, 5)
         check("種類の内訳の見出しに 重みなし と API 単価換算", any("種類の内訳" in l and "重みなし" in l and "API 単価換算" in l for l in text.splitlines()), text[:400])
         check("見積もりの表の見出しにも 2 列", any("≈減るトークン" in l and "重みなし" in l and "API 単価換算" in l for l in text.splitlines()))
@@ -438,7 +429,7 @@ def test_speaking_by_day() -> None:
         turns = {"records": records, "found_days": ["2026-11-27"], "missing_days": [], "broken_lines": 0}
         sessions = {"sessions": [], "found_days": [], "missing_days": [], "lines": 0, "broken_lines": 0}
         assumptions = {"resultTrim": 0.5, "memoryTrim": 0.3, "sessionThreshold": 200_000}
-        report = su.build_report(Path("/nonexistent"), ["2026-11-27", "2026-11-28"], turns, sessions, 5, assumptions)
+        report = su.build_report(Path("/nonexistent"), ["2026-11-27", "2026-11-28"], turns, sessions, assumptions)
         text = sr.render(report, 5)
         check("render の節に日ごとの行が出る", any("2026-11-27" in l and "spoke" not in l and l.split()[2] == "5" for l in text.splitlines()), text[-600:])
 

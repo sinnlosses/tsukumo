@@ -18,8 +18,7 @@ import json
 from collections import defaultdict
 from datetime import date
 
-from summarize_events import add_period_arguments
-from summarize_records import read_turn_records, resolve_days, resolve_home
+from summarize_records import add_period_arguments, read_turn_records, resolve_days, resolve_home
 from summarize_scopes import in_period, pct, weight
 from summarize_subagent_steps import resolve_projects_dir
 from summarize_transcripts import MAIN, WORKFLOW, Step, find_session_transcripts, read_agent_type, read_transcript
@@ -72,7 +71,6 @@ def build_bursts(
     steady = [r for r in rows if r not in burst]
     return {
         "thresholdPct": threshold_pct,
-        "totalWeighted": total_weight,
         "bursts": sorted(burst, key=lambda r: -r["weighted"]),
         "byName": bursts_by_name(burst, total_weight),
         "steadyWorkflowPct": pct(sum(r["weighted"] for r in steady), total_weight),

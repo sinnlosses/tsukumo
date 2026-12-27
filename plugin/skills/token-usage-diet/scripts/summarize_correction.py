@@ -9,6 +9,8 @@ from __future__ import annotations
 
 import copy
 
+from summarize_pricing import TOKEN_KEYS
+
 # 補正にだけ読む、窓の開始日より前の日数（合計には足さない）。
 BASELINE_DAYS = 30
 # 補正の対象にする最大の版（4 以上は再計上を直したあとの行）。
@@ -16,12 +18,7 @@ MAX_CORRECTED_VERSION = 3
 # S のキャッシュ読みがこれ未満なら疑わない（短いセッションの誤爆を減らす）。
 MIN_PRIOR_CACHE_READ = 1_000_000
 
-COMPARED_KEYS = (
-    "inputTokens",
-    "outputTokens",
-    "cacheReadInputTokens",
-    "cacheCreationInputTokens",
-)
+COMPARED_KEYS = TOKEN_KEYS
 SUBTRACTED_KEYS = (*COMPARED_KEYS, "thinkingTokens", "costUsd")
 
 

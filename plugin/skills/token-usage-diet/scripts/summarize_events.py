@@ -18,7 +18,7 @@ import re
 from collections import Counter, defaultdict
 from datetime import date
 
-from summarize_records import read_turn_records, resolve_days, resolve_home
+from summarize_records import add_period_arguments, read_turn_records, resolve_days, resolve_home
 from summarize_scopes import SCOPES, in_period
 from summarize_subagent_steps import resolve_projects_dir
 from summarize_transcripts import Step, find_session_transcripts, read_transcript
@@ -127,25 +127,16 @@ def render_events(report: dict) -> str:
     return "\n".join(lines)
 
 
-def collect_runs(args: argparse.Namespace, days: list[str], reader=read_transcript, **kwargs) -> tuple[int, list[list[Step]]]:
+def collect_runs(args: argparse.Namespace, days: list[str]) -> tuple[int, list[list[Step]]]:
     session_ids = {str(r["sessionId"]) for r in read_turn_records(resolve_home(args.home), days)["records"] if r.get("sessionId")}
     since, until = date.fromisoformat(days[0]), date.fromisoformat(days[-1])
     runs: list[list[Step]] = []
     for path, scope in find_session_transcripts(resolve_projects_dir(args.projects_dir), args.project, session_ids):
-        steps = [s for s in reader(path, scope, **kwargs).steps if in_period(s.time, since, until)]
+        transcript = read_transcript(path, scope, classify=classify_event_input, denial_kind=denial_kind)
+        steps = [s for s in transcript.steps if in_period(s.time, since, until)]
         if steps:
             runs.append(steps)
     return len(session_ids), runs
-
-
-def add_period_arguments(parser: argparse.ArgumentParser) -> None:
-    parser.add_argument("--days", type=int, default=7, help="直近の日数（既定 7）")
-    parser.add_argument("--since", help="開始日 YYYY-MM-DD（--days より優先）")
-    parser.add_argument("--until", help="終了日 YYYY-MM-DD（既定は今日）")
-    parser.add_argument("--home", help="記録の置き場（既定 ~/.tsukumo）")
-    parser.add_argument("--projects-dir", help="transcript の置き場（既定 ~/.claude/projects）")
-    parser.add_argument("--project", default="tsukumo", help="記録が無いときだけ使う、プロジェクトのディレクトリ名の語")
-    parser.add_argument("--json", action="store_true", help="集計を JSON で出す")
 
 
 def main() -> int:
@@ -153,7 +144,7 @@ def main() -> int:
     add_period_arguments(parser)
     args = parser.parse_args()
     days = resolve_days(args)
-    sessions, runs = collect_runs(args, days, classify=classify_event_input, denial_kind=denial_kind)
+    sessions, runs = collect_runs(args, days)
     report = {"period": {"since": days[0], "until": days[-1]}, "sessions": sessions, "events": build_events(runs)}
     print(json.dumps(report, ensure_ascii=False, indent=2) if args.json else render_events(report))
     return 0

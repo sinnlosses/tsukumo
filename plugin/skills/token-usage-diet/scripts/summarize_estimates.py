@@ -37,7 +37,6 @@ def estimates(
     sessions: list[dict],
     unused: dict,
     assumptions: dict,
-    top: int,
     bursts: dict | None = None,
 ) -> dict:
     """提案ごとに「実行したら期間中に何トークン減っていたか」を見積もる。

@@ -60,7 +60,6 @@ def main() -> int:
         days,
         turns,
         sessions,
-        top=args.top,
         assumptions=assumptions,
         prior=prior,
         bursts=burst_totals(collect_bursts(args, days)),
@@ -108,7 +107,6 @@ def build_report(
     days: list[str],
     turns: dict,
     sessions: dict,
-    top: int,
     assumptions: dict,
     prior: dict | None = None,
     bursts: dict | None = None,
@@ -135,9 +133,7 @@ def build_report(
         "context": context(sessions["sessions"]),
         "unused_mcp_tools": unused,
         "speaking": speaking_by_day(turns["records"]),
-        "estimates": estimates(
-            turns["records"], sessions["sessions"], unused, assumptions, top, bursts
-        ),
+        "estimates": estimates(turns["records"], sessions["sessions"], unused, assumptions, bursts),
     }
 
 

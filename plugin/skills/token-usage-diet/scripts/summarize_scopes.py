@@ -17,7 +17,7 @@ from collections import defaultdict
 from datetime import date
 
 from summarize_pricing import PER_MTOK, price_of
-from summarize_records import read_turn_records, resolve_days, resolve_home
+from summarize_records import add_period_arguments, read_turn_records, resolve_days, resolve_home
 from summarize_subagent_steps import EXPLORE_COMMANDS, EXPLORE_TOOLS, resolve_projects_dir
 from summarize_transcripts import AGENT, MAIN, WORKFLOW, Step, find_session_transcripts, local_day, percentile, read_transcript
 
@@ -46,13 +46,7 @@ def main() -> int:
 
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="持ち場ごとの消費とステップの構成を数える")
-    parser.add_argument("--days", type=int, default=7, help="直近の日数（既定 7）")
-    parser.add_argument("--since", help="開始日 YYYY-MM-DD（--days より優先）")
-    parser.add_argument("--until", help="終了日 YYYY-MM-DD（既定は今日）")
-    parser.add_argument("--home", help="記録の置き場（既定 ~/.tsukumo）")
-    parser.add_argument("--projects-dir", help="transcript の置き場（既定 ~/.claude/projects）")
-    parser.add_argument("--project", default="tsukumo", help="記録が無いときだけ使う、プロジェクトのディレクトリ名の語")
-    parser.add_argument("--json", action="store_true", help="集計を JSON で出す")
+    add_period_arguments(parser)
     return parser.parse_args()
 
 

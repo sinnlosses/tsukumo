@@ -19,9 +19,10 @@ import argparse
 import json
 import re
 from dataclasses import dataclass
-from datetime import date, timedelta
+from datetime import date
 from pathlib import Path
 
+from summarize_records import resolve_days
 from summarize_transcripts import (
     AGENT,
     LEADING_CD_PATTERN,
@@ -69,7 +70,8 @@ class Step:
 
 def main() -> int:
     args = parse_args()
-    since, until = resolve_period(args)
+    days = resolve_days(args)
+    since, until = date.fromisoformat(days[0]), date.fromisoformat(days[-1])
     files = find_transcripts(resolve_projects_dir(args.projects_dir), args.project)
     runs = [steps for path in files if (steps := read_steps(path, since, until))]
     report = build_report(since, until, len(files), runs)
@@ -89,13 +91,6 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--project", default="tsukumo", help="プロジェクトのディレクトリ名に含む語（既定 tsukumo）")
     parser.add_argument("--json", action="store_true", help="集計を JSON で出す")
     return parser.parse_args()
-
-
-def resolve_period(args: argparse.Namespace) -> tuple[date, date]:
-    until = date.fromisoformat(args.until) if args.until else date.today()
-    if args.since:
-        return date.fromisoformat(args.since), until
-    return until - timedelta(days=max(args.days, 1) - 1), until
 
 
 def resolve_projects_dir(explicit: str | None) -> Path:

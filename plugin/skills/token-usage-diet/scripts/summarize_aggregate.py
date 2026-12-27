@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from summarize_pricing import analyze, weighted_denominator, weighted_type_shares
+from summarize_pricing import TOKEN_KEYS, analyze, weighted_denominator, weighted_type_shares
 
 # 結果のバイト数をトークンに読み替えるときの粗い目安（英数まじりで約4バイト/トークン）。
 # 日本語が多いと実際はこれより多くなるので、下限の目安として扱う。
@@ -19,12 +19,7 @@ UNCOUNTED_TOOL_NAMES = (
 
 # トークンの消費量として足す種類。重みは付けない（上限の数え方は非公開）。
 # 思考（thinkingTokens）は出力に含まれるので足さない。
-CONSUMED_TOKEN_KEYS = (
-    "inputTokens",
-    "cacheReadInputTokens",
-    "cacheCreationInputTokens",
-    "outputTokens",
-)
+CONSUMED_TOKEN_KEYS = TOKEN_KEYS
 
 
 def coverage(turns: dict, sessions: dict) -> dict:
@@ -107,9 +102,8 @@ def totals(records: list[dict]) -> dict:
 
 def scopes(records: list[dict]) -> dict:
     """持ち場（main / subagent）の割り振り。outputTokens は確定値でないので下限として読む。"""
-    keys = ("inputTokens", "outputTokens", "cacheReadInputTokens", "cacheCreationInputTokens")
     rows = {
-        scope: {k: 0 for k in keys} | {"steps": 0, "calls": 0, "resultBytes": 0}
+        scope: {k: 0 for k in TOKEN_KEYS} | {"steps": 0, "calls": 0, "resultBytes": 0}
         for scope in ("main", "subagent")
     }
     counted = 0
@@ -132,7 +126,7 @@ def scopes(records: list[dict]) -> dict:
             row["steps"] += int(part.get("steps", 0) or 0)
             tokens = part.get("tokens")
             if isinstance(tokens, dict):
-                for key in keys:
+                for key in TOKEN_KEYS:
                     row[key] += int(tokens.get(key, 0) or 0)
             for tool in part.get("tools", []) or []:
                 if not isinstance(tool, dict):
@@ -142,7 +136,7 @@ def scopes(records: list[dict]) -> dict:
     in_scopes = sum(rows[s]["inputTokens"] + rows[s]["cacheReadInputTokens"] for s in rows)
     # Workflow のエージェントの消費は models にだけ入り breakdown に無い。差を持ち場の行として出す。
     outside = max(models_read - in_scopes, 0)
-    rows["outside"] = {k: 0 for k in keys} | {"steps": 0, "calls": 0, "resultBytes": 0}
+    rows["outside"] = {k: 0 for k in TOKEN_KEYS} | {"steps": 0, "calls": 0, "resultBytes": 0}
     rows["outside"]["inputTokens"] = outside
     read_total = max(models_read, in_scopes)
     for scope, row in rows.items():
@@ -181,10 +175,7 @@ def tools(records: list[dict]) -> dict:
     for row in rows.values():
         row["bytesPerCall"] = round(row["resultBytes"] / row["calls"]) if row["calls"] else 0
         row["approxTokens"] = round(row["resultBytes"] / BYTES_PER_TOKEN)
-    return {
-        "by_bytes": sorted(rows.values(), key=lambda r: -r["resultBytes"]),
-        "by_calls": sorted(rows.values(), key=lambda r: -r["calls"]),
-    }
+    return {"by_bytes": sorted(rows.values(), key=lambda r: -r["resultBytes"])}
 
 
 def context(sessions: list[dict]) -> dict:
@@ -264,19 +255,7 @@ def unused_mcp_tools(records: list[dict], sessions: list[dict]) -> dict:
     token-usage の tools[].name にそのまま出るため。スキルは呼び出しが `Skill` という
     名前でしか残らないので、ここでは扱わない（「使っていない」と断定しない）。
     """
-    called: dict[str, int] = {}
-    for record in records:
-        breakdown = record.get("breakdown")
-        if not isinstance(breakdown, dict):
-            continue
-        for scope in ("main", "subagent"):
-            part = breakdown.get(scope)
-            if not isinstance(part, dict):
-                continue
-            for tool in part.get("tools", []) or []:
-                if isinstance(tool, dict):
-                    name = str(tool.get("name", ""))
-                    called[name] = called.get(name, 0) + int(tool.get("calls", 0) or 0)
+    called = {r["name"]: r["calls"] for r in tools(records)["by_bytes"]}
     defined: dict[str, dict] = {}
     for record in sessions:
         for item in record["usage"].get("mcpTools", []) or []:
