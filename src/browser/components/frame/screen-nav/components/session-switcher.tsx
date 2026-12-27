@@ -13,6 +13,7 @@ import {
   SESSION_SWITCHER_GROUP_LABELS,
   type SessionSwitcherGroup,
 } from "../../../../features/session-switcher/session-switcher-row.ts"
+import { scrollIntoNearest } from "../../../../utils/scroll-into-nearest.ts"
 import { Button } from "../../../ui/button/button.tsx"
 import { Dialog } from "../../../ui/dialog/dialog.tsx"
 import { PinIcon } from "../../../ui/icon/icon.tsx"
@@ -293,12 +294,4 @@ function SessionSwitcherBody(props: SessionSwitcherProps): ReactElement {
       </div>
     </Surface>
   )
-}
-
-/**
- * 一覧は転がるので、↑↓ で選んだ行が一覧の外に出たら中へ送る。
- * 選んだ行が替わったときだけ呼ばれるよう、モジュールの関数にして参照を変えない。
- */
-function scrollIntoNearest(element: HTMLElement | null): void {
-  element?.scrollIntoView({ block: "nearest" })
 }

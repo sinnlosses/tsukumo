@@ -37,7 +37,7 @@ export function WorkflowChoiceField(props: {
             unknown === undefined ? labels : [[unknown, unknownValueLabel(unknown)], ...labels]
           }
           value={unknown ?? selected?.value ?? ""}
-          room={CHOICE_ROOM.workflow.px}
+          room={CHOICE_ROOM.workflow}
           disabled={busy}
           selectedDescription={
             unknown === undefined ? (selected?.description ?? "") : UNKNOWN_VALUE_DESCRIPTION

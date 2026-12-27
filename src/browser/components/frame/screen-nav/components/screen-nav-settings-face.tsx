@@ -4,8 +4,7 @@
 import { Palette, Play, SlidersHorizontal, Sparkles, Workflow } from "lucide-react"
 import type { ComponentType, ReactElement } from "react"
 
-import { SETTING_FACE_LABEL } from "../../../../domain/setting-entry.ts"
-import type { ResetFaceKey } from "../hooks/use-settings.ts"
+import { SETTING_FACE_LABEL, type SettingFaceKey } from "../../../../domain/setting-entry.ts"
 import { ScreenNavSettingsLookFace } from "./screen-nav-settings-look.tsx"
 import type { ScreenNavSettingsStoreProps } from "./screen-nav-settings-store.tsx"
 import { ScreenNavSettingsWorkflowFace } from "./screen-nav-settings-workflow.tsx"
@@ -30,7 +29,7 @@ export type Face = {
   readonly icon: ComponentType<{ readonly size: number; readonly strokeWidth: number }>
 } & (
   | {
-      readonly key: ResetFaceKey
+      readonly key: SettingFaceKey
       readonly foot: "reset"
       readonly Body: (props: ScreenNavSettingsProps) => ReactElement
     }

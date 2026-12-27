@@ -8,8 +8,6 @@
 // 会話の画面では、札の役はメインビューの進み具合のプログレスバー（`WorkStrip`）、3つの操作子はサイドバーの下端の帯（中くらいのビューポート幅では柱）が持つ。
 // 会話以外の画面は依頼を送らないので操作子は要らず、作業の状態は戻り先の門の点の色が知らせる。
 // 引き出しはどの画面でも同じ中身（切り替えのタブと「＋ 新しいやり取り」）を持つ（狭い画面ではサイドバーとメインビューが同時に見えないため）。いまの作業は頭の2段目が持つ。
-//
-// 引き出しは `<nav>` の中に置く（いまの作業の一覧が「帯の外側を押した」かを `ref` の中かで見るため）。
 
 import type { ReactElement, ReactNode } from "react"
 
@@ -33,18 +31,13 @@ type PresentationalScreenNavProps = ScreenNavView & {
   readonly usageCard?: ReactNode
 }
 
-/**
- * props はここだけ分解して受ける（`ref` を `props.ref` の形で描画中に読むと `react(refs)` が落ちるため）。
- *
- * ここが持つのは帯の並びだけで、引き出しの並びは {@link NavDrawer} の側にある。
- */
+/** ここが持つのは帯の並びだけで、引き出しの並びは {@link NavDrawer} の側にある。 */
 export function PresentationalScreenNav({
   current,
   parts,
   switcher,
   drawer,
   headSource,
-  ref,
   slots,
   sidebarOpener,
   workStrip,
@@ -54,7 +47,7 @@ export function PresentationalScreenNav({
   const screenGates = parts.gates.filter((gate) => gate.screen !== "conversation")
   return (
     <>
-      <nav className={styles["screen-nav"]} aria-label="画面" data-screen={current} ref={ref}>
+      <nav className={styles["screen-nav"]} aria-label="画面" data-screen={current}>
         <div className={styles["screen-nav-sidebar"]}>{sidebarOpener}</div>
         <div className={styles["screen-nav-identity"]}>
           <ScreenNavCharacterPicker picker={parts.character} sessionTag={parts.sessionTag} />

@@ -46,8 +46,6 @@ export type UsageMeterView = {
   readonly source: UsageSource
 }
 
-export type ContextGauge = UsageMeterView
-
 export type PlanGauge = {
   readonly fiveHour: UsageMeterView
   readonly sevenDay: UsageMeterView
@@ -66,7 +64,7 @@ export type SidebarFooterView = {
   readonly onToggle: (meter: UsageMeterId) => void
   readonly contextUsage: UseContextUsageResult
   readonly planUsage: UsePlanUsageResult
-  readonly contextGauge: ContextGauge
+  readonly contextGauge: UsageMeterView
   readonly planGauge: PlanGauge
 }
 
@@ -103,7 +101,7 @@ export function useSidebarFooter(): SidebarFooterView {
 }
 
 /** `useContextUsage` は前の鍵の値を持ち越さないので、値を出していればいまの鍵で取った値。 */
-function toContextGauge(usage: UseContextUsageResult, finishedTurnCount: number): ContextGauge {
+function toContextGauge(usage: UseContextUsageResult, finishedTurnCount: number): UsageMeterView {
   return {
     id: "context",
     word: "コンテキスト",
@@ -129,11 +127,7 @@ function toContextGauge(usage: UseContextUsageResult, finishedTurnCount: number)
 
 function toPlanGauge(planUsage: UsePlanUsageResult): PlanGauge {
   const windows = windowsOf(planUsage.state)
-  const unreadable: WindowDisplay = {
-    utilization: undefined,
-    resetsAt: undefined,
-  }
-  const shown = windows ?? { fiveHour: unreadable, sevenDay: unreadable }
+  const shown = windows ?? { fiveHour: {}, sevenDay: {} }
   const meter = (
     id: UsageMeterId,
     word: string,

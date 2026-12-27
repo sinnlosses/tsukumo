@@ -10,12 +10,17 @@ import {
 } from "../../../../../shared/session/gear-preference.ts"
 import { VEIL_PERCENT_RANGE } from "../../../../domain/appearance-adjust.ts"
 import { APPEARANCE_THEMES } from "../../../../domain/appearance-color.ts"
-import { SETTING_GROUP_HEADING, settingEntryLabel } from "../../../../domain/setting-entry.ts"
+import {
+  SETTING_GROUP_HEADING,
+  settingEntryLabel,
+  type SettingEntryKey,
+} from "../../../../domain/setting-entry.ts"
+import { scrollIntoNearest } from "../../../../utils/scroll-into-nearest.ts"
 import { Button } from "../../../ui/button/button.tsx"
 import { Slider } from "../../../ui/slider/slider.tsx"
 import { Surface } from "../../../ui/surface/surface.tsx"
 import { Text } from "../../../ui/text/text.tsx"
-import type { ScreenNavSettingsItem, SettingItemKey } from "../hooks/use-settings.ts"
+import type { ScreenNavSettingsItem } from "../hooks/use-settings.ts"
 import { ScreenNavSettingsGroup } from "./screen-nav-settings-group.tsx"
 import styles from "./screen-nav-settings-look.module.css"
 import { ScreenNavSettingsRow } from "./screen-nav-settings-row.tsx"
@@ -149,7 +154,7 @@ export function ScreenNavSettingsLookFace(props: ScreenNavSettingsProps): ReactE
 }
 
 function RangeRow(props: {
-  readonly itemKey: SettingItemKey
+  readonly itemKey: SettingEntryKey
   readonly item: ScreenNavSettingsItem
   readonly range: { readonly min: number; readonly max: number }
   readonly step?: number
@@ -175,12 +180,4 @@ function RangeRow(props: {
       </div>
     </ScreenNavSettingsRow>
   )
-}
-
-/**
- * 断った理由は面の下端の外に出ることがあるので、出たときに面の中へ送る。
- * 理由が出たときだけ呼ばれるよう、モジュールの関数にして参照を変えない。
- */
-function scrollIntoNearest(element: HTMLElement | null): void {
-  element?.scrollIntoView({ block: "nearest" })
 }

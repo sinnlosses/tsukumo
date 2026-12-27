@@ -6,6 +6,7 @@ import type { ReactElement } from "react"
 import type { AutoMemoryEntry } from "../../../../shared/auto-memory/auto-memory.ts"
 import { Badge } from "../../../components/ui/badge/badge.tsx"
 import { RowButton } from "../../../components/ui/row-button/row-button.tsx"
+import { scrollIntoNearest } from "../../../utils/scroll-into-nearest.ts"
 import { autoMemoryTypeLabel, autoMemoryUpdatedOn } from "../domain/auto-memory-overview.ts"
 import { AUTO_MEMORY_SHEET_DOM_ID, autoMemoryRowDomId } from "../domain/auto-memory-row-dom-id.ts"
 import styles from "./auto-memory-row.module.css"
@@ -47,9 +48,4 @@ export function AutoMemoryRow(props: {
       </RowButton>
     </li>
   )
-}
-
-/** 選んだ行に付けたときだけ呼ばれるよう、モジュールの関数にして参照を変えない。 */
-function scrollIntoNearest(element: HTMLButtonElement | null): void {
-  element?.scrollIntoView({ block: "nearest" })
 }

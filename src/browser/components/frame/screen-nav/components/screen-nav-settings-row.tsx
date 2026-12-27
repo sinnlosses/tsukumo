@@ -3,16 +3,16 @@
 
 import { useRef, type ReactElement, type ReactNode } from "react"
 
-import { settingEntryOf } from "../../../../domain/setting-entry.ts"
+import { settingEntryOf, type SettingEntryKey } from "../../../../domain/setting-entry.ts"
 import { useMountEffect } from "../../../../hooks/use-mount-effect.ts"
 import { useSettingsRequest } from "../../../../stores/settings-request.ts"
-import type { ScreenNavSettingsItem, SettingItemKey } from "../hooks/use-settings.ts"
+import type { ScreenNavSettingsItem } from "../hooks/use-settings.ts"
 import { ScreenNavSettingsRowFrame } from "./screen-nav-settings-row-frame.tsx"
 
 const FOUND_MILLISECONDS = 1200
 
 export function ScreenNavSettingsRow(props: {
-  readonly itemKey: SettingItemKey
+  readonly itemKey: SettingEntryKey
   readonly item: ScreenNavSettingsItem
   /** 名前を `<label for>` で結ぶ入力欄の id。無ければ名前は `<span>`。 */
   readonly labelFor?: string

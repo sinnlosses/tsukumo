@@ -63,7 +63,7 @@ export function workflowSettingSections(
   )
   const rowOf = (field: WorkflowSettingField): ScreenNavWorkflowSettingRow => {
     const { when } = field
-    if (when !== undefined && !isWorkflowFieldInUse(field, choiceValues)) {
+    if (when !== undefined && !isWorkflowFieldInUse(when, choiceValues)) {
       return foldedRow(field, conditionSentence(when, choices), drafts, textDrafts, failure)
     }
     return fieldRow(field, drafts, textDrafts, failure, setters)
@@ -101,14 +101,11 @@ export function workflowUnavailableMessage(
 
 /** 条件の欄が選択の欄に無ければ、使う側に倒す。 */
 function isWorkflowFieldInUse(
-  field: WorkflowSettingField,
+  when: WorkflowSettingCondition,
   choiceValues: ReadonlyMap<string, string>,
 ): boolean {
-  if (field.when === undefined) {
-    return true
-  }
-  const value = choiceValues.get(field.when.key)
-  return value === undefined || field.when.values.includes(value)
+  const value = choiceValues.get(when.key)
+  return value === undefined || when.values.includes(value)
 }
 
 function conditionSentence(

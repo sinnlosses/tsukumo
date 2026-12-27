@@ -12,7 +12,7 @@ import {
 } from "../../../../../../src/browser/components/frame/screen-nav/domain/setting-label.ts"
 import { REVEAL_SPEED_LABELS } from "../../../../../../src/browser/domain/reveal-speed.ts"
 
-const ROOM = CHOICE_ROOM.settings.px
+const ROOM = CHOICE_ROOM.settings
 
 describe("choiceControlOf", () => {
   it("選択肢が1個や5個なら、短くてもプルダウン", () => {

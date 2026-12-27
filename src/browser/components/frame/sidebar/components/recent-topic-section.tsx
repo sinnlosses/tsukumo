@@ -18,13 +18,7 @@ export function RecentTopicSection(): ReactElement {
   const topics = useSession((session) => session.state.chatTopics)
   const halt = useSession((session) => session.state.chatConsolidationHalt)
   return (
-    <SidebarSection
-      title="最近の話題"
-      extraClass={sidebarStyles["sidebar-block-chat"]}
-      action={undefined}
-      headerExtra={undefined}
-      count={undefined}
-    >
+    <SidebarSection title="最近の話題" extraClass={sidebarStyles["sidebar-block-chat"]}>
       {topics.length === 0 ? (
         <Text element="p" size="inherit" tone="ink-quiet" weight="inherit" className="">
           まだ話題が無い（話が積もると、ここに並ぶ）

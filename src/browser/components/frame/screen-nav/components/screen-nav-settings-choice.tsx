@@ -50,7 +50,7 @@ export function ScreenNavSettingsChoice(props: ScreenNavSettingsChoiceProps): Re
 }
 
 function ChoiceControl(props: ScreenNavSettingsChoiceProps): ReactElement {
-  const { room = CHOICE_ROOM.settings.px, disabled = false } = props
+  const { room = CHOICE_ROOM.settings, disabled = false } = props
   const control = choiceControlOf(
     props.labels.map(([, label]) => label),
     room,

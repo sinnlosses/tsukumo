@@ -4,7 +4,7 @@ import { useRef, useState, type ReactElement } from "react"
 import { Button } from "../../../ui/button/button.tsx"
 import { Popover } from "../../../ui/popover/popover.tsx"
 import { Text } from "../../../ui/text/text.tsx"
-import { othersMarkOf, type NavMark } from "../domain/settings-nav-mark.ts"
+import { markSentence, othersMarkOf, type NavMark } from "../domain/settings-nav-mark.ts"
 import dialogStyles from "./screen-nav-settings-dialog.module.css"
 import { FACE_GROUPS, type Face } from "./screen-nav-settings-face.tsx"
 import { SettingsFaceList } from "./settings-face-list.tsx"
@@ -115,13 +115,4 @@ export function SettingsNavChip(props: {
       </Popover>
     </>
   )
-}
-
-/** 印の文。未保存と件数のどちらもあれば並べる。 */
-function markSentence(mark: NavMark): string {
-  const parts = [
-    ...(mark.unsaved ? ["未保存の変更がある"] : []),
-    ...(mark.changedCount > 0 ? [`既定と違う項目が ${String(mark.changedCount)} 件ある`] : []),
-  ]
-  return parts.join("・")
 }

@@ -6,6 +6,7 @@ import type { ReactElement } from "react"
 
 import { Badge } from "../../../components/ui/badge/badge.tsx"
 import { Text } from "../../../components/ui/text/text.tsx"
+import { scrollIntoNearest } from "../../../utils/scroll-into-nearest.ts"
 import type { AutoMemoryBoardGroup, AutoMemoryBoardRow } from "../domain/auto-memory-board.ts"
 import { autoMemoryTypeLabel, autoMemoryUpdatedOn } from "../domain/auto-memory-overview.ts"
 import styles from "./auto-memory-board.module.css"
@@ -111,12 +112,4 @@ function AutoMemoryBoardOption(props: {
       </span>
     </div>
   )
-}
-
-/**
- * 選んだ行を一覧の内側で見える位置まで送る（↑↓ で画面の外の行へ移ったとき）。
- * 選ばれた行に付けたときだけ呼ばれるよう、モジュールの関数にして参照を変えない。
- */
-function scrollIntoNearest(element: HTMLDivElement | null): void {
-  element?.scrollIntoView({ block: "nearest" })
 }

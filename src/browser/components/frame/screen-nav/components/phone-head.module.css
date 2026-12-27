@@ -66,9 +66,6 @@
     line-height: 1;
     text-align: center;
   }
-  .phone-head-spinner {
-    --spinner-track: var(--surface-accent);
-  }
   .phone-head-word {
     font-size: var(--font-label);
     font-weight: 700;

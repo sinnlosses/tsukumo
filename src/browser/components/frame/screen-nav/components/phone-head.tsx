@@ -82,7 +82,7 @@ function PhoneHeadStatusLine(props: { readonly status: PhoneHeadShownStatus }): 
       data-chat-idle={status.chatIdle}
     >
       {status.mark === "spinner" ? (
-        <Spinner className={styles["phone-head-spinner"]} />
+        <Spinner className="" />
       ) : (
         <span className={styles["phone-head-mark"]} aria-hidden="true">
           {status.mark}

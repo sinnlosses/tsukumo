@@ -19,6 +19,15 @@ export function navMarkOf(
   }
 }
 
+/** 印の文。未保存と件数のどちらもあれば並べる。 */
+export function markSentence(mark: NavMark): string {
+  const parts = [
+    ...(mark.unsaved ? ["未保存の変更がある"] : []),
+    ...(mark.changedCount > 0 ? [`既定と違う項目が ${String(mark.changedCount)} 件ある`] : []),
+  ]
+  return parts.join("・")
+}
+
 /** 選んでいないページすべての印をまとめる。未保存は論理和、件数は合計。 */
 export function othersMarkOf(marks: ReadonlyMap<string, NavMark>, selectedKey: string): NavMark {
   let unsaved = false

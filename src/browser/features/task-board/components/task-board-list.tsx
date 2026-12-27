@@ -7,6 +7,7 @@ import type { ReactElement } from "react"
 
 import { Text } from "../../../components/ui/text/text.tsx"
 import { VisuallyHidden } from "../../../components/ui/visually-hidden/visually-hidden.tsx"
+import { scrollIntoNearest } from "../../../utils/scroll-into-nearest.ts"
 import type { TaskBoardRow, TaskBoardStage } from "../domain/task-board-view.ts"
 import taskBoardStyles from "../task-board.module.css"
 import { TaskSummaryText } from "../task-summary-text.tsx"
@@ -121,12 +122,4 @@ function TaskBoardOption(props: {
       </span>
     </div>
   )
-}
-
-/**
- * 選んだ行を一覧の内側で見える位置まで送る（↑↓ で画面の外の行へ移ったとき）。
- * 選ばれた行に付けたときだけ呼ばれるよう、モジュールの関数にして参照を変えない。
- */
-function scrollIntoNearest(element: HTMLDivElement | null): void {
-  element?.scrollIntoView({ block: "nearest" })
 }

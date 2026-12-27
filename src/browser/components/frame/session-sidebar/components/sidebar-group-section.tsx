@@ -183,7 +183,6 @@ function CreationRow(props: { readonly creation: WorktreeCreation }): ReactEleme
       label={label}
       note={note}
       cwd={place}
-      busy={false}
       menu={
         status === "failed"
           ? dismissalMenuOf("作れなかった作業ツリー", {
@@ -211,7 +210,6 @@ function RestorationRow(props: { readonly restoration: SessionRestoration }): Re
       label={label}
       note={note}
       cwd={cwd}
-      busy={false}
       menu={
         status === "failed"
           ? dismissalMenuOf(`戻せなかったセッション ${String(slot)}`, {

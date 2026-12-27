@@ -7,7 +7,7 @@
 // 開閉の状態はこの hook が1つだけ持ち、どの口から押しても同じ一覧が開く。
 // 開閉は `usePopover` に任せ、閉じるたびに「すべて見る」を畳む。
 
-import { useState, type RefCallback, type RefObject } from "react"
+import { useRef, useState, type RefCallback, type RefObject } from "react"
 
 import { isTurnCounting, turnCountedUntil } from "../../../shared/session/turn-elapsed.ts"
 import { reportDraftingOf } from "../../../shared/session/turn-progress.ts"
@@ -72,8 +72,9 @@ export type CurrentWork = {
   readonly toggleRef: RefCallback<HTMLButtonElement>
 }
 
-/** `boundaryRef` の箱の外を押すと一覧を閉じる。 */
-export function useCurrentWork(boundaryRef: RefObject<HTMLElement | null>): CurrentWork {
+/** `boundaryRef` の箱の外を押すと一覧を閉じる。一覧を出さない呼び先は渡さない。 */
+export function useCurrentWork(boundaryRef?: RefObject<HTMLElement | null>): CurrentWork {
+  const emptyRef = useRef<HTMLElement>(null)
   const endedReason = useSession((session) => session.state.endedReason)
   const pending = useSession((session) => session.state.pending)
   const turnInProgress = useTurnRunning()
@@ -94,7 +95,7 @@ export function useCurrentWork(boundaryRef: RefObject<HTMLElement | null>): Curr
 
   const [expanded, setExpanded] = useState(false)
   const { open, onToggle, close, toggleRef } = usePopover({
-    rootRef: boundaryRef,
+    rootRef: boundaryRef ?? emptyRef,
     onReset: () => setExpanded(false),
   })
   const laneViews =

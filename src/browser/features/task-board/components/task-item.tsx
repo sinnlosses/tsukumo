@@ -11,6 +11,7 @@ import { hasTaskStatus, type TaskSummaryItem } from "../../../../shared/reposito
 import { Button } from "../../../components/ui/button/button.tsx"
 import { RowButton } from "../../../components/ui/row-button/row-button.tsx"
 import { codeSpanParts } from "../../../domain/code-span.ts"
+import { scrollIntoNearest } from "../../../utils/scroll-into-nearest.ts"
 import type { TaskStateView } from "../domain/task-board-view.ts"
 import { TASK_SHEET_DOM_ID } from "../domain/task-row-dom-id.ts"
 import { isSearching, titleMatchParts } from "../domain/task-search.ts"
@@ -102,11 +103,6 @@ export function TaskItem(props: {
       )}
     </li>
   )
-}
-
-/** 選んだ行に付けたときだけ呼ばれるよう、モジュールの関数にして参照を変えない。 */
-function scrollIntoNearest(element: HTMLButtonElement | null): void {
-  element?.scrollIntoView({ block: "nearest" })
 }
 
 function showsLoop(task: TaskSummaryItem): boolean {

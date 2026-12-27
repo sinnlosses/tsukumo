@@ -3,7 +3,7 @@ import { Fragment, type ReactElement } from "react"
 import { Button } from "../../../ui/button/button.tsx"
 import { RowButton } from "../../../ui/row-button/row-button.tsx"
 import { Text } from "../../../ui/text/text.tsx"
-import type { NavMark } from "../domain/settings-nav-mark.ts"
+import { markSentence, type NavMark } from "../domain/settings-nav-mark.ts"
 import styles from "./screen-nav-settings-dialog.module.css"
 import { FACES, FACE_GROUPS } from "./screen-nav-settings-face.tsx"
 import { NavMarkBadges } from "./settings-nav-mark-badge.tsx"
@@ -41,13 +41,7 @@ export function SettingsFaceList(props: {
                 <RowButton
                   hover="self"
                   key={face.key}
-                  title={
-                    mark.unsaved
-                      ? "未保存の変更がある"
-                      : mark.changedCount > 0
-                        ? `既定と違う項目が ${String(mark.changedCount)} 件ある`
-                        : undefined
-                  }
+                  title={markSentence(mark) || undefined}
                   className={styles["nav-item"]}
                   current={isSelected ? "page" : undefined}
                   onClick={() => {

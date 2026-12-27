@@ -38,6 +38,7 @@ import {
 } from "../../../../../shared/session/speaking-pace.ts"
 import type { AppearanceTheme } from "../../../../domain/appearance-color.ts"
 import { resolveEffortSelect, type EffortSelect } from "../../../../domain/effort-label.ts"
+import type { SettingEntryKey, SettingFaceKey } from "../../../../domain/setting-entry.ts"
 import { useEventListener } from "../../../../hooks/use-event-listener.ts"
 import { useMountEffect } from "../../../../hooks/use-mount-effect.ts"
 import { useFirstNoteSeen } from "../../../../stores/first-note-seen.ts"
@@ -45,10 +46,8 @@ import { useSession } from "../../../../stores/session.ts"
 import {
   settingItems,
   settingPageResets,
-  type ResetFaceKey,
   type ScreenNavSettingsItem,
   type ScreenNavSettingsReset,
-  type SettingItemKey,
 } from "../domain/settings-item.ts"
 import { useAppearanceAdjust, type ScreenNavSettingsAdjust } from "./use-appearance-adjust.ts"
 import {
@@ -74,12 +73,7 @@ import {
   type ScreenNavSettingsRevealSpeed,
 } from "./use-reveal-speed-setting.ts"
 
-export type {
-  ResetFaceKey,
-  ScreenNavSettingsItem,
-  ScreenNavSettingsReset,
-  SettingItemKey,
-} from "../domain/settings-item.ts"
+export type { ScreenNavSettingsItem } from "../domain/settings-item.ts"
 
 /** 新しいセッションの既定の操作子。表示はサーバから届いた値だけに従い、押した側へ先に倒さない。 */
 type ScreenNavSettingsSessionDefault = {
@@ -132,9 +126,9 @@ export type ScreenNavSettings = {
   /** 覚えた「初回の説明を見た」を消し、説明をまた初回として出す。 */
   readonly onReplayFirstNotes: () => void
   /** 「既定に戻す」を持つページごとの口。 */
-  readonly pageReset: Readonly<Record<ResetFaceKey, ScreenNavSettingsReset>>
+  readonly pageReset: Readonly<Record<SettingFaceKey, ScreenNavSettingsReset>>
   /** 項目ごとの「既定と違うか」と戻す口。 */
-  readonly items: Readonly<Record<SettingItemKey, ScreenNavSettingsItem>>
+  readonly items: Readonly<Record<SettingEntryKey, ScreenNavSettingsItem>>
 }
 
 export function useSettings(): ScreenNavSettings {

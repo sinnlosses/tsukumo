@@ -1,9 +1,9 @@
 // 画面のナビの帯のロジック。
-// いま出している画面・口（仕事/雑談は会話の画面の2つの口）・モデル/許可モードの操作子・狭い画面の頭と引き出しを、見た目が受け取れる形まで畳んで返す。
+// いま出している画面・口（仕事/雑談は会話の画面の2つの口）・狭い画面の頭と引き出しを、見た目が受け取れる形まで畳んで返す。
 //
 // 口は `<a href>` だが、移動は `onGo` が `enterScreen` で href と同じ hash を書く（既定の動作は `ScreenNavGate` が止める）。
 //
-// 動き方の操作子（仕事/雑談の口・モデル・許可モード）の表示はサーバから届いた値だけに従い、押した側へ先に倒さない。
+// 仕事/雑談の口の表示はサーバから届いた値だけに従い、押した側へ先に倒さない。
 //
 // 帯の部品の値は1つの束（`ScreenNavParts`）で配る。狭い画面でも同じ部品が頭の1段目に並ぶ。
 
@@ -128,8 +128,6 @@ export type ScreenNavView = {
   readonly drawer: NavDrawerView
   /** 狭い画面の頭の材料。広い画面では頭を描かないので `undefined`。 */
   readonly headSource?: PhoneHeadSource
-  /** 帯の外側を押したかを見るための入れ物（いまの作業の一覧を閉じる判定に使う）。 */
-  readonly ref: RefObject<HTMLElement | null>
 }
 
 /** タブの字。雑談中は「タスク」の席が「話題」になる。 */
@@ -192,7 +190,6 @@ export function useScreenNav(): ScreenNavView {
   const settingsOpener = useSettingsRequest((state) => state.opener)
   const openSettings = useSettingsRequest((state) => state.openSettings)
   const closeSettings = useSettingsRequest((state) => state.closeSettings)
-  const ref = useRef<HTMLElement>(null)
   const drawerToggleRef = useRef<HTMLButtonElement>(null)
   useExternalSync(() => {
     if (!settingsOpen) {
@@ -202,7 +199,7 @@ export function useScreenNav(): ScreenNavView {
       returnFocus(SETTINGS_GEAR_DOM_ID, settingsOpener)
     }
   }, [settingsOpen, settingsOpener])
-  const work = useCurrentWork(ref)
+  const work = useCurrentWork()
   const character = useCharacterPicker()
   const namedByRow = useSessionSidebar((state) => state.placement.kind === "beside")
   // 描いていた件が閉じたあとも、画面にはその件の中身が残っている。
@@ -297,6 +294,5 @@ export function useScreenNav(): ScreenNavView {
       },
     },
     headSource,
-    ref,
   }
 }

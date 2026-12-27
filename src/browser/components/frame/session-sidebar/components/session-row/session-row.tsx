@@ -206,8 +206,6 @@ export function SlotRow(props: {
   readonly note: string
   readonly cwd: string
   readonly menu: readonly MenuSection[]
-  /** 操作を送っているあいだ、⋯ を押せなくする。 */
-  readonly busy: boolean
 }): ReactElement {
   return (
     <div
@@ -232,7 +230,7 @@ export function SlotRow(props: {
         </span>
         <span className={styles["slot-note"]}>{props.note}</span>
       </span>
-      <RowMenu label={`${props.name}の操作`} sections={props.menu} busy={props.busy} />
+      <RowMenu label={`${props.name}の操作`} sections={props.menu} busy={false} />
     </div>
   )
 }

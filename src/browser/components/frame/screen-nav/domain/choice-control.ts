@@ -5,14 +5,11 @@ import { sumBy } from "remeda"
 
 import { displayWidth } from "./display-width.ts"
 
-/** 選択の口が使える幅。px は CSS の custom property の値の写しで、cssSource がその出どころ。 */
-export const CHOICE_ROOM = {
-  settings: {
-    px: 252,
-    cssSource: "--settings-control-column − --settings-reset-slot − --inline-control",
-  },
-  workflow: { px: 288, cssSource: "--settings-control-column" },
-} as const satisfies Record<string, { readonly px: number; readonly cssSource: string }>
+/**
+ * 選択の口が使える幅（px）。CSS の custom property の値の写し。
+ * `settings` は `--settings-control-column − --settings-reset-slot − --inline-control`、`workflow` は `--settings-control-column`。
+ */
+export const CHOICE_ROOM = { settings: 252, workflow: 288 } as const
 
 export const CHOICE_SEGMENT_SIZE = "sm"
 

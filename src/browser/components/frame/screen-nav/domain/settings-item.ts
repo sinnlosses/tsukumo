@@ -32,9 +32,6 @@ import {
   labelOfValue,
 } from "./setting-label.ts"
 
-/** 「既定に戻す」を持つページの key（`FACES` の `foot: "reset"` の面）。 */
-export type ResetFaceKey = SettingFaceKey
-
 /** 既定と違う項目の数と、それを既定へ戻す動き。数が 0 なら戻す先が無い。 */
 export type ScreenNavSettingsReset = {
   readonly count: number
@@ -47,9 +44,6 @@ export type ScreenNavSettingsItem = {
   readonly resetTitle: string
   readonly onReset: () => void
 }
-
-/** 項目の名前（行ごとに1つ）。宣言は `SETTING_ENTRIES`。 */
-export type SettingItemKey = SettingEntryKey
 
 type ChangeState = Pick<ScreenNavSettingsItem, "changed" | "onReset">
 
@@ -83,7 +77,7 @@ export type SettingPageResetsInput = {
 
 export function settingItems(
   input: SettingItemsInput,
-): Readonly<Record<SettingItemKey, ScreenNavSettingsItem>> {
+): Readonly<Record<SettingEntryKey, ScreenNavSettingsItem>> {
   const { sessionDefault, backgroundModels, speakingPace } = input
   const colorItem = (key: "ground" | "surface" | "ink"): ScreenNavSettingsItem => {
     const found = input.colors.find((candidate) => candidate.key === key)
@@ -203,12 +197,12 @@ export function settingItems(
       resetTitle: resetTitleOf("未設定"),
       onReset: input.launchSkill.onReset,
     },
-  } satisfies Record<SettingItemKey, ScreenNavSettingsItem>
+  } satisfies Record<SettingEntryKey, ScreenNavSettingsItem>
 }
 
 export function settingPageResets(
   input: SettingPageResetsInput,
-): Readonly<Record<ResetFaceKey, ScreenNavSettingsReset>> {
+): Readonly<Record<SettingFaceKey, ScreenNavSettingsReset>> {
   return {
     look: input.look,
     "session-default": {
@@ -229,7 +223,7 @@ export function settingPageResets(
       },
     },
     "launch-skill": input.launchSkill,
-  } satisfies Record<ResetFaceKey, ScreenNavSettingsReset>
+  } satisfies Record<SettingFaceKey, ScreenNavSettingsReset>
 }
 
 function resetTitleOf(defaultLabel: string): string {
