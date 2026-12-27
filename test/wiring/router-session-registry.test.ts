@@ -3,6 +3,7 @@
 
 import { describe, expect, it } from "vitest"
 
+import { createRegistrySeal } from "../../src/server/session/core/registry-seal.ts"
 import type { SessionManager } from "../../src/server/session/core/session-manager-port.ts"
 import { subscribeSessionOverviews } from "../../src/server/session/core/session-overview-subscription.ts"
 import { createSessionRegistryCommands } from "../../src/server/session/core/session-registry-command.ts"
@@ -11,6 +12,7 @@ import { occupySessionPlace } from "../../src/server/worktree/core/session-openi
 import { createWorktreeActivities } from "../../src/server/worktree/core/worktree-activity.ts"
 import { FRAME_ERROR_REASON } from "../../src/shared/frame-error-reason.ts"
 import type { SessionOverviewChange } from "../../src/shared/session/session-overview.ts"
+import type { SessionSlot } from "../../src/shared/session/session-slot.ts"
 import type { SessionWorkplace } from "../../src/wiring/session-workplace.ts"
 import { createServerClient, refusalOf } from "../fixture/command-client.ts"
 import type { StubDriver } from "../fixture/session-driver.ts"
@@ -41,6 +43,7 @@ async function start() {
   const activities = createWorktreeActivities()
   const launched: { readonly workplace: SessionWorkplace; readonly stub: StubDriver }[] = []
   const failures: unknown[] = []
+  const seal = createRegistrySeal()
   const server = { failing: false, stopping: false }
   const addAt = async (workplace: SessionWorkplace) => {
     const added = await sessions.add(() => {
@@ -68,19 +71,23 @@ async function start() {
           workplaceAt: (listed) => ({ cwd: listed, inheritedEnv: SERVER_ENV }),
           realPathOf: (path) => Promise.resolve(path),
         }),
-      addAt,
+      addAt: (workplace) => seal.admit(() => addAt(workplace)),
       stopServer: () => {
         server.stopping = true
       },
+      restartServer: () => Promise.resolve({ reason: "架空の引き継ぎの失敗" }),
+      isSealed: seal.isSealed,
       reportFailure: (error) => failures.push(error),
     }),
   })
   const overviews = (await client.frame.overviews())[Symbol.asyncIterator]()
   return {
     client,
+    sessions,
     activities,
     launched,
     failures,
+    seal,
     server,
     nextOverview: async () => {
       const next = await overviews.next()
@@ -192,6 +199,75 @@ describe("sessionRegistry.close", () => {
       await client.sessionRegistry.close({ slot: checkedSessionSlot(2) }).catch(refusalOf),
     ).toEqual({ ok: false, reason: FRAME_ERROR_REASON.sessionSlotVacant })
     expect(launched[0]?.stub.calls).toEqual([])
+  })
+})
+
+describe("sessionRegistry.dismissRestoration", () => {
+  it("戻せなかった行だけを消して番号を空け、戻す途中の件と並んでいる件は断る", async () => {
+    const { client, sessions } = await start()
+    const slot = checkedSessionSlot(2)
+    sessions.reserve([{ slot, cwd: "/架空/消えた場所", chat: false }])
+    const refused = { ok: false, reason: FRAME_ERROR_REASON.sessionRestorationVacant }
+    const dismiss = (target: SessionSlot) =>
+      client.sessionRegistry.dismissRestoration({ slot: target }).catch(refusalOf)
+
+    expect(await dismiss(slot)).toEqual(refused)
+    expect(await dismiss(checkedSessionSlot(1))).toEqual(refused)
+    sessions.giveUp(slot, "cwd-missing")
+    await dismiss(slot)
+
+    expect(sessions.holdings()).toMatchObject([{ kind: "added", slot: 1 }])
+    expect(await client.sessionRegistry.add({ cwd: STARTUP_WORKPLACE.cwd })).toBe(2)
+  })
+})
+
+describe("サーバを引き継ぐあいだの sessionRegistry", () => {
+  it("封じているあいだは加える・閉じる・行を消す頼みを断り、解くとまた受ける", async () => {
+    const { client, seal, sessions, launched, failures } = await start()
+    const { cwd } = STARTUP_WORKPLACE
+    const unrestored = checkedSessionSlot(2)
+    sessions.reserve([{ slot: unrestored, cwd: "/架空/消えた場所", chat: false }])
+    sessions.giveUp(unrestored, "cwd-missing")
+    const refused = { ok: false, reason: FRAME_ERROR_REASON.serverRestarting }
+
+    await seal.seal()
+    expect(await client.sessionRegistry.add({ cwd }).catch(refusalOf)).toEqual(refused)
+    expect(
+      await client.sessionRegistry.close({ slot: checkedSessionSlot(1) }).catch(refusalOf),
+    ).toEqual(refused)
+    expect(
+      await client.sessionRegistry.dismissRestoration({ slot: unrestored }).catch(refusalOf),
+    ).toEqual(refused)
+    expect(sessions.holdings()).toHaveLength(2)
+    expect(launched).toHaveLength(1)
+    expect(failures).toEqual([])
+
+    seal.unseal()
+    expect(await client.sessionRegistry.add({ cwd })).toBe(3)
+  })
+
+  it("封じるのは、始まっている追加が加わり終わってから済む", async () => {
+    const { seal } = await start()
+    const calls: string[] = []
+    const launch = Promise.withResolvers<void>()
+    const adding = seal.admit(async () => {
+      await launch.promise
+      calls.push("加わった")
+    })
+    const sealing = seal.seal().then(() => calls.push("封じた"))
+
+    launch.resolve()
+    await Promise.all([adding, sealing])
+
+    expect(calls).toEqual(["加わった", "封じた"])
+  })
+})
+
+describe("sessionRegistry.restartServer", () => {
+  it("引き継げなかった理由を答える", async () => {
+    const { client } = await start()
+
+    expect(await client.sessionRegistry.restartServer()).toEqual({ reason: "架空の引き継ぎの失敗" })
   })
 })
 

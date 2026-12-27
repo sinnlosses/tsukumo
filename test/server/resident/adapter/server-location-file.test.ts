@@ -1,5 +1,5 @@
 import { type ChildProcess, spawn } from "node:child_process"
-import { existsSync, readFileSync, statSync, writeFileSync } from "node:fs"
+import { closeSync, existsSync, readFileSync, statSync, writeFileSync } from "node:fs"
 import { join } from "node:path"
 import process from "node:process"
 import { pathToFileURL } from "node:url"
@@ -146,6 +146,32 @@ describe.runIf(process.platform === "darwin")("常駐のサーバの錠前", () 
 
     expect(readServerStanding(place())).toEqual({ kind: "absent" })
     expect((await holdServerPlace(place())).kind).toBe("held")
+  })
+
+  it("錠前を継いだ後継は、前のサーバが放したあとも握り、書くまでは前のサーバの所在を消さない", async () => {
+    const held = await holdServerPlace(place())
+    if (held.kind !== "held" || held.place.lockFd === undefined) {
+      throw new Error("握れなかった")
+    }
+    held.place.publish(locationOf(process.pid))
+    const modulePath = join(REPOSITORY_ROOT, "src/server/resident/adapter/server-location-file.ts")
+    const script = `
+      const { adoptServerPlace } = await import(${JSON.stringify(pathToFileURL(modulePath).href)})
+      const adopted = adoptServerPlace(${JSON.stringify(place())}, 4)
+      adopted.withdraw()
+      process.stdout.write("adopted")
+      setInterval(() => {}, 60_000)
+    `
+    const successor = spawn(process.execPath, ["--input-type=module", "-e", script], {
+      stdio: ["ignore", "pipe", "inherit", "ignore", held.place.lockFd],
+    })
+    holders.push(successor)
+    await new Promise((resolve) => successor.stdout?.once("data", resolve))
+    expect(existsSync(place().locationPath)).toBe(true)
+
+    closeSync(held.place.lockFd)
+
+    expect(await holdServerPlace(place())).toEqual({ kind: "taken" })
   })
 
   it("調べる側の一瞬の共有の錠があっても握れる", async () => {

@@ -41,6 +41,7 @@ describe("foldSessionOverviews", () => {
     const all = foldSessionOverviews([overviewAt(9, "/前の並び")], {
       kind: "all",
       overviews: [overviewAt(2, "/二"), overviewAt(1, "/一")],
+      restorations: [],
     })
     const changed = foldSessionOverviews(all, {
       kind: "changed",
@@ -69,7 +70,8 @@ describe("parseSessionOverviewChange", () => {
       undefined,
       { kind: "架空の種類" },
       { kind: "removed", slot: 0 },
-      { kind: "all", overviews: [{ slot: "1" }] },
+      { kind: "all", overviews: [{ slot: "1" }], restorations: [] },
+      { kind: "all", overviews: [], restorations: [{ slot: "1" }] },
     ]) {
       expect(parseSessionOverviewChange(value)).toBeUndefined()
     }

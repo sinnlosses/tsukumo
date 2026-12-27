@@ -123,7 +123,7 @@ async function stopSurveyedServer(
   census: SessionCensus,
   confirm?: Confirmation,
 ): Promise<number> {
-  const alert = interruptionAlertOf(census)
+  const alert = interruptionAlertOf(census, "止める")
   if (confirm === undefined && alert !== "") {
     process.stderr.write(`tsukumo: ${alert}端末から打つと、確かめてから止める\n`)
     return 1

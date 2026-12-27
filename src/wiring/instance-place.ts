@@ -3,8 +3,11 @@
 import process from "node:process"
 
 import type { Config } from "../server/core/config.ts"
+import { INHERITED_LOCK_FD } from "../server/resident/adapter/resident-launch.ts"
 import {
+  adoptServerPlace,
   defaultServerPlace,
+  type HeldServerPlace,
   holdServerPlace,
 } from "../server/resident/adapter/server-location-file.ts"
 import {
@@ -18,6 +21,8 @@ export type InstancePlace = {
   readonly publish: (view: ServedView, commit?: string) => void
   /** 所在を消す。書く前に呼ぶと何もしない。 */
   readonly withdraw: () => void
+  /** 後継のサーバへ継がせる錠前の fd。 */
+  readonly lockFd?: number
 }
 
 /** 前面で動く開発用のインスタンス。標準出力は打った端末なので、起動トークン入りの URL を出す。 */
@@ -56,16 +61,22 @@ export function developmentPlace(options: {
   }
 }
 
-/**
- * 常駐のサーバ。ほかのサーバが錠前を握っていれば undefined。
- * 標準出力はログなので、URL から起動トークンを除いて出す。
- */
+/** 常駐のサーバ。ほかのサーバが錠前を握っていれば undefined。 */
 export async function holdResidentPlace(): Promise<InstancePlace | undefined> {
   const held = await holdServerPlace(defaultServerPlace())
   if (held.kind === "taken") {
     return undefined
   }
-  const { place } = held
+  return residentPlace(held.place)
+}
+
+/** 前のサーバから引き継ぐ常駐のサーバ。 */
+export function adoptResidentPlace(): InstancePlace {
+  return residentPlace(adoptServerPlace(defaultServerPlace(), INHERITED_LOCK_FD))
+}
+
+/** 標準出力はログなので、URL から起動トークンを除いて出す。 */
+function residentPlace(place: HeldServerPlace): InstancePlace {
   return {
     publish: ({ url, port }, commit) => {
       announce(new URL("/", url).href, "")
@@ -77,6 +88,7 @@ export async function holdResidentPlace(): Promise<InstancePlace | undefined> {
       })
     },
     withdraw: place.withdraw,
+    lockFd: place.lockFd,
   }
 }
 

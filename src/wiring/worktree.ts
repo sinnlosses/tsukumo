@@ -1,6 +1,7 @@
 // 作業ツリーの配線。サーバに1つの、開いたことのあるリポジトリの覚え・進行中の操作・一覧の読みを持つ。
 
 import { userHomeDir } from "../server/adapter/tsukumo-home.ts"
+import { isHeadAheadOf } from "../server/repository/adapter/change-count.ts"
 import {
   removeAndClose,
   type WorkplaceOccupation,
@@ -59,6 +60,8 @@ export function wireWorktree(options: {
   readonly tools: WorktreeTools
   /** サーバ自身のチェックアウトの根。 */
   readonly ownCheckout: string
+  /** 起動したときの `ownCheckout` のコミット。常駐のサーバだけが渡す。 */
+  readonly startedCommit?: Promise<string | undefined>
   readonly reportAddFailure: (error: unknown) => void
 }): WiredWorktree {
   const { sessions, tools, ownCheckout } = options
@@ -111,6 +114,10 @@ export function wireWorktree(options: {
           worktrees.filter(({ lane }) => lane === undefined).map(({ path }) => path),
         )
         return readWorktreeStates(paths, tools)
+      }),
+      hasNewVersion: shareRead(async () => {
+        const started = await options.startedCommit
+        return started !== undefined && (await isHeadAheadOf(ownCheckout, started))
       }),
       readCreationChoices: async () => readCreationChoices(await readRepositories()),
       createWorktree: (request) =>

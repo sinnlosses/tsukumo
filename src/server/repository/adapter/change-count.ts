@@ -28,6 +28,12 @@ export async function readHeadSha(cwd: string): Promise<string | undefined> {
   return head.kind === "known" ? head.sha : undefined
 }
 
+/** HEAD が `sha` より先へ進んだか。枝を替えて祖先でなくなったときと読めないときは false。 */
+export async function isHeadAheadOf(cwd: string, sha: string): Promise<boolean> {
+  const head = await readHeadSha(cwd)
+  return head !== undefined && head !== sha && (await isAncestorOfHead(cwd, sha))
+}
+
 async function readHead(cwd: string): Promise<GitHead> {
   const outcome = await runGit(cwd, ["rev-parse", "--verify", "HEAD"])
   const sha = outcome.kind === "output" ? outcome.stdout.trim() : ""

@@ -65,6 +65,7 @@ const emptyViewServerOptions: ViewServerOptions = {
     readWorktreeList: () =>
       Promise.resolve({ home: "/架空のホーム", repositories: [], placements: [] }),
     readWorktreeStates: () => Promise.resolve([]),
+    hasNewVersion: () => Promise.resolve(false),
     readCreationChoices: () => Promise.resolve([]),
     createWorktree: () => Promise.resolve({ kind: "refused", reason: "架空の断り" }),
     dismissWorktreeCreation: () => {},
@@ -152,7 +153,7 @@ describe("startOnResolvedPort（実際に OS のポートを塞いで確かめ�
 
     try {
       const result = await startOnResolvedPort({ kind: "default", port: blockedPort }, (port) =>
-        startViewServer(port, emptyViewServerOptions),
+        startViewServer({ kind: "port", port }, emptyViewServerOptions),
       )
 
       expect(result.kind).toBe("ok")

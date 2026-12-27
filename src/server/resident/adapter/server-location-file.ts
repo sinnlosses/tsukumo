@@ -12,9 +12,10 @@ import { z } from "zod"
 import { writeFileAtomic } from "../../adapter/lib/atomic-file.ts"
 import { readJsonFile } from "../../adapter/lib/json-file.ts"
 import {
+  adoptOwnerLock,
   inspectOwnerLock,
   ownerLocksWork,
-  tryHoldOwnerLockUntilExit,
+  tryHoldOwnerLock,
 } from "../../adapter/lib/owner-lock.ts"
 import { isProcessAlive } from "../../adapter/lib/process-alive.ts"
 import { tsukumoHomePath } from "../../adapter/tsukumo-home.ts"
@@ -45,7 +46,10 @@ export function defaultServerPlace(): ServerPlace {
 /** 錠前を握ったサーバの、所在の書き口。錠前はプロセスの終わりまで放さない。 */
 export type HeldServerPlace = {
   readonly publish: (location: ServerLocation) => void
+  /** 自分の書いた所在を消す。書く前に呼ぶと、前のサーバの所在を消さずに何もしない。 */
   readonly withdraw: () => void
+  /** 握っている錠前の fd。後継のサーバの標準入出力の並びに加えて継がせる。錠前の効かない OS では無い。 */
+  readonly lockFd?: number
 }
 
 /**
@@ -58,22 +62,17 @@ export async function holdServerPlace(
   { readonly kind: "held"; readonly place: HeldServerPlace } | { readonly kind: "taken" }
 > {
   mkdirSync(dirname(place.lockPath), { recursive: true })
-  if (!(await holdLock(place))) {
-    return { kind: "taken" }
+  const lock = await holdLock(place)
+  if (lock.kind === "taken") {
+    return lock
   }
-  const withdraw = (): void => {
-    rmSync(place.locationPath, { force: true })
-  }
-  withdraw()
-  return {
-    kind: "held",
-    place: {
-      publish: (location) => {
-        writeFileAtomic(place.locationPath, JSON.stringify(location), SERVER_LOCATION_FILE_MODE)
-      },
-      withdraw,
-    },
-  }
+  rmSync(place.locationPath, { force: true })
+  return { kind: "held", place: writablePlace(place, lock.fd) }
+}
+
+/** 前のサーバから継いだ錠前で所在を持つ。前のサーバの所在は、前のサーバが消すまで残す。 */
+export function adoptServerPlace(place: ServerPlace, inheritedLockFd: number): HeldServerPlace {
+  return writablePlace(place, ownerLocksWork() ? adoptOwnerLock(inheritedLockFd) : undefined)
 }
 
 export function readServerStanding(place: ServerPlace): ServerStanding {
@@ -85,17 +84,38 @@ export function readServerStanding(place: ServerPlace): ServerStanding {
     : { kind: "absent" }
 }
 
-async function holdLock(place: ServerPlace): Promise<boolean> {
-  if (!ownerLocksWork()) {
-    return locatedStanding(place) === undefined
+function writablePlace(place: ServerPlace, lockFd?: number): HeldServerPlace {
+  let published = false
+  return {
+    publish: (location) => {
+      writeFileAtomic(place.locationPath, JSON.stringify(location), SERVER_LOCATION_FILE_MODE)
+      published = true
+    },
+    withdraw: () => {
+      if (published) {
+        rmSync(place.locationPath, { force: true })
+      }
+    },
+    ...(lockFd === undefined ? {} : { lockFd }),
   }
-  for (let attempt = 1; attempt < HOLD_ATTEMPTS; attempt += 1) {
-    if (tryHoldOwnerLockUntilExit(place.lockPath)) {
-      return true
+}
+
+async function holdLock(
+  place: ServerPlace,
+): Promise<{ readonly kind: "held"; readonly fd?: number } | { readonly kind: "taken" }> {
+  if (!ownerLocksWork()) {
+    return { kind: locatedStanding(place) === undefined ? "held" : "taken" }
+  }
+  for (let attempt = 1; ; attempt += 1) {
+    const fd = tryHoldOwnerLock(place.lockPath)
+    if (fd !== undefined) {
+      return { kind: "held", fd }
+    }
+    if (attempt === HOLD_ATTEMPTS) {
+      return { kind: "taken" }
     }
     await delay(HOLD_INTERVAL_MS)
   }
-  return tryHoldOwnerLockUntilExit(place.lockPath)
 }
 
 /** 所在があり、その pid のプロセスが生きているときだけ `running`。 */

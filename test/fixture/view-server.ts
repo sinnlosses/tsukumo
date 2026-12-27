@@ -68,6 +68,7 @@ export const EMPTY_RPC_PORTS = {
   readWorktreeList: () =>
     Promise.resolve({ home: "/架空のホーム", repositories: [], placements: [] }),
   readWorktreeStates: () => Promise.resolve([]),
+  hasNewVersion: () => Promise.resolve(false),
   readCreationChoices: () => Promise.resolve([]),
   createWorktree: () => Promise.resolve({ kind: "refused", reason: "架空の断り" }),
   dismissWorktreeCreation: () => {},
@@ -139,29 +140,32 @@ export function startView(
 
 /** 渡した口のほかは代役のまま起こす。 */
 export async function startViewWith(options: Partial<ViewServerOptions>): Promise<ViewServer> {
-  const server = await startViewServer(0, {
-    ui: () => ({
-      kind: "bundle",
-      bundle: {
-        uiScript: Buffer.from(TEST_UI_SCRIPT),
-        styleSheet: Buffer.from(TEST_STYLE_SHEET),
-        chunks: new Map([[TEST_CHUNK_NAME, Buffer.from(TEST_CHUNK)]]),
-        etag: TEST_ETAG,
-      },
-    }),
-    serveCharacterAsset: noCharacterAsset,
-    serveItemAsset: noItemAsset,
-    findPromptImage: noPromptImage,
-    findReportImage: noReportImage,
-    findArchivedReportImage: noReportImage,
-    sessions: createSessionRegistry<SessionReadEndpoint>(),
-    sessionlessRpcRouter: createRpcRouter(EMPTY_RPC_PORTS),
-    receiveResidentRequest: unusedResidentReceiver,
-    token: TOKEN,
-    onRuntimeError: () => {},
-    readGearPreferences: () => foldGearPreferences({}),
-    ...options,
-  })
+  const server = await startViewServer(
+    { kind: "port", port: 0 },
+    {
+      ui: () => ({
+        kind: "bundle",
+        bundle: {
+          uiScript: Buffer.from(TEST_UI_SCRIPT),
+          styleSheet: Buffer.from(TEST_STYLE_SHEET),
+          chunks: new Map([[TEST_CHUNK_NAME, Buffer.from(TEST_CHUNK)]]),
+          etag: TEST_ETAG,
+        },
+      }),
+      serveCharacterAsset: noCharacterAsset,
+      serveItemAsset: noItemAsset,
+      findPromptImage: noPromptImage,
+      findReportImage: noReportImage,
+      findArchivedReportImage: noReportImage,
+      sessions: createSessionRegistry<SessionReadEndpoint>(),
+      sessionlessRpcRouter: createRpcRouter(EMPTY_RPC_PORTS),
+      receiveResidentRequest: unusedResidentReceiver,
+      token: TOKEN,
+      onRuntimeError: () => {},
+      readGearPreferences: () => foldGearPreferences({}),
+      ...options,
+    },
+  )
   trackView(server)
   return server
 }

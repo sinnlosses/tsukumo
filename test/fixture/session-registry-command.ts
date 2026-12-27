@@ -6,7 +6,11 @@ export const UNUSED_SESSION_REGISTRY_COMMANDS: SessionRegistryCommands = {
   close: () => {
     throw new Error("セッションを閉じる手続きは使わない")
   },
+  dismissRestoration: () => {
+    throw new Error("戻せなかった行を消す手続きは使わない")
+  },
   stopServer: () => {
     throw new Error("サーバを終える手続きは使わない")
   },
+  restartServer: () => Promise.reject(new Error("サーバを起こし直す手続きは使わない")),
 }

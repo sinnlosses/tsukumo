@@ -3,6 +3,7 @@
 
 import type { HibernationFootprint } from "../../../shared/diagnostic/hibernation.ts"
 import type { EffortLevel, PermissionMode } from "../../../shared/session/run-setting-value.ts"
+import { UNAVAILABLE_SESSION_DIGEST } from "../../../shared/session/session-digest.ts"
 import type { SessionEvent } from "../../../shared/session/session-event.ts"
 import type { SessionId } from "../../../shared/session/session-id.ts"
 import {
@@ -27,6 +28,9 @@ export type LaunchSettings = {
   readonly effort: EffortLevel
   readonly permissionMode: PermissionMode
 }
+
+/** 作ったその場で中の駆動を起こすか、休止で始めて最初の依頼まで起こさないか。 */
+export type DriverBeginning = "awake" | "dormant"
 
 /** 休止から起こしてから足跡を書くまでの計測。 */
 type WakeClock = {
@@ -72,6 +76,7 @@ export function createHibernatingDriver(options: {
     onEvent: (event: SessionEvent) => void,
   ) => AwakeDriver
   readonly start: SessionStart
+  readonly begins: DriverBeginning
   readonly settings: LaunchSettings
   readonly onEvent: (event: SessionEvent) => void
   readonly now: () => number
@@ -85,6 +90,7 @@ export function createHibernatingDriver(options: {
   let lastContextUsage: ContextUsageReport = UNAVAILABLE_CONTEXT_USAGE
   // 休止中に返すプラン使用量。読めた値には読めた時刻を付けておき、今取った値として見えないようにする。
   let lastPlanUsage: PlanUsageReport = UNAVAILABLE_PLAN_USAGE
+  let readSessionDigest: AwakeDriver["readSessionDigest"] = readUnavailableSessionDigest
 
   const launch = (start: SessionStart, settings: LaunchSettings): AwakeDriver => {
     epoch += 1
@@ -108,18 +114,22 @@ export function createHibernatingDriver(options: {
     }
   }
 
-  const wake = (from: Hibernating): AwakeDriver => {
-    const wokeAt = options.now()
-    const inner = launch(from.start, from.settings)
+  const enter = (start: SessionStart, settings: LaunchSettings, clock?: WakeClock): AwakeDriver => {
+    const inner = launch(start, settings)
     readSessionDigest = inner.readSessionDigest
     phase = {
       kind: "awake",
       inner,
-      start: from.start,
-      launchedWith: from.settings,
-      wake: { wokeAt, hibernatedMs: wokeAt - from.since },
+      start,
+      launchedWith: settings,
+      ...(clock === undefined ? {} : { wake: clock }),
     }
     return inner
+  }
+
+  const wake = (from: Hibernating): AwakeDriver => {
+    const wokeAt = options.now()
+    return enter(from.start, from.settings, { wokeAt, hibernatedMs: wokeAt - from.since })
   }
 
   const whenAwake = <T>(ask: (inner: AwakeDriver) => T, otherwise: T): T =>
@@ -159,9 +169,19 @@ export function createHibernatingDriver(options: {
     }
   }
 
-  const first = launch(options.start, options.settings)
-  let readSessionDigest = first.readSessionDigest
-  phase = { kind: "awake", inner: first, start: options.start, launchedWith: options.settings }
+  switch (options.begins) {
+    case "awake":
+      enter(options.start, options.settings)
+      break
+    case "dormant":
+      phase = {
+        kind: "hibernating",
+        start: options.start,
+        settings: options.settings,
+        since: options.now(),
+      }
+      break
+  }
 
   return {
     prompt: (prompt, opening, target) => {
@@ -255,6 +275,10 @@ export function createHibernatingDriver(options: {
       }
     },
   }
+}
+
+function readUnavailableSessionDigest(): ReturnType<AwakeDriver["readSessionDigest"]> {
+  return Promise.resolve(UNAVAILABLE_SESSION_DIGEST)
 }
 
 /** 起きている相に届いた今の駆動のイベント1件で、起こし方と計測を進める。最初のモデルの出力で足跡を書いて計測を外す。 */

@@ -19,10 +19,13 @@ export const WATCHED_REGIONS = ["session-sidebar"] as const satisfies readonly E
 
 // 流れ: 端末から打つと常駐のサーバが1つだけ動き、打つたびに同じサーバへ打った cwd のセッションが加わる
 //       と、`--stop` と「止めて終わる」（件数を言う確認を断れば何も止まらず、受ければサーバが終わり、次に打つと新しいサーバが起動する）
+//       と、止めても落ちても、次に打つと前の全件が同じ番号で戻る
+//       と、「起こし直す」（ページを読み込み直さずに、同じ URL の新しいサーバへ繋がり直す）
 // 場面: 名指し無し（`opening` のみ）と、件数の確認だけ `permission`（答え待ち）と `work-strip-running`（作業中）。
 //   `TSUKUMO_DRIVER=fake`・ホストは none で、入口を子プロセスとして走らせる。
 //   期待値は撮らず、終了コード・所在の pid・サイドバーの行・ログの中身で判定する
-// 残す理由: 往復（端末から切り離したプロセスの起動と終了、錠前での競合、`POST /resident`）
+//   チェックアウトは動かせないので、「新しい版」があるという答えだけは `page.route` で返す
+// 残す理由: 往復（端末から切り離したプロセスの起動と終了、錠前での競合、`POST /resident`、待ち受けの引き継ぎ）
 //
 // 錠前は macOS だけで効くので、ほかの OS では走らせない。
 
@@ -32,6 +35,10 @@ const STOP_TIMEOUT_MS = 10_000
 
 const locationSchema = z.object({ pid: z.number(), url: z.string() })
 
+const registrySchema = z.object({
+  sessions: z.array(z.looseObject({ slot: z.number(), cwd: z.string() })),
+})
+
 type ResidentHome = {
   readonly home: string
   readonly cwd: string
@@ -40,6 +47,8 @@ type ResidentHome = {
   /** `--stop` を1回打つ。`answer` を省くと、端末でない標準入力で打つ。 */
   readonly stop: (answer?: "yes" | "no") => Promise<SubprocessResult>
   readonly readLocation: () => z.infer<typeof locationSchema>
+  /** 保存されたセッションレジストリの行。 */
+  readonly readRegistry: () => z.infer<typeof registrySchema>["sessions"]
   /** 起動したサーバごとのログの中身。 */
   readonly readLogs: () => readonly string[]
   /** ページを開き、サイドバーのセッションの行を返す。 */
@@ -82,6 +91,10 @@ const test = base.extend<{ readonly resident: ResidentHome }>({
         home,
         cwd,
         readLocation,
+        readRegistry: () =>
+          registrySchema.parse(
+            JSON.parse(readFileSync(path.join(home, TSUKUMO_HOME_PLACES.sessionRegistry), "utf8")),
+          ).sessions,
         readLogs: () =>
           readdirSync(logDir).map((name) => readFileSync(path.join(logDir, name), "utf8")),
         enter: (from, scenes = []) =>
@@ -143,10 +156,7 @@ test("同時に打っても、サーバは1つで、どちらのセッション�
   ])
   expect(new Set(entered.map(({ stdout }) => new URL(readUrl(stdout)).origin)).size).toBe(1)
   await expect(await openRows(readLocation().url)).toHaveCount(2)
-  // 錠前を取れなかった側が終わるのを待つ。待たずに後始末でサーバを止めると、起動の途中の側が錠前を握って残る。
-  await expect
-    .poll(() => readLogs().every((log) => /tsukumo is running|すでに動いている/u.test(log)))
-    .toBe(true)
+  await waitForStarts(readLogs)
 })
 
 test("無いディレクトリを頼むと、理由を出して 1 で終わる", async ({ resident }) => {
@@ -188,6 +198,89 @@ test("--stop は途切れる件数を言い、確かめられなければ何も�
   })
 })
 
+test("止めてから打つと、前の全件が同じ番号と作業ディレクトリで戻り、打った件が末尾に加わる", async ({
+  resident,
+}) => {
+  const { cwd, enter, stop, readLocation, readRegistry, openRows } = resident
+  const second = path.join(cwd, "second")
+  mkdirSync(second)
+  await enter(cwd)
+  await enter(second)
+  const { pid } = readLocation()
+  const before = readRegistry()
+  expect(before).toMatchObject([
+    { slot: 1, cwd },
+    { slot: 2, cwd: second },
+  ])
+  expect(await stop("yes")).toMatchObject({ exitCode: 0 })
+  expect(readRegistry()).toEqual(before)
+
+  const next = await enter(cwd)
+
+  expect(readLocation().pid).not.toBe(pid)
+  await expect(await openRows(readUrl(next.stdout))).toHaveCount(3)
+  expect(readRegistry()).toMatchObject([...before, { slot: 3, cwd }])
+})
+
+test("落ちたあとに同時に打っても、サーバは1つで、前の全件が重ならずに戻る", async ({
+  resident,
+}) => {
+  const { cwd, enter, readLocation, readRegistry, readLogs, openRows } = resident
+  const second = path.join(cwd, "second")
+  mkdirSync(second)
+  await enter(cwd)
+  await enter(second)
+  const before = readRegistry()
+  const { pid } = readLocation()
+  process.kill(pid, "SIGKILL")
+  await expect.poll(() => isProcessAlive(pid), { timeout: STOP_TIMEOUT_MS }).toBe(false)
+
+  const entered = await Promise.all([enter(cwd), enter(cwd)])
+
+  expect(entered).toMatchObject([{ exitCode: 0 }, { exitCode: 0 }])
+  expect(new Set(entered.map(({ stdout }) => new URL(readUrl(stdout)).origin)).size).toBe(1)
+  await expect(await openRows(readLocation().url)).toHaveCount(4)
+  expect(readRegistry()).toMatchObject([...before, { slot: 3, cwd }, { slot: 4, cwd }])
+  await waitForStarts(readLogs)
+})
+
+test("「起こし直す」は、開いているページを読み込み直さずに新しいサーバへ繋ぎ直す", async ({
+  resident,
+  page,
+}) => {
+  const { cwd, enter, readLocation, readRegistry, openRows } = resident
+  const second = path.join(cwd, "second")
+  mkdirSync(second)
+  await enter(cwd)
+  await enter(second)
+  await page.route("**/rpc/worktree/hasNewVersion**", (route) =>
+    route.fulfill({ contentType: "application/json", body: JSON.stringify({ json: true }) }),
+  )
+  const rows = await openRows(readLocation().url)
+  await expect(rows).toHaveCount(2)
+  const chosen = rows.nth(1).getByRole("button").first()
+  await chosen.click()
+  await expect(chosen).toHaveAttribute("aria-pressed", "true")
+  const before = { location: readLocation(), registry: readRegistry() }
+  const loadedAt = await page.evaluate(() => performance.timeOrigin)
+  const restart = page.getByRole("button", { name: "起こし直す" })
+
+  await restart.click()
+
+  await expect
+    .poll(() => [undefined, before.location.pid].includes(readPid(readLocation)))
+    .toBe(false)
+  await expect
+    .poll(() => isProcessAlive(before.location.pid), { timeout: STOP_TIMEOUT_MS })
+    .toBe(false)
+  expect(readLocation().url).toBe(before.location.url)
+  await expect(restart).not.toHaveAttribute("aria-disabled", "true")
+  await expect(rows).toHaveCount(2)
+  await expect(chosen).toHaveAttribute("aria-pressed", "true")
+  expect(readRegistry()).toEqual(before.registry)
+  expect(await page.evaluate(() => performance.timeOrigin)).toBe(loadedAt)
+})
+
 test("「止めて終わる」は取り消すと止まらず、押し切った直後に打つと次のサーバが起動する", async ({
   resident,
   page,
@@ -223,16 +316,28 @@ function readUrl(stdout: string): string {
   return url
 }
 
-/** 所在の pid だけを止め、終わるまで待つ。所在が無ければ動いていない。 */
+/**
+ * 同時に打ったとき、錠前を取れなかった側が終わるのを待つ。
+ * 待たずに後始末でサーバを止めると、起動の途中の側が錠前を握って残る。
+ */
+async function waitForStarts(readLogs: ResidentHome["readLogs"]): Promise<void> {
+  await expect
+    .poll(() => readLogs().every((log) => /tsukumo is running|すでに動いている/u.test(log)))
+    .toBe(true)
+}
+
+/** 所在の pid。所在が無ければ、サーバは動いていないか、入れ替わる途中。 */
+function readPid(readLocation: ResidentHome["readLocation"]): number | undefined {
+  try {
+    return readLocation().pid
+  } catch {
+    return undefined
+  }
+}
+
+/** 所在の pid だけを止め、終わるまで待つ。 */
 async function stopServer(readLocation: ResidentHome["readLocation"]): Promise<void> {
-  const pid = (() => {
-    try {
-      return readLocation().pid
-    } catch {
-      // 起動する前に落ちたテストには、止めるサーバが無い
-      return undefined
-    }
-  })()
+  const pid = readPid(readLocation)
   if (pid === undefined || pid === process.pid || !isProcessAlive(pid)) {
     return
   }

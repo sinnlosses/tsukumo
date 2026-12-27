@@ -26,6 +26,7 @@ import {
   type SessionOverview,
   type SessionOverviewChange,
 } from "../../shared/session/session-overview.ts"
+import { isRestoring, type SessionRestoration } from "../../shared/session/session-restoration.ts"
 import type { SessionSlot } from "../../shared/session/session-slot.ts"
 import { slotHeaders } from "../../shared/view-server/session-socket.ts"
 
@@ -55,6 +56,8 @@ export type SessionSocket = {
 
 type SessionSocketHandlers = {
   readonly onFrame: (frame: ServerFrame) => void
+  /** 保存から戻す件が届くたびに、同じ変化の `onOverviews` より先に呼ぶ（描いている件が閉じたのか、戻す途中なのかを、これで見分ける）。 */
+  readonly onRestorations: (restorations: readonly SessionRestoration[]) => void
   /** 全セッションの概況が変わるたびに、並びの順の全件で呼ぶ。 */
   readonly onOverviews: (overviews: readonly SessionOverview[]) => void
   /** 番号の指す件の `hello` を `onFrame` へ渡す直前に呼ぶ。 */
@@ -130,6 +133,7 @@ export function connectSessionSocket(
     let subscription: SlotSubscription | undefined = undefined
     // 最初の全件が届くまでは無い。
     let overviews: readonly SessionOverview[] | undefined = undefined
+    let restorations: readonly SessionRestoration[] = []
     const link = new RPCLink<CommandDestination>({
       websocket: socket,
       headers: ({ context }) => slotHeaders(context.slot ?? shownSlot ?? subscription?.slot),
@@ -181,6 +185,10 @@ export function connectSessionSocket(
       if (overviews === undefined || socket.readyState !== WebSocket.OPEN) {
         return
       }
+      // 先頭の件へ替えると、戻し終えたあとも選んでいた件へ帰れない。
+      if (selectedSlot !== undefined && isRestoring(restorations, selectedSlot)) {
+        return
+      }
       selectedSlot = subscribedSlotOf(
         overviews.map(({ slot }) => slot),
         selectedSlot,
@@ -205,6 +213,10 @@ export function connectSessionSocket(
       if (change.kind === "selected") {
         selectedSlot = change.slot
       } else {
+        if (change.kind === "all") {
+          restorations = change.restorations
+          handlers.onRestorations(restorations)
+        }
         overviews = foldSessionOverviews(overviews ?? [], change)
         handlers.onOverviews(overviews)
       }

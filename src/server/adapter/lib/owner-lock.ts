@@ -19,17 +19,26 @@ export function holdOwnerLock(path: string): number {
   return openSync(path, constants.O_RDWR | constants.O_CREAT | O_EXLOCK)
 }
 
-/** 錠前を待たずに握り、握れたかを返す。放すのはプロセスの終わり。 */
-export function tryHoldOwnerLockUntilExit(path: string): boolean {
+/** 錠前を待たずに握る。返す fd を閉じるまで握り続ける。ほかの者が握っていれば undefined。 */
+export function tryHoldOwnerLock(path: string): number | undefined {
   try {
-    openSync(path, constants.O_RDWR | constants.O_CREAT | O_EXLOCK | constants.O_NONBLOCK)
-    return true
+    return openSync(path, constants.O_RDWR | constants.O_CREAT | O_EXLOCK | constants.O_NONBLOCK)
   } catch (error) {
     if (hasErrorCode(error, "EAGAIN")) {
-      return false
+      return undefined
     }
     throw error
   }
+}
+
+/**
+ * 錠前を握った親から継いだ fd を握り直す。返す fd を閉じるまで、親が終わっても握り続ける。
+ * 継いだ fd のままにすると、このプロセスが起こす子へも伝わり、子が残るあいだ錠前が解けない。
+ */
+export function adoptOwnerLock(inheritedFd: number): number {
+  const held = openSync(`/dev/fd/${String(inheritedFd)}`, constants.O_RDWR)
+  closeSync(inheritedFd)
+  return held
 }
 
 /** `unknown` は、錠前が無い・開けない・錠前の効かない OS で、握る者がいるかを確かめられない。 */

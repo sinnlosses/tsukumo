@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vitest"
 
 import { queryClient } from "../../../src/browser/lib/query-client.ts"
 import { rpc } from "../../../src/browser/stores/rpc.ts"
-import { useSessionOverview } from "../../../src/browser/stores/session-overview.ts"
+import { isSessionless, useSessionOverview } from "../../../src/browser/stores/session-overview.ts"
 import { sessionOverviewOf } from "../../../src/shared/session/session-overview.ts"
 import type { SessionSlot } from "../../../src/shared/session/session-slot.ts"
 import { INITIAL_SESSION_STATE } from "../../../src/shared/session/session-state.ts"
@@ -93,6 +93,32 @@ describe("useSessionOverview の描いている番号", () => {
 
     expect(useSessionOverview.getState().shown).toEqual({ kind: "drawn", slot: ONE })
     expect(useSessionOverview.getState().switchCount).toBe(1)
+  })
+
+  it("描いていた件が戻す途中なら画面を残し、戻っても替わった回数に数えない。戻せなければ閉じた扱いにする", () => {
+    const { putRestorations, showSlot } = useSessionOverview.getState()
+    putSlots(ONE)
+    showSlot(ONE)
+
+    putRestorations([{ slot: ONE, cwd: "/架空の作業ツリー", state: { kind: "restoring" } }])
+    putSlots()
+    expect(useSessionOverview.getState().shown).toEqual({ kind: "drawn", slot: ONE })
+    expect(isSessionless(useSessionOverview.getState())).toBe(false)
+    putRestorations([])
+    putSlots(ONE)
+    showSlot(ONE)
+    expect(useSessionOverview.getState().switchCount).toBe(0)
+
+    putRestorations([
+      {
+        slot: ONE,
+        cwd: "/架空の作業ツリー",
+        state: { kind: "failed", reason: "record-missing" },
+      },
+    ])
+    putSlots()
+    expect(useSessionOverview.getState().shown).toEqual({ kind: "gone", slot: ONE })
+    expect(isSessionless(useSessionOverview.getState())).toBe(true)
   })
 
   it("ほかの画面を開いたまま替えると会話の画面へ戻し、最初に決まったときは戻さない", () => {

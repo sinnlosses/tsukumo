@@ -22,6 +22,8 @@ export const worktreeContract = {
   list: oc.output(worktreeListSchema),
   /** 一覧にある作業ツリーごとの様子。レーンの作業ツリーは入らない。 */
   states: oc.output(worktreeStatesSchema),
+  /** 常駐のサーバのチェックアウトの HEAD が、起動したコミットより先へ進んだか。開発用のインスタンスではいつも false。 */
+  hasNewVersion: oc.output(z.boolean()),
   /** 作業ツリーを作る欄の既定と選択肢。 */
   creationChoices: oc.output(creationChoicesSchema),
   /**

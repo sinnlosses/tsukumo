@@ -8,6 +8,8 @@ const SWALLOWED_FAILURE_PLACES = {
   session: [
     "restart",
     "session-add",
+    "session-registry-write",
+    "session-restoration",
     "read-context-usage",
     "context-usage-threw",
     "context-usage-unreadable",

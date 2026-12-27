@@ -34,6 +34,7 @@ function answerPing(socket: FakeWebSocket, data: string): void {
 
 const IDLE_HANDLERS = {
   onFrame: () => {},
+  onRestorations: () => {},
   onOverviews: () => {},
   onSlotShown: () => {},
   onStatusChange: () => {},

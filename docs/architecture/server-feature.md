@@ -40,7 +40,7 @@
 | `item/`             | キャラビューの席に置くアイテム。一覧と席の保存先の読み書き・素材を配る判断                                                                                                         |
 | `architecture-map/` | アーキテクチャの地図。地図のファイルの読み込みと契約の検証・縮尺ごとの箱とエッジの束ね・地図を引く手続き                                                                           |
 | `auto-memory/`      | 自動の記憶。コンテキストの内訳から決めた保存先の読み・頭の読み手と並び・閲覧の手続き                                                                                               |
-| `resident/`         | 常駐のサーバ。錠前と所在・ログの置き場・端末から切り離しての起動・端末からの頼み（`POST /resident`）の受け渡し                                                                     |
+| `resident/`         | 常駐のサーバ。錠前と所在・ログの置き場・端末から切り離しての起動・端末からの頼み（`POST /resident`）の受け渡し・起こし直しの引き継ぎ                                               |
 | `worktree/`         | リポジトリの作業ツリー。開いたことのあるリポジトリの覚え・一覧とレーンと様子の読み・作成・消す前の検査と削除・パスごとの進行中の操作の占有                                         |
 
 **機能の下限**: 機能は `core/` と `adapter/` の両方を持つか、`src/shared/<機能>/` を持つ。どちらも
@@ -82,7 +82,7 @@
   サーバに1つのセッションレジストリ（`SessionRegistry`）・占有の共有（`SessionClaimShare`）・迎えの覚え（`WelcomeKeeper`）も `assembleStartup` が作り、
   `startSession` へは共有の `join` が返す1件ぶんの書き置きと、番号の `forSlot` が返す1つぶんの覚えだけを渡す（番号は渡さない）。
   セッションごとの入れ物（キャラクター・成果・リポジトリ・地図・ワークフローの設定・`HEAD`）は、`src/wiring/session-addition.ts` の `assembleSession` が
-  セッションの作業場所（`SessionWorkplace`）の cwd から作る。それを起こしてレジストリに加えるのも同じファイルで、開発用のインスタンスの起動時の1件・`POST /resident` の件・手続き `sessionRegistry.add` の件が同じ関数を通る。
+  セッションの作業場所（`SessionWorkplace`）の cwd から作る。それを起こしてレジストリに加えるのも同じファイルで、開発用のインスタンスの起動時の1件・`POST /resident` の件・手続き `sessionRegistry.add` の件が同じ関数を通る。保存から戻す件は、番号を決めてから起こす `src/wiring/session-restoration.ts` が同じ組み立てを使う。
   機能を足すときに触るのは、その機能の組み立てと、結ぶ行だけ。関数の揃いは結ぶ側の型検査が見る。
   2つ以上の組み立てが読むサーバに1つの値（時計・疑似セッション・会話のアーカイブ・使い捨ての問い合わせの足跡）だけを
   `WiringContext`（`src/wiring/wiring-context.ts`）にまとめて渡し、セッションごとの値（作業先・引き継ぐ環境）は
@@ -100,7 +100,7 @@
 - **番号の指す1件へ渡すのは、`/ws` と `/rpc` の入口だけ。** レジストリの1件（`StartedSession`）は、自分のコマンドのルータと読み取りのルータの受け口を1つずつ持ち、
   入口（`view-server/adapter/rpc/session-socket.ts`・`rpc-bridge.ts`）がヘッダの番号で1件を引いて要求を渡す。
   機能の手続きは「自分のセッション」だけを知り、番号を受け取らない。
-  番号を見ない手続き（押し出しの `frame`・レジストリに加える・閉じる `sessionRegistry`）は、サーバに1つのルータ（`createServerRouter`）が先に受ける
+  番号を見ない手続き（押し出しの `frame`・レジストリとサーバを扱う `sessionRegistry`）は、サーバに1つのルータ（`createServerRouter`）が先に受ける
 - **Agent SDK を import してよいのは、機能の `adapter/` の直下（または `adapter/sdk/`。`usage/` は `adapter/review/` も）の `sdk-` で始まるファイルだけ**
   （原則3）。1つの箱にはまとめない（「core と adapter」）。
   例外は共有モジュールの `server/adapter/` 直下の `sdk-` で始まる、どの機能の語彙も名乗らない使い捨ての問い合わせの関数

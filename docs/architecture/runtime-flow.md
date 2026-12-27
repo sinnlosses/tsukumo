@@ -35,10 +35,11 @@
 4. `view-delivery.ts` が**起動トークン**を1つ作り、`server.ts` を `127.0.0.1` で listen させ、`/ws` の受け口を1つ足す
    （要求が届くたびにレジストリから宛先の件を引くので、あとから加わった件にも届く。
    `--dev` のときは `src/browser/` の見張りもここで始め、中身が変わったら Vite の開発サーバを差し込む。`docs/architecture/build.md`「作り直しを押す仕組み」）
-5. 開発用のインスタンスは、打った cwd のセッションを1件起こす。常駐のサーバは0件で始め、`POST /resident` と手続き `sessionRegistry.add` のたびに
+5. 開発用のインスタンスは、打った cwd のセッションを1件起こす。常駐のサーバは、4 の前に保存した件の番号を塞いでおき、6 のあとに
+   並びの順で戻す（`docs/architecture/session-restore.md`「レジストリの保存と復帰」）。戻し終えるのを待たずに、`POST /resident` と手続き `sessionRegistry.add` のたびに
    1件加える。どれも `session-addition.ts` の `addSession` を通り、`session-start.ts` が `session-manager.ts` にセッションを1つ作ってレジストリに加える
    （占有の共有の `join` と、番号の迎えの覚えの `forSlot` を渡す）。駆動は `TSUKUMO_DRIVER` が
-   `fake` なら fake driver、それ以外は SDK。常に新規のセッションで始まる（「セッションの復元と複数化」）
+   `fake` なら fake driver、それ以外は SDK。加えた件は常に新規のセッションで始まる（「セッションの復元と複数化」）
    （どちらも起こす組み立ての `src/wiring/session-launch.ts`）。会話のアーカイブの project 名を取る git の問い合わせは
    組み立てと重ねて先に起こす
 6. `view-opening.ts` が終了のハンドラを登録してから（`startup-order.ts`。タブを開く間に Ctrl-C を受けても claude の子プロセスを残さない）、
@@ -47,11 +48,16 @@
    画面を出すことに要らないので、知らせたあとに回して消す
 
 **終了**は、シグナル・`POST /resident` の `stop`・手続き `stopServer`（「止めて終わる」）のどれも `server-shutdown.ts` の同じ1つを始める。
-順は、所在を消す → 全件を閉じて claude の子を止める → 記録の口を閉じる → プロセスを終える。全件はレジストリから外さずに閉じるので、
+順は、セッションレジストリの保存を止める → 所在を消す → 全件を閉じて claude の子を止める → 記録の口を閉じる → プロセスを終える。全件はレジストリから外さずに閉じるので、
 開いているタブには会話の画面が残り、切断の帯が出る。`tsukumo --stop` は、`POST /resident` の `survey` で作業中・答え待ちの件数を読み、
 端末で確かめてから `stop` を頼み、サーバの pid が終わるまで待つ。
 
-**起こし直し**（`session.switchCharacter` / `session.setChatMode` / `session.switchSession`）も、駆動を
+**サーバの起こし直し**（手続き `restartServer`。「起こし直す」）は、`src/wiring/server-handover.ts` が組み立て物を作り直して
+`cli.ts --successor-server` を起動し、待ち受けと起動トークンを渡してから、上の終了を始める。後継は `main.ts` の同じ `run` を通り、
+4 の待ち受けがポートを決め直さずに渡されたハンドルで待ち受けることと、6 の所在を前のサーバの終わりを待って書くことだけが違う
+（`docs/architecture/session-restore.md`「レジストリの保存と復帰」）。
+
+**セッションの起こし直し**（`session.switchCharacter` / `session.setChatMode` / `session.switchSession`）も、駆動を
 起こす一続き（`session/core/session-launch.ts` の `createSessionLaunch`）は起動時とまったく同じものを
 通る。違うのは `session-manager.ts` が `generation` を1つ進めて古い駆動のイベントを捨ててから同じ
 一続きをもう一度呼ぶ、という外側だけ（「セッションの復元と複数化」）。一続きの中の順序（パックと記憶の状態 → 画面で選ばれた ID か新規か

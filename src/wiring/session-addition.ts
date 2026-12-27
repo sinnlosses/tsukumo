@@ -6,7 +6,7 @@ import { createAchievementCache } from "../server/achievement/adapter/closed-iss
 import type { Config } from "../server/core/config.ts"
 import { readItemAsset } from "../server/item/adapter/item-asset.ts"
 import { createBeadsStampReader } from "../server/repository/adapter/beads/beads.ts"
-import { readHeadSha } from "../server/repository/adapter/change-count.ts"
+import type { SessionLaunchRequest } from "../server/session/core/command-session-port.ts"
 import { createSessionRegistryCommands } from "../server/session/core/session-registry-command.ts"
 import type { SessionRegistryEntry } from "../server/session/core/session-registry.ts"
 import { createOpenTaskReader, twClaimsRunner } from "../server/usage/adapter/tw-claim-list.ts"
@@ -16,13 +16,26 @@ import { wireArchitectureMap } from "./architecture-map.ts"
 import { createCurrentCharacter } from "./current-character.ts"
 import { wireRepository } from "./repository.ts"
 import { wireResident } from "./resident.ts"
+import type { WiredServerHandover } from "./server-handover.ts"
 import type { ServerShutdown } from "./server-shutdown.ts"
 import { type SessionAssembly, type StartedSession, startSession } from "./session-start.ts"
 import type { SessionWorkplace } from "./session-workplace.ts"
 import type { StartupAssembly } from "./startup-assembly.ts"
 import type { SessionPlugins, StartupPrerequisites } from "./startup-prerequisite.ts"
-import { type ServedView, startViewDelivery, type ViewDeliveryResult } from "./view-delivery.ts"
+import {
+  type ServedView,
+  startViewDelivery,
+  type ViewDeliveryResult,
+  type ViewListening,
+} from "./view-delivery.ts"
 import { wireWorkflowSetting } from "./workflow-setting.ts"
+
+/** 新規のセッションの最初の代。パックを覚えると、その回だけの指定（`TSUKUMO_CHARACTER`）や同梱の既定が次の起動の初期値として残る。 */
+const NEW_SESSION_LAUNCH = {
+  selection: { by: "initial" },
+  chat: false,
+  resume: { by: "new" },
+} as const satisfies SessionLaunchRequest
 
 /** セッションごとの入れ物を、セッションの作業場所の cwd から組み立てる。 */
 export function assembleSession(
@@ -56,7 +69,6 @@ export function assembleSession(
     tokenUsageLog: usageLogs.tokenUsage.forSession(
       createOpenTaskReader(twClaimsRunner(plugins.workflowTw, cwd)),
     ),
-    headSha: readHeadSha(cwd),
     rpc: {
       ...repository.rpc,
       ...achievement.rpc,
@@ -75,22 +87,27 @@ export function serveView(options: {
   readonly startup: StartupAssembly
   readonly sessionAssembly: SessionAssembly
   readonly prerequisites: StartupPrerequisites
+  readonly listening: ViewListening
   readonly shutdown: ServerShutdown
+  readonly handover: WiredServerHandover
   readonly devServer: boolean
 }): Promise<ViewDeliveryResult> {
-  const { config, startup, sessionAssembly, prerequisites, shutdown } = options
+  const { config, startup, sessionAssembly, prerequisites, shutdown, handover } = options
   const { plugins } = prerequisites
+  const { isSealed } = handover.seal
   return startViewDelivery({
-    portResolution: prerequisites.portResolution,
+    listening: options.listening,
     sessions: startup.sessions,
     receiversOf: (served) => {
       const addAt = async (workplace: SessionWorkplace): Promise<SessionSlot> => {
-        const added = await addSession(
-          config,
-          startup,
-          assembleSession(config, startup, workplace, plugins),
-          plugins,
-          served,
+        const added = await handover.seal.admit(() =>
+          addSession(
+            config,
+            startup,
+            assembleSession(config, startup, workplace, plugins),
+            plugins,
+            served,
+          ),
         )
         return added.slot
       }
@@ -103,11 +120,22 @@ export function serveView(options: {
           stopServer: () => {
             shutdown.begin(0)
           },
+          restartServer: () =>
+            handover.restart({
+              token: served.token,
+              listener: served.listener,
+              closeView: served.close,
+              beginShutdown: () => {
+                shutdown.begin(0)
+              },
+              isStopping: shutdown.isStopping,
+            }),
+          isSealed,
           reportFailure: (error) => {
             startup.reportFailure({ feature: "session", place: "session-add" }, error)
           },
         }),
-        receiveResidentRequest: wireResident({ startup, shutdown, view: served, addAt }),
+        receiveResidentRequest: wireResident({ startup, shutdown, view: served, isSealed, addAt }),
       }
     },
     sessionlessRpc: { ...startup.rpc, ...sessionAssembly.rpc },
@@ -134,20 +162,43 @@ export function addSession(
   view: ServedView,
 ): Promise<SessionRegistryEntry<StartedSession>> {
   return startup.sessions.add((slot) =>
-    startSession({
-      slot,
+    startSessionAt(slot, NEW_SESSION_LAUNCH, {
       config,
-      context: startup.context,
+      startup,
       sessionAssembly,
-      usageLogs: startup.usageLogs,
-      promptImageShelf: startup.promptImageShelf,
-      reportImageShelf: startup.reportImageShelf,
-      reportArchive: startup.reportArchive,
-      viewUrl: view.url,
       plugins,
-      claimStore: startup.sessionClaimShare.join(),
-      welcomeKeeper: startup.welcomeKeeper.forSlot(slot),
-      serverRpc: startup.rpc,
+      view,
     }),
   )
+}
+
+/** 組んだ1件を、番号と最初の代の指定つきで起こす。レジストリには加えない。 */
+export function startSessionAt(
+  slot: SessionSlot,
+  firstLaunch: SessionLaunchRequest,
+  options: {
+    readonly config: Config
+    readonly startup: StartupAssembly
+    readonly sessionAssembly: SessionAssembly
+    readonly plugins: SessionPlugins
+    readonly view: ServedView
+  },
+): Promise<StartedSession> {
+  const { config, startup, sessionAssembly, plugins, view } = options
+  return startSession({
+    slot,
+    firstLaunch,
+    config,
+    context: startup.context,
+    sessionAssembly,
+    usageLogs: startup.usageLogs,
+    promptImageShelf: startup.promptImageShelf,
+    reportImageShelf: startup.reportImageShelf,
+    reportArchive: startup.reportArchive,
+    viewUrl: view.url,
+    plugins,
+    claimStore: startup.sessionClaimShare.join(),
+    welcomeKeeper: startup.welcomeKeeper.forSlot(slot),
+    serverRpc: startup.rpc,
+  })
 }

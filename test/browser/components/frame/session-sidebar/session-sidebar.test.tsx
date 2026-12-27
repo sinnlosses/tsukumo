@@ -20,11 +20,13 @@ import type {
   WorktreeInspection,
 } from "../../../../../src/shared/worktree/worktree-removal.ts"
 import { fakeSessionOverview } from "../../../../fixture/session-overview.ts"
+import { checkedSessionSlot } from "../../../../fixture/session-slot.ts"
 import { type RpcCall, rpcError, rpcOutput, type RpcStubReply } from "../../../rpc-fetch-stub.ts"
 import {
   drawSlot,
   permissionOverview,
   putOverviews,
+  putRestorations,
   type RenderedSidebar,
   renderSessionSidebar,
   rowSurfaceAt,
@@ -62,6 +64,25 @@ describe("SessionSidebar の行", () => {
     expect(rowSurfaceAt(1).getAttribute("aria-pressed")).toBe("true")
     expect(second).toContain("作業中")
     expect(second).toContain("2件目の架空のセリフ")
+  })
+
+  it("戻す途中の行は操作を持たず、戻せなかった行は理由を出して「行を消す」でその番号を頼む", () => {
+    const { sent } = renderSessionSidebar([fakeSessionOverview(1)])
+    putRestorations([
+      { slot: checkedSessionSlot(2), cwd: "/架空/作業ツリー-2", state: { kind: "restoring" } },
+      {
+        slot: checkedSessionSlot(3),
+        cwd: "/架空/作業ツリー-3",
+        state: { kind: "failed", reason: "cwd-missing" },
+      },
+    ])
+
+    expect(sidebarRowAt(1).textContent).toContain("作業ツリー-2戻している")
+    expect(within(sidebarRowAt(1)).queryByRole("button")).toBeNull()
+    expect(sidebarRowAt(2).textContent).toContain("作業ツリー-3失敗作業ディレクトリが無い")
+    fireEvent.click(openedMenuItem(2, "行を消す"))
+
+    expect(sent).toEqual([{ procedure: "sessionRegistry.dismissRestoration", input: { slot: 3 } }])
   })
 
   it("部屋の名前は行ごとの番号から決まり、2行で違う", () => {

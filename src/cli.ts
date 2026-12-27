@@ -15,7 +15,11 @@ import { decideLaunchKind } from "./server/checkout/core/launch-kind.ts"
 import { ENV_NAMES, readConfig, readDevelopmentConfig } from "./server/core/config.ts"
 import { DEFAULT_VIEW_PORT } from "./server/core/view-port.ts"
 import { runGit } from "./server/repository/adapter/git.ts"
-import { RESIDENT_SERVER_FLAG } from "./server/resident/adapter/resident-launch.ts"
+import { openPredecessorChannel } from "./server/resident/adapter/predecessor-channel.ts"
+import {
+  RESIDENT_SERVER_FLAG,
+  SUCCESSOR_SERVER_FLAG,
+} from "./server/resident/adapter/resident-launch.ts"
 import { VIEW_PORT_FALLBACK_ATTEMPTS } from "./server/view-server/core/port-resolution.ts"
 import { nonBlankString } from "./shared/utils/non-blank-string.ts"
 import { enterResidentServer, stopResidentServer } from "./wiring/resident-entry.ts"
@@ -30,11 +34,14 @@ const USAGE = `tsukumo — キャラクターと一緒に仕事をするため�
 
 使い方:
   tsukumo          打ったディレクトリの新しいセッションを始めて、ページを前に出す（claude を打つのと同じ感覚）
-  tsukumo --stop   常駐のサーバを止める（途中で終わるセッションの件数を出して確かめる）
+  tsukumo --stop   常駐のサーバを止める（途中で終わるセッションの件数を出して確かめる。並んでいた
+                   セッションは、次に起動したとき同じ番号で並ぶ）
 
 全部のセッションは、端末から切り離した常駐のサーバ1つが持つ。動いていなければ tsukumo が起動し、
-端末やページのタブを閉じても止まらない。**セッションは常に新規から始まる**（前のセッションへは、
-画面の切り替えか始め方の一覧の「前回の続き」から戻る。docs/requirements.md「セッションの復元」）。
+端末やページのタブを閉じても止まらない。止めたあとも落ちたあとも、次に起動すると、並んでいた
+セッションが休止したまま同じ番号で並び、次の依頼で続きから動く。
+**tsukumo で始めるセッションは常に新規から始まる**（ほかのセッションへは、画面の切り替えか
+始め方の一覧の「前回の続き」から戻る。docs/requirements.md「セッションの復元」）。
 
 常駐のサーバを使うのは、本体のチェックアウト（リポジトリの主の作業ツリー）の tsukumo だけ。
 ほかの作業ツリーの bin/tsukumo・pnpm run start・pnpm run dev・TSUKUMO_DRIVER=fake は開発用のインスタンスになり、
@@ -100,6 +107,14 @@ async function main(args: readonly string[], cwd: string): Promise<number> {
   const ownRoot = readOwnCheckoutRoot()
   if (args.includes(RESIDENT_SERVER_FLAG)) {
     return run(config, { kind: "resident", cwd: ownRoot })
+  }
+  if (args.includes(SUCCESSOR_SERVER_FLAG)) {
+    const predecessor = openPredecessorChannel()
+    if (predecessor === undefined) {
+      process.stderr.write("tsukumo: 引き継ぐ元の常駐のサーバに起動されていない\n")
+      return 1
+    }
+    return run(config, { kind: "resident", cwd: ownRoot, predecessor })
   }
 
   const devServer = args.includes("--dev")

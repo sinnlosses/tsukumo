@@ -1,14 +1,18 @@
-// サイドバーのリポジトリの群1つ。見出しと、セッション・セッションの無い作業ツリー・作っている作業ツリー・レーンの行を並べる。
+// サイドバーのリポジトリの群1つ。見出しと、セッション・保存から戻すセッション・セッションの無い作業ツリー・作っている作業ツリー・レーンの行を並べる。
 
 import type { ReactElement } from "react"
 
+import type { SessionRestoration } from "../../../../../shared/session/session-restoration.ts"
 import type { WorktreeCreation } from "../../../../../shared/worktree/worktree-creation.ts"
 import { LINK_LOST_TITLE } from "../../../../domain/link-lost-title.ts"
 import { useSession } from "../../../../stores/session.ts"
 import { Button } from "../../../ui/button/button.tsx"
 import { PlusIcon } from "../../../ui/icon/icon.tsx"
+import type { MenuSection } from "../../../ui/menu/menu.tsx"
 import { SmallIconButton } from "../../../ui/small-icon-button/small-icon-button.tsx"
 import { creationRowViewOf } from "../domain/creation-row-view.ts"
+import { restorationRowViewOf } from "../domain/restoration-row-view.ts"
+import { worktreeNameOf } from "../domain/session-row-view.ts"
 import type {
   SidebarGroup,
   SidebarGroupHeading,
@@ -92,6 +96,8 @@ function GroupRow(
   switch (row.kind) {
     case "session":
       return props.renderSession(row)
+    case "restoration":
+      return <RestorationRow restoration={row.restoration} />
     case "vacant":
       return (
         <VacantRow
@@ -180,28 +186,62 @@ function CreationRow(props: { readonly creation: WorktreeCreation }): ReactEleme
       busy={false}
       menu={
         status === "failed"
-          ? [
-              {
-                kind: "section",
-                key: "creation",
-                title: "作れなかった作業ツリー",
-                items: [
-                  {
-                    key: "dismiss",
-                    label: "行を消す",
-                    tone: "default",
-                    disabled: false,
-                    onSelect: () => {
-                      dismiss(place)
-                    },
-                  },
-                ],
+          ? dismissalMenuOf("作れなかった作業ツリー", {
+              disabled: false,
+              onDismiss: () => {
+                dismiss(place)
               },
-            ]
+            })
           : []
       }
     />
   )
+}
+
+/** 「行を消す」は失敗の行だけが持つ。断られた・届かなかったときは、行が残るのでもう一度押せる。 */
+function RestorationRow(props: { readonly restoration: SessionRestoration }): ReactElement {
+  const { slot, cwd } = props.restoration
+  const dispatchAwaited = useSession((session) => session.dispatchAwaited)
+  const connected = useSession((session) => session.connection === "open")
+  const { status, label, note } = restorationRowViewOf(props.restoration)
+  return (
+    <SlotRow
+      name={worktreeNameOf(cwd)}
+      status={status}
+      label={label}
+      note={note}
+      cwd={cwd}
+      busy={false}
+      menu={
+        status === "failed"
+          ? dismissalMenuOf(`戻せなかったセッション ${String(slot)}`, {
+              disabled: !connected,
+              onDismiss: () => {
+                void dispatchAwaited((client) =>
+                  client.sessionRegistry.dismissRestoration({ slot }),
+                )
+              },
+            })
+          : []
+      }
+    />
+  )
+}
+
+function dismissalMenuOf(
+  title: string,
+  { disabled, onDismiss }: { readonly disabled: boolean; readonly onDismiss: () => void },
+): readonly MenuSection[] {
+  return [
+    {
+      kind: "section",
+      key: "dismissal",
+      title,
+      items: [
+        { key: "dismiss", label: "行を消す", tone: "default", disabled, onSelect: onDismiss },
+      ],
+    },
+  ]
 }
 
 /** 持ち主が tw の作業ツリー。操作を持たない。 */

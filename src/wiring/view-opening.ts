@@ -10,7 +10,6 @@ import { pruneInputLedgerFiles } from "../server/session-driver/adapter/input-le
 import { createHost } from "./host.ts"
 import type { InstancePlace } from "./instance-place.ts"
 import { beginShutdownOnSignal, type ServerShutdown } from "./server-shutdown.ts"
-import type { SessionAssembly } from "./session-start.ts"
 import type { StartupAssembly } from "./startup-assembly.ts"
 import { openViewAfterRegisteringExit } from "./startup-order.ts"
 import type { ServedView } from "./view-delivery.ts"
@@ -23,8 +22,10 @@ export async function registerExitAndOpenView(options: {
   readonly config: Config
   readonly startup: StartupAssembly
   readonly shutdown: ServerShutdown
-  readonly headSha: SessionAssembly["headSha"]
+  readonly headSha: Promise<string | undefined>
   readonly place: InstancePlace
+  /** 前のサーバが自分の所在を消し終わるのを待つ。先に書くと、前のサーバが新しい所在を消す。 */
+  readonly placeVacated: Promise<void>
   readonly view: ServedView
   readonly opensView: boolean
 }): Promise<void> {
@@ -41,6 +42,7 @@ export async function registerExitAndOpenView(options: {
         pruneInputLedgerFiles(clock())
         startup.pruneExpiredChatImages()
       })
+      await options.placeVacated
       place.publish(view, await options.headSha)
       if (options.opensView) {
         const close = await openLayoutView(createHost(config), view.url)

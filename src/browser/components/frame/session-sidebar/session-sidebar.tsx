@@ -11,6 +11,7 @@ import { useSessionSidebar } from "../../../stores/session-sidebar.ts"
 import { Dialog } from "../../ui/dialog/dialog.tsx"
 import { AddSessionDialog } from "./components/add-session-dialog.tsx"
 import { RemoveWorktreeDialog } from "./components/remove-worktree-dialog.tsx"
+import { ServerRestartDialog } from "./components/server-restart-dialog.tsx"
 import { ServerStopDialog } from "./components/server-stop-dialog.tsx"
 import { SessionCloseDialog } from "./components/session-close-dialog.tsx"
 import { SessionDock } from "./components/session-dock.tsx"
@@ -27,7 +28,8 @@ import {
   sidebarGroupsOf,
   vacantRowsOf,
 } from "./domain/sidebar-group.ts"
-import { type ServerStop, useServerStop } from "./hooks/use-server-stop.ts"
+import { useServerRestart } from "./hooks/use-server-restart.ts"
+import { useServerStop } from "./hooks/use-server-stop.ts"
 import { type SessionClose, useSessionClose } from "./hooks/use-session-close.ts"
 import { type SessionSelection, useSessionSelection } from "./hooks/use-session-selection.ts"
 import { type SessionStart, useSessionStart } from "./hooks/use-session-start.ts"
@@ -49,11 +51,13 @@ export function SessionSidebar(): ReactElement {
   const arrived = useSessionOverview((state) => state.overviews !== undefined)
   const overviews = useSessionOverview((state) => state.overviews) ?? []
   const worktreeList = useWorktreeList(overviews, { enabled: arrived })
-  const groups = sidebarGroupsOf(overviews, worktreeList)
+  const restorations = useSessionOverview((state) => state.restorations)
+  const groups = sidebarGroupsOf({ overviews, restorations }, worktreeList)
   const selectSession = useSessionSelection()
   const close = useSessionClose()
   const sessionStart = useSessionStart(overviews, selectSession, worktreeList)
   const serverStop = useServerStop()
+  const serverRestart = useServerRestart()
   const [dialog, setDialog] = useState<OpenedDialog>({ kind: "none" })
   const closeDialog = (): void => {
     setDialog({ kind: "none" })
@@ -69,7 +73,7 @@ export function SessionSidebar(): ReactElement {
       onSelect={selectSession}
       close={close}
       sessionStart={sessionStart}
-      serverStop={serverStop}
+      foot={<SidebarFoot serverStop={serverStop} serverRestart={serverRestart} />}
       onAdd={(start) => {
         setDialog({ kind: "add", start })
       }}
@@ -83,6 +87,9 @@ export function SessionSidebar(): ReactElement {
       <CloseConfirmation close={close} />
       {serverStop.stopping === "confirming" && (
         <ServerStopDialog onConfirm={serverStop.send} onCancel={serverStop.cancel} />
+      )}
+      {serverRestart.restarting.kind === "confirming" && (
+        <ServerRestartDialog onConfirm={serverRestart.send} onCancel={serverRestart.cancel} />
       )}
       {dialog.kind === "add" && (
         <AddSessionDialog
@@ -153,7 +160,7 @@ function SessionList(props: {
   readonly onSelect: SessionSelection
   readonly close: SessionClose
   readonly sessionStart: SessionStart
-  readonly serverStop: ServerStop
+  readonly foot: ReactElement
   readonly onAdd: (start: AddSessionStart) => void
   readonly onRemoveWorktree: (path: string) => void
 }): ReactElement {
@@ -196,7 +203,7 @@ function SessionList(props: {
           />
         ))}
       </div>
-      <SidebarFoot serverStop={props.serverStop} />
+      {props.foot}
     </div>
   )
 }

@@ -1,4 +1,4 @@
-// レジストリにセッションを加える・閉じる・全件ごとサーバを終える手続きの契約。
+// レジストリにセッションを加える・閉じる・全件ごとサーバを終える・起こし直す手続きの契約。
 // どれか1件の状態で断るものではないので `meta` を持たず、番号のヘッダで1件へ向ける束（`commandContract`）にも入れない。
 
 import { oc } from "@orpc/contract"
@@ -6,6 +6,11 @@ import { z } from "zod"
 
 import { COMMAND_ERRORS } from "../command.ts"
 import { sessionSlotSchema } from "../session/session-slot.ts"
+
+/** `reason` は組み立ての失敗の出力か、新しいサーバのログのパス。起動トークン・環境の値・会話を混ぜない。 */
+const restartFailureSchema = z.object({ reason: z.string() })
+
+export type RestartFailure = Readonly<z.infer<typeof restartFailureSchema>>
 
 export const sessionRegistryContract = {
   /**
@@ -22,6 +27,16 @@ export const sessionRegistryContract = {
     .errors(COMMAND_ERRORS)
     .input(z.object({ slot: sessionSlotSchema }))
     .output(z.void()),
+  /** 保存から戻せなかった1件の行を消し、保存からも外す。戻す途中の件と、並んでいる件は断る。 */
+  dismissRestoration: oc
+    .errors(COMMAND_ERRORS)
+    .input(z.object({ slot: sessionSlotSchema }))
+    .output(z.void()),
   /** 全件を閉じてサーバを終える。答えは終わる前に返り、そのあと接続が切れる。 */
   stopServer: oc.output(z.void()),
+  /**
+   * 組み立て直した新しいサーバへ引き継いで、いまのサーバを終える。
+   * 答えが返るのは引き継げなかったときだけで、引き継ぐと答えずに接続が切れる。
+   */
+  restartServer: oc.output(restartFailureSchema),
 }

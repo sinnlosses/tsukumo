@@ -620,6 +620,7 @@ describe("fake driver の休止", () => {
         expressions: [],
       }),
       start: { kind: "new" },
+      begins: "awake",
       settings: SETTINGS,
       onEvent: sink.onEvent,
       now: () => 0,

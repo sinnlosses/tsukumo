@@ -12,6 +12,7 @@
 import { swallowedFailureFootprint } from "../../../shared/diagnostic/swallowed-failure.ts"
 import { FRAME_ERROR_REASON } from "../../../shared/frame-error-reason.ts"
 import { PROTOCOL_VERSION, type ServerFrame } from "../../../shared/frame.ts"
+import type { SessionInfo } from "../../../shared/session/session-info.ts"
 import { INITIAL_SESSION_STATE } from "../../../shared/session/session-state.ts"
 import { createChatArchiveOrder } from "../../chat/core/archive/chat-archive-order.ts"
 import type { DispatchResult } from "../../core/command-receiver.ts"
@@ -21,7 +22,7 @@ import {
   createExperienceMetricRecorder,
   splitEntry,
 } from "../../usage/core/experience/experience-metric.ts"
-import type { CommandSession, SessionLaunchRequest } from "./command-session-port.ts"
+import type { CommandSession, SessionLaunchRequest, SessionResume } from "./command-session-port.ts"
 import { type ModeSessions, NO_MODE_SESSIONS, rememberedModeSessions } from "./command-session.ts"
 import { createSessionConsolidation } from "./session-consolidation.ts"
 import { createDriverRead } from "./session-driver-read.ts"
@@ -36,6 +37,7 @@ export function createSessionManager(options: SessionManagerOptions): SessionMan
   const stateBox = createSessionStateBox(
     {
       ...INITIAL_SESSION_STATE,
+      session: launchedSessionOf(options.firstLaunch.resume),
       previousUsageReview: options.readPreviousUsageReview(),
     },
     options,
@@ -83,15 +85,7 @@ export function createSessionManager(options: SessionManagerOptions): SessionMan
     startConsolidation: consolidation.start,
   })
 
-  // 起動時は覚えない。その回だけの指定（`TSUKUMO_CHARACTER`）や同梱の既定が次の起動の初期値として残らないように。
-  let generation = startGeneration(
-    {
-      selection: { by: "initial" },
-      chat: false,
-      resume: { by: "new" },
-    },
-    "immediate",
-  )
+  let generation = startGeneration(options.firstLaunch, "immediate")
   // 起こし直しで閉じた前の代の、閉じ終わり。
   let retired: Promise<unknown> = Promise.resolve()
   const taskWatcher = options.watchTasks((event) => {
@@ -113,6 +107,7 @@ export function createSessionManager(options: SessionManagerOptions): SessionMan
       // ここに並べるものは起こし直しをまたいで残す。どれも駆動1代の持ち物ではない。
       stateBox.replace({
         ...INITIAL_SESSION_STATE,
+        session: launchedSessionOf(request.resume),
         usageReview: state.usageReview,
         previousUsageReview: state.previousUsageReview,
         usageProposalRun: state.usageProposalRun,
@@ -192,6 +187,12 @@ export function createSessionManager(options: SessionManagerOptions): SessionMan
       return closing.then(() => {})
     },
   }
+}
+
+function launchedSessionOf(resume: SessionResume): SessionInfo {
+  return resume.by === "id"
+    ? { kind: "identified", sessionId: resume.sessionId }
+    : { kind: "starting" }
 }
 
 /** 購読者全員に配る。閉じかけている接続を無視するのは送る側の仕事。 */

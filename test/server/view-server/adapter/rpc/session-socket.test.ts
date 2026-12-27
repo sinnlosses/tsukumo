@@ -160,7 +160,7 @@ async function start(writeResult: "written" | "rejected" = "written"): Promise<S
     serverRouter: createServerRouter({
       subscriptionOf: (slot) => endpointAt(registry, slot)?.subscribe,
       subscribeOverviews: (send) => {
-        send({ kind: "all", overviews: [] })
+        send({ kind: "all", overviews: [], restorations: [] })
         return () => {}
       },
       sessionRegistry: UNUSED_SESSION_REGISTRY_COMMANDS,

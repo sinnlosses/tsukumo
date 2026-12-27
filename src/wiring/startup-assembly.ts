@@ -69,12 +69,15 @@ export type StartupAssembly = {
 
 /**
  * サーバに1つの入れ物を組み立てる。雑談の画像を日の始まりごとに消すタイマーもここで仕掛ける。
- * `baseHome` は、セッションの占有を読むだけで合わせる本体のホーム。
+ * `baseHome` は、セッションの占有を読むだけで合わせる本体のホーム。`residentCommit` は、常駐のサーバが起動したコミット。
  */
 export function assembleStartup(
   config: Config,
   prerequisites: StartupPrerequisites,
-  baseHome?: string,
+  {
+    baseHome,
+    residentCommit,
+  }: { readonly baseHome?: string; readonly residentCommit?: Promise<string | undefined> },
 ): StartupAssembly {
   const { driver } = prerequisites
   // 保存先（`~/.tsukumo/` の下）を知っているところを増やさない。
@@ -104,6 +107,7 @@ export function assembleStartup(
     sessions,
     tools: { tw: prerequisites.plugins.workflowTw, env: config.inheritedEnv },
     ownCheckout: readOwnCheckoutRoot(),
+    startedCommit: residentCommit,
     reportAddFailure: (error) => {
       reportFailure({ feature: "session", place: "session-add" }, error)
     },

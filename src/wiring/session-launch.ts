@@ -1,30 +1,17 @@
 // セッションを起こす配線。
-// どの駆動で起こすか（本物の SDK か疑似セッションの fake driver か）と、切り替え先の一覧をどこから読むかをここで決める。
+// どの駆動で起こすか（本物の SDK か疑似セッションの fake driver か）をここで決める。
 // 起こす順序そのものは `createSessionLaunch` に任せる（起動時も起こし直しも同じ関数を通る）。
 
 import type { CharacterPack } from "../server/character-pack/adapter/character-pack.ts"
-import { createChatSummary } from "../server/chat/adapter/chat-summary.ts"
-import { createPersonaMemory, readRememberedLines } from "../server/chat/adapter/persona-memory.ts"
-import type { ReadRecent } from "../server/chat/core/archive/chat-memory-prompt.ts"
+import { readRememberedLines } from "../server/chat/adapter/persona-memory.ts"
 import { readChatTopics } from "../server/chat/core/consolidation/chat-consolidation.ts"
-import type { ChatSummary } from "../server/core/chat-memory.ts"
 import type { Config } from "../server/core/config.ts"
 import type { DiagnosticLog } from "../server/diagnostic/core/diagnostic.ts"
 import { fakeLauncher } from "../server/session-driver/adapter/fake/fake-driver.ts"
-import {
-  createFakeSessionCatalog,
-  readFakeRestoredEvents,
-} from "../server/session-driver/adapter/fake/fake-session-resume.ts"
+import { readFakeRestoredEvents } from "../server/session-driver/adapter/fake/fake-session-resume.ts"
 import { isFolderTrusted } from "../server/session-driver/adapter/sdk/claude-folder-trust.ts"
 import { startSdkDriver } from "../server/session-driver/adapter/sdk/sdk-driver.ts"
-import {
-  listRepositorySessions,
-  readCleanupPeriodDays,
-  readRestoredEvents,
-  transcriptPresence,
-  writeUserSessionTitle,
-} from "../server/session-driver/adapter/sdk/sdk-session.ts"
-import { createSessionPinFile } from "../server/session-driver/adapter/session-pin-file.ts"
+import { readRestoredEvents } from "../server/session-driver/adapter/sdk/sdk-session.ts"
 import {
   createHibernatingDriver,
   type LaunchSettings,
@@ -33,13 +20,8 @@ import type { PresentSceneSource } from "../server/session-driver/core/present-s
 import type {
   AwakeDriver,
   SessionDriver,
-  SessionMode,
   SessionStart,
 } from "../server/session-driver/core/session-driver.ts"
-import {
-  createSessionCatalog,
-  type SessionCatalog,
-} from "../server/session-driver/core/session/session-catalog.ts"
 import {
   createSessionClaim,
   type SessionClaimStore,
@@ -51,10 +33,6 @@ import {
   readRememberedGearPreferences,
   readRememberedSessionDefault,
   readRememberedSpeakingPace,
-  writeRememberedBackgroundModels,
-  writeRememberedGearPreference,
-  writeRememberedSessionDefault,
-  writeRememberedSpeakingPace,
 } from "../server/session/adapter/remembered-default.ts"
 import type { SessionCommandPorts } from "../server/session/core/session-command.ts"
 import {
@@ -73,15 +51,19 @@ import {
 import { expressionChoices, expressionNames } from "../shared/character-pack/expression-choice.ts"
 import type { DiagnosticEntry } from "../shared/diagnostic/diagnostic-record.ts"
 import type { SwallowedFailurePlace } from "../shared/diagnostic/swallowed-failure.ts"
-import type { BackgroundModels } from "../shared/session/background-model.ts"
-import type { GearPreferenceChange } from "../shared/session/gear-preference.ts"
-import type { SessionDefault } from "../shared/session/session-default.ts"
 import type { RestoredEvent, SessionEvent } from "../shared/session/session-event.ts"
 import type { SessionId } from "../shared/session/session-id.ts"
 import type { SessionSlot } from "../shared/session/session-slot.ts"
-import type { SpeakingPace } from "../shared/session/speaking-pace.ts"
 import type { CurrentCharacter } from "./current-character.ts"
 import { failureDiagnostic } from "./failure-diagnostic.ts"
+import {
+  rememberBackgroundModels,
+  rememberGearPreference,
+  rememberSessionDefault,
+  rememberSpeakingPace,
+} from "./remembered-default.ts"
+import { chooseSessionCatalog } from "./session-catalog.ts"
+import { chatMemoryOf, sessionMode } from "./session-mode.ts"
 import type { SessionWorkplace } from "./session-workplace.ts"
 import type { SessionPlugins } from "./startup-prerequisite.ts"
 import { userPlainWordReader } from "./user-plain-word.ts"
@@ -225,42 +207,6 @@ export function wireSessionLaunch(options: {
   }
 }
 
-/** fake driver なら疑似セッションの一覧（ピンはメモリだけ）、それ以外は SDK の一覧とホームのピンの保存先。 */
-function chooseSessionCatalog(
-  context: WiringContext,
-  workplace: SessionWorkplace,
-  slot: SessionSlot,
-  reportFailure: (place: SwallowedFailurePlace, error: unknown) => void,
-): SessionCatalog {
-  const { driver } = context
-  switch (driver.kind) {
-    case "sdk":
-      return createSessionCatalog({
-        read: () => listRepositorySessions(workplace.cwd),
-        readCleanupPeriodDays: () => readCleanupPeriodDays(workplace.cwd),
-        transcriptPresence,
-        pinStore: createSessionPinFile((error) =>
-          reportFailure({ feature: "session", place: "session-pin" }, error),
-        ),
-        writeTitle: (sessionId, title) =>
-          writeUserSessionTitle(sessionId, title, (error) =>
-            reportFailure({ feature: "session", place: "session-title" }, error),
-          ),
-        now: context.now,
-        cwd: workplace.cwd,
-      })
-    case "fake":
-      return createFakeSessionCatalog(
-        driver.session,
-        fakeSceneOf(driver.scenes, slot),
-        workplace.cwd,
-        context.now,
-      )
-    default:
-      return driver satisfies never
-  }
-}
-
 /**
  * セッションドライバを1つ起こす。
  * 疑似セッションの駆動なら fake driver（claude を起こさない。名指しした場面を最初のタブが繋がったら流す）、そうでなければ Agent SDK の駆動。
@@ -320,6 +266,7 @@ function hibernating(options: Parameters<typeof startDriver>[0], launch: Launche
   return createHibernatingDriver({
     launch,
     start: seed.start,
+    begins: seed.begins,
     // 覚えた既定で起こす。起こしたあと帯から変えた値はそのセッション限りで、休止から起こすときだけ渡し直す。
     settings: {
       model: seed.sessionDefault.model,
@@ -417,87 +364,4 @@ function sdkLauncher(
         }
       },
     })
-}
-
-/**
- * 歯車から届いた「新しいセッションの既定」の変えた欄を覚え、読み直した組を画面へ流すイベントを返す（ほかの部屋が覚えた欄もそのまま運ぶ）。
- * 覚えられなかったときは undefined（手続きが断る）。
- */
-function rememberSessionDefault(change: Partial<SessionDefault>): SessionEvent | undefined {
-  return writeRememberedSessionDefault(change)
-    ? { kind: "session-default-changed", sessionDefault: readRememberedSessionDefault() }
-    : undefined
-}
-
-/** 歯車から届いた「裏方のモデル」の変えた役を覚え、読み直した組を画面へ流すイベントを返す（{@link rememberSessionDefault} と同じ）。 */
-function rememberBackgroundModels(change: Partial<BackgroundModels>): SessionEvent | undefined {
-  return writeRememberedBackgroundModels(change)
-    ? { kind: "background-models-changed", backgroundModels: readRememberedBackgroundModels() }
-    : undefined
-}
-
-/** 歯車から届いた「話しかける間合い」の変えた欄を覚え、読み直した組を画面へ流すイベントを返す。動いているセッションの待ちの一言の間は変わらない。 */
-function rememberSpeakingPace(change: Partial<SpeakingPace>): SessionEvent | undefined {
-  return writeRememberedSpeakingPace(change)
-    ? {
-        kind: "speaking-pace-changed",
-        speakingPace: readRememberedSpeakingPace(),
-        scope: "remembered",
-      }
-    : undefined
-}
-
-/** 歯車から届いた1欄を覚え、読み直した6欄を画面へ流すイベントを返す（ほかのページが覚えた欄もそのまま運ぶ）。 */
-function rememberGearPreference(change: GearPreferenceChange): SessionEvent | undefined {
-  return writeRememberedGearPreference(change)
-    ? { kind: "gear-preferences-changed", gearPreferences: readRememberedGearPreferences().values }
-    : undefined
-}
-
-/**
- * そのモードのときだけ渡る口を1回の分岐でまとめる。
- * 覚えたことを書き換える口とあらすじの印の口は雑談だけで、仕事では `remember` / `forget` のツールが載らず、作業の文脈が人格に入らない。
- */
-function sessionMode(
-  seed: SessionLaunchSeed<CharacterPack>,
-  workplace: SessionWorkplace,
-  memory: ChatMemoryPorts,
-  onEvent: (event: SessionEvent) => void,
-  reportFailure: (place: SwallowedFailurePlace, error: unknown) => void,
-  presentSceneSource: () => PresentSceneSource,
-): SessionMode {
-  if (!seed.chat) {
-    return {
-      kind: "work",
-      figurePreference: seed.sessionDefault.figurePreference,
-      reportBodyForm: seed.sessionDefault.reportBodyForm,
-      presentSceneSource: presentSceneSource(),
-    }
-  }
-
-  return {
-    kind: "chat",
-    // 書けた・消せたときだけ、更新後の一覧を画面へ流し直す。
-    personaMemory: createPersonaMemory(
-      seed.pack,
-      workplace.cwd,
-      undefined,
-      (lines) => onEvent({ kind: "remembered-lines-changed", lines }),
-      (place, error) => reportFailure({ feature: "chat", place }, error),
-    ),
-    chatSummary: memory.chatSummary,
-  }
-}
-
-type ChatMemoryPorts = {
-  readonly chatSummary: ChatSummary
-  readonly readRecent: ReadRecent
-}
-
-/** パックの記憶（あらすじ・直近の逐語）の口を、パックの名前で決める。 */
-function chatMemoryOf(pack: CharacterPack, context: WiringContext): ChatMemoryPorts {
-  return {
-    chatSummary: createChatSummary(pack.name),
-    readRecent: (limits) => context.chatArchive.readRecent(pack.name, limits),
-  }
 }

@@ -19,6 +19,7 @@ import {
   type TurnResult,
 } from "./conversation-moment.ts"
 import { type SeatedLane, seatedLanesOf } from "./lane-seat.ts"
+import { type SessionRestoration, sessionRestorationSchema } from "./session-restoration.ts"
 import { isSessionSlot, type SessionSlot, sessionSlotSchema } from "./session-slot.ts"
 import type { SessionState } from "./session-state.ts"
 import { latestSpeechOf } from "./turn-speech.ts"
@@ -86,12 +87,16 @@ export type SessionOverviewInquiry =
 
 /**
  * 全セッションの概況の変化1つ。
- * `all` は全件を行の並びの順に持ち、購読の最初と、件が加わったときに流れる。
+ * `all` は全件と、保存から戻す途中か戻せなかった件を行の並びの順に持ち、購読の最初と、件が加わったときと、戻す件が変わったときに流れる。
  * `changed` は前に流した件の差し替え、`removed` はレジストリから外れた番号。
  * `selected` は端末から選ばれた番号で、開いているタブが描く件を替える（概況は変わらない）。
  */
 export type SessionOverviewChange =
-  | { readonly kind: "all"; readonly overviews: readonly SessionOverview[] }
+  | {
+      readonly kind: "all"
+      readonly overviews: readonly SessionOverview[]
+      readonly restorations: readonly SessionRestoration[]
+    }
   | { readonly kind: "changed"; readonly overview: SessionOverview }
   | { readonly kind: "removed"; readonly slot: SessionSlot }
   | { readonly kind: "selected"; readonly slot: SessionSlot }
@@ -101,7 +106,11 @@ const sessionOverviewSchema = z.custom<SessionOverview>(
 )
 
 const sessionOverviewChangeSchema = z.discriminatedUnion("kind", [
-  z.object({ kind: z.literal("all"), overviews: z.array(sessionOverviewSchema) }),
+  z.object({
+    kind: z.literal("all"),
+    overviews: z.array(sessionOverviewSchema),
+    restorations: z.array(sessionRestorationSchema),
+  }),
   z.object({ kind: z.literal("changed"), overview: sessionOverviewSchema }),
   z.object({ kind: z.literal("removed"), slot: sessionSlotSchema }),
   z.object({ kind: z.literal("selected"), slot: sessionSlotSchema }),

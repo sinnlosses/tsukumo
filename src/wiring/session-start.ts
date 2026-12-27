@@ -8,10 +8,10 @@ import { type Config, readConfig } from "../server/core/config.ts"
 import type { ReportArchiveStore } from "../server/report/adapter/report-archive-file.ts"
 import { readReportImageFile } from "../server/report/adapter/report-image-file.ts"
 import type { ReportImageShelf } from "../server/report/core/image/report-image-shelf.ts"
-import type { readHeadSha } from "../server/repository/adapter/change-count.ts"
 import { runGit } from "../server/repository/adapter/git.ts"
 import type { PromptImageShelf } from "../server/session-driver/core/prompt-image-shelf.ts"
 import type { SessionClaimStore } from "../server/session-driver/core/session/session-claim.ts"
+import type { SessionLaunchRequest } from "../server/session/core/command-session-port.ts"
 import { EVENT_BATCH_INTERVAL_MS } from "../server/session/core/event/event-batch.ts"
 import type { SessionManager } from "../server/session/core/session-manager-port.ts"
 import { createSessionManager } from "../server/session/core/session-manager.ts"
@@ -59,7 +59,6 @@ export type SessionAssembly = {
   readonly workflowSetting: ReturnType<typeof wireWorkflowSetting>
   /** このセッションの着手中のタスクの読み手を結んだ、トークン消費の書く口。 */
   readonly tokenUsageLog: TokenUsageLog
-  readonly headSha: ReturnType<typeof readHeadSha>
   /** このセッションの組み立てが返した `/rpc` の読み口を束ねたもの。 */
   readonly rpc: ReturnType<typeof wireRepository>["rpc"] &
     ReturnType<typeof wireAchievement>["rpc"] &
@@ -69,6 +68,7 @@ export type SessionAssembly = {
 
 export type SessionStartOptions = {
   readonly slot: SessionSlot
+  readonly firstLaunch: SessionLaunchRequest
   readonly config: Config
   readonly context: WiringContext
   readonly sessionAssembly: SessionAssembly
@@ -164,6 +164,7 @@ export async function startSession(options: SessionStartOptions): Promise<Starte
     // 時刻はエポックミリ秒の数のまま渡す（`Temporal.Instant` にしない）。
     // 両側で回す畳み込みが比較と引き算にしか使わず、数なら偽の時計も数で済む。
     now: context.now,
+    firstLaunch: options.firstLaunch,
     batchIntervalMs: EVENT_BATCH_INTERVAL_MS,
     chatArchive: context.chatArchive,
     // 会話のアーカイブに仕事の行として書く `project`。セッションを作るときに1回だけ取る。

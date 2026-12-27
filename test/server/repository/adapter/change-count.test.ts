@@ -6,6 +6,7 @@ import { describe, expect, it } from "vitest"
 
 import {
   changeCountGitOf,
+  isHeadAheadOf,
   readHeadSha,
 } from "../../../../src/server/repository/adapter/change-count.ts"
 import { runSubprocessOrThrow } from "../../../fixture/subprocess.ts"
@@ -27,6 +28,26 @@ async function repositoryWithCommit(): Promise<string> {
   await git(repository, ["commit", "--quiet", "-m", "架空の頭"])
   return repository
 }
+
+describe("isHeadAheadOf", () => {
+  it("HEAD が覚えたコミットの先へ進んだときだけ真で、枝を替えて祖先でなくなると偽", async () => {
+    const repository = await repositoryWithCommit()
+    const started = (await readHeadSha(repository)) ?? ""
+    expect(await isHeadAheadOf(repository, started)).toBe(false)
+
+    await git(repository, ["commit", "--quiet", "--allow-empty", "-m", "架空の続き"])
+    expect(await isHeadAheadOf(repository, started)).toBe(true)
+
+    await git(repository, ["checkout", "--quiet", "--orphan", "fictional-other"])
+    await git(repository, ["commit", "--quiet", "-m", "架空の別の根"])
+    expect(await isHeadAheadOf(repository, started)).toBe(false)
+  })
+
+  it("git の外では偽", async () => {
+    const outside = mkdtempSync(join(tmpdir(), "tsukumo-head-ahead-outside-"))
+    expect(await isHeadAheadOf(outside, "0".repeat(40))).toBe(false)
+  })
+})
 
 describe("changeCountGitOf", () => {
   it("記録した HEAD からのコミットと未コミットの変更を numstat で出す", async () => {

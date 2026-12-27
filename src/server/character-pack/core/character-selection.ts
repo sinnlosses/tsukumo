@@ -18,6 +18,8 @@ export type CharacterSelection =
   | { readonly by: "name"; readonly name: CharacterPackName }
   /** いま出しているパックのまま起こし直す（モードの切り替え）。名前は運ばない。 */
   | { readonly by: "current" }
+  /** 保存したレジストリの行の名前。覚えない。無い名前は初期パックへ落ちる。 */
+  | { readonly by: "restored"; readonly name?: CharacterPackName }
 
 /** 起動時の初期パックを決めるのに要るもの。 */
 export type InitialCharacterPackOptions<Pack extends NamedCharacterPack> =

@@ -19,6 +19,7 @@ import type {
   NamedCharacterPack,
 } from "../../character-pack/core/character-selection.ts"
 import type { DiagnosticLog } from "../../diagnostic/core/diagnostic.ts"
+import type { DriverBeginning } from "../../session-driver/core/hibernation.ts"
 import type { SessionDriver, SessionStart } from "../../session-driver/core/session-driver.ts"
 import type {
   SessionCatalogRefresh,
@@ -31,6 +32,8 @@ import type { EventReception } from "./session-manager-port.ts"
 export type SessionLaunchSeed<Pack extends NamedCharacterPack> = {
   readonly pack: Pack
   readonly start: SessionStart
+  /** レジストリから戻した件だけが `dormant`。 */
+  readonly begins: DriverBeginning
   /**
    * 雑談モードで起こすか。
    * `systemPrompt` はセッションを起こすときに固定されるので、レポートの記法を外すにはここで決まっている必要がある。
@@ -199,7 +202,14 @@ export function createSessionLaunch<Pack extends NamedCharacterPack>(
     const listed = ports.listSessions(pack, chat)
     const restored = Promise.withResolvers<readonly RestoredEvent[]>()
     const driver = ports.startDriver(
-      { pack, start, chat, sessionDefault, speakingPace },
+      {
+        pack,
+        start,
+        begins: selection.by === "restored" ? "dormant" : "awake",
+        chat,
+        sessionDefault,
+        speakingPace,
+      },
       onEvent,
       restored.promise,
       onSessionMarked,

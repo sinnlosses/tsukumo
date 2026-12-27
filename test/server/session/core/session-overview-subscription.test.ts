@@ -11,6 +11,7 @@ import { applySessionEvent } from "../../../../src/shared/session/session-fold.t
 import type { SessionOverviewChange } from "../../../../src/shared/session/session-overview.ts"
 import { INITIAL_SESSION_STATE } from "../../../../src/shared/session/session-state.ts"
 import { characterChangedEvent } from "../../../fixture/character.ts"
+import { checkedSessionSlot } from "../../../fixture/session-slot.ts"
 
 const NOW = 60_000
 
@@ -93,6 +94,36 @@ describe("subscribeSessionOverviews", () => {
           { slot: 2, cwd: "/架空/B", status: "none" },
         ],
       },
+    ])
+  })
+
+  it("保存から戻す件は、戻し終えると同じ1つの変化で全件へ移り、戻せないと理由つきで残る", async () => {
+    const sessions = createSessionRegistry<OverviewedSession>()
+    const ONE = { slot: checkedSessionSlot(1), cwd: "/架空/A", chat: false }
+    const TWO = { slot: checkedSessionSlot(2), cwd: "/架空/B", chat: true }
+    sessions.reserve([TWO, ONE])
+    const received: SessionOverviewChange[] = []
+    subscribeSessionOverviews({ sessions, now: () => NOW }, (change) => received.push(change))
+
+    sessions.giveUp(TWO.slot, "occupied")
+    await sessions.restore(ONE.slot, async () => createSession("/架空/A").entry)
+
+    expect(received).toMatchObject([
+      {
+        overviews: [],
+        restorations: [
+          { slot: 2, cwd: "/架空/B", state: { kind: "restoring" } },
+          { slot: 1, cwd: "/架空/A", state: { kind: "restoring" } },
+        ],
+      },
+      {
+        overviews: [],
+        restorations: [
+          { slot: 2, state: { kind: "failed", reason: "occupied" } },
+          { slot: 1, state: { kind: "restoring" } },
+        ],
+      },
+      { overviews: [{ slot: 1 }], restorations: [{ slot: 2, state: { kind: "failed" } }] },
     ])
   })
 

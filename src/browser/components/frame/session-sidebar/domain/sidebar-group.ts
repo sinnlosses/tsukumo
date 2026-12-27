@@ -1,7 +1,10 @@
 // サイドバーの行をリポジトリの群に束ねる。並びは作業ツリーの一覧（`WorktreeList`）、セッションの値は概況（`SessionOverview`）から取る。
 // 行の描画・⌃⌥A・頭のボタンは、どれもこの並びを読む。
 
+import { partition } from "remeda"
+
 import type { SessionOverview } from "../../../../../shared/session/session-overview.ts"
+import type { SessionRestoration } from "../../../../../shared/session/session-restoration.ts"
 import type { WorktreeCreation } from "../../../../../shared/worktree/worktree-creation.ts"
 import type {
   RepositoryWorktree,
@@ -23,7 +26,7 @@ export type SidebarGroup = {
   readonly rows: readonly SidebarGroupRow[]
 }
 
-/** `vacant` はセッションの無い作業ツリー、`creation` は作っている最中か作るのに失敗した作業ツリー、`lane` は tw が管理する作業ツリー。 */
+/** `restoration` は保存から戻す途中か戻せなかったセッション、`vacant` はセッションの無い作業ツリー、`creation` は作っている最中か作るのに失敗した作業ツリー、`lane` は tw が管理する作業ツリー。 */
 export type SidebarGroupRow =
   | {
       readonly kind: "session"
@@ -31,6 +34,11 @@ export type SidebarGroupRow =
       readonly overview: SessionOverview
       /** 置いた作業ツリー。git の外の件と、まだ分からない件には無い。 */
       readonly worktree?: Pick<RepositoryWorktree, "path" | "removable">
+    }
+  | {
+      readonly kind: "restoration"
+      readonly key: string
+      readonly restoration: SessionRestoration
     }
   | {
       readonly kind: "vacant"
@@ -67,9 +75,18 @@ type SidebarWorktrees = Pick<WorktreeList, "repositories" | "placements">
 
 const EMPTY_LIST = { repositories: [], placements: [] } satisfies SidebarWorktrees
 
-/** `list` が届くまでは、全件を見出しの無い1つの群に概況の順で並べる。行の無い群は作らない。 */
+/**
+ * `list` が届くまでは、全件を見出しの無い1つの群に概況の順で並べる。行の無い群は作らない。
+ * `list` は戻す件の置き場を持たないので、cwd が作業ツリーのパスと一致しない戻す件は末尾の群に置く。
+ */
 export function sidebarGroupsOf(
-  overviews: readonly SessionOverview[],
+  {
+    overviews,
+    restorations,
+  }: {
+    readonly overviews: readonly SessionOverview[]
+    readonly restorations: readonly SessionRestoration[]
+  },
   list: SidebarWorktrees = EMPTY_LIST,
 ): readonly SidebarGroup[] {
   const placed = overviews.map((overview) => placedOf(overview, list))
@@ -78,10 +95,16 @@ export function sidebarGroupsOf(
   )
   const sessionRowsAt = (kind: "elsewhere" | "unknown"): readonly SidebarGroupRow[] =>
     placed.filter(({ place }) => place.kind === kind).map(({ overview }) => sessionRowOf(overview))
+  const [listed, unlisted] = partition(restorations, ({ cwd }) => isWorktreeListed(list, cwd))
   return [
-    ...list.repositories.map((repository) => repositoryGroupOf(repository, placed, nestedTasks)),
+    ...list.repositories.map((repository) =>
+      repositoryGroupOf(repository, { placed, restorations: listed, nestedTasks }),
+    ),
     groupOf("elsewhere", { kind: "elsewhere" }, sessionRowsAt("elsewhere")),
-    groupOf("none", { kind: "none" }, sessionRowsAt("unknown")),
+    groupOf("none", { kind: "none" }, [
+      ...sessionRowsAt("unknown"),
+      ...unlisted.map(restorationRowOf),
+    ]),
   ].filter(({ rows }) => rows.length > 0)
 }
 
@@ -99,10 +122,7 @@ export function vacantRowsOf(groups: readonly SidebarGroup[]): readonly SidebarV
 
 /** 空いた番号は次の件が使い回すので、cwd がそのまま一致する作業ツリーを、一覧を読んだ時点の番号より先に見る。 */
 function placedOf(overview: SessionOverview, list: SidebarWorktrees): Placed {
-  const listed = list.repositories.some(({ worktrees }) =>
-    worktrees.some(({ path }) => path === overview.cwd),
-  )
-  if (listed) {
+  if (isWorktreeListed(list, overview.cwd)) {
     return { overview, place: { kind: "worktree", path: overview.cwd } }
   }
   const placement = list.placements.find(({ slot }) => slot === overview.slot)
@@ -118,42 +138,54 @@ function placedOf(overview: SessionOverview, list: SidebarWorktrees): Placed {
   }
 }
 
+function isWorktreeListed({ repositories }: SidebarWorktrees, cwd: string): boolean {
+  return repositories.some(({ worktrees }) => worktrees.some(({ path }) => path === cwd))
+}
+
+/** 作業ツリーの行を決めるのに読む、全群ぶんの値。 */
+type RowSource = {
+  readonly placed: readonly Placed[]
+  readonly restorations: readonly SessionRestoration[]
+  readonly nestedTasks: ReadonlySet<string>
+}
+
 /** まだ作業ツリーの並びに無い作成の行は、末尾に置く。 */
 function repositoryGroupOf(
   { name, path, worktrees, creations }: WorktreeRepository,
-  placed: readonly Placed[],
-  nestedTasks: ReadonlySet<string>,
+  source: RowSource,
 ): SidebarGroup {
   const unlisted = creations.filter(
     ({ place }) => !worktrees.some((worktree) => worktree.path === place),
   )
   return groupOf(path, { kind: "repository", name, path }, [
     ...worktrees.flatMap((worktree) =>
-      worktreeRowsOf(worktree, placed, {
-        creation: creations.find(({ place }) => place === worktree.path),
-        nestedTasks,
-      }),
+      worktreeRowsOf(
+        worktree,
+        source,
+        creations.find(({ place }) => place === worktree.path),
+      ),
     ),
     ...unlisted.map(creationRowOf),
   ])
 }
 
 /**
+ * 戻す途中か戻せなかった件の行は、同じ作業ツリーのセッションの行のあとに続け、セッションの行と同じ扱いにする。
  * レーンの行は、その作業ツリーのセッションの行より先に置く。作っている作業ツリーも、セッションが加わったあとはセッションの行だけにする。
  * 起点の行の下の入れ子の行に出ているレーンは、セッションの無いあいだレーンの行を出さない（同じレーンを2か所に出さない）。
  */
 function worktreeRowsOf(
   { path, branch, lane, removable }: RepositoryWorktree,
-  placed: readonly Placed[],
-  {
-    creation,
-    nestedTasks,
-  }: { readonly creation?: WorktreeCreation; readonly nestedTasks: ReadonlySet<string> },
+  { placed, restorations, nestedTasks }: RowSource,
+  creation?: WorktreeCreation,
 ): readonly SidebarGroupRow[] {
   const name = worktreeNameOf(path)
-  const sessions = placed
-    .filter(({ place }) => place.kind === "worktree" && place.path === path)
-    .map(({ overview }) => ({ ...sessionRowOf(overview), worktree: { path, removable } }))
+  const sessions: readonly SidebarGroupRow[] = [
+    ...placed
+      .filter(({ place }) => place.kind === "worktree" && place.path === path)
+      .map(({ overview }) => ({ ...sessionRowOf(overview), worktree: { path, removable } })),
+    ...restorations.filter(({ cwd }) => cwd === path).map(restorationRowOf),
+  ]
   if (lane !== undefined) {
     const { task, state } = lane
     return sessions.length === 0 && nestedTasks.has(task)
@@ -175,6 +207,10 @@ function worktreeRowsOf(
 
 function creationRowOf(creation: WorktreeCreation): SidebarGroupRow {
   return { kind: "creation", key: `creation:${creation.place}`, creation }
+}
+
+function restorationRowOf(restoration: SessionRestoration): SidebarGroupRow {
+  return { kind: "restoration", key: `restoration:${String(restoration.slot)}`, restoration }
 }
 
 function sessionRowOf(overview: SessionOverview): SidebarSessionRow {

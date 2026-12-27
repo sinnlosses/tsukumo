@@ -34,14 +34,18 @@ export function createServerShutdown(options: {
     readonly usageLogs: Pick<WiredUsageLogs, "closeAll">
   }
   readonly place: Pick<InstancePlace, "withdraw">
+  /** セッションレジストリの保存を、いまの姿を書いて止める。 */
+  readonly stopSavingRegistry: () => void
 }): ServerShutdown {
-  const { startup, place } = options
+  const { startup, place, stopSavingRegistry } = options
   let stopping = false
   let closeView: (() => Promise<unknown>) | undefined = undefined
 
-  // 所在を先に消し、終わりかけのサーバへ新しい頼みを送らせない。
+  // 保存を最初に止め、閉じている途中の姿を書かせない。
+  // 所在をその次に消し、終わりかけのサーバへ新しい頼みを送らせない。
   const stop = async (exitCode: number): Promise<void> => {
     try {
+      stopSavingRegistry()
       place.withdraw()
       startup.worktree.stopCommands()
       // レジストリから外すと、開いているタブが接続の切断より先に0件の一覧を受け取り、会話の画面を消す。

@@ -10,11 +10,12 @@ import {
   type SessionOverviewChange,
   sessionOverviewOf,
 } from "../../../shared/session/session-overview.ts"
+import type { SessionRestoration } from "../../../shared/session/session-restoration.ts"
 import type { SessionSlot } from "../../../shared/session/session-slot.ts"
 import type { SessionState } from "../../../shared/session/session-state.ts"
 import { EVENT_BATCH_INTERVAL_MS } from "./event/event-batch.ts"
 import type { SessionManager } from "./session-manager-port.ts"
-import type { SessionRegistry, SessionRegistryEntry } from "./session-registry.ts"
+import type { SessionHolding, SessionRegistry, SessionRegistryEntry } from "./session-registry.ts"
 
 /** 概況の元になるセッション1件。 */
 export type OverviewedSession = {
@@ -25,14 +26,17 @@ export type OverviewedSession = {
 }
 
 export type SessionOverviewSubscriptionSource = {
-  readonly sessions: Pick<SessionRegistry<OverviewedSession>, "entries" | "find" | "watch">
+  readonly sessions: Pick<
+    SessionRegistry<OverviewedSession>,
+    "entries" | "holdings" | "find" | "watch"
+  >
   readonly now: () => number
 }
 
 /**
  * 全件を同期で1つ `send` へ渡し、以後の変化を流す。外すための関数を返す。
  * 状態の変化は `EVENT_BATCH_INTERVAL_MS` ごとにまとめ、組み直した概況が前と同じなら流さない。
- * 加わりと外れは待たずに流すので、空いた番号を次の件が取っても、外れが先に届く。
+ * 加わり・外れ・戻す件の変化は待たずに流すので、空いた番号を次の件が取っても、外れが先に届く。
  */
 export function subscribeSessionOverviews(
   { sessions, now }: SessionOverviewSubscriptionSource,
@@ -55,7 +59,7 @@ export function subscribeSessionOverviews(
     for (const overview of overviews) {
       sent.set(overview.slot, overview)
     }
-    send({ kind: "all", overviews })
+    send({ kind: "all", overviews, restorations: sessions.holdings().flatMap(restorationOf) })
   }
 
   const sendChanged = (): void => {
@@ -101,6 +105,9 @@ export function subscribeSessionOverviews(
       case "selected":
         send(change)
         break
+      case "restorations-changed":
+        sendAll()
+        break
     }
   })
   sessions.entries().forEach(watchState)
@@ -112,5 +119,20 @@ export function subscribeSessionOverviews(
       unwatch()
     }
     clearTimeout(timer)
+  }
+}
+
+function restorationOf(holding: SessionHolding<OverviewedSession>): readonly SessionRestoration[] {
+  switch (holding.kind) {
+    case "added":
+      return []
+    case "restoring": {
+      const { slot, cwd } = holding.saved
+      return [{ slot, cwd, state: { kind: "restoring" } }]
+    }
+    case "unrestored": {
+      const { slot, cwd } = holding.saved
+      return [{ slot, cwd, state: { kind: "failed", reason: holding.reason } }]
+    }
   }
 }

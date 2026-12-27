@@ -8,7 +8,7 @@ import { Activity, type ReactElement } from "react"
 
 import type { Screen } from "../../stores/location-hash.ts"
 import { useScreen } from "../../stores/screen.tsx"
-import { useSessionOverview } from "../../stores/session-overview.ts"
+import { isSessionless, useSessionOverview } from "../../stores/session-overview.ts"
 import { NoSession } from "./no-session.tsx"
 import { ScreenBoundary } from "./screen-boundary.tsx"
 
@@ -39,7 +39,7 @@ export type LayoutScreens = {
 export function Layout(props: { readonly screens: LayoutScreens }): ReactElement {
   const screen = useScreen()
   const switchCount = useSessionOverview((state) => state.switchCount)
-  const sessionless = useSessionOverview((state) => state.overviews?.length === 0)
+  const sessionless = useSessionOverview(isSessionless)
   const { screens } = props
   return (
     <>

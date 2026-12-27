@@ -6,9 +6,11 @@
  */
 export const FRAME_ERROR_REASON = {
   sessionSlotVacant: "指した番号のセッションが無い",
+  sessionRestorationVacant: "指した番号に、記録から戻せなかったセッションの行が無い",
   sessionAddCwdUnlisted: "セッションを加えられるのは、開いているリポジトリの作業ツリーだけ",
   sessionAddWorktreeBusy: "作業ツリーを作っているか消している最中は、セッションを加えられない",
   sessionAddFailed: "セッションを起こせなかった",
+  serverRestarting: "サーバを起こし直している最中は、セッションを加えたり閉じたりできない",
   unresolvedAnswer: "解決済み、または知らない答え待ち",
   driverFailed: "セッションドライバが受け付けなかった",
   sessionEnded: "会話が終了している",

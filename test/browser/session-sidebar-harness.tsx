@@ -9,6 +9,7 @@ import { useSessionOverview } from "../../src/browser/stores/session-overview.ts
 import { useSessionSidebar } from "../../src/browser/stores/session-sidebar.ts"
 import { useSession } from "../../src/browser/stores/session.ts"
 import type { SessionOverview } from "../../src/shared/session/session-overview.ts"
+import type { SessionRestoration } from "../../src/shared/session/session-restoration.ts"
 import type { SessionSlot } from "../../src/shared/session/session-slot.ts"
 import { fakeSessionOverview } from "../fixture/session-overview.ts"
 import { checkedSessionSlot } from "../fixture/session-slot.ts"
@@ -81,6 +82,13 @@ export function renderSessionSidebar(
 export function putOverviews(overviews: readonly SessionOverview[]): void {
   act(() => {
     useSessionOverview.getState().putOverviews(overviews)
+  })
+}
+
+/** 保存から戻す件が替わって届く。 */
+export function putRestorations(restorations: readonly SessionRestoration[]): void {
+  act(() => {
+    useSessionOverview.getState().putRestorations(restorations)
   })
 }
 

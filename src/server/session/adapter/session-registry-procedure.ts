@@ -1,4 +1,4 @@
-// レジストリにセッションを加える・閉じる・サーバを終える手続き。形は `sessionRegistryContract`。
+// レジストリにセッションを加える・閉じる・サーバを終える・起こし直す手続き。形は `sessionRegistryContract`。
 // 照合は束ねる側のミドルウェアが済ませているので、ここは受け手へ委ね、受け付けなかったことを契約のエラーに訳すだけ。
 
 import { implement } from "@orpc/server"
@@ -22,8 +22,15 @@ export function sessionRegistryProcedure({ sessionRegistry }: SessionRegistryPro
     close: procedure.close.handler(({ input, errors }) =>
       refusedUnlessAccepted(Promise.resolve(sessionRegistry.close(input.slot)), errors),
     ),
+    dismissRestoration: procedure.dismissRestoration.handler(({ input, errors }) =>
+      refusedUnlessAccepted(
+        Promise.resolve(sessionRegistry.dismissRestoration(input.slot)),
+        errors,
+      ),
+    ),
     stopServer: procedure.stopServer.handler(() => {
       sessionRegistry.stopServer()
     }),
+    restartServer: procedure.restartServer.handler(() => sessionRegistry.restartServer()),
   })
 }

@@ -31,6 +31,8 @@ export type ResidentCommandPorts = {
   readonly census: () => SessionCensus
   /** サーバの終了が始まっているか。始まったあとに加えた件は、サーバごと消える。 */
   readonly isStopping: () => boolean
+  /** 新しいサーバへ引き継ぐあいだ、セッションの追加を断っているか。断られた端末は、所在を読み直して新しいサーバへ頼む。 */
+  readonly isSealed: () => boolean
   /** サーバの終了を始める。終わりは待たない。 */
   readonly stop: () => void
   readonly reportFailure: (error: unknown) => void
@@ -54,7 +56,7 @@ async function addAndPresent(
   ports: ResidentCommandPorts,
   { cwd, env }: AddRequest,
 ): Promise<ResidentAnswer> {
-  if (ports.isStopping()) {
+  if (ports.isStopping() || ports.isSealed()) {
     return { kind: "stopping" }
   }
   if (!(await ports.isExistingDirectory(cwd))) {
@@ -72,6 +74,9 @@ async function addAndPresent(
     ports.selectSlot(slot)
     return { kind: "added", slot, ...(await ports.present(slot, env)) }
   } catch (error) {
+    if (ports.isSealed()) {
+      return { kind: "stopping" }
+    }
     ports.reportFailure(error)
     return { kind: "refused", reason: RESIDENT_REFUSAL.addFailed }
   } finally {

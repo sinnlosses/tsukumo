@@ -61,8 +61,8 @@ export type CurrentCharacterPack<Pack extends NamedCharacterPack> = {
    */
   readonly event: () => SessionEvent
   /**
-   * これから起こすパックへ持ち替える（決め方の3つは {@link CharacterSelection}）。
-   * 知らない名前は既定へ落ちる。
+   * これから起こすパックへ持ち替える（決め方は {@link CharacterSelection}）。
+   * 画面から届いた知らない名前は既定へ落ちる。
    */
   readonly choose: (selection: CharacterSelection) => Pack
   /**
@@ -135,6 +135,8 @@ export function createCurrentCharacterPack<Pack extends NamedCharacterPack>(
         return selectCharacterPack(packs, fallbackPack(), selection.name)
       case "current":
         return current
+      case "restored":
+        return selectCharacterPack(packs, initialPack, selection.name)
     }
   }
 

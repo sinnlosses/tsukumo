@@ -16,6 +16,7 @@
 
 import { randomBytes } from "node:crypto"
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http"
+import type { Server as NetServer } from "node:net"
 import process from "node:process"
 
 import { isPlainObject } from "remeda"
@@ -111,11 +112,23 @@ export type ViewServer = {
   readonly close: () => Promise<void>
 }
 
+/** 待ち受けるもの。`inherited` は、前のサーバが `BIND_HOST` で待ち受けているハンドルを継ぐ。 */
+export type ViewListenTarget =
+  | { readonly kind: "port"; readonly port: number }
+  | {
+      readonly kind: "inherited"
+      /** 解けたその場で待ち受ける。 */
+      readonly takeListener: () => Promise<NetServer>
+    }
+
 /**
  * ビューサーバを起動する。`port` に 0 を渡すと空きポートが割り当てられる。
  * ポートが塞がっているときは reject する（起動時の前提不足なので、呼び出し側は即時終了する）。
  */
-export function startViewServer(port: number, options: ViewServerOptions): Promise<ViewServer> {
+export async function startViewServer(
+  target: ViewListenTarget,
+  options: ViewServerOptions,
+): Promise<ViewServer> {
   const rpcDestination: RpcDestination = {
     sessions: options.sessions,
     sessionlessHandler: createRpcHandler(options.sessionlessRpcRouter),
@@ -124,9 +137,11 @@ export function startViewServer(port: number, options: ViewServerOptions): Promi
   const server = createServer((request, response) => {
     const path = (request.url ?? "/").split("?")[0] ?? "/"
     // 要求が届くのは listen のあとなので、割り当てられたポートはもう決まっている。
-    const serverOrigin = originOf(boundPort(server.address(), port))
+    const serverOrigin = originOf(boundPort(server.address(), requestedPort))
     respond(request, path, response, { options, rpcDestination, serverOrigin, readVendorAsset })
   })
+  const requestedPort = target.kind === "port" ? target.port : 0
+  const inheritedListener = target.kind === "inherited" ? await target.takeListener() : undefined
 
   return new Promise((resolve, reject) => {
     let listening = false
@@ -141,9 +156,9 @@ export function startViewServer(port: number, options: ViewServerOptions): Promi
       options.onRuntimeError(error)
     })
 
-    server.listen(port, BIND_HOST, () => {
+    const onListening = (): void => {
       listening = true
-      const listeningPort = boundPort(server.address(), port)
+      const listeningPort = boundPort(server.address(), requestedPort)
 
       resolve({
         httpServer: server,
@@ -155,7 +170,12 @@ export function startViewServer(port: number, options: ViewServerOptions): Promi
             server.close(() => closed())
           }),
       })
-    })
+    }
+    if (inheritedListener === undefined) {
+      server.listen(requestedPort, BIND_HOST, onListening)
+    } else {
+      server.listen(inheritedListener, onListening)
+    }
   })
 }
 

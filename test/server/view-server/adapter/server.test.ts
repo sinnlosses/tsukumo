@@ -203,37 +203,40 @@ describe("startViewServer", () => {
   })
 
   it("開発サーバを差し込んだときは、ページを開発サーバに通し、経路に無い要求をそちらへ回す", async () => {
-    const server = await startViewServer(0, {
-      ui: () => ({
-        kind: "dev",
-        devServer: {
-          entryScriptPath: "/main.tsx",
-          transformPage: (_url, html) =>
-            Promise.resolve(html.replace("</head>", "<!-- hmr -->\n</head>")),
-          handle: (request, response, next) => {
-            if (request.url !== "/main.tsx") {
-              next()
-              return
-            }
-            response.writeHead(200, { "content-type": "text/javascript" })
-            response.end("/* 開発サーバの入口 */")
+    const server = await startViewServer(
+      { kind: "port", port: 0 },
+      {
+        ui: () => ({
+          kind: "dev",
+          devServer: {
+            entryScriptPath: "/main.tsx",
+            transformPage: (_url, html) =>
+              Promise.resolve(html.replace("</head>", "<!-- hmr -->\n</head>")),
+            handle: (request, response, next) => {
+              if (request.url !== "/main.tsx") {
+                next()
+                return
+              }
+              response.writeHead(200, { "content-type": "text/javascript" })
+              response.end("/* 開発サーバの入口 */")
+            },
+            ownsUpgrade: () => false,
+            close: () => Promise.resolve(),
           },
-          ownsUpgrade: () => false,
-          close: () => Promise.resolve(),
-        },
-      }),
-      serveCharacterAsset: noCharacterAsset,
-      serveItemAsset: noItemAsset,
-      findPromptImage: noPromptImage,
-      findReportImage: noReportImage,
-      findArchivedReportImage: noReportImage,
-      sessions: { entries: () => [], find: () => undefined },
-      sessionlessRpcRouter: createRpcRouter(EMPTY_RPC_PORTS),
-      receiveResidentRequest: unusedResidentReceiver,
-      token: TOKEN,
-      onRuntimeError: () => {},
-      readGearPreferences: () => foldGearPreferences({}),
-    })
+        }),
+        serveCharacterAsset: noCharacterAsset,
+        serveItemAsset: noItemAsset,
+        findPromptImage: noPromptImage,
+        findReportImage: noReportImage,
+        findArchivedReportImage: noReportImage,
+        sessions: { entries: () => [], find: () => undefined },
+        sessionlessRpcRouter: createRpcRouter(EMPTY_RPC_PORTS),
+        receiveResidentRequest: unusedResidentReceiver,
+        token: TOKEN,
+        onRuntimeError: () => {},
+        readGearPreferences: () => foldGearPreferences({}),
+      },
+    )
     trackView(server)
     const origin = viewOrigin(server)
 

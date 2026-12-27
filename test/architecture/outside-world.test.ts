@@ -304,6 +304,7 @@ describe("ネットワークの口", () => {
     expect(listenWithoutBindHost('server.listen(port, "0.0.0.0", cb)')).toBe(true)
     expect(listenWithoutBindHost("server.listen(port, cb)")).toBe(true)
     expect(listenWithoutBindHost("server.listen(port)")).toBe(true)
+    expect(listenWithoutBindHost("server.listen(inheritedListener, cb)")).toBe(false)
     expect(listenWithoutBindHost("const a = 1")).toBe(false)
   })
 
@@ -419,7 +420,10 @@ function isProcessImportUnderOtherName(node: AstNode): boolean {
   )
 }
 
-/** 第2引数が識別子 `BIND_HOST` でない `.listen(…)` の呼び出しがあるか。 */
+/**
+ * 第2引数が識別子 `BIND_HOST` でない `.listen(…)` の呼び出しがあるか。
+ * 第1引数が識別子 `inheritedListener` なら除く。前のサーバが `BIND_HOST` で待ち受けたハンドルで、宛先を選び直せない。
+ */
 function listenWithoutBindHost(content: string): boolean {
   return descendants(parseSourceProgram(content)).some(isListenWithoutBindHost)
 }
@@ -435,8 +439,10 @@ function isListenWithoutBindHost(node: AstNode): boolean {
   ) {
     return false
   }
-  const host = arrayField(node, "arguments")[1]
-  return !(stringField(host, "type") === "Identifier" && stringField(host, "name") === "BIND_HOST")
+  const [target, host] = arrayField(node, "arguments")
+  const isIdentifier = (argument: AstNode | undefined, name: string): boolean =>
+    stringField(argument, "type") === "Identifier" && stringField(argument, "name") === name
+  return !isIdentifier(host, "BIND_HOST") && !isIdentifier(target, "inheritedListener")
 }
 
 type ImportFacts = {

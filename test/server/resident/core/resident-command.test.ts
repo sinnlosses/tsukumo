@@ -34,6 +34,7 @@ function receiver(overrides: Partial<ResidentCommandPorts> = {}) {
     },
     census: () => ({ working: 2, awaiting: 1 }),
     isStopping: () => false,
+    isSealed: () => false,
     stop: () => {
       calls.push("stop")
     },
@@ -107,6 +108,23 @@ describe("createResidentReceiver", () => {
     })
     expect(await overtaken.receive(ADD)).toEqual({ kind: "stopping" })
     expect(overtaken.calls).toEqual([`occupy ${ADD.cwd}`, "release"])
+  })
+
+  it("add は、レジストリが封じられていれば加えずに、起こす直前に封じられれば失敗として記録せずに、終わる途中だと答える", async () => {
+    const sealed = receiver({ isSealed: () => true })
+    expect(await sealed.receive(ADD)).toEqual({ kind: "stopping" })
+    expect(sealed.calls).toEqual([])
+
+    const registry = { sealed: false }
+    const overtaken = receiver({
+      isSealed: () => registry.sealed,
+      addSession: () => {
+        registry.sealed = true
+        return Promise.reject(new Error("封じている"))
+      },
+    })
+    expect(await overtaken.receive(ADD)).toEqual({ kind: "stopping" })
+    expect(overtaken.failures).toEqual([])
   })
 
   it("survey は件数を返し、stop は終了を始めて答える", async () => {

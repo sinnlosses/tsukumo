@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest"
 
+import type { DriverBeginning } from "../../../../src/server/session-driver/core/hibernation.ts"
 import {
   createSessionCatalog,
   type SessionMarkNote,
@@ -137,6 +138,33 @@ describe("createSessionLaunch", () => {
 
     expect(harness.calls).toContain("rememberPack:kagami")
     expect(harness.calls).toContain("startDriver:kagami:work:prev-work-session")
+  })
+
+  it("保存の行から戻す代だけを休止で始め、そのパックは覚えず、履歴は流す", async () => {
+    const begun: DriverBeginning[] = []
+    const harness = createHarness({
+      startDriver: (seed) => {
+        begun.push(seed.begins)
+        return harness.stub.driver
+      },
+    })
+    const launch = createSessionLaunch(harness.ports)
+
+    await launch(harness.receive, harness.receiveRestored, {
+      selection: { by: "restored", name: characterPackName("kagami") },
+      chat: false,
+      resume: PREVIOUS_WORK,
+    })
+    await launch(harness.receive, harness.receiveRestored, {
+      selection: { by: "current" },
+      chat: false,
+      resume: PREVIOUS_WORK,
+    })
+    await settle()
+
+    expect(begun).toEqual(["dormant", "awake"])
+    expect(harness.calls).toContain("restoreEvents:prev-work-session")
+    expect(harness.calls.some((call) => call.startsWith("rememberPack:"))).toBe(false)
   })
 
   it("雑談で新規に起こすと、雑談の駆動を新規で起こす（仕事の続きを拾わない）", async () => {

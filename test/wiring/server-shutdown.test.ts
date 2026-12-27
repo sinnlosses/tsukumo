@@ -50,6 +50,9 @@ async function start(closings: readonly Closing[]) {
         calls.push("withdraw")
       },
     },
+    stopSavingRegistry: () => {
+      calls.push("stop saving registry")
+    },
   })
   return { calls, exited: exited.promise, sessions, shutdown }
 }
@@ -57,7 +60,7 @@ async function start(closings: readonly Closing[]) {
 const CLOSES_SLOWLY: Closing = () => new Promise((resolve) => setTimeout(resolve, 20))
 
 describe("createServerShutdown", () => {
-  it("所在を消し、全件を閉じ終えてから記録とビューを閉じて、最初の終了コードで1回だけ終わる", async () => {
+  it("レジストリの保存を止めて所在を消し、全件を閉じ終えてから記録とビューを閉じて、最初の終了コードで1回だけ終わる", async () => {
     const { calls, exited, sessions, shutdown } = await start([CLOSES_SLOWLY, CLOSES_SLOWLY])
     shutdown.closeViewAtEnd(() => {
       calls.push("close view")
@@ -73,6 +76,7 @@ describe("createServerShutdown", () => {
     expect(calls).toEqual([])
     await exited
     expect(calls).toEqual([
+      "stop saving registry",
       "withdraw",
       "stop commands",
       "closed 1",
@@ -94,11 +98,17 @@ describe("createServerShutdown", () => {
 
     shutdown.begin(0)
     await vi.advanceTimersByTimeAsync(1_900)
-    expect(calls).toEqual(["withdraw", "stop commands"])
+    expect(calls).toEqual(["stop saving registry", "withdraw", "stop commands"])
     await vi.advanceTimersByTimeAsync(200)
 
     await exited
-    expect(calls).toEqual(["withdraw", "stop commands", "close logs", "exit 0"])
+    expect(calls).toEqual([
+      "stop saving registry",
+      "withdraw",
+      "stop commands",
+      "close logs",
+      "exit 0",
+    ])
     vi.useRealTimers()
   })
 })

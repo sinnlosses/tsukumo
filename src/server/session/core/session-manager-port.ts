@@ -40,6 +40,8 @@ import type { ReportMapReader } from "./event/report-map.ts"
 export type EventReception = "dropped" | "received" | "renewed"
 
 export type SessionManagerOptions = {
+  /** 作ったその場で起こす最初の代の指定。 */
+  readonly firstLaunch: SessionLaunchRequest
   /** 現在時刻（エポックミリ秒）を返す関数（呼び出し側が時計を渡す。テストは偽の時計を渡す）。 */
   readonly now: () => number
   /** イベントをまとめる間隔（ミリ秒）。既定は `EVENT_BATCH_INTERVAL_MS`。 */

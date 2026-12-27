@@ -39,7 +39,7 @@ export function wireWelcomeGreeting(
    * 代を起こすたびに呼ぶ。`onEvent` はその代で受け取る関数、`restored` はその代で組み直した履歴。
    * 戻り値は、その代で受け取る関数に流れた出来事と、代が受けた結果を観る口
    * （`/clear` が来たら書き直す。会話の更新の `/clear` では、すぐに依頼が続いて読まれないので書き直さない）。
-   * 疑似セッション・雑談では書かせない。
+   * 疑似セッション・雑談では書かせない。レジストリから戻して休止で始める代は、始めの挨拶だけを書かせない。
    */
   readonly noteLaunched: (
     seed: SessionLaunchSeed<CharacterPack>,
@@ -87,23 +87,28 @@ export function wireWelcomeGreeting(
         calendar: localCalendarAt(context.now()),
         visit,
       })
-      switch (seed.start.kind) {
-        case "new":
-          greeter.start(material(START_VISIT))
-          break
-        case "resume":
-          restored.then(
-            (events) => {
-              const visit = resumedWelcome(events, context.now())
-              if (!kept.replay(visit)) {
-                greeter.start(material(visit))
-              }
-            },
-            (error: unknown) => {
-              reportFailure({ feature: "session", place: "restore-events" }, error)
-            },
-          )
-          break
+      const welcome = (): void => {
+        switch (seed.start.kind) {
+          case "new":
+            greeter.start(material(START_VISIT))
+            break
+          case "resume":
+            restored.then(
+              (events) => {
+                const visit = resumedWelcome(events, context.now())
+                if (!kept.replay(visit)) {
+                  greeter.start(material(visit))
+                }
+              },
+              (error: unknown) => {
+                reportFailure({ feature: "session", place: "restore-events" }, error)
+              },
+            )
+            break
+        }
+      }
+      if (seed.begins === "awake") {
+        welcome()
       }
       return (event, reception) => {
         kept.observe(event)

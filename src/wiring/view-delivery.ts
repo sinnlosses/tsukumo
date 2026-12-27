@@ -30,8 +30,16 @@ import type {
   ServeItemAsset,
   ViewUi,
 } from "../server/view-server/adapter/server-port.ts"
-import { createStartupToken, startViewServer } from "../server/view-server/adapter/server.ts"
-import { startOnResolvedPort } from "../server/view-server/core/port-resolution.ts"
+import {
+  createStartupToken,
+  startViewServer,
+  type ViewListenTarget,
+  type ViewServer,
+} from "../server/view-server/adapter/server.ts"
+import {
+  startOnResolvedPort,
+  type ViewPortStartResult,
+} from "../server/view-server/core/port-resolution.ts"
 import {
   type SourcePair,
   stepUiDevServerLifecycle,
@@ -48,9 +56,17 @@ import { UNAVAILABLE_PLAN_USAGE } from "../shared/usage/plan-usage.ts"
 import { createRpcRouter, createServerRouter, type RpcRouterPorts } from "./router.ts"
 import type { SessionReadPorts, StartedSession } from "./session-start.ts"
 
+/** 待ち受け方。前のサーバから継ぐときは、起動トークンもポートも前のまま使う。 */
+export type ViewListening =
+  | {
+      readonly kind: "resolve"
+      /** どのポートで試すか（決めるのは `resolveViewPort`）。 */
+      readonly portResolution: ResolvedViewPort
+    }
+  | ({ readonly token: string } & Extract<ViewListenTarget, { readonly kind: "inherited" }>)
+
 export type ViewDeliveryOptions = {
-  /** どのポートで試すか（決めるのは `resolveViewPort`）。 */
-  readonly portResolution: ResolvedViewPort
+  readonly listening: ViewListening
   /**
    * 起動のときに読んだブラウザ側の1組（`dist/browser/` に置いてあるもの）。
    * `--dev` でも開発サーバを起こすまではこれを配り、サーバ側のソースが変わったらこれへ戻る。
@@ -92,6 +108,11 @@ export type ServedView = {
   readonly port: number
   /** いま繋がっているページがあるか。 */
   readonly hasConnectedPage: () => boolean
+  readonly token: string
+  /** 後継のサーバへ渡す、待ち受けのハンドルの持ち主。 */
+  readonly listener: Server
+  /** 待ち受けを放し、開いている接続を切る。 */
+  readonly close: () => void
 }
 
 /** 配り始めた結果。失敗は起動時の前提不足なので、理由だけを返して呼び出し側が即時終了する。 */
@@ -106,7 +127,8 @@ export type ViewDeliveryResult =
  */
 export async function startViewDelivery(options: ViewDeliveryOptions): Promise<ViewDeliveryResult> {
   // ビューサーバ（`/prompt-image`・`/rpc`）と WebSocket が同じ1つを見る。
-  const token = createStartupToken()
+  const { listening } = options
+  const token = listening.kind === "inherited" ? listening.token : createStartupToken()
   // 開いているタブ。
   // セッションのイベントとは別に押したいもの（`refresh`）があるので、購読をセッションに渡すついでにここでも持つ。
   const viewers = new Set<(frame: ServerFrame) => void>()
@@ -117,8 +139,8 @@ export async function startViewDelivery(options: ViewDeliveryOptions): Promise<V
     : deliverBundledUi(options.bundle)
   const residentReceiver = Promise.withResolvers<ReceiveResidentRequest>()
 
-  const started = await startOnResolvedPort(options.portResolution, (port) =>
-    startViewServer(port, {
+  const started = await startListening(listening, (target) =>
+    startViewServer(target, {
       ui: uiDelivery.ui,
       serveCharacterAsset: serveCharacterAssetFrom(options.sessions),
       serveItemAsset: options.serveItemAsset,
@@ -147,12 +169,20 @@ export async function startViewDelivery(options: ViewDeliveryOptions): Promise<V
     url: `${server.layoutUrl}?t=${token}`,
     port: server.port,
     hasConnectedPage: () => pages.size > 0,
+    token,
+    listener: server.httpServer,
+    close: () => {
+      // 接続を先に切ると、繋ぎ直したページをまた受ける。upgrade 済みの接続は `closeAllConnections` では切れない。
+      server.httpServer.close()
+      socket.close()
+      server.httpServer.closeAllConnections()
+    },
   }
   uiDelivery.startWatching(server.httpServer)
   const receivers = options.receiversOf(view)
   residentReceiver.resolve(receivers.receiveResidentRequest)
 
-  attachSessionSocket({
+  const socket = attachSessionSocket({
     httpServer: server.httpServer,
     token,
     origin: new URL(server.layoutUrl).origin,
@@ -187,6 +217,20 @@ export async function startViewDelivery(options: ViewDeliveryOptions): Promise<V
   })
 
   return { kind: "ok", ...view }
+}
+
+async function startListening(
+  listening: ViewListening,
+  start: (target: ViewListenTarget) => Promise<ViewServer>,
+): Promise<ViewPortStartResult<ViewServer>> {
+  if (listening.kind === "resolve") {
+    return startOnResolvedPort(listening.portResolution, (port) => start({ kind: "port", port }))
+  }
+  try {
+    return { kind: "ok", server: await start(listening) }
+  } catch (error) {
+    return { kind: "failed", reason: describeError(error) }
+  }
 }
 
 /**

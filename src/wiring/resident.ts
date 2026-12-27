@@ -30,7 +30,8 @@ export function wireResident(options: {
     readonly reportFailure: StartupAssembly["reportFailure"]
   }
   readonly shutdown: Pick<ServerShutdown, "begin" | "isStopping">
-  readonly view: ServedView
+  readonly view: Pick<ServedView, "url" | "hasConnectedPage">
+  readonly isSealed: () => boolean
   readonly addAt: (workplace: SessionWorkplace) => Promise<SessionSlot>
 }): ReceiveResidentRequest {
   const { shutdown, view } = options
@@ -51,6 +52,7 @@ export function wireResident(options: {
           .map(({ entry }) => sessionStatusOf(entry.manager.commandSession.state())),
       ),
     isStopping: shutdown.isStopping,
+    isSealed: options.isSealed,
     stop: () => {
       shutdown.begin(0)
     },

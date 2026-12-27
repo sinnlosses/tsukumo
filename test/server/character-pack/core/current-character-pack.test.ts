@@ -117,6 +117,13 @@ describe("choose", () => {
     expect(holder.choose({ by: "name", name: characterPackName("unknown") })).toBe(SPIRIT_HOME)
   })
 
+  it("保存の行から戻すと、覚えた既定ではなく行の名前のパックになり、行に名前が無ければ初期パックになる", () => {
+    const { holder } = startHolder({ readRemembered: () => "kagami" })
+
+    expect(holder.choose({ by: "restored", name: SPIRIT_HOME.name })).toBe(SPIRIT_HOME)
+    expect(holder.choose({ by: "restored" })).toBe(KAGAMI)
+  })
+
   it("いまのままを選ぶと持ち替えず、初期を選ぶと組み立てのときに決めたパックへ戻る", () => {
     const { holder } = startHolder()
     holder.choose({ by: "name", name: KAGAMI.name })

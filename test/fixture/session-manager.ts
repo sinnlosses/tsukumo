@@ -96,6 +96,7 @@ type FlatCommandPorts = Omit<
 function defaultSessionManagerOptions() {
   return {
     now: () => 1_000,
+    firstLaunch: { selection: { by: "initial" }, chat: false, resume: { by: "new" } },
     openFile: () => Promise.resolve(true),
     noticeView: () => Promise.resolve(true),
     readAchievementDay: () => Promise.resolve(undefined),

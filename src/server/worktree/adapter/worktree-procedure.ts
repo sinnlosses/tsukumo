@@ -20,6 +20,7 @@ import type { WorktreeState } from "../../../shared/worktree/worktree-state.ts"
 export type WorktreeProcedurePorts = {
   readonly readWorktreeList: () => Promise<WorktreeList>
   readonly readWorktreeStates: () => Promise<readonly WorktreeState[]>
+  readonly hasNewVersion: () => Promise<boolean>
   readonly readCreationChoices: () => Promise<readonly CreationChoice[]>
   readonly createWorktree: (request: CreateWorktreeRequest) => Promise<CreateWorktreeReply>
   readonly dismissWorktreeCreation: (place: string) => void
@@ -32,6 +33,7 @@ export function worktreeProcedure(ports: WorktreeProcedurePorts) {
   return procedure.router({
     list: procedure.list.handler(() => ports.readWorktreeList()),
     states: procedure.states.handler(() => ports.readWorktreeStates()),
+    hasNewVersion: procedure.hasNewVersion.handler(() => ports.hasNewVersion()),
     creationChoices: procedure.creationChoices.handler(() => ports.readCreationChoices()),
     create: procedure.create.handler(({ input }) => ports.createWorktree(input)),
     dismissCreation: procedure.dismissCreation.handler(({ input }) => {

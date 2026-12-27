@@ -10,6 +10,7 @@ import type {
   SessionOverview,
   SessionOverviewChange,
 } from "../../../src/shared/session/session-overview.ts"
+import type { SessionRestoration } from "../../../src/shared/session/session-restoration.ts"
 import type { SessionSlot } from "../../../src/shared/session/session-slot.ts"
 import { INITIAL_SESSION_STATE } from "../../../src/shared/session/session-state.ts"
 import { SESSION_SLOT_HEADER_NAME } from "../../../src/shared/view-server/session-socket.ts"
@@ -48,7 +49,20 @@ function overview(slot: SessionSlot): SessionOverview {
 }
 
 function all(...slots: readonly SessionSlot[]): SessionOverviewChange {
-  return { kind: "all", overviews: slots.map(overview) }
+  return { kind: "all", overviews: slots.map(overview), restorations: [] }
+}
+
+/** 戻し終えた番号と、まだ戻していない番号（`failed` なら戻せなかった番号）の全件。 */
+function whileRestoring(
+  restored: readonly SessionSlot[],
+  slot: SessionSlot,
+  state: SessionRestoration["state"],
+): SessionOverviewChange {
+  return {
+    kind: "all",
+    overviews: restored.map(overview),
+    restorations: [{ slot, cwd: "/架空", state }],
+  }
 }
 
 const CONTEXT = {
@@ -149,6 +163,7 @@ function connect(server: ReturnType<typeof startServer>) {
         shown.push(...frame.events.map(({ event }) => (event.kind === "speech" ? event.text : "")))
       }
     },
+    onRestorations: () => {},
     onOverviews: (overviews) => {
       overviewSlots.push(overviews.map(({ slot }) => slot))
     },
@@ -237,6 +252,44 @@ describe("connectSessionSocket の購読する番号", () => {
     await settle()
 
     expect(server.log.at(-1)).toBe("+2")
+    page.close()
+  })
+
+  it("繋ぎ直した先で選んでいた番号が戻す途中なら、先頭へ移らずに待ち、戻ったら同じ番号を購読する", async () => {
+    const server = startServer(all(ONE, TWO), { knowsOverviews: true })
+    const page = connect(server)
+    await settle()
+    page.selectSlot(TWO)
+    await settle()
+    server.log.length = 0
+
+    server.configure({ first: whileRestoring([ONE], TWO, { kind: "restoring" }) })
+    server.sockets[0]?.finishClosing()
+    await vi.advanceTimersByTimeAsync(FIRST_RECONNECT_DELAY_MS)
+    server.sockets[1]?.open()
+    await settle()
+    expect(server.log.filter((entry) => entry.startsWith("+"))).toEqual([])
+
+    server.changeOverview(all(ONE, TWO))
+    await settle()
+
+    expect(server.log.filter((entry) => entry.startsWith("+"))).toEqual(["+2"])
+    page.close()
+  })
+
+  it("選んでいた番号が戻せなかったら、先頭の件へ移る", async () => {
+    const server = startServer(whileRestoring([ONE], TWO, { kind: "restoring" }), {
+      knowsOverviews: true,
+    })
+    const page = connect(server)
+    page.selectSlot(TWO)
+    await settle()
+    expect(page.shown).toEqual([])
+
+    server.changeOverview(whileRestoring([ONE], TWO, { kind: "failed", reason: "occupied" }))
+    await settle()
+
+    expect(page.shown).toEqual([1])
     page.close()
   })
 

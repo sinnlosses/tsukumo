@@ -21,10 +21,10 @@ export function permissionModeValue(mode: ReportedPermissionMode): string {
 
 /**
  * `init`（`session-info`）と、続きから始めたときの `sessions-changed` がどこまで届いたか。
- * `sessionId` が分かる口は2つ（`init` と `sessions-changed`）、`permissionMode` が最初に分かる口は1つ（`init`）なので、どこまで届いたかが3つの状態になる。
+ * `sessionId` が分かる口は3つ（続きから始めた代の初期の姿・`init`・`sessions-changed`）、`permissionMode` が最初に分かる口は1つ（`init`）なので、どこまで届いたかが3つの状態になる。
  *
- * - `starting`: セッションがまだ起こったばかりで、`init` も `sessions-changed`（続きから始めたときの居場所）もまだ届いていない
- * - `identified`: `sessionId` だけ分かっている。続きから始めたときに `sessions-changed` が `init` より先に届く経路があるので実在する状態
+ * - `starting`: 新規で始めて、`init` がまだ届いていない
+ * - `identified`: `sessionId` だけ分かっている。続きから始めた代は、`init` が届くまでこの状態にいる
  * - `running`: `sessionId` / `permissionMode` の両方が分かっている。
  *   `permissionMode` を決める口は2つ。`init` と、`running` のときだけ効く見届けた合図（`setting-confirmed`）で、後に届いた値が勝つ（`session.setPermissionMode` の受け付けは `SessionState.settingMarks` の印に残す）。
  *   最初に決めるのは必ず `init` で、その `init` は `sessionId` も連れてくるので、`permissionMode` だけ分かっている状態は実在しない

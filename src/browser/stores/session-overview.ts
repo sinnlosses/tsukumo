@@ -6,6 +6,7 @@ import { z } from "zod"
 import { create } from "zustand"
 
 import type { SessionOverview } from "../../shared/session/session-overview.ts"
+import { isRestoring, type SessionRestoration } from "../../shared/session/session-restoration.ts"
 import { type SessionSlot, sessionSlotSchema } from "../../shared/session/session-slot.ts"
 import { namedSlotOf } from "../domain/named-slot-url.ts"
 import { isServerWideQuery, queryClient } from "../lib/query-client.ts"
@@ -21,9 +22,13 @@ export type ShownSession =
 type SessionOverviewStoreState = {
   /** レジストリの並びの順。届くまでは無く、0件なら空の配列。 */
   readonly overviews?: readonly SessionOverview[]
+  /** 保存から戻す途中か、戻せなかった件。レジストリの並びの順。 */
+  readonly restorations: readonly SessionRestoration[]
   readonly shown: ShownSession
   /** 描いている件が替わった回数。画面の作り直しの `key` にする。 */
   readonly switchCount: number
+  readonly putRestorations: (restorations: readonly SessionRestoration[]) => void
+  /** 描いている件が無くなっても、戻す途中なら最後の画面を残す。同じ変化の `putRestorations` を先に呼ぶ。 */
   readonly putOverviews: (overviews: readonly SessionOverview[]) => void
   /**
    * 描く件を替える。別の件に替わったら、出している画面を会話の画面へ戻し、`/rpc` の答えのうちセッションごとのものを新しい件から取り直す。
@@ -53,12 +58,18 @@ export function takeInitialSlot(): SessionSlot | undefined {
 }
 
 export const useSessionOverview = create<SessionOverviewStoreState>()((set, get) => ({
+  restorations: [],
   shown: { kind: "none" },
   switchCount: 0,
+  putRestorations: (restorations) => {
+    set({ restorations })
+  },
   putOverviews: (overviews) => {
-    const { shown } = get()
+    const { shown, restorations } = get()
     const closed =
-      shown.kind === "drawn" && !overviews.some((overview) => overview.slot === shown.slot)
+      shown.kind === "drawn" &&
+      !overviews.some((overview) => overview.slot === shown.slot) &&
+      !isRestoring(restorations, shown.slot)
     set({ overviews, ...(closed && { shown: { kind: "gone", slot: shown.slot } }) })
   },
   showSlot: (slot) => {
@@ -90,6 +101,14 @@ export function onSessionSwitch(forget: () => void): void {
       forget()
     }
   })
+}
+
+/** 並ぶ件も、これから並ぶ戻す途中の件も無いか。概況が届くまでは false。 */
+export function isSessionless({
+  overviews,
+  restorations,
+}: Pick<SessionOverviewStoreState, "overviews" | "restorations">): boolean {
+  return overviews?.length === 0 && !restorations.some(({ state }) => state.kind === "restoring")
 }
 
 /** 描いている件の番号。描いていない・閉じたあとは無い。 */

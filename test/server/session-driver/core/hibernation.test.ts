@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest"
 
 import {
   createHibernatingDriver,
+  type DriverBeginning,
   type LaunchSettings,
 } from "../../../../src/server/session-driver/core/hibernation.ts"
 import type {
@@ -46,6 +47,7 @@ type Launched = {
 function hibernating(
   start: SessionStart = { kind: "new" },
   planUsage: PlanUsageReport = readyPlanUsage(),
+  begins: DriverBeginning = "awake",
 ): {
   readonly driver: ReturnType<typeof createHibernatingDriver>
   readonly launched: Launched[]
@@ -66,6 +68,7 @@ function hibernating(
       return { ...stub.driver, readPlanUsage: () => Promise.resolve(planUsage) }
     },
     start,
+    begins,
     settings: SETTINGS,
     onEvent: (event) => received.push(event),
     now: () => clock,
@@ -203,6 +206,7 @@ describe("createHibernatingDriver", () => {
         readPlanUsage: () => Promise.resolve(reports.shift() ?? { kind: "unavailable" }),
       }),
       start: { kind: "new" },
+      begins: "awake",
       settings: SETTINGS,
       onEvent: () => {},
       now: () => clock,
@@ -215,6 +219,23 @@ describe("createHibernatingDriver", () => {
     driver.hibernate({})
 
     expect(await driver.readPlanUsage()).toEqual({ ...readyPlanUsage(), takenAt: 3000 })
+  })
+
+  it("休止で始めると、設定の変更や使用量の読み取りでは起こさず、最初の依頼で渡した ID の resume を1度だけ起こす", async () => {
+    const start: SessionStart = { kind: "resume", sessionId: checkedSessionId("saved-session") }
+    const { driver, launched, inner } = hibernating(start, readyPlanUsage(), "dormant")
+    await driver.setModel("sonnet")
+    await driver.readPlanUsage()
+    await driver.readContextUsage()
+    await driver.readSessionDigest(checkedSessionId("saved-session"))
+    expect(launched).toEqual([])
+    expect(driver.ended()).toBe(false)
+
+    driver.prompt(outgoingPrompt("架空の依頼"), "request")
+    driver.prompt(outgoingPrompt("次の架空の依頼"), "request")
+
+    expect(launched).toMatchObject([{ start, settings: { ...SETTINGS, model: "sonnet" } }])
+    expect(inner(0).calls).toEqual(["prompt:request:架空の依頼", "prompt:request:次の架空の依頼"])
   })
 
   it("閉じた中の駆動があとから流すイベントは捨て、起こし直した駆動のイベントだけを流す", () => {
@@ -239,6 +260,7 @@ describe("createHibernatingDriver", () => {
         },
       }),
       start: { kind: "new" },
+      begins: "awake",
       settings: SETTINGS,
       onEvent: (event) => received.push(event),
       now: () => 0,
@@ -258,6 +280,7 @@ describe("createHibernatingDriver", () => {
         return createStubDriver().driver
       },
       start: { kind: "new" },
+      begins: "awake",
       settings: SETTINGS,
       onEvent: (event) => received.push(event),
       now: () => 0,
@@ -297,6 +320,7 @@ describe("createHibernatingDriver", () => {
         close: () => innerClosing.promise,
       }),
       start: { kind: "new" },
+      begins: "awake",
       settings: SETTINGS,
       onEvent: () => {},
       now: () => 0,

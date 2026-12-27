@@ -32,9 +32,9 @@ function start() {
     shutdown: { begin: () => {}, isStopping: () => false },
     view: {
       url: "http://127.0.0.1:4321/?t=fictional-token",
-      port: 4321,
       hasConnectedPage: () => false,
     },
+    isSealed: () => false,
     addAt: async (workplace) =>
       (
         await sessions.add(() =>
