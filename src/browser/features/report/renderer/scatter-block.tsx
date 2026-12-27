@@ -1,6 +1,7 @@
 // レポートの ```scatter フェンスの中身（`ScatterSpec` を JSON で書いたもの）を自前の SVG で描く。
 // 横の位置は SVG 属性の百分率で置き、字は画面の画素のまま幅に追従する。色は `--accent` の濃淡だけ。
 
+import clsx from "clsx"
 import type { ReactElement } from "react"
 
 import { type ScatterSpec, scatterSpecSchema } from "../../../../shared/report/plot-scatter.ts"
@@ -25,15 +26,33 @@ export function ScatterBlock(props: ScatterBlockProps): ReactElement {
   const layout = scatterLayoutOf(spec)
   return (
     <svg
-      className={styles["plot"]}
+      className={clsx(styles["plot"], styles["plot-left-ticks"])}
       role="img"
       aria-label={layout.title}
       height={layout.height}
       data-plot="scatter"
     >
-      <text className={styles["plot-quiet"]} x={percent(layout.minAt)} y={12}>
-        {layout.yText}
+      <text
+        className={styles["plot-quiet"]}
+        x={percent(layout.yName.at)}
+        y={layout.yName.y}
+        textAnchor={layout.yName.anchor}
+      >
+        {layout.yName.text}
       </text>
+      {layout.yTicks.map((tick) => (
+        <text
+          key={tick.key}
+          className={styles["plot-quiet"]}
+          x={percent(0)}
+          dx={-6}
+          y={tick.y}
+          textAnchor="end"
+          dominantBaseline="middle"
+        >
+          {tick.text}
+        </text>
+      ))}
       {layout.omitted > 0 && (
         <text className={styles["plot-quiet"]} x={percent(layout.maxAt)} y={30} textAnchor="end">
           {`ほか ${String(layout.omitted)} 点`}
@@ -85,6 +104,14 @@ export function ScatterBlock(props: ScatterBlockProps): ReactElement {
         textAnchor="end"
       >
         {layout.maxText}
+      </text>
+      <text
+        className={styles["plot-quiet"]}
+        x={percent(layout.xName.at)}
+        y={layout.xName.y}
+        textAnchor={layout.xName.anchor}
+      >
+        {layout.xName.text}
       </text>
     </svg>
   )

@@ -13,6 +13,9 @@ import { percent } from "./gauge-layout.ts"
 import { histogramLayoutOf } from "./histogram-layout.ts"
 import styles from "./plot-figure.module.css"
 
+const MEDIAN_TEXT_Y = 30
+const MEDIAN_LINE_TOP = 36
+
 type HistogramBlockProps = {
   /** フェンスの中身（`HistogramSpec` の JSON）。 */
   readonly spec: string
@@ -26,7 +29,7 @@ export function HistogramBlock(props: HistogramBlockProps): ReactElement {
   const layout = histogramLayoutOf(spec)
   return (
     <svg
-      className={clsx(styles["plot"], styles["plot-histogram"])}
+      className={clsx(styles["plot"], styles["plot-left-ticks"])}
       role="img"
       aria-label={layout.title}
       height={layout.height}
@@ -54,9 +57,17 @@ export function HistogramBlock(props: HistogramBlockProps): ReactElement {
         </g>
       ))}
       <text
+        className={styles["plot-quiet"]}
+        x={percent(layout.countName.at)}
+        y={layout.countName.y}
+        textAnchor={layout.countName.anchor}
+      >
+        {layout.countName.text}
+      </text>
+      <text
         className={styles["plot-text"]}
         x={percent(layout.medianAt)}
-        y={12}
+        y={MEDIAN_TEXT_Y}
         textAnchor={layout.medianAnchor}
       >
         {layout.medianText}
@@ -65,7 +76,7 @@ export function HistogramBlock(props: HistogramBlockProps): ReactElement {
         className={styles["plot-median"]}
         x1={percent(layout.medianAt)}
         x2={percent(layout.medianAt)}
-        y1={18}
+        y1={MEDIAN_LINE_TOP}
         y2={layout.plotBottom}
       />
       {layout.bars.map((bar) => (
@@ -104,6 +115,14 @@ export function HistogramBlock(props: HistogramBlockProps): ReactElement {
           </text>
         </g>
       ))}
+      <text
+        className={styles["plot-quiet"]}
+        x={percent(layout.valueName.at)}
+        y={layout.valueName.y}
+        textAnchor={layout.valueName.anchor}
+      >
+        {layout.valueName.text}
+      </text>
       <text className={styles["plot-quiet"]} x={percent(layout.minAt)} y={layout.noteY}>
         {layout.noteText}
       </text>

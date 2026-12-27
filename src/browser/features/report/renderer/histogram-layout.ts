@@ -7,13 +7,17 @@ import {
   axisOf,
   positionOf,
   valueText,
+  type AxisName,
   type GaugeAnchor,
   type GaugeAxis,
 } from "./gauge-layout.ts"
 
-const PLOT_TOP = 30
+/** 上から件数の軸の名前・中央値の字の 2 行を空ける。 */
+const PLOT_TOP = 48
 const PLOT_HEIGHT = 110
+const COUNT_NAME_Y = 12
 const AXIS_TEXT_GAP = 18
+const NAME_GAP = 18
 const NOTE_GAP = 18
 
 /** 隣り合う棒のあいだに空ける割合。 */
@@ -59,6 +63,8 @@ type HistogramLayout = {
   readonly axisTextY: number
   readonly countTicks: readonly CountTick[]
   readonly boundaryTicks: readonly BoundaryTick[]
+  readonly countName: AxisName
+  readonly valueName: AxisName
   readonly noteY: number
   readonly noteText: string
 }
@@ -89,9 +95,11 @@ export function histogramLayoutOf(spec: HistogramSpec): HistogramLayout {
   })
   const medianAt = positionOf(axis, spec.median)
   const axisTextY = plotBottom + AXIS_TEXT_GAP
+  const valueNameY = axisTextY + NAME_GAP
+  const noteY = valueNameY + NOTE_GAP
   return {
     title: spec.title,
-    height: axisTextY + NOTE_GAP + 6,
+    height: noteY + 6,
     plotBottom,
     minAt: positionOf(axis, axis.min),
     maxAt: positionOf(axis, axis.max),
@@ -109,14 +117,15 @@ export function histogramLayoutOf(spec: HistogramSpec): HistogramLayout {
       }
     }),
     boundaryTicks: boundaryTicksOf(spec, axis),
-    noteY: axisTextY + NOTE_GAP,
-    noteText: [
-      spec.unit,
-      `範囲 ${valueText(spec.min)}〜${valueText(spec.max)}`,
-      `最多の階級 ${String(tallest)} 件`,
-    ]
-      .filter((part) => part !== "")
-      .join(" ・ "),
+    countName: {
+      text: "件数",
+      at: positionOf(axis, axis.min),
+      y: COUNT_NAME_Y,
+      anchor: "start",
+    },
+    valueName: { text: spec.unit, at: positionOf(axis, axis.max), y: valueNameY, anchor: "end" },
+    noteY,
+    noteText: `範囲 ${valueText(spec.min)}〜${valueText(spec.max)} ・ 最多の階級 ${String(tallest)} 件`,
   }
 }
 

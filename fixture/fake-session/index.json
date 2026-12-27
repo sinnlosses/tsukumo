@@ -75,6 +75,7 @@
     "report-blocks",
     "report-chart",
     "report-plot-target",
+    "report-plot-axis-names",
     "report-board",
     "report-svg",
     "report-svg-tone",

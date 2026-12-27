@@ -18,7 +18,7 @@ describe("histogramLayoutOf", () => {
     expect(layout.bars).toHaveLength(1)
     expect(layout.bars[0]?.width).toBeGreaterThan(0)
     expect(layout.medianText).toBe("中央値 7")
-    expect(layout.noteText).toBe("分 ・ 範囲 7〜7 ・ 最多の階級 25 件")
+    expect(layout.noteText).toBe("範囲 7〜7 ・ 最多の階級 25 件")
     expect(layout.boundaryTicks.map((tick) => tick.text)).toEqual(["7"])
   })
 
@@ -64,6 +64,16 @@ describe("histogramLayoutOf", () => {
       expect(bar.at).toBeGreaterThanOrEqual(layout.minAt)
       expect(bar.at + bar.width).toBeLessThanOrEqual(layout.maxAt)
     }
-    expect(layout.noteText).toBe("分 ・ 範囲 0〜10 ・ 最多の階級 8 件")
+    expect(layout.noteText).toBe("範囲 0〜10 ・ 最多の階級 8 件")
+  })
+
+  it("量の名前は横軸の右端の下、件数は縦軸の上端の上の行に置き、目盛りの字には続けない", () => {
+    const layout = histogramLayoutOf(spec([[0, 5, 2]], 3, 0, 5))
+
+    expect(layout.countName).toMatchObject({ text: "件数", anchor: "start", at: layout.minAt })
+    expect(layout.valueName).toMatchObject({ text: "分", anchor: "end", at: layout.maxAt })
+    expect(layout.countName.y).toBeLessThan(Math.min(...layout.countTicks.map((tick) => tick.y)))
+    expect(layout.valueName.y).toBeGreaterThan(layout.axisTextY)
+    expect(layout.boundaryTicks.map((tick) => tick.text)).toEqual(["0", "5"])
   })
 })

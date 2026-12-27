@@ -54,8 +54,13 @@ export function GaugeBlock(props: GaugeBlockProps): ReactElement {
             )}
           </g>
         ))}
-        <text className={styles["gauge-quiet"]} x={percent(layout.minAt)} y={58}>
-          {layout.unit}
+        <text
+          className={styles["gauge-quiet"]}
+          x={percent(layout.unitName.at)}
+          y={layout.unitName.y}
+          textAnchor={layout.unitName.anchor}
+        >
+          {layout.unitName.text}
         </text>
       </svg>
     )
@@ -127,6 +132,14 @@ export function GaugeBlock(props: GaugeBlockProps): ReactElement {
         textAnchor="end"
       >
         {layout.maxText}
+      </text>
+      <text
+        className={styles["gauge-quiet"]}
+        x={percent(layout.unitName.at)}
+        y={layout.unitName.y}
+        textAnchor={layout.unitName.anchor}
+      >
+        {layout.unitName.text}
       </text>
     </svg>
   )

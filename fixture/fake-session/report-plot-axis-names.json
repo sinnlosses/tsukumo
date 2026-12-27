@@ -1,0 +1,132 @@
+{
+  "name": "report-plot-axis-names",
+  "steps": [
+    {
+      "afterMs": 0,
+      "event": {
+        "kind": "request",
+        "text": "分布と相関と並びの図で、量の名前の置き場を確かめたい（架空の依頼）",
+        "images": [],
+        "documents": []
+      }
+    },
+    {
+      "afterMs": 1000,
+      "event": {
+        "kind": "report",
+        "toolUseId": "fake-report-plot-axis-names",
+        "components": [
+          {
+            "id": "root",
+            "component": "Report",
+            "conclusion": ["架空の結論: 量の名前は軸の端の別の行に出る。"],
+            "favor": "",
+            "closing": {
+              "text": "書けたよ！",
+              "expression": "proud"
+            },
+            "children": ["section-1"]
+          },
+          {
+            "id": "section-1",
+            "component": "Section",
+            "heading": "架空の分布と相関",
+            "children": ["section-1-1", "section-1-2", "section-1-3"]
+          },
+          {
+            "id": "section-1-1",
+            "component": "Plot",
+            "question": "架空の待ち時間はどこに集まるか",
+            "data": [
+              {
+                "name": "待ち時間（分）",
+                "type": "Q",
+                "values": [
+                  5, 12, 18, 22, 25, 28, 31, 33, 36, 38, 40, 42, 44, 47, 50, 53, 57, 62, 68, 74, 81,
+                  90, 104, 126, 149
+                ]
+              }
+            ],
+            "relation": "distribution",
+            "form": "auto",
+            "fold": "",
+            "aside": ""
+          },
+          {
+            "id": "section-1-2",
+            "component": "Plot",
+            "question": "架空の変更量と確認時間は連動するか",
+            "data": [
+              {
+                "name": "変更した行数（行）",
+                "type": "Q",
+                "values": [12, 18, 22, 30, 34, 41, 45, 52, 58, 63, 70, 300]
+              },
+              {
+                "name": "確認にかかった時間（分）",
+                "type": "Q",
+                "values": [3, 4, 5, 7, 8, 9, 11, 12, 13, 15, 16, 8]
+              },
+              {
+                "name": "架空の変更",
+                "type": "N",
+                "values": [
+                  "変更1",
+                  "変更2",
+                  "変更3",
+                  "変更4",
+                  "変更5",
+                  "変更6",
+                  "変更7",
+                  "変更8",
+                  "変更9",
+                  "変更10",
+                  "変更11",
+                  "変更12"
+                ]
+              }
+            ],
+            "relation": "correlate",
+            "form": "auto",
+            "fold": "",
+            "aside": ""
+          },
+          {
+            "id": "section-1-3",
+            "component": "Plot",
+            "question": "架空の 4 回の起動時間はどこに並ぶか",
+            "data": [
+              {
+                "name": "起動時間（秒）",
+                "type": "Q",
+                "values": [1.6, 1.8, 2.2, 2.6]
+              }
+            ],
+            "relation": "compare",
+            "form": "auto",
+            "fold": "",
+            "aside": ""
+          }
+        ]
+      }
+    },
+    {
+      "afterMs": 1050,
+      "event": {
+        "kind": "tool-finished",
+        "toolUseId": "fake-report-plot-axis-names",
+        "content": "ok",
+        "isError": false
+      }
+    },
+    {
+      "afterMs": 2300,
+      "event": {
+        "kind": "turn-finished",
+        "outcome": {
+          "kind": "completed"
+        }
+      }
+    }
+  ]
+}

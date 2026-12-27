@@ -72,6 +72,22 @@ describe("gaugeLayoutOf", () => {
     expect(short).toBe("甲")
   })
 
+  it("bullet の量の名前は右端の下の別の行に置き、最大の目盛りは数だけにする", () => {
+    const layout = bullet([{ value: 3, target: 10, bands: [10] }])
+    if (layout.kind !== "bullet") throw new Error("bullet のはず")
+
+    expect(layout.maxText).toBe("10")
+    expect(layout.unitName).toMatchObject({ text: "分", anchor: "end", at: layout.maxAt })
+    expect(layout.unitName.y).toBeGreaterThan(layout.axisTextY)
+    expect(layout.height).toBeGreaterThan(layout.unitName.y)
+  })
+
+  it("数直線の量の名前は軸の右端の下に置く", () => {
+    const layout = gaugeLayoutOf({ kind: "numberLine", title: "題", unit: "分", values: [4, 31] })
+
+    expect(layout.unitName).toMatchObject({ text: "分", anchor: "end", at: layout.maxAt })
+  })
+
   it("行をまたいで軸を共有する", () => {
     const layout = bullet([
       { value: 3, target: 5, bands: [5] },

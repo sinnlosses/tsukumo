@@ -28,6 +28,22 @@ describe("scatterLayoutOf", () => {
     }
   })
 
+  it("量の名前は軸の端の別の行に置き、目盛りの字は数だけにする", () => {
+    const layout = scatterLayoutOf(
+      spec([
+        [1, 10, ""],
+        [8, 40, ""],
+      ]),
+    )
+
+    expect(layout.yName).toMatchObject({ text: "分", anchor: "start", at: layout.minAt })
+    expect(layout.yName.y).toBeLessThan(layout.plotTop)
+    expect(layout.xName).toMatchObject({ text: "件数", anchor: "end", at: layout.maxAt })
+    expect(layout.xName.y).toBeGreaterThan(layout.axisTextY)
+    expect(layout.yTicks.map((tick) => tick.text)).toEqual(["40", "10"])
+    expect([layout.minText, layout.maxText]).toEqual(["1", "8"])
+  })
+
   it("外れ値 1 点は名前を出し、長い名前は 18 字で切る", () => {
     const layout = scatterLayoutOf(
       spec([

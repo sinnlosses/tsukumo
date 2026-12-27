@@ -14,9 +14,19 @@ const LABEL_MAX = 18
 
 const ROW_HEIGHT = 76
 const AXIS_HEIGHT = 24
+const NAME_ROW_HEIGHT = 18
 const NUMBER_LINE_HEIGHT = 64
+const NUMBER_LINE_NAME_Y = 58
 
 export type GaugeAnchor = "start" | "middle" | "end"
+
+/** 量の名前の行。目盛りの数と別の行に、軸の端へ置く。 */
+export type AxisName = {
+  readonly text: string
+  readonly at: number
+  readonly y: number
+  readonly anchor: GaugeAnchor
+}
 
 export type GaugeAxis = {
   readonly min: number
@@ -56,7 +66,7 @@ type BulletRowLayout = {
 
 type GaugeFrame = {
   readonly title: string
-  readonly unit: string
+  readonly unitName: AxisName
   readonly axis: GaugeAxis
   readonly minAt: number
   readonly maxAt: number
@@ -85,7 +95,12 @@ export function gaugeLayoutOf(spec: GaugeSpec): GaugeLayout {
     return {
       kind: "numberLine",
       title: spec.title,
-      unit: spec.unit,
+      unitName: {
+        text: spec.unit,
+        at: positionOf(axis, axis.max),
+        y: NUMBER_LINE_NAME_Y,
+        anchor: "end",
+      },
       height: NUMBER_LINE_HEIGHT,
       axis,
       minAt: positionOf(axis, axis.min),
@@ -106,14 +121,20 @@ export function gaugeLayoutOf(spec: GaugeSpec): GaugeLayout {
     spec.rows.flatMap((row) => [row.value, row.target, ...row.bands.map((band) => band.upTo)]),
     true,
   )
+  const axisTextY = spec.rows.length * ROW_HEIGHT + 14
   return {
     kind: "bullet",
     title: spec.title,
-    unit: spec.unit,
-    height: spec.rows.length * ROW_HEIGHT + AXIS_HEIGHT,
-    axisTextY: spec.rows.length * ROW_HEIGHT + 14,
+    unitName: {
+      text: spec.unit,
+      at: positionOf(axis, axis.max),
+      y: axisTextY + NAME_ROW_HEIGHT,
+      anchor: "end",
+    },
+    height: spec.rows.length * ROW_HEIGHT + AXIS_HEIGHT + NAME_ROW_HEIGHT,
+    axisTextY,
     minText: valueText(axis.min),
-    maxText: `${valueText(axis.max)} ${spec.unit}`,
+    maxText: valueText(axis.max),
     axis,
     minAt: positionOf(axis, axis.min),
     maxAt: positionOf(axis, axis.max),
