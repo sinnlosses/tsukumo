@@ -1,0 +1,70 @@
+/* 連続表示で足した見た目だけを持つ。画面本体の見た目は app.css（疑似セッションの写し）。 */
+html, body { height: 100%; }
+[hidden] { display: none !important; }
+[data-quiet="true"] > * { visibility: hidden; }
+/* やり取りの境目 */
+html[data-mode="stream"] [data-past-turn] + :is([data-past-turn], [data-current-turn])::before {
+  content: "";
+  display: block;
+  margin: 0 24px 8px;
+  border-top: 1px solid color-mix(in srgb, var(--ink) 22%, transparent);
+}
+html[data-mode="stream"] :is([data-past-turn], [data-current-turn]) { flex: none !important; margin-block: 0; }
+html[data-mode="stream"] [data-past-turn] { padding-block-end: 20px; }
+html[data-mode="stream"] main [class*="_turn-card-head_"] { margin-block-end: 12px; }
+/* 完了時に依頼を上端へ合わせられるだけの高さを、最新のやり取りにだけ残す */
+html[data-mode="stream"][data-state="done"] [data-current-turn] { min-height: calc(100% - 8px); }
+/* 結論だけに畳んだ古いやり取り */
+.mk-fold [data-report-body] > :not([data-report-region="head"], .mk-open) { display: none; }
+.mk-fold [data-report-region="head"] > :not([class*="_report-conclusion-lead_"]) { display: none; }
+.mk-fold [class*="_report-head-frame_"] { display: none; }
+.mk-fold [data-stream-group="other"] > :not([data-report-step]) { display: none; }
+.mk-open {
+  margin: 12px 0 0;
+  padding: 6px 12px;
+  border: 1px solid color-mix(in srgb, var(--ink) 26%, transparent);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+.mk-open:hover { background: color-mix(in srgb, var(--ink) 8%, transparent); }
+.mk-tail {
+  position: fixed;
+  z-index: 5;
+  transform: translateX(-50%);
+  padding: 7px 16px;
+  border: 1px solid color-mix(in srgb, var(--ink) 30%, transparent);
+  border-radius: 999px;
+  background: #37333f;
+  color: var(--ink);
+  font: inherit;
+  font-size: 13px;
+  box-shadow: 0 4px 14px rgb(0 0 0 / 0.4);
+  cursor: pointer;
+}
+:is(.mk-open, .mk-tail):focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+/* 今の表示で過去を見ているあいだの知らせの行 */
+.mk-notice {
+  flex: none;
+  position: sticky;
+  z-index: 1;
+  top: 0;
+  min-height: 55px;
+  margin: 0 12px;
+  padding: 4px 24px;
+  border: 1px solid var(--accent);
+  border-radius: 18px;
+  background: #2b2530;
+  color: var(--accent);
+  font: inherit;
+  font-size: 14px;
+  text-align: left;
+  cursor: pointer;
+}
+html[data-phone] .mk-notice { min-height: 40px; }
+/* 進み具合は今の表示と同じ高さに留め、上の余白を覆う */
+html[data-mode="stream"] main [class*="_turn-card-head_"] { top: 0; }
+html[data-mode="stream"] main [class*="_turn-card-head_"]::before { top: -24px; }

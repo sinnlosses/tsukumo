@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>やり取りの連続表示の見本</title>
+<!-- 題材・数値はすべて架空。画面は疑似セッションを写した state-*.html で、動きは stream.js が付ける。 -->
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #131119; color: #e8e3ea; font: 15px/1.75 Figtree, -apple-system, "Hiragino Sans", sans-serif; }
+  main { max-width: 1680px; margin: 0 auto; padding: 32px 24px 80px; }
+  h1 { margin: 0 0 6px; font-size: 24px; line-height: 1.4; }
+  h2 { margin: 40px 0 10px; font-size: 18px; }
+  h3 { margin: 0 0 8px; font-size: 14px; }
+  p { max-width: 68ch; margin: 0 0 14px; color: #c6c0cb; }
+  .controls { position: sticky; z-index: 9; top: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 10px 28px; padding: 12px 0; background: #131119; }
+  fieldset { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin: 0; padding: 0; border: 0; }
+  legend { float: left; margin-right: 6px; font-size: 13px; color: #c6c0cb; }
+  label { position: relative; padding: 5px 13px; border-radius: 8px; background: #26232f; font-size: 14px; cursor: pointer; }
+  label:has(:checked) { background: #f2b0a0; color: #1b1720; font-weight: 700; }
+  label:has(:focus-visible), button:focus-visible { outline: 2px solid #f2b0a0; outline-offset: 2px; }
+  label input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+  button.play { padding: 5px 16px; border: 1px solid #f2b0a0; border-radius: 8px; background: none; color: #f2b0a0; font: inherit; font-size: 14px; cursor: pointer; }
+  button.play:disabled { opacity: 0.5; cursor: default; }
+  #note { min-height: 3.5em; margin: 4px 0 0; }
+  .pair { display: grid; gap: 24px; }
+  .pair.wide { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .pair.wide.solo { grid-template-columns: minmax(0, 1fr); }
+  .pair.wide.solo > [data-mode="now"] { display: none; }
+  .pair > * { min-width: 0; }
+  .pair.phone { grid-template-columns: repeat(auto-fit, minmax(min(100%, 390px), 390px)); gap: 40px; }
+  .frame { position: relative; overflow: hidden; border: 1px solid #3b3645; border-radius: 12px; background: #191720; }
+  .frame iframe { position: absolute; top: 0; left: 0; border: 0; transform-origin: 0 0; visibility: hidden; }
+  .frame iframe.on { visibility: visible; }
+  table { border-collapse: collapse; font-size: 14px; }
+  th, td { padding: 8px 18px 8px 0; border-bottom: 1px solid #35313e; text-align: left; }
+  td:not(:first-child), th:not(:first-child) { text-align: right; font-variant-numeric: tabular-nums; }
+  tr.pick td { color: #fff; font-weight: 700; }
+  @media (max-width: 860px) { .pair.phone { grid-template-columns: minmax(0, 1fr); } .controls { position: static; } table { display: block; overflow-x: auto; } .pair.wide { grid-template-columns: minmax(0, 1fr); } }
+</style>
+</head>
+<body>
+<main>
+  <h1>やり取りの連続表示の見本</h1>
+  <p>依頼を送っても前のやり取りを残し、続きに並べます。どの画面も実際にスクロールでき、左の「やり取り」の行も押せます。</p>
+
+  <div class="controls" id="controls">
+    <fieldset><legend>場面</legend>
+      <label><input type="radio" name="scene" value="sent" checked />送信直後</label>
+      <label><input type="radio" name="scene" value="work" />作業中</label>
+      <label><input type="radio" name="scene" value="done" />完了直後</label>
+      <label><input type="radio" name="scene" value="back" />読み返し中</label>
+    </fieldset>
+    <button type="button" class="play">送信から完了まで再生</button>
+    <fieldset><legend>古いやり取り</legend>
+      <label><input type="radio" name="fold" value="1" checked />結論だけ</label>
+      <label><input type="radio" name="fold" value="0" />全文</label>
+    </fieldset>
+    <fieldset><legend>広い画面</legend>
+      <label><input type="radio" name="size" value="pair" checked />並べて比較</label>
+      <label><input type="radio" name="size" value="solo" />連続表示を拡大</label>
+    </fieldset>
+  </div>
+  <p id="note" role="status"></p>
+
+  <h2>広い画面（1400px）</h2>
+  <div class="pair wide" data-w="1400" data-h="900">
+    <div data-mode="now"><h3>今の表示</h3><div class="frame"></div></div>
+    <div data-mode="stream"><h3>連続表示</h3><div class="frame"></div></div>
+  </div>
+
+  <h2>狭い画面（390px・実寸）</h2>
+  <div class="pair phone" data-w="390" data-h="844">
+    <div data-mode="now"><h3>今の表示</h3><div class="frame"></div></div>
+    <div data-mode="stream"><h3>連続表示</h3><div class="frame"></div></div>
+  </div>
+
+  <h2>スクロールを軽く保つ方法</h2>
+  <p>全文で残すのは、最新と直前の2件です。それより古いやり取りは依頼と結論だけにし、図表は「全文を開く」を押したときに描画します。</p>
+  <table id="perf"></table>
+  <p id="perf-note"></p>
+</main>
+<script>
+  const NOTES = {
+    sent: "送信した依頼は、直前のレポートの続きに入ります。表示は入力欄のすぐ上の末尾に合わせます。",
+    work: "セリフと途中の報告が下に増えます。末尾を見ているあいだだけ追従し、上を読んでいるときは動きません。",
+    done: "レポートが届くと、今回の依頼を上端に合わせます。前のやり取りは、上へスクロールするとすぐに読めます。",
+    back: "作業中に前のやり取りを読み返している場面です。進み具合は上端に残り、「最新へ」で末尾に戻ります。今の表示では、進み具合が知らせの1行に替わります。",
+  }
+  const controls = document.getElementById("controls")
+  const valueOf = (name) => controls.querySelector(`[name="${name}"]:checked`).value
+  const cells = [...document.querySelectorAll(".pair > [data-mode]")].map((cell) => ({
+    mode: cell.dataset.mode, w: Number(cell.parentElement.dataset.w), h: Number(cell.parentElement.dataset.h), frame: cell.querySelector(".frame"), pages: new Map(),
+  }))
+  function pageOf(cell, scene) {
+    const fold = valueOf("fold")
+    const key = `${scene}:${fold}`
+    if (!cell.pages.has(key)) {
+      const f = document.createElement("iframe")
+      f.width = cell.w
+      f.height = cell.h
+      f.title = `${cell.mode === "now" ? "今の表示" : "連続表示"} ${cell.w}px`
+      f.src = `state-${scene === "back" ? "work" : scene}-${cell.w}.html?mode=${cell.mode}&scene=${scene}&fold=${fold}`
+      cell.frame.append(f)
+      cell.pages.set(key, f)
+    }
+    return cell.pages.get(key)
+  }
+  function fit() {
+    for (const cell of cells) {
+      const scale = Math.min(1, cell.frame.clientWidth / cell.w) || 1
+      cell.frame.style.height = `${cell.h * scale}px`
+      for (const f of cell.pages.values()) f.style.transform = `scale(${scale})`
+    }
+  }
+  function show(scene) {
+    controls.querySelector(`[name="scene"][value="${scene}"]`).checked = true
+    document.getElementById("note").textContent = NOTES[scene]
+    for (const cell of cells) {
+      const page = pageOf(cell, scene)
+      for (const f of cell.pages.values()) f.classList.toggle("on", f === page)
+    }
+    fit()
+  }
+  controls.addEventListener("change", (event) => {
+    if (event.target.name === "size") document.querySelector(".pair.wide").classList.toggle("solo", valueOf("size") === "solo")
+    show(valueOf("scene"))
+  })
+  addEventListener("resize", fit)
+  const wait = (ms) => new Promise((done) => setTimeout(done, ms))
+  const play = controls.querySelector(".play")
+  play.addEventListener("click", async () => {
+    play.disabled = true
+    for (const cell of cells) for (const scene of ["sent", "work", "done"]) pageOf(cell, scene)
+    show("sent")
+    await wait(2200)
+    show("work")
+    await wait(2600)
+    for (const cell of cells) if (cell.mode === "stream") pageOf(cell, "done").contentWindow.postMessage("arrive", "*")
+    show("done")
+    await wait(1500)
+    play.disabled = false
+  })
+  show("sent")
+
+  // 計測値（2026-12-27）。図表の見本を詰めたレポート19件＋最新1件の疑似セッション。Playwright の WebKit、窓は 1400×900
+  const ROWS = [
+    ["過去のやり取りの描画", "要素の数", "遅れたコマ（33ミリ秒超）", "位置のずれ 1周目", "位置のずれ 2周目"],
+    ["すべて全文", "10,048", "141コマ中24", "234px", "260px"],
+    ["画面外の描画を省略（content-visibility）", "10,022", "90コマ中25", "4,420px", "6,818px"],
+    ["TanStack Virtual 3.15.4", "1,869", "151コマ中17", "260px", "285px"],
+    ["直前の2件だけ全文、古い分は結論だけ", "2,103", "67コマ中3", "234px", "0px"],
+  ]
+  document.getElementById("perf").innerHTML = `<tr>${ROWS[0].map((c) => `<th>${c}</th>`).join("")}</tr>` + ROWS.slice(1).map((r, i) => `<tr${i === ROWS.length - 2 ? ' class="pick"' : ""}>${r.map((c) => `<td>${c}</td>`).join("")}</tr>`).join("")
+  document.getElementById("perf-note").textContent = "図表の見本を詰めたレポート19件と、最新の1件を並べた架空の会話を、下から上へ2周スクロールした計測です（WebKit・1400×900）。遅れたコマは2周目の数です。1周目のずれは、図が初めて描画されて高さが決まるときに起きます。"
+</script>
+</body>
+</html>
