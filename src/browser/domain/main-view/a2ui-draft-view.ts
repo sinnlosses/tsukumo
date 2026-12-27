@@ -24,7 +24,7 @@ import { reportLeafLayoutOf } from "../report/report-leaf-value.ts"
 import { draftPendingOf, NO_DRAFT_PENDING } from "./a2ui-draft-pending.ts"
 import { a2uiReportView } from "./a2ui-report-view.ts"
 import type { MainViewDraft, MainViewReportRegions } from "./main-view-shape.ts"
-import type { MainViewSurfaceStatus } from "./main-view-surface-shape.ts"
+import { NO_SURFACE_STATUS } from "./main-view-surface-shape.ts"
 
 /**
  * 草稿の出どころ。
@@ -35,13 +35,6 @@ export type DraftSource = {
   readonly writing: boolean
   readonly imageSource: ReportImageSource
 }
-
-/** 草稿はフェーズごとの所要時間も変更したファイルも持たない。 */
-const NO_SURFACE_STATUS = {
-  phaseTimes: { kind: "none" },
-  changedFiles: { kind: "none" },
-  verification: { kind: "none" },
-} as const satisfies MainViewSurfaceStatus
 
 /**
  * 部品の一覧から草稿を作る。根の `Report` が無ければ、書いている途中は `blank`、書いていなければ undefined（何も描かない）。

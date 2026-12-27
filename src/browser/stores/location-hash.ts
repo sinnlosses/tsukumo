@@ -107,9 +107,9 @@ const PACK_PARAM = "pack"
 const DATE_PARAM = "date"
 const OPEN_PARAM = "open"
 const TASK_PARAM = "task"
-const IN_USE: PackSelection = { kind: "in-use" }
-const TODAY: AchievementDateSelection = { kind: "today" }
-const UNSPECIFIED: ReportArchiveSelection = { kind: "unspecified" }
+export const IN_USE: PackSelection = { kind: "in-use" }
+export const TODAY: AchievementDateSelection = { kind: "today" }
+export const UNSPECIFIED: ReportArchiveSelection = { kind: "unspecified" }
 const TURN_ID_PATTERN = /^-?\d+$/
 
 /**

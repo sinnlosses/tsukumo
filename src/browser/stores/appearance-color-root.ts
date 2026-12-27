@@ -1,9 +1,11 @@
 // 画面の色を `document.documentElement`（`:root`）のトークンへ差す・そこから読む。色の検査と差す内容の判断は `appearance-color`。
 
-import type { AppearanceColorOverride } from "../../shared/session/gear-preference.ts"
+import {
+  APPEARANCE_COLOR_TOKEN_NAME,
+  type AppearanceColorOverride,
+} from "../../shared/session/gear-preference.ts"
 import {
   ACCENT_TOKEN_NAME,
-  appearanceTokenName,
   appearanceTokenWrites,
   backgroundVeilFloorWrite,
   INK_BRIGHT_TOKEN_NAME,
@@ -20,7 +22,7 @@ export function applyAppearanceColorOverride(value: AppearanceColorOverride): vo
 
 /** 今その色に見えている16進値。上書き中ならその値、無ければ `:root` の既定値。 */
 export function readCurrentColor(key: AppearanceColorKey): string {
-  return readRootToken(appearanceTokenName(key))
+  return readRootToken(APPEARANCE_COLOR_TOKEN_NAME[key])
 }
 
 /** 色を変えるときの検査の相手として、いま見えている色を読む。 */
@@ -37,7 +39,8 @@ export function readAccentColor(): string {
   return readRootToken(ACCENT_TOKEN_NAME)
 }
 
-function writeRootToken(write: RootTokenWrite): void {
+/** トークン1つを `:root` へ差す。`value` が無ければ外して既定に戻す。 */
+export function writeRootToken(write: RootTokenWrite): void {
   if (write.value === undefined) {
     document.documentElement.style.removeProperty(write.name)
   } else {

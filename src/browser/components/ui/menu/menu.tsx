@@ -4,8 +4,6 @@ import type { DropdownMenuItemData, DropdownMenuOption } from "@astryxdesign/cor
 import { MoreMenu } from "@astryxdesign/core/MoreMenu"
 import type { ReactElement } from "react"
 
-import { Kbd } from "../kbd/kbd.tsx"
-
 type MenuItemTone = "default" | "danger"
 
 /** 選べる行1つ。 */
@@ -14,8 +12,6 @@ export type MenuAction = {
   readonly label: string
   readonly tone: MenuItemTone
   readonly disabled: boolean
-  /** 行の末尾に添えるキーの押し方。`Kbd` の `keys` の書き方。 */
-  readonly shortcut?: string
   readonly onSelect: () => void
 }
 
@@ -82,7 +78,6 @@ function actionOf(action: MenuAction): DropdownMenuItemData {
     label: action.label,
     variant: TONE_VARIANT[action.tone],
     isDisabled: action.disabled,
-    ...(action.shortcut !== undefined && { endContent: <Kbd keys={action.shortcut} /> }),
     onClick: action.onSelect,
   }
 }

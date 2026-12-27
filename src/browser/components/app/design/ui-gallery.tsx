@@ -58,7 +58,7 @@ const CLICKABLE_CARD_TONES = ["plain", "accent", "danger", "dashed"] as const
 const STATUS_DOT_TONES = ["accent", "ok", "ng", "neutral"] as const
 const STATUS_ICON_STATUSES = ["ok", "warn", "ng", "na"] as const
 const DIVIDER_TONES = ["strong", "soft", "ng", "warn"] as const
-const SURFACE_TONES = ["surface", "raised", "accent", "ground"] as const
+const SURFACE_TONES = ["surface", "accent", "ground"] as const
 const SURFACE_RADII = ["sm", "md", "lg", "xl"] as const
 const SURFACE_SHADOWS = ["none", "raised", "overlay"] as const
 const NOTE_TONES = ["info", "warn", "ng", "ask"] as const
@@ -214,7 +214,6 @@ export function UiGallery(): ReactElement {
             key={String(open)}
             open={open}
             gap="block"
-            summaryTone="ink-quiet"
             summarySize="label"
             className=""
             summaryClassName=""

@@ -33,7 +33,6 @@ function readyCard(overrides: Partial<Parameters<typeof contextUsage>[0]> = {}):
       .filter((category) => category.kind === kind && category.tokens > 0)
       .map((category) => ({
         name: category.name,
-        kind: category.kind,
         tokens: category.tokens,
         share: (category.tokens / usage.maxTokens) * 100,
       }))

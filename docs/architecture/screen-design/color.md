@@ -321,7 +321,6 @@
 | 量の棒の溝                                              | `usage-bar-track`                                                               |
 | 値が0の刻みの印 / 期間の棒の基線                        | `usage-bar-zero` / `usage-bar-baseline`                                         |
 | カードの地 / 沈む箱（自動圧縮まで・期間の切り替え）の地 | `usage-card` / `usage-well`                                                     |
-| 期間の切り替えの選ばれているもの                        | `usage-chosen`                                                                  |
 | カードと箱の枠・表の見出し行の下罫 / 行の区切り         | `usage-rule` / `usage-rule-quiet`                                               |
 | 字: 見出し・大きい数 / 表のセル / 凡例の分類名          | `usage-ink` / `usage-ink-cell` / `usage-ink-soft`                               |
 | 字: カードのラベル / 添え書き / 機械の添え書き・目盛り  | `usage-ink-label` / `usage-ink-note` / `usage-ink-faint`                        |

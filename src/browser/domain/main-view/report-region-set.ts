@@ -6,7 +6,6 @@ import {
   writtenReportView,
 } from "../../../shared/report/report-static-component-list.ts"
 import { tidyKeyFigures } from "../../../shared/report/report-tidy.ts"
-import { NO_REPORT_VERIFICATION } from "../../../shared/report/report-verification.ts"
 import type { ReportTiming } from "../../../shared/session/report-timing.ts"
 import type { SessionRecord } from "../../../shared/session/session-record.ts"
 import { isBlankText } from "../../../shared/utils/blank-text.ts"
@@ -16,6 +15,7 @@ import type { ReportImageSource } from "../report/report-image-source.ts"
 import { phaseTimesView } from "../report/report-phase-time.ts"
 import { a2uiReportView } from "./a2ui-report-view.ts"
 import type { MainViewReportRegions } from "./main-view-shape.ts"
+import { NO_SURFACE_STATUS } from "./main-view-surface-shape.ts"
 import { reportDrawnPieces } from "./report-drawn-piece-set.ts"
 
 /** 欄を組むのに読む `report` の値。 */
@@ -77,11 +77,7 @@ export function reportRegionsFrom(
           : { kind: leadKind, text: report.conclusion },
         keyFigures: tidyKeyFigures(report.keyFigures, report.checks),
         checks,
-        status: {
-          phaseTimes: { kind: "none" },
-          changedFiles: { kind: "none" },
-          verification: NO_REPORT_VERIFICATION,
-        },
+        status: NO_SURFACE_STATUS,
         finalStatus: {
           phaseTimes: phaseTimesView(timing.phaseTimes),
           changedFiles: changedFilesView(report.changeSummary),

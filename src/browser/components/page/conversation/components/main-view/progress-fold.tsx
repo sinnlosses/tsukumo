@@ -42,7 +42,6 @@ export function ProgressFold(props: ProgressFoldProps): ReactElement {
   return (
     <Disclosure
       gap="none"
-      summaryTone="ink-quiet"
       summarySize="label"
       className={styles["progress-fold"]}
       summaryClassName=""

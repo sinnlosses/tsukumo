@@ -90,7 +90,7 @@ export type MainViewEntry =
   | {
       readonly kind: "phase-shift"
       readonly position: RecordPosition
-      readonly shift: PhaseShift
+      readonly finished: Extract<PhaseShift["finished"], { readonly kind: "finished" }>
       /** 終えたフェーズの所要。記録の時刻から測れなければ `unknown`。 */
       readonly duration: MeasuredTime
       /** レーンの `lane-work-plan` の記録から作ったときだけ持つ。 */

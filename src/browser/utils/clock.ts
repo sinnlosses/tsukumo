@@ -44,7 +44,5 @@ export function dayAwareClockTime(epochMilliseconds: number, now: number): strin
   const timeZone = localTimeZoneId()
   const at = zonedDateTime(epochMilliseconds, timeZone)
   const today = zonedDateTime(now, timeZone)
-  return at.toPlainDate().equals(today.toPlainDate())
-    ? clockTime(at)
-    : `${String(at.month)}/${String(at.day)} ${clockTime(at)}`
+  return at.toPlainDate().equals(today.toPlainDate()) ? clockTime(at) : monthDayTime(at)
 }

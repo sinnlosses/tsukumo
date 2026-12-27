@@ -220,33 +220,28 @@ function newStep(
  */
 function phaseShiftStep(
   id: number,
-  { position, shift, duration, lane }: Extract<StepEntry, { readonly kind: "phase-shift" }>,
+  { position, finished, duration, lane }: Extract<StepEntry, { readonly kind: "phase-shift" }>,
 ): MainViewStep {
   const step = newStep(
     id,
-    shift.finished.kind === "none"
-      ? NO_BODY
-      : {
-          kind: "text",
-          report: { kind: "markdown", markdown: shift.finished.summary },
-          firstLine: extractFirstLine(shift.finished.label),
-          task: NO_REPORT_TASK,
-          finishedPhase: {
-            kind: "phase",
-            label: shift.finished.label,
-            duration,
-            skipped: shift.finished.skipped,
-            ...(lane === undefined ? {} : { lane }),
-          },
-          changeSummary: NO_REPORT_CHANGE_SUMMARY,
-        },
+    {
+      kind: "text",
+      report: { kind: "markdown", markdown: finished.summary },
+      firstLine: extractFirstLine(finished.label),
+      task: NO_REPORT_TASK,
+      finishedPhase: {
+        kind: "phase",
+        label: finished.label,
+        duration,
+        skipped: finished.skipped,
+        ...(lane === undefined ? {} : { lane }),
+      },
+      changeSummary: NO_REPORT_CHANGE_SUMMARY,
+    },
     { kind: "phase-summary", position },
     [],
   )
-  return {
-    ...step,
-    mark: shift.finished.kind === "finished" ? "interim-kept" : "plain",
-  }
+  return { ...step, mark: "interim-kept" }
 }
 
 // 畳んだ `<summary>` に出す先頭行の長さの上限。「中間レポート」のラベルと並べる短い添え書きなので短く抑える。

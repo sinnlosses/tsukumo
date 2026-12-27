@@ -6,7 +6,7 @@ import { HoverCard } from "../../../../../src/browser/components/ui/hover-card/h
 describe("HoverCard", () => {
   it("口にフォーカスが来ると、頭の行と本文の札が出て、口の説明に結ばれる", () => {
     const { container } = render(
-      <HoverCard kind="頭の行" text="札の本文" placement="below">
+      <HoverCard kind="頭の行" text="札の本文">
         <button type="button">口</button>
       </HoverCard>,
     )

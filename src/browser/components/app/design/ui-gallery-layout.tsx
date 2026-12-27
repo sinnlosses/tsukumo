@@ -167,7 +167,7 @@ function SideSheetFrameSample(): ReactElement {
 
 function Cell(props: { readonly children: ReactNode }): ReactElement {
   return (
-    <Surface tone="raised" space="sm" radius="md" shadow="none" className="">
+    <Surface tone="surface" space="sm" radius="md" shadow="none" className="">
       <Text element="span" size="secondary" tone="ink" weight="normal" className="">
         {props.children}
       </Text>

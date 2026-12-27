@@ -39,6 +39,13 @@ export type MainViewSurfaceStatus = {
   readonly map?: ReportMap
 }
 
+/** 所要時間も変更したファイルも検証も持たない値。 */
+export const NO_SURFACE_STATUS = {
+  phaseTimes: { kind: "none" },
+  changedFiles: { kind: "none" },
+  verification: { kind: "none" },
+} as const satisfies MainViewSurfaceStatus
+
 export type MainViewKeyFigure = Extract<LeafComponent, { readonly kind: "stats" }>["items"][number]
 
 /**

@@ -153,7 +153,7 @@ function TaskChip(props: TaskChipProps): ReactElement {
     openTask(props.task.id, "")
   }
   return (
-    <HoverCard kind={TASK_CARD_KIND} text={props.task.summary} placement="below">
+    <HoverCard kind={TASK_CARD_KIND} text={props.task.summary}>
       <span
         role="button"
         tabIndex={props.focusable === false ? -1 : 0}

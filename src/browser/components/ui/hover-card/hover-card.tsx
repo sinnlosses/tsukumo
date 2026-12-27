@@ -12,8 +12,6 @@ export type HoverCardProps = {
   readonly kind: string
   /** 札の本文。押せない字だけにする。 */
   readonly text: string
-  /** 口から見てどちらに出すか。 */
-  readonly placement: "above" | "below"
   /** 口になる要素。 */
   readonly children: ReactNode
 }
@@ -21,7 +19,7 @@ export type HoverCardProps = {
 export function HoverCard(props: HoverCardProps): ReactElement {
   return (
     <AstryxHoverCard
-      placement={props.placement}
+      placement="below"
       alignment="start"
       className={styles["hover-card"]}
       content={

@@ -87,14 +87,15 @@ function cssModuleLiteralPattern(imports: CssModuleImports): RegExp | undefined 
 }
 
 /**
- * `className` の式が「CSS Modules の字面と、`??`・テンプレート文字列での組み合わせ」だけで
- * できているか。値を足すのは使う箇所が出たときだけにし、ここもいまの用途（字面1つ・`??` での
- * 既定値・テンプレート文字列での連結）だけを許す。三項演算子の条件のように任意の式が混じる形は、
- * 使う箇所が出たら合わせて広げる。
+ * `className` の式が「CSS Modules の字面と、`??`・テンプレート文字列・三項演算子での組み合わせ」だけで
+ * できているか。三項演算子の条件は、式の先頭に置く識別子1つだけを許す。
+ * 値を足すのは使う箇所が出たときだけにする。
  */
 function isAllowedClassNameExpression(expr: string, imports: CssModuleImports): boolean {
   const pattern = cssModuleLiteralPattern(imports)
-  const withoutLiterals = pattern === undefined ? expr : expr.replace(pattern, "")
+  const withoutCondition = expr.replace(/^\s*[A-Za-z_]\w*\s*\?(?![?.])/, "")
+  const withoutLiterals =
+    pattern === undefined ? withoutCondition : withoutCondition.replace(pattern, "")
   return /^[\s`$(){}?:."']*$/.test(withoutLiterals.replace(/\?\?/g, ""))
 }
 

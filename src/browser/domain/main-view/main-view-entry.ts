@@ -147,17 +147,16 @@ function toMainViewEntries(
     ]
   }
   if (record.kind === "work-plan") {
-    const shift = phaseShiftOf(latestWorkPlanOf(context), record)
-    if (shift.finished.kind === "none") {
+    const { finished } = phaseShiftOf(latestWorkPlanOf(context), record)
+    if (finished.kind === "none") {
       return []
     }
-    const { label } = shift.finished
     const duration = finishedPhaseDuration(
       advanceWorkPlanTrail(context.trail, record),
-      label,
+      finished.label,
       record.time,
     )
-    return [{ kind: "phase-shift", position, shift, duration }]
+    return [{ kind: "phase-shift", position, finished, duration }]
   }
   if (record.kind === "request") {
     const at = recordTimeAt(record.time)
@@ -202,11 +201,11 @@ function laneShiftEntries(
 ): readonly MainViewEntry[] {
   const { taskId } = record.lane
   const previous = context.lanes.get(taskId)
-  const shift = phaseShiftOf(
+  const { finished } = phaseShiftOf(
     previous === undefined ? { kind: "none" } : workPlanOf(previous.record),
     record,
   )
-  if (shift.finished.kind === "none") {
+  if (finished.kind === "none") {
     return []
   }
   const trail = advanceLaneTrail(previous?.trail ?? EMPTY_WORK_PLAN_TRAIL, record, taskId)
@@ -214,8 +213,8 @@ function laneShiftEntries(
     {
       kind: "phase-shift",
       position,
-      shift,
-      duration: finishedPhaseDuration(trail, shift.finished.label, record.time),
+      finished,
+      duration: finishedPhaseDuration(trail, finished.label, record.time),
       lane: { taskId, edge: laneEdgeOf(latestWorkPlanOf(context), taskId) },
     },
   ]

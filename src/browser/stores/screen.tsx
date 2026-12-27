@@ -15,23 +15,21 @@
 
 import type { CharacterPackName } from "../../shared/character-pack/character-pack-name.ts"
 import type { DateKey } from "../../shared/diary/date-key.ts"
-import { parseReportArchiveId, type ReportArchiveId } from "../../shared/session/report-archive.ts"
+import type { ReportArchiveId } from "../../shared/session/report-archive.ts"
 import {
   readHashRoute,
   useHashRoute,
   writeHashRoute,
   formatHash,
+  IN_USE,
+  TODAY,
+  UNSPECIFIED,
   type AchievementDateSelection,
   type HashRoute,
   type PackSelection,
-  type ReportArchiveSelection,
   type Screen,
   type ViewedTurn,
 } from "./location-hash.ts"
-
-const IN_USE: PackSelection = { kind: "in-use" }
-const TODAY: AchievementDateSelection = { kind: "today" }
-const UNSPECIFIED: ReportArchiveSelection = { kind: "unspecified" }
 
 /** 会話の画面のいちばん新しいやり取りへ入る `<a href>`（見ているやり取りを運ばない）。 */
 export const LATEST_CONVERSATION_HREF = formatHash({
@@ -118,10 +116,9 @@ export function selectAchievementToday(): void {
 
 /** 見直しの画面で指定している1件（hash の `open`）。 */
 export function useOpenReportId(): ReportArchiveId | "none" {
-  const id = useHashRoute((route) =>
-    route.reportArchive.kind === "chosen" ? route.reportArchive.id : "",
+  return useHashRoute((route) =>
+    route.reportArchive.kind === "chosen" ? route.reportArchive.id : "none",
   )
-  return parseReportArchiveId(id) ?? "none"
 }
 
 /** 見直しの画面で指定しているタスクの ID（hash の `task`）。指定が無ければ空文字。 */

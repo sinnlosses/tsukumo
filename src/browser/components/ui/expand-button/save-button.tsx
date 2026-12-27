@@ -6,6 +6,7 @@ import type { ReactElement } from "react"
 
 import { Button } from "../button/button.tsx"
 import { CheckIcon, SaveFileIcon } from "../icon/icon.tsx"
+import expandStyles from "./expand-button.module.css"
 import styles from "./save-button.module.css"
 
 export type SaveState = "idle" | "saving" | "saved"
@@ -27,42 +28,22 @@ export function SaveButton(props: SaveButtonProps): ReactElement {
   const label = LABEL[props.state]
   const disabled = props.state === "saving"
   const icon = props.state === "saved" ? <CheckIcon /> : <SaveFileIcon />
-  if (props.placement === "bar") {
-    return (
-      <span className={props.className}>
-        <Button
-          variant="secondary"
-          size="secondary"
-          pressed="none"
-          disabled={disabled}
-          ariaLabel={label}
-          disclosure={{ kind: "none" }}
-          className={styles["bar"]}
-          onClick={props.onClick}
-        >
-          <span className={styles["content"]}>
-            {icon}
-            {label}
-          </span>
-        </Button>
-      </span>
-    )
-  }
+  const bar = props.placement === "bar"
   return (
     <span className={props.className}>
       <Button
         variant="secondary"
-        size="label"
+        size={bar ? "secondary" : "label"}
         pressed="none"
         disabled={disabled}
         ariaLabel={label}
         disclosure={{ kind: "none" }}
-        className={styles["target"]}
+        className={bar ? styles["bar"] : expandStyles["target"]}
         onClick={props.onClick}
       >
-        <span className={styles["content"]}>
+        <span className={expandStyles["content"]}>
           {icon}
-          <span className={styles["label"]}>{label}</span>
+          {bar ? label : <span className={expandStyles["label"]}>{label}</span>}
         </span>
       </Button>
     </span>

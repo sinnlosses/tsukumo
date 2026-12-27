@@ -5,7 +5,7 @@ import clsx from "clsx"
 import type { ReactElement, ReactNode, ToggleEvent } from "react"
 
 import { ChevronRightIcon } from "../icon/icon.tsx"
-import { Text, type TextSize, type TextTone } from "../text/text.tsx"
+import { Text, type TextSize } from "../text/text.tsx"
 import styles from "./disclosure.module.css"
 
 export type DisclosureProps = {
@@ -14,7 +14,6 @@ export type DisclosureProps = {
   readonly onToggle?: (event: ToggleEvent<HTMLDetailsElement>) => void
   /** 開いたときの、要約と本体の間の空き。 */
   readonly gap: "none" | "block"
-  readonly summaryTone: TextTone
   readonly summarySize: TextSize
   /** 外側の箱の置き方・地・枠。 */
   readonly className: string
@@ -45,7 +44,7 @@ export function Disclosure(props: DisclosureProps): ReactElement {
         <Text
           element="span"
           size={props.summarySize}
-          tone={props.summaryTone}
+          tone="ink-quiet"
           weight="inherit"
           className={styles["summary-text"]}
         >

@@ -151,7 +151,6 @@ function PreviewDetails(props: {
       <Disclosure
         onToggle={question.onTogglePreviews}
         gap="block"
-        summaryTone="ink-quiet"
         summarySize="secondary"
         className=""
         summaryClassName=""
@@ -184,7 +183,6 @@ function BriefDetails(props: {
       <Disclosure
         onToggle={brief.onToggle}
         gap="block"
-        summaryTone="ink-quiet"
         summarySize="secondary"
         className=""
         summaryClassName=""

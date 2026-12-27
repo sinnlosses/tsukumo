@@ -92,7 +92,6 @@
   --manpu-rain: rgb(190 210 255 / 0.85);
   --manpu-bubble: rgb(225 238 255 / 0.75);
   --manpu-star: #ffd84a;
-  --manpu-star-line: #5c4300;
   --manpu-sweat: #6cc8ff;
   --manpu-sweat-light: #e8f7ff;
   --manpu-sweat-line: #1e4466;
@@ -138,7 +137,6 @@
      つまみではない（使う人にもパックにも差せない）ので、`--ink` などを差し替えてもここは動かない。 */
   --usage-card: #1d1c26; /* 札の地 */
   --usage-well: #15141b; /* 札の中に沈む箱（自動圧縮まで・期間の切り替えの外枠） */
-  --usage-chosen: #33323e; /* 期間の切り替えの選ばれているもの */
   --usage-rule: #2e2d38; /* 札と沈む箱の枠・表の見出し行の下罫 */
   --usage-rule-quiet: #26252f; /* 表の行・凡例の行・畳んだ内訳の区切り */
   --usage-ink: #eceaf1; /* 見出し・大きい数・凡例のトークン数 */

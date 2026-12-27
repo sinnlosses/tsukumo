@@ -64,13 +64,13 @@ describe("useContextUsage", () => {
     if (card.kind !== "ready") {
       throw new Error("内訳が取れていない")
     }
-    expect(card.rows.map((row) => row.kind)).toEqual([
-      "used",
-      "used",
-      "used",
-      "used",
-      "free",
-      "buffer",
+    expect(card.rows.map((row) => row.name)).toEqual([
+      "System prompt",
+      "System tools",
+      "Memory files",
+      "Messages",
+      "Free space",
+      "Autocompact buffer",
     ])
     expect(card.deferredRows.map((row) => row.name)).toEqual(["MCP tools (deferred)"])
     // 架空の内訳は空きが 95,000 / コンテキストウィンドウが 200,000。

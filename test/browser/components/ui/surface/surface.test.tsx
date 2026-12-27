@@ -36,7 +36,6 @@ function renderedElement(props: Omit<SurfaceProps, "children">): HTMLElement {
 describe("Surface", () => {
   it.each([
     ["surface", "default"],
-    ["raised", "default"],
     ["accent", "accent"],
     ["ground", "default"],
   ] as const)("tone: %s は Card の variant %s に写る", (tone, variant) => {

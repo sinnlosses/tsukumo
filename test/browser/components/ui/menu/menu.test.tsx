@@ -115,14 +115,4 @@ describe("Menu", () => {
     fireEvent.click(screen.getByRole("menuitem", { name: "消す" }))
     expect(onSelect).toHaveBeenCalledTimes(1)
   })
-
-  it("shortcut の行は行の末尾にキーの添え字を出す", () => {
-    openMenu({
-      ...BASE_PROPS,
-      items: [item("開く", { shortcut: "ctrl+alt+1" }), item("止める", {})],
-    })
-    const [open, stop] = screen.getAllByRole("menuitem")
-    expect(open?.querySelectorAll("kbd")).toHaveLength(3)
-    expect(stop?.querySelectorAll("kbd")).toHaveLength(0)
-  })
 })

@@ -98,12 +98,12 @@ CSS の層の順は、`styles/layer-order.css` が `@layer reset, tsukumo-base, 
 
 `ui/` の部品は、持つのは顔（地・枠・字の色・振る舞い）で、置き方（margin・flex・align-self）は呼び出し側が `className` で渡す。箱の語彙を持つ `Surface`・`Badge`・`Divider` と、状態の図柄の `StatusIcon` の 4 つを足す。props は全部必須で、型で縛る（`ui/stack` と同じ）。
 
-| 部品         | 持つもの                                                                                                                                                                                                              |
-| ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `Surface`    | 地（`tone`: `--surface`・`--surface-raised`・`--surface-accent`）・枠（`--rule-soft` の 1px で固定）・角丸（`radius`: `--radius-*`）・内側の余白（`space`: `--space-*`）・影（`shadow`: `none`・`raised`・`overlay`） |
-| `Badge`      | 小さな印。`tone`（`neutral`・`outline-neutral`・`ok`・`warn`・`ng`・`accent`・`emphasis`・`outline-emphasis`）・字は `--font-label`。`data-tone` を出す                                                               |
-| `StatusIcon` | 状態を文や語に添える図柄。`status`（`ok`・`warn`・`ng`・`na`）を丸の ✓・三角の ！・丸の ✕・丸の − に写し、色は `--state-*`（`na` は `--ink-quiet`）、大きさは `sm`。`role="img"` と状態の語の読み上げを持つ           |
-| `Divider`    | 罫。Astryx の `Divider`（`role="separator"` の `div`）で描く。`tone` は `strong`→`strong`、`soft`→`subtle` に写し、`orientation`（`horizontal`・`vertical`）は `aria-orientation` に出る                              |
+| 部品         | 持つもの                                                                                                                                                                                                      |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Surface`    | 地（`tone`: `--surface`・`--surface-accent`・`--ground`）・枠（`--rule-soft` の 1px で固定）・角丸（`radius`: `--radius-*`）・内側の余白（`space`: `--space-*`）・影（`shadow`: `none`・`raised`・`overlay`） |
+| `Badge`      | 小さな印。`tone`（`neutral`・`outline-neutral`・`ok`・`warn`・`ng`・`accent`・`emphasis`・`outline-emphasis`）・字は `--font-label`。`data-tone` を出す                                                       |
+| `StatusIcon` | 状態を文や語に添える図柄。`status`（`ok`・`warn`・`ng`・`na`）を丸の ✓・三角の ！・丸の ✕・丸の − に写し、色は `--state-*`（`na` は `--ink-quiet`）、大きさは `sm`。`role="img"` と状態の語の読み上げを持つ   |
+| `Divider`    | 罫。Astryx の `Divider`（`role="separator"` の `div`）で描く。`tone` は `strong`→`strong`、`soft`→`subtle` に写し、`orientation`（`horizontal`・`vertical`）は `aria-orientation` に出る                      |
 
 カタログの部品（`report` の a2ui の面）は、枠を `Surface`・見出しを `Heading`・並べる入れ物を `Stack` 系・印を `Badge` で組む。
 

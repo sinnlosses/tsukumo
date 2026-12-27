@@ -26,7 +26,6 @@ export type ContextUsageReportRpc = Rpc["contextUsage"]["report"]
 export type ContextUsageRow = {
   /** SDK が返した分類の名前（日本語への置き換えと色は描く側が持つ）。 */
   readonly name: string
-  readonly kind: ContextCategoryKind
   readonly tokens: number
   /** コンテキストウィンドウの大きさに対する割合（%）。横棒の幅になる。 */
   readonly share: number
@@ -70,7 +69,7 @@ export function useContextUsage(
   const query = useQuery(
     report.queryOptions({
       // 合図を鍵に足す（値が変われば別のクエリとして引き直す）。
-      queryKey: contextUsageQueryKey(report, refetchKey),
+      queryKey: [...report.queryKey(), refetchKey],
       staleTime: 0,
       // 落ちた応答は再試行せず、すぐ「取れない」に倒す（骨組みのまま待たせない）。
       retry: false,
@@ -82,14 +81,6 @@ export function useContextUsage(
   }
   // 取れなかった回（403・落ちた応答・配られない形）は理由を問わず「取れない」に畳む。
   return toCard(query.data ?? UNAVAILABLE_CONTEXT_USAGE, query.dataUpdatedAt)
-}
-
-/** 内訳のクエリの鍵（手続きの鍵に、取り直しの合図を足したもの）。 */
-function contextUsageQueryKey(
-  report: ContextUsageReportRpc,
-  refetchKey: number,
-): readonly unknown[] {
-  return [...report.queryKey(), refetchKey]
 }
 
 /**
@@ -132,7 +123,6 @@ function toRows(usage: ContextUsage, kind: ContextCategoryKind): readonly Contex
     .filter((category) => category.kind === kind && category.tokens > 0)
     .map((category) => ({
       name: category.name,
-      kind: category.kind,
       tokens: category.tokens,
       share: usage.maxTokens > 0 ? (category.tokens / usage.maxTokens) * 100 : 0,
     }))

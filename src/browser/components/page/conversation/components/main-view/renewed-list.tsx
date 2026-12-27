@@ -27,7 +27,7 @@ export function RenewedList(props: {
       ? `このループで終えた会話 ${String(list.total)}件`
       : `お願いの無い会話 ${String(list.quiet.length)}件`
   return (
-    <Surface tone="raised" space="md" radius="lg" shadow="none" className={styles["renewed-list"]}>
+    <Surface tone="surface" space="md" radius="lg" shadow="none" className={styles["renewed-list"]}>
       {list.kind === "listed" && (
         <>
           <div className={styles["renewed-head"]}>

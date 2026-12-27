@@ -12,7 +12,7 @@ import styles from "./surface-face.module.css"
 type SpacingStep = NonNullable<CardProps["padding"]>
 type Elevation = NonNullable<CardProps["elevation"]>
 
-type SurfaceTone = "surface" | "raised" | "accent" | "ground"
+type SurfaceTone = "surface" | "accent" | "ground"
 type SurfaceSpace = "none" | "xs" | "sm" | "md" | "lg" | "xl" | "2xl"
 type SurfaceRadius = "sm" | "md" | "lg" | "xl"
 type SurfaceShadow = "none" | "raised" | "overlay"
@@ -29,17 +29,14 @@ export type SurfaceProps = {
   readonly children: ReactNode
 }
 
-// `raised` の地は `Card` に口が無い見た目の段なので `default` に寄せる。
 const TONE_VARIANT = {
   surface: "default",
-  raised: "default",
   accent: "accent",
   ground: "default",
 } satisfies Record<SurfaceTone, CardVariant>
 
 const TONE_FACE = {
   surface: "",
-  raised: "",
   accent: "",
   ground: styles["surface-tone-ground"],
 } satisfies Record<SurfaceTone, string>

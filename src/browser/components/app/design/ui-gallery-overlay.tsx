@@ -184,7 +184,7 @@ export function OverlayGroups(): ReactElement {
         </Tooltip>
       </Group>
       <Group title="HoverCard（ホバー・フォーカスで出る札）" parts={["hover-card"]}>
-        <HoverCard kind="札の頭の淡い1行" text="札の本文。長いと折り返す。" placement="below">
+        <HoverCard kind="札の頭の淡い1行" text="札の本文。長いと折り返す。">
           <Button
             variant="secondary"
             size="action"

@@ -127,11 +127,6 @@ export function backgroundVeilFloorWrite(shown: ShownColors): RootTokenWrite {
   }
 }
 
-/** 今その色に見えている16進値を読むトークンの名前。 */
-export function appearanceTokenName(key: AppearanceColorKey): string {
-  return TOKEN_NAME[key]
-}
-
 /** 今のキャラクターの色のトークン。差し色が定義に無いパックの `<input type="color">` の初期値に使う。 */
 export const ACCENT_TOKEN_NAME = "--accent"
 

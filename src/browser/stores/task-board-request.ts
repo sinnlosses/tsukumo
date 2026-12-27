@@ -23,7 +23,7 @@ type TaskBoardRequestState = {
   readonly request: TaskBoardRequest
   /** `opener` を渡すと、開いた時点のフォーカスの代わりにそれを戻り先に記録する（パレットが開く前の口）。 */
   readonly openList: (query: string, opener?: HTMLElement) => void
-  readonly openTask: (id: string, query: string, opener?: HTMLElement) => void
+  readonly openTask: (id: string, query: string) => void
   readonly close: () => void
 }
 
@@ -44,8 +44,8 @@ export const useTaskBoardRequest = create<TaskBoardRequestState>()((set) => {
     openList: (query, opener) => {
       open({ kind: "first" }, query, opener)
     },
-    openTask: (id, query, opener) => {
-      open({ kind: "task", id }, query, opener)
+    openTask: (id, query) => {
+      open({ kind: "task", id }, query)
     },
     close: () => {
       set({ request: { kind: "closed" } })

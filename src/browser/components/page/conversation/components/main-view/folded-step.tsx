@@ -44,7 +44,6 @@ export function FoldedStep(props: FoldedStepProps): ReactElement {
           setOpen(event.currentTarget.open)
         }}
         gap="block"
-        summaryTone="ink-quiet"
         summarySize="label"
         className={`${styles["main-step"]} ${styles["is-interim"]}`}
         summaryClassName={styles["step-heading"]}

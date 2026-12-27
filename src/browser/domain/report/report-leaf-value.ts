@@ -75,7 +75,7 @@ function withLeafValue(acc: BlocksFold, block: LeafComponent): BlocksFold {
   const counts = kind === undefined ? acc.counts : { ...acc.counts, [kind]: acc.counts[kind] + 1 }
   const gutterNotes = [
     ...(block.kind === "note" && block.tone === "memo" ? textNotes(MEMO_LABEL, block.text) : []),
-    ...asideNotes(block.aside),
+    ...textNotes("", block.aside),
   ]
   if (block.kind === "note" && block.tone === "memo" && acc.ownerIndex >= 0) {
     return {
@@ -103,10 +103,6 @@ function withLeafValue(acc: BlocksFold, block: LeafComponent): BlocksFold {
     counts,
     ownerIndex: acc.values.length,
   }
-}
-
-function asideNotes(aside: string): readonly LeafGutterNote[] {
-  return textNotes("", aside)
 }
 
 function textNotes(label: string, text: string): readonly LeafGutterNote[] {
