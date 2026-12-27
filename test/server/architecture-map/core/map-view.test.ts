@@ -4,15 +4,7 @@ import { parseArchitectureMap } from "../../../../src/server/architecture-map/co
 import { mapViewOf } from "../../../../src/server/architecture-map/core/map-view.ts"
 import type { ArchitectureMap } from "../../../../src/shared/architecture-map/architecture-map.ts"
 import type { MapReady, MapView } from "../../../../src/shared/architecture-map/map-view.ts"
-import { sampleLanedMap, sampleMap } from "../sample-map.ts"
-
-function loadedMap(): ArchitectureMap {
-  const parsed = parseArchitectureMap(JSON.stringify(sampleMap()))
-  if (parsed.kind !== "map") {
-    throw new Error("サンプルの地図が読めない")
-  }
-  return parsed.map
-}
+import { loadedMap, sampleLanedMap, sampleMap } from "../sample-map.ts"
 
 function viewOfLevel(level: 1 | 2 | 3): MapReady {
   const outcome = mapViewOf(loadedMap(), { kind: "level", level })

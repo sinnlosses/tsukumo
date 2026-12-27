@@ -4,12 +4,12 @@
 import { readFileSync } from "node:fs"
 
 /** `path` の JSONL を1行1値で読む。空行は飛ばす。 */
-export function readJsonLines(path: string): unknown[] {
+export function readJsonLines<T = unknown>(path: string): T[] {
   return readFileSync(path, "utf8")
     .trimEnd()
     .split("\n")
     .filter((line) => line.length > 0)
-    .map((line): unknown => JSON.parse(line))
+    .map((line): T => JSON.parse(line))
 }
 
 /** 読み戻した1行のキーの並び（オブジェクトでなければ空）。 */

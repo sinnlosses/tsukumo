@@ -6,6 +6,7 @@ import type { SessionEvent } from "../../../../../src/shared/session/session-eve
 import { reportDraft, reportEvent } from "../../../../fixture/report-event.ts"
 import {
   createReportReview,
+  finished,
   FINISHED,
   INVALID,
   noPlan,
@@ -25,13 +26,6 @@ const NOTED_REASONS = [
   "memo-without-owner",
   "a2ui-unreferenced-dropped",
 ]
-
-const finished = (toolUseId: string, isError: boolean): SessionEvent => ({
-  kind: "tool-finished",
-  toolUseId: checkedToolUseId(toolUseId),
-  content: isError ? "架空の失敗" : "ok",
-  isError,
-})
 
 const malformed = (toolUseId: string): SessionEvent => ({
   kind: "report-malformed",

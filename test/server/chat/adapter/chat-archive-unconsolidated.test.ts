@@ -1,4 +1,3 @@
-import { readFileSync } from "node:fs"
 import { join } from "node:path"
 
 import { describe, expect, it } from "vitest"
@@ -7,6 +6,8 @@ import { createChatArchive } from "../../../../src/server/chat/adapter/chat-arch
 import type { ChatArchive } from "../../../../src/server/chat/core/archive/chat-archive-port.ts"
 import type { ChatFoldPoint } from "../../../../src/server/core/chat-memory.ts"
 import { characterPackName } from "../../../fixture/character.ts"
+import { readJsonLines } from "../../../fixture/jsonl.ts"
+import { noonOn } from "../../../fixture/local-time.ts"
 import { useTempDir } from "../../../fixture/temp-dir.ts"
 
 const PACK = characterPackName("fictional-pack")
@@ -17,27 +18,6 @@ const dir = useTempDir("chat-archive")
 /** 書き込み先の親（本物の `~/.tsukumo/chat-archive` の代わり）。 */
 function root(): string {
   return join(dir(), "chat-archive")
-}
-
-/** ある日のローカル正午のエポックミリ秒（日をまたぐ心配をしない値）。 */
-function noonOn(year: number, month: number, day: number): number {
-  return Temporal.ZonedDateTime.from({
-    year,
-    month,
-    day,
-    hour: 12,
-    minute: 0,
-    second: 0,
-    timeZone: Temporal.Now.timeZoneId(),
-  }).epochMilliseconds
-}
-
-function readLines<T = unknown>(path: string): T[] {
-  return readFileSync(path, "utf8")
-    .trimEnd()
-    .split("\n")
-    .filter((line) => line.length > 0)
-    .map((line): T => JSON.parse(line))
 }
 
 describe("createChatArchive の unconsolidated", () => {
@@ -59,7 +39,7 @@ describe("createChatArchive の unconsolidated", () => {
 
   /** その日のファイルに書いた行の `at`（ISO）。 */
   function writtenAt(day: number): string {
-    const [record] = readLines<{ at: string }>(
+    const [record] = readJsonLines<{ at: string }>(
       join(root(), PACK, `2026-09-${String(day).padStart(2, "0")}.jsonl`),
     )
     if (record === undefined) {

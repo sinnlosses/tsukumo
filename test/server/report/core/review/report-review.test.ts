@@ -21,6 +21,7 @@ import { mermaid, reportDraftText } from "../../../../fixture/report-draft-block
 import { reportDraft, reportEvent } from "../../../../fixture/report-event.ts"
 import {
   createReportReview,
+  finished,
   FINISHED,
   INVALID,
   noPlan,
@@ -30,7 +31,6 @@ import {
   VALID,
 } from "../../../../fixture/report-review.ts"
 import { checkedTaskId } from "../../../../fixture/task-id.ts"
-import { checkedToolUseId } from "../../../../fixture/tool-use-id.ts"
 
 /** handler に届いた引数を、呼び出しをイベントに変える側と同じ形のイベントにする。 */
 const reportOfDraft = (toolUseId: string, draft: ReportDraft): ReportCalledEvent =>
@@ -42,12 +42,6 @@ const reportOfDraft = (toolUseId: string, draft: ReportDraft): ReportCalledEvent
     checks: draft.checks,
     workPlanClosing: draft.workPlanClosing,
   })
-const finished = (toolUseId: string, isError: boolean): SessionEvent => ({
-  kind: "tool-finished",
-  toolUseId: checkedToolUseId(toolUseId),
-  content: isError ? "架空の差し戻し" : "ok",
-  isError,
-})
 
 /** `report` を handler で通して描かせる（pass に呼び出しと結果を流す）。 */
 const draw = (review: ReportReview, toolUseId: string, draft: ReportDraft): void => {

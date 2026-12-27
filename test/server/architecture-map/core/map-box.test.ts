@@ -2,16 +2,7 @@ import { describe, expect, it } from "vitest"
 
 import { mapBoxIndexOf, mapBoxOf } from "../../../../src/server/architecture-map/core/map-box.ts"
 import { parseArchitectureMap } from "../../../../src/server/architecture-map/core/map-parse.ts"
-import type { ArchitectureMap } from "../../../../src/shared/architecture-map/architecture-map.ts"
-import { sampleMap } from "../sample-map.ts"
-
-function loadedMap(): ArchitectureMap {
-  const parsed = parseArchitectureMap(JSON.stringify(sampleMap()))
-  if (parsed.kind !== "map") {
-    throw new Error("サンプルの地図が読めない")
-  }
-  return parsed.map
-}
+import { loadedMap, sampleMap } from "../sample-map.ts"
 
 describe("mapBoxIndexOf", () => {
   it("大・中・小の全部が入り、親と別名が付く", () => {

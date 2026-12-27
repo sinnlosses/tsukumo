@@ -20,6 +20,7 @@ import {
   USAGE_REVIEW_REQUEST_TEXT,
   type UsageReviewFindings,
 } from "../../../../../src/shared/usage/usage-review.ts"
+import { collect } from "../../../../fixture/fake-driver.ts"
 import {
   EMPTY_FINDINGS_EXTRAS,
   FICTIONAL_PROPOSAL_DETAIL,
@@ -109,15 +110,6 @@ function ports(
   }
 }
 
-/** 流れたイベントを登録する口。 */
-function recorder(): {
-  readonly events: SessionEvent[]
-  readonly onEvent: (event: SessionEvent) => void
-} {
-  const events: SessionEvent[] = []
-  return { events, onEvent: (event) => events.push(event) }
-}
-
 describe("createUsageReviewRunner（見直し）", () => {
   it("始まり → フェーズ → 結果 → 終わりの順に流し、受け付けた結果をホームへ1回書く", async () => {
     const writePreviousUsageReview = vi.fn<UsageReviewRunnerPorts["writePreviousUsageReview"]>()
@@ -131,7 +123,7 @@ describe("createUsageReviewRunner（見直し）", () => {
         { writePreviousUsageReview },
       ),
     )
-    const { events, onEvent } = recorder()
+    const { events, onEvent } = collect()
 
     expect(runner.startReview(MODEL, onEvent)).toBe(true)
 
@@ -173,7 +165,7 @@ describe("createUsageReviewRunner（見直し）", () => {
         { readUsageProposalAdoptions: () => [adoption], removeUsageProposalAdoptions },
       ),
     )
-    const { events, onEvent } = recorder()
+    const { events, onEvent } = collect()
 
     runner.startReview(MODEL, onEvent)
 
@@ -192,7 +184,7 @@ describe("createUsageReviewRunner（見直し）", () => {
         }, hangingProposal),
       ),
     )
-    const { events, onEvent } = recorder()
+    const { events, onEvent } = collect()
 
     runner.startReview(MODEL, onEvent)
 
@@ -203,7 +195,7 @@ describe("createUsageReviewRunner（見直し）", () => {
 
   it("走っている間は見直しも提案の実行も断り、終わったあとはまた始められる", async () => {
     const runner = createUsageReviewRunner(ports(querySource(hangingReview, hangingProposal)))
-    const { events, onEvent } = recorder()
+    const { events, onEvent } = collect()
 
     expect(runner.startReview(MODEL, onEvent)).toBe(true)
     expect(runner.startReview(MODEL, onEvent)).toBe(false)
@@ -218,7 +210,7 @@ describe("createUsageReviewRunner（見直し）", () => {
     const runner = createUsageReviewRunner(
       ports(querySource(reviewWithResult, hangingProposal), { readContext: () => undefined }),
     )
-    const { events, onEvent } = recorder()
+    const { events, onEvent } = collect()
 
     expect(runner.startReview(MODEL, onEvent)).toBe(false)
     expect(runner.runProposal(PROPOSAL, MODEL, FINDINGS.days, onEvent)).toBe(false)
@@ -227,7 +219,7 @@ describe("createUsageReviewRunner（見直し）", () => {
 
   it("閉じると走っているものが止まり、以後は何も始めない", async () => {
     const runner = createUsageReviewRunner(ports(querySource(hangingReview, hangingProposal)))
-    const { events, onEvent } = recorder()
+    const { events, onEvent } = collect()
 
     runner.startReview(MODEL, onEvent)
     runner.close()
@@ -248,7 +240,7 @@ describe("createUsageReviewRunner（提案の実行）", () => {
         }),
       ),
     )
-    const { events, onEvent } = recorder()
+    const { events, onEvent } = collect()
 
     expect(runner.runProposal(PROPOSAL, MODEL, FINDINGS.days, onEvent)).toBe(true)
 
@@ -285,7 +277,7 @@ describe("createUsageReviewRunner（提案の実行と採用の記録）", () =>
         },
       }),
     )
-    const { events, onEvent } = recorder()
+    const { events, onEvent } = collect()
     runner.runProposal(proposal, MODEL, 14, onEvent)
     if (interrupt) {
       runner.interrupt()
@@ -374,8 +366,8 @@ describe("createUsageReviewRunner（疑似セッションの再生）", () => {
         { writePreviousUsageReview },
       ),
     )
-    const review = recorder()
-    const proposal = recorder()
+    const review = collect()
+    const proposal = collect()
 
     runner.startReview(MODEL, review.onEvent)
     await vi.waitFor(() => expect(review.events.at(-1)).toEqual({ kind: "usage-review-ended" }))

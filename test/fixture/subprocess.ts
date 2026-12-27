@@ -5,6 +5,7 @@
 // 全体を止めうる。非同期で待てば、詰まってもその1件がテストの時間切れで落ちて次へ進む。
 
 import { spawn } from "node:child_process"
+import process from "node:process"
 
 export type SubprocessResult = {
   /** 終了コード。シグナルで終わったときは `undefined`。 */
@@ -63,4 +64,14 @@ export async function runSubprocessOrThrow(
     )
   }
   return result.stdout
+}
+
+/** 起こしてすぐ終わったプロセスの pid（もう生きていない）。 */
+export async function endedPid(): Promise<number> {
+  return Number(
+    await runSubprocessOrThrow(process.execPath, [
+      "-e",
+      "process.stdout.write(String(process.pid))",
+    ]),
+  )
 }

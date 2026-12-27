@@ -10,16 +10,9 @@ import type {
   SessionEvent,
 } from "../../../../../src/shared/session/session-event.ts"
 import { reportEvent } from "../../../../fixture/report-event.ts"
+import { finished } from "../../../../fixture/report-review.ts"
 import { requestEvent } from "../../../../fixture/session-event.ts"
 import { checkedSessionId } from "../../../../fixture/session-id.ts"
-import { checkedToolUseId } from "../../../../fixture/tool-use-id.ts"
-
-const finished = (toolUseId: string, isError: boolean): SessionEvent => ({
-  kind: "tool-finished",
-  toolUseId: checkedToolUseId(toolUseId),
-  content: isError ? "架空の差し戻し" : "ok",
-  isError,
-})
 
 /** 渡した欄だけを `argumentChars.fields` に載せた `report`。 */
 const called = (
@@ -43,6 +36,15 @@ const CHECK = {
   detail: "",
   howToVerify: "",
 } as const
+
+type Part = ReportCalledEvent["components"][number]
+type RootProps = Partial<
+  Omit<Extract<Part, { readonly component: "Report" }>, "id" | "component" | "children">
+>
+
+/** 節 `s1` を1つだけ持つ根の部品。 */
+const rootWith = (props: RootProps) =>
+  ({ id: "root", component: "Report", children: ["s1"], ...props }) satisfies Part
 
 const REJECTED = called(
   "toolu_r1",
@@ -273,13 +275,6 @@ describe("ReportInheritance", () => {
       fold: "",
       aside: "",
     } as const
-    const rootWith = (props: { readonly figure?: string; readonly workDone?: string }) =>
-      ({
-        id: "root",
-        component: "Report",
-        children: ["s1"],
-        ...props,
-      }) satisfies ReportCalledEvent["components"][number]
     const SECTION = {
       id: "s1",
       component: "Section",
@@ -355,13 +350,6 @@ describe("ReportInheritance", () => {
 
   describe("根の keyFigureConditions", () => {
     const CONDITIONS = { runs: 10, subject: "架空の起動", method: "架空の手段" }
-    const rootWith = (props: { readonly keyFigureConditions?: typeof CONDITIONS }) =>
-      ({
-        id: "root",
-        component: "Report",
-        children: ["s1"],
-        ...props,
-      }) satisfies ReportCalledEvent["components"][number]
     const SECTION = {
       id: "s1",
       component: "Section",
@@ -402,10 +390,6 @@ describe("ReportInheritance", () => {
   })
 
   describe("本文を渡して根の欄を省いた出し直し", () => {
-    type Part = ReportCalledEvent["components"][number]
-    type RootProps = Partial<
-      Omit<Extract<Part, { readonly component: "Report" }>, "id" | "component" | "children">
-    >
     const PARTS = [
       { id: "s1", component: "Section", heading: "架空の節", children: ["p"] },
       { id: "p", component: "Paragraph", text: "架空の文。", fold: "", aside: "" },
@@ -420,7 +404,7 @@ describe("ReportInheritance", () => {
       aside: "",
     } as const satisfies Part
     const withRoot = (props: RootProps, parts: readonly Part[] = PARTS): readonly Part[] => [
-      { id: "root", component: "Report", children: ["s1"], ...props },
+      rootWith(props),
       ...parts,
     ]
 

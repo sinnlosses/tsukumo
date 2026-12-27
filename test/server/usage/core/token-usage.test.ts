@@ -13,34 +13,14 @@ import { applySessionEvent } from "../../../../src/shared/session/session-fold.t
 import { INITIAL_SESSION_STATE } from "../../../../src/shared/session/session-state.ts"
 import { NO_DELEGATED_RANGE } from "../../../../src/shared/session/work-plan.ts"
 import type { ModelTokenUsage, TurnUsageScope } from "../../../../src/shared/usage/token-usage.ts"
-import { requestEvent } from "../../../fixture/session-event.ts"
+import { requestEvent, sessionInfoEvent } from "../../../fixture/session-event.ts"
 import { checkedSessionId } from "../../../fixture/session-id.ts"
+import { usage } from "../../../fixture/token-usage.ts"
 import { checkedOptionalToolUseId, checkedToolUseId } from "../../../fixture/tool-use-id.ts"
-
-function usage(model: string, input: number, output: number, cost: number): ModelTokenUsage {
-  return {
-    model,
-    inputTokens: input,
-    outputTokens: output,
-    thinkingTokens: 0,
-    cacheReadInputTokens: 0,
-    cacheCreationInputTokens: 0,
-    costUsd: cost,
-  }
-}
 
 const STARTED_STATE = applySessionEvent(
   INITIAL_SESSION_STATE,
-  {
-    kind: "session-info",
-    sessionId: checkedSessionId("fictional-session"),
-    model: undefined,
-    permissionMode: undefined,
-    slashCommands: [],
-    terminalSlashCommands: [],
-    skillNames: [],
-    agentNames: [],
-  },
+  sessionInfoEvent({ sessionId: checkedSessionId("fictional-session") }),
   0,
 )
 

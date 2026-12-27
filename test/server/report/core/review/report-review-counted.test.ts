@@ -2,8 +2,7 @@ import { describe, expect, expectTypeOf, it } from "vitest"
 
 import type { REPORT_REJECTION_MODES } from "../../../../../src/server/report/core/rules/rejection-mode.ts"
 import { reportDraft, reportEvent } from "../../../../fixture/report-event.ts"
-import { createReportReview, noPlan } from "../../../../fixture/report-review.ts"
-import { checkedToolUseId } from "../../../../fixture/tool-use-id.ts"
+import { createReportReview, finished, noPlan } from "../../../../fixture/report-review.ts"
 
 type CountedReason =
   | "long-first-sentence"
@@ -60,12 +59,7 @@ describe("本番の表で数えるだけの条", () => {
         components: unordered.components,
       }),
     )
-    const passed = review.pass({
-      kind: "tool-finished",
-      toolUseId: checkedToolUseId("toolu_r1"),
-      content: "ok",
-      isError: false,
-    })
+    const passed = review.pass(finished("toolu_r1", false))
 
     const drawn = passed[0]
     expect(drawn).toMatchObject({ kind: "report" })
@@ -101,12 +95,7 @@ describe("本番の表で数えるだけの条", () => {
         workPlanClosing: contradicting.workPlanClosing,
       }),
     )
-    const passed = review.pass({
-      kind: "tool-finished",
-      toolUseId: checkedToolUseId("toolu_c1"),
-      content: "ok",
-      isError: false,
-    })
+    const passed = review.pass(finished("toolu_c1", false))
 
     expect(passed.at(-1)).toMatchObject({
       kind: "report-counted",
@@ -134,12 +123,7 @@ describe("本番の表で数えるだけの条", () => {
 
     expect(review.judge({ ...base, components })).toEqual({ kind: "accepted" })
     review.pass(reportEvent({ toolUseId: "toolu_r2", conclusion: base.conclusion, components }))
-    const passed = review.pass({
-      kind: "tool-finished",
-      toolUseId: checkedToolUseId("toolu_r2"),
-      content: "ok",
-      isError: false,
-    })
+    const passed = review.pass(finished("toolu_r2", false))
 
     const drawn = passed[0]
     expect(drawn).toMatchObject({ kind: "report", conclusion: "架空の結論。" })
@@ -200,12 +184,7 @@ describe("本番の表で数えるだけの条", () => {
         workPlanClosing: draft.workPlanClosing,
       }),
     )
-    const passed = review.pass({
-      kind: "tool-finished",
-      toolUseId: checkedToolUseId("toolu_c3"),
-      content: "ok",
-      isError: false,
-    })
+    const passed = review.pass(finished("toolu_c3", false))
 
     expect(passed.at(-1)).toMatchObject({
       kind: "report-counted",
@@ -237,12 +216,7 @@ describe("本番の表で数えるだけの条", () => {
         workPlanClosing: draft.workPlanClosing,
       }),
     )
-    const passed = review.pass({
-      kind: "tool-finished",
-      toolUseId: checkedToolUseId("toolu_c2"),
-      content: "ok",
-      isError: false,
-    })
+    const passed = review.pass(finished("toolu_c2", false))
 
     expect(passed.at(-1)).toMatchObject({
       kind: "report-counted",

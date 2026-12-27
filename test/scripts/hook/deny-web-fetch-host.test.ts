@@ -1,12 +1,12 @@
 // WebFetch の入口が、サブエージェントの許可リストの外のホストを log-only で記録することを、スクリプトを起こして確かめる。
 // 記録にはホスト名だけが残り、URL のパス・クエリ・フラグメントは残らない。記録は一時の git リポジトリの共有の git dir に置かれる。
 
-import { readdirSync, readFileSync } from "node:fs"
-import { join, resolve } from "node:path"
+import { resolve } from "node:path"
 import process from "node:process"
 
 import { beforeEach, describe, expect, test } from "vitest"
 
+import { readDenialLines } from "../../fixture/hook-denial.ts"
 import { runSubprocess } from "../../fixture/subprocess.ts"
 import { useTempDir } from "../../fixture/temp-dir.ts"
 
@@ -28,7 +28,7 @@ describe("WebFetch の入口", () => {
     expect(result.stdout).toBe("")
     expect(result.stderr).toBe("")
 
-    const [line, ...rest] = readDenialLines()
+    const [line, ...rest] = readDenialLines(repoDir)
     expect(rest).toEqual([])
     expect(line).not.toContain("fictional-path")
     expect(line).not.toContain("secret=1")
@@ -59,7 +59,7 @@ describe("WebFetch の入口", () => {
   ])("%s は止めずに記録しない", async (_name, input) => {
     const result = await runHook(input)
     expect(result.exitCode).toBe(0)
-    expect(readDenialLines()).toEqual([])
+    expect(readDenialLines(repoDir)).toEqual([])
   })
 })
 
@@ -79,17 +79,4 @@ function runHook(input: string) {
     env: { ...process.env, CLAUDE_PROJECT_DIR: repoDir, TSUKUMO_HOOK_DENIAL_RECORD: "on" },
     input,
   })
-}
-
-function readDenialLines(): readonly string[] {
-  const directory = join(repoDir, ".git", "hook-denials")
-  try {
-    return readdirSync(directory).flatMap((name) =>
-      readFileSync(join(directory, name), "utf8")
-        .split("\n")
-        .filter((line) => line !== ""),
-    )
-  } catch {
-    return []
-  }
 }

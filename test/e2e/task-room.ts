@@ -220,10 +220,9 @@ export async function openTaskListRoomWithRunningTask(
 export async function openReportTaskRoom(
   run: ScenarioRun,
   scenario: string,
-  scene: string,
   domRoots: readonly DomRootName[],
 ): Promise<ScenarioRoom> {
-  const room = await run.open({ scenario, scene, viewport: "wide", domRoots })
+  const room = await run.open({ scenario, scene: scenario, viewport: "wide", domRoots })
   await room.waitForEvent("turn-finished")
   await placeTasks(room, [
     task("t-001", "架空のタスク（一覧の先頭）", "todo"),

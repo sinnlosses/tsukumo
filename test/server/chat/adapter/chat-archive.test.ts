@@ -1,4 +1,4 @@
-import { mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs"
+import { mkdirSync, readdirSync, writeFileSync } from "node:fs"
 import { join } from "node:path"
 
 import { describe, expect, it } from "vitest"
@@ -6,6 +6,8 @@ import { describe, expect, it } from "vitest"
 import { createChatArchive } from "../../../../src/server/chat/adapter/chat-archive.ts"
 import type { ChatReadbackLimits } from "../../../../src/server/chat/core/archive/chat-archive-port.ts"
 import { characterPackName } from "../../../fixture/character.ts"
+import { readJsonLines } from "../../../fixture/jsonl.ts"
+import { noonOn } from "../../../fixture/local-time.ts"
 import { useTempDir } from "../../../fixture/temp-dir.ts"
 
 const PACK = characterPackName("fictional-pack")
@@ -20,27 +22,6 @@ const dir = useTempDir("chat-archive")
 /** 書き込み先の親（本物の `~/.tsukumo/chat-archive` の代わり）。 */
 function root(): string {
   return join(dir(), "chat-archive")
-}
-
-/** ある日のローカル正午のエポックミリ秒（日をまたぐ心配をしない値）。 */
-function noonOn(year: number, month: number, day: number): number {
-  return Temporal.ZonedDateTime.from({
-    year,
-    month,
-    day,
-    hour: 12,
-    minute: 0,
-    second: 0,
-    timeZone: Temporal.Now.timeZoneId(),
-  }).epochMilliseconds
-}
-
-function readLines<T = unknown>(path: string): T[] {
-  return readFileSync(path, "utf8")
-    .trimEnd()
-    .split("\n")
-    .filter((line) => line.length > 0)
-    .map((line): T => JSON.parse(line))
 }
 
 describe("createChatArchive", () => {
@@ -65,7 +46,9 @@ describe("createChatArchive", () => {
       imageFiles: [],
     })
 
-    const [record, withImages] = readLines<{ at: string }>(join(root(), PACK, "2026-09-21.jsonl"))
+    const [record, withImages] = readJsonLines<{ at: string }>(
+      join(root(), PACK, "2026-09-21.jsonl"),
+    )
     expect(record).toMatchObject({
       v: 2,
       pack: PACK,
@@ -110,7 +93,7 @@ describe("createChatArchive", () => {
       project: FICTIONAL_PROJECT,
     })
 
-    const records = readLines(join(root(), PACK, "2026-09-21.jsonl"))
+    const records = readJsonLines(join(root(), PACK, "2026-09-21.jsonl"))
     expect(records).toEqual([
       expect.objectContaining({
         v: 2,
@@ -161,8 +144,8 @@ describe("createChatArchive", () => {
       imageFiles: [],
     })
 
-    expect(readLines(join(root(), PACK_A, "2026-09-21.jsonl"))).toHaveLength(1)
-    expect(readLines(join(root(), PACK_B, "2026-09-21.jsonl"))).toHaveLength(1)
+    expect(readJsonLines(join(root(), PACK_A, "2026-09-21.jsonl"))).toHaveLength(1)
+    expect(readJsonLines(join(root(), PACK_B, "2026-09-21.jsonl"))).toHaveLength(1)
     expect(
       chatArchive.readRecent(PACK_A, { recentBytes: 1024 }).map((entry) => entry.text),
     ).toEqual(["pack-a の依頼"])
@@ -195,11 +178,10 @@ describe("createChatArchive", () => {
   })
 
   it("書けなくても例外を投げない", () => {
-    // パックの保存先になるはずのパスに、先にファイルを置いておく（ディレクトリを作れなくする）。
+    // 日付ファイルになるはずのパスに、先にディレクトリを置いておく（書けなくする）。
     mkdirSync(root(), { recursive: true })
     const blocked = join(root(), PACK)
     mkdirSync(blocked)
-    // ディレクトリのはずの場所と衝突させる: 日付ファイルの保存先をファイルにしておく。
     const asFile = join(blocked, "2026-09-21.jsonl")
     mkdirSync(asFile) // ファイルの代わりにディレクトリを置き、appendFileSync を失敗させる。
 

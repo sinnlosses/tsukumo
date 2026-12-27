@@ -9,21 +9,17 @@ import {
   type CallReview,
   createCallReview,
 } from "../../../../../src/server/session-driver/core/call-review.ts"
-import { toSessionEvents } from "../../../../../src/server/session-driver/core/message/sdk-message.ts"
 import type { ReportCalledEvent } from "../../../../../src/shared/session/session-event.ts"
 import { reportInput } from "../../../../fixture/a2ui-report.ts"
-import { callTool } from "../../../../fixture/mcp-server.ts"
 import { REJECTION_PHRASE } from "../../../../fixture/report-review.ts"
-import { assistantMessage, REPORT_TOOL_FULL_NAME } from "../../../../fixture/sdk-message.ts"
 import {
   CLOSING,
   FIGURE,
   REMAINING,
   SESSION_SUMMARY,
   WAITING_LINE,
-  workServer,
 } from "../../../../fixture/sdk-tool.ts"
-import { checkedToolUseId } from "../../../../fixture/tool-use-id.ts"
+import { reviewedReportCall } from "./sdk-report-tool-a2ui-harness.ts"
 
 const COMPLETE = {
   conclusion: ["架空の結論"],
@@ -71,19 +67,7 @@ function session() {
   async function callInput(input: { readonly components: readonly unknown[] }) {
     count += 1
     const toolUseId = `toolu_r${String(count)}`
-    const converted = toSessionEvents(
-      assistantMessage([{ type: "tool_use", id: toolUseId, name: REPORT_TOOL_FULL_NAME, input }]),
-      ["default"],
-    )
-    const before = converted.flatMap((event) => review.pass(event))
-    const reply = await callTool(workServer([], titles, review), "report", input)
-    const after = review.pass({
-      kind: "tool-finished",
-      toolUseId: checkedToolUseId(toolUseId),
-      content: reply.text,
-      isError: reply.isError,
-    })
-    const events = [...before, ...after]
+    const { reply, events } = await reviewedReportCall(review, titles, toolUseId, input)
     const drawn = events.find((event): event is ReportCalledEvent => event.kind === "report")
     const countedReasons = events.flatMap((event) =>
       event.kind === "report-counted" ? event.reasons : [],

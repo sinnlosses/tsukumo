@@ -3,22 +3,12 @@
 import { describe, expect, it } from "vitest"
 
 import { createCallReview } from "../../../../../src/server/session-driver/core/call-review.ts"
-import { toSessionEvents } from "../../../../../src/server/session-driver/core/message/sdk-message.ts"
 import { reportOutline } from "../../../../../src/shared/report/report-outline.ts"
 import type { ReportCalledEvent } from "../../../../../src/shared/session/session-event.ts"
 import { reportInput } from "../../../../fixture/a2ui-report.ts"
-import { callTool } from "../../../../fixture/mcp-server.ts"
-import { assistantMessage, REPORT_TOOL_FULL_NAME } from "../../../../fixture/sdk-message.ts"
-import {
-  CLOSING,
-  REMAINING,
-  SESSION_SUMMARY,
-  WAITING_LINE,
-  WORK_MODE,
-  workServer,
-} from "../../../../fixture/sdk-tool.ts"
+import { CLOSING, REMAINING, SESSION_SUMMARY, WAITING_LINE } from "../../../../fixture/sdk-tool.ts"
 import { staticOf } from "../../../../fixture/static-component-list.ts"
-import { checkedToolUseId } from "../../../../fixture/tool-use-id.ts"
+import { reviewedReportCall } from "./sdk-report-tool-a2ui-harness.ts"
 
 const GRAPH = {
   kind: "taskGraph",
@@ -42,23 +32,10 @@ async function callWithFigure(figure: typeof GRAPH) {
     sessionRemaining: REMAINING,
     figure,
   })
-  const converted = toSessionEvents(
-    assistantMessage([{ type: "tool_use", id: toolUseId, name: REPORT_TOOL_FULL_NAME, input }]),
-    ["default"],
-  )
-  const before = converted.flatMap((event) => review.pass(event))
-  const reply = await callTool(workServer([], [], review, [], WORK_MODE), "report", input)
-  const after = review.pass({
-    kind: "tool-finished",
-    toolUseId: checkedToolUseId(toolUseId),
-    content: reply.text,
-    isError: reply.isError,
-  })
+  const { reply, events } = await reviewedReportCall(review, [], toolUseId, input)
   return {
     reply,
-    drawn: [...before, ...after].find(
-      (event): event is ReportCalledEvent => event.kind === "report",
-    ),
+    drawn: events.find((event): event is ReportCalledEvent => event.kind === "report"),
   }
 }
 

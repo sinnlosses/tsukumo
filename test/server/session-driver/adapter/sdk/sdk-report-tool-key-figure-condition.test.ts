@@ -3,11 +3,8 @@
 import { describe, expect, it } from "vitest"
 
 import { createCallReview } from "../../../../../src/server/session-driver/core/call-review.ts"
-import { toSessionEvents } from "../../../../../src/server/session-driver/core/message/sdk-message.ts"
 import type { ReportCalledEvent } from "../../../../../src/shared/session/session-event.ts"
 import { callReport, reportInput } from "../../../../fixture/a2ui-report.ts"
-import { callTool } from "../../../../fixture/mcp-server.ts"
-import { assistantMessage, REPORT_TOOL_FULL_NAME } from "../../../../fixture/sdk-message.ts"
 import {
   CLOSING,
   FIGURE,
@@ -16,7 +13,7 @@ import {
   WAITING_LINE,
   workServer,
 } from "../../../../fixture/sdk-tool.ts"
-import { checkedToolUseId } from "../../../../fixture/tool-use-id.ts"
+import { reviewedReportCall } from "./sdk-report-tool-a2ui-harness.ts"
 
 const COMPLETE = {
   conclusion: ["架空の結論"],
@@ -141,20 +138,8 @@ async function reportCall(
   id: string,
   fields: Readonly<Record<string, unknown>>,
 ) {
-  const input = reportInput(fields)
-  const converted = toSessionEvents(
-    assistantMessage([{ type: "tool_use", id, name: REPORT_TOOL_FULL_NAME, input }]),
-    ["default"],
-  )
-  const before = converted.flatMap((event) => review.pass(event))
-  const reply = await callTool(workServer([], [], review), "report", input)
-  const after = review.pass({
-    kind: "tool-finished",
-    toolUseId: checkedToolUseId(id),
-    content: reply.text,
-    isError: reply.isError,
-  })
-  const event = [...before, ...after].find(
+  const { reply, events } = await reviewedReportCall(review, [], id, reportInput(fields))
+  const event = events.find(
     (candidate): candidate is ReportCalledEvent => candidate.kind === "report",
   )
   return { reply, event }

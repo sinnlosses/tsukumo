@@ -5,12 +5,12 @@
 // 入力の形（`agent_id`・`tool_input.run_in_background`）は、この hook を実機で起こして
 // 記録した形に合わせている。
 
-import { readdirSync, readFileSync } from "node:fs"
-import { join, resolve } from "node:path"
+import { resolve } from "node:path"
 import process from "node:process"
 
 import { beforeEach, describe, expect, test } from "vitest"
 
+import { readDenialLines } from "../../fixture/hook-denial.ts"
 import { runSubprocess } from "../../fixture/subprocess.ts"
 import { useTempDir } from "../../fixture/temp-dir.ts"
 
@@ -30,7 +30,7 @@ describe("委譲先のバックグラウンドの tw verify を記録だけす�
     const result = await runHook("tw verify", { fromSubagent: true, runInBackground: true })
     expect(result.exitCode).toBe(0)
     expect(result.stderr).toBe("")
-    const [line, ...rest] = readDenialLines()
+    const [line, ...rest] = readDenialLines(repoDir)
     expect(rest).toEqual([])
     expect(JSON.parse(line ?? "")).toMatchObject({
       hook: "deny-background-verify",
@@ -43,13 +43,13 @@ describe("委譲先のバックグラウンドの tw verify を記録だけす�
   test("委譲先の前景の tw verify は記録しない", async () => {
     const result = await runHook("tw verify", { fromSubagent: true, runInBackground: false })
     expect(result.exitCode).toBe(0)
-    expect(readDenialLines()).toEqual([])
+    expect(readDenialLines(repoDir)).toEqual([])
   })
 
   test("メインのバックグラウンドの tw verify は記録しない", async () => {
     const result = await runHook("tw verify", { fromSubagent: false, runInBackground: true })
     expect(result.exitCode).toBe(0)
-    expect(readDenialLines()).toEqual([])
+    expect(readDenialLines(repoDir)).toEqual([])
   })
 })
 
@@ -68,19 +68,4 @@ function runHook(
     env: { ...process.env, CLAUDE_PROJECT_DIR: repoDir, TSUKUMO_HOOK_DENIAL_RECORD: "on" },
     input,
   })
-}
-
-function readDenialLines(): string[] {
-  const dir = join(repoDir, ".git", "hook-denials")
-  let files: string[] = []
-  try {
-    files = readdirSync(dir)
-  } catch {
-    return []
-  }
-  return files.flatMap((file) =>
-    readFileSync(join(dir, file), "utf8")
-      .split("\n")
-      .filter((line) => line !== ""),
-  )
 }

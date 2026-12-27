@@ -107,7 +107,7 @@ DOM 要素の instanceof に絞れない、性質の違う `as` が `test/` の�
   `JSON.parse(line)` の戻り値を `unknown` として扱いたいだけなら
   `(line): unknown => JSON.parse(line)`、`readonly` なタプルを `readonly string[]` として
   扱いたいだけなら `const xs: readonly string[] = TUPLE` のように、代入先に注釈を置けば
-  キャストなしで済む（`test/server/chat/adapter/chat-archive.test.ts` の `readLines` を
+  キャストなしで済む（`test/fixture/jsonl.ts` の `readJsonLines` を
   ジェネリックにした例、`test/architecture/server-feature.test.ts` の `flatMap` のコールバックに戻り値の
   注釈を付けた例など）
 - **構造が合わないだけなら、実際に合う値を作る。** `getBoundingClientRect` の戻り値を

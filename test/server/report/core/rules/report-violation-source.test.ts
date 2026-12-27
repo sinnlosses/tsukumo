@@ -18,6 +18,16 @@ type Side = {
 }
 type CompareLeaf = Extract<ReportOutlineLeaf, { readonly component: "Compare" }>
 
+const graph = (source: string): LeafComponent => ({
+  kind: "graph",
+  title: "",
+  direction: "TD",
+  legend: [],
+  source,
+  fold: "",
+  aside: "",
+})
+
 describe("reportViolations", () => {
   describe("mermaid は規約の2種だけ", () => {
     it("2種は違反にしない", () => {
@@ -38,16 +48,7 @@ describe("reportViolations", () => {
       )
       expect(flowcharts).toEqual([{ kind: "unknown-mermaid", count: 2 }])
       expect(reportRejectionText(flowcharts)).toContain("`-->` は読めない")
-      const graph: LeafComponent = {
-        kind: "graph",
-        title: "",
-        direction: "TD",
-        legend: [],
-        source: "架空",
-        fold: "",
-        aside: "",
-      }
-      expect(kinds(draft([graph]))).toEqual([])
+      expect(kinds(draft([graph("架空")]))).toEqual([])
     })
 
     it("前後の Compare の mermaid の側も数える", () => {
@@ -114,15 +115,6 @@ describe("reportViolations", () => {
     })
 
     it("graph の source に読めない行があれば broken-graph にし、位置だけで書き手の行は持たない", () => {
-      const graph = (source: string): LeafComponent => ({
-        kind: "graph",
-        title: "",
-        direction: "TD",
-        legend: [],
-        source,
-        fold: "",
-        aside: "",
-      })
       const violations = reportViolations(
         draft([
           graph("A -> B: 語"),
@@ -151,15 +143,6 @@ describe("reportViolations", () => {
     })
 
     it("箱が1つも無い graph は broken-graph の1か所で差し戻し、mermaid の記法は読み替えて数える", () => {
-      const graph = (source: string): LeafComponent => ({
-        kind: "graph",
-        title: "",
-        direction: "TD",
-        legend: [],
-        source,
-        fold: "",
-        aside: "",
-      })
       expect(
         reportViolations(draft([graph("\n"), graph("a[始点] -->|渡す| b[終点]\nb --> a")])),
       ).toEqual([

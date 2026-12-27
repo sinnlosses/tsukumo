@@ -1,13 +1,14 @@
 // hook の拒否の記録と集計の契約を、スクリプトを実際に起こして確かめる。
 // 記録は一時の git リポジトリの共有の git dir に置かれる。
 
-import { mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs"
+import { mkdirSync, rmSync, writeFileSync } from "node:fs"
 import { join, resolve } from "node:path"
 import process from "node:process"
 
 import { beforeEach, describe, expect, test } from "vitest"
 
 import { BASH_GUARD_HOOKS } from "../../../../scripts/hook/lib/bash-denial.ts"
+import { readDenialLines } from "../../../fixture/hook-denial.ts"
 import { runSubprocess } from "../../../fixture/subprocess.ts"
 import { useTempDir } from "../../../fixture/temp-dir.ts"
 
@@ -27,7 +28,7 @@ describe("拒否の記録", () => {
     const result = await runBashHook(call)
     expect(result.exitCode).toBe(2)
 
-    const [line, ...rest] = readDenialLines()
+    const [line, ...rest] = readDenialLines(repoDir)
     expect(rest).toEqual([])
     expect(Object.keys(JSON.parse(line ?? "")).toSorted()).toEqual(["actor", "at", "hook", "rule"])
     expect(JSON.parse(line ?? "")).toMatchObject({
@@ -40,7 +41,7 @@ describe("拒否の記録", () => {
   test("拒まない呼び出しでは増えない", async () => {
     expect((await runBashHook({ command: "kill 123" })).exitCode).toBe(0)
     expect((await runBashHook({ command: "sed -n 1p notes.txt" })).exitCode).toBe(0)
-    expect(readDenialLines()).toEqual([])
+    expect(readDenialLines(repoDir)).toEqual([])
   })
 
   test("保存先に書けなくても、終了コードと stderr は書けるときと同じ", async () => {
@@ -63,7 +64,7 @@ describe("log-only の hook", () => {
     expect(result.exitCode).toBe(0)
     expect(result.stderr).toBe("")
 
-    const [line, ...rest] = readDenialLines()
+    const [line, ...rest] = readDenialLines(repoDir)
     expect(rest).toEqual([])
     expect(JSON.parse(line ?? "")).toMatchObject({
       hook: "deny-broad-kill",
@@ -89,7 +90,7 @@ describe("log-only の hook", () => {
       const result = await runBashHook({ command })
       expect(result.exitCode).toBe(0)
       expect(result.stderr).toBe("")
-      expect(JSON.parse(readDenialLines()[0] ?? "")).toMatchObject({
+      expect(JSON.parse(readDenialLines(repoDir)[0] ?? "")).toMatchObject({
         hook: "deny-sed-in-place",
         rule,
         mode: "log-only",
@@ -100,7 +101,7 @@ describe("log-only の hook", () => {
   test("deny-sed-in-place でも、作業ツリーの中と確定した書き込みは拒む", async () => {
     const result = await runBashHook({ command: "sed -i s/a/b/ notes.txt" })
     expect(result.exitCode).toBe(2)
-    expect(JSON.parse(readDenialLines()[0] ?? "")).not.toHaveProperty("mode")
+    expect(JSON.parse(readDenialLines(repoDir)[0] ?? "")).not.toHaveProperty("mode")
   })
 
   test("再生で拒むはずだった形が一覧に出て、集計の拒否の回数には数えない", async () => {
@@ -249,13 +250,12 @@ function writeDenialLines(month: string, lines: readonly object[]): void {
 type Call = {
   readonly command: string
   readonly agent?: boolean
-  readonly background?: boolean
 }
 
 function runBashHook(call: Call, extraEnv: Record<string, string> = {}) {
   const input = JSON.stringify({
     tool_name: "Bash",
-    tool_input: { command: call.command, run_in_background: call.background === true },
+    tool_input: { command: call.command, run_in_background: false },
     cwd: repoDir,
     ...(call.agent === true ? { agent_id: "subagent-1" } : {}),
   })
@@ -274,17 +274,4 @@ function runHook(args: readonly string[], input: string, extraEnv: Record<string
     },
     input,
   })
-}
-
-function readDenialLines(): readonly string[] {
-  const directory = join(repoDir, ".git", "hook-denials")
-  try {
-    return readdirSync(directory).flatMap((name) =>
-      readFileSync(join(directory, name), "utf8")
-        .split("\n")
-        .filter((line) => line !== ""),
-    )
-  } catch {
-    return []
-  }
 }

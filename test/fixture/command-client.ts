@@ -41,6 +41,19 @@ export function createServerClient(ports: ServerRouterPorts) {
   return createRouterClient(createServerRouter(ports), { context: GRANTED_CONTEXT })
 }
 
+/** 手続きの呼び出しを待ち、断られたらその理由を、通れば「受け付けた」を返す。 */
+export async function refusalReasonOf(pending: Promise<unknown>): Promise<unknown> {
+  try {
+    await pending
+  } catch (error) {
+    if (error instanceof ORPCError && error.code === "REFUSED" && isPlainObject(error.data)) {
+      return error.data["reason"]
+    }
+    throw error
+  }
+  return "受け付けた"
+}
+
 /**
  * 断られた手続き（契約に書いた `REFUSED`）を `{ ok: false, reason }` に畳む（それ以外の失敗は
  * テストの誤りなので投げ直す）。

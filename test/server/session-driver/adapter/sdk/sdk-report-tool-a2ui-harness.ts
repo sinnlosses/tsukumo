@@ -52,7 +52,29 @@ export const VALID = [
   paragraph("p", "架空の本文。"),
 ]
 
-/** 本物の駆動と同じ並び（変換 → handler → 結果）で、1 つのセッションに `report` を呼んでいく口。 */
+/** 本物の駆動と同じ並び（変換 → handler → 結果）で `report` を 1 回呼び、tool の返事と `review` が流したイベントを返す。 */
+export async function reviewedReportCall(
+  review: CallReview,
+  titles: string[],
+  toolUseId: string,
+  input: Readonly<Record<string, unknown>>,
+) {
+  const converted = toSessionEvents(
+    assistantMessage([{ type: "tool_use", id: toolUseId, name: REPORT_TOOL_FULL_NAME, input }]),
+    ["default"],
+  )
+  const before = converted.flatMap((event) => review.pass(event))
+  const reply = await callTool(workServer([], titles, review, [], WORK_MODE), "report", input)
+  const after = review.pass({
+    kind: "tool-finished",
+    toolUseId: checkedToolUseId(toolUseId),
+    content: reply.text,
+    isError: reply.isError,
+  })
+  return { reply, events: [...before, ...after] }
+}
+
+/** {@link reviewedReportCall} を 1 つのセッションに続けて呼んでいく口。 */
 export function session() {
   const inner = createCallReview()
   const drafts: ReportDraft[] = []
@@ -69,20 +91,7 @@ export function session() {
     call: async (components: readonly unknown[]) => {
       count += 1
       const toolUseId = `toolu_a${String(count)}`
-      const input = { components }
-      const converted = toSessionEvents(
-        assistantMessage([{ type: "tool_use", id: toolUseId, name: REPORT_TOOL_FULL_NAME, input }]),
-        ["default"],
-      )
-      const before = converted.flatMap((event) => review.pass(event))
-      const reply = await callTool(workServer([], [], review, [], WORK_MODE), "report", input)
-      const after = review.pass({
-        kind: "tool-finished",
-        toolUseId: checkedToolUseId(toolUseId),
-        content: reply.text,
-        isError: reply.isError,
-      })
-      const events = [...before, ...after]
+      const { reply, events } = await reviewedReportCall(review, [], toolUseId, { components })
       return {
         reply,
         drawn: events.find((event): event is ReportCalledEvent => event.kind === "report"),

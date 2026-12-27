@@ -15,22 +15,13 @@ import {
 import { parseWorkPlan } from "../../../../../src/shared/session/work-plan.ts"
 import { LANE_PLAN, laneOf } from "../../../../fixture/lane.ts"
 import { reportOfDrawn } from "../../../../fixture/report-event.ts"
-import { requestEvent } from "../../../../fixture/session-event.ts"
+import { requestEvent, sessionInfoEvent } from "../../../../fixture/session-event.ts"
 import { checkedSessionId } from "../../../../fixture/session-id.ts"
 
 /** 依頼の文面に入れる目印。記録の行に出てはいけない。 */
 const REQUEST_MARK = "架空の依頼の目印・青い傘"
 
-const SESSION_INFO: SessionEvent = {
-  kind: "session-info",
-  sessionId: checkedSessionId("claude-session-1"),
-  model: undefined,
-  permissionMode: undefined,
-  slashCommands: [],
-  terminalSlashCommands: [],
-  skillNames: [],
-  agentNames: [],
-}
+const SESSION_INFO = sessionInfoEvent({ sessionId: checkedSessionId("claude-session-1") })
 
 const REQUEST = requestEvent(REQUEST_MARK)
 const COMPLETED: SessionEvent = {

@@ -12,7 +12,7 @@ import {
   readServerStanding,
 } from "../../../../src/server/resident/adapter/server-location-file.ts"
 import type { ServerLocation } from "../../../../src/server/resident/core/server-standing.ts"
-import { runSubprocessOrThrow } from "../../../fixture/subprocess.ts"
+import { endedPid } from "../../../fixture/subprocess.ts"
 import { useTempDir } from "../../../fixture/temp-dir.ts"
 
 const dir = useTempDir("server-location")
@@ -43,15 +43,6 @@ function locationOf(pid: number): ServerLocation {
 
 function putLocation(pid: number): void {
   writeFileSync(place().locationPath, JSON.stringify(locationOf(pid)))
-}
-
-async function endedPid(): Promise<number> {
-  return Number(
-    await runSubprocessOrThrow(process.execPath, [
-      "-e",
-      "process.stdout.write(String(process.pid))",
-    ]),
-  )
 }
 
 /** 別のプロセスで錠前を握り、`publishes` なら自分の所在を書く。握って書き終えた pid を返す。 */

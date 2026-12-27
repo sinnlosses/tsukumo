@@ -2,8 +2,7 @@ import { mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 
-import { createRouterClient, ORPCError } from "@orpc/server"
-import { isPlainObject } from "remeda"
+import { createRouterClient } from "@orpc/server"
 import { afterEach, beforeEach, describe, expect, it } from "vitest"
 
 import { createReportExportFolder } from "../../../../src/server/report/adapter/report-export-file.ts"
@@ -14,6 +13,7 @@ import {
   INITIAL_SESSION_STATE,
   type SessionState,
 } from "../../../../src/shared/session/session-state.ts"
+import { refusalReasonOf } from "../../../fixture/command-client.ts"
 import { detailRecord, reportRecord, requestRecord } from "../../../fixture/session-record.ts"
 import { checkedTaskId } from "../../../fixture/task-id.ts"
 
@@ -74,18 +74,6 @@ function setUp(options: { readonly state?: SessionState; readonly directory?: st
 
 const SAVE_INPUT = { turnId: 3, bodyHtml: "<p>架空の本文</p>", css: "" }
 
-async function refusalOf(pending: Promise<unknown>): Promise<unknown> {
-  try {
-    await pending
-  } catch (error) {
-    if (error instanceof ORPCError && error.code === "REFUSED" && isPlainObject(error.data)) {
-      return error.data["reason"]
-    }
-    throw error
-  }
-  return "受け付けた"
-}
-
 describe("reportExport の手続き", () => {
   it("閉じたターンの最終レポートを保存先に1つの HTML で書き、パスとファイル名を返す", async () => {
     const { client } = setUp()
@@ -133,11 +121,11 @@ describe("reportExport の手続き", () => {
     const chat = stateWith([requestRecord({ turnId: 3 }), detailRecord()], { chatMode: true })
 
     for (const state of [requestOnly, running, chat]) {
-      expect(await refusalOf(setUp({ state }).client.save(SAVE_INPUT))).toBe(
+      expect(await refusalReasonOf(setUp({ state }).client.save(SAVE_INPUT))).toBe(
         FRAME_ERROR_REASON.reportExportNotFinal,
       )
     }
-    expect(await refusalOf(setUp().client.save({ ...SAVE_INPUT, turnId: 9 }))).toBe(
+    expect(await refusalReasonOf(setUp().client.save({ ...SAVE_INPUT, turnId: 9 }))).toBe(
       FRAME_ERROR_REASON.reportExportNotFinal,
     )
     expect(await readdir(directory)).toEqual([])
@@ -150,7 +138,7 @@ describe("reportExport の手続き", () => {
       ],
     })
 
-    expect(await refusalOf(setUp({ state }).client.save(SAVE_INPUT))).toBe(
+    expect(await refusalReasonOf(setUp({ state }).client.save(SAVE_INPUT))).toBe(
       FRAME_ERROR_REASON.reportExportNotFinal,
     )
     expect(await readdir(directory)).toEqual([])
@@ -169,7 +157,7 @@ describe("reportExport の手続き", () => {
     await writeFile(plainFile, "")
     const { client } = setUp({ directory: join(plainFile, "保存先") })
 
-    expect(await refusalOf(client.save(SAVE_INPUT))).toBe(
+    expect(await refusalReasonOf(client.save(SAVE_INPUT))).toBe(
       FRAME_ERROR_REASON.reportExportWriteFailed,
     )
   })
@@ -182,10 +170,10 @@ describe("reportExport の手続き", () => {
     await client.revealInFinder({ path: saved.path })
     const unknown = join(directory, "書いていない.html")
 
-    expect(await refusalOf(client.openInBrowser({ path: unknown }))).toBe(
+    expect(await refusalReasonOf(client.openInBrowser({ path: unknown }))).toBe(
       FRAME_ERROR_REASON.reportExportOpenFailed,
     )
-    expect(await refusalOf(client.revealInFinder({ path: unknown }))).toBe(
+    expect(await refusalReasonOf(client.revealInFinder({ path: unknown }))).toBe(
       FRAME_ERROR_REASON.reportExportOpenFailed,
     )
     expect(launched).toEqual([
@@ -216,7 +204,7 @@ describe("reportExport の手続き", () => {
     const { client } = setUp()
 
     for (const png of [btoa("<svg/>"), "base64 でない字"]) {
-      expect(await refusalOf(client.saveFigure({ png }))).toBe(
+      expect(await refusalReasonOf(client.saveFigure({ png }))).toBe(
         FRAME_ERROR_REASON.figureExportNotPng,
       )
     }

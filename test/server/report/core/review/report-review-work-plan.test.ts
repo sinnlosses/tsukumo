@@ -10,6 +10,7 @@ import type {
 import { reportEvent } from "../../../../fixture/report-event.ts"
 import {
   createReportReview,
+  finished,
   FINISHED,
   INVALID,
   noPlan,
@@ -74,12 +75,7 @@ describe("createReportReview の judge（ワークプランの残った report�
     review.pass(
       reportEvent({ toolUseId: "toolu_d1", conclusion: draft.conclusion, task: draft.task }),
     )
-    return review.pass({
-      kind: "tool-finished",
-      toolUseId: checkedToolUseId("toolu_d1"),
-      content: "ok",
-      isError: false,
-    })
+    return review.pass(finished("toolu_d1", false))
   }
 
   it("欄が無くても task.outcome から閉じ方を導いて通し、記録に missing-work-plan-closing を数える", () => {
@@ -134,12 +130,7 @@ describe("createReportReview の judge（ワークプランの残った report�
 
     expect(review.judge(closing("finished"))).toEqual({ kind: "accepted" })
     review.pass(reportEvent({ toolUseId: "toolu_r1", workPlanClosing: "finished" }))
-    const passed = review.pass({
-      kind: "tool-finished",
-      toolUseId: checkedToolUseId("toolu_r1"),
-      content: "ok",
-      isError: false,
-    })
+    const passed = review.pass(finished("toolu_r1", false))
 
     expect(passed.at(-1)).toMatchObject({ kind: "report-counted", reasons: ["unfinished-phases"] })
     for (const remaining of [1, 0]) {
@@ -238,12 +229,7 @@ describe("createReportReview の judge（ワークプランの残った report�
         toolUseId,
         closing: { kind: "speech", text: "架空の締め", expression: "default" },
       })
-      const reportResult: SessionEvent = {
-        kind: "tool-finished",
-        toolUseId,
-        content: "ok",
-        isError: false,
-      }
+      const reportResult = finished(toolUseId, false)
 
       ;[
         request,

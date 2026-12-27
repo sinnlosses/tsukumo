@@ -107,8 +107,6 @@ describe("評価器の関数", () => {
   it("range と並びの長さは 101 個まで", () => {
     expect(valueOf("len(range(1, 101))")).toBe(101)
     expect(errorKindOf("range(1, 102)")).toBe("too-many-items")
-    const literal = `[${Array.from({ length: 102 }, () => "1").join(",")}]`
-    expect(errorKindOf(literal.length > 200 ? "range(0, 200)" : literal)).toBe("too-many-items")
   })
 })
 

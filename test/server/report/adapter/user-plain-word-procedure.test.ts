@@ -1,8 +1,7 @@
 import { appendFileSync, chmodSync, existsSync, mkdirSync } from "node:fs"
 import { join } from "node:path"
 
-import { createRouterClient, ORPCError } from "@orpc/server"
-import { isPlainObject } from "remeda"
+import { createRouterClient } from "@orpc/server"
 import { describe, expect, it } from "vitest"
 
 import {
@@ -15,6 +14,7 @@ import {
   userPlainWordProcedure,
 } from "../../../../src/server/report/adapter/user-plain-word-procedure.ts"
 import { FRAME_ERROR_REASON } from "../../../../src/shared/frame-error-reason.ts"
+import { refusalReasonOf } from "../../../fixture/command-client.ts"
 import { keysOf, readJsonLines } from "../../../fixture/jsonl.ts"
 import { useTempDir } from "../../../fixture/temp-dir.ts"
 
@@ -44,18 +44,6 @@ function listOf(storePath: string = path()) {
 
 function seed(storePath: string, words: readonly string[]): void {
   appendFileSync(storePath, words.map((word) => `${JSON.stringify({ word, at: "x" })}\n`).join(""))
-}
-
-async function refusalOf(pending: Promise<unknown>): Promise<unknown> {
-  try {
-    await pending
-  } catch (error) {
-    if (error instanceof ORPCError && error.code === "REFUSED" && isPlainObject(error.data)) {
-      return error.data["reason"]
-    }
-    throw error
-  }
-  return "受け付けた"
 }
 
 describe("userPlainWord の手続き", () => {
@@ -88,7 +76,7 @@ describe("userPlainWord の手続き", () => {
     ["句点だけ", "。"],
     ["かな1字", "た"],
   ])("%sの語は断り、保存先に書かない", async (_name, word) => {
-    expect(await refusalOf(setUp().register({ word }))).toBe(
+    expect(await refusalReasonOf(setUp().register({ word }))).toBe(
       FRAME_ERROR_REASON.userPlainWordInvalid,
     )
     expect(existsSync(path())).toBe(false)
@@ -103,7 +91,7 @@ describe("userPlainWord の手続き", () => {
       ).join(""),
     )
 
-    expect(await refusalOf(setUp().register({ word: "架空語彙" }))).toBe(
+    expect(await refusalReasonOf(setUp().register({ word: "架空語彙" }))).toBe(
       FRAME_ERROR_REASON.userPlainWordLimit,
     )
     expect(readJsonLines(path())).toHaveLength(200)
@@ -113,7 +101,7 @@ describe("userPlainWord の手続き", () => {
     const unwritable = join(dir(), "user-plain-words.jsonl", "nested.jsonl")
     appendFileSync(path(), "")
 
-    expect(await refusalOf(setUp(unwritable).register({ word: "架空語彙" }))).toBe(
+    expect(await refusalReasonOf(setUp(unwritable).register({ word: "架空語彙" }))).toBe(
       FRAME_ERROR_REASON.userPlainWordWriteFailed,
     )
   })
@@ -136,7 +124,7 @@ describe("userPlainWord の外す手続き", () => {
   it("登録できない語は断り、保存先の行を変えない", async () => {
     seed(path(), ["。", "架空語彙"])
 
-    expect(await refusalOf(setUp().unregister({ word: "。" }))).toBe(
+    expect(await refusalReasonOf(setUp().unregister({ word: "。" }))).toBe(
       FRAME_ERROR_REASON.userPlainWordInvalid,
     )
     expect(readJsonLines(path())).toHaveLength(2)
@@ -149,7 +137,7 @@ describe("userPlainWord の外す手続き", () => {
     seed(lockedPath, ["架空語彙"])
     chmodSync(lockedDir, 0o500)
     try {
-      expect(await refusalOf(setUp(lockedPath).unregister({ word: "架空語彙" }))).toBe(
+      expect(await refusalReasonOf(setUp(lockedPath).unregister({ word: "架空語彙" }))).toBe(
         FRAME_ERROR_REASON.userPlainWordWriteFailed,
       )
     } finally {

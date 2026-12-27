@@ -14,6 +14,7 @@ import type { WorkPlanStanding } from "../../src/shared/session/work-plan.ts"
 import { mermaid } from "./report-draft-block.ts"
 import { reportDraft } from "./report-event.ts"
 import { checkedSessionId } from "./session-id.ts"
+import { checkedToolUseId } from "./tool-use-id.ts"
 
 /** `report` の差し戻しの固定の文面を見分ける句。 */
 export const REJECTION_PHRASE = {
@@ -52,6 +53,14 @@ export const SESSION_INFO: SessionEvent = {
   agentNames: [],
 }
 export const FINISHED: SessionEvent = { kind: "turn-finished", outcome: { kind: "completed" } }
+
+/** `report` の呼び出し1回の結果（`isError` なら差し戻し）。 */
+export const finished = (toolUseId: string, isError: boolean): SessionEvent => ({
+  kind: "tool-finished",
+  toolUseId: checkedToolUseId(toolUseId),
+  content: isError ? "架空の差し戻し" : "ok",
+  isError,
+})
 
 /**
  * 新しい事実の帳面は `CallReview` が持つので、ここでは手で動かせる帳面を渡す。

@@ -45,12 +45,8 @@ function runStages(plan: RerunPlan): readonly Stage[] {
   )
 }
 
-function recordAfter(
-  record: CheckRecord,
-  results: readonly StageRunResult[],
-  stages = STAGES,
-): CheckRecord {
-  return nextRecord(record, TREE, planRerun(stages, record, TREE).stages, results)
+function recordAfter(record: CheckRecord, results: readonly StageRunResult[]): CheckRecord {
+  return nextRecord(record, TREE, planRerun(STAGES, record, TREE).stages, results)
 }
 
 describe("planRerun と nextRecord", () => {

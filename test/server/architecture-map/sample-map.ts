@@ -1,6 +1,18 @@
 // 架空の小さな地図（大2つ・中3つ・小4つ・外の世界1つ）。値は毎回新しく作るので、テストが欄を書き換えてよい。
 
+import { parseArchitectureMap } from "../../../src/server/architecture-map/core/map-parse.ts"
+import type { ArchitectureMap } from "../../../src/shared/architecture-map/architecture-map.ts"
+
 export type SampleMap = ReturnType<typeof sampleMap>
+
+/** `sampleMap()` を読み手に通した形。 */
+export function loadedMap(): ArchitectureMap {
+  const parsed = parseArchitectureMap(JSON.stringify(sampleMap()))
+  if (parsed.kind !== "map") {
+    throw new Error("サンプルの地図が読めない")
+  }
+  return parsed.map
+}
 
 /** 区画を書いた `sampleMap()`。`app`→`front`・`server`→`back`（`title` 無し）・`vault`→`outside`。 */
 export function sampleLanedMap() {

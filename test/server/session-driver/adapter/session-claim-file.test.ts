@@ -10,7 +10,7 @@ import {
   type SessionClaimPlace,
 } from "../../../../src/server/session-driver/adapter/session-claim-file.ts"
 import { checkedSessionId } from "../../../fixture/session-id.ts"
-import { runSubprocessOrThrow } from "../../../fixture/subprocess.ts"
+import { endedPid } from "../../../fixture/subprocess.ts"
 import { useTempDir } from "../../../fixture/temp-dir.ts"
 
 const dir = useTempDir("session-claim")
@@ -40,16 +40,6 @@ function putLock(pid: number): string {
   const path = join(place().dir, `${String(pid)}.lock`)
   writeFileSync(path, "")
   return path
-}
-
-/** 起こしてすぐ終わったプロセスの pid（もう生きていない）。 */
-async function endedPid(): Promise<number> {
-  return Number(
-    await runSubprocessOrThrow(process.execPath, [
-      "-e",
-      "process.stdout.write(String(process.pid))",
-    ]),
-  )
 }
 
 describe("createSessionClaimFile", () => {

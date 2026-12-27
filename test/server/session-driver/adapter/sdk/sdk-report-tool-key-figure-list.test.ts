@@ -6,7 +6,6 @@ import { createCallReview } from "../../../../../src/server/session-driver/core/
 import { toSessionEvents } from "../../../../../src/server/session-driver/core/message/sdk-message.ts"
 import type { ReportCalledEvent } from "../../../../../src/shared/session/session-event.ts"
 import { callReport, reportInput } from "../../../../fixture/a2ui-report.ts"
-import { callTool } from "../../../../fixture/mcp-server.ts"
 import { assistantMessage, REPORT_TOOL_FULL_NAME } from "../../../../fixture/sdk-message.ts"
 import {
   CLOSING,
@@ -16,7 +15,7 @@ import {
   WAITING_LINE,
   workServer,
 } from "../../../../fixture/sdk-tool.ts"
-import { checkedToolUseId } from "../../../../fixture/tool-use-id.ts"
+import { reviewedReportCall } from "./sdk-report-tool-a2ui-harness.ts"
 
 const COMPLETE = {
   conclusion: ["架空の結論"],
@@ -102,22 +101,8 @@ describe("report の keyFigures のイベントへの変換と引き継ぎ", () 
   it("keyFigures を省いた出し直しは、直前に差し戻した呼び出しの keyFigures を引き継ぐ", async () => {
     const review = createCallReview()
     const call = async (id: string, fields: Readonly<Record<string, unknown>>) => {
-      const input = reportInput(fields)
-      const converted = toSessionEvents(
-        assistantMessage([{ type: "tool_use", id, name: REPORT_TOOL_FULL_NAME, input }]),
-        ["default"],
-      )
-      const before = converted.flatMap((event) => review.pass(event))
-      const reply = await callTool(workServer([], [], review), "report", input)
-      const after = review.pass({
-        kind: "tool-finished",
-        toolUseId: checkedToolUseId(id),
-        content: reply.text,
-        isError: reply.isError,
-      })
-      return [...before, ...after].find(
-        (event): event is ReportCalledEvent => event.kind === "report",
-      )
+      const { events } = await reviewedReportCall(review, [], id, reportInput(fields))
+      return events.find((event): event is ReportCalledEvent => event.kind === "report")
     }
 
     // conclusion に日本語でない漢字があると差し戻される

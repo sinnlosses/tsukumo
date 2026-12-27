@@ -12,18 +12,7 @@ import {
   type TokenUsageRecord,
   type ToolUsageCount,
 } from "../../../../src/shared/usage/token-usage.ts"
-
-function usage(model: string, input: number, output: number, cost: number): ModelTokenUsage {
-  return {
-    model,
-    inputTokens: input,
-    outputTokens: output,
-    thinkingTokens: 0,
-    cacheReadInputTokens: 0,
-    cacheCreationInputTokens: 0,
-    costUsd: cost,
-  }
-}
+import { usage } from "../../../fixture/token-usage.ts"
 
 // ここから下は畳み方を確かめるフィクスチャ。壊れた行・版違いの行を落とすのは
 // adapter（別のテスト）の役目なので、ここには渡さない。
