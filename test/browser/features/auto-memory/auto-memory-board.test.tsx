@@ -167,6 +167,38 @@ describe("記憶の一覧モード", () => {
   })
 })
 
+describe("記憶の読み込み中", () => {
+  it("区画と一覧モードは、幅の違う3本の帯を読み上げ名つきで出す", async () => {
+    fetchStub = stubRpcFetch(() => ({ kind: "pending" }))
+    putSession(INITIAL_SESSION_STATE)
+    render(
+      <>
+        <AutoMemorySection />
+        <RequestedAutoMemoryBoard />
+      </>,
+      { wrapper: queryClientWrapper() },
+    )
+    const widthsOf = (status: HTMLElement) =>
+      [...status.querySelectorAll<HTMLElement>("[aria-hidden='true']")].map(
+        (bar) => bar.style.width,
+      )
+
+    expect(widthsOf(screen.getByRole("status", { name: "記憶を読み込み中" }))).toEqual([
+      "88%",
+      "72%",
+      "80%",
+    ])
+
+    fireEvent.click(listOpen())
+    const dialog = await screen.findByRole("dialog", { name: "記憶" })
+    expect(widthsOf(within(dialog).getByRole("status", { name: "記憶を読み込み中" }))).toEqual([
+      "88%",
+      "72%",
+      "80%",
+    ])
+  })
+})
+
 describe("記憶の探す欄", () => {
   it("「×」は語があるときだけ Tab で止まり、押すと欄のフォーカスを奪わずに語を消す", async () => {
     renderScreen()

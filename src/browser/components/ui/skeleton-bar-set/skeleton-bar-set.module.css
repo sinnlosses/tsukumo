@@ -1,0 +1,7 @@
+/* 帯は `--ink` を薄く重ねた色（明滅は `Skeleton` が持つ）。
+   `display` は持たない。置く側の器が縦の flex で、帯は flex の項目としてブロックになる。 */
+.bar {
+  height: 0.875rem;
+  border-radius: var(--radius-sm);
+  background: color-mix(in srgb, var(--ink) 10%, transparent);
+}

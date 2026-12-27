@@ -3,7 +3,7 @@
 
 import type { SessionChoice } from "../../../shared/session/session-choice.ts"
 import type { SessionId } from "../../../shared/session/session-id.ts"
-import { useSession } from "../../stores/session.ts"
+import { currentSessionIdOf, useSession } from "../../stores/session.ts"
 import { localTimeZoneId, zonedDateTime } from "../../utils/clock.ts"
 import { switcherRow, type SessionSwitcherRow } from "./session-switcher-row.ts"
 import { useOccupiedSessions } from "./use-occupied-session-list.ts"
@@ -19,9 +19,7 @@ type SessionRows = {
 
 export function useSessionRows(open: boolean, at: number): SessionRows {
   const sessions = useSession((session) => session.state.sessions)
-  const currentSessionId = useSession((session) =>
-    session.state.session.kind === "starting" ? undefined : session.state.session.sessionId,
-  )
+  const currentSessionId = useSession(currentSessionIdOf)
   const occupied = useOccupiedSessions(open)
 
   const shortIds = useSessionShortIdMap()

@@ -156,7 +156,7 @@ describe("タスクのモーダルの属性", () => {
     expect(screen.getByText("難しさ", { selector: "dt" })).toBeDefined()
     expect(screen.getByText("opus", { selector: "dd *" })).toBeDefined()
     expect(screen.getByText("ループ", { selector: "dt" })).toBeDefined()
-    expect(screen.getByText("手で進める", { selector: "dd *" })).toBeDefined()
+    expect(screen.getByText("手で進める", { selector: "dd" })).toBeDefined()
     expect(screen.queryByText("ラベル")).toBeNull()
 
     cleanup()

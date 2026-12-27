@@ -6,6 +6,7 @@ import { type ReactElement, useState } from "react"
 import type { MapView } from "../../../../shared/architecture-map/map-view.ts"
 import { Button } from "../../../components/ui/button/button.tsx"
 import styles from "./map-box-connection-list.module.css"
+import sectionStyles from "./map-layer-description.module.css"
 
 type Connection = {
   readonly title: string
@@ -36,14 +37,14 @@ function ConnectionList(props: {
   const folded = hiddenCount > 0 && !opened
   const shown = folded ? props.connections.slice(0, CONNECTIONS_SHOWN_COUNT) : props.connections
   return (
-    <div className={styles["section"]}>
-      <span className={styles["label"]}>{props.label}</span>
+    <div className={sectionStyles["section"]}>
+      <span className={sectionStyles["label"]}>{props.label}</span>
       {props.connections.length === 0 ? (
         <span>なし</span>
       ) : (
-        <ul className={styles["rows"]}>
+        <ul className={sectionStyles["rows"]}>
           {shown.map((connection) => (
-            <li key={connection.title} className={styles["row"]}>
+            <li key={connection.title} className={sectionStyles["row"]}>
               <span>{connection.title}</span>
               <span>{connection.count}</span>
             </li>

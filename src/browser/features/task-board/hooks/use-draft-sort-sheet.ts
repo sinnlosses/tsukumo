@@ -10,19 +10,14 @@ import { useTurnRunning } from "../../../stores/session.ts"
 import { useSideSheet } from "../../../stores/side-sheet.ts"
 import { redirectEdgeTab } from "../../../utils/tab-order.ts"
 import { draftTasksOf } from "../domain/draft-sort-sheet-content.ts"
-import type { DraftSortPanelView } from "../domain/task-board-view.ts"
+import type { DraftSortPanelView, TaskBoardConfirm } from "../domain/task-board-view.ts"
 import { SORT_OPEN_DOM_ID, TASK_LIST_DOM_ID } from "../domain/task-row-dom-id.ts"
 import type { TaskRunConfirmOutcome } from "../domain/task-run-confirm-outcome.ts"
-import type { TaskRunTarget } from "../domain/task-run-prompt.ts"
 import { useDraftSort } from "./use-draft-sort.ts"
-
-type DraftSortConfirm =
-  | { readonly kind: "closed" }
-  | { readonly kind: "open"; readonly target: TaskRunTarget }
 
 export type DraftSortSheetView = {
   readonly panel: DraftSortPanelView
-  readonly confirm: DraftSortConfirm
+  readonly confirm: TaskBoardConfirm
   readonly onClose: () => void
   readonly onKeyDown: (event: KeyboardEvent<HTMLElement>) => void
   readonly onConfirmClose: (outcome: TaskRunConfirmOutcome) => void
@@ -30,7 +25,7 @@ export type DraftSortSheetView = {
 
 export function useDraftSortSheet(tasks: TaskSummaryResult): DraftSortSheetView {
   const close = useSideSheet((state) => state.close)
-  const [confirm, setConfirm] = useState<DraftSortConfirm>({ kind: "closed" })
+  const [confirm, setConfirm] = useState<TaskBoardConfirm>({ kind: "closed" })
 
   const drafts = tasks.kind === "known" ? draftTasksOf(tasks.items) : []
   const empty = tasks.kind === "known" && drafts.length === 0

@@ -5,23 +5,17 @@
 .task-empty {
   margin: 1em 0;
 }
-/* 読み込み中の帯。行の高さに揃え、`--ink` を薄く重ねた色でゆっくり明滅する（明滅は `Skeleton` が持つ）。 */
+/* 読み込み中の帯の器。帯の見た目は `SkeletonBarSet` が持ち、ここは明滅を順にずらす。 */
 .task-skeleton {
   display: flex;
   flex-direction: column;
   gap: var(--space-md);
   margin: 1em 0;
 }
-.task-skeleton-bar {
-  display: block;
-  height: 0.875rem;
-  border-radius: var(--radius-sm);
-  background: color-mix(in srgb, var(--ink) 10%, transparent);
-}
-.task-skeleton-bar:nth-child(2) {
+.task-skeleton > :nth-child(2) {
   animation-delay: 0.2s;
 }
-.task-skeleton-bar:nth-child(3) {
+.task-skeleton > :nth-child(3) {
   animation-delay: 0.4s;
 }
 /* 段ごとの行の一覧。ul の既定の余白と行頭の印を落とす。 */

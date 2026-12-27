@@ -3,7 +3,7 @@
 import { conversationMoment } from "../../../../../../shared/session/conversation-moment.ts"
 import { useSessionDigest } from "../../../../../features/session-switcher/use-session-digest.ts"
 import { useGearPreferences } from "../../../../../stores/gear-preference-seed.ts"
-import { useSession } from "../../../../../stores/session.ts"
+import { currentSessionIdOf, useSession } from "../../../../../stores/session.ts"
 import {
   hasOtherSession,
   previousSessionOf,
@@ -20,9 +20,7 @@ type WelcomeCards = {
 
 export function useWelcomeCards(): WelcomeCards {
   const sessions = useSession((session) => session.state.sessions)
-  const currentSessionId = useSession((session) =>
-    session.state.session.kind === "starting" ? undefined : session.state.session.sessionId,
-  )
+  const currentSessionId = useSession(currentSessionIdOf)
   const tasks = useSession((session) => session.state.tasks)
   const recommendation = useSession((session) => session.state.recommendation)
   const { launchSkill } = useGearPreferences()

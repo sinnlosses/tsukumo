@@ -20,10 +20,9 @@ import { useSideSheet, type SideSheetSubject } from "../../../stores/side-sheet.
 import { useTaskBoardRequest } from "../../../stores/task-board-request.ts"
 import type { EdgeTabTarget } from "../../../utils/tab-order.ts"
 import { boardEntries, selectionOf } from "../domain/task-board-content.ts"
-import type { TaskBoardSelection } from "../domain/task-board-view.ts"
+import type { TaskBoardConfirm, TaskBoardSelection } from "../domain/task-board-view.ts"
 import { TASK_LIST_DOM_ID, TASK_SHEET_DOM_ID, taskRowDomId } from "../domain/task-row-dom-id.ts"
 import type { TaskRunConfirmOutcome } from "../domain/task-run-confirm-outcome.ts"
-import type { TaskRunTarget } from "../domain/task-run-prompt.ts"
 import { useTaskSearchQuery } from "../stores/task-search-query.ts"
 
 /**
@@ -32,18 +31,10 @@ import { useTaskSearchQuery } from "../stores/task-search-query.ts"
  */
 const KEEPS_SHEET_OPEN = `#${TASK_SHEET_DOM_ID}, [data-region="sidebar"], [data-region="dispatch"]`
 
-/**
- * 頼む口の確認。開いているあいだはサイドシートの Esc を受けない（Esc は上の確認だけを閉じる）。
- * 開閉はサイドシートの開閉と別に持ち、対象が一覧から消えてサイドシートが閉じても確認は残る。
- */
-type TaskSheetConfirm =
-  | { readonly kind: "closed" }
-  | { readonly kind: "open"; readonly target: TaskRunTarget }
-
 export type TaskSheetView =
   | {
       readonly kind: "closed"
-      readonly confirm: TaskSheetConfirm
+      readonly confirm: TaskBoardConfirm
       readonly onConfirmClose: (outcome: TaskRunConfirmOutcome) => void
     }
   | {
@@ -51,7 +42,7 @@ export type TaskSheetView =
       readonly selection: Extract<TaskBoardSelection, { readonly kind: "some" }>
       /** 本文中の ID の自動リンクが照らす、いまの一覧に載っている ID。 */
       readonly knownIds: ReadonlySet<string>
-      readonly confirm: TaskSheetConfirm
+      readonly confirm: TaskBoardConfirm
       /** 「一覧モードで開く」。タスクのモーダルが置かれている画面（仕事）だけ `some`。 */
       readonly listMode:
         | { readonly kind: "none" }
@@ -83,7 +74,9 @@ export function useTaskSheetView(
   const jump = useSideSheet((state) => state.jump)
   const back = useSideSheet((state) => state.back)
   const close = useSideSheet((state) => state.close)
-  const [confirm, setConfirm] = useState<TaskSheetConfirm>({ kind: "closed" })
+  // 頼む口の確認。開いているあいだはサイドシートの Esc を受けない（Esc は上の確認だけを閉じる）。
+  // 開閉はサイドシートの開閉と別に持ち、対象が一覧から消えてサイドシートが閉じても確認は残る。
+  const [confirm, setConfirm] = useState<TaskBoardConfirm>({ kind: "closed" })
   const turnRunning = useTurnRunning()
 
   const items = tasks.kind === "known" ? tasks.items : []

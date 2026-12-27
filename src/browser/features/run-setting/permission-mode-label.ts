@@ -45,18 +45,16 @@ const DANGEROUS_PERMISSION_MODE: PermissionMode = "bypassPermissions"
 /** 許可モードの吊り下げのカードの行で、盾をどう塗るか。 */
 type PermissionModeShieldFill = "empty" | "dashed" | "filled"
 
-/** 並びは `PERMISSION_MODE_LABELS` と同じ（緩い側が下）。 */
-const PERMISSION_MODE_SHIELD_FILLS = [
-  ["default", "empty"],
-  ["acceptEdits", "dashed"],
-  ["auto", "dashed"],
-  ["plan", "dashed"],
-  ["bypassPermissions", "filled"],
-] satisfies readonly (readonly [PermissionMode, PermissionModeShieldFill])[]
+const PERMISSION_MODE_SHIELD_FILLS = {
+  default: "empty",
+  acceptEdits: "dashed",
+  auto: "dashed",
+  plan: "dashed",
+  bypassPermissions: "filled",
+} satisfies Record<PermissionMode, PermissionModeShieldFill>
 
-/** 無ければ `"empty"` を返す。 */
 export function permissionModeShieldFill(mode: PermissionMode): PermissionModeShieldFill {
-  return PERMISSION_MODE_SHIELD_FILLS.find(([candidate]) => candidate === mode)?.[1] ?? "empty"
+  return PERMISSION_MODE_SHIELD_FILLS[mode]
 }
 
 /** 「全部許す」の行だけに添える一言の注意。 */

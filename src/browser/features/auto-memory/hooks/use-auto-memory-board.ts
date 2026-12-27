@@ -81,7 +81,6 @@ type BoardState = {
 
 type BoardAction =
   | { readonly kind: "open"; readonly request: AutoMemoryBoardRequest }
-  | { readonly kind: "close" }
   | { readonly kind: "query"; readonly query: string; readonly shown: BoardShownRow }
   | {
       readonly kind: "filter"
@@ -125,10 +124,6 @@ export function useAutoMemoryBoard(
   const shown: BoardShownRow =
     selected === undefined ? { kind: "none" } : { kind: "row", key: selected.fileName }
 
-  const close = (): void => {
-    send({ kind: "close" })
-    onClose()
-  }
   const select = (fileName: string): void => {
     send({ kind: "select", fileName })
   }
@@ -176,7 +171,7 @@ export function useAutoMemoryBoard(
           }
         : view,
     frameRef,
-    onClose: close,
+    onClose,
     onQueryChange: changeQuery,
     onFilter: (filter) => {
       send({ kind: "filter", filter, shown })
@@ -230,14 +225,6 @@ function boardReducer(state: BoardState, action: BoardAction): BoardState {
         query: queryOnOpen(action.request),
         filter: "all",
         chosen: chosenOnRequest(action.request),
-      }
-    case "close":
-      return {
-        request: state.request,
-        query: "",
-        filter: "all",
-        chosen: { kind: "first" },
-        focusSignal: state.focusSignal,
       }
     case "query":
       return { ...state, query: action.query, chosen: settledOn(state.chosen, action.shown) }

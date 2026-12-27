@@ -11,6 +11,7 @@ import { PROTOCOL_VERSION, type ServerFrame } from "../../shared/frame.ts"
 import type { CommandClient, CommandDestination, ServerClient } from "../../shared/rpc.ts"
 import { restartRefused } from "../../shared/session/conversation-moment.ts"
 import { applySessionEvent } from "../../shared/session/session-fold.ts"
+import type { SessionId } from "../../shared/session/session-id.ts"
 import type { SessionSlot } from "../../shared/session/session-slot.ts"
 import { INITIAL_SESSION_STATE, type SessionState } from "../../shared/session/session-state.ts"
 import { SESSION_SOCKET_PATH } from "../../shared/view-server/session-socket.ts"
@@ -204,6 +205,11 @@ export const useSession = create<SessionStoreState>()((set, get) => {
     },
   }
 })
+
+/** 今のセッションの ID。確定前（`starting`）は無い。 */
+export function currentSessionIdOf(store: { readonly state: SessionState }): SessionId | undefined {
+  return store.state.session.kind === "starting" ? undefined : store.state.session.sessionId
+}
 
 /** ターンが進行中かどうか。 */
 export function useTurnRunning(): boolean {

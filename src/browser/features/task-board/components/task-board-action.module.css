@@ -16,16 +16,19 @@
   border-color: var(--accent);
 }
 /* 箱だけ。顔は `<Button variant="primary">` が持つ。 */
-.task-board-run {
+.task-board-run,
+.task-board-run-plan {
   display: inline-flex;
   align-items: center;
   gap: var(--space-sm);
   height: 40px;
-  margin-left: auto;
   --task-board-run-pad: 18px;
   /* 20px に丸めると 360px で頼む口が 2 行目へ落ちる */
   padding: 0 var(--task-board-run-pad);
   border-radius: var(--radius-lg);
+}
+.task-board-run {
+  margin-left: auto;
 }
 /* ドラフトの「却下する」は右寄せの組の左端、「計画する」は頼む口と同じ箱で右端。 */
 .task-board-drop {
@@ -36,15 +39,6 @@
   margin-left: auto;
   padding: 0 var(--space-md);
   border-radius: var(--radius-md);
-}
-.task-board-run-plan {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-sm);
-  height: 40px;
-  --task-board-run-plan-pad: 18px;
-  padding: 0 var(--task-board-run-plan-pad);
-  border-radius: var(--radius-lg);
 }
 .task-board-run-reason {
   color: var(--ink-quiet);

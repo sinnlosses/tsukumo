@@ -11,6 +11,7 @@ import {
 import { codeSpanParts } from "../../../domain/code-span.ts"
 import { FILTER_CHIPS, matchesFilter } from "./task-board-filter.ts"
 import type {
+  BoardEntry,
   TaskBoardBreadcrumb,
   TaskBoardContent,
   TaskBoardFilter,
@@ -19,30 +20,13 @@ import type {
   TaskBoardRun,
   TaskBoardSelection,
   TaskDependencyCard,
-  TaskStage,
   TaskStateKind,
   TaskStateView,
   TaskBoardWorkRepoChip,
 } from "./task-board-view.ts"
 import { cyclicTaskIds } from "./task-dependency-cycle.ts"
 import { isTaskRequestable, type SingleTaskRequest } from "./task-run-prompt.ts"
-
-/**
- * 一覧の1件と、その状態の言い方（行・札・件数で何度も使うので1回だけ作る）。
- * 輪の判定に一覧の全件が要るので、作るのは `boardEntries` だけ。
- */
-export type BoardEntry = {
-  readonly task: TaskSummaryItem
-  readonly state: TaskStateView
-  readonly inCycle: boolean
-}
-
-/** 表の段1つ分の行。`label` は段の名前。 */
-export type BoardStageGroup = {
-  readonly stage: TaskStage
-  readonly label: string
-  readonly entries: readonly BoardEntry[]
-}
+import { TASK_STAGE_LABEL, type TaskStageGroup } from "./task-stage.ts"
 
 /** 一覧で選ばれている行。絞り込みで行が無いときは `none`。 */
 export type BoardSelected =
@@ -101,7 +85,7 @@ export function boardContent(
   tasks: TaskSummaryResult,
   entries: readonly BoardEntry[],
   byId: ReadonlyMap<string, BoardEntry>,
-  groups: readonly BoardStageGroup[],
+  groups: readonly TaskStageGroup[],
   selected: BoardSelected,
   isVisible: (entry: BoardEntry) => boolean,
   knownIds: ReadonlySet<string>,
@@ -117,10 +101,9 @@ export function boardContent(
     return { kind: "empty" }
   }
 
-  const rowOf = (entry: BoardEntry, stage: TaskStage): TaskBoardRow => ({
+  const rowOf = (entry: BoardEntry): TaskBoardRow => ({
     id: entry.task.id,
     optionId: optionIdOf(entry.task.id),
-    stage,
     summary: codeSpanParts(entry.task.summary),
     state: entry.state,
     ...(hasWaiting(entry) ? { waiting: entry.state.text } : {}),
@@ -132,8 +115,8 @@ export function boardContent(
   })
   const stages = groups.map((group) => ({
     stage: group.stage,
-    label: group.label,
-    rows: group.entries.map((entry) => rowOf(entry, group.stage)),
+    label: TASK_STAGE_LABEL[group.stage],
+    rows: group.entries.map(rowOf),
   }))
 
   return {
@@ -147,7 +130,6 @@ export function boardContent(
       pressed: chip.filter === input.filter,
     })),
     workRepos: workRepoChipsOf(entries, input.workRepo),
-    rows: stages.flatMap((stage) => stage.rows),
     stages,
     omittedClosedCount: tasks.omittedClosedCount,
     activeOptionId: selected.kind === "some" ? optionIdOf(selected.entry.task.id) : undefined,
@@ -171,7 +153,6 @@ export function selectionOf(
     kind: "some",
     detail: {
       id: task.id,
-      status: statusTextOf(task.status),
       title: codeSpanParts(task.summary),
       state: entry.state,
       labels: task.labels,
@@ -180,7 +161,7 @@ export function selectionOf(
       ...(task.workRepo === undefined ? {} : { workRepo: task.workRepo }),
       location: task.location,
       dependencies: task.dependencies.map((id) => dependencyCardOf(id, byId)),
-      dependents: dependentsOf(task.id, entries),
+      dependents: dependentsOf(task.id, entries, byId),
       body: task.body,
       fromIntake: task.fromIntake === true,
     },
@@ -308,15 +289,11 @@ function dependencyCardOf(id: string, byId: ReadonlyMap<string, BoardEntry>): Ta
 function dependentsOf(
   taskId: string,
   entries: readonly BoardEntry[],
+  byId: ReadonlyMap<string, BoardEntry>,
 ): readonly TaskDependencyCard[] {
   return entries
     .filter((entry) => entry.task.dependencies.includes(taskId))
-    .map((entry) => ({
-      kind: "listed" as const,
-      id: entry.task.id,
-      state: entry.state,
-      summary: codeSpanParts(entry.task.summary),
-    }))
+    .map((entry) => dependencyCardOf(entry.task.id, byId))
 }
 
 function statusTextOf(status: TaskSummaryStatus): string {

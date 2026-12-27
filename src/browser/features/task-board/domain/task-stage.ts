@@ -2,8 +2,7 @@
 
 import { keys } from "remeda"
 
-import type { BoardEntry } from "./task-board-content.ts"
-import type { TaskStage, TaskStateKind } from "./task-board-view.ts"
+import type { BoardEntry, TaskStage, TaskStateKind } from "./task-board-view.ts"
 
 export type TaskStageGroup = {
   readonly stage: TaskStage

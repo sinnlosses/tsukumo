@@ -3,14 +3,14 @@
 import type { ReactElement } from "react"
 
 import type { MapViewBox } from "../../../../shared/architecture-map/map-view.ts"
-import styles from "./map-box-change-frequency.module.css"
+import styles from "./map-layer-description.module.css"
 
 const GROUPED = new Intl.NumberFormat("en-US")
 
 export function MapBoxChangeFrequency(props: {
   readonly changeFrequency: NonNullable<MapViewBox["changeFrequency"]>
   /** 同じ図の同じ縮尺の相手のうちの順。 */
-  readonly rank?: { readonly order: number; readonly total: number }
+  readonly rank: { readonly order: number; readonly total: number }
 }): ReactElement {
   const { changeFrequency, rank } = props
   return (
@@ -27,12 +27,10 @@ export function MapBoxChangeFrequency(props: {
             <span>{changeFrequency.lastChangedOn}</span>
           </li>
         )}
-        {rank !== undefined && (
-          <li className={styles["row"]}>
-            <span>この図での順</span>
-            <span>{`${String(rank.total)}モジュール中 ${String(rank.order)}番目`}</span>
-          </li>
-        )}
+        <li className={styles["row"]}>
+          <span>この図での順</span>
+          <span>{`${String(rank.total)}モジュール中 ${String(rank.order)}番目`}</span>
+        </li>
       </ul>
     </div>
   )

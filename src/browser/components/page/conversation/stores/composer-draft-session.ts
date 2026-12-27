@@ -10,13 +10,12 @@ import { create } from "zustand"
 import type { SessionId } from "../../../../../shared/session/session-id.ts"
 import type { SessionRecord } from "../../../../../shared/session/session-record.ts"
 import type { SessionSlot } from "../../../../../shared/session/session-slot.ts"
-import type { SessionState } from "../../../../../shared/session/session-state.ts"
 import {
   type ShownSession,
   shownSlotOf,
   useSessionOverview,
 } from "../../../../stores/session-overview.ts"
-import { useSession } from "../../../../stores/session.ts"
+import { currentSessionIdOf, useSession } from "../../../../stores/session.ts"
 import { draftOnSessionChange, saveSessionDraft } from "../domain/composer-draft-storage.ts"
 import { sendableText } from "../domain/sendable-text.ts"
 import { type Draft, EMPTY_DRAFT, useComposerDraft } from "./composer-draft.ts"
@@ -29,11 +28,6 @@ type DraftOwnerState = {
 }
 
 const useDraftOwner = create<DraftOwnerState>()(() => ({ unidentified: new Map() }))
-
-/** 確定前（`starting`）は無い。 */
-function sessionIdOf(state: SessionState): SessionId | undefined {
-  return state.session.kind === "starting" ? undefined : state.session.sessionId
-}
 
 /** `next` は、ID が決まる前なら無い。 */
 function followSession(next?: SessionId): void {
@@ -98,7 +92,7 @@ function clearWhenSentElsewhere(
   }
 }
 
-followSession(sessionIdOf(useSession.getState().state))
+followSession(currentSessionIdOf(useSession.getState()))
 
 useSessionOverview.subscribe((next, previous) => {
   const { overviews, shown, switchCount } = next
@@ -111,7 +105,7 @@ useSessionOverview.subscribe((next, previous) => {
 })
 
 useSession.subscribe((next, previous) => {
-  followSession(sessionIdOf(next.state))
+  followSession(currentSessionIdOf(next))
   // 世代が替わった更新は姿の丸ごとの入れ替えで、開いた時点の履歴にある依頼は送られたばかりではない。
   if (next.generation === previous.generation) {
     clearWhenSentElsewhere(previous.state.records, next.state.records)

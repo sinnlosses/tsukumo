@@ -8,7 +8,7 @@ import type { AutoMemoryEntry } from "../../../shared/auto-memory/auto-memory.ts
 import { Badge } from "../../components/ui/badge/badge.tsx"
 import { Button } from "../../components/ui/button/button.tsx"
 import { ChevronRightIcon } from "../../components/ui/icon/icon.tsx"
-import { Skeleton } from "../../components/ui/skeleton/skeleton.tsx"
+import { SkeletonBarSet } from "../../components/ui/skeleton-bar-set/skeleton-bar-set.tsx"
 import { Text } from "../../components/ui/text/text.tsx"
 import styles from "./auto-memory-overview.module.css"
 import { AutoMemoryRow } from "./components/auto-memory-row.tsx"
@@ -18,8 +18,6 @@ import {
 } from "./domain/auto-memory-row-dom-id.ts"
 import type { AutoMemoryOverviewModel } from "./use-auto-memory-overview-model.ts"
 
-const SKELETON_WIDTHS = ["88%", "72%", "80%"] as const
-
 export function AutoMemoryOverview(props: {
   readonly model: AutoMemoryOverviewModel
   readonly rootRef: RefObject<HTMLDivElement | null>
@@ -28,15 +26,7 @@ export function AutoMemoryOverview(props: {
   const { overview } = model
   switch (overview.kind) {
     case "pending":
-      return (
-        <div role="status" aria-label="記憶を読み込み中" className={styles["auto-memory-skeleton"]}>
-          {SKELETON_WIDTHS.map((width) => (
-            <Skeleton key={width} className={styles["auto-memory-skeleton-bar"]} style={{ width }}>
-              {undefined}
-            </Skeleton>
-          ))}
-        </div>
-      )
+      return <SkeletonBarSet className={styles["auto-memory-skeleton"]} label="記憶を読み込み中" />
     case "not-loaded":
       return <OverviewNote>このセッションでは自動の記憶が読み込まれていない</OverviewNote>
     case "empty":

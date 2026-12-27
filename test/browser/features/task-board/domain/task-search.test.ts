@@ -5,7 +5,6 @@ import { boardEntries } from "../../../../../src/browser/features/task-board/dom
 import { matchesQuery } from "../../../../../src/browser/features/task-board/domain/task-board-filter.ts"
 import {
   isSearching,
-  moveActiveIndex,
   searchStages,
   titleMatchParts,
 } from "../../../../../src/browser/features/task-board/domain/task-search.ts"
@@ -95,18 +94,5 @@ describe("titleMatchParts", () => {
     expect(parts.filter((part) => part.matched)).toEqual([
       { kind: "code", text: "X‐001", matched: true },
     ])
-  })
-})
-
-describe("moveActiveIndex", () => {
-  it("端で止まる", () => {
-    expect(moveActiveIndex(0, -1, 3)).toBe(0)
-    expect(moveActiveIndex(2, 1, 3)).toBe(2)
-    expect(moveActiveIndex(1, 1, 3)).toBe(2)
-  })
-
-  it("当たりが0件なら -1、範囲外からの ↓ は 0", () => {
-    expect(moveActiveIndex(0, 1, 0)).toBe(-1)
-    expect(moveActiveIndex(-1, 1, 3)).toBe(0)
   })
 })

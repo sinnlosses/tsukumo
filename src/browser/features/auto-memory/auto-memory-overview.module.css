@@ -75,9 +75,3 @@
   gap: var(--stack-group);
   padding: var(--stack-block) var(--inline-control);
 }
-.auto-memory-skeleton-bar {
-  display: block;
-  height: 0.875rem;
-  border-radius: var(--radius-sm);
-  background: color-mix(in srgb, var(--ink) 10%, transparent);
-}

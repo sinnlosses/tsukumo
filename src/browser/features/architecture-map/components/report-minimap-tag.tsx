@@ -3,6 +3,7 @@
 
 import type { KeyboardEvent, ReactElement } from "react"
 
+import { isActivationKey } from "../../../utils/activation-key.ts"
 import type { MiddleTags } from "../domain/report-middle-tag.ts"
 import {
   MIDDLE_TAG_FONT,
@@ -60,7 +61,7 @@ function MiddleTagButton(props: {
     props.onSelect(row.tag.id)
   }
   const onKeyDown = (event: KeyboardEvent<SVGGElement>) => {
-    if (event.key === "Enter" || event.key === " ") {
+    if (isActivationKey(event.key)) {
       event.preventDefault()
       select()
     }

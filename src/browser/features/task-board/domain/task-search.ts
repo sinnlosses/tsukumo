@@ -2,8 +2,8 @@
 
 import type { CodeSpanPart } from "../../../domain/code-span.ts"
 import { foldForSearch } from "../../../utils/search-fold.ts"
-import type { BoardEntry } from "./task-board-content.ts"
 import { matchesQuery } from "./task-board-filter.ts"
+import type { BoardEntry } from "./task-board-view.ts"
 import { stageTasks, type TaskStageGroup } from "./task-stage.ts"
 
 export type MatchedPart = {
@@ -45,17 +45,6 @@ export function titleMatchParts(
     offset += part.text.length
     return runsOf(part, hit.slice(start, offset))
   })
-}
-
-/** 当たりの並びの中の位置を動かす。端で止まり、当たりが0件なら -1。範囲外からの ↓ は先頭へ。 */
-export function moveActiveIndex(current: number, delta: 1 | -1, count: number): number {
-  if (count <= 0) {
-    return -1
-  }
-  if (current < 0 || current >= count) {
-    return delta === 1 ? 0 : count - 1
-  }
-  return Math.min(count - 1, Math.max(0, current + delta))
 }
 
 /** 畳むと長さが変わる字があるので、1字ずつ畳んで元の字の範囲を記録し、当たりを元の字の位置へ写す。 */

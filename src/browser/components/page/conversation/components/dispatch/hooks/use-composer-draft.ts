@@ -4,7 +4,7 @@ import type { RefObject } from "react"
 
 import type { SessionId } from "../../../../../../../shared/session/session-id.ts"
 import { useDebouncedCallback } from "../../../../../../hooks/use-debounced-callback.ts"
-import { useSession } from "../../../../../../stores/session.ts"
+import { currentSessionIdOf, useSession } from "../../../../../../stores/session.ts"
 import { clearSessionDraft, saveSessionDraft } from "../../../domain/composer-draft-storage.ts"
 import { EMPTY_DRAFT, useComposerDraft, type Draft } from "../../../stores/composer-draft.ts"
 import type { ComposerSurface } from "../domain/composer-surface.ts"
@@ -31,9 +31,7 @@ export function useComposerDraftEditing(args: UseComposerDraftArgs): ComposerDra
   const draft = useComposerDraft((state) => state.draft)
   const typeDraft = useComposerDraft((state) => state.typeDraft)
   const replaceDraft = useComposerDraft((state) => state.replaceDraft)
-  const sessionId = useSession((session) =>
-    session.state.session.kind === "starting" ? undefined : session.state.session.sessionId,
-  )
+  const sessionId = useSession(currentSessionIdOf)
   const saveDraftLater = useDebouncedCallback((id: SessionId, stopped: Draft) => {
     saveSessionDraft(id, stopped)
   }, DRAFT_SAVE_DELAY_MS)

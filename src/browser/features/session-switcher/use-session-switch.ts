@@ -4,7 +4,7 @@
 import { FRAME_ERROR_REASON } from "../../../shared/frame-error-reason.ts"
 import type { SessionId } from "../../../shared/session/session-id.ts"
 import { useSessionSwitcherRequest } from "../../stores/session-switcher-request.ts"
-import { useRestartRefused, useSession } from "../../stores/session.ts"
+import { currentSessionIdOf, useRestartRefused, useSession } from "../../stores/session.ts"
 import { nowEpochMilliseconds } from "../../utils/clock.ts"
 import type { SessionSwitcherRow } from "./session-switcher-row.ts"
 
@@ -18,9 +18,7 @@ type SessionSwitch = {
 
 export function useSessionSwitch(rows: readonly SessionSwitcherRow[]): SessionSwitch {
   const dispatchAwaited = useSession((session) => session.dispatchAwaited)
-  const currentSessionId = useSession((session) =>
-    session.state.session.kind === "starting" ? undefined : session.state.session.sessionId,
-  )
+  const currentSessionId = useSession(currentSessionIdOf)
   const restartRefused = useRestartRefused()
   const openSwitcher = useSessionSwitcherRequest((state) => state.openSwitcher)
 

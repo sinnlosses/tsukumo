@@ -12,6 +12,7 @@ import type {
 } from "../../../../shared/architecture-map/map-view.ts"
 import type { BoxChangeCount } from "../../../../shared/report/report-map.ts"
 import { clipText, clipWithEllipsis } from "../../../../shared/utils/clip-text.ts"
+import { isActivationKey } from "../../../utils/activation-key.ts"
 import type { MapLayer } from "../architecture-map-selection.ts"
 import {
   edgeEndsOf,
@@ -459,7 +460,7 @@ function BoxNode(props: {
     props.onSelect(box)
   }
   const onKeyDown = (event: KeyboardEvent<SVGGElement>) => {
-    if (event.key === "Enter" || event.key === " ") {
+    if (isActivationKey(event.key)) {
       event.preventDefault()
       select()
     }

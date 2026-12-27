@@ -5,14 +5,15 @@ import type { ReactElement } from "react"
 import { Button } from "../../../components/ui/button/button.tsx"
 import { useSession } from "../../../stores/session.ts"
 import styles from "./map-box-entrypoint.module.css"
+import sectionStyles from "./map-layer-description.module.css"
 
 export function MapBoxEntrypoints(props: {
   readonly entrypoints: readonly string[]
 }): ReactElement {
   const dispatch = useSession((session) => session.dispatch)
   return (
-    <div className={styles["section"]}>
-      <span className={styles["label"]}>エントリポイント</span>
+    <div className={sectionStyles["section"]}>
+      <span className={sectionStyles["label"]}>エントリポイント</span>
       {props.entrypoints.map((path) => (
         <Button
           key={path}

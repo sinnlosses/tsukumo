@@ -7,7 +7,7 @@ import type { ReactElement } from "react"
 import { ActionBand } from "../../components/ui/action-band/action-band.tsx"
 import { BoardDialog, BoardFilterBar } from "../../components/ui/board-dialog/board-dialog.tsx"
 import { KeyHint } from "../../components/ui/key-hint/key-hint.tsx"
-import { Skeleton } from "../../components/ui/skeleton/skeleton.tsx"
+import { SkeletonBarSet } from "../../components/ui/skeleton-bar-set/skeleton-bar-set.tsx"
 import { Text } from "../../components/ui/text/text.tsx"
 import {
   AutoMemoryArticle,
@@ -18,8 +18,6 @@ import styles from "./components/auto-memory-board.module.css"
 import type { AutoMemoryBoardModel } from "./hooks/use-auto-memory-board.ts"
 
 const DETAIL_TITLE_ID = "auto-memory-board-detail-title"
-
-const SKELETON_WIDTHS = ["88%", "72%", "80%"] as const
 
 const KEYS = [
   { keys: "↑↓", label: "選ぶ" },
@@ -57,21 +55,7 @@ export function PresentationalAutoMemoryBoard({
       onClose={props.onClose}
     >
       {content.kind === "pending" && (
-        <div
-          role="status"
-          aria-label="記憶を読み込み中"
-          className={styles["auto-memory-board-skeleton"]}
-        >
-          {SKELETON_WIDTHS.map((width) => (
-            <Skeleton
-              key={width}
-              className={styles["auto-memory-board-skeleton-bar"]}
-              style={{ width }}
-            >
-              {undefined}
-            </Skeleton>
-          ))}
-        </div>
+        <SkeletonBarSet className={styles["auto-memory-board-skeleton"]} label="記憶を読み込み中" />
       )}
       {content.kind === "not-loaded" && (
         <BoardNote>このセッションでは自動の記憶が読み込まれていない</BoardNote>

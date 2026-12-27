@@ -55,10 +55,12 @@ export function TaskDifficultyScale(props: { readonly difficulty: TaskDifficulty
 }
 
 /** 詳細の情報の表のループの行。`Y` は ∞ と「ループ可」、`N` は「手で進める」。 */
-export function TaskLoopableText(props: { readonly loopable: TaskLoopable }): ReactElement {
+export function TaskLoopableText(props: {
+  readonly loopable: TaskLoopable
+}): ReactElement | string {
   if (props.loopable === "Y") {
     return (
-      <span className={styles["task-attribute-group"]} data-attribute="loopable">
+      <span className={styles["task-attribute-group"]}>
         <span className={styles["task-attribute-icon"]} aria-hidden="true">
           <InfinityIcon />
         </span>
@@ -66,11 +68,7 @@ export function TaskLoopableText(props: { readonly loopable: TaskLoopable }): Re
       </span>
     )
   }
-  return (
-    <span className={styles["task-attribute-group"]} data-attribute="loopable">
-      手で進める
-    </span>
-  )
+  return "手で進める"
 }
 
 function DifficultySteps(props: { readonly difficulty: TaskDifficulty }): ReactElement {

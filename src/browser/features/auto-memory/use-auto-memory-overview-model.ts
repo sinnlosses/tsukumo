@@ -7,6 +7,7 @@
 
 import { useRef, useState, type FocusEvent, type KeyboardEvent, type RefObject } from "react"
 
+import { moveActiveIndex } from "../../domain/active-index.ts"
 import { useTabStopGroup } from "../../domain/use-tab-stop-group.ts"
 import { useExternalSync } from "../../hooks/use-external-sync.ts"
 import { usePhoneWidth } from "../../hooks/use-phone-width.ts"
@@ -124,7 +125,7 @@ export function useAutoMemoryOverviewModel(): {
       case "ArrowDown":
       case "ArrowUp": {
         event.preventDefault()
-        const nextIndex = movedIndex(
+        const nextIndex = moveActiveIndex(
           activeIndex,
           event.key === "ArrowDown" ? 1 : -1,
           shownNames.length,
@@ -213,15 +214,4 @@ export function useAutoMemoryOverviewModel(): {
     onListBlur: group.onBlur,
   }
   return { model, rootRef }
-}
-
-/** ↑↓ で選びを1つ動かす。選びが並びの外のときの ↓ は先頭、↑ は末尾。端で止まる。 */
-function movedIndex(index: number, delta: 1 | -1, length: number): number {
-  if (length === 0) {
-    return -1
-  }
-  if (index < 0 || index >= length) {
-    return delta === 1 ? 0 : length - 1
-  }
-  return Math.min(Math.max(index + delta, 0), length - 1)
 }

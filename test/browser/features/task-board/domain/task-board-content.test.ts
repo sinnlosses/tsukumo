@@ -5,11 +5,11 @@ import {
   boardEntries,
   defaultBoardRow,
   selectionOf,
-  type BoardEntry,
   type BoardSelected,
 } from "../../../../../src/browser/features/task-board/domain/task-board-content.ts"
 import { matchesFilter } from "../../../../../src/browser/features/task-board/domain/task-board-filter.ts"
 import type {
+  BoardEntry,
   TaskBoardContent,
   TaskStateView,
 } from "../../../../../src/browser/features/task-board/domain/task-board-view.ts"
@@ -186,7 +186,7 @@ describe("boardContent", () => {
       tasks,
       entries,
       byId,
-      [{ stage: "next", label: "つぎ", entries }],
+      [{ stage: "next", entries }],
       selectedOf(entries, selectedId),
       (entry) => matchesFilter(entry.state, NO_BREADCRUMB.filter),
       new Set(items.map((item) => item.id)),
@@ -213,7 +213,8 @@ describe("boardContent", () => {
       throw new Error("known のはず")
     }
 
-    expect(content.rows.map((row) => [row.id, row.selected])).toEqual([
+    const rows = content.stages.flatMap((stage) => stage.rows)
+    expect(rows.map((row) => [row.id, row.selected])).toEqual([
       ["X-001", true],
       ["X-002", false],
     ])
@@ -248,7 +249,7 @@ describe("boardContent", () => {
       { name: "repo-b", count: 2, pressed: false },
       { name: "repo-a", count: 1, pressed: false },
     ])
-    expect(withRepos.rows.map((row) => row.workRepo)).toEqual([
+    expect(withRepos.stages.flatMap((stage) => stage.rows).map((row) => row.workRepo)).toEqual([
       "repo-b",
       undefined,
       "repo-a",

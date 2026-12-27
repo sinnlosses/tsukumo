@@ -9,6 +9,7 @@
 import { useRef, useState, type FocusEvent, type KeyboardEvent, type RefObject } from "react"
 
 import type { TaskEpic, TaskSummaryResult } from "../../../shared/repository/task-summary.ts"
+import { moveActiveIndex } from "../../domain/active-index.ts"
 import { useTabStopGroup } from "../../domain/use-tab-stop-group.ts"
 import { useExternalSync } from "../../hooks/use-external-sync.ts"
 import { usePhoneWidth } from "../../hooks/use-phone-width.ts"
@@ -25,7 +26,7 @@ import {
   TASK_SHEET_DOM_ID,
   taskRowDomId,
 } from "./domain/task-row-dom-id.ts"
-import { isSearching, moveActiveIndex, searchStages } from "./domain/task-search.ts"
+import { isSearching, searchStages } from "./domain/task-search.ts"
 import type { TaskStageGroup } from "./domain/task-stage.ts"
 import { useTaskSearchQuery } from "./stores/task-search-query.ts"
 

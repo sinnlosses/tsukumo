@@ -28,12 +28,11 @@ import {
   boardContent,
   boardEntries,
   defaultBoardRow,
-  type BoardEntry,
   type BoardSelected,
-  type BoardStageGroup,
 } from "../domain/task-board-content.ts"
 import { matchesFilter, matchesQuery } from "../domain/task-board-filter.ts"
 import type {
+  BoardEntry,
   DraftSortPanelView,
   TaskBoardDraftSort,
   TaskBoardFilter,
@@ -42,7 +41,7 @@ import type {
 import { BOARD_SORT_OPEN_DOM_ID } from "../domain/task-row-dom-id.ts"
 import type { TaskRunTarget } from "../domain/task-run-prompt.ts"
 import { isSearching } from "../domain/task-search.ts"
-import { stageTasks, TASK_STAGE_LABEL } from "../domain/task-stage.ts"
+import { stageTasks } from "../domain/task-stage.ts"
 import { TASK_LIST_OPEN_DOM_ID } from "../task-list-open-dom-id.ts"
 import { useDraftSort } from "./use-draft-sort.ts"
 
@@ -129,7 +128,8 @@ export function useTaskBoard(
     matchesFilter(entry.state, filter) &&
     matchesQuery(entry.task, query) &&
     (workRepo === undefined || entry.task.workRepo === workRepo)
-  const groups = stageGroups(
+  // ↑↓ もこの並びの順で動く。
+  const groups = stageTasks(
     entries.filter((entry) => isVisible(entry) || isPinned(chosen, entry.task.id)),
   )
   const rows = groups.flatMap((group) => group.entries)
@@ -360,13 +360,4 @@ function draftSortOf(
       event.stopPropagation()
     },
   }
-}
-
-/** ↑↓ もこの並びの順で動く。 */
-function stageGroups(rows: readonly BoardEntry[]): readonly BoardStageGroup[] {
-  return stageTasks(rows).map((group) => ({
-    stage: group.stage,
-    label: TASK_STAGE_LABEL[group.stage],
-    entries: group.entries,
-  }))
 }

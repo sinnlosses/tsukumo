@@ -15,6 +15,7 @@ import {
 
 import { ImageZoom, type ImageZoomFallback } from "../../../components/ui/image-zoom/image-zoom.tsx"
 import { useMountEffect } from "../../../hooks/use-mount-effect.ts"
+import { isActivationKey } from "../../../utils/activation-key.ts"
 import { reportExportMark } from "../report-export-copy.ts"
 import { FigureExportBar } from "./figure-export.tsx"
 import { withFigureLegend } from "./figure-legend.ts"
@@ -71,7 +72,7 @@ export function figureZoomTriggerProps(
       if (event.target !== event.currentTarget) {
         return
       }
-      if (event.key === "Enter" || event.key === " ") {
+      if (isActivationKey(event.key)) {
         event.preventDefault()
         open(event.currentTarget)
       }

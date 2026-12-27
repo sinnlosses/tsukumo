@@ -44,10 +44,10 @@ const UNREADABLE_TEXT = {
 
 export function ArchitectureMapPanel(): ReactElement {
   const response = useArchitectureMapOverview()
-  if (response?.kind === "unreadable") {
+  if (response.kind === "unreadable") {
     return <p className={styles["panel-notice"]}>{UNREADABLE_TEXT[response.reason]}</p>
   }
-  if (response?.kind !== "ready") {
+  if (response.kind !== "ready") {
     return <p className={styles["panel-notice"]}>地図はありません</p>
   }
   return <ReadyPanel ready={response} />

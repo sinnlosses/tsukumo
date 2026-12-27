@@ -21,15 +21,12 @@
 .run-setting-dot[data-dot="confirmed"] {
   background: var(--state-ok);
 }
-/* 口の土台。幅と並びは `is-field`・`is-chip` が上書きする。`appearance: base-select` で `<select>` 自身がそのまま押せる的になる。 */
+/* 口の土台。幅と並びは `is-field`・`is-chip` が持つ。`appearance: base-select` で `<select>` 自身がそのまま押せる的になる。 */
 .run-setting-select {
   appearance: base-select;
   display: flex;
   flex: none;
   align-items: center;
-  justify-content: center;
-  width: 34px;
-  height: 30px;
   border: none;
   border-radius: var(--radius-md);
   background: none;
@@ -59,7 +56,6 @@
   width: 100%;
   height: 100%;
   align-items: center;
-  justify-content: center;
   border: none;
   background: none;
   color: inherit;

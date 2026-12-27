@@ -4,6 +4,7 @@ import type {
   TaskDifficulty,
   TaskLocation,
   TaskLoopable,
+  TaskSummaryItem,
 } from "../../../../shared/repository/task-summary.ts"
 import type { CodeSpanPart } from "../../../domain/code-span.ts"
 import type { DraftSortChoice } from "./draft-sort.ts"
@@ -21,11 +22,20 @@ export type TaskStateView = {
   readonly text: string
 }
 
+/**
+ * 一覧の1件と、その状態の言い方（行・札・件数で何度も使うので1回だけ作る）。
+ * 輪の判定に一覧の全件が要るので、作るのは `boardEntries` だけ。
+ */
+export type BoardEntry = {
+  readonly task: TaskSummaryItem
+  readonly state: TaskStateView
+  readonly inCycle: boolean
+}
+
 export type TaskBoardRow = {
   readonly id: string
   /** 一覧の行の DOM の id（検索欄の `aria-activedescendant` が指す）。 */
   readonly optionId: string
-  readonly stage: TaskStage
   readonly summary: readonly CodeSpanPart[]
   readonly state: TaskStateView
   /** 題の後ろに添える待ちの相手（待ちと、待ちの残る保留だけ）。 */
@@ -80,8 +90,6 @@ export type TaskBoardDetail = {
   /** 受付から来たドラフトだけ真。真のときだけ依頼の文を読みに行く。 */
   readonly fromIntake: boolean
   readonly id: string
-  /** status の生の値。無ければ「—」。 */
-  readonly status: string
   readonly title: readonly CodeSpanPart[]
   readonly state: TaskStateView
   /** ラベル（Beads の `labels` の字のまま）。無ければ空。 */
@@ -145,8 +153,6 @@ export type TaskBoardContent =
       readonly chips: readonly TaskBoardFilterChip[]
       /** 作業先で絞る札。作業先の付いたタスクが1件も無ければ空（帯を出さない）。件数は絞り込み・検索より前の全体。 */
       readonly workRepos: readonly TaskBoardWorkRepoChip[]
-      /** ↑↓ が動く順の行。`stages` を段の順に並べたものと同じ。 */
-      readonly rows: readonly TaskBoardRow[]
       readonly stages: readonly TaskBoardStage[]
       /** 一覧に載せきれず落とした閉じたタスクの件数。0 でなければ一覧の末尾に一言を出す。 */
       readonly omittedClosedCount: number
@@ -215,7 +221,7 @@ export type TaskBoardDraftSort =
       readonly onPaneKeyDown: (event: { readonly stopPropagation: () => void }) => void
     }
 
-type TaskBoardConfirm =
+export type TaskBoardConfirm =
   | { readonly kind: "closed" }
   | { readonly kind: "open"; readonly target: TaskRunTarget }
 
