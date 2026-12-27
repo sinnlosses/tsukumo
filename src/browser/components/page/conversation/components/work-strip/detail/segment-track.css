@@ -50,7 +50,6 @@
 .work-strip-segment[data-segment-state="current"] > .work-strip-segment-line,
 .work-strip-segment[data-segment-state="asking"] > .work-strip-segment-line {
   block-size: 5px;
-  border-radius: var(--radius-pill);
   background: color-mix(in srgb, var(--accent) 22%, transparent);
 }
 /* 働くあいだ（バックグラウンドで作業中も含む）、今の区間の中を線が始端から終端まで伸び、消えてまた始端から伸びる（2.4 秒で 1 周）。transform だけを間引かずに動かす。

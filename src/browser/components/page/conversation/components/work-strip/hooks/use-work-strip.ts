@@ -59,7 +59,7 @@ export type WorkStripLanePick =
 export type WorkStripModel =
   | { readonly kind: "none" }
   | {
-      readonly kind: "working"
+      readonly kind: "working" | "finished"
       readonly result: WorkStripResult
       /** 列を畳んでいるあいだの「いま: <節>」。出さないときは空。 */
       readonly readingLabel: string
@@ -70,19 +70,6 @@ export type WorkStripModel =
       readonly statement: string
       readonly statementTone: "quiet" | "ng"
       /** 位置の右に出す目安の残り。出さないときは `none`。 */
-      readonly estimate: RemainingEstimate
-      readonly steps: WorkStripSteps
-      readonly lanePick: WorkStripLanePick
-    }
-  | {
-      readonly kind: "finished"
-      readonly result: WorkStripResult
-      readonly readingLabel: string
-      readonly mark: WorkStripMark
-      readonly headLabel: string
-      readonly shortHeadLabel: string
-      readonly statement: string
-      readonly statementTone: "quiet" | "ng"
       readonly estimate: RemainingEstimate
       readonly steps: WorkStripSteps
       readonly lanePick: WorkStripLanePick
@@ -254,24 +241,8 @@ export function useWorkStrip(): WorkStripModel {
   const lanePick: WorkStripLanePick =
     pickModel.kind === "none" ? pickModel : { ...pickModel, onPick, onPickTab: pickShown }
 
-  if (!working) {
-    return {
-      kind: "finished",
-      result,
-      readingLabel,
-      mark: status.mark,
-      headLabel: status.heading,
-      shortHeadLabel: status.shortHeading,
-      statement: status.statement,
-      statementTone: status.statementTone,
-      estimate: NO_ESTIMATE,
-      steps,
-      lanePick,
-    }
-  }
-
   return {
-    kind: "working",
+    kind: working ? "working" : "finished",
     result,
     readingLabel,
     mark: status.mark,
@@ -279,7 +250,7 @@ export function useWorkStrip(): WorkStripModel {
     shortHeadLabel: status.shortHeading,
     statement: status.statement,
     statementTone: status.statementTone,
-    estimate: overview.estimate,
+    estimate: working ? overview.estimate : NO_ESTIMATE,
     steps,
     lanePick,
   }
