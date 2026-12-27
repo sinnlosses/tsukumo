@@ -14,23 +14,14 @@ import type { StampedPendingAsk } from "../../../../../../../src/shared/session-
 import type { QuestionBrief } from "../../../../../../../src/shared/session-driver/question-brief.ts"
 import type { Question } from "../../../../../../../src/shared/session-driver/question.ts"
 import { INITIAL_SESSION_STATE } from "../../../../../../../src/shared/session/session-state.ts"
-import { option, question, questionPending } from "../../../../../../fixture/inquiry-pending.ts"
+import { FakeResizeObserver } from "../../../../../../fixture/fake-resize-observer.ts"
+import {
+  option,
+  permissionPending,
+  question,
+  questionPending,
+} from "../../../../../../fixture/inquiry-pending.ts"
 import { type CommandSpy, putSession } from "../../../../../session-store.ts"
-
-// 札の寸法の変化を、テストが好きなときに知らせる。
-class FakeResizeObserver {
-  static readonly instances: FakeResizeObserver[] = []
-  readonly callback: () => void
-
-  constructor(callback: () => void) {
-    this.callback = callback
-    FakeResizeObserver.instances.push(this)
-  }
-
-  observe(): void {}
-  unobserve(): void {}
-  disconnect(): void {}
-}
 
 beforeEach(() => {
   FakeResizeObserver.instances.length = 0
@@ -47,14 +38,6 @@ afterEach(() => {
   // 呼ばれた回数はモジュール単位で残るので、次のテストへ持ち越さない。
   useInquiryJump.setState(useInquiryJump.getInitialState(), true)
 })
-
-const PERMISSION_PENDING = {
-  kind: "permission",
-  id: "ask-perm",
-  toolName: "Bash",
-  input: { command: "echo 架空" },
-  askedAt: 0,
-} satisfies StampedPendingAsk
 
 function renderInquiry(pending: readonly StampedPendingAsk[], dispatch?: CommandSpy): HTMLElement {
   putSession({ ...INITIAL_SESSION_STATE, pending }, dispatch)
@@ -83,7 +66,7 @@ describe("Inquiry（メインビューのお伺いのカード）", () => {
     }
     vi.stubGlobal("IntersectionObserver", FakeObserver)
     try {
-      renderInquiry([PERMISSION_PENDING])
+      renderInquiry([permissionPending])
       const notify = (isIntersecting: boolean): void => {
         act(() => {
           callbacks[0]?.([{ isIntersecting }])
@@ -104,7 +87,7 @@ describe("Inquiry（メインビューのお伺いのカード）", () => {
   })
 
   it("許可要求は「許可」の種類・ツール名・対象の全文と、番号つきの「許可」「拒否」を出す", () => {
-    renderInquiry([PERMISSION_PENDING])
+    renderInquiry([permissionPending])
 
     expect(screen.getByText("Bash")).toBeDefined()
     expect(screen.getByText("echo 架空")).toBeDefined()
@@ -158,7 +141,7 @@ describe("Inquiry（メインビューのお伺いのカード）", () => {
     ])
     cleanup()
 
-    renderInquiry([PERMISSION_PENDING])
+    renderInquiry([permissionPending])
     expect(screen.queryByRole("button", { name: /^任せる/ })).toBeNull()
   })
 
@@ -221,7 +204,7 @@ describe("Inquiry（メインビューのお伺いのカード）", () => {
   })
 
   it("フォーカスを移す合図が来たら、最初の選択肢へフォーカスを移す", () => {
-    renderInquiry([PERMISSION_PENDING])
+    renderInquiry([permissionPending])
 
     act(() => useInquiryJump.getState().requestJump({ focus: true }))
 
@@ -230,7 +213,7 @@ describe("Inquiry（メインビューのお伺いのカード）", () => {
 
   it("札が出る前に呼ばれた合図では、あとから出た札へフォーカスを移さない", () => {
     useInquiryJump.getState().requestJump({ focus: true })
-    renderInquiry([PERMISSION_PENDING])
+    renderInquiry([permissionPending])
 
     expect(document.activeElement).toBe(document.body)
   })

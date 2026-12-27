@@ -3,15 +3,7 @@ import { describe, expect, it } from "vitest"
 import { plotFormOf } from "../../../src/shared/report/figure-decision.ts"
 import { plotBlockSchema } from "../../../src/shared/report/figure-grammar.ts"
 import { gaugeSpecSchema, plotGaugeOf } from "../../../src/shared/report/plot-gauge.ts"
-
-const plotOf = (relation: string, data: unknown[], form?: string) =>
-  plotBlockSchema.parse({
-    kind: "plot",
-    question: "架空の題 3 件",
-    data,
-    relation,
-    ...(form === undefined ? {} : { form }),
-  })
+import { plotOf } from "../../fixture/plot-block.ts"
 
 const gaugeOf = (plot: ReturnType<typeof plotOf>) =>
   plotGaugeOf(plot, plotFormOf(plot, plot.form, "chart"))

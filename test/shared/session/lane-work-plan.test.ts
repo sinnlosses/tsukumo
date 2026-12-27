@@ -28,7 +28,7 @@ import {
   parseWorkPlan,
   plannedPhasesOf,
 } from "../../../src/shared/session/work-plan.ts"
-import { LANE_PLAN, laneOf } from "../../fixture/lane.ts"
+import { LANE_PLAN, laneOf, laneReturnedEvent as laneReturned } from "../../fixture/lane.ts"
 import { longSessionSteps, suffixesOf } from "../../fixture/long-session.ts"
 import { requestEvent } from "../../fixture/session-event.ts"
 import { apply, fakeTaskItem, knownTaskSummary } from "../../fixture/session-state.ts"
@@ -38,12 +38,6 @@ const LANE_A = laneOf("T-a", "wf-a")
 const LANE_B = laneOf("T-b", "wf-b")
 
 const laneStarted = (lane: Lane): SessionEvent => ({ kind: "lane-started", lane, plan: LANE_PLAN })
-
-const laneReturned = (lane: Lane, step: string): SessionEvent => ({
-  kind: "lane-returned",
-  lane,
-  handback: { kind: "phase-done", position: { kind: "step", step }, summary: "架空のまとめ。" },
-})
 
 const progress = (run: string, phaseTitle: string): SessionEvent => ({
   kind: "workflow-progress",

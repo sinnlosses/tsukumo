@@ -23,6 +23,7 @@ import {
   request,
   SETTLED,
 } from "../../../fixture/main-view-entry.ts"
+import { plan } from "../../../fixture/main-view-report.ts"
 import { reportEvent } from "../../../fixture/report-event.ts"
 import { requestEvent } from "../../../fixture/session-event.ts"
 import { checkedTaskId } from "../../../fixture/task-id.ts"
@@ -33,17 +34,6 @@ describe("mainViewEntries（記録ごとの結果の持ち回し）", () => {
   const foldTimed = (events: readonly Timed[], from: SessionState = INITIAL_SESSION_STATE) =>
     events.reduce((current, [event, at]) => applySessionEvent(current, event, at), from)
   const ask = requestEvent()
-  const plan = (current: number, phaseSummary = ""): SessionEvent => ({
-    kind: "work-plan",
-    delegatedRange: { kind: "none" },
-    skippedPhases: [],
-    awaitingSummary: { kind: "none" },
-    phaseIds: [],
-    phases: ["架空のフェーズA", "架空のフェーズB"],
-    current,
-    finishedInGroup: [],
-    phaseSummary,
-  })
   const bashStarted = (id: string, command: string): SessionEvent => ({
     kind: "tool-started",
     toolUseId: checkedToolUseId(id),
@@ -298,7 +288,7 @@ describe("mainViewEntries（中断で終わったターン）", () => {
 })
 
 describe("mainViewTurns（補足メッセージ）", () => {
-  const plan = (current: number, phaseSummary: string): SessionEvent => ({
+  const threePhasePlan = (current: number, phaseSummary: string): SessionEvent => ({
     kind: "work-plan",
     delegatedRange: { kind: "none" },
     skippedPhases: [],
@@ -311,8 +301,8 @@ describe("mainViewTurns（補足メッセージ）", () => {
   })
   const delegating: readonly SessionEvent[] = [
     requestEvent(),
-    plan(0, ""),
-    plan(1, "架空のまとめ。"),
+    threePhasePlan(0, ""),
+    threePhasePlan(1, "架空のまとめ。"),
     {
       kind: "background-tasks-changed",
       tasks: [
@@ -369,10 +359,10 @@ describe("mainViewTurns（補足メッセージ）", () => {
   it("中間レポートのあとに送った補足メッセージはそのステップの後ろに入り、次の中間レポートはさらにその後ろに並ぶ", () => {
     const turns = turnsOf([
       ...delegating.slice(0, 2),
-      plan(1, "架空の1番目のフェーズのまとめ。"),
+      threePhasePlan(1, "架空の1番目のフェーズのまとめ。"),
       { kind: "aside", text: "架空の問い", images: [], documents: [] },
       { kind: "speech", text: "架空の答え。", expression: "default" },
-      plan(2, "架空の2番目のフェーズのまとめ。"),
+      threePhasePlan(2, "架空の2番目のフェーズのまとめ。"),
       { kind: "aside", text: "架空の頼み", images: [], documents: [] },
     ])
 
@@ -440,7 +430,7 @@ describe("mainViewTurns（補足メッセージ）", () => {
     const turns = turnsOf([
       requestEvent(),
       { kind: "aside", text: "架空の問い", images: [], documents: [] },
-      plan(1, "架空のまとめ。"),
+      threePhasePlan(1, "架空のまとめ。"),
       { kind: "speech", text: "架空の答え。", expression: "default" },
     ])
 

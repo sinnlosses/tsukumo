@@ -9,7 +9,13 @@ import {
 import { useSession } from "../../../../../../../src/browser/stores/session.ts"
 import type { StampedPendingAsk } from "../../../../../../../src/shared/session-driver/pending-ask.ts"
 import { INITIAL_SESSION_STATE } from "../../../../../../../src/shared/session/session-state.ts"
-import { option, question, questionPending } from "../../../../../../fixture/inquiry-pending.ts"
+import {
+  option,
+  permissionPending,
+  question,
+  questionPending,
+} from "../../../../../../fixture/inquiry-pending.ts"
+import { stubPhoneWidth } from "../../../../../phone-width.ts"
 import { type CommandSpy, putSession } from "../../../../../session-store.ts"
 
 afterEach(() => {
@@ -19,27 +25,6 @@ afterEach(() => {
   useInquiryDraft.setState(useInquiryDraft.getInitialState(), true)
   useInquiryFocus.setState(useInquiryFocus.getInitialState(), true)
 })
-
-function stubPhoneWidth(matches: boolean): void {
-  vi.spyOn(window, "matchMedia").mockImplementation((query) => ({
-    matches,
-    media: query,
-    onchange: null,
-    addListener: () => {},
-    removeListener: () => {},
-    addEventListener: () => {},
-    removeEventListener: () => {},
-    dispatchEvent: () => false,
-  }))
-}
-
-const PERMISSION_PENDING = {
-  kind: "permission",
-  id: "ask-perm",
-  toolName: "Bash",
-  input: { command: "echo 架空" },
-  askedAt: 0,
-} satisfies StampedPendingAsk
 
 const BRIEFED_PENDING = {
   kind: "question",
@@ -117,7 +102,7 @@ describe("PendingAskCard（狭い画面の答え待ちのカード）", () => {
     renderCard([questionPending([question()])])
     expect(document.querySelector("[class*='reason']")).toBeNull()
     cleanup()
-    renderCard([PERMISSION_PENDING])
+    renderCard([permissionPending])
     expect(document.querySelector("[class*='reason']")).toBeNull()
   })
 
@@ -125,13 +110,13 @@ describe("PendingAskCard（狭い画面の答え待ちのカード）", () => {
     expect(renderCard([]).innerHTML).toBe("")
     cleanup()
     stubPhoneWidth(false)
-    putSession({ ...INITIAL_SESSION_STATE, pending: [PERMISSION_PENDING] })
+    putSession({ ...INITIAL_SESSION_STATE, pending: [permissionPending] })
     expect(render(<PendingAskCard />).container.innerHTML).toBe("")
   })
 
   it("許可は問いと対象の等幅のバッジを出し、「拒否」「許可」の2列で、押した瞬間に答える", () => {
     const calls: unknown[] = []
-    renderCard([PERMISSION_PENDING], (command) => calls.push(command))
+    renderCard([permissionPending], (command) => calls.push(command))
 
     expect(screen.getByText("？ 答え待ち")).toBeDefined()
     expect(screen.getByText("Bash を実行してよい？")).toBeDefined()
@@ -266,7 +251,7 @@ describe("PendingAskCard（狭い画面の答え待ちのカード）", () => {
     expect(screen.queryByRole("button", { name: "詳しく" })).toBeNull()
     cleanup()
 
-    renderCard([PERMISSION_PENDING])
+    renderCard([permissionPending])
     expect(screen.queryByRole("button", { name: "詳しく" })).toBeNull()
   })
 
@@ -321,7 +306,7 @@ describe("PendingAskCard（狭い画面の答え待ちのカード）", () => {
 
     it("許可要求の「拒否」「許可」は押せず、押しても送らない。繋ぎ直すと押した瞬間に答える", () => {
       const calls: unknown[] = []
-      renderCard([PERMISSION_PENDING], (command) => calls.push(command))
+      renderCard([permissionPending], (command) => calls.push(command))
       disconnect()
 
       for (const name of ["拒否", "許可"]) {

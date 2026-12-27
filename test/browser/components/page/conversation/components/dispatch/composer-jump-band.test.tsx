@@ -8,14 +8,7 @@ import type { StampedPendingAsk } from "../../../../../../../src/shared/session-
 import { INITIAL_SESSION_STATE } from "../../../../../../../src/shared/session/session-state.ts"
 import { createTestQueryClient } from "../../../../../query-client.tsx"
 import { putSession } from "../../../../../session-store.ts"
-
-const PERMISSION_PENDING = {
-  kind: "permission",
-  id: "ask-1",
-  toolName: "Bash",
-  input: {},
-  askedAt: 0,
-} satisfies StampedPendingAsk
+import { PERMISSION_PENDING } from "./composer-pending-harness.ts"
 
 const CONDITION_NOTE = "入力欄が空のとき ↑ でも移れます"
 

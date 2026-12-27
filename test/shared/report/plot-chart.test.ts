@@ -1,22 +1,13 @@
 import { describe, expect, it } from "vitest"
 
 import { plotFormOf } from "../../../src/shared/report/figure-decision.ts"
-import { plotBlockSchema } from "../../../src/shared/report/figure-grammar.ts"
 import { plotChartOf } from "../../../src/shared/report/plot-chart.ts"
+import { plotOf } from "../../fixture/plot-block.ts"
 
 type Column = { name: string; type: "N" | "O" | "T" | "Q"; values: (string | number)[] }
 
 const names = (count: number) => Array.from({ length: count }, (_, i) => `項${String(i + 1)}`)
 const numbers = (count: number, base = 1) => Array.from({ length: count }, (_, i) => base + i * 3)
-
-const plotOf = (relation: string, data: Column[], form?: string) =>
-  plotBlockSchema.parse({
-    kind: "plot",
-    question: "架空の題 3 件",
-    data,
-    relation,
-    ...(form === undefined ? {} : { form }),
-  })
 
 const chartOf = (plot: ReturnType<typeof plotOf>) =>
   plotChartOf(plot, plotFormOf(plot, plot.form, "chart"))

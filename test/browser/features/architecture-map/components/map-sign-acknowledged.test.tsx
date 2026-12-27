@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it } from "vitest"
 
 import { BoxSign } from "../../../../../src/browser/features/architecture-map/components/map-sign-description.tsx"
 import type { MapView, MapViewBox } from "../../../../../src/shared/architecture-map/map-view.ts"
+import { mapViewBox } from "../../../../fixture/map-view-box.ts"
 
 afterEach(cleanup)
 
@@ -21,16 +22,7 @@ const ACKNOWLEDGED: NonNullable<MapViewBox["acknowledged"]> = [
 ]
 
 function boxOf(extra: Partial<MapViewBox>): MapViewBox {
-  return {
-    id: "a",
-    title: "アルファ",
-    level: 2,
-    external: false,
-    hasChildren: false,
-    paths: [],
-    problems: [],
-    ...extra,
-  }
+  return mapViewBox("a", { title: "アルファ", level: 2, ...extra })
 }
 
 function viewOf(box: MapViewBox): MapView {

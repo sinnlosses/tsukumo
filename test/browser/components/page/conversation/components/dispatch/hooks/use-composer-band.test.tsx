@@ -1,8 +1,6 @@
-import { act, cleanup, renderHook } from "@testing-library/react"
+import { act, cleanup } from "@testing-library/react"
 import { afterEach, beforeEach, describe, expect, it } from "vitest"
 
-import type { ComposerKey } from "../../../../../../../../src/browser/components/page/conversation/components/dispatch/domain/composer-surface.ts"
-import { useComposer } from "../../../../../../../../src/browser/components/page/conversation/components/dispatch/hooks/use-composer.ts"
 import { useComposerDraft } from "../../../../../../../../src/browser/components/page/conversation/stores/composer-draft.ts"
 import { useFavorVisibility } from "../../../../../../../../src/browser/components/page/conversation/stores/favor-visibility.ts"
 import {
@@ -12,16 +10,12 @@ import {
 import { startNewSession } from "../../../../../../../../src/browser/stores/new-session-return.ts"
 import { useSession } from "../../../../../../../../src/browser/stores/session.ts"
 import type { SessionRecord } from "../../../../../../../../src/shared/session/session-record.ts"
-import {
-  INITIAL_SESSION_STATE,
-  type SessionState,
-} from "../../../../../../../../src/shared/session/session-state.ts"
 import { setPageUrl } from "../../../../../../../dom-setup.ts"
 import { checkedSessionId } from "../../../../../../../fixture/session-id.ts"
 import { requestRecord } from "../../../../../../../fixture/session-record.ts"
 import { stubPhoneWidth } from "../../../../../../phone-width.ts"
-import { queryClientWrapper } from "../../../../../../query-client.tsx"
-import { advanceState, putSession, putState, stateWith } from "../../../../../../session-store.ts"
+import { advanceState, putState, stateWith } from "../../../../../../session-store.ts"
+import { key, press, renderUseComposer, type } from "./use-composer-fixture.ts"
 
 /**
  * `<Composer>` を描かずに、入力欄の上の帯の出し分けだけを測る。
@@ -40,35 +34,6 @@ afterEach(() => {
   useNextStepCards.setState(useNextStepCards.getInitialState(), true)
   setPageUrl("http://127.0.0.1/")
 })
-
-function renderUseComposer(stateOverrides: Partial<SessionState> = {}): {
-  readonly result: { readonly current: ReturnType<typeof useComposer> }
-} {
-  putSession({ ...INITIAL_SESSION_STATE, ...stateOverrides }, () => {})
-  const { result } = renderHook(() => useComposer(), { wrapper: queryClientWrapper() })
-  return { result }
-}
-
-function type(result: { readonly current: ReturnType<typeof useComposer> }, value: string): void {
-  act(() => {
-    result.current.input.onChange({ text: value, caret: value.length })
-  })
-}
-
-function pressSendKey(result: { readonly current: ReturnType<typeof useComposer> }): void {
-  const pressed: ComposerKey = {
-    key: "Enter",
-    ctrlKey: false,
-    metaKey: true,
-    shiftKey: false,
-    keyCode: 0,
-    isComposing: false,
-    preventDefault: () => {},
-  }
-  act(() => {
-    result.current.input.onKeyDown(pressed)
-  })
-}
 
 describe("useComposer のお願いの帯", () => {
   it("お願いがあり見えていないと favor、見えると none", () => {
@@ -136,7 +101,7 @@ describe("useComposer のお願いの帯", () => {
     })
     type(result, "架空の依頼")
 
-    pressSendKey(result)
+    press(result, key("Enter", { meta: true }))
 
     expect(result.current.band.kind).toBe("none")
   })
@@ -146,7 +111,7 @@ describe("useComposer のお願いの帯", () => {
     attachNextSteps()
     type(result, "架空の依頼")
 
-    pressSendKey(result)
+    press(result, key("Enter", { meta: true }))
 
     expect(nextStepCardsShown(useNextStepCards.getState())).toBe(false)
   })
@@ -156,7 +121,7 @@ describe("useComposer のお願いの帯", () => {
     attachNextSteps()
     type(result, "あ".repeat(20_001))
 
-    pressSendKey(result)
+    press(result, key("Enter", { meta: true }))
 
     expect(result.current.band.kind).toBe("prompt-too-long")
     expect(nextStepCardsShown(useNextStepCards.getState())).toBe(true)
@@ -224,7 +189,7 @@ describe("useComposer の戻る帯", () => {
     startAndArrive()
     type(result, "架空の依頼")
 
-    pressSendKey(result)
+    press(result, key("Enter", { meta: true }))
 
     expect(result.current.band.kind).toBe("none")
   })
@@ -257,7 +222,7 @@ describe("useComposer の戻る帯", () => {
     const { result } = renderPrevious([requestRecord()])
     startAndArrive()
     type(result, "/clear 架空の続き")
-    pressSendKey(result)
+    press(result, key("Enter", { meta: true }))
 
     expect(result.current.band.kind).toBe("new-session-return")
 

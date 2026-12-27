@@ -10,22 +10,8 @@ import { useInquiryJump } from "../../../../../../../src/browser/stores/inquiry-
 import type { StampedPendingAsk } from "../../../../../../../src/shared/session-driver/pending-ask.ts"
 import type { Question } from "../../../../../../../src/shared/session-driver/question.ts"
 import { INITIAL_SESSION_STATE } from "../../../../../../../src/shared/session/session-state.ts"
+import { FakeResizeObserver } from "../../../../../../fixture/fake-resize-observer.ts"
 import { putSession } from "../../../../../session-store.ts"
-
-// 札の寸法の変化を、テストが好きなときに知らせる。
-class FakeResizeObserver {
-  static readonly instances: FakeResizeObserver[] = []
-  readonly callback: () => void
-
-  constructor(callback: () => void) {
-    this.callback = callback
-    FakeResizeObserver.instances.push(this)
-  }
-
-  observe(): void {}
-  unobserve(): void {}
-  disconnect(): void {}
-}
 
 beforeEach(() => {
   FakeResizeObserver.instances.length = 0

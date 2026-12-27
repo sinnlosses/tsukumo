@@ -12,6 +12,7 @@ import type {
   AutoMemoryReport,
 } from "../../../../src/shared/auto-memory/auto-memory.ts"
 import { INITIAL_SESSION_STATE } from "../../../../src/shared/session/session-state.ts"
+import { entry } from "../../../fixture/auto-memory-entry.ts"
 import { fakeTaskItem, knownTaskSummary } from "../../../fixture/session-state.ts"
 import { queryClientWrapper } from "../../query-client.tsx"
 import { rpcError, rpcOutput, stubRpcFetch, type RpcFetchStub } from "../../rpc-fetch-stub.ts"
@@ -29,18 +30,6 @@ afterEach(() => {
   fetchStub?.restore()
   fetchStub = undefined
 })
-
-function entry(fileName: string, overrides: Partial<AutoMemoryEntry> = {}): AutoMemoryEntry {
-  return {
-    fileName,
-    title: fileName,
-    type: { kind: "known", value: "feedback" },
-    updatedAtEpochMilliseconds: 0,
-    indexed: true,
-    body: "架空の本文",
-    ...overrides,
-  }
-}
 
 const ENTRIES: readonly AutoMemoryEntry[] = [
   entry("alpha.md", {

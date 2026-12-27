@@ -5,7 +5,6 @@ import { TurnStatus } from "../../../../../../../src/browser/components/page/con
 import { useComposerDraft } from "../../../../../../../src/browser/components/page/conversation/stores/composer-draft.ts"
 import { useInquiryDraft } from "../../../../../../../src/browser/components/page/conversation/stores/inquiry-draft.ts"
 import { useSession } from "../../../../../../../src/browser/stores/session.ts"
-import type { StampedPendingAsk } from "../../../../../../../src/shared/session-driver/pending-ask.ts"
 import {
   INITIAL_SESSION_STATE,
   type SessionState,
@@ -13,7 +12,7 @@ import {
 import { checkedTaskId } from "../../../../../../fixture/task-id.ts"
 import { typedElement } from "../../../../../../typed-element.ts"
 import { type CommandSpy, putSession } from "../../../../../session-store.ts"
-import { PERMISSION_PENDING } from "./composer-pending-harness.ts"
+import { PERMISSION_PENDING, QUESTION_PENDING } from "./composer-pending-harness.ts"
 
 afterEach(() => {
   cleanup()
@@ -27,24 +26,6 @@ function statusNotice(): HTMLElement {
   const found = screen.queryAllByRole("status").find((live) => live.textContent !== "")
   return typedElement(found ?? null, HTMLElement, "知らせ")
 }
-
-/** 架空の質問（答え待ち）。 */
-const QUESTION_PENDING = {
-  kind: "question",
-  id: "ask-question",
-  questions: [
-    {
-      header: "架空の選択",
-      text: "架空の質問",
-      multiSelect: false,
-      options: [{ label: "A案", description: "架空の説明A", preview: undefined }],
-    },
-  ],
-  briefs: [],
-  imageSizes: [],
-  unshelvedImages: [],
-  askedAt: 0,
-} satisfies StampedPendingAsk
 
 function renderTurnStatus(
   stateOverrides: Partial<SessionState>,

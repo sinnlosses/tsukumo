@@ -31,14 +31,6 @@ afterEach(() => {
   window.location.hash = ""
 })
 
-/** 会話の流れの下端に浮く口の知らせを押す。 */
-function pressOutlineNotice(name: string): void {
-  act(() => {
-    fireEvent.click(screen.getByRole("button", { name }))
-    window.dispatchEvent(new Event("hashchange"))
-  })
-}
-
 describe("MainView（やり取りの移動）", () => {
   afterEach(() => {
     localStorage.removeItem(OUTLINE_PANEL_STORAGE_KEY)
@@ -124,7 +116,7 @@ describe("MainView（やり取りの移動）", () => {
 
     stepTurn("[")
     const signal = useInquiryJump.getState().jump.signal
-    pressOutlineNotice("お伺いが届いた")
+    press("お伺いが届いた")
 
     expect(title()).toBe("3つ目")
     expect(useInquiryJump.getState().jump).toEqual({ signal: signal + 1, focus: false })
@@ -209,7 +201,7 @@ describe("MainView（やり取りの移動）", () => {
 
     stepTurn("[")
     const signal = useInquiryJump.getState().jump.signal
-    pressOutlineNotice("作業中")
+    press("作業中")
 
     expect(title()).toBe("3つ目")
     expect(useInquiryJump.getState().jump.signal).toBe(signal)

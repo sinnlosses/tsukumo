@@ -1,8 +1,8 @@
 import { fireEvent, screen } from "@testing-library/react"
 import { afterEach, describe, expect, it, vi } from "vitest"
 
-import type { StampedPendingAsk } from "../../../../../../../src/shared/session-driver/pending-ask.ts"
 import { renderComposer, resetComposerTest, textArea } from "../../../../../composer-harness.tsx"
+import { QUESTION_PENDING } from "./composer-pending-harness.ts"
 
 afterEach(() => {
   resetComposerTest()
@@ -24,24 +24,6 @@ function stubScreen(device: { readonly narrow: boolean; readonly coarse: boolean
     dispatchEvent: () => false,
   }))
 }
-
-// 架空の質問（答え待ち。入力欄は「答えを書く場所」に変わる）。
-const QUESTION_PENDING = {
-  kind: "question",
-  id: "ask-question",
-  questions: [
-    {
-      header: "架空の選択",
-      text: "架空の質問",
-      multiSelect: false,
-      options: [{ label: "A案", description: "架空の説明A", preview: undefined }],
-    },
-  ],
-  briefs: [],
-  imageSizes: [],
-  unshelvedImages: [],
-  askedAt: 0,
-} satisfies StampedPendingAsk
 
 function sendFromFocusedInput(): void {
   renderComposer()

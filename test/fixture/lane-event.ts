@@ -7,7 +7,7 @@ import type {
   WorkflowAgentState,
   WorkflowAgentStopReason,
 } from "../../src/shared/session/workflow-step.ts"
-import { LANE_PLAN, laneOf } from "./lane.ts"
+import { LANE_PLAN, laneOf, laneReturnedEvent as laneReturned } from "./lane.ts"
 import { requestEvent } from "./session-event.ts"
 import { checkedToolUseId } from "./tool-use-id.ts"
 import { bashStarted } from "./work-strip-event.ts"
@@ -85,12 +85,6 @@ export const B_STOPPED: readonly SessionEvent[] = [
   progressOf(LANE_B, "impl-1", "done"),
   { kind: "background-tasks-changed", tasks: [workflowOf(LANE_A)] },
 ]
-
-const laneReturned = (lane: Lane, step: string): SessionEvent => ({
-  kind: "lane-returned",
-  lane,
-  handback: { kind: "phase-done", position: { kind: "step", step }, summary: "架空のまとめ。" },
-})
 
 /** 両方のレーンが実装を済ませて受け入れに進み、T-b の実行が受け入れのまま終わった（止めた）依頼。 */
 export const B_STOPPED_IN_ACCEPT: readonly SessionEvent[] = [

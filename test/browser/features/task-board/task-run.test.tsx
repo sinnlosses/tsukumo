@@ -19,7 +19,7 @@ import { characterInfo } from "../../../fixture/character.ts"
 import { fakeTaskItem, knownTaskSummary } from "../../../fixture/session-state.ts"
 import { queryClientWrapper } from "../../query-client.tsx"
 import { advanceState, type CommandSpy, putSession } from "../../session-store.ts"
-import { sheet, TaskList } from "./task-list-harness.tsx"
+import { row, sheet, TaskList } from "./task-list-harness.tsx"
 
 // フィクスチャはすべて手で書いた架空のタスク（実物のタスクファイルは使わない）。
 
@@ -122,7 +122,7 @@ describe("タスクの実行を頼む", () => {
     const sent: unknown[] = []
     renderList(collectInto(sent), RUNNING_TURN)
 
-    fireEvent.click(rowOf("X-002"))
+    fireEvent.click(row("X-002"))
     const ask = screen.getByRole("button", { name: "架空の精霊に頼む" })
     fireEvent.click(ask)
 
@@ -219,7 +219,7 @@ describe("タスクの実行を頼む", () => {
     )
 
     const runs = ["Y-001", "Y-002", "Y-003", "Y-004", "Y-005"].map((id) => {
-      fireEvent.click(rowOf(id))
+      fireEvent.click(row(id))
       const run = screen.getByRole("button", { name: "架空の精霊に頼む" })
       return run.getAttribute("aria-disabled") === "true" ? run.getAttribute("title") : "押せる"
     })
@@ -252,12 +252,12 @@ describe("タスクの実行を頼む", () => {
     putSession({ ...INITIAL_SESSION_STATE, character: characterInfo() }, () => {})
     render(<TaskList tasks={known([...TASKS, draftTask("X-004")])} />)
 
-    fireEvent.click(rowOf("X-004"))
+    fireEvent.click(row("X-004"))
     expect(screen.getByRole("button", { name: "計画する" })).toBeDefined()
     expect(screen.getByRole("button", { name: "却下する" })).toBeDefined()
     expect(screen.queryByRole("button", { name: "架空の精霊に頼む" })).toBeNull()
 
-    fireEvent.click(rowOf("X-002"))
+    fireEvent.click(row("X-002"))
     expect(screen.getByRole("button", { name: "架空の精霊に頼む" })).toBeDefined()
     expect(screen.queryByRole("button", { name: "計画する" })).toBeNull()
   })
@@ -266,7 +266,7 @@ describe("タスクの実行を頼む", () => {
     const sent: unknown[] = []
     renderList(collectInto(sent), {}, [...TASKS, draftTask("X-004")])
 
-    fireEvent.click(rowOf("X-004"))
+    fireEvent.click(row("X-004"))
     fireEvent.click(screen.getByRole("button", { name: "計画する" }))
     expect(confirmDialog()?.textContent).toContain("X-004 の計画を頼みますか")
     fireEvent.click(screen.getByRole("button", { name: "頼む" }))
@@ -285,7 +285,7 @@ describe("タスクの実行を頼む", () => {
     const sent: unknown[] = []
     renderList(collectInto(sent), {}, [...TASKS, draftTask("X-004")])
 
-    fireEvent.click(rowOf("X-004"))
+    fireEvent.click(row("X-004"))
     fireEvent.click(screen.getByRole("button", { name: "却下する" }))
     fireEvent.click(screen.getByRole("button", { name: "キャンセル" }))
     expect(sent).toEqual([])
@@ -519,18 +519,9 @@ function draftTask(id: string): TaskSummaryItem {
   return fakeTaskItem(id, { summary: `架空のドラフト ${id}`, status: "draft" })
 }
 
-/** 区画の一覧の行（カード）のボタン。 */
-function rowOf(taskId: string): HTMLElement {
-  const element = document.getElementById(`task-row-${taskId}`)
-  if (element === null) {
-    throw new Error(`${taskId} の行が無い`)
-  }
-  return element
-}
-
 /** 区画の一覧で `taskId` の行を押してサイドシートを開き、頼む口を押す。 */
 function startFromSheet(taskId: string): void {
-  fireEvent.click(rowOf(taskId))
+  fireEvent.click(row(taskId))
   fireEvent.click(screen.getByRole("button", { name: "架空の精霊に頼む" }))
 }
 

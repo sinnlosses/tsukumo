@@ -178,9 +178,9 @@ describe("Stats の部品", () => {
     const changes = [...container.querySelectorAll(`.${statsLeafClassNames.statChange}`)].map(
       (node) => ({
         text: node.textContent,
-        better: node.classList.contains(statsLeafClassNames.statChangeBetter ?? "?"),
-        worse: node.classList.contains(statsLeafClassNames.statChangeWorse ?? "?"),
-        base: node.classList.contains(statsLeafClassNames.statChange ?? "?"),
+        better: node.classList.contains(statsLeafClassNames.statChangeBetter),
+        worse: node.classList.contains(statsLeafClassNames.statChangeWorse),
+        base: node.classList.contains(statsLeafClassNames.statChange),
       }),
     )
 

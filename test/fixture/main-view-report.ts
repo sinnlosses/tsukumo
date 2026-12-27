@@ -17,6 +17,18 @@ export const fold = (events: readonly SessionEvent[]) =>
 export const turnOf = (events: readonly SessionEvent[], unsettled: TurnBodies, closed: boolean) =>
   mainViewTurns(mainViewEntries(fold(events)), unsettled, closed).at(-1)
 export const ask = requestEvent()
+/** フェーズが2つの work-plan の記録。 */
+export const plan = (current: number, phaseSummary = ""): SessionEvent => ({
+  kind: "work-plan",
+  delegatedRange: { kind: "none" },
+  skippedPhases: [],
+  awaitingSummary: { kind: "none" },
+  phaseIds: [],
+  phases: ["架空のフェーズA", "架空のフェーズB"],
+  current,
+  finishedInGroup: [],
+  phaseSummary,
+})
 export const utteranceEvent = (markdown: string): SessionEvent => ({
   kind: "utterance",
   text: markdown,

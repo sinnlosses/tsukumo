@@ -4,12 +4,11 @@ import { afterEach, describe, expect, it } from "vitest"
 import { useInquiryDraft } from "../../../../../../../src/browser/components/page/conversation/stores/inquiry-draft.ts"
 import { useInquiryJump } from "../../../../../../../src/browser/stores/inquiry-jump.ts"
 import type { CharacterInfo } from "../../../../../../../src/shared/character-pack/character.ts"
-import type { StampedPendingAsk } from "../../../../../../../src/shared/session-driver/pending-ask.ts"
 import { characterInfo, characterPackName } from "../../../../../../fixture/character.ts"
 import { typedElement } from "../../../../../../typed-element.ts"
 import { renderComposer, resetComposerTest, textArea } from "../../../../../composer-harness.tsx"
 import { stubPhoneWidth } from "../../../../../phone-width.ts"
-import { PERMISSION_PENDING } from "./composer-pending-harness.ts"
+import { PERMISSION_PENDING, QUESTION_PENDING } from "./composer-pending-harness.ts"
 
 const FIXTURE_CHARACTER: CharacterInfo = characterInfo({
   pack: characterPackName("fictional-pack"),
@@ -17,24 +16,6 @@ const FIXTURE_CHARACTER: CharacterInfo = characterInfo({
   expressions: [],
   editable: false,
 })
-
-// 架空の質問（答え待ち。入力欄は「答えを書く場所」に変わる）。
-const QUESTION_PENDING = {
-  kind: "question",
-  id: "ask-question",
-  questions: [
-    {
-      header: "架空の選択",
-      text: "架空の質問",
-      multiSelect: false,
-      options: [{ label: "A案", description: "架空の説明A", preview: undefined }],
-    },
-  ],
-  briefs: [],
-  imageSizes: [],
-  unshelvedImages: [],
-  askedAt: 0,
-} satisfies StampedPendingAsk
 
 afterEach(() => {
   resetComposerTest()

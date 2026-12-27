@@ -46,6 +46,15 @@ const FIXTURE_STATE: SessionState = {
   ],
 }
 
+const foldOnto = (state: SessionState, events: readonly SessionEvent[]) =>
+  events.reduce((current, event) => applySessionEvent(current, event, 0), state)
+const fold = (events: readonly SessionEvent[]) => foldOnto(INITIAL_SESSION_STATE, events)
+/** 出ている本文を、畳んだときの先頭行で並べる（`report` の本文は結論を包んだ HTML なので）。 */
+const shownBodies = (state: SessionState) =>
+  (mainViewTurnsOf(state).at(-1)?.steps ?? []).flatMap((step) =>
+    step.body.kind === "text" ? [step.body.firstLine] : [],
+  )
+
 describe("mainViewTurnsOf", () => {
   it("同じ姿なら、覚えておいた同じものを返す", () => {
     expect(mainViewTurnsOf(FIXTURE_STATE)).toBe(mainViewTurnsOf(FIXTURE_STATE))
@@ -100,18 +109,11 @@ describe("mainViewTurnsOf", () => {
 // 始める（`turn-resumed`）。そのたびに前の SDK ターンで出た `report` まで伏せていたので、
 // 通知が届くたびに中間レポートが消え、ターンが終わると同じものが出直していた。
 describe("mainViewTurnsOf（claude が自分で始めた続きのターン）", () => {
-  const fold = (events: readonly SessionEvent[]) =>
-    events.reduce((current, event) => applySessionEvent(current, event, 0), INITIAL_SESSION_STATE)
   const ask = requestEvent()
   const report = (conclusion: string): SessionEvent =>
     reportEvent({ toolUseId: "toolu_r1", conclusion })
   const finished: SessionEvent = { kind: "turn-finished", outcome: { kind: "completed" } }
   const resumed: SessionEvent = { kind: "turn-resumed" }
-  /** 出ている本文を、畳んだときの先頭行で並べる（`report` の本文は結論を包んだ HTML なので）。 */
-  const shownBodies = (state: SessionState) =>
-    (mainViewTurnsOf(state).at(-1)?.steps ?? []).flatMap((step) =>
-      step.body.kind === "text" ? [step.body.firstLine] : [],
-    )
 
   it("前の SDK ターンで出た report は、続きのターンが動いていても出したまま", () => {
     const state = fold([
@@ -180,8 +182,6 @@ describe("mainViewTurnsOf（claude が自分で始めた続きのターン）", 
 // （`final`）を立ててよいタイミングだけ。バックグラウンドタスクが残っている・続きのターンが動いている
 // あいだは、次の `report` でいま最後の本文が中間レポートへ回るかもしれないので札を立てない。
 describe("mainViewTurnsOf（最終レポートの札は、やり取りが閉じてから）", () => {
-  const fold = (events: readonly SessionEvent[]) =>
-    events.reduce((current, event) => applySessionEvent(current, event, 0), INITIAL_SESSION_STATE)
   const ask = requestEvent()
   const report = (toolUseId: string, conclusion: string): SessionEvent =>
     reportEvent({ toolUseId, conclusion })
@@ -247,12 +247,6 @@ describe("mainViewTurnsOf（続きのターンを2回以上含む並びを1件�
     finished,
   ]
 
-  /** 出ている本文を、畳んだときの先頭行で並べる（`report` の本文は結論を包んだ HTML なので）。 */
-  const shownBodies = (state: SessionState) =>
-    (mainViewTurnsOf(state).at(-1)?.steps ?? []).flatMap((step) =>
-      step.body.kind === "text" ? [step.body.firstLine] : [],
-    )
-
   it("1件畳むごとに、出ていた report の本文が消えず、吹き出しも空に戻らない", () => {
     let state: SessionState = INITIAL_SESSION_STATE
     let sawInterimReport = false
@@ -286,8 +280,6 @@ describe("mainViewTurnsOf（続きのターンを2回以上含む並びを1件�
 })
 
 describe("mainViewTurnsOf（変わらないターンとステップの参照）", () => {
-  const fold = (events: readonly SessionEvent[]) =>
-    events.reduce((current, event) => applySessionEvent(current, event, 0), INITIAL_SESSION_STATE)
   const ask = requestEvent()
   const report: SessionEvent = reportEvent({ toolUseId: "toolu_r1" })
   const finished: SessionEvent = { kind: "turn-finished", outcome: { kind: "completed" } }
@@ -336,8 +328,6 @@ describe("mainViewTurnsOf（ステップの出どころの位置）", () => {
     { kind: "utterance", text: "架空の締め" },
     { kind: "turn-finished", outcome: { kind: "completed" } },
   ]
-  const foldOnto = (state: SessionState, events: readonly SessionEvent[]) =>
-    events.reduce((current, event) => applySessionEvent(current, event, 0), state)
   const originsOf = (state: SessionState) =>
     mainViewTurnsOf(state).map((turn) => turn.steps.map((step) => step.origin))
 
@@ -359,8 +349,6 @@ describe("mainViewTurnsOf（ステップの出どころの位置）", () => {
 // 会話の切り替え・再接続では、姿の全体が JSON で届いて記録の参照が全部替わる。
 // 直前に畳んだ結果の参照を引き継いでも、フェーズのまとめは記録の位置から外れない。
 describe("mainViewTurnsOf（姿の全体を受け取り直したとき）", () => {
-  const foldOnto = (state: SessionState, events: readonly SessionEvent[]) =>
-    events.reduce((current, event) => applySessionEvent(current, event, 0), state)
   const work = (name: string): readonly SessionEvent[] => [
     requestEvent(),
     plan(0),

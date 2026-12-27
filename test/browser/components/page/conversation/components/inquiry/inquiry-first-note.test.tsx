@@ -7,15 +7,10 @@ import { loadSeenFirstNotes } from "../../../../../../../src/browser/domain/firs
 import { useFirstNoteSeen } from "../../../../../../../src/browser/stores/first-note-seen.ts"
 import type { QuestionBrief } from "../../../../../../../src/shared/session-driver/question-brief.ts"
 import { INITIAL_SESSION_STATE } from "../../../../../../../src/shared/session/session-state.ts"
+import { FakeResizeObserver } from "../../../../../../fixture/fake-resize-observer.ts"
 import { putSession } from "../../../../../session-store.ts"
 
 const STORAGE_KEY = "tsukumo-first-note-seen:v1"
-
-class FakeResizeObserver {
-  observe(): void {}
-  unobserve(): void {}
-  disconnect(): void {}
-}
 
 const brief = {
   header: "架空の選択",

@@ -5,11 +5,11 @@ import type {
   WorkflowSettingChange,
   WorkflowSettingView,
 } from "../../../../../src/shared/workflow-setting/workflow-setting.ts"
-import { typedElement } from "../../../../typed-element.ts"
 import { rpcOutput } from "../../../rpc-fetch-stub.ts"
 import type { SentCommand } from "../../../session-store.ts"
 import {
   bandButton,
+  bandText,
   dialog,
   menuItem,
   REPOSITORY,
@@ -102,10 +102,6 @@ function commandBox(): HTMLInputElement {
 
 function isSaveDisabled(): boolean {
   return bandButton("保存").getAttribute("aria-disabled") === "true"
-}
-
-function bandText(): string | null {
-  return typedElement(dialog().querySelector("footer"), HTMLElement, "下の帯").textContent
 }
 
 function faceText(): string {

@@ -26,6 +26,7 @@
     "test/fixture/markdown-figure-stub.tsx",
     "test/fixture/direct-leaf-compare.tsx",
     "test/fixture/repository-file-link.tsx",
+    "test/fixture/report-long.tsx",
     "test/fixture/mcp-server.ts",
     "test/fixture/a2ui-report.ts",
     "test/fixture/sdk-tool.ts",

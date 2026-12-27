@@ -11,16 +11,13 @@ import { useComposerFocus } from "../../../../../../../../src/browser/stores/com
 import { useSession } from "../../../../../../../../src/browser/stores/session.ts"
 import type { StampedPendingAsk } from "../../../../../../../../src/shared/session-driver/pending-ask.ts"
 import { INITIAL_SESSION_STATE } from "../../../../../../../../src/shared/session/session-state.ts"
-import { option, question, questionPending } from "../../../../../../../fixture/inquiry-pending.ts"
+import {
+  option,
+  permissionPending,
+  question,
+  questionPending,
+} from "../../../../../../../fixture/inquiry-pending.ts"
 import { putSession } from "../../../../../../session-store.ts"
-
-const PERMISSION_PENDING = {
-  kind: "permission",
-  id: "ask-perm",
-  toolName: "Bash",
-  input: { command: "echo 架空" },
-  askedAt: 0,
-} satisfies StampedPendingAsk
 
 const DENIED = { procedure: "session.answer", id: "ask-perm", answer: { kind: "deny" } }
 
@@ -100,7 +97,7 @@ function setConnection(connection: "open" | "closed"): void {
 
 describe("useInquiry のキー", () => {
   it("数字キーでその番号の選択肢を選び、⏎ で答える", () => {
-    const { result, calls } = renderCard([PERMISSION_PENDING])
+    const { result, calls } = renderCard([permissionPending])
 
     pressOnCard(result, { key: "2" })
     expect(selected(result.current)).toEqual(["拒否"])
@@ -127,7 +124,7 @@ describe("useInquiry のキー", () => {
   })
 
   it("選ぶ前の ⏎ は答えず理由を示し、選ぶと消える", () => {
-    const { result, calls } = renderCard([PERMISSION_PENDING])
+    const { result, calls } = renderCard([permissionPending])
     expect(shown(result.current).face.choiceNote).toBeUndefined()
 
     pressOnCard(result, { key: "Enter" })
@@ -154,7 +151,7 @@ describe("useInquiry のキー", () => {
   })
 
   it("選ぶ前の ⏎ はフォーカスを札へ預けない", () => {
-    const { result } = renderCard([PERMISSION_PENDING])
+    const { result } = renderCard([permissionPending])
     const card = document.createElement("section")
     card.tabIndex = -1
     document.body.append(card)
@@ -173,7 +170,7 @@ describe("useInquiry のキー", () => {
   })
 
   it("切断中の選ぶ前の ⏎ は理由を出さない", () => {
-    const { result } = renderCard([PERMISSION_PENDING])
+    const { result } = renderCard([permissionPending])
     setConnection("closed")
 
     pressOnCard(result, { key: "Enter" })
@@ -231,7 +228,7 @@ describe("useInquiry のキー", () => {
   })
 
   it.each([
-    { name: "許可要求", pending: PERMISSION_PENDING, key: "2" },
+    { name: "許可要求", pending: permissionPending, key: "2" },
     { name: "質問", pending: questionPending([question()]), key: "1" },
   ])(
     "サーバと切れているあいだも$nameは数字キーで選べ、⏎ では送らない。繋ぎ直すと送る",
@@ -263,7 +260,7 @@ describe("useInquiry のキー", () => {
   })
 
   it("札の Esc も、修飾キーつきと、重なる面が開いているときは合図を出さない", () => {
-    const { result } = renderCard([PERMISSION_PENDING])
+    const { result } = renderCard([permissionPending])
     const before = useComposerFocus.getState().signal
 
     pressOnCard(result, { key: "Escape", metaKey: true })
@@ -278,7 +275,7 @@ describe("useInquiry のキー", () => {
 
 describe("useInquiry の広げた板", () => {
   it("最後の問を板で答えると、送って板を閉じる", () => {
-    const { result, calls } = renderCard([PERMISSION_PENDING])
+    const { result, calls } = renderCard([permissionPending])
     pressOnCard(result, { key: "2" })
     act(() => shown(result.current).card.onOpen())
 
@@ -323,7 +320,7 @@ describe("useInquiry の待っている時間", () => {
       Temporal.Instant.fromEpochMilliseconds(42_000),
     )
 
-    const { result } = renderCard([PERMISSION_PENDING])
+    const { result } = renderCard([permissionPending])
 
     expect(shown(result.current).face.waited).toBe("0:42")
   })

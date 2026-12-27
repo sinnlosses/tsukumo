@@ -4,6 +4,7 @@ import { layerRowsOf } from "../../../../../src/browser/features/architecture-ma
 import { shadeStepsOf } from "../../../../../src/browser/features/architecture-map/domain/map-layer-shade.ts"
 import { signEdgesOf } from "../../../../../src/browser/features/architecture-map/domain/map-sign-edge.ts"
 import type { MapView, MapViewBox } from "../../../../../src/shared/architecture-map/map-view.ts"
+import { mapViewBox } from "../../../../fixture/map-view-box.ts"
 
 const acknowledged: NonNullable<MapViewBox["acknowledged"]> = [
   {
@@ -17,16 +18,7 @@ const acknowledged: NonNullable<MapViewBox["acknowledged"]> = [
 ]
 
 function box(id: string, extra: Partial<MapViewBox> = {}): MapViewBox {
-  return {
-    id,
-    title: id,
-    level: 2,
-    external: false,
-    hasChildren: false,
-    paths: [],
-    problems: [],
-    ...extra,
-  }
+  return mapViewBox(id, { level: 2, ...extra })
 }
 
 function viewOf(boxes: readonly MapViewBox[]): MapView {

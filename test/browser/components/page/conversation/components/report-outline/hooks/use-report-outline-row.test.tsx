@@ -8,6 +8,7 @@ import {
 } from "../../../../../../../../src/browser/components/page/conversation/components/report-outline/hooks/use-report-outline.ts"
 import { detailBlockClassName } from "../../../../../../../../src/browser/features/report/markdown.tsx"
 import { useReadingSection } from "../../../../../../../../src/browser/stores/reading-section.ts"
+import { FakeResizeObserver } from "../../../../../../../fixture/fake-resize-observer.ts"
 
 const OUTLINE_PANEL_STORAGE_KEY = "tsukumo-outline-panel:v1"
 
@@ -118,12 +119,6 @@ class FakeIntersectionObserver {
   disconnect(): void {
     this.live = false
   }
-}
-
-class FakeResizeObserver {
-  observe(): void {}
-  unobserve(): void {}
-  disconnect(): void {}
 }
 
 function notifyHeadings(): void {

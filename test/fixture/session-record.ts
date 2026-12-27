@@ -151,6 +151,18 @@ export function toolRecord(
   }
 }
 
+/**
+ * このマシンのタイムゾーンの壁時計で組む時刻。
+ * 部品は OS のタイムゾーンで出すので、どこで走らせても同じ `HH:MM` と日付になる。
+ */
+export function localAt(isoLocal: string): RecordTime {
+  return {
+    kind: "stamped",
+    at: Temporal.PlainDateTime.from(isoLocal).toZonedDateTime(Temporal.Now.timeZoneId())
+      .epochMilliseconds,
+  }
+}
+
 /** 時刻に依らないテストの記録に添える既定の時刻。 */
 const STAMPED = { kind: "stamped", at: 0 } satisfies RecordTime
 

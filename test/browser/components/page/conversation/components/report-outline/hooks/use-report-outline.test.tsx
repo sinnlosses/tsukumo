@@ -11,6 +11,7 @@ import {
   readingSectionOf,
   useReadingSection,
 } from "../../../../../../../../src/browser/stores/reading-section.ts"
+import { FakeResizeObserver } from "../../../../../../../fixture/fake-resize-observer.ts"
 
 const OUTLINE_PANEL_STORAGE_KEY = "tsukumo-outline-panel:v1"
 
@@ -123,21 +124,6 @@ function notifyHeadings(elements: readonly Element[]): void {
 
 function liveObserverCount(): number {
   return FakeIntersectionObserver.instances.filter((instance) => instance.live).length
-}
-
-// 器の寸法の変化を、テストが好きなときに知らせる。
-class FakeResizeObserver {
-  static readonly instances: FakeResizeObserver[] = []
-  readonly callback: () => void
-
-  constructor(callback: () => void) {
-    this.callback = callback
-    FakeResizeObserver.instances.push(this)
-  }
-
-  observe(): void {}
-  unobserve(): void {}
-  disconnect(): void {}
 }
 
 async function nextFrame(): Promise<void> {

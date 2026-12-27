@@ -80,11 +80,7 @@ function imageViewGroup(): HTMLElement | undefined {
 }
 
 function viewNames(): string[] {
-  // Button は見える字と読み上げ用の字の2つを持つので、textContent は同じ語が2回続く
-  return Array.from(imageViewGroup()?.querySelectorAll("button") ?? [], (button) => {
-    const text = button.textContent
-    return text.slice(0, text.length / 2)
-  })
+  return Array.from(imageViewGroup()?.querySelectorAll("button") ?? [], buttonName)
 }
 
 describe("紙の切り替えが付いた紙の画像の対", () => {
@@ -110,15 +106,10 @@ describe("紙の切り替えが付いた紙の画像の対", () => {
 
   it("群の「切り替え」を押すと選ばれ、もう一度押すと並べる（どれも押されていない）に戻る", () => {
     render(<Harness ownerId="c1" />)
-    const pressedOf = (): string[] =>
-      Array.from(
-        imageViewGroup()?.querySelectorAll("button[aria-pressed='true']") ?? [],
-        (button) => button.textContent.slice(0, button.textContent.length / 2),
-      )
     fireEvent.click(screen.getByRole("button", { name: "切り替え" }))
-    expect(pressedOf()).toEqual(["切り替え"])
+    expect(pressedNames(imageViewGroup())).toEqual(["切り替え"])
     fireEvent.click(screen.getByRole("button", { name: "切り替え" }))
-    expect(pressedOf()).toEqual([])
+    expect(pressedNames(imageViewGroup())).toEqual([])
   })
 })
 

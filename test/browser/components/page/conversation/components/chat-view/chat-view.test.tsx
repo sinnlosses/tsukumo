@@ -8,10 +8,7 @@ import {
 } from "../../../../../../../src/browser/components/page/conversation/components/chat-view/chat-view.tsx"
 import { useSession } from "../../../../../../../src/browser/stores/session.ts"
 import type { Expression } from "../../../../../../../src/shared/character-pack/expression.ts"
-import type {
-  RecordTime,
-  SessionRecord,
-} from "../../../../../../../src/shared/session/session-record.ts"
+import type { SessionRecord } from "../../../../../../../src/shared/session/session-record.ts"
 import {
   INITIAL_SESSION_STATE,
   type SessionState,
@@ -20,6 +17,7 @@ import { characterInfo, shownPortraits } from "../../../../../../fixture/charact
 import { requestEvent } from "../../../../../../fixture/session-event.ts"
 import {
   detailRecord,
+  localAt,
   requestRecord,
   speechRecord,
 } from "../../../../../../fixture/session-record.ts"
@@ -165,15 +163,7 @@ describe("ChatView の舞台（立ち絵と席）", () => {
 })
 
 describe("ChatView の時刻と日の区切り", () => {
-  // 時刻はこのマシンのタイムゾーンの壁時計で組む（部品は OS のタイムゾーンで出すので、
-  // どこで走らせても同じ `HH:MM` と日付になる）。文面は手で書いた架空のもの。
-  function localAt(isoLocal: string): RecordTime {
-    return {
-      kind: "stamped",
-      at: Temporal.PlainDateTime.from(isoLocal).toZonedDateTime(Temporal.Now.timeZoneId())
-        .epochMilliseconds,
-    }
-  }
+  // 時刻は `localAt`（このマシンの壁時計）で組む。文面は手で書いた架空のもの。
 
   /** 発言の脇の時刻（日の区切りの中の `<time>` は除く）。 */
   function lineTimes(): readonly (string | null)[] {

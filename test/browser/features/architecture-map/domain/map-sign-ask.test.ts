@@ -2,18 +2,10 @@ import { describe, expect, it } from "vitest"
 
 import { signAskDraftOf } from "../../../../../src/browser/features/architecture-map/domain/map-sign-ask.ts"
 import type { MapViewBox } from "../../../../../src/shared/architecture-map/map-view.ts"
+import { mapViewBox } from "../../../../fixture/map-view-box.ts"
 
 function box(extra: Partial<MapViewBox>): MapViewBox {
-  return {
-    id: "alpha",
-    title: "アルファ",
-    level: 2,
-    external: false,
-    hasChildren: false,
-    paths: [],
-    problems: [],
-    ...extra,
-  }
+  return mapViewBox("alpha", { title: "アルファ", level: 2, ...extra })
 }
 
 describe("兆候について聞く下書き", () => {

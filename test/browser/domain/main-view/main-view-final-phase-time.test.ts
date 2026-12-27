@@ -2,21 +2,8 @@
 import { describe, expect, it } from "vitest"
 
 import { finalPhaseTimesOf } from "../../../../src/browser/domain/main-view/main-view-report-body.ts"
-import type { SessionEvent } from "../../../../src/shared/session/session-event.ts"
 import { SETTLED } from "../../../fixture/main-view-entry.ts"
-import { ask, finished, report, turnOf } from "../../../fixture/main-view-report.ts"
-
-const plan = (current: number, phaseSummary: string): SessionEvent => ({
-  kind: "work-plan",
-  delegatedRange: { kind: "none" },
-  skippedPhases: [],
-  awaitingSummary: { kind: "none" },
-  phaseIds: [],
-  phases: ["架空のフェーズA", "架空のフェーズB"],
-  current,
-  finishedInGroup: [],
-  phaseSummary,
-})
+import { ask, finished, plan, report, turnOf } from "../../../fixture/main-view-report.ts"
 
 describe("finalPhaseTimesOf", () => {
   it("閉じたやり取りでは、最終レポートの印の付いた本文の所要時間を返す", () => {

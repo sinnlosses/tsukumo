@@ -1,6 +1,4 @@
-import type { QueryClient } from "@tanstack/react-query"
 import { act, cleanup, renderHook, waitFor } from "@testing-library/react"
-import type { ReactElement, ReactNode } from "react"
 import { afterEach, describe, expect, it } from "vitest"
 
 import type { AchievementCalendarView } from "../../../../../../src/browser/components/page/achievement/hooks/use-achievement-calendar.ts"
@@ -9,13 +7,10 @@ import { requestDiaryBookOpen } from "../../../../../../src/browser/components/p
 import { useDiaryBook } from "../../../../../../src/browser/components/page/achievement/hooks/use-diary-book.ts"
 import type { DailyAchievement } from "../../../../../../src/shared/achievement/achievement.ts"
 import type { Diary } from "../../../../../../src/shared/diary/diary.ts"
-import {
-  INITIAL_SESSION_STATE,
-  type SessionState,
-} from "../../../../../../src/shared/session/session-state.ts"
+import type { SessionState } from "../../../../../../src/shared/session/session-state.ts"
 import { characterPackName } from "../../../../../fixture/character.ts"
 import { dateKey } from "../../../../../fixture/date-key.ts"
-import { createTestQueryClient, queryClientWrapper } from "../../../../query-client.tsx"
+import { createTestQueryClient, sessionQueryWrapper } from "../../../../query-client.tsx"
 import {
   rpcOutput,
   stubRpcFetch,
@@ -23,7 +18,7 @@ import {
   type RpcFetchStub,
   type RpcStubReply,
 } from "../../../../rpc-fetch-stub.ts"
-import { type CommandSpy, putSession, stateWith } from "../../../../session-store.ts"
+import { type CommandSpy, stateWith } from "../../../../session-store.ts"
 
 /**
  * 漢数字の純関数と、見開きの開閉・取得・前後の送り・目次・白紙の日の振り返りボタンを測る
@@ -42,15 +37,6 @@ function stubFetch(reply: (call: RpcCall) => RpcStubReply): void {
   fetchStub = stubRpcFetch((call) =>
     call.procedure === "achievement/diaryIndex" ? rpcOutput([]) : reply(call),
   )
-}
-
-function wrapper(
-  client: QueryClient,
-  state: SessionState = INITIAL_SESSION_STATE,
-  spy: CommandSpy = () => {},
-): (props: { children: ReactNode }) => ReactElement {
-  putSession(state, spy)
-  return queryClientWrapper(client)
 }
 
 const KNOWN_WRITTEN_DAY: AchievementDaySwitch = {
@@ -139,7 +125,7 @@ function renderBook(options: BookOptions = {}) {
         daySwitch: options.daySwitch ?? KNOWN_WRITTEN_DAY,
         onDateSelected: options.onDateSelected ?? (() => {}),
       }),
-    { wrapper: wrapper(createTestQueryClient(), options.state, options.spy) },
+    { wrapper: sessionQueryWrapper(createTestQueryClient(), options.state, options.spy) },
   )
 }
 

@@ -10,6 +10,7 @@ import type {
   AutoMemoryReport,
 } from "../../../../src/shared/auto-memory/auto-memory.ts"
 import { INITIAL_SESSION_STATE } from "../../../../src/shared/session/session-state.ts"
+import { entry } from "../../../fixture/auto-memory-entry.ts"
 import { typedElement } from "../../../typed-element.ts"
 import { stubPhoneWidth } from "../../phone-width.ts"
 import { queryClientWrapper } from "../../query-client.tsx"
@@ -28,18 +29,6 @@ afterEach(() => {
   fetchStub?.restore()
   fetchStub = undefined
 })
-
-function entry(fileName: string, overrides: Partial<AutoMemoryEntry> = {}): AutoMemoryEntry {
-  return {
-    fileName,
-    title: fileName,
-    type: { kind: "known", value: "feedback" },
-    updatedAtEpochMilliseconds: 0,
-    indexed: true,
-    body: "架空の本文",
-    ...overrides,
-  }
-}
 
 const ENTRIES: readonly AutoMemoryEntry[] = [
   entry("alpha.md", {

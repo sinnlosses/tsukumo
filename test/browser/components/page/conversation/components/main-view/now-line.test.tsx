@@ -3,14 +3,10 @@ import { afterEach, describe, expect, it } from "vitest"
 
 import { NowLine } from "../../../../../../../src/browser/components/page/conversation/components/main-view/now-line.tsx"
 import type { SessionEvent } from "../../../../../../../src/shared/session/session-event.ts"
-import { applySessionEvent } from "../../../../../../../src/shared/session/session-fold.ts"
-import {
-  INITIAL_SESSION_STATE,
-  type SessionState,
-} from "../../../../../../../src/shared/session/session-state.ts"
 import { requestEvent } from "../../../../../../fixture/session-event.ts"
 import { checkedTaskId } from "../../../../../../fixture/task-id.ts"
 import { checkedToolUseId } from "../../../../../../fixture/tool-use-id.ts"
+import { stateAfter } from "../../../../../../fixture/work-strip-event.ts"
 import { putSession } from "../../../../../session-store.ts"
 
 afterEach(() => {
@@ -30,13 +26,6 @@ const RUNNING_TOOL: SessionEvent = {
 const BACKGROUND: SessionEvent = {
   kind: "background-tasks-changed",
   tasks: [{ taskId: checkedTaskId("fake-bg-1"), kind: "shell", description: "架空の待ち" }],
-}
-
-function stateAfter(events: readonly SessionEvent[]): SessionState {
-  return events.reduce(
-    (state, event, index) => applySessionEvent(state, event, index),
-    INITIAL_SESSION_STATE,
-  )
 }
 
 /** いまの行の各行の字。行が無ければ空。 */

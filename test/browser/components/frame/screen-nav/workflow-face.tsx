@@ -211,6 +211,10 @@ export function bandButton(name: "保存" | "キャンセル"): HTMLElement {
   return within(dialog()).getByRole("button", { name })
 }
 
+export function bandText(): string | null {
+  return typedElement(dialog().querySelector("footer"), HTMLElement, "下の帯").textContent
+}
+
 export async function stepList(): Promise<HTMLElement> {
   return within(dialog()).findByRole("list", { name: "スキルの並び" })
 }

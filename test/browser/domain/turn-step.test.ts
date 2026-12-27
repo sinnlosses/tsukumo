@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest"
 
 import { currentTurnSteps, type TurnStep } from "../../../src/browser/domain/turn-step.ts"
-import type { Lane } from "../../../src/shared/session/lane.ts"
 import type { SessionEvent } from "../../../src/shared/session/session-event.ts"
 import { applySessionEvent } from "../../../src/shared/session/session-fold.ts"
 import { INITIAL_SESSION_STATE } from "../../../src/shared/session/session-state.ts"
@@ -11,7 +10,7 @@ import {
   EMPTY_WORK_PLAN_TRAIL,
   type WorkPlanTrail,
 } from "../../../src/shared/session/work-plan-trail.ts"
-import { LANE_PLAN, laneOf } from "../../fixture/lane.ts"
+import { LANE_PLAN, laneOf, laneReturnedEvent as returned } from "../../fixture/lane.ts"
 import { longSessionSteps, suffixesOf } from "../../fixture/long-session.ts"
 import { reportEvent } from "../../fixture/report-event.ts"
 import { requestEvent } from "../../fixture/session-event.ts"
@@ -375,11 +374,6 @@ describe("currentTurnSteps（ワークプラン）", () => {
 describe("currentTurnSteps（レーン）", () => {
   const laneA = laneOf("T-a", "wf-a")
   const laneB = laneOf("T-b", "wf-b")
-  const returned = (lane: Lane, step: string): SessionEvent => ({
-    kind: "lane-returned",
-    lane,
-    handback: { kind: "phase-done", position: { kind: "step", step }, summary: "架空のまとめ。" },
-  })
 
   it("レーンは開始の順に並び、所要はそのレーンの記録だけで計る（メインと前の依頼の記録を混ぜない）", () => {
     const timed: readonly (readonly [SessionEvent, number])[] = [

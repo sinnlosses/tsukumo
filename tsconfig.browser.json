@@ -13,6 +13,7 @@
     "test/fixture/current-work.tsx",
     "test/fixture/markdown-figure-stub.tsx",
     "test/fixture/direct-leaf-compare.tsx",
-    "test/fixture/repository-file-link.tsx"
+    "test/fixture/repository-file-link.tsx",
+    "test/fixture/report-long.tsx"
   ]
 }

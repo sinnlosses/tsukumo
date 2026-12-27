@@ -5,7 +5,6 @@ import { PhoneTurnAction } from "../../../../../../../src/browser/components/pag
 import { useComposerDraft } from "../../../../../../../src/browser/components/page/conversation/stores/composer-draft.ts"
 import { useInquiryDraft } from "../../../../../../../src/browser/components/page/conversation/stores/inquiry-draft.ts"
 import { useSession } from "../../../../../../../src/browser/stores/session.ts"
-import type { StampedPendingAsk } from "../../../../../../../src/shared/session-driver/pending-ask.ts"
 import {
   INITIAL_SESSION_STATE,
   type SessionState,
@@ -13,6 +12,7 @@ import {
 import { checkedTaskId } from "../../../../../../fixture/task-id.ts"
 import { typedElement } from "../../../../../../typed-element.ts"
 import { type CommandSpy, putSession } from "../../../../../session-store.ts"
+import { QUESTION_PENDING } from "./composer-pending-harness.ts"
 
 afterEach(() => {
   cleanup()
@@ -29,24 +29,6 @@ function renderAction(
 }
 
 const RUNNING = { turn: { kind: "running", startedAt: 0 } } satisfies Partial<SessionState>
-
-/** 架空の質問（答え待ち）。 */
-const QUESTION_PENDING = {
-  kind: "question",
-  id: "ask-question",
-  questions: [
-    {
-      header: "架空の選択",
-      text: "架空の質問",
-      multiSelect: false,
-      options: [{ label: "A案", description: "架空の説明A", preview: undefined }],
-    },
-  ],
-  briefs: [],
-  imageSizes: [],
-  unshelvedImages: [],
-  askedAt: 0,
-} satisfies StampedPendingAsk
 
 function typeDraft(text: string): void {
   act(() => {

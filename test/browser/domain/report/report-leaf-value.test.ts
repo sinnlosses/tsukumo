@@ -6,13 +6,13 @@ import {
   type ReportLeafLayout,
 } from "../../../../src/browser/domain/report/report-leaf-value.ts"
 import { LEAF_COMPONENT_KINDS } from "../../../../src/shared/report/a2ui-report-catalog.ts"
-import { plotBlockSchema } from "../../../../src/shared/report/figure-grammar.ts"
 import { LEAF_COMPONENTS } from "../../../../src/shared/report/leaf-component-table.ts"
 import { PART_EXAMPLES } from "../../../../src/shared/report/part-example-list.ts"
 import {
   type LeafComponent,
   parseLeafComponents,
 } from "../../../../src/shared/report/report-block.ts"
+import { plotOf } from "../../../fixture/plot-block.ts"
 import { reportMarkdownText, section } from "../../../fixture/report-markdown.ts"
 
 const memo = (text: string, aside = ""): LeafComponent => ({
@@ -36,15 +36,6 @@ const table = (
   aside: "",
   ...extra,
 })
-
-const plotOf = (relation: string, data: unknown[], form?: string): LeafComponent =>
-  plotBlockSchema.parse({
-    kind: "plot",
-    question: "架空の題 3 件",
-    data,
-    relation,
-    ...(form === undefined ? {} : { form }),
-  })
 
 const labels = ["甲", "乙", "丙", "丁", "戊"]
 const barPlot = () =>

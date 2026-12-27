@@ -1,17 +1,12 @@
-import type { QueryClient } from "@tanstack/react-query"
 import { act, cleanup, renderHook, waitFor } from "@testing-library/react"
-import type { ReactElement, ReactNode } from "react"
 import { afterEach, describe, expect, it } from "vitest"
 
 import { useAchievement } from "../../../../../../src/browser/components/page/achievement/hooks/use-achievement.ts"
 import type { DailyAchievement } from "../../../../../../src/shared/achievement/achievement.ts"
-import {
-  INITIAL_SESSION_STATE,
-  type SessionState,
-} from "../../../../../../src/shared/session/session-state.ts"
+import type { SessionState } from "../../../../../../src/shared/session/session-state.ts"
 import { characterInfo, characterPackName } from "../../../../../fixture/character.ts"
 import { dateKey } from "../../../../../fixture/date-key.ts"
-import { createTestQueryClient, queryClientWrapper } from "../../../../query-client.tsx"
+import { createTestQueryClient, sessionQueryWrapper } from "../../../../query-client.tsx"
 import {
   rpcError,
   rpcOutput,
@@ -19,7 +14,7 @@ import {
   type RpcFetchStub,
   type RpcStubReply,
 } from "../../../../rpc-fetch-stub.ts"
-import { type CommandSpy, putSession, stateWith } from "../../../../session-store.ts"
+import { type CommandSpy, stateWith } from "../../../../session-store.ts"
 
 /** 日記の無い今日の誘い（日記の区画の吹き出し）の判定だけを測る。 */
 
@@ -31,15 +26,6 @@ afterEach(() => {
   fetchStub?.restore()
   fetchStub = undefined
 })
-
-function achievementWrapper(
-  client: QueryClient,
-  state: SessionState = INITIAL_SESSION_STATE,
-  spy: CommandSpy = () => {},
-): (props: { children: ReactNode }) => ReactElement {
-  putSession(state, spy)
-  return queryClientWrapper(client)
-}
 
 const TODAY: DailyAchievement = {
   kind: "known",
@@ -66,7 +52,7 @@ async function bubbleOf(
 ): Promise<ReturnType<typeof renderHook<ReturnType<typeof useAchievement>, unknown>>> {
   fetchStub = stubRpcFetch(reply)
   const rendered = renderHook(() => useAchievement(), {
-    wrapper: achievementWrapper(createTestQueryClient(), state, spy),
+    wrapper: sessionQueryWrapper(createTestQueryClient(), state, spy),
   })
   await waitFor(() => {
     expect(rendered.result.current.view.kind).not.toBe("loading")

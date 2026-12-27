@@ -2,32 +2,9 @@ import { describe, expect, it } from "vitest"
 
 import { recommendationOrder } from "../../../src/shared/recommendation/recommendation-order.ts"
 import type { TaskSummaryItem } from "../../../src/shared/repository/task-summary.ts"
-import { taskStatusOfWord } from "../../fixture/session-state.ts"
+import { fakeStatusTask as task } from "../../fixture/session-state.ts"
 
 // すべて手で書いた架空のタスク一覧。
-
-function task(
-  id: string,
-  status: string,
-  overrides: Partial<TaskSummaryItem> = {},
-): TaskSummaryItem {
-  return {
-    id,
-    summary: `架空の${id}`,
-    status: taskStatusOfWord(status),
-    dependencies: [],
-    waitingFor: [],
-    labels: [],
-    difficulty: "sonnet",
-    loopable: undefined,
-    importance: "normal",
-    urgency: "normal",
-    body: "",
-    location: { kind: "none" },
-    createdAtEpochMilliseconds: 0,
-    ...overrides,
-  }
-}
 
 /** `id` を待っているタスク。 */
 function waiter(id: string, status: string, waitingFor: string): TaskSummaryItem {

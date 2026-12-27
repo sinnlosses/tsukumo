@@ -109,12 +109,16 @@ function switcherOpen(): boolean {
   )
 }
 
-function openByTag(): void {
+function bandTag(): HTMLElement {
   const [tag] = screen.getAllByRole("button", { name: /セッション FA。/u })
   if (tag === undefined) {
     throw new Error("札が無い")
   }
-  fireEvent.click(tag)
+  return tag
+}
+
+function openByTag(): void {
+  fireEvent.click(bandTag())
 }
 
 /** 切り替え画面の一覧（帯の `<select>` の選択肢と混ざらないよう、ここに絞って引く）。 */
@@ -129,10 +133,7 @@ function searchBox(): HTMLElement {
 describe("セッションのラベルと切り替え画面", () => {
   it("押せるのは短縮IDだけで、部屋の名前はボタンの外に出る", () => {
     renderNav({})
-    const [tag] = screen.getAllByRole("button", { name: /セッション FA。/u })
-    if (tag === undefined) {
-      throw new Error("札が無い")
-    }
+    const tag = bandTag()
 
     expect(tag.textContent).toBe("FA")
     const description = document.getElementById(tag.getAttribute("aria-describedby") ?? "")
@@ -375,14 +376,6 @@ describe("切り替え画面を閉じたときのフォーカスの戻り先", (
         架空の口
       </button>
     )
-  }
-
-  function bandTag(): HTMLElement {
-    const [tag] = screen.getAllByRole("button", { name: /セッション FA。/u })
-    if (tag === undefined) {
-      throw new Error("札が無い")
-    }
-    return tag
   }
 
   function openFrom(opener: HTMLElement): void {

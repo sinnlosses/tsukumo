@@ -3,6 +3,14 @@ import type { Question, QuestionOption } from "../../src/shared/session-driver/q
 
 /** お伺いのテストが組む、架空の選択肢・質問・答え待ち。 */
 
+export const permissionPending = {
+  kind: "permission",
+  id: "ask-perm",
+  toolName: "Bash",
+  input: { command: "echo 架空" },
+  askedAt: 0,
+} satisfies StampedPendingAsk
+
 export function option(label: string, extra: Partial<QuestionOption> = {}): QuestionOption {
   return { label, description: `架空の説明（${label}）`, preview: undefined, ...extra }
 }

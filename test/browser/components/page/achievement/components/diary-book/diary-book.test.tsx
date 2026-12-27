@@ -21,7 +21,7 @@ const NOOP_DATE = (_date: string): void => {}
 
 const NO_PORTRAIT = { accent: undefined, altText: "架空の名前" }
 
-const WRITTEN_PAGE: DiaryBookPage = {
+const WRITTEN_PAGE: Extract<DiaryBookPage, { readonly kind: "ready" }> = {
   kind: "ready",
   date: dateKey("2026-09-16"),
   kanjiDate: "九月十六日",
@@ -160,11 +160,9 @@ describe("DiaryBook", () => {
     expect(screen.queryByText(/ほか \d+ 件/)).toBeNull()
     cleanup()
 
-    const page = WRITTEN_PAGE.kind === "ready" ? WRITTEN_PAGE : undefined
-    if (page === undefined) {
-      throw new Error("ready のはず")
-    }
-    renderBook(openModel({ page: { ...page, tasks: { ...page.tasks, moreCount: 3 } } }))
+    renderBook(
+      openModel({ page: { ...WRITTEN_PAGE, tasks: { ...WRITTEN_PAGE.tasks, moreCount: 3 } } }),
+    )
     expect(screen.getByText("ほか 3 件")).toBeDefined()
   })
 

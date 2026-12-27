@@ -38,7 +38,11 @@ export const laneStartedEvent = (lane: Lane): SessionEvent => ({
 })
 
 /** レーンの返却のイベント。`summary` が空ならまとめの無い返却。 */
-export const laneReturnedEvent = (lane: Lane, step: string, summary: string): SessionEvent => ({
+export const laneReturnedEvent = (
+  lane: Lane,
+  step: string,
+  summary = "架空のまとめ。",
+): SessionEvent => ({
   kind: "lane-returned",
   lane,
   handback: { kind: "phase-done", position: { kind: "step", step }, summary },

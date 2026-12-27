@@ -2,10 +2,10 @@ import { fireEvent, waitFor, within } from "@testing-library/react"
 import { afterEach, describe, expect, it, vi } from "vitest"
 
 import type { WorkflowSettingChange } from "../../../../../src/shared/workflow-setting/workflow-setting.ts"
-import { typedElement } from "../../../../typed-element.ts"
 import { rpcError, rpcOutput } from "../../../rpc-fetch-stub.ts"
 import {
   bandButton,
+  bandText,
   dialog,
   menuItem,
   openMenu,
@@ -250,9 +250,7 @@ describe("設定のダイアログの「ワークフロー」の面（つかん�
     ])
     expect(rowClasses(list).some((name) => name.includes("step-drop"))).toBe(false)
     expect(announcement()).toBe("架空の甲 を 3 番目へ置いた")
-    expect(typedElement(dialog().querySelector("footer"), HTMLElement, "下の帯").textContent).toBe(
-      "● 並びを変えた未保存の変更 1件キャンセル保存",
-    )
+    expect(bandText()).toBe("● 並びを変えた未保存の変更 1件キャンセル保存")
     expect(setCommands(sent)).toEqual([])
   })
 
@@ -371,9 +369,7 @@ describe("設定のダイアログの「ワークフロー」の面（保存先�
 
     operate()
 
-    expect(typedElement(dialog().querySelector("footer"), HTMLElement, "下の帯").textContent).toBe(
-      `● ${text}未保存の変更 1件キャンセル保存`,
-    )
+    expect(bandText()).toBe(`● ${text}未保存の変更 1件キャンセル保存`)
     expect(bandButton("保存").getAttribute("aria-disabled")).toBeNull()
   })
 

@@ -1,19 +1,15 @@
 import type { QueryClient } from "@tanstack/react-query"
 import { act, cleanup, renderHook, waitFor } from "@testing-library/react"
-import type { ReactElement, ReactNode } from "react"
 import { afterEach, describe, expect, it, vi } from "vitest"
 
 import { useAchievement } from "../../../../../../src/browser/components/page/achievement/hooks/use-achievement.ts"
 import type { DailyAchievement } from "../../../../../../src/shared/achievement/achievement.ts"
 import type { CharacterPackEntry } from "../../../../../../src/shared/character-pack/character.ts"
 import type { Diary } from "../../../../../../src/shared/diary/diary.ts"
-import {
-  INITIAL_SESSION_STATE,
-  type SessionState,
-} from "../../../../../../src/shared/session/session-state.ts"
+import type { SessionState } from "../../../../../../src/shared/session/session-state.ts"
 import { characterInfo, characterPackName } from "../../../../../fixture/character.ts"
 import { dateKey } from "../../../../../fixture/date-key.ts"
-import { createTestQueryClient, queryClientWrapper } from "../../../../query-client.tsx"
+import { createTestQueryClient, sessionQueryWrapper } from "../../../../query-client.tsx"
 import {
   rpcError,
   rpcOutput,
@@ -21,7 +17,7 @@ import {
   type RpcFetchStub,
   type RpcStubReply,
 } from "../../../../rpc-fetch-stub.ts"
-import { type CommandSpy, putSession, stateWith } from "../../../../session-store.ts"
+import { type CommandSpy, stateWith } from "../../../../session-store.ts"
 
 /**
  * 画面（`Achievement`）を丸ごと描かずに、日の切り替えと取得の畳み方・振り返りの
@@ -41,15 +37,6 @@ function stubAchievementFetch(reply: () => RpcStubReply): void {
   fetchStub = stubRpcFetch(reply)
 }
 
-function achievementWrapper(
-  client: QueryClient,
-  state: SessionState = INITIAL_SESSION_STATE,
-  spy: CommandSpy = () => {},
-): (props: { children: ReactNode }) => ReactElement {
-  putSession(state, spy)
-  return queryClientWrapper(client)
-}
-
 async function renderReady(
   day: DailyAchievement,
   state?: SessionState,
@@ -58,7 +45,7 @@ async function renderReady(
 ) {
   stubAchievementFetch(() => rpcOutput(day))
   const rendered = renderHook(() => useAchievement(), {
-    wrapper: achievementWrapper(client, state, spy),
+    wrapper: sessionQueryWrapper(client, state, spy),
   })
   await waitFor(() => {
     expect(rendered.result.current.view.kind).toBe("ready")
@@ -119,7 +106,7 @@ describe("useAchievement", () => {
     stubAchievementFetch(() => rpcOutput({ kind: "unknown" }))
 
     const { result } = renderHook(() => useAchievement(), {
-      wrapper: achievementWrapper(createTestQueryClient()),
+      wrapper: sessionQueryWrapper(createTestQueryClient()),
     })
 
     await waitFor(() => {
@@ -131,7 +118,7 @@ describe("useAchievement", () => {
     stubAchievementFetch(() => rpcError(503, "UNAVAILABLE"))
 
     const { result } = renderHook(() => useAchievement(), {
-      wrapper: achievementWrapper(createTestQueryClient()),
+      wrapper: sessionQueryWrapper(createTestQueryClient()),
     })
 
     await waitFor(() => {
@@ -183,7 +170,7 @@ describe("useAchievement", () => {
     }
     stubAchievementFetch(() => rpcOutput(REFRESHED_TODAY))
     const reopened = renderHook(() => useAchievement(), {
-      wrapper: achievementWrapper(client),
+      wrapper: sessionQueryWrapper(client),
     })
 
     expect(reopened.result.current.diarySection).toMatchObject({
@@ -330,7 +317,7 @@ describe("useAchievement（日記の区画）", () => {
   it("読み込み中は数の1行が「…」で吹き出しは空", () => {
     stubAchievementFetch(() => rpcOutput(KNOWN_TODAY))
     const { result } = renderHook(() => useAchievement(), {
-      wrapper: achievementWrapper(createTestQueryClient()),
+      wrapper: sessionQueryWrapper(createTestQueryClient()),
     })
 
     expect(result.current.diarySection).toMatchObject({

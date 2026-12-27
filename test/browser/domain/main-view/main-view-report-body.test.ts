@@ -24,6 +24,7 @@ import {
   ask,
   finished,
   fold,
+  plan,
   report,
   shownReports,
   toolRun,
@@ -206,17 +207,6 @@ describe("mainViewTurns（report ツールで受け取ったレポート）", ()
   })
 
   it("フェーズごとの所要時間は最終のときの頭にだけ入り、最終レポートの印が立つと本文の頭がそれに替わる", () => {
-    const plan = (current: number, phaseSummary: string): SessionEvent => ({
-      kind: "work-plan",
-      delegatedRange: { kind: "none" },
-      skippedPhases: [],
-      awaitingSummary: { kind: "none" },
-      phaseIds: [],
-      phases: ["架空のフェーズA", "架空のフェーズB"],
-      current,
-      finishedInGroup: [],
-      phaseSummary,
-    })
     const events = [
       ask,
       plan(0, ""),
@@ -244,23 +234,12 @@ describe("mainViewTurns（report ツールで受け取ったレポート）", ()
   })
 
   it("workPlanClosing が stopped の最終レポートでは、呼ばなかったフェーズが「未着手」と出て、none なら「不明」と出る", () => {
-    const plan: SessionEvent = {
-      kind: "work-plan",
-      delegatedRange: { kind: "none" },
-      skippedPhases: [],
-      awaitingSummary: { kind: "none" },
-      phaseIds: [],
-      phases: ["架空のフェーズA", "架空のフェーズB"],
-      current: 0,
-      finishedInGroup: [],
-      phaseSummary: "",
-    }
     const valuesOf = (workPlanClosing: "stopped" | "none") => {
       const times = headOfTurn(
         turnOf(
           [
             ask,
-            plan,
+            plan(0),
             reportEvent({ toolUseId: "toolu_r1", conclusion: "架空の結論。", workPlanClosing }),
             finished,
           ],
@@ -278,17 +257,6 @@ describe("mainViewTurns（report ツールで受け取ったレポート）", ()
   })
 
   it("やり取りが閉じていないあいだの report には、フェーズごとの所要時間の帯と一覧を出さない", () => {
-    const plan = (current: number, phaseSummary: string): SessionEvent => ({
-      kind: "work-plan",
-      delegatedRange: { kind: "none" },
-      skippedPhases: [],
-      awaitingSummary: { kind: "none" },
-      phaseIds: [],
-      phases: ["架空のフェーズA", "架空のフェーズB"],
-      current,
-      finishedInGroup: [],
-      phaseSummary,
-    })
     const turn = turnOf(
       [
         ask,

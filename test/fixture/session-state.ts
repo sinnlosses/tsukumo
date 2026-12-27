@@ -62,6 +62,17 @@ export function fakeTaskItem(
   }
 }
 
+export function fakeStatusTask(
+  id: string,
+  status: string,
+  overrides: Partial<TaskSummaryItem> = {},
+): TaskSummaryItem {
+  return {
+    ...fakeTaskItem(id, { summary: `架空の${id}`, difficulty: "sonnet", status }),
+    ...overrides,
+  }
+}
+
 /** 読めたタスク一覧。切って落とした閉じたタスクの件数は既定で 0。 */
 export function knownTaskSummary(
   items: readonly TaskSummaryItem[],

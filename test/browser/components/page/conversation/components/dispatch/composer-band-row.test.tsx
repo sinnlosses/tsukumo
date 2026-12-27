@@ -16,14 +16,7 @@ import {
   stateWith,
   type SentCommand,
 } from "../../../../../session-store.ts"
-
-const PERMISSION_PENDING = {
-  kind: "permission",
-  id: "ask-1",
-  toolName: "Bash",
-  input: {},
-  askedAt: 0,
-} satisfies StampedPendingAsk
+import { PERMISSION_PENDING } from "./composer-pending-harness.ts"
 
 const SKIPPED_NOTICE = /プロジェクトの設定.*を読まずに起動しました/
 

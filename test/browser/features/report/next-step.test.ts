@@ -5,32 +5,9 @@ import type {
   TaskSummaryItem,
   TaskSummaryResult,
 } from "../../../../src/shared/repository/task-summary.ts"
-import { taskStatusOfWord } from "../../../fixture/session-state.ts"
+import { fakeStatusTask as task } from "../../../fixture/session-state.ts"
 
 // すべて手で書いた架空のタスク一覧。
-
-function task(
-  id: string,
-  status: string,
-  overrides: Partial<TaskSummaryItem> = {},
-): TaskSummaryItem {
-  return {
-    id,
-    summary: `架空の${id}`,
-    status: taskStatusOfWord(status),
-    dependencies: [],
-    waitingFor: [],
-    labels: [],
-    difficulty: "sonnet",
-    loopable: undefined,
-    importance: "normal",
-    urgency: "normal",
-    body: "",
-    location: { kind: "none" },
-    createdAtEpochMilliseconds: 0,
-    ...overrides,
-  }
-}
 
 function known(items: readonly TaskSummaryItem[]): TaskSummaryResult {
   return { kind: "known", items, omittedClosedCount: 0 }

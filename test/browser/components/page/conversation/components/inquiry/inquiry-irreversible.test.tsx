@@ -8,15 +8,10 @@ import {
 } from "../../../../../../../src/browser/components/page/conversation/stores/inquiry-draft.ts"
 import type { QuestionOption } from "../../../../../../../src/shared/session-driver/question.ts"
 import { INITIAL_SESSION_STATE } from "../../../../../../../src/shared/session/session-state.ts"
+import { FakeResizeObserver } from "../../../../../../fixture/fake-resize-observer.ts"
 import { putSession } from "../../../../../session-store.ts"
 
 /** 「任せる」の予告と、戻せない選択肢の2段の確定。 */
-
-class FakeResizeObserver {
-  observe(): void {}
-  unobserve(): void {}
-  disconnect(): void {}
-}
 
 beforeEach(() => {
   vi.stubGlobal("ResizeObserver", FakeResizeObserver)

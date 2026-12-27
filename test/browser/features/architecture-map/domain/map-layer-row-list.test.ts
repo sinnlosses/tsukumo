@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest"
 
 import { layerRowsOf } from "../../../../../src/browser/features/architecture-map/domain/map-layer-row-list.ts"
 import type { MapViewBox } from "../../../../../src/shared/architecture-map/map-view.ts"
+import { mapViewBox } from "../../../../fixture/map-view-box.ts"
 
 describe("layerRowsOf の兆候", () => {
   it("件数を主、種類を「・」でつないだ行を従にし、同じ種類が2件以上なら件数をつける", () => {
@@ -22,16 +23,7 @@ describe("layerRowsOf の兆候", () => {
 })
 
 function box(extra: Partial<MapViewBox> = {}): MapViewBox {
-  return {
-    id: "a",
-    title: "画面",
-    level: 1,
-    external: false,
-    hasChildren: false,
-    paths: [],
-    problems: [],
-    ...extra,
-  }
+  return mapViewBox("a", { title: "画面", ...extra })
 }
 
 describe("layerRowsOf", () => {

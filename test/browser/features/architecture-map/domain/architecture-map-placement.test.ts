@@ -6,18 +6,10 @@ import {
   mapPlacementOf,
 } from "../../../../../src/browser/features/architecture-map/domain/architecture-map-placement.ts"
 import type { MapView, MapViewBox } from "../../../../../src/shared/architecture-map/map-view.ts"
+import { mapViewBox } from "../../../../fixture/map-view-box.ts"
 
 function box(id: string, place?: { column: number; row: number }): MapViewBox {
-  return {
-    id,
-    title: id,
-    level: 1,
-    external: false,
-    hasChildren: false,
-    paths: [],
-    ...(place === undefined ? {} : { place }),
-    problems: [],
-  }
+  return mapViewBox(id, place === undefined ? {} : { place })
 }
 
 function viewOf(

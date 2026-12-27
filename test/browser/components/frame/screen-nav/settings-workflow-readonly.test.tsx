@@ -6,6 +6,7 @@ import { typedElement } from "../../../../typed-element.ts"
 import { rpcOutput } from "../../../rpc-fetch-stub.ts"
 import {
   bandButton,
+  bandText,
   dialog,
   groupedView,
   menuItem,
@@ -64,10 +65,6 @@ const VIEW: WorkflowSettingView = {
       ],
     },
   ],
-}
-
-function bandText(): string | null {
-  return typedElement(dialog().querySelector("footer"), HTMLElement, "下の帯").textContent
 }
 
 function isDisabled(name: "保存" | "キャンセル"): boolean {

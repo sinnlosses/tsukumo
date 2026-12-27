@@ -7,16 +7,17 @@ import {
   type ChatRow,
 } from "../../../../../../../../src/browser/components/page/conversation/components/chat-view/hooks/use-chat-view.ts"
 import type { ClockStamp } from "../../../../../../../../src/browser/components/page/conversation/domain/clock-stamp.ts"
-import type {
-  RecordTime,
-  SessionRecord,
-} from "../../../../../../../../src/shared/session/session-record.ts"
+import type { SessionRecord } from "../../../../../../../../src/shared/session/session-record.ts"
 import {
   INITIAL_SESSION_STATE,
   type SessionState,
 } from "../../../../../../../../src/shared/session/session-state.ts"
 import { characterInfo, shownPortraits } from "../../../../../../../fixture/character.ts"
-import { requestRecord, speechRecord } from "../../../../../../../fixture/session-record.ts"
+import {
+  localAt,
+  requestRecord,
+  speechRecord,
+} from "../../../../../../../fixture/session-record.ts"
 import { advanceState, putSession, putState } from "../../../../../../session-store.ts"
 
 /**
@@ -68,14 +69,6 @@ function renderUseChatView(stateOverrides: Partial<SessionState>): {
 
 function speechRows(rows: readonly ChatRow[]): readonly Extract<ChatRow, { kind: "speech" }>[] {
   return rows.flatMap((row) => (row.kind === "speech" ? [row] : []))
-}
-
-function localAt(isoLocal: string): RecordTime {
-  return {
-    kind: "stamped",
-    at: Temporal.PlainDateTime.from(isoLocal).toZonedDateTime(Temporal.Now.timeZoneId())
-      .epochMilliseconds,
-  }
 }
 
 describe("useChatView の行への畳み方", () => {

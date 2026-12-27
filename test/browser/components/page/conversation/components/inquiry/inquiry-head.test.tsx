@@ -9,13 +9,8 @@ import {
 import type { StampedPendingAsk } from "../../../../../../../src/shared/session-driver/pending-ask.ts"
 import type { Question } from "../../../../../../../src/shared/session-driver/question.ts"
 import { INITIAL_SESSION_STATE } from "../../../../../../../src/shared/session/session-state.ts"
+import { FakeResizeObserver } from "../../../../../../fixture/fake-resize-observer.ts"
 import { putSession } from "../../../../../session-store.ts"
-
-class FakeResizeObserver {
-  observe(): void {}
-  unobserve(): void {}
-  disconnect(): void {}
-}
 
 beforeEach(() => {
   vi.stubGlobal("ResizeObserver", FakeResizeObserver)
