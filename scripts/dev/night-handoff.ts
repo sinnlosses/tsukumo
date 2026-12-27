@@ -12,6 +12,7 @@ import { positiveIntegerArgument } from "../shared/positive-integer-argument.ts"
 import { PRIMARY_BRANCH } from "./lib/changed-path-repository.ts"
 import { planNightChains, type NightCandidate, type NightChainPlan } from "./lib/night-chain.ts"
 import { writeHandoffBranch } from "./lib/night-handoff-branch.ts"
+import type { NightPlan } from "./lib/night-plan.ts"
 import { hideHomeDirectory, readNamedPaths, readNightTaskRows } from "./lib/night-task-text.ts"
 
 const HELP = `夜間のクラウドに渡すタスクをチェーンに組む。
@@ -100,14 +101,13 @@ function handOff(): void {
   print(formatCommands(plan, date, branch))
 }
 
-/** 朝の取り込みとクラウドのスレッドが読む並び。`base` は全チェーンが分岐する `main` のコミット。 */
 function planFile(plan: NightChainPlan, date: string, root: string): string {
   const base = runGit(root, ["rev-parse", PRIMARY_BRANCH])
   const chains = plan.chains.map((chain, index) => ({
     branch: chainBranch(date, index),
     tasks: chain.map(({ id, summary }) => ({ id, summary })),
   }))
-  return `${JSON.stringify({ date, base, chains }, undefined, 2)}\n`
+  return `${JSON.stringify({ date, base, chains } satisfies NightPlan, undefined, 2)}\n`
 }
 
 function formatPlan({ chains, skipped }: NightChainPlan, date: string): string {
