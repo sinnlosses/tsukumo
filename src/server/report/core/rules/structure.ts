@@ -98,7 +98,7 @@ export function a2uiStructureFaultMessage(fault: A2uiStructureFault): string {
       code: "VALIDATION_FAILED",
       surfaceId: A2UI_REPORT_SURFACE_ID,
       path: fault.pointer,
-      message: "reason" in fault ? fault.reason : structureFaultReason(fault),
+      message: "reason" in fault ? fault.reason : A2UI_STRUCTURE_FAULT_REASONS[fault.kind],
     },
   })
 }
@@ -276,13 +276,6 @@ export function repairedStructure<T extends object>(
     reasons.push("favor-options-without-favor")
   }
   return { components: repaired, reasons }
-}
-
-function structureFaultReason(fault: {
-  readonly kind: A2uiStructureFaultKind
-  readonly pointer: string
-}): string {
-  return A2UI_STRUCTURE_FAULT_REASONS[fault.kind]
 }
 
 const A2UI_VERSION = "v0.9"

@@ -223,26 +223,13 @@ function readReadback(
  * 直近の会話を新しいほうから遡って集める（返すのは古い→新しいの順）。
  *
  * ディレクトリの日付のファイル名を降順に並べ、各ファイルは末尾の行から遡る。
- * 文面のバイト数の合計が `limitBytes` に届いたところでそれ以上は読まないので、アーカイブが何年ぶん増えても読む量は変わらない。
+ * 文面のバイト数の合計が `limitBytes` に届いたところでそれ以上は読まない（残りのファイルは開かない）ので、アーカイブが何年ぶん増えても読む量は変わらない。
  *
  * 溢れる1件は載せない。1件だけで `limitBytes` を超える行が先頭に来たときは空を返す（行の途中で切るくらいなら逐語なしで始める）。
  */
 function readRecentEntries(dir: string, limitBytes: number): readonly TimedEntry[] {
-  return readEntriesBackward(dir, newestFirstFileNames(dir), limitBytes)
-}
-
-/**
- * 渡された順のファイルを、各ファイルは末尾の行から遡って集める（返すのは古い→新しいの順）。
- * 文面のバイト数の合計が `limitBytes` に届いたところでそれ以上は読まない（残りのファイルは開かない）。
- * 切り方は1件を単位にし、溢れる1件は載せない。
- */
-function readEntriesBackward(
-  dir: string,
-  fileNames: readonly string[],
-  limitBytes: number,
-): readonly TimedEntry[] {
   function* newestFirst(): Generator<TimedEntry> {
-    for (const fileName of fileNames) {
+    for (const fileName of dateFileNames(dir).toReversed()) {
       for (const raw of readJsonLines(join(dir, fileName)).toReversed()) {
         const timed = toTimedEntry(raw)
         if (timed !== undefined) {
@@ -262,11 +249,6 @@ function readEntriesBackward(
 
 function timedEntryBytes(timed: TimedEntry): number {
   return byteLength(timed.line.text)
-}
-
-/** 日付のファイル名だけを新しい順に並べる（読めないディレクトリは空）。 */
-function newestFirstFileNames(dir: string): readonly string[] {
-  return dateFileNames(dir).toReversed()
 }
 
 /**

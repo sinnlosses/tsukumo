@@ -4,7 +4,7 @@
 import { pick, unique, uniqueBy } from "remeda"
 
 import type { UnshelvedImage } from "../../../../shared/report/report-image.ts"
-import type { PromptImageMediaType } from "../../../../shared/session-driver/prompt-image.ts"
+import { PROMPT_IMAGE_EXTENSIONS } from "../../../../shared/session-driver/prompt-image.ts"
 import { runningRunsOf, settledLanesOf } from "../../../../shared/session/lane-work-plan.ts"
 import type { Lane } from "../../../../shared/session/lane.ts"
 import type {
@@ -36,13 +36,6 @@ type SavedReport = {
   readonly lanes: readonly Lane[]
   readonly entry: ReportArchiveEntry
 }
-
-const IMAGE_EXTENSIONS = {
-  "image/png": "png",
-  "image/jpeg": "jpg",
-  "image/gif": "gif",
-  "image/webp": "webp",
-} as const satisfies Record<PromptImageMediaType, string>
 
 export function createReportArchiver(deps: {
   readonly archive: ReportArchiveWriter
@@ -197,7 +190,7 @@ function archivedImagesOf(
   const named = kept.map(({ size, image }, index) => ({
     size,
     image,
-    file: `${String(index + 1)}.${IMAGE_EXTENSIONS[image.mediaType]}`,
+    file: `${String(index + 1)}.${PROMPT_IMAGE_EXTENSIONS[image.mediaType]}`,
   }))
   const keptPaths = new Set(kept.map(({ size }) => size.path))
   return {

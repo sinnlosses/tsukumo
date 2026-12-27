@@ -10,13 +10,14 @@
 //
 // 書けなくても例外を投げない（書く口は書けたかどうかを返す）。
 
-import { readdirSync, rmSync } from "node:fs"
+import { rmSync } from "node:fs"
 import { join } from "node:path"
 
 import { z } from "zod"
 
 import type { CharacterPackName } from "../../../shared/character-pack/character.ts"
 import { versionedJsonFile } from "../../adapter/lib/json-file.ts"
+import { readDirNames } from "../../adapter/lib/optional-file.ts"
 import { tsukumoHomePath } from "../../adapter/tsukumo-home.ts"
 import type { ChatSummary, ChatSummaryFold, ChatSummaryRecord } from "../../core/chat-memory.ts"
 import { truncatedSummary } from "../core/consolidation/chat-summary-truncation.ts"
@@ -38,15 +39,19 @@ export function createChatSummary(
   packName: CharacterPackName,
   root: string = chatSummaryDir(),
 ): ChatSummary {
-  const paths = summaryPaths(root, packName)
+  const file = versionedJsonFile({
+    version: SUMMARY_FORMAT_VERSION,
+    schema: storedSchema,
+    path: summaryPath(root, packName),
+  })
   return {
-    read: () => recordOf(readStored(paths)),
-    readTopics: () => readStored(paths)?.topics ?? [],
-    readFold: () => readStored(paths)?.fold ?? UNKNOWN_FOLD,
+    read: () => recordOf(file.read()),
+    readTopics: () => file.read()?.topics ?? [],
+    readFold: () => file.read()?.fold ?? UNKNOWN_FOLD,
     write: (summary, topics, foldedThrough) => {
       const truncated = truncatedSummary(summary, CHAT_SUMMARY_LIMIT_BYTES)
-      const written = store(paths, {
-        delivered: readStored(paths)?.delivered ?? false,
+      const written = file.write({
+        delivered: file.read()?.delivered ?? false,
         synopsis: truncated.text,
         topics,
         fold: { kind: "through", at: foldedThrough },
@@ -56,10 +61,10 @@ export function createChatSummary(
         : { kind: "failed" }
     },
     markUndelivered: () => {
-      store(paths, { ...(readStored(paths) ?? EMPTY_STORED), delivered: false })
+      file.write({ ...(file.read() ?? EMPTY_STORED), delivered: false })
     },
     markDelivered: () => {
-      store(paths, { ...(readStored(paths) ?? EMPTY_STORED), delivered: true })
+      file.write({ ...(file.read() ?? EMPTY_STORED), delivered: true })
     },
   }
 }
@@ -73,12 +78,11 @@ export function discardChatSummary(
   packName: CharacterPackName,
   root: string = chatSummaryDir(),
 ): void {
-  const paths = summaryPaths(root, packName)
   const tempPrefix = `${packName}${SUMMARY_FILE_SUFFIX}.`
-  const temps = entryNames(root).filter(
+  const temps = readDirNames(root).filter(
     (name) => name.startsWith(tempPrefix) && TEMP_SUFFIX.test(name.slice(tempPrefix.length)),
   )
-  for (const path of [paths.current, ...temps.map((name) => join(root, name))]) {
+  for (const path of [summaryPath(root, packName), ...temps.map((name) => join(root, name))]) {
     try {
       rmSync(path, { force: true })
     } catch {
@@ -95,14 +99,8 @@ function chatSummaryDir(): string {
 /** `writeFileAtomic` の一時ファイルの名前の後ろ（16進12桁と `.tmp`）。 */
 const TEMP_SUFFIX = /^[0-9a-f]{12}\.tmp$/
 
-type SummaryPaths = {
-  readonly current: string
-}
-
-function summaryPaths(root: string, packName: CharacterPackName): SummaryPaths {
-  return {
-    current: join(root, `${packName}${SUMMARY_FILE_SUFFIX}`),
-  }
+function summaryPath(root: string, packName: CharacterPackName): string {
+  return join(root, `${packName}${SUMMARY_FILE_SUFFIX}`)
 }
 
 const UNKNOWN_FOLD = { kind: "unknown" } as const satisfies ChatSummaryFold
@@ -134,30 +132,4 @@ function recordOf(stored?: StoredSummary): ChatSummaryRecord | undefined {
   return stored === undefined
     ? undefined
     : { summary: stored.synopsis, delivered: stored.delivered }
-}
-
-function storedFile(paths: SummaryPaths) {
-  return versionedJsonFile({
-    version: SUMMARY_FORMAT_VERSION,
-    schema: storedSchema,
-    path: paths.current,
-  })
-}
-
-function readStored(paths: SummaryPaths): StoredSummary | undefined {
-  return storedFile(paths).read()
-}
-
-function store(paths: SummaryPaths, stored: StoredSummary): boolean {
-  return storedFile(paths).write(stored)
-}
-
-/** ディレクトリの中の名前（読めなければ空）。 */
-function entryNames(dir: string): readonly string[] {
-  try {
-    return readdirSync(dir)
-  } catch {
-    // 読めないディレクトリは空として扱う
-    return []
-  }
 }

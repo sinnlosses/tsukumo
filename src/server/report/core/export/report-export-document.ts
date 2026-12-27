@@ -96,19 +96,8 @@ function embedImages(html: string, findImage: ReportExportInput["findImage"]): s
     if (route === undefined || image === undefined) {
       return `<p class="export-missing-image">画像を読めなかった: ${escapeHtml(route?.path ?? "")}</p>`
     }
-    return `<img src="data:${image.mediaType};base64,${base64Of(image.content)}"${altOf(tag)}>`
+    return `<img src="data:${image.mediaType};base64,${image.content.toBase64()}"${altOf(tag)}>`
   })
-}
-
-// `String.fromCharCode(...bytes)` は大きい画像で引数の数の上限を超えるので、塊に分けて渡す。
-const BASE64_CHUNK_BYTES = 0x8000
-
-function base64Of(content: Uint8Array): string {
-  const chunks: string[] = []
-  for (let offset = 0; offset < content.length; offset += BASE64_CHUNK_BYTES) {
-    chunks.push(String.fromCharCode(...content.subarray(offset, offset + BASE64_CHUNK_BYTES)))
-  }
-  return btoa(chunks.join(""))
 }
 
 function altOf(tag: string): string {

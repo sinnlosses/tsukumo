@@ -7,8 +7,8 @@ import { join } from "node:path"
 import type { CharacterPackName } from "../../../shared/character-pack/character.ts"
 import {
   parsePromptImage,
+  PROMPT_IMAGE_EXTENSIONS,
   promptImageIdSchema,
-  type PromptImageMediaType,
 } from "../../../shared/session-driver/prompt-image.ts"
 import { localDateKey } from "../../adapter/local-time.ts"
 import type {
@@ -18,14 +18,6 @@ import type {
 
 /** パックの下の、雑談の画像の保存先のディレクトリ名。 */
 export const CHAT_IMAGE_DIR_NAME = "images"
-
-/** 画像のファイルの拡張子。受け付ける形式の表（`PROMPT_IMAGE_MEDIA_TYPES`）と1対1。 */
-const CHAT_IMAGE_EXTENSIONS = {
-  "image/png": "png",
-  "image/jpeg": "jpg",
-  "image/gif": "gif",
-  "image/webp": "webp",
-} as const satisfies Record<PromptImageMediaType, string>
 
 /**
  * 雑談の画像1枚を `<root>/<パック名>/images/<YYYY-MM-DD>-<id>.<拡張子>` に書く（`ChatArchive.writeImage` の実装）。
@@ -42,7 +34,7 @@ export async function writeChatImage(
   if (!promptImageIdSchema.safeParse(image.id).success || source === undefined) {
     return { kind: "failed", error: undefined }
   }
-  const fileName = `${localDateKey(image.at)}-${image.id}.${CHAT_IMAGE_EXTENSIONS[source.mediaType]}`
+  const fileName = `${localDateKey(image.at)}-${image.id}.${PROMPT_IMAGE_EXTENSIONS[source.mediaType]}`
   const dir = join(root, packName, CHAT_IMAGE_DIR_NAME)
   try {
     await mkdir(dir, { recursive: true })

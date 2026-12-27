@@ -15,9 +15,6 @@ import type { ChatUnconsolidatedEntry } from "../archive/chat-archive-port.ts"
 import { chatLineText } from "../archive/chat-memory-prompt.ts"
 import { CHAT_MEMORY_BUDGET } from "../memory/chat-memory-budget.ts"
 
-/** サイドバーの「最近の話題」に出す見出しの件数の上限。 */
-const CHAT_TOPIC_LIMIT = 3
-
 /** 定着1回の時間切れ（ミリ秒）。 */
 export const CHAT_CONSOLIDATION_TIMEOUT_MS = 120_000
 
@@ -175,11 +172,11 @@ export function chatSynopsisShrunk(synopsis: string, previousSynopsis: string): 
 }
 
 /**
- * パック1つぶんの写しを読み、最近の話題の見出しにして返す（{@link CHAT_TOPIC_LIMIT} 件まで。写しがまだ無い・読めないときは空）。
+ * パック1つぶんの写しを読み、最近の話題の見出しにして返す（{@link CHAT_CONSOLIDATION_LIMITS.topicsMax} 件まで。写しがまだ無い・読めないときは空）。
  * 書いたあとの写しを読み直すので、画面に出る見出しは次に起こしたときと同じものになる。
  */
 export function readChatTopics(chatSummary: Pick<ChatSummary, "readTopics">): readonly string[] {
-  return chatSummary.readTopics().slice(0, CHAT_TOPIC_LIMIT)
+  return chatSummary.readTopics().slice(0, CHAT_CONSOLIDATION_LIMITS.topicsMax)
 }
 
 /**

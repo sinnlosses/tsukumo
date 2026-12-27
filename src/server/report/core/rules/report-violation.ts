@@ -1,11 +1,9 @@
 // `report` ツールで受け取ったレポートの検査（「検査 → 整形 → 描画」の検査のフェーズ）の入口。
-// 家族（文章・塊・図・checks・やっていないこと・したこと・雛形・出典・用語の注）の検出を並べて上限を超えたものを返し、差し戻し文と構造の差し戻し文にする。
+// 家族（文章・塊・図・checks・やっていないこと・したこと・雛形・出典・用語の注）の検出を並べて当てはまったものを返し、差し戻し文と構造の差し戻し文にする。
 //
 // 検査するのは「レポートの記法」（`REPORT_NOTATION_PROMPT`）の条のうち、機械で判定できるものだけ。
 // 読み手によって結論が変わる条（効能書き・根拠の量・前置きと締めの行など）は入れない。
 // 誤って差し戻すと、直しようのない指摘でモデルを1往復させることになる。
-
-import { keys } from "remeda"
 
 import { type ReportOutline, reportOutline } from "../../../../shared/report/report-outline.ts"
 import { type BlockViolation, detectBlockViolations, isBlockViolation } from "./block.ts"
@@ -78,69 +76,11 @@ export type ReportViolation =
   | CitationViolation
   | TermNoteViolation
 
-/** 違反にしない上限（これを超えたら違反）。 */
-const VIOLATION_THRESHOLDS = {
-  "unknown-mermaid": 0,
-  "crowded-notes": 0,
-  "nested-fold": 0,
-  "unordered-options": 0,
-  "ragged-table": 0,
-  "unlegended-table-tone": 0,
-  "totals-without-heat": 0,
-  "source-without-flow": 0,
-  "branch-without-flow": 0,
-  "undrawn-plot-form": 0,
-  "long-table": 0,
-  "sentence-table": 0,
-  "long-list": 0,
-  "bad-cards": 0,
-  "ragged-chart": 0,
-  "chart-grid-shape": 0,
-  "chart-annotation-range": 0,
-  "chart-tone-range": 0,
-  "short-series": 0,
-  "untitled-section": 0,
-  "broken-svg": 0,
-  "unlegended-svg-tone": 0,
-  "unlegended-graph-tone": 0,
-  "broken-graph": 0,
-  "mermaid-graph-notation": 0,
-  "broken-timeline": 0,
-  "code-mismatch": 0,
-  "code-marks-range": 0,
-  "region-range": 0,
-  "long-first-sentence": 0,
-  "bad-heading": 0,
-  "bad-slide-heading": 0,
-  "long-slide-text": 0,
-  "claim-without-how": 0,
-  "unobserved-without-how": 0,
-  "not-done-repeats-halt-step": 0,
-  "work-done-without-task": 0,
-  "arrow-in-prose": 0,
-  "label-in-item": 0,
-  "labeled-ordered": 0,
-  "non-japanese": 0,
-  "plain-word": 0,
-  "figure-contradiction": 0,
-  "figure-escape": 0,
-  "broken-inline-mark": 0,
-  "field-name-in-speech": 0,
-  "foreign-kanji": 0,
-  "template-miss": 0,
-  "unknown-cite": 0,
-  "uncited-source": 0,
-  "misplaced-cite": 0,
-  "absent-term": 0,
-} as const satisfies Record<ReportViolation["kind"], number>
-
-export const REPORT_VIOLATION_KINDS = keys(VIOLATION_THRESHOLDS)
-
 /** レポートの規約違反を並べる。空なら違反は無い。 */
 export function reportViolations(report: ReportDraft): readonly ReportViolation[] {
   const outline = reportOutline(report.components)
   return FAMILIES.flatMap((rule) => rule.detect(report, outline)).filter(
-    (violation) => violation.count > VIOLATION_THRESHOLDS[violation.kind],
+    (violation) => violation.count > 0,
   )
 }
 

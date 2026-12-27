@@ -22,21 +22,10 @@ export function hasSourceReference(leaf: ReportOutlineLeaf): boolean {
 export function emphasisCountOf(leaf: ReportOutlineLeaf): number {
   switch (leaf.component) {
     case "Paragraph":
-      return emphasisCountIn(leaf.text)
+    case "Table":
+      return sumBy(writtenTextsOf(leaf), emphasisCountIn)
     case "ItemList":
       return sumBy(leaf.items, (item) => emphasisCountIn(item.text) + emphasisCountIn(item.branch))
-    case "Table":
-      return sumBy(leaf.rows, (row) =>
-        sumBy(tableRowCells(row), (cell) =>
-          typeof cell === "string"
-            ? emphasisCountIn(cell)
-            : "from" in cell
-              ? emphasisCountIn(cell.from) + emphasisCountIn(cell.to)
-              : "tag" in cell
-                ? emphasisCountIn(cell.tag)
-                : emphasisCountIn(cell.text),
-        ),
-      )
     default:
       return 0
   }

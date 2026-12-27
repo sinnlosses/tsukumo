@@ -79,12 +79,11 @@ export function hasReportField(report: ReportCalledEvent, field: ReportArgumentF
   return report.argumentChars.fields[field] !== undefined || report.inheritedFields.includes(field)
 }
 
-/** 土台を捨てる境目。ターンの頭と終わり、利用者の新しい言葉。 */
+/** 土台を捨てる境目。ターンの頭と、利用者の新しい言葉。 */
 const REPORT_INHERITANCE_BOUNDARIES: ReadonlySet<SessionEvent["kind"]> = new Set([
   "session-info",
   "turn-started",
   "turn-resumed",
-  "turn-finished",
   "request",
   "aside",
 ] as const satisfies readonly SessionEvent["kind"][])

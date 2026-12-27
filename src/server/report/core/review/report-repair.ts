@@ -18,6 +18,7 @@ import { staticReportComponents } from "../../../../shared/report/report-static-
 import type { ReportCalledEvent } from "../../../../shared/session/session-event.ts"
 import {
   ANNOTATABLE_CHART_KINDS,
+  annotatableSeriesNames,
   hasBadChartAnnotation,
   hasBadChartTones,
   hasBadRegion,
@@ -137,9 +138,7 @@ function withoutBadAnnotations(
 ): WrittenOf<"Chart"> {
   const references =
     leaf.chartKind === "line" || leaf.chartKind === "bar" ? (part.references ?? []) : []
-  const seriesNames = (leaf.chartKind === "share" ? leaf.series.slice(0, 1) : leaf.series).map(
-    (series) => series.name,
-  )
+  const seriesNames = annotatableSeriesNames(leaf)
   const annotations = ANNOTATABLE_CHART_KINDS.includes(leaf.chartKind)
     ? (part.annotations ?? []).filter(
         (annotation) =>

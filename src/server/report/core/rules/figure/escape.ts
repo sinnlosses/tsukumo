@@ -14,10 +14,7 @@ import {
   type ReportOutlineLeaf,
   reportFigureOf,
 } from "../../../../../shared/report/report-outline.ts"
-import type {
-  FigurePreference,
-  ReportBodyForm,
-} from "../../../../../shared/session/session-default.ts"
+import type { ReportBodyForm } from "../../../../../shared/session/session-default.ts"
 import { drawsShape } from "../block/shape.ts"
 import { type ReportDraft, textLengthOf } from "../draft.ts"
 
@@ -40,7 +37,7 @@ export function figureEscapeFaults(
   report: Pick<ReportDraft, "components" | "figurePreference">,
   outline: ReportOutline,
 ): readonly FigureEscapeFault[] {
-  if (!requiresFigure(report.figurePreference)) {
+  if (report.figurePreference !== "chart") {
     return []
   }
   if (reportFigureOf(report.components).kind !== "none") {
@@ -137,10 +134,6 @@ const ESCAPE_WORDINGS = {
 >
 
 const NUMBER_CELL = /^[+-]?\d[\d,]*(?:\.\d+)?\s*[^\d\s]{0,3}$/
-
-function requiresFigure(preference: FigurePreference): boolean {
-  return preference === "chart"
-}
 
 /** 部品が図の材料なら、その種類1つの並び。材料でなければ空。 */
 function leafMaterials(leaf: ReportOutlineLeaf): readonly FigureMaterial[] {

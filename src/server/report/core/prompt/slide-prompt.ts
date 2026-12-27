@@ -10,7 +10,7 @@ import {
 import type { FigurePreference } from "../../../../shared/session/session-default.ts"
 import { PART_CARD_TOOL_NAME } from "../../../core/tsukumo-tool-name.ts"
 import { REPORT_NOTATION_PROMPT } from "./report-notation.ts"
-import { LEAD_PART_USES } from "./report-tool.ts"
+import { FIGURE_CONDITIONS_TEXT, FIGURE_PARTS_TEXT, LEAD_PART_USES } from "./report-tool.ts"
 
 /** `REPORT_TOOL_DESCRIPTION` の描く順と部品の名指しを、スライドの並びにした説明。 */
 export const SLIDES_REPORT_TOOL_DESCRIPTION =
@@ -38,18 +38,15 @@ export function slideVisualDescription(preference: FigurePreference): string {
     "図か表の部品の ID を1つ（散文は置かない）。図も表も無ければ省く。1枚目のスライドの visual が主役。" +
     `題材が次に当たれば、図の設定によらずその部品を1枚目の visual に置く: ${Object.values(LEAD_PART_USES).join("・")}。` +
     "主役が数値や分岐を描かない部品（CauseChain・OptionCompare・Decisions など）なら、3つ以上の数値は Chart、分岐は Graph で後のスライドに添えてよい。"
-  const parts = "図の部品（image・mermaid・graph・svg・timeline・compare・chart・stats・plot）"
   const notFigure = "表（Table）・箇条書きは図の部品ではない。"
-  const conditions =
-    "名前が3つ以上出てきてつながる・流れや分岐がある・主体どうしのやり取りの順や状態遷移がある・構造の前後がある・数が3つ以上ある"
   if (preference === "text") {
     return (
-      `${head}利用者は文を主に読む設定なので、次のどれかがあるスライドでなければ visual に図は置かない: ${conditions}。` +
-      `あるスライドの visual には${parts}を置いてよい。${notFigure}`
+      `${head}利用者は文を主に読む設定なので、次のどれかがあるスライドでなければ visual に図は置かない: ${FIGURE_CONDITIONS_TEXT}。` +
+      `あるスライドの visual には${FIGURE_PARTS_TEXT}を置いてよい。${notFigure}`
     )
   }
   return (
-    `${head}利用者は図を主に読む設定。次のどれかがあれば1枚目の visual に${parts}を置く: ${conditions}。${notFigure}` +
+    `${head}利用者は図を主に読む設定。次のどれかがあれば1枚目の visual に${FIGURE_PARTS_TEXT}を置く: ${FIGURE_CONDITIONS_TEXT}。${notFigure}` +
     `図にできる材料（${String(MIN_FIGURE_TABLE_ROWS)}行以上の表・${String(MIN_FIGURE_STEPS)}項目以上の番号つきの手順・流れや前後の部品・${String(MIN_FIGURE_PROSE_CHARS)}字以上の文）を図にせずスライドに置き、1枚目の visual に図が無いと差し戻す。` +
     "図を先に決定し、表と文は図に載らない細部だけにする。"
   )

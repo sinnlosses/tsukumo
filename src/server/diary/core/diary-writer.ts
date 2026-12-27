@@ -67,6 +67,16 @@ export type DiaryWriterSource =
   | { readonly kind: "dont-write" }
   | { readonly kind: "write"; readonly write: DiaryWriter }
 
+/** 日記を書かせる `query()` に渡すもの。 */
+export type DiaryQueryRequest = {
+  readonly systemPrompt: string
+  readonly prompt: string
+  readonly model: string
+  readonly cwd: string
+  readonly env: Readonly<Record<string, string | undefined>>
+  readonly expressions: readonly ExpressionChoice[]
+}
+
 /** {@link DiaryWriter} に外の世界から渡すもの（配線が渡す）。 */
 export type DiaryWriterPorts = {
   /** 書いた時刻（エポックミリ秒）。 */
@@ -77,14 +87,7 @@ export type DiaryWriterPorts = {
   readonly readContext: () => DiaryWriterContext | undefined
   /** 使い捨ての `query()`。 */
   readonly query: (
-    request: {
-      readonly systemPrompt: string
-      readonly prompt: string
-      readonly model: string
-      readonly cwd: string
-      readonly env: Readonly<Record<string, string | undefined>>
-      readonly expressions: readonly ExpressionChoice[]
-    },
+    request: DiaryQueryRequest,
     intake: DiaryIntake,
     onEvent: (event: SessionEvent) => void,
     signal: AbortSignal,

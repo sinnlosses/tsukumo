@@ -7,6 +7,7 @@ import { readFileSync, statSync } from "node:fs"
 import { extname, resolve } from "node:path"
 
 import type { PromptImageMediaType } from "../../../shared/session-driver/prompt-image.ts"
+import { hasErrorCode } from "../../core/utils/error-code.ts"
 import { MAX_REPORT_IMAGE_BYTES, type ReportImageRead } from "../core/image/report-image-shelf.ts"
 
 type ImageSignature = { readonly offset: number; readonly bytes: readonly number[] }
@@ -78,16 +79,9 @@ export function readReportImageFile(
       ? { kind: "read", image: { mediaType: format.mediaType, content } }
       : { kind: "failed", cause: "unreadable" }
   } catch (error) {
-    return { kind: "failed", cause: isNotFound(error) ? "missing" : "unreadable" }
+    const missing = hasErrorCode(error, "ENOENT") || hasErrorCode(error, "ENOTDIR")
+    return { kind: "failed", cause: missing ? "missing" : "unreadable" }
   }
-}
-
-function isNotFound(error: unknown): boolean {
-  return (
-    error instanceof Error &&
-    "code" in error &&
-    (error.code === "ENOENT" || error.code === "ENOTDIR")
-  )
 }
 
 function matchesFormat(content: Uint8Array, format: ImageFormat): boolean {

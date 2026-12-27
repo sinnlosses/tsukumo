@@ -7,7 +7,7 @@
 // 書けなくても・読めなくても例外を投げない。日記と利用者のひとことの文面はログに出さない。
 
 import { createHash } from "node:crypto"
-import { mkdirSync, readdirSync } from "node:fs"
+import { mkdirSync } from "node:fs"
 import { basename, dirname, join } from "node:path"
 
 import { identity, omit, sortBy } from "remeda"
@@ -29,7 +29,7 @@ import {
 } from "../../../shared/diary/diary.ts"
 import { parseJson } from "../../../shared/utils/parse-json.ts"
 import { writeFileAtomic } from "../../adapter/lib/atomic-file.ts"
-import { readTextFile } from "../../adapter/lib/optional-file.ts"
+import { readDirNames, readTextFile } from "../../adapter/lib/optional-file.ts"
 import { isoWithOffset } from "../../adapter/local-time.ts"
 import { tsukumoHomePath } from "../../adapter/tsukumo-home.ts"
 import { runGit } from "../../repository/adapter/git.ts"
@@ -295,15 +295,5 @@ function writeDiaryFileAtomic(
   } catch {
     // 書けなかったことは戻り値の false で呼び出し側へ返す
     return false
-  }
-}
-
-/** ディレクトリの中のファイル名だけを読む。無い・読めないときは空。 */
-function readDirNames(dir: string): readonly string[] {
-  try {
-    return readdirSync(dir)
-  } catch {
-    // 読めないディレクトリは空として扱う
-    return []
   }
 }

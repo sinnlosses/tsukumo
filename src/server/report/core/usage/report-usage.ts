@@ -345,7 +345,7 @@ export function reportUsageEntryOf(
     ),
     hasFigure: drawn.some(
       (leaf) =>
-        HAS_FIGURE_KINDS.includes(kindOf(leaf)) ||
+        HAS_FIGURE_KINDS.includes(outlineLeafKind(leaf)) ||
         comparisonSidesOf(leaf).some((side) => HAS_FIGURE_KINDS.includes(side.kind)),
     ),
     readImageWithoutImageBlock: mainReadImageFile && reportImagePaths(drawn).length === 0,
@@ -415,13 +415,8 @@ function keyFigureUsageOf(keyFigureCount: number, conclusion: string): ReportKey
       }
 }
 
-/** 今までの塊の `kind` 名で数える。 */
-function kindOf(leaf: ReportOutlineLeaf): ReportLeafKind {
-  return outlineLeafKind(leaf)
-}
-
 function kindsOf(leaves: readonly ReportOutlineLeaf[]): readonly ReportLeafKind[] {
-  return unique(leaves.map(kindOf))
+  return unique(leaves.map(outlineLeafKind))
 }
 
 function hasField(leaf: ReportOutlineLeaf, field: LeafComponentField): boolean {

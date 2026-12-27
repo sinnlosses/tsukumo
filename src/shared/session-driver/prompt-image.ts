@@ -22,6 +22,14 @@ const PROMPT_IMAGE_MEDIA_TYPES = ["image/png", "image/jpeg", "image/gif", "image
 
 export type PromptImageMediaType = (typeof PROMPT_IMAGE_MEDIA_TYPES)[number]
 
+/** 画像をファイルに書くときの拡張子。 */
+export const PROMPT_IMAGE_EXTENSIONS = {
+  "image/png": "png",
+  "image/jpeg": "jpg",
+  "image/gif": "gif",
+  "image/webp": "webp",
+} as const satisfies Record<PromptImageMediaType, string>
+
 /** 画像1枚（デコード後）の上限。API の天井（base64 で1枚 10 MB）の内側で、利用者が貼るスクリーンショットが収まる幅を取る。 */
 export const MAX_PROMPT_IMAGE_BYTES = 5 * 1024 * 1024
 

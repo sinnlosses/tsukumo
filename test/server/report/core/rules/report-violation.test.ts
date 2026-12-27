@@ -1,3 +1,4 @@
+import { keys, omit } from "remeda"
 import { describe, expect, it } from "vitest"
 
 import { isBlockViolation } from "../../../../../src/server/report/core/rules/block.ts"
@@ -6,11 +7,10 @@ import { isCitationViolation } from "../../../../../src/server/report/core/rules
 import type { ReportDraft } from "../../../../../src/server/report/core/rules/draft.ts"
 import { isFigureViolation } from "../../../../../src/server/report/core/rules/figure.ts"
 import { isNotDoneViolation } from "../../../../../src/server/report/core/rules/not-done.ts"
+import { REPORT_PROCEDURE_REJECTIONS } from "../../../../../src/server/report/core/rules/procedure-rejection.ts"
 import { isProseViolation } from "../../../../../src/server/report/core/rules/prose.ts"
-import {
-  REPORT_VIOLATION_KINDS,
-  reportViolations,
-} from "../../../../../src/server/report/core/rules/report-violation.ts"
+import { REPORT_REJECTION_MODES } from "../../../../../src/server/report/core/rules/rejection-mode.ts"
+import { reportViolations } from "../../../../../src/server/report/core/rules/report-violation.ts"
 import { isTemplateViolation } from "../../../../../src/server/report/core/rules/template.ts"
 import { isTermNoteViolation } from "../../../../../src/server/report/core/rules/term-note.ts"
 import { isWorkDoneViolation } from "../../../../../src/server/report/core/rules/work-done.ts"
@@ -37,7 +37,9 @@ describe("違反の種類の持ち主", () => {
     ]
 
     expect(
-      REPORT_VIOLATION_KINDS.filter((kind) => owners.filter((owns) => owns({ kind })).length !== 1),
+      keys(omit(REPORT_REJECTION_MODES, REPORT_PROCEDURE_REJECTIONS)).filter(
+        (kind) => owners.filter((owns) => owns({ kind })).length !== 1,
+      ),
     ).toEqual([])
   })
 })

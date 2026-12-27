@@ -96,8 +96,8 @@ function matchesSegments(
       if (!state.ok || segment.length === 0) {
         return state
       }
-      const at = indexOfContiguous(fileLines, segment, state.cursor)
-      return at === -1
+      const at = contiguousStarts(fileLines, segment).find((start) => start >= state.cursor)
+      return at === undefined
         ? { ok: false, cursor: state.cursor }
         : { ok: true, cursor: at + segment.length }
     },
@@ -117,17 +117,4 @@ function contiguousStarts(
         at + needle.length <= haystack.length &&
         needle.every((line, offset) => haystack[at + offset] === line),
     )
-}
-
-function indexOfContiguous(
-  haystack: readonly string[],
-  needle: readonly string[],
-  from: number,
-): number {
-  for (let at = from; at + needle.length <= haystack.length; at++) {
-    if (needle.every((line, offset) => haystack[at + offset] === line)) {
-      return at
-    }
-  }
-  return -1
 }

@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs"
+import { readdirSync, readFileSync } from "node:fs"
 
 import { isMissingFileError } from "./missing-file-error.ts"
 
@@ -33,5 +33,15 @@ export function readOptionalBinaryFile(path: string): Buffer | undefined {
   } catch {
     // 無いこと自体はエラーではない読み取り
     return undefined
+  }
+}
+
+/** ディレクトリの中の名前だけを読む。無い・読めないときは空。 */
+export function readDirNames(dir: string): readonly string[] {
+  try {
+    return readdirSync(dir)
+  } catch {
+    // 読めないディレクトリは空として扱う
+    return []
   }
 }

@@ -15,10 +15,9 @@ import { z } from "zod"
 
 import {
   type ExpressionChoice,
-  expressionNames,
-  expressionDescription,
+  expressionEnumForSpeak,
+  expressionGuideForSpeak,
 } from "../../../shared/character-pack/expression-choice.ts"
-import type { Expression } from "../../../shared/character-pack/expression.ts"
 import type { SessionEvent } from "../../../shared/session/session-event.ts"
 import {
   abortControllerFor,
@@ -34,22 +33,13 @@ import {
   DIARY_TOOL_NAME,
   type DiaryIntake,
 } from "../core/diary-tool.ts"
+import type { DiaryQueryRequest } from "../core/diary-writer.ts"
 import { createDiaryStreamObserver } from "./sdk-diary-stream.ts"
 
 /** 呼び直す余地（仮）。 */
 const DIARY_QUERY_MAX_TURNS = 4
 
 const DIARY_TOOL_FULL_NAME = tsukumoToolFullName(DIARY_TOOL_NAME)
-
-/** {@link queryDiary} に渡すもの。 */
-export type DiaryQueryRequest = {
-  readonly systemPrompt: string
-  readonly prompt: string
-  readonly model: string
-  readonly cwd: string
-  readonly env: Readonly<Record<string, string | undefined>>
-  readonly expressions: readonly ExpressionChoice[]
-}
 
 /**
  * `diary` を1回書かせる。
@@ -117,8 +107,8 @@ function diaryServer(intake: DiaryIntake, expressions: readonly ExpressionChoice
             .describe(DIARY_ABILITIES_DESCRIPTION),
           body: z.string().describe("日記の本文。人格の口調の節の語尾で、400字まで"),
           expression: z
-            .enum(diaryExpressionEnum(expressions))
-            .describe(diaryExpressionGuide(expressions)),
+            .enum(expressionEnumForSpeak(expressions))
+            .describe(expressionGuideForSpeak(expressions)),
           bookmark: z
             .object({
               taskId: z.string().describe("しおりに選ぶタスクの id（その日の終えたタスクから1件）"),
@@ -136,19 +126,4 @@ function diaryServer(intake: DiaryIntake, expressions: readonly ExpressionChoice
       ),
     ],
   })
-}
-
-/** zod の `enum` に渡す表情名。空にならないことが型の要求なので、`default` を必ず先頭に置く。 */
-function diaryExpressionEnum(
-  expressions: readonly ExpressionChoice[],
-): [Expression, ...Expression[]] {
-  return ["default", ...expressionNames(expressions).filter((name) => name !== "default")]
-}
-
-/** 表情名とラベルの対応。モデルが名前だけで意味を取れるように説明へ入れる。 */
-function diaryExpressionGuide(expressions: readonly ExpressionChoice[]): string {
-  const guide = diaryExpressionEnum(expressions)
-    .map((name) => expressionDescription(expressions, name))
-    .join(" / ")
-  return `表情。${guide}`
 }

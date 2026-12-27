@@ -70,22 +70,27 @@ export function reportFigureDescription(preference: FigurePreference): string {
     "主役の部品1つ（部品の ID。同じ部品をセクションには置かない）。" +
     `題材が次に当たれば、図の設定によらずその部品を主役にする: ${Object.values(LEAD_PART_USES).join("・")}。` +
     "主役が数値や分岐を描かない部品（CauseChain・OptionCompare・Decisions など）なら、3つ以上の数値は Chart、分岐は Graph でセクションに添えてよい。"
-  const parts = "図の部品（image・mermaid・graph・svg・timeline・compare・chart・stats・plot）"
   const notFigure = "表（Table）・箇条書きは図の部品ではないので、セクションに置く。"
-  const conditions =
-    "名前が3つ以上出てきてつながる・流れや分岐がある・主体どうしのやり取りの順や状態遷移がある・構造の前後がある・数が3つ以上ある"
   if (preference === "text") {
     return (
-      `${head}利用者は文を主に読む設定なので、次のどれかがあるセクションがなければ図は置かない（figure を省略する。省略すると何も描かれない）: ${conditions}。` +
-      `あるセクションには${parts}を置いてよい。${notFigure}`
+      `${head}利用者は文を主に読む設定なので、次のどれかがあるセクションがなければ図は置かない（figure を省略する。省略すると何も描かれない）: ${FIGURE_CONDITIONS_TEXT}。` +
+      `あるセクションには${FIGURE_PARTS_TEXT}を置いてよい。${notFigure}`
     )
   }
   return (
-    `${head}利用者は図を主に読む設定。次のどれかがあれば${parts}を置く: ${conditions}。無ければ省略する。${notFigure}` +
+    `${head}利用者は図を主に読む設定。次のどれかがあれば${FIGURE_PARTS_TEXT}を置く: ${FIGURE_CONDITIONS_TEXT}。無ければ省略する。${notFigure}` +
     `図にできる材料（${String(MIN_FIGURE_TABLE_ROWS)}行以上の表・${String(MIN_FIGURE_STEPS)}項目以上の番号つきの手順・流れや前後の部品・${String(MIN_FIGURE_PROSE_CHARS)}字以上の文）を図にせずセクションに置くと差し戻す。` +
     "図を先に決定し、表と文は図に載らない細部だけにする。"
   )
 }
+
+/** 図の部品の一覧の句。 */
+export const FIGURE_PARTS_TEXT =
+  "図の部品（image・mermaid・graph・svg・timeline・compare・chart・stats・plot）"
+
+/** 図を置く条件の句。 */
+export const FIGURE_CONDITIONS_TEXT =
+  "名前が3つ以上出てきてつながる・流れや分岐がある・主体どうしのやり取りの順や状態遷移がある・構造の前後がある・数が3つ以上ある"
 
 /** 部品名で指す主役の部品ごとの使いどころの句。 */
 export const LEAD_PART_USES = {

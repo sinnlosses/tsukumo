@@ -14,6 +14,8 @@
 
 import process from "node:process"
 
+import { keys, omit } from "remeda"
+
 import { reportUsageDir } from "../../src/server/report/adapter/report-usage-log.ts"
 import { A2UI_STRUCTURE_REJECTION_REASONS } from "../../src/server/report/core/review/report-review.ts"
 import { REPORT_PROCEDURE_REJECTIONS } from "../../src/server/report/core/rules/procedure-rejection.ts"
@@ -21,7 +23,7 @@ import {
   ESCAPE_NOTATIONS,
   MARKDOWN_NOTATIONS,
 } from "../../src/server/report/core/rules/prose/notation.ts"
-import { REPORT_VIOLATION_KINDS } from "../../src/server/report/core/rules/report-violation.ts"
+import { REPORT_REJECTION_MODES } from "../../src/server/report/core/rules/rejection-mode.ts"
 import { LEAF_COMPONENT_FIELDS } from "../../src/server/report/core/usage/report-usage.ts"
 import { LEAF_COMPONENT_KIND_LIST } from "../../src/shared/report/a2ui-report-catalog.ts"
 import { parseDaysOption } from "../shared/days-option.ts"
@@ -160,7 +162,7 @@ process.stdout.write(
     [
       ...REPORT_PROCEDURE_REJECTIONS,
       ...A2UI_STRUCTURE_REJECTION_REASONS,
-      ...REPORT_VIOLATION_KINDS,
+      ...keys(omit(REPORT_REJECTION_MODES, REPORT_PROCEDURE_REJECTIONS)),
     ],
     rejections,
     (record) => record.reasons,
