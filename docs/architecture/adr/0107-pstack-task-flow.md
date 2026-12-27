@@ -1,6 +1,11 @@
 # pstack 流のタスクの流れを、設定の欄 flow の値 pstack として今の流れと切り替えられるように足す（2026-12-02）
 
-ステータス: 一部置き換え（→ 0127）
+ステータス: 一部置き換え（→ 0127・0183）
+
+覆された決定:
+
+- 0127: `flow` の値1つで全タスクの流れを決めること（論点 7 の前提になる選び方の部分）
+- 0183: opus の agent を起動する `effort` の値 `xhigh`（「論点 3」）
 
 **`tw config` の `flow` に値 `pstack` を足し、着手の印のあとの段を、tsukumo-plugins の2本目のワークフロースクリプト `pstack-flow` で進める。段は 設計 → 実装の段 → 検証 → 送り出し で、1件ごとの振り返りは無い。委譲先は導入した pstack の `pstack:poteto-agent` をそのまま起こし、依頼文の1行目で pstack の `worker.md` を読ませる。受け入れ役の代わりに、書き手と別の `poteto-agent` が実物の面で `PASS`・`PASS+NOTES`・`FAIL` を返す。`flow=script` の流れ（`task-flow`）は変えず、欄を `script` に戻せば今の流れに戻る。**
 

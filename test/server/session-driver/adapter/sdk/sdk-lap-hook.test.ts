@@ -103,14 +103,12 @@ describe("withLapHook", () => {
     expect(merged.SubagentStart).toBeUndefined()
   })
 
-  it("載せないときは SubagentStart・SubagentStop に matcher つきの1件を足し、PreToolUse など他のキーと元の表は変えない", () => {
+  it("載せないときは SubagentStart に matcher つき、SubagentStop に matcher なしの1件を足し、PreToolUse など他のキーと元の表は変えない", () => {
     const merged = withLapHook(base, false, run, () => {})
     expect(merged.SubagentStart?.map((entry) => entry.matcher)).toEqual([
       "(^|:)(general-purpose|implementer|no-delegate|retrospector)$",
     ])
-    expect(merged.SubagentStop?.map((entry) => entry.matcher)).toEqual([
-      "(^|:)(acceptor|retrospector)$",
-    ])
+    expect(merged.SubagentStop?.map((entry) => entry.matcher)).toEqual([undefined])
     expect(merged.PreToolUse).toBe(base.PreToolUse)
     expect(merged.Stop).toBe(base.Stop)
     expect(base).not.toHaveProperty("SubagentStart")

@@ -8,9 +8,8 @@ import type { HookCallback, HookCallbackMatcher, HookEvent } from "@anthropic-ai
 import type { WorkflowTwFailurePlace } from "../../core/session-driver.ts"
 import { runWorkflowTw, WORKFLOW_TW_TIMEOUT_MS, type WorkflowTwResult } from "./sdk-workflow-tw.ts"
 
-// plugin の `hooks/hooks.json` の `lap-hook` の matcher と同じ値。
+// plugin の `hooks/hooks.json` の `lap-hook` の matcher と同じ値。`SubagentStop` は matcher なし。
 const START_MATCHER = "(^|:)(general-purpose|implementer|no-delegate|retrospector)$"
-const STOP_MATCHER = "(^|:)(acceptor|retrospector)$"
 
 /** hook の入力 JSON を標準入力に渡して `lap-hook` を走らせる。 */
 export function runLapHook(twPath: string, stdin: string): Promise<WorkflowTwResult> {
@@ -24,7 +23,7 @@ export function runLapHook(twPath: string, stdin: string): Promise<WorkflowTwRes
 
 /**
  * 取り込んだワークフローを載せないとき（`mountWorkflowPlugin` が偽）だけ、
- * `SubagentStart`・`SubagentStop` に `lap-hook` の matcher を足した表を返す。
+ * `SubagentStart`・`SubagentStop` に `lap-hook` を足した表を返す。
  * 載せるときは plugin の `hooks/hooks.json` が同じ判定をするので、`base` をそのまま返す。
  * 子が失敗してフェーズの記録が残らなかったときは、`report` に場所を渡す。
  */
@@ -41,7 +40,7 @@ export function withLapHook(
   return {
     ...base,
     SubagentStart: [...(base.SubagentStart ?? []), { matcher: START_MATCHER, hooks: [hook] }],
-    SubagentStop: [...(base.SubagentStop ?? []), { matcher: STOP_MATCHER, hooks: [hook] }],
+    SubagentStop: [...(base.SubagentStop ?? []), { hooks: [hook] }],
   }
 }
 
