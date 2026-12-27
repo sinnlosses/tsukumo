@@ -13,6 +13,7 @@ import {
 } from "../../../../../src/server/report/core/rules/report-violation.ts"
 import { isTemplateViolation } from "../../../../../src/server/report/core/rules/template.ts"
 import { isTermNoteViolation } from "../../../../../src/server/report/core/rules/term-note.ts"
+import { isWorkDoneViolation } from "../../../../../src/server/report/core/rules/work-done.ts"
 import {
   draft,
   kinds,
@@ -29,6 +30,7 @@ describe("違反の種類の持ち主", () => {
       isFigureViolation,
       isCheckViolation,
       isNotDoneViolation,
+      isWorkDoneViolation,
       isTemplateViolation,
       isCitationViolation,
       isTermNoteViolation,

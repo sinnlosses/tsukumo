@@ -44,6 +44,7 @@ export const VOCABULARY_LIMITS = {
   "src/server/report/core/rules/structure.ts": { rejected: 0, wagoVerb: 0 },
   "src/server/report/core/rules/template.ts": { rejected: 0, wagoVerb: 0 },
   "src/server/report/core/rules/term-note.ts": { rejected: 0, wagoVerb: 0 },
+  "src/server/report/core/rules/work-done.ts": { rejected: 0, wagoVerb: 0 },
   "src/server/session-driver/adapter/sdk/sdk-map-box-tool.ts": { rejected: 0, wagoVerb: 3 },
   "src/server/session-driver/adapter/sdk/sdk-memory-tool.ts": { rejected: 0, wagoVerb: 7 },
   "src/server/session-driver/adapter/sdk/sdk-report-tool.ts": { rejected: 0, wagoVerb: 3 },

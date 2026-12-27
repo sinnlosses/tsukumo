@@ -1,5 +1,5 @@
 // `report` ツールで受け取ったレポートの検査（「検査 → 整形 → 描画」の検査のフェーズ）の入口。
-// 家族（文章・塊・図・checks・雛形・出典）の検出を並べて上限を超えたものを返し、差し戻し文と構造の差し戻し文にする。
+// 家族（文章・塊・図・checks・やっていないこと・したこと・雛形・出典・用語の注）の検出を並べて上限を超えたものを返し、差し戻し文と構造の差し戻し文にする。
 //
 // 検査するのは「レポートの記法」（`REPORT_NOTATION_PROMPT`）の条のうち、機械で判定できるものだけ。
 // 読み手によって結論が変わる条（効能書き・根拠の量・前置きと締めの行など）は入れない。
@@ -55,6 +55,12 @@ import {
   type TermNoteViolation,
   termNoteViolationMessage,
 } from "./term-note.ts"
+import {
+  detectWorkDoneViolations,
+  isWorkDoneViolation,
+  type WorkDoneViolation,
+  workDoneViolationMessage,
+} from "./work-done.ts"
 
 /**
  * 規約違反1つ。`count` は違反の数（文の数・塊の数）で、モデルが書いた文面は持たない
@@ -67,6 +73,7 @@ export type ReportViolation =
   | BlockViolation
   | CheckViolation
   | NotDoneViolation
+  | WorkDoneViolation
   | TemplateViolation
   | CitationViolation
   | TermNoteViolation
@@ -109,6 +116,7 @@ const VIOLATION_THRESHOLDS = {
   "claim-without-how": 0,
   "unobserved-without-how": 0,
   "not-done-repeats-halt-step": 0,
+  "work-done-without-task": 0,
   "arrow-in-prose": 0,
   "label-in-item": 0,
   "labeled-ordered": 0,
@@ -203,6 +211,11 @@ const FAMILIES: readonly RuleFamily[] = [
     detect: detectNotDoneViolations,
     owns: isNotDoneViolation,
     message: notDoneViolationMessage,
+  }),
+  family({
+    detect: detectWorkDoneViolations,
+    owns: isWorkDoneViolation,
+    message: workDoneViolationMessage,
   }),
   family({
     detect: detectTemplateViolations,

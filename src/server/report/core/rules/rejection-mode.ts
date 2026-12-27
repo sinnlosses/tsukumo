@@ -68,6 +68,7 @@ export const REPORT_REJECTION_MODES = {
   "claim-without-how": "count",
   "unobserved-without-how": "count",
   "not-done-repeats-halt-step": "count",
+  "work-done-without-task": "reject",
   "arrow-in-prose": "count",
   "label-in-item": "count",
   "labeled-ordered": "count",
