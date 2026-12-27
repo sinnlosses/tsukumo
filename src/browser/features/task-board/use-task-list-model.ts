@@ -230,6 +230,11 @@ export function useTaskListModel(tasks: TaskSummaryResult): {
     onClearEpic: () => {
       clearEpic()
       resetActive()
+      // 外す口は条件の欄ごと消えるので、フォーカスを一覧の止まり場所へ移す。
+      const stop = stops.find((candidate) => group.tabIndexOf(candidate.domId) === 0)
+      if (stop !== undefined) {
+        rootRef.current?.ownerDocument.getElementById(stop.domId)?.focus()
+      }
     },
     groups,
     doneOpen,

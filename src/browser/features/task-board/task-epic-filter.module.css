@@ -34,3 +34,10 @@
   padding-inline: var(--inline-control);
   font-size: var(--font-label);
 }
+@media (max-width: 760px) {
+  .task-epic-clear,
+  .task-epic-run {
+    min-width: 40px;
+    min-height: 40px;
+  }
+}

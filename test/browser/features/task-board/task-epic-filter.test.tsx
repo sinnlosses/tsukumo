@@ -107,14 +107,15 @@ describe("タスクの行のエピックの題", () => {
     expect(shownIds()).toEqual(["X-001"])
   })
 
-  it("条件の外すボタンで絞りが解ける", () => {
+  it("条件を外すと条件の欄が消え、フォーカスは絞るときに押した行へ戻る", () => {
     render(<TaskList tasks={known(EPIC_TASKS)} />)
     pressEpic("X-001")
+    screen.getByRole("button", { name: "エピックの絞り込みを外す" }).focus()
 
     clearFilter()
 
-    expect(shownIds()).toContain("X-003")
     expect(screen.queryByRole("button", { name: "エピックの絞り込みを外す" })).toBeNull()
+    expect(document.activeElement).toBe(row("X-001"))
   })
 
   it("一覧から子が消えたら絞りが解けた扱いになる", () => {

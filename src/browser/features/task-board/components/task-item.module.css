@@ -33,7 +33,6 @@
 /* 下にエピックの題が続く行。題が1行でも、番号の段とエピックの題のあいだを空けない。 */
 .task-item-row:not(:last-child) {
   min-height: 0;
-  padding-block-end: 0;
 }
 /* 行の下に置くエピックの題。行と同じ列（左右の余白・印の列 16px・列の間）を組んで、左端を題の列にそろえる。 */
 .task-item-epic-slot {
@@ -43,7 +42,7 @@
   padding-block-end: var(--stack-tight);
   padding-inline: var(--gutter-region);
 }
-/* 番号の段と同じ薄い字で、タスクの題より目立たせない。高さは指で押せる下限。 */
+/* 番号の段と同じ薄い字で、タスクの題より目立たせない。 */
 .task-item-epic {
   grid-column: 2;
   justify-self: start;
