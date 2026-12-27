@@ -29,6 +29,7 @@ import {
   lockTimedOutResult,
   NO_FAILED_FILES,
   type StopControl,
+  unrunResult,
 } from "./check-stage-control.ts"
 import { groupStagesByLock, type LockedStages, type Stage } from "./check-stage.ts"
 import { E2E_FULL_ENVIRONMENT } from "./e2e-full-guard.ts"
@@ -151,17 +152,7 @@ function runBuffered(
   decideWorkers?: () => HeavyWorkers,
 ): Promise<BufferedResult> {
   if (control.isStopRequested()) {
-    return Promise.resolve({
-      name: stage.name,
-      status: 1,
-      failedTests: [],
-      passedTests: [],
-      failed: NO_FAILED_FILES,
-      stopped: true,
-      lockTimedOut: false,
-      selectedTestCount: undefined,
-      output: "",
-    })
+    return Promise.resolve(unrunResult(stage, { stopped: true, lockTimedOut: false, output: "" }))
   }
   const reportPath = join(
     tmpdir(),

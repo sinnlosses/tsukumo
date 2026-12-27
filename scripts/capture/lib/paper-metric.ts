@@ -97,11 +97,9 @@ export async function measurePaperMetric(page: Page): Promise<PaperMetric> {
           )
         }).length
 
-      const optionBlocks = within("report-options")
-      const numberedLists =
-        blocks.flatMap((block) => Array.from(block.querySelectorAll("ol"))).length +
-        optionBlocks.filter((block) => block.querySelector('[class*="report-option-number_"]'))
-          .length
+      const numberedLists = blocks.flatMap((block) =>
+        Array.from(block.querySelectorAll("ol")),
+      ).length
       const emoji = blocks.reduce(
         (sum, block) => sum + (block.textContent.match(/\p{Extended_Pictographic}/gu)?.length ?? 0),
         0,
@@ -116,9 +114,9 @@ export async function measurePaperMetric(page: Page): Promise<PaperMetric> {
       const topOf = (element: Element): number =>
         element.getBoundingClientRect().top - mainTop + scrolled
 
-      const verdict =
-        document.querySelector('[data-main-view-content] [class*="report-catalog_"]') ??
-        document.querySelector('[data-main-view-content] [class*="report-conclusion-lead_"]')
+      const verdict = document.querySelector(
+        '[data-main-view-content] [class*="report-conclusion-lead_"]',
+      )
 
       const candidates = blocks.flatMap((block) =>
         Array.from(block.querySelectorAll(figureSelector)),

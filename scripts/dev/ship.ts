@@ -71,13 +71,12 @@ if (values.drain && (values.enqueue || values["criteria-file"] !== undefined)) {
 const criteriaFile = values["criteria-file"]
 const criteriaText = criteriaFile === undefined ? undefined : readCriteriaFile(criteriaFile)
 
-const primaryBranch = PRIMARY_BRANCH
 const commonDirectory = readGitCommonDirectory(ROOT)
 const queue = createShipQueue(
   path.join(commonDirectory, QUEUE_DIRECTORY_NAME),
   () => Temporal.Now.instant().epochMilliseconds,
 )
-const mainWorktreePath = resolveWorktreePathOfBranch(ROOT, primaryBranch)
+const mainWorktreePath = resolveWorktreePathOfBranch(ROOT, PRIMARY_BRANCH)
 
 if (values.drain) {
   drain()
@@ -86,8 +85,8 @@ if (values.drain) {
     cwd: ROOT,
     encoding: "utf8",
   }).trim()
-  if (mainWorktreePath === ROOT || branch === primaryBranch) {
-    process.stdout.write(`${primaryBranch} 自身の作業ツリーなので送る対象が無い\n`)
+  if (mainWorktreePath === ROOT || branch === PRIMARY_BRANCH) {
+    process.stdout.write(`${PRIMARY_BRANCH} 自身の作業ツリーなので送る対象が無い\n`)
     process.exit(0)
   }
   if (values.enqueue) {
@@ -202,7 +201,7 @@ function shipPlanHooks(
     review,
     rebaseOntoMain: () => {
       try {
-        execFileSync("git", ["rebase", primaryBranch], { cwd: worktree, stdio: "inherit" })
+        execFileSync("git", ["rebase", PRIMARY_BRANCH], { cwd: worktree, stdio: "inherit" })
         return "ok"
       } catch {
         execFileSync("git", ["rebase", "--abort"], { cwd: worktree, stdio: "inherit" })
@@ -245,11 +244,11 @@ function readCriteriaFile(criteriaPath: string): string {
 function reviewBeforeShip(worktree: string, runReviewer: () => unknown): ShipReviewOutcome {
   const base = mergeBaseWithPrimary(worktree)
   const outcome = reviewDiff({
-    changedPaths: () => collectChangedPaths(worktree, primaryBranch),
+    changedPaths: () => collectChangedPaths(worktree, PRIMARY_BRANCH),
     diffPatchId: () => patchIdOf(worktree, gitOutput(worktree, ["diff", base, "HEAD"]), base),
     firstCommitPatchId: () => {
       const first =
-        gitOutput(worktree, ["rev-list", "--reverse", `${primaryBranch}..HEAD`]).split("\n")[0] ??
+        gitOutput(worktree, ["rev-list", "--reverse", `${PRIMARY_BRANCH}..HEAD`]).split("\n")[0] ??
         ""
       return first === "" ? base : patchIdOf(worktree, gitOutput(worktree, ["show", first]), first)
     },
@@ -282,16 +281,16 @@ function acceptorCriteria(worktree: string): AcceptorCriteria {
   if (criteriaText !== undefined) {
     return { kind: "file", text: criteriaText }
   }
-  const subjects = gitOutput(worktree, ["log", "--format=%s", `${primaryBranch}..HEAD`])
+  const subjects = gitOutput(worktree, ["log", "--format=%s", `${PRIMARY_BRANCH}..HEAD`])
     .split("\n")
     .filter((subject) => subject !== "")
   return { kind: "subjects", subjects }
 }
 
 function mergeBaseWithPrimary(worktree: string): string {
-  const base = queryGit(worktree, ["merge-base", "HEAD", primaryBranch])?.trim()
+  const base = queryGit(worktree, ["merge-base", "HEAD", PRIMARY_BRANCH])?.trim()
   if (base === undefined || base === "") {
-    throw new Error(`${primaryBranch} とのマージベースが見つからない`)
+    throw new Error(`${PRIMARY_BRANCH} とのマージベースが見つからない`)
   }
   return base
 }
@@ -346,7 +345,7 @@ function describeFailure(
     case "own-worktree-dirty":
       return "自分の作業ツリーに未コミットの変更がある"
     case "main-worktree-dirty":
-      return `${primaryBranch} を出している作業ツリーに未コミットの変更がある`
+      return `${PRIMARY_BRANCH} を出している作業ツリーに未コミットの変更がある`
     case "review-rejected":
       return [
         `REVIEW_REJECTED\tレビュー役が差し戻した。直してコミットし、打ち直す（差し戻しは ${String(MAX_REJECTIONS)} 回まで）`,
@@ -360,7 +359,7 @@ function describeFailure(
     case "review-unavailable":
       return `REVIEW_UNAVAILABLE\tレビュー役の判定が取れなかった: ${failure.reason}`
     case "rebase-conflict":
-      return `git rebase ${primaryBranch} が衝突した（rebase --abort 済み）`
+      return `git rebase ${PRIMARY_BRANCH} が衝突した（rebase --abort 済み）`
     case "verify-failed":
       return `pnpm run check --full が終了コード ${String(failure.status)} で落ちた`
     case "merge-ff-only-exhausted":

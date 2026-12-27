@@ -4,7 +4,7 @@ import { describeE2eSelection, type E2eSelection, selectE2eFiles } from "./e2e-s
 import { E2E_REGION_ROOTS, readWatchedRegions } from "./e2e-watch.ts"
 import { readWorktreeModules } from "./module-graph-repository.ts"
 
-export type WorktreeE2eSelection = {
+type WorktreeE2eSelection = {
   readonly selection: E2eSelection
   /** `test/e2e/*.test.ts` の数。 */
   readonly total: number
@@ -33,10 +33,7 @@ export function planE2eRun(
     : { kind: "run", args: selection.files, line }
 }
 
-export function readE2eSelection(
-  root: string,
-  changedPaths: readonly string[],
-): WorktreeE2eSelection {
+function readE2eSelection(root: string, changedPaths: readonly string[]): WorktreeE2eSelection {
   const modules = readWorktreeModules(root)
   const e2eFiles = [...modules.paths].filter((file) => /^test\/e2e\/[^/]+\.test\.ts$/.test(file))
   const selection = selectE2eFiles(changedPaths, {

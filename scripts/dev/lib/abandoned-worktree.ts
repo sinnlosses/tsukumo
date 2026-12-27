@@ -1,20 +1,13 @@
 // 一時のディレクトリに置かれたまま放っておかれた、枝の無い（detached HEAD の）作業ツリーを消す、という概念1つを持つ。`git` だけを呼ぶ。
 // 手で `git worktree add --detach` した木には後始末の持ち主がいない。枝のある作業ツリーは触らない。
-import { execFileSync } from "node:child_process"
 import { existsSync, readFileSync, realpathSync, statSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join, resolve, sep } from "node:path"
 
-import { parseWorktreePorcelain } from "./worktree-porcelain.ts"
+import { git, listWorktrees } from "./main-worktree.ts"
 
 /** これより長く触られていない木を、放っておかれたとみなす。撮り比べの最中の木を消さないための猶予。 */
 const ABANDONED_AFTER_MS = 3 * 60 * 60 * 1000
-
-type WorktreeEntry = {
-  readonly path: string
-  readonly detached: boolean
-  readonly locked: boolean
-}
 
 /**
  * 放っておかれた一時の作業ツリーを消し、実体の消えた木の記録を `git worktree prune` で外す。消した数を返す。
@@ -77,18 +70,4 @@ function gitdirFilesOf(path: string): readonly string[] {
   } catch {
     return []
   }
-}
-
-function listWorktrees(repositoryRoot: string): readonly WorktreeEntry[] {
-  return parseWorktreePorcelain(
-    execFileSync("git", ["worktree", "list", "--porcelain", "-z"], {
-      cwd: repositoryRoot,
-      encoding: "utf8",
-      stdio: ["ignore", "pipe", "pipe"],
-    }),
-  )
-}
-
-function git(cwd: string, args: readonly string[]): void {
-  execFileSync("git", [...args], { cwd, stdio: ["ignore", "ignore", "pipe"] })
 }

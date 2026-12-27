@@ -5,6 +5,7 @@ import { join } from "node:path"
 
 import { z } from "zod"
 
+import { WORK_RULE_PROMPTS } from "../../../src/server/system-prompt/core/system-prompt.ts"
 import { SUBMODULE_PREFIX } from "../../../test/document/vocabulary-count.ts"
 import { mcpRequest } from "../../../test/fixture/mcp-server.ts"
 import { workServer } from "../../../test/fixture/sdk-tool.ts"
@@ -13,7 +14,6 @@ import {
   AGENTS_MD_LIMIT,
   REPORT_INPUT_SCHEMA_MAX_CHARS,
   RULES_TOTAL_LIMIT,
-  SYSTEM_PROMPT_TEXTS,
   SYSTEM_PROMPT_TOTAL_LIMIT,
   TASK_WRITING_LIMIT,
 } from "./addition-budget.ts"
@@ -39,7 +39,7 @@ export async function measureBudgets(root: string): Promise<readonly BudgetMeasu
   return [
     chars(
       "systemPrompt の規約の合計",
-      SYSTEM_PROMPT_TEXTS,
+      WORK_RULE_PROMPTS,
       SYSTEM_PROMPT_TOTAL_LIMIT,
       "SYSTEM_PROMPT_TOTAL_LIMIT",
     ),

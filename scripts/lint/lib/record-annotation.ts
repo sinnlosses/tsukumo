@@ -1,7 +1,6 @@
-import type { LintNode, LintRule } from "./lint-rule.ts"
+import type { LintNode, LintRule, LintType } from "./lint-rule.ts"
 
 type VariableDeclarator = Extract<LintNode, { type: "VariableDeclarator" }>
-type LintType = Extract<LintNode, { type: "TSTypeAnnotation" }>["typeAnnotation"]
 
 const RECORD_WRAPPERS = new Set(["Readonly", "Partial"]) satisfies ReadonlySet<string>
 const PLAIN_KEYS = new Set(["TSStringKeyword", "TSNumberKeyword"]) satisfies ReadonlySet<string>

@@ -1,6 +1,5 @@
-import type { LintNode, LintRule } from "./lint-rule.ts"
+import type { LintNode, LintRule, LintType } from "./lint-rule.ts"
 
-type LintType = Extract<LintNode, { type: "TSTypeAnnotation" }>["typeAnnotation"]
 type Parameter = Extract<LintNode, { type: "ArrowFunctionExpression" }>["params"][number]
 type ParameterSlot = {
   readonly node: LintNode

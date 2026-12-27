@@ -8,12 +8,11 @@ export const CHART_SELECTOR = `${MAIN_REGION_SELECTOR} canvas`
 /**
  * `note` の種別の並びのうちいちばん上に出るもの（情報）。ここまで送ると、続く注意・異常・
  * 疑問・メモが1枚に収まる（お願いだけは規約でレポートの末尾に置くので別の1枚になる）。
- * class 名は組み立てのたびにハッシュ化される（`report-note_nkMPPQ`）ので、種別の印
+ * class 名は組み立てのたびにハッシュ化される（`_report-note_<hash>_<行>`）ので、種別の印
  * （`report-note-warn` など）を巻き込まないよう区切りの `_` まで含めて前方一致で指す
  * （`docs/architecture/testing.md`「手で確かめること」）。
  */
 export const NOTE_KINDS_SELECTOR = `${MAIN_REGION_SELECTOR} [class*="report-note_"]`
-/** お願いの部品（レポートの末尾）。 */
 /** メモの部品。狭いビューポートでは種別の並びの1枚（`notation-note`）に入りきらない。 */
 export const NOTE_MEMO_SELECTOR = `${MAIN_REGION_SELECTOR} [class*="report-note-memo_"]`
 export const NOTE_FAVOR_SELECTOR = `${MAIN_REGION_SELECTOR} [class*="report-note-favor_"]`

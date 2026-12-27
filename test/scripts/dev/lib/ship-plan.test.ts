@@ -134,7 +134,7 @@ describe("runShipPlan", () => {
 
   test("mergeFfOnly が落ち続けると、やり直し上限2回でも通らず rebase・verify が3回ずつ呼ばれる", () => {
     const { hooks, calls } = fakeHooks({ mergeFfOnly: () => "not-fast-forward" })
-    expect(runShipPlan(hooks, 2)).toEqual({ outcome: "merge-ff-only-exhausted", attempts: 2 })
+    expect(runShipPlan(hooks)).toEqual({ outcome: "merge-ff-only-exhausted", attempts: 2 })
     expect(calls.filter((name) => name === "rebaseOntoMain")).toHaveLength(3)
     expect(calls.filter((name) => name === "verify")).toHaveLength(3)
     expect(calls.filter((name) => name === "mergeFfOnly")).toHaveLength(3)

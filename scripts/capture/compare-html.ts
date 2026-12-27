@@ -157,10 +157,9 @@ function toVersionCapture(run: CaptureRun, image: string): VersionCapture {
 /** 崩れた引数・足りない必須の引数・読めない幅や日付は undefined（呼び出し側が使い方を出す）。 */
 function readArguments(argv: readonly string[]): Arguments | undefined {
   try {
-    const { values, positionals } = parseArgs({
+    const { values } = parseArgs({
       args: [...argv],
       strict: true,
-      allowPositionals: true,
       options: {
         html: { type: "string" },
         scene: { type: "string" },
@@ -179,7 +178,6 @@ function readArguments(argv: readonly string[]): Arguments | undefined {
     if (
       parsedWidths?.some((width) => !width.success) === true ||
       !parsedHeight.success ||
-      positionals.length > 0 ||
       values.html === undefined ||
       values.scene === undefined ||
       values.topic === undefined ||

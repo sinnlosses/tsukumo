@@ -43,16 +43,21 @@ export function createStopControl(): StopControl {
   }
 }
 
-export function lockTimedOutResult(stage: Stage, message: string): BufferedResult {
+export function unrunResult(
+  stage: Stage,
+  cause: Pick<BufferedResult, "stopped" | "lockTimedOut" | "output">,
+): BufferedResult {
   return {
     name: stage.name,
     status: 1,
     failedTests: [],
     passedTests: [],
     failed: NO_FAILED_FILES,
-    stopped: false,
-    lockTimedOut: true,
     selectedTestCount: undefined,
-    output: `${message}\n`,
+    ...cause,
   }
+}
+
+export function lockTimedOutResult(stage: Stage, message: string): BufferedResult {
+  return unrunResult(stage, { stopped: false, lockTimedOut: true, output: `${message}\n` })
 }

@@ -1,5 +1,7 @@
 // 構文木から、ファイルが読む先の指定（import・`export … from`・動的 `import()`・`require()`・`new URL(…, import.meta.url)`）を拾う。
 
+import { isDefined } from "remeda"
+
 import {
   arrayField,
   type AstNode,
@@ -25,7 +27,7 @@ export function readReferences(
       case "ImportDeclaration":
       case "ExportNamedDeclaration":
       case "ExportAllDeclaration":
-        return [stringField(objectField(node, "source"), "value")].filter(isString)
+        return [stringField(objectField(node, "source"), "value")].filter(isDefined)
       case "ImportExpression":
         return [literalString(objectField(node, "source")) ?? DYNAMIC]
       case "CallExpression":
@@ -90,8 +92,4 @@ function isImportMetaGlob(callee: AstNode): boolean {
   }
   const name = stringField(objectField(callee, "property"), "name")
   return name === "glob" || name === "globEager"
-}
-
-function isString(value?: string): value is string {
-  return value !== undefined
 }

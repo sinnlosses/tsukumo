@@ -14,7 +14,7 @@ import { tmpdir } from "node:os"
 import { join } from "node:path"
 import process from "node:process"
 
-import { parseWorktreePorcelain } from "./worktree-porcelain.ts"
+import { git, listWorktrees } from "./main-worktree.ts"
 
 const OWNER_FILE = "owner.pid"
 const BRANCH_PREFIX = "harness-replay/"
@@ -105,14 +105,6 @@ export function removeReplayWorktree(repositoryRoot: string, worktree: ReplayWor
   }
 }
 
-function listWorktrees(
-  repositoryRoot: string,
-): readonly { readonly path: string; readonly branch?: string }[] {
-  return parseWorktreePorcelain(
-    gitOutput(repositoryRoot, ["worktree", "list", "--porcelain", "-z"]),
-  )
-}
-
 function listReplayBranches(repositoryRoot: string): readonly string[] {
   return gitOutput(repositoryRoot, [
     "for-each-ref",
@@ -137,10 +129,6 @@ function isOwnerAlive(directory: string): boolean {
   } catch (error) {
     return (error as NodeJS.ErrnoException).code === "EPERM"
   }
-}
-
-function git(cwd: string, args: readonly string[]): void {
-  execFileSync("git", [...args], { cwd, stdio: ["ignore", "ignore", "pipe"] })
 }
 
 function gitOutput(cwd: string, args: readonly string[]): string {

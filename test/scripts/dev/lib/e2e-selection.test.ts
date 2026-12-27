@@ -3,7 +3,7 @@ import { fileURLToPath } from "node:url"
 
 import { describe, expect, test } from "vitest"
 
-import { readE2eSelection } from "../../../../scripts/dev/lib/e2e-selection-repository.ts"
+import { planE2eRun } from "../../../../scripts/dev/lib/e2e-selection-repository.ts"
 import {
   describeE2eSelection,
   type E2eSelectionSource,
@@ -262,13 +262,15 @@ describe("領域の根と宣言", () => {
   })
 
   test("dispatch の部品だけを変えると、その部品を読む run-setting の E2E を選ぶ", () => {
-    const { selection } = readE2eSelection(ROOT, [
-      "src/browser/components/page/conversation/components/dispatch/presentational-composer.tsx",
-    ])
+    const plan = planE2eRun(
+      ROOT,
+      ["src/browser/components/page/conversation/components/dispatch/presentational-composer.tsx"],
+      false,
+    )
 
-    expect(selection).toEqual({
-      kind: "files",
-      files: expect.arrayContaining(["test/e2e/run-setting.test.ts"]),
+    expect(plan).toMatchObject({
+      kind: "run",
+      args: expect.arrayContaining(["test/e2e/run-setting.test.ts"]),
     })
   })
 

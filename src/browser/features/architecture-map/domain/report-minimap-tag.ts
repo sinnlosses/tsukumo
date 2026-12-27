@@ -3,6 +3,7 @@
 
 import { REPORT_BOX_INNER_WIDTH } from "./architecture-map-geometry.ts"
 import { wrappedLines } from "./architecture-map-title-wrap.ts"
+import type { Rect } from "./architecture-map-viewport.ts"
 import type { MiddleTag, MiddleTags } from "./report-middle-tag.ts"
 
 /** 札の字の大きさ（px）。 */
@@ -19,15 +20,8 @@ const LINE_HEIGHT = MIDDLE_TAG_FONT * 1.3
 const GAP = 4
 const BOTTOM_PAD = 6
 
-type BoxFrame = {
-  readonly x: number
-  readonly y: number
-  readonly width: number
-  readonly height: number
-}
-
 /** 札1つの座標と、折り返した字の行。 */
-export type MiddleTagRow = BoxFrame & {
+export type MiddleTagRow = Rect & {
   readonly tag: MiddleTag
   readonly lines: readonly string[]
 }
@@ -47,7 +41,7 @@ export function middleTagsExtraHeightOf(
 /** 伸ばした大の箱の中の、札の座標と「ほか n つ」の基線。札は箱の下側に上から並ぶ。 */
 export function middleTagLayoutOf(
   middle: MiddleTags,
-  rect: BoxFrame,
+  rect: Rect,
 ): {
   readonly rows: readonly MiddleTagRow[]
   readonly rest?: { readonly x: number; readonly baseline: number }

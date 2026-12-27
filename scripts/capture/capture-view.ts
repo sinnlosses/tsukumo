@@ -15,7 +15,7 @@
 //   node scripts/capture/capture-view.ts --scene report-blocks --reveal-at 1500
 //
 // `--measure` / `--wait-for` に class セレクタを書くときは `[class*="…"]`。 CSS Modules が
-// `名前_ハッシュ`（`report-note_nkMPPQ`）に焼くので、素の `.report-note` は必ず「無し」になる。
+// `_名前_<hash>_<行>`（`_report-note_<hash>_<行>`）に焼くので、素の `.report-note` は必ず「無し」になる。
 //
 // `--wait-for <selector>` は、要素が現れるのを待ったあと、`useReportReveal` が書き上げている
 // 最中の要素に付ける `data-revealing` がページから消えるのも待つ。 演出中の要素は `opacity` で

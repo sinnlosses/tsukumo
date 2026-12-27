@@ -26,15 +26,12 @@ export type ShipPlanResult =
   | { readonly outcome: "verify-failed"; readonly status: number }
   | { readonly outcome: "merge-ff-only-exhausted"; readonly attempts: number }
 
-const DEFAULT_MAX_RETRIES = 2
+const MAX_RETRIES = 2
 
 /**
- * {@link ShipPlanHooks} を決まった順で呼び、`--ff-only` が先回りで落ちたら `maxRetries` 回まで
+ * {@link ShipPlanHooks} を決まった順で呼び、`--ff-only` が先回りで落ちたら {@link MAX_RETRIES} 回まで
  * 取り込みと検証をやり直す。レビューはやり直しに含めず、最初に1回だけ呼ぶ。 */
-export function runShipPlan(
-  hooks: ShipPlanHooks,
-  maxRetries: number = DEFAULT_MAX_RETRIES,
-): ShipPlanResult {
+export function runShipPlan(hooks: ShipPlanHooks): ShipPlanResult {
   if (hooks.hasOpenClaim()) {
     return { outcome: "task-claimed" }
   }
@@ -73,7 +70,7 @@ export function runShipPlan(
       return { outcome: "ok" }
     }
 
-    if (attempt >= maxRetries) {
+    if (attempt >= MAX_RETRIES) {
       return { outcome: "merge-ff-only-exhausted", attempts: attempt }
     }
   }
