@@ -44,7 +44,13 @@ def plugin_of(agent_type: str) -> str:
     return agent_type.split(":", 1)[0] if ":" in agent_type else NO_PLUGIN
 
 
-def build_bursts(workflow_runs: dict[str, list[Step]], total_weight: float, threshold_pct: float = BURST_THRESHOLD_PCT) -> dict:
+def build_bursts(
+    workflow_runs: dict[str, list[Step]],
+    agent_counts: dict[str, int],
+    total_weight: float,
+    threshold_pct: float = BURST_THRESHOLD_PCT,
+) -> dict:
+    """agent_counts は実行ごとの、期間にステップがある記録の本数。"""
     rows = []
     for run_id, steps in workflow_runs.items():
         weights = [w for s in steps if (w := weight(s)) is not None]
@@ -52,7 +58,7 @@ def build_bursts(workflow_runs: dict[str, list[Step]], total_weight: float, thre
             {
                 "run": run_id,
                 "plugins": sorted({plugin_of(s.agent_type) for s in steps}),
-                "agents": len({s.agent_type for s in steps}),
+                "agents": agent_counts[run_id],
                 "steps": len(steps),
                 "input": sum(s.input for s in steps),
                 "cacheRead": sum(s.cache_read for s in steps),
@@ -132,11 +138,11 @@ def collect_bursts(args: argparse.Namespace, days: list[str]) -> dict | None:
     args は home・projects_dir・project を持つ（summarize_usage.py からも呼ぶ）。
     """
     transcripts = read_period_transcripts(args, days)
-    return None if transcripts is None else build_bursts(transcripts["runs"], transcripts["total"])
+    return None if transcripts is None else build_bursts(transcripts["runs"], transcripts["agents"], transcripts["total"])
 
 
 def read_period_transcripts(args: argparse.Namespace, days: list[str]) -> dict | None:
-    """期間の常駐文書の行・ワークフローの実行ごとのステップ・全持ち場の換算の和。transcript が無ければ None。"""
+    """期間の常駐文書の行・ワークフローの実行ごとのステップと記録の本数・全持ち場の換算の和。transcript が無ければ None。"""
     session_ids = {str(r["sessionId"]) for r in read_turn_records(resolve_home(args.home), days)["records"] if r.get("sessionId")}
     since, until = date.fromisoformat(days[0]), date.fromisoformat(days[-1])
     found = find_session_transcripts(resolve_projects_dir(args.projects_dir), args.project, session_ids)
@@ -144,6 +150,7 @@ def read_period_transcripts(args: argparse.Namespace, days: list[str]) -> dict |
         return None
     items: list[tuple[str, str, str, str, int]] = []
     runs: dict[str, list[Step]] = {}
+    agents: dict[str, int] = defaultdict(int)
     total = 0.0
     for path, scope in found:
         transcript = read_transcript(path, scope)
@@ -152,8 +159,10 @@ def read_period_transcripts(args: argparse.Namespace, days: list[str]) -> dict |
         agent_type = read_agent_type(path) if scope != MAIN else ""
         items += [(scope, agent_type, k, n, size) for k, n, size, t in transcript.attachments if in_period(t, since, until)]
         if scope == WORKFLOW and steps:
-            runs.setdefault(f"{path.parent.parent.parent.parent.name[:8]}/{path.parent.name}", []).extend(steps)
-    return {"items": items, "runs": runs, "total": total}
+            run_id = f"{path.parent.parent.parent.parent.name[:8]}/{path.parent.name}"
+            runs.setdefault(run_id, []).extend(steps)
+            agents[run_id] += 1
+    return {"items": items, "runs": runs, "agents": agents, "total": total}
 
 
 def main() -> int:
@@ -161,11 +170,11 @@ def main() -> int:
     add_period_arguments(parser)
     args = parser.parse_args()
     days = resolve_days(args)
-    transcripts = read_period_transcripts(args, days) or {"items": [], "runs": {}, "total": 0.0}
+    transcripts = read_period_transcripts(args, days) or {"items": [], "runs": {}, "agents": {}, "total": 0.0}
     report = {
         "period": {"since": days[0], "until": days[-1]},
         "resident": build_resident(transcripts["items"]),
-        "bursts": build_bursts(transcripts["runs"], transcripts["total"]),
+        "bursts": build_bursts(transcripts["runs"], transcripts["agents"], transcripts["total"]),
     }
     print(json.dumps(report, ensure_ascii=False, indent=2) if args.json else render(report))
     return 0

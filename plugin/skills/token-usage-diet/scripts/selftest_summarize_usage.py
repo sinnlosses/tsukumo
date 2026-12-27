@@ -412,6 +412,11 @@ def test_render_two_columns() -> None:
         text = sr.render(report, 5)
         check("種類の内訳の見出しに 重みなし と API 単価換算", any("種類の内訳" in l and "重みなし" in l and "API 単価換算" in l for l in text.splitlines()), text[:400])
         check("見積もりの表の見出しにも 2 列", any("≈減るトークン" in l and "重みなし" in l and "API 単価換算" in l for l in text.splitlines()))
+        check(
+            "効きめの注記は API 単価換算の割合で決め、換算できない件だけ重みなしと書く",
+            "効きめ（API 単価換算の割合で決め、換算できない件だけ重みなしの割合で決める）" in text,
+            next((l for l in text.splitlines() if "効きめ（" in l), "注記が無い"),
+        )
 
     with_fake_prices(run)
 

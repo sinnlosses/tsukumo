@@ -211,7 +211,7 @@ def render_estimates(est: dict) -> list[str]:
     denominator = est["denominator"]
     out.append(
         f"  割合の分母: 重みなし=期間のトークンの消費量 {num(denominator['value'])} / API 単価換算=期間の API 単価換算の合計 / "
-        f"効きめ（重みなしの割合で決める）: {est['thresholds']['largePct']}%以上=大、"
+        f"効きめ（API 単価換算の割合で決め、換算できない件だけ重みなしの割合で決める）: {est['thresholds']['largePct']}%以上=大、"
         f"{est['thresholds']['mediumPct']}%以上=中、それ未満=小"
     )
     out.append(

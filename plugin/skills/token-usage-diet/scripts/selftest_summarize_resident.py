@@ -8,6 +8,7 @@
 
 from __future__ import annotations
 
+import argparse
 import json
 import os
 import subprocess
@@ -82,7 +83,7 @@ def test_bursts() -> None:
     sp.PRICE_TABLE = {"fake-model-1": {"input": 1.0, "cacheRead": 0.5, "cacheWrite5m": 2.0, "cacheWrite1h": 3.0, "output": 3.0}}
     try:
         runs = {"wf_at": [fake_step(10_000_000)], "wf_under": [fake_step(9_000_000)], "wf_over": [fake_step(11_000_000)]}
-        result = sr.build_bursts(runs, 100.0, 10.0)
+        result = sr.build_bursts(runs, {name: 1 for name in runs}, 100.0, 10.0)
     finally:
         sp.PRICE_TABLE = saved
     names = sorted(r["run"] for r in result["bursts"])
@@ -98,10 +99,34 @@ def test_bursts() -> None:
     check("束の割合は期間の換算に占める割合", by_name[0]["weightedPct"] == 21.0, str(by_name))
 
 
+def test_agent_count(root: Path) -> None:
+    print("大口のエージェントの数は記録の本数")
+    put(root / "home" / "token-usage" / "2026-11-20.jsonl", json.dumps({"sessionId": "s1", "at": STAMP}) + "\n")
+    flow = root / "projects" / "-fake-tsukumo-1" / "s1" / "subagents" / "workflows" / "wf_1"
+    for name in ("w1", "w2", "w3"):
+        # w1 だけ 2 ステップにして、記録の本数（3）とステップ数（4）を違う値にする
+        steps = [name, f"{name}-next"] if name == "w1" else [name]
+        write_rows(flow / f"agent-{name}.jsonl", [assistant(step, []) for step in steps])
+        put(flow / f"agent-{name}.meta.json", json.dumps({"agentType": "fake-plugin:impl"}))
+    args = argparse.Namespace(home=str(root / "home"), projects_dir=str(root / "projects"), project="tsukumo")
+    saved = sp.PRICE_TABLE
+    sp.PRICE_TABLE = {"fake-model-1": {"input": 1.0, "cacheRead": 0.5, "cacheWrite5m": 2.0, "cacheWrite1h": 3.0, "output": 3.0}}
+    try:
+        result = sr.collect_bursts(args, ["2026-11-20"])
+    finally:
+        sp.PRICE_TABLE = saved
+    agents = [r["agents"] for r in result["bursts"]]
+    check("同じ種類のエージェント3件の実行は agents が 3", agents == [3], str(result["bursts"]))
+    table = sr.render({"period": {"since": "2026-11-20", "until": "2026-11-20"}, "resident": [], "bursts": result})
+    check("表の「エージェント」の列も 3", "| fake-plugin | 3 | 4 |" in table, table)
+
+
 def main() -> int:
     with tempfile.TemporaryDirectory() as tmp:
         build(Path(tmp))
         test_resident(Path(tmp))
+    with tempfile.TemporaryDirectory() as tmp:
+        test_agent_count(Path(tmp))
     test_mean()
     test_bursts()
     if failures:
