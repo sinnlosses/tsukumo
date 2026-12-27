@@ -26,6 +26,7 @@
 | ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
 | `docs/workflow/loop-stages.md`        | 夜間の掃除や自動の振り返りのような新しい `/loop` の流れを入れる順序と、段階を上げる条件を持つ。                                |
 | `docs/workflow/loopable.md`           | `loopable` を `"Y"` にしてよい範囲と、tsukumo を起こして確かめるときの作法・hook を持つ。                                      |
+| `docs/workflow/night-cloud.md`        | 夜間の実装だけを Claude Projects（claude.ai/code のクラウドのプロジェクト）に任せる試行の、環境の設定と手順を持つ。            |
 | `docs/workflow/reference-material.md` | 指示で参考に示された画像・ディレクトリを、タスクにする時点で残す手順を持つ。                                                   |
 | `docs/workflow/task-writing.md`       | `plan-tasks` と `next-task` が共通版の手順に加えて守る、このリポジトリ固有の書き方・レビューの仕方と、`summary` の長さを持つ。 |
 | `docs/workflow/worktree-and-ship.md`  | 作業ツリーの並行、タスクに紐付かない作業のマージ、上流の文面の上限の検査、実機の Claude Code を動かす計測の作法を持つ。        |
