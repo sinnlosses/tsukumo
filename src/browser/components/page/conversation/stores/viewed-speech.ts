@@ -49,9 +49,7 @@ export const useViewedSpeech = create<ViewedSpeechState>()((set, get) => {
       settle()
     }
   })
-  if (typeof window !== "undefined") {
-    window.addEventListener("hashchange", settle)
-  }
+  window.addEventListener("hashchange", settle)
   return {
     viewed: LATEST_VIEWED_SPEECH,
     toggle: (turnId, index) => {

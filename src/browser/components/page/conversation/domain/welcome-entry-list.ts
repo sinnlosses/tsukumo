@@ -51,11 +51,6 @@ export function previousSessionOf(
   return otherSessions.find((session) => session.inCurrentWorktree)
 }
 
-/** 切り替え画面に、いまのセッション以外の行が1つでもあるか（作業ツリーは問わない）。 */
-export function hasOtherSession(otherSessions: readonly SessionChoice[]): boolean {
-  return otherSessions.length > 0
-}
-
 /**
  * 前回の続き、着手できる未着手のタスクをおすすめの順、と並べた先頭から {@link MAX_RECOMMENDATION_CARDS} 枚。
  * `recommendation` からは理由だけを当てる（理由が届いていない札の理由は空）。

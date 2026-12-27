@@ -355,7 +355,6 @@ type StepProps = {
  * 中間レポート（`step.mark` が `interim-kept` か `interim-folded`）は話が途中の本文なので、タスク見出し行にラベルを載せて地と枠を変える（`.main-step.is-interim`）。
  *
  * 最終レポート（`step.mark` が `final`）は箱を外し（`.main-step.is-final`）、タスク見出し行にラベルを載せる。
- * ラベルを出すのは `finalLabel` が立っているとき（中間レポートのあるやり取りか、本文に `task` があるときだけ。どちらも無ければ「最終」が何も区別しない）。
  *
  * 中間レポートは全部 `<details>`（`FoldedStep`）にして、利用者が1行に畳めるようにする。既定は開いている。
  * `<section>` で描くのは最終レポートと、どちらでもないステップだけ。

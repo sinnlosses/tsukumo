@@ -17,7 +17,6 @@ import {
   speechRecord,
 } from "../../../../../../fixture/session-record.ts"
 import { apply } from "../../../../../../fixture/session-state.ts"
-import { stubPhoneWidth } from "../../../../../phone-width.ts"
 import { putSession } from "../../../../../session-store.ts"
 
 // フィクスチャはすべて手で書いた架空の依頼とレポート（実物の会話は使わない）。
@@ -77,12 +76,8 @@ describe("TurnList", () => {
     expect(rows().map((row) => row.getAttribute("data-result"))).toEqual(["done", "done"])
   })
 
-  describe.each([
-    ["狭い画面", true],
-    ["広い画面", false],
-  ])("経過を数えているあいだの最新の行（%s）", (_name, phone) => {
-    it("2行目は「作業中 <経過>」で、回る輪は狭い画面にだけ付く", () => {
-      stubPhoneWidth(phone)
+  describe("経過を数えているあいだの最新の行", () => {
+    it("2行目は「作業中 <経過>」で、回る輪が付く", () => {
       const startedAt = Temporal.Now.instant().epochMilliseconds - 65_000
       renderTurnList({
         records: [requestRecord({ turnId: 0, text: "架空の作業中の依頼" })],
@@ -96,7 +91,7 @@ describe("TurnList", () => {
 
       const [row] = rows()
       expect(row?.getAttribute("data-state")).toBe("working")
-      expect(row?.querySelector('[role="progressbar"]') !== null).toBe(phone)
+      expect(row?.querySelector('[role="progressbar"]')).not.toBeNull()
       expect(row?.querySelector(".turn-list-span")?.textContent).toMatch(/^作業中 1:0[5-7]$/u)
     })
   })

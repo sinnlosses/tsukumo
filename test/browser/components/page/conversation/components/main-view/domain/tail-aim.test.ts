@@ -1,9 +1,7 @@
 import { describe, expect, it } from "vitest"
 
-import {
-  tailAim,
-  type Point,
-} from "../../../../../../../../src/browser/components/page/conversation/components/main-view/domain/tail-aim.ts"
+import { tailAim } from "../../../../../../../../src/browser/components/page/conversation/components/main-view/domain/tail-aim.ts"
+import type { Point } from "../../../../../../../../src/browser/components/page/conversation/domain/face-on-screen.ts"
 
 const BUBBLE = { left: 400, top: 300, bottom: 360 } as const
 

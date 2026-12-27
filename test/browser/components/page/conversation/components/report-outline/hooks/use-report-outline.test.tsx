@@ -218,10 +218,9 @@ describe("useReportOutline（畳みの保存）", () => {
 })
 
 function PendingProbe(): ReactElement {
-  const { rows, visible, contentRef } = useReportOutline(ONE_TURN)
+  const { rows, contentRef } = useReportOutline(ONE_TURN)
   return (
     <div>
-      <span data-testid="visible">{String(visible)}</span>
       <span data-testid="row-count">{rows.length}</span>
       <div className={detailBlockClassName} ref={contentRef}>
         <h3>見出し0</h3>
@@ -234,10 +233,9 @@ function PendingProbe(): ReactElement {
 }
 
 describe("useReportOutline（筆が届いた節から並べる）", () => {
-  it("届いていない節は行に出さず、列は全体の数で出す", () => {
+  it("届いていない節は行に出さない", () => {
     render(<PendingProbe />)
 
-    expect(screen.getByTestId("visible").textContent).toBe("true")
     expect(screen.getByTestId("row-count").textContent).toBe("1")
   })
 

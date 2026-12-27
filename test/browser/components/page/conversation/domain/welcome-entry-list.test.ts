@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest"
 
 import {
-  hasOtherSession,
   previousSessionOf,
   welcomeCardsOf,
   welcomeHeadOf,
@@ -84,16 +83,6 @@ describe("前回のセッション", () => {
 
   it("別の作業ツリーの行しか無ければ無い", () => {
     expect(previousSessionOf([choice("other", "別", false)])).toBeUndefined()
-  })
-})
-
-describe("切り替え画面で選べる行", () => {
-  it("別の作業ツリーの行しか無くても、行があれば有る", () => {
-    expect(hasOtherSession([choice("other", "別", false)])).toBe(true)
-  })
-
-  it("行が無ければ無い", () => {
-    expect(hasOtherSession([])).toBe(false)
   })
 })
 

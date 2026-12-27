@@ -46,7 +46,8 @@ export function neighborTurnId(
   return turnIds[step === "older" ? index - 1 : index + 1]
 }
 
-function yieldsToInput(event: TurnStepKeyEvent): boolean {
+/** 入力要素の中・変換中・修飾キー付きか。 */
+export function yieldsToInput(event: TurnStepKeyEvent): boolean {
   if (event.isComposing || event.metaKey || event.ctrlKey || event.altKey) {
     return true
   }

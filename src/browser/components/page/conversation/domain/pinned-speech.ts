@@ -10,11 +10,8 @@
 import type { Speech, TurnSpeech } from "../../../../../shared/session/turn-speech.ts"
 import type { ViewedTurn } from "../../../../stores/location-hash.ts"
 
-/** 押すと遡る先のセリフ（やり取りの番号と、そのやり取りの並びの中の位置）。 */
-export type SpeechTarget = { readonly turnId: number; readonly index: number }
-
-/** 留めている行（立ち絵を押したときに出方を掛け直す先の位置）。 */
-export type PinnedSpeech = SpeechTarget
+/** 留めている行（やり取りの番号と、そのやり取りの並びの中の位置）。 */
+export type PinnedSpeech = { readonly turnId: number; readonly index: number }
 
 /** 留めた時点の「いちばん新しいやり取り」と、見ていたやり取り（失効の判定に使う）。 */
 export type PinAnchor = {
@@ -29,7 +26,7 @@ export type PinAnchor = {
 /** 立ち絵がいま従っているセリフの状態。既定は「最新」（何も押していない）。 */
 export type ViewedSpeech =
   | { readonly kind: "latest" }
-  | ({ readonly kind: "pinned" } & SpeechTarget & PinAnchor)
+  | ({ readonly kind: "pinned" } & PinnedSpeech & PinAnchor)
 
 export const LATEST_VIEWED_SPEECH: ViewedSpeech = { kind: "latest" }
 

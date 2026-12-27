@@ -1,22 +1,18 @@
 // 最終レポートの上の経過の畳みの中身の数え方。畳みの中の1件と、畳みの `<summary>` に出す字。
 
-import { sum } from "remeda"
-
 import { formatMeasured, totalOf } from "../../../../../../../shared/utils/elapsed-time.ts"
 import type {
-  MainViewAside,
   MainViewPhaseLabel,
   MainViewQuestion,
   MainViewStep,
 } from "../../../../../../domain/main-view/main-view-shape.ts"
 
-/** 経過の畳みの中の1件。中間レポートのステップか、セリフ1件か、質問の記録か、補足の投稿1件か、やり取り全体の補足メッセージ（末尾に1項だけ）。 */
+/** 経過の畳みの中の1件。中間レポートのステップか、セリフ1件か、質問の記録か、補足の投稿1件。 */
 export type ProgressEntry =
   | { readonly kind: "interim"; readonly step: MainViewStep }
   | { readonly kind: "speech" }
   | { readonly kind: "question"; readonly entry: MainViewQuestion }
   | { readonly kind: "aside-post" }
-  | { readonly kind: "asides"; readonly asides: readonly MainViewAside[] }
 
 /**
  * 経過の畳みの `<summary>` に出す字。
@@ -28,18 +24,7 @@ export function progressFoldSummary(progress: readonly ProgressEntry[]): string 
   const interims = progress.flatMap((entry) => (entry.kind === "interim" ? [entry.step] : []))
   const questionCount = progress.filter((entry) => entry.kind === "question").length
   const speechCount = progress.filter((entry) => entry.kind === "speech").length
-  const asideCount = sum(
-    progress.map((entry) => {
-      switch (entry.kind) {
-        case "asides":
-          return entry.asides.length
-        case "aside-post":
-          return 1
-        default:
-          return 0
-      }
-    }),
-  )
+  const asideCount = progress.filter((entry) => entry.kind === "aside-post").length
   const head = `経過 ${String(interims.length)} 件${speechCount > 0 ? ` · セリフ ${String(speechCount)} 件` : ""}${questionCount > 0 ? ` · 質問 ${String(questionCount)} 件` : ""}${asideCount > 0 ? ` · 補足 ${String(asideCount)} 件` : ""}`
   const phases = interims.flatMap(phaseOf)
   if (phases.length === 0) {

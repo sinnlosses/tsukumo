@@ -8,7 +8,7 @@
 }
 /* 問と答えの塊（`.question-record`）どうしの区切り。
    塊の中（問と答えの間 `--space-xs`・答えと preview の間 `--space-sm`）より広い間隔は `.tool-block-face` の gap が持ち、罫線は2つ目以降の塊にだけ足す（最初の塊の上には要らない。`.tool-block` 自体の枠がすでに境目を作っている）。
-   罫線は `rule` のままにし、`accent` を混ぜない。`accent` は同じ画面の中で「選んだ答え」の印（`.question-mark`）に使っていて、区切り線まで染めると同じ色が2つの意味（選んだ・区切り）を指すことになる（重ねがけを避ける）。
+   罫線は `rule` のままにし、`accent` を混ぜない。`accent` は同じ画面の中で「選んだ答え」の印（`QuestionMark`）に使っていて、区切り線まで染めると同じ色が2つの意味（選んだ・区切り）を指すことになる（重ねがけを避ける）。
    地の段差も採らない。`.question-record` は `.tool-block` の地（`surface`）をそのまま使う本文の並びで、塊ごとに `ground` / `surface-raised` を挟むと「沈む・基準・浮く」の意味が問答の順序ではなく塊の境目を指すことになり、他の場所の地の段差と意味がぶつかる。 */
 .question-record + .question-record {
   padding-top: var(--space-md);
@@ -44,10 +44,6 @@
 .question-option.is-free-text {
   font-style: italic;
 }
-/* 選んだ印（`●`/`○`）。
-   `QuestionMark` が文字を包む。
-   選んだ側だけ `accent` を当て、選ばなかった `○` は親（`.question-option` / `.question-preview-label`）の色をそのまま継ぐ。
-   `●`/`○` の形の違いがすでに選択を運んでいるので、色はその上への重ねがけになる。 */
 /* 比べた内容の折りたたみ。
    `.detail-block details` と同じ見た目だが、こちらは `.detail-block` の外側にいるので、そのセレクタが届かない。 */
 .question-previews {

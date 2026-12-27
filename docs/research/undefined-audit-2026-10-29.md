@@ -614,7 +614,9 @@ React の型が `null` と決める R5 は、`Ref<ComposerSurface | null>`・`Re
 
 領域ごとの対象。ドラフトはこの単位で割る。「入口で畳む」は、呼び出し側で分岐するか `??` で既定値にして、関数を必ずある値で受ける形にすること。「（広い）」は呼び出し側が 25 を超えるもので、ドラフトにする前に畳み方の優先を決める。
 
-### `src/browser/components`（消せる 67 件）
+### `src/browser/components`（消せる 66 件）
+
+「結果」と「積んだドラフト」の件数は数えた時点の値で、関数ごと削除して下の表から外した 1 件を含む。
 
 | ファイル                                                                                      | 対象                       | 置き場 | 件  | 行                 | 消し方     | 呼び出し側の数 |
 | --------------------------------------------------------------------------------------------- | -------------------------- | ------ | --- | ------------------ | ---------- | -------------- |
@@ -664,7 +666,6 @@ React の型が `null` と決める R5 は、`Ref<ComposerSurface | null>`・`Re
 | `browser/components/page/conversation/components/markdown/renderer/task-check.ts`             | `withClassName`            | 引数   | 1   | 84                 | 入口で畳む | 1              |
 | `browser/components/page/conversation/components/markdown/renderer/theme-color.ts`            | `resolveHex`               | 引数   | 1   | 26                 | 入口で畳む | 3              |
 | `browser/components/page/conversation/domain/welcome-entry-list.ts`                           | `previousSessionOf`        | 引数   | 1   | 44                 | 入口で畳む | 1              |
-| `browser/components/page/conversation/domain/welcome-entry-list.ts`                           | `hasOtherSession`          | 引数   | 1   | 54                 | 入口で畳む | 1              |
 | `browser/components/page/conversation/domain/welcome-entry-list.ts`                           | `welcomeCardsOf`           | 引数   | 2   | 62・63             | 入口で畳む | 1              |
 | `browser/components/page/conversation/domain/welcome-entry-list.ts`                           | `resumeCards`              | 引数   | 2   | 91・92             | 入口で畳む | 1              |
 | `browser/components/page/conversation/stores/inquiry-answer.ts`                               | `questionModel`            | 引数   | 1   | 203                | 入口で畳む | 1              |

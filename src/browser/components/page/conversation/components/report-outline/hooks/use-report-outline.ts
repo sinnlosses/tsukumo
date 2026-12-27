@@ -28,12 +28,7 @@ import {
   scrollRowIntoView,
   topOf,
 } from "../domain/outline-geometry.ts"
-import {
-  isOutlineCollapsed,
-  loadOutlinePanel,
-  saveOutlinePanel,
-  type OutlinePanel,
-} from "../domain/outline-panel.ts"
+import { loadOutlinePanel, saveOutlinePanel, type OutlinePanel } from "../domain/outline-panel.ts"
 import { isScrolledToEnd, readHeadingIndexOf } from "../domain/reading-section.ts"
 
 export type ReportOutlineProps = {
@@ -72,8 +67,6 @@ export type ReportOutlineReportRow =
 
 /** `<ReportOutline>` が画面に出す形。 */
 export type ReportOutlineModel = {
-  /** 一覧の列を出すか。やり取りが1件で見出しも2つ未満なら列ごと隠し、本文を左いっぱいまで使う。 */
-  readonly visible: boolean
   readonly turnRows: readonly ReportOutlineTurnRow[]
   readonly onSelectTurn: (turnId: number) => void
   readonly reportRow: ReportOutlineReportRow
@@ -115,7 +108,7 @@ export function useReportOutline(props: ReportOutlineProps): ReportOutlineModel 
   const setOutlineCollapsed = useReadingSection((state) => state.setOutlineCollapsed)
   const clear = useReadingSection((state) => state.clear)
   const [panel, setPanel] = useState<OutlinePanel>(loadOutlinePanel)
-  const collapsed = isOutlineCollapsed(panel.collapse)
+  const collapsed = panel.collapse === "collapsed"
 
   // 幅と畳みの唯一の更新点。離したとき・畳む/開くを押したときだけ通る。
   function commitPanel(update: (current: OutlinePanel) => OutlinePanel): void {
@@ -267,8 +260,6 @@ export function useReportOutline(props: ReportOutlineProps): ReportOutlineModel 
     }
   }, [readAt, showHeadings])
 
-  const visible = props.turns.length >= 1
-
   // 見出しへ移れと頼まれたら、その見出しへ転がして固定する。
   useMountEffect(() =>
     useReadingSection.subscribe((state, previous) => {
@@ -346,7 +337,6 @@ export function useReportOutline(props: ReportOutlineProps): ReportOutlineModel 
   }
 
   return {
-    visible,
     turnRows: props.turns.map((turn) => ({
       ...turn,
       isActive: turn.id === props.activeTurnId,

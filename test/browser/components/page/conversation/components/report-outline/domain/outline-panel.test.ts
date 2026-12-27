@@ -1,9 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest"
 
-import {
-  isOutlineCollapsed,
-  loadOutlinePanel,
-} from "../../../../../../../../src/browser/components/page/conversation/components/report-outline/domain/outline-panel.ts"
+import { loadOutlinePanel } from "../../../../../../../../src/browser/components/page/conversation/components/report-outline/domain/outline-panel.ts"
 
 const STORAGE_KEY = "tsukumo-outline-panel:v1"
 
@@ -55,13 +52,5 @@ describe("loadOutlinePanel", () => {
     localStorage.setItem(STORAGE_KEY, JSON.stringify({ widthPx: 200, collapsed: true }))
 
     expect(loadOutlinePanel()).toEqual(DEFAULT_OUTLINE_PANEL)
-  })
-})
-
-describe("isOutlineCollapsed", () => {
-  it("畳むのは畳むを選んだときだけで、選んでいなければ開いている", () => {
-    expect(isOutlineCollapsed("unset")).toBe(false)
-    expect(isOutlineCollapsed("open")).toBe(false)
-    expect(isOutlineCollapsed("collapsed")).toBe(true)
   })
 })

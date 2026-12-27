@@ -80,7 +80,6 @@ describe("やり取りの列のレポートの行と見出しの行", () => {
   it("行は data-level と title を持ち、現在地の行だけが aria-current=location を持つ", () => {
     render(
       <PresentationalReportOutline
-        visible
         turnRows={[
           {
             id: 0,

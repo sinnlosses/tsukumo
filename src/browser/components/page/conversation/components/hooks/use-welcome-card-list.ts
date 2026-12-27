@@ -5,7 +5,6 @@ import { useSessionDigest } from "../../../../../features/session-switcher/use-s
 import { useGearPreferences } from "../../../../../stores/gear-preference-seed.ts"
 import { currentSessionIdOf, useSession } from "../../../../../stores/session.ts"
 import {
-  hasOtherSession,
   previousSessionOf,
   welcomeCardsOf,
   type ResumeSource,
@@ -41,6 +40,6 @@ export function useWelcomeCards(): WelcomeCards {
       : { kind: "none" }
   return {
     cards: welcomeCardsOf(recommendation, resume, tasks, launchSkill),
-    hasOtherSessions: hasOtherSession(otherSessions),
+    hasOtherSessions: otherSessions.length > 0,
   }
 }

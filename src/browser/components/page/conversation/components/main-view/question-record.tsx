@@ -5,8 +5,6 @@ import type { ReactElement } from "react"
 import { useQuestionRecord, type QuestionRecordProps } from "./hooks/use-question-record.ts"
 import { PresentationalQuestionRecord } from "./presentational-question-record.tsx"
 
-export type { QuestionRecordProps } from "./hooks/use-question-record.ts"
-
 export function QuestionRecord(props: QuestionRecordProps): ReactElement {
   return <PresentationalQuestionRecord {...useQuestionRecord(props)} />
 }

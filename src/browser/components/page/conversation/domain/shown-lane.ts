@@ -76,18 +76,13 @@ export function shownActivitySourceOf(
   if (lane.kind === "none" || lane.kind === "all-settled") {
     return source
   }
-  if (lane.kind === "main") {
-    return withoutRunsOf(
-      source,
-      lane.views.map((view) => view.lane.run),
-    )
+  if (lane.kind === "lane" && lane.view.status === "running") {
+    return laneActivitySourceOf(source, lane.view.lane.run)
   }
-  return lane.view.status === "running"
-    ? laneActivitySourceOf(source, lane.view.lane.run)
-    : withoutRunsOf(
-        source,
-        lane.views.map((view) => view.lane.run),
-      )
+  return withoutRunsOf(
+    source,
+    lane.views.map((view) => view.lane.run),
+  )
 }
 
 /** 表示するレーンのワークプラン（レーンが無ければメインのワークプラン）のフェーズの id から名前への引き。 */

@@ -5,9 +5,7 @@ import { z } from "zod"
 
 import { localPreference } from "../../../../../../utils/local-preference.ts"
 
-/**
- * 利用者が選んだ畳み。`unset` のあいだは開いている（{@link isOutlineCollapsed}）。
- */
+/** 利用者が選んだ畳み。`unset` のあいだは開いている。 */
 type OutlineCollapseChoice = "unset" | "collapsed" | "open"
 
 export type OutlinePanel = {
@@ -29,11 +27,6 @@ const OUTLINE_WIDTH_MIN_PX = 128
 const OUTLINE_WIDTH_MAX_PX = 384
 
 const COLLAPSE_CHOICES = ["unset", "collapsed", "open"] satisfies readonly OutlineCollapseChoice[]
-
-/** 実際に畳むか。畳むのは利用者が畳むを選んだときだけ。 */
-export function isOutlineCollapsed(choice: OutlineCollapseChoice): boolean {
-  return choice === "collapsed"
-}
 
 // 幅か畳みのどちらかが不正なら全体を既定に落とす。
 const preference = localPreference(

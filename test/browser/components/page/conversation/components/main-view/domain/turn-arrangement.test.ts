@@ -60,10 +60,6 @@ function question(toolUseId: string): MainViewQuestion {
   }
 }
 
-function aside(text: string): MainViewAside {
-  return { text, answer: { kind: "waiting" } }
-}
-
 function phase(label: string, duration: number | "unknown"): MainViewPhaseLabel {
   return {
     kind: "phase",
@@ -112,12 +108,9 @@ describe("progressFoldSummary", () => {
     ).toBe("経過 1 件 · 質問 1 件 · 所要 9秒（1/1 架空のフェーズ 9秒）")
   })
 
-  it("補足メッセージがあれば、件数は欄の中の件数で「 · 補足 k 件」が付く", () => {
-    const asides: ProgressEntry = {
-      kind: "asides",
-      asides: [aside("a"), aside("b")],
-    }
-    expect(progressFoldSummary([asides])).toBe("経過 0 件 · 補足 2 件")
+  it("補足メッセージがあれば、補足の投稿の件数で「 · 補足 k 件」が付く", () => {
+    const asides: readonly ProgressEntry[] = [{ kind: "aside-post" }, { kind: "aside-post" }]
+    expect(progressFoldSummary(asides)).toBe("経過 0 件 · 補足 2 件")
     expect(
       progressFoldSummary([
         {
@@ -129,7 +122,7 @@ describe("progressFoldSummary", () => {
           }),
         },
         { kind: "question", entry: question("q0") },
-        asides,
+        ...asides,
       ]),
     ).toBe("経過 1 件 · 質問 1 件 · 補足 2 件 · 所要 9秒（1/1 架空のフェーズ 9秒）")
   })

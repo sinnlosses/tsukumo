@@ -3,7 +3,7 @@
 // 使用中の行は白抜きの丸を添えて押せない。行を押すと札の右隣に詳細が開き、同じ行をもう一度押すと閉じる。
 // 切り替えるのは詳細のボタンとピンの行の ↩ だけで、行を押す・Enter を押すだけでは切り替えない。
 
-import type { KeyboardEvent, ReactElement, RefObject } from "react"
+import type { KeyboardEvent, ReactElement } from "react"
 
 import { SESSION_PIN_REFUSAL_REASON } from "../../../../../../shared/frame-error-reason.ts"
 import type { SessionPinRefusal } from "../../../../../../shared/session/session-choice.ts"
@@ -80,7 +80,6 @@ export function SessionOutline({
                 key={row.key}
                 row={row}
                 selected={row.key === selectedKey}
-                anchorRef={anchorRef}
                 pop={pop}
                 onSelectRow={onSelectRow}
                 actions={rowActions}
@@ -137,8 +136,6 @@ type SessionRowEnd =
 function SessionRow(props: {
   readonly row: SessionOutlineRow
   readonly selected: boolean
-  /** 開いている行だけが結ぶ。詳細の面はこの行に結ぶ。 */
-  readonly anchorRef: RefObject<HTMLButtonElement | null>
   readonly pop: SessionDetailPop
   readonly onSelectRow: (key: string) => void
   readonly actions: SessionRowActions
@@ -154,7 +151,7 @@ function SessionRow(props: {
       data-pinned={row.pin !== undefined}
     >
       <RowButton
-        buttonRef={props.selected ? props.anchorRef : undefined}
+        buttonRef={props.selected ? props.pop.anchorRef : undefined}
         className={styles["outline-session"]}
         hover="container"
         attributes={{ "data-session-row": "" }}

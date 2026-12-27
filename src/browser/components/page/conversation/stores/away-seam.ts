@@ -81,12 +81,10 @@ function hideNow(now: number): void {
   })
 }
 
-if (typeof document !== "undefined") {
-  document.addEventListener("visibilitychange", () => {
-    if (document.hidden) {
-      hideNow(nowEpochMilliseconds())
-    } else {
-      useAwaySeam.getState().markVisible(nowEpochMilliseconds(), doneSegmentsNow())
-    }
-  })
-}
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) {
+    hideNow(nowEpochMilliseconds())
+  } else {
+    useAwaySeam.getState().markVisible(nowEpochMilliseconds(), doneSegmentsNow())
+  }
+})

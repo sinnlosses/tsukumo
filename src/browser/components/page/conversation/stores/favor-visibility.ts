@@ -41,5 +41,5 @@ export function favorWaiting(
 export function favorBandShown(
   state: Pick<FavorVisibilityState, "favorId" | "visible" | "dismissedId">,
 ): boolean {
-  return state.favorId !== undefined && !state.visible && state.dismissedId !== state.favorId
+  return favorWaiting(state) && !state.visible
 }

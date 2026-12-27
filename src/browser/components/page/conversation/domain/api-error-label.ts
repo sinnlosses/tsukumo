@@ -33,18 +33,13 @@ export function apiRetryNotice(
   const seconds = Math.max(1, Math.round(retry.retryDelayMs / 1000))
   return {
     label: `再試行中 ${String(retry.attempt)}/${String(retry.maxRetries)}`,
-    detail: `${apiErrorLabel(retry.error)}（${status}）。${String(seconds)}秒おいて呼び直す`,
+    detail: `${API_ERROR_LABEL[retry.error]}（${status}）。${String(seconds)}秒おいて呼び直す`,
   }
 }
 
 /** 失敗で終わったことの全文（失敗の表示の詳細と、入力欄の行の `title` に出す。「失敗で終わった: <語>（<綴り>）」）。 */
 export function turnFailureDetail(failure: TurnFailure): string {
   return `失敗で終わった: ${turnFailureLabel(failure)}（${turnFailureCode(failure)}）`
-}
-
-/** API のエラーの種類の語（「API が混んでいる」など）。 */
-function apiErrorLabel(error: ApiErrorKind): string {
-  return API_ERROR_LABEL[error]
 }
 
 /** ターンの失敗の内部の綴り（`server_error`・`max-turns` など）。詳細の字（`turnFailureDetail`）にだけ出す。 */

@@ -27,8 +27,6 @@ const BASE_INSET = 1.5
  */
 const FILL_DEPTH = 1.5
 
-export type { Point }
-
 export type BubbleRect = {
   readonly left: number
   readonly top: number
