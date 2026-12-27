@@ -27,16 +27,14 @@ const itemImageSchema = z
 
 const itemIdSchema = z.string().refine(isItemId)
 
-/** 席を置くパックの名前。一覧にあるかは書き込む側が突き合わせる。 */
-const seatPackSchema = characterPackNameSchema
-
 const seatSchema = z.enum(SEAT_KEYS)
 
+// 席のパックの名前はディレクトリ名になるので characterPackNameSchema で検査する。
 export const itemContract = {
   add: commandBase.input(z.object({ name: itemNameSchema, image: itemImageSchema })),
   remove: commandBase.input(z.object({ id: itemIdSchema })),
   setSeat: commandBase.input(
-    z.object({ pack: seatPackSchema, seat: seatSchema, id: itemIdSchema }),
+    z.object({ pack: characterPackNameSchema, seat: seatSchema, id: itemIdSchema }),
   ),
-  clearSeat: commandBase.input(z.object({ pack: seatPackSchema, seat: seatSchema })),
+  clearSeat: commandBase.input(z.object({ pack: characterPackNameSchema, seat: seatSchema })),
 }

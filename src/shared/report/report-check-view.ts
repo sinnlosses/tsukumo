@@ -1,4 +1,4 @@
-// `report` の検証結果を、描く順に並べ終えた値にする。HTML の文字列と面の部品の両方がこの値から描く。
+// `report` の検証結果を、描く順に並べ終えた値にする。画面の部品がこの値から描く。
 
 import { formatElapsed, type MeasuredTime } from "../utils/elapsed-time.ts"
 

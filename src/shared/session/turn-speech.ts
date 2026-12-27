@@ -14,19 +14,14 @@ export type Speech = {
   readonly time: RecordTime
 }
 
-/** ターンの吹き出しに出した1件。`source` は `speak` のセリフ（`speak`）か、出し始めた反応（`reaction`）か。 */
-export type TurnLine = Speech & { readonly source: "speak" | "reaction" }
-
 /** 1ターン分のセリフ。`id` は `mainViewTurns` が振る通し番号と同じ（タブの選択からそのまま引ける）。 */
 export type TurnSpeech = {
   readonly id: number
-  /** そのターンの依頼の文面。依頼より前に届いたセリフのまとまりは依頼を持たないので undefined。 */
-  readonly request?: string
   /**
    * そのターンのセリフと、吹き出しに出し始めた反応（古い→新しいの順）。1件も無いターンは空配列。
    * 表情ごと持つのは、セリフを押して立ち絵を遡らせるため。
    */
-  readonly speeches: readonly TurnLine[]
+  readonly speeches: readonly Speech[]
   /** `speeches` の最後の1件の表情（そのターンで最後に出していた顔）。1件も無ければ undefined。 */
   readonly expression?: Expression
 }
@@ -75,12 +70,10 @@ function speechesOfTurns(records: readonly SessionRecord[]): readonly TurnSpeech
         const speeches = turn.records.filter(isSpokenRecord)
         return {
           id: turnIdOf(turn),
-          request: turn.kind === "pre-request" ? undefined : turn.request.text,
           speeches: speeches.map((speech) => ({
             text: speech.text,
             expression: speech.expression,
             time: speech.time,
-            source: speech.kind === "speech" ? "speak" : "reaction",
           })),
           expression: speeches.at(-1)?.expression,
         }

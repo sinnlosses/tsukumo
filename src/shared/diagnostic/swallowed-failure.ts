@@ -41,7 +41,6 @@ const SWALLOWED_FAILURE_PLACES = {
   chat: [
     "consolidation-aborted",
     "consolidation-threw",
-    "consolidation-unreadable-result",
     "consolidation-shape-structure",
     "consolidation-shape-topics",
     "consolidation-result-error-during-execution",

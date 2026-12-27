@@ -39,9 +39,6 @@ export function changedFilesView(summary: ReportChangeSummary): ChangedFilesView
     mixed: summary.mixed,
     rows: fileTreeRows(summary.changed, (file) => file.path),
     totals: FILE_CHANGE_ORDER.flatMap((change) => {
-      if (change === "read") {
-        return []
-      }
       const count = counts[change] ?? 0
       return count > 0 ? [{ change, count }] : []
     }),

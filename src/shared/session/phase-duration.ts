@@ -141,7 +141,7 @@ function rowsOf(
     }
     const inner = members.map(rowOf)
     const absence = groupAbsenceOf(inner)
-    const { start, wall } = wallOf(groupTiming(groupKeyOf(entry)))
+    const { start, duration: wall } = groupTiming(groupKeyOf(entry))
     return [
       {
         kind: "parallel",
@@ -186,13 +186,6 @@ function groupAbsenceOf(inner: readonly PhaseDuration[]): PhaseAbsence {
 }
 
 type Stint = Timing & { readonly key: string }
-
-function wallOf({ start, duration }: Timing): {
-  readonly start: MeasuredTime
-  readonly wall: MeasuredTime
-} {
-  return { start, wall: duration }
-}
 
 /**
  * `keysOf` が記録ごとに返す今の鍵の集合から、鍵ごとの開始と、区間を足した所要を引く関数。

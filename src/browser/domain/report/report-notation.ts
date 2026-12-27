@@ -192,7 +192,6 @@ const LEAF_COMPONENT_MARK_NAMES = [
   "file-change-added",
   "file-change-modified",
   "file-change-deleted",
-  "file-change-read",
   "file-change-symbol",
   "file-folder",
   "file-entry",

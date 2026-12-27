@@ -39,8 +39,6 @@ export type WorkStripStatusSource = {
   readonly result: WorkStripResult
   /** 今のフェーズの名前。ワークプランが無い・今のフェーズが無ければ空。 */
   readonly phaseName: string
-  /** ワークプランが届いているか。 */
-  readonly planned: boolean
   readonly pending: readonly StampedPendingAsk[]
   readonly laneSettle: LaneSettle
 }
@@ -74,7 +72,7 @@ export function workStripStatusOf(source: WorkStripStatusSource): WorkStripStatu
         statementTone: "quiet",
       }
     }
-    const phase = source.planned && source.phaseName !== "" ? source.phaseName : WORKING_HEADING
+    const phase = source.phaseName !== "" ? source.phaseName : WORKING_HEADING
     if (laneSettle.kind === "stopped") {
       const heading = stoppedHeadingOf(phase)
       return {

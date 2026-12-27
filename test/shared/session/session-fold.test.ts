@@ -192,11 +192,8 @@ describe("applySessionEvent の反応の記録", () => {
 
     expect(reactionRecords(state)).toEqual(["welcome@7:架空の挨拶だけ"])
     expect(
-      turnSpeeches(state.records).map((turn) => ({
-        request: turn.request,
-        texts: turn.speeches.map((speech) => speech.text),
-      })),
-    ).toEqual([{ request: undefined, texts: ["架空の挨拶だけ"] }])
+      turnSpeeches(state.records).map((turn) => turn.speeches.map((speech) => speech.text)),
+    ).toEqual([["架空の挨拶だけ"]])
   })
 
   it("登録した反応はそのターンのセリフに、時刻と表情ごと並ぶ", () => {
@@ -212,13 +209,11 @@ describe("applySessionEvent の反応の記録", () => {
         text: "架空のセリフ",
         expression: "proud",
         time: { kind: "stamped", at: 2 },
-        source: "speak",
       },
       {
         text: "架空の失敗",
         expression: "sad",
         time: { kind: "stamped", at: 3 },
-        source: "reaction",
       },
     ])
     expect(turnSpeeches(state.records).at(-1)?.expression).toBe("sad")

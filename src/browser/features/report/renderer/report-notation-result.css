@@ -122,11 +122,6 @@
     background: color-mix(in srgb, var(--report-change-removed) 10%, transparent);
     border-color: color-mix(in srgb, var(--report-change-removed) 30%, transparent);
   }
-  & .report-file-change-read {
-    color: var(--ink-quiet);
-    background: color-mix(in srgb, var(--ink-quiet) 10%, transparent);
-    border-color: color-mix(in srgb, var(--ink-quiet) 30%, transparent);
-  }
   & .report-file-note {
     grid-column: 3;
     font-size: var(--font-subheading);

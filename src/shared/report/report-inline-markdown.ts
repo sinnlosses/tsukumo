@@ -4,10 +4,7 @@
 // HTML に埋める文字は HTML として逃がし、Markdown の記法は効かせない。
 
 import { escapeHtml } from "../utils/escape-html.ts"
-import { foldInlineMarks } from "./inline-mark.ts"
-
-/** inline code（開きと同じ数のバッククォートで閉じる）。中の文字は逃がさない。 */
-const CODE_SPAN = /(?<!`)(`+)(?!`)[\s\S]*?(?<!`)\1(?!`)/g
+import { CODE_SPAN, foldInlineMarks } from "./inline-mark.ts"
 
 /** 番号付きリストの頭（`1.` / `1)`）。1つ目が番号、2つ目が区切りの記号。 */
 const ORDERED_LIST_START = /^(\d{1,9})([.)])(?=\s|$)/

@@ -81,7 +81,7 @@
 ### レーンのワークプラン
 
 - **英語識別子**: `LaneWorkPlan`（**レーン**とそのワークプランの組）、`lane-work-plan`（記録の種類。欄は `work-plan` の記録と同じで、`lane` を足す）、
-  `nextLaneWorkPlans`（イベントを受けてレーンのワークプランの並びを畳む決まり〔`lane-started` で足す・`lane-returned` と実行の一致する `workflow-progress` で進める・`request` で空にする〕）、
+  `nextLaneWorkPlans`（イベントを受けてレーンのワークプランの並びを畳む決まり〔`lane-started` で足す・`lane-returned` と実行の一致する `workflow-progress` で進める〕）、
   `currentLaneWorkPlans`（記録から畳んだレーンのワークプランの並び）、`laneOfRun`（ワークフロースクリプトの実行が当たるレーンのワークプラン。写しと返却の行き先を決める）、
   `laneTrailOf`（レーン1本の所要を計る記録の並び。そのレーンの `lane-work-plan` を `work-plan` の形に写して `WorkPlanTrail` に畳む。範囲の頭のフェーズも最初の記録から測る `startsAtFirstRecord` の並び）、
   `TurnLane`（依頼の手順の一覧が持つレーン1本。レーン・ワークプラン・所要を計る記録の並びの組で、`TurnStepList` の `lanes` にレーンの開始の順で並ぶ）

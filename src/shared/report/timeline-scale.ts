@@ -135,7 +135,7 @@ export function readTimeline(block: ReportTimeline): TimelineReading {
       ...reasonIf(!uncertainFollowsEnd(row, reading), "uncertain-before-end"),
       ...(afterReasons[index] ?? []),
     ]
-    return uniqueReasons(reasons).map((reason) => ({
+    return unique(reasons).map((reason) => ({
       place: { kind: "row", row: index + 1 },
       reason,
     }))
@@ -146,7 +146,7 @@ export function readTimeline(block: ReportTimeline): TimelineReading {
   const eventFaults = eventValues.flatMap((value, index): readonly TimelineFault[] => {
     const at = minutesOf(value)
     const previous = events.slice(0, index).findLast((other) => other !== undefined)
-    const reasons = uniqueReasons([
+    const reasons = unique([
       ...faultsOf(value),
       ...reasonIf(at !== undefined && previous !== undefined && at < previous, "not-ascending"),
     ])
@@ -374,7 +374,7 @@ function afterFaultsOf(rows: ReportTimeline["rows"]): readonly (readonly Timelin
     return false
   }
   return rows.map((row, index) =>
-    uniqueReasons(
+    unique(
       row.after.flatMap((name): readonly TimelineFaultReason[] => {
         const count = indexesByName.get(name)?.length ?? 0
         if (name.trim() === "" || count === 0) return ["unknown-after"]
@@ -382,10 +382,6 @@ function afterFaultsOf(rows: ReportTimeline["rows"]): readonly (readonly Timelin
       }),
     ).concat(reasonIf(reaches(index, index), "cyclic-after")),
   )
-}
-
-function uniqueReasons(reasons: readonly TimelineFaultReason[]): readonly TimelineFaultReason[] {
-  return unique(reasons)
 }
 
 /** 1日以上の間隔の ISO は最小の日の 0 時から数え、それ以外は間隔の倍数に切り下げる。 */

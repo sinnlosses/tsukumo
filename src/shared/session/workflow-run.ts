@@ -1,5 +1,7 @@
 // ワークフロースクリプト1本ごとの図の材料（エージェントのインスタンスごとの写しと直近の手順）と、それを畳む関数。
 
+import { isDeepEqual, isShallowEqual } from "remeda"
+
 import type { Expression } from "../character-pack/expression.ts"
 import type { BackgroundTask } from "../session-driver/background-task.ts"
 import type { TaskId } from "../session-driver/task-id.ts"
@@ -62,7 +64,7 @@ export function withWorkflowRunProgress(
   const previous = runs.find((run) => run.taskId === progress.taskId)
   const agents = mergedAgents(previous?.agents ?? [], progress.agents, at)
   const phases =
-    previous !== undefined && samePhases(previous.phases, progress.phases)
+    previous !== undefined && isDeepEqual(previous.phases, progress.phases)
       ? previous.phases
       : progress.phases
   if (
@@ -208,24 +210,6 @@ function mergedAgent(
         : steps,
     stepCount: previous?.stepCount ?? 0,
   }
-  return previous !== undefined && sameFields(previous, merged) ? previous : merged
-}
-
-// 欄を1つずつ `===` で比べる（`steps` は変わらなければ同じ参照のまま来る）。
-function sameFields(left: WorkflowRunAgent, right: WorkflowRunAgent): boolean {
-  const leftFields = new Map(Object.entries(left))
-  const rightFields = new Map(Object.entries(right))
-  return [...new Set([...leftFields.keys(), ...rightFields.keys()])].every(
-    (key) => leftFields.get(key) === rightFields.get(key),
-  )
-}
-
-function samePhases(left: WorkflowProgress["phases"], right: WorkflowProgress["phases"]): boolean {
-  return (
-    left.length === right.length &&
-    left.every(
-      (phase, position) =>
-        phase.index === right[position]?.index && phase.title === right[position]?.title,
-    )
-  )
+  // 欄ごとの浅い比較で足りる（`steps` は変わらなければ同じ参照のまま来る）。
+  return previous !== undefined && isShallowEqual(previous, merged) ? previous : merged
 }

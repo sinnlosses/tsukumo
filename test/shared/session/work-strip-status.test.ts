@@ -9,7 +9,6 @@ function shortOf(result: Parameters<typeof workStripStatusOf>[0]["result"]): {
   const { heading, shortHeading } = workStripStatusOf({
     result,
     phaseName: "架空のフェーズ",
-    planned: true,
     pending: [],
     laneSettle: { kind: "open" },
   })
@@ -23,7 +22,6 @@ function laneOf(
   const { heading, statement, statementTone } = workStripStatusOf({
     result,
     phaseName: "架空のフェーズ",
-    planned: true,
     pending: [],
     laneSettle,
   })

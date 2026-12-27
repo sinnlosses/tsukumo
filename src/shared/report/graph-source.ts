@@ -85,7 +85,6 @@ type ParsedName = {
 type ParsedLine =
   | { readonly kind: "blank" }
   | { readonly kind: "broken" }
-  | { readonly kind: "broken-note" }
   | { readonly kind: "group-open"; readonly name: string; readonly tone: GraphTone }
   | { readonly kind: "group-close" }
   | {
@@ -167,9 +166,6 @@ export function readGraphSource(rawSource: string): GraphSourceReading {
       case "blank":
         return
       case "broken":
-        brokenLines.push(index + 1)
-        return
-      case "broken-note":
         brokenLines.push(index + 1)
         return
       case "group-open":
@@ -334,7 +330,7 @@ function parseLine(text: string): ParsedLine {
       noteParts.length === 1 &&
       (noteLines.length > NOTE_LINE_LIMIT || (noteLines.length > 1 && noteLines.includes("")))
     ) {
-      return { kind: "broken-note" }
+      return { kind: "broken" }
     }
     const note = noteLines.join("\n")
     return name === undefined || noteParts.length > 1 || (noteParts.length === 1 && note === "")

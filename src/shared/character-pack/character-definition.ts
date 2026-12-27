@@ -331,16 +331,12 @@ function isPackLocalFileName(name: string): boolean {
 
 function toExpressionLabels(source: unknown): Readonly<Record<Expression, string | undefined>> {
   const record = isPlainObject(source) ? source : {}
-  return fromKeys(EXPRESSIONS, (expression) => stringField(record, expression))
+  return fromKeys(EXPRESSIONS, (expression) => optionalString(record[expression]))
 }
 
 function toPortraits(source: unknown): Readonly<Record<Expression, string | undefined>> {
   const record = isPlainObject(source) ? source : {}
   return fromKeys(EXPRESSIONS, (expression) => toPackFileName(record[expression]))
-}
-
-function stringField(record: Readonly<Record<string, unknown>>, key: string): string | undefined {
-  return optionalString(record[key])
 }
 
 /**

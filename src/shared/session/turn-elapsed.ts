@@ -80,7 +80,10 @@ export function turnElapsedClock(
   if (turn.kind === "idle") {
     return "-"
   }
-  const totalSeconds = turnElapsedSeconds(turn, backgroundTaskCount, now)
+  const totalSeconds = secondsBetween(
+    turn.startedAt,
+    turnCountedUntil(turn, backgroundTaskCount, now),
+  )
   const hours = Math.floor(totalSeconds / 3600)
   if (hours === 0) {
     return formatMinutesSeconds(totalSeconds)
@@ -101,14 +104,4 @@ export function turnCountedUntil(
 
 function secondsBetween(from: number, until: number): number {
   return Math.max(0, Math.floor((until - from) / 1000))
-}
-
-/** 依頼を送ってからの秒。数え終わったターンは終わった時刻で固定される。 */
-function turnElapsedSeconds(
-  turn: Exclude<TurnProgress, { readonly kind: "idle" }>,
-  backgroundTaskCount: number,
-  now: number,
-): number {
-  const until = turnCountedUntil(turn, backgroundTaskCount, now)
-  return secondsBetween(turn.startedAt, until)
 }

@@ -11,13 +11,11 @@ import {
 
 /** 内容部品の入力から `id`・`component` を除き、写す先の `kind` を足した形（例の鍵は `kind`）。 */
 type LeafExamples = {
-  readonly [C in keyof WriterLeafKinds as WriterLeafKinds[C]]: Omit<
+  readonly [C in keyof LeafComponentKinds as LeafComponentKinds[C]]: Omit<
     z.input<(typeof REPORT_COMPONENT_SCHEMAS)[C]>,
     "id" | "component"
-  > & { readonly kind: WriterLeafKinds[C] }
+  > & { readonly kind: LeafComponentKinds[C] }
 }
-
-type WriterLeafKinds = LeafComponentKinds
 
 const LEAF_BLOCK_EXAMPLES = {
   text: { kind: "text", text: "架空の取り込みは 120 件中 8 件が上限で切れていた。" },

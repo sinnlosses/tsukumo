@@ -38,12 +38,12 @@ const NO_LANE_WORK_PLANS = { own: [], carried: [] } as const satisfies LaneWorkP
 
 type LaneEvent = Extract<
   SessionEvent,
-  { readonly kind: "request" | "lane-started" | "lane-returned" | "workflow-progress" }
+  { readonly kind: "lane-started" | "lane-returned" | "workflow-progress" }
 >
 
 /**
  * イベント1件を受けたあとのレーンのワークプランの並び。並びはレーンの開始の順。
- * `request` で空にし、`lane-started` で足し（同じタスクのレーンがあればその位置で置き換える）、
+ * `lane-started` で足し（同じタスクのレーンがあればその位置で置き換える）、
  * `lane-returned` は同じ実行のレーン、`workflow-progress` は {@link laneOfRun} が当てたレーンだけを `nextWorkPlan` で進める。
  */
 export function nextLaneWorkPlans(
@@ -51,8 +51,6 @@ export function nextLaneWorkPlans(
   event: LaneEvent,
 ): readonly LaneWorkPlan[] {
   switch (event.kind) {
-    case "request":
-      return []
     case "lane-started": {
       const plan = nextWorkPlan({ kind: "none" }, { kind: "work-plan", ...event.plan })
       return plan.kind === "planned" ? withLane(lanes, { lane: event.lane, plan }) : lanes
@@ -201,10 +199,7 @@ export function settledLanesOf(
  */
 export function laneWorkPlanRecords(
   records: readonly SessionRecord[],
-  event: Extract<
-    LaneEvent,
-    { readonly kind: "lane-started" | "lane-returned" | "workflow-progress" }
-  >,
+  event: LaneEvent,
   at: number,
 ): readonly SessionRecord[] {
   const current = currentLaneWorkPlans(records)
@@ -336,11 +331,8 @@ function advancedLanes<Entry extends LaneWorkPlan>(
   })
 }
 
-/** `request` 以外のレーンのイベント1件を、持ち越したレーンも含めて畳む。 */
-function nextLaneWorkPlanSet(
-  lanes: LaneWorkPlans,
-  event: Exclude<LaneEvent, { readonly kind: "request" }>,
-): LaneWorkPlans {
+/** レーンのイベント1件を、持ち越したレーンも含めて畳む。 */
+function nextLaneWorkPlanSet(lanes: LaneWorkPlans, event: LaneEvent): LaneWorkPlans {
   switch (event.kind) {
     case "lane-started": {
       if (!lanes.carried.some((entry) => entry.lane.taskId === event.lane.taskId)) {

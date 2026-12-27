@@ -11,9 +11,7 @@ export const REPORT_EXPORT_STYLE = `
   --ink-quiet: color-mix(in srgb, var(--ink) 56%, transparent);
   --rule: color-mix(in srgb, var(--ink) 14%, transparent);
   --rule-soft: color-mix(in srgb, var(--ink) 8%, transparent);
-  --accent-soft: color-mix(in srgb, var(--accent) 10%, transparent);
   --ok-soft: color-mix(in srgb, var(--ok) 12%, transparent);
-  --code-bg: color-mix(in srgb, var(--ink) 5%, var(--paper));
 }
 @media (prefers-color-scheme: dark) {
   :root {
@@ -22,7 +20,6 @@ export const REPORT_EXPORT_STYLE = `
     --ink: #e8e3ea;
     --accent: #f2b0a0;
     --ok: #7fd6a0;
-    --code-bg: #1a1822;
   }
 }
 * { box-sizing: border-box; }

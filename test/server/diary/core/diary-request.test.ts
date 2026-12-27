@@ -23,7 +23,6 @@ const DAY: DiaryDayRead = {
     {
       id: "T-1",
       summary: "架空のタスク1",
-      closedAtEpochMilliseconds: 0,
       closedAtLabel: "09:00",
       dropped: false,
       fromDraft: false,
@@ -31,7 +30,6 @@ const DAY: DiaryDayRead = {
     {
       id: "T-2",
       summary: "架空のタスク2",
-      closedAtEpochMilliseconds: 60_000,
       closedAtLabel: "09:01",
       dropped: true,
       fromDraft: false,

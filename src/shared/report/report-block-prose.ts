@@ -72,9 +72,6 @@ export const noteBlockSchema = z.object({
   aside,
 })
 
-/** 変更したファイルの一覧の、ファイルの変更の種別。 */
-export const REPORT_FILE_CHANGES = ["added", "modified", "deleted", "read"] as const
-
 export const codeBlockSchema = z
   .object({
     kind: z.literal("code"),

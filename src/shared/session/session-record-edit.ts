@@ -73,9 +73,6 @@ export function withReportChangeSummary(
   state: SessionState,
   event: Extract<SessionEvent, { readonly kind: "report-change-summary" }>,
 ): SessionState {
-  if (!state.records.some((record) => isReportOf(record, event.toolUseId))) {
-    return state
-  }
   const changeSummary = {
     kind: "counted",
     changed: event.changed,
@@ -84,12 +81,7 @@ export function withReportChangeSummary(
     removed: event.removed,
     mixed: event.mixed,
   } as const satisfies ReportChangeSummary
-  return {
-    ...state,
-    records: state.records.map((record) =>
-      isReportOf(record, event.toolUseId) ? { ...record, changeSummary } : record,
-    ),
-  }
+  return patchReport(state, event.toolUseId, { changeSummary })
 }
 
 /** 同じ `toolUseId` の `report` の記録の検証を届いたフェーズに差し替える。記録の集計期間に無ければ姿を変えない。 */
@@ -97,19 +89,11 @@ export function withReportVerification(
   state: SessionState,
   event: Extract<SessionEvent, { readonly kind: "report-verification" }>,
 ): SessionState {
-  if (!state.records.some((record) => isReportOf(record, event.toolUseId))) {
-    return state
-  }
   const verification = {
     kind: "checked",
     stages: event.stages,
   } as const satisfies ReportVerification
-  return {
-    ...state,
-    records: state.records.map((record) =>
-      isReportOf(record, event.toolUseId) ? { ...record, verification } : record,
-    ),
-  }
+  return patchReport(state, event.toolUseId, { verification })
 }
 
 /** 同じ `toolUseId` の `report` の記録に、届いたレポートの時点の地図を入れる。記録の集計期間に無ければ姿を変えない。 */
@@ -117,15 +101,7 @@ export function withReportMap(
   state: SessionState,
   event: Extract<SessionEvent, { readonly kind: "report-map" }>,
 ): SessionState {
-  if (!state.records.some((record) => isReportOf(record, event.toolUseId))) {
-    return state
-  }
-  return {
-    ...state,
-    records: state.records.map((record) =>
-      isReportOf(record, event.toolUseId) ? { ...record, map: event.map } : record,
-    ),
-  }
+  return patchReport(state, event.toolUseId, { map: event.map })
 }
 
 /**
@@ -149,6 +125,28 @@ export function trimToRecentTurns(
   return {
     records: turns.slice(-limit).flatMap((turn) => [turn.request, ...turn.records]),
     dropped: turns.length - limit,
+  }
+}
+
+/** 同じ `toolUseId` の `report` の記録の欄を差し替える。記録の集計期間に無ければ姿を変えない。 */
+function patchReport(
+  state: SessionState,
+  toolUseId: string,
+  patch: Partial<
+    Pick<
+      Extract<SessionRecord, { readonly kind: "report" }>,
+      "changeSummary" | "verification" | "map"
+    >
+  >,
+): SessionState {
+  if (!state.records.some((record) => isReportOf(record, toolUseId))) {
+    return state
+  }
+  return {
+    ...state,
+    records: state.records.map((record) =>
+      isReportOf(record, toolUseId) ? { ...record, ...patch } : record,
+    ),
   }
 }
 

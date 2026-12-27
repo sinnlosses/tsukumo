@@ -51,7 +51,8 @@ export function withConfirmedMark(
   at: number,
 ): SessionState {
   const mark = state.settingMarks[confirmation.setting]
-  return mark.kind === "accepted" && settingValueMatches(state, confirmation, mark.value)
+  return mark.kind === "accepted" &&
+    sameSettingValue(state, confirmation.setting, confirmation.value, mark.value)
     ? {
         ...state,
         settingMarks: {
@@ -92,14 +93,6 @@ export function holdsConfirmedValue(
     case "permissionMode":
       return state.session.kind !== "running" || state.session.permissionMode === confirmation.value
   }
-}
-
-function settingValueMatches(
-  state: SessionState,
-  confirmation: SettingConfirmation,
-  accepted: string,
-): boolean {
-  return sameSettingValue(state, confirmation.setting, confirmation.value, accepted)
 }
 
 /** モデルだけ、表で同じモデルに引ける別名と正規の ID を同じ値とみなす。 */

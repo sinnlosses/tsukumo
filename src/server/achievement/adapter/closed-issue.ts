@@ -143,7 +143,6 @@ export async function readDiaryDayMaterial(
   const materialTasks = dayDone.map((task): DiaryMaterialTask => ({
     id: task.id,
     summary: task.summary,
-    closedAtEpochMilliseconds: task.closedAtEpochMilliseconds,
     dropped: task.dropped,
     fromDraft: task.fromDraft,
     closedAtLabel: localPlainDateTimeAt(task.closedAtEpochMilliseconds)

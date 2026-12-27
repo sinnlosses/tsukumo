@@ -108,16 +108,6 @@ describe("turnSpeeches（依頼を境目にセリフを分ける）", () => {
 
     expect(turns.map((turn) => turn.expression)).toEqual(["default", "proud"])
   })
-
-  it("各ターンに依頼の文面が付き、依頼より前のまとまりには付かない", () => {
-    const turns = turnSpeeches([
-      speechRecord({ text: "依頼より前のセリフ" }),
-      requestRecord({ text: "1つ目の依頼", turnId: 0 }),
-      speechRecord({ text: "1つ目のセリフ" }),
-    ])
-
-    expect(turns.map((turn) => turn.request)).toEqual([undefined, "1つ目の依頼"])
-  })
 })
 
 function viewTurnIdsOf(records: readonly SessionRecord[]): readonly number[] {
@@ -160,13 +150,11 @@ describe("turnSpeeches（通し番号）", () => {
     // 依頼より前のまとまり（`PRE_REQUEST_TURN_ID`）にも、そのぶんのセリフが入る。
     expect(speechTurns[0]).toEqual({
       id: PRE_REQUEST_TURN_ID,
-      request: undefined,
       speeches: [
         {
           text: "依頼より前のセリフ",
           expression: "default",
           time: { kind: "stamped", at: 0 },
-          source: "speak",
         },
       ],
       expression: "default",
@@ -186,13 +174,11 @@ describe("turnSpeeches（通し番号）", () => {
     expect(speechTurns).toEqual([
       {
         id: 0,
-        request: "1つ目の依頼",
         speeches: [
           {
             text: "1つ目のセリフ",
             expression: "default",
             time: { kind: "stamped", at: 0 },
-            source: "speak",
           },
         ],
         expression: "default",

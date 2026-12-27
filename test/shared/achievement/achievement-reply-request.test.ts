@@ -12,7 +12,6 @@ const BASE = {
     {
       id: "T-1",
       summary: "架空のタスク1",
-      closedAtEpochMilliseconds: 0,
       closedAtLabel: "09:00",
       dropped: false,
       fromDraft: false,

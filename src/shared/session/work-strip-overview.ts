@@ -14,13 +14,7 @@ import {
 } from "./turn-elapsed.ts"
 import { currentWorkPlan } from "./work-plan-fold.ts"
 import { currentWorkPlanTrail, type WorkPlanTrail } from "./work-plan-trail.ts"
-import {
-  currentPhaseOf,
-  finishedPhaseCount,
-  type LatestWorkPlan,
-  phaseCount,
-  plannedPhasesOf,
-} from "./work-plan.ts"
+import { currentPhaseOf, finishedPhaseCount, type LatestWorkPlan, phaseCount } from "./work-plan.ts"
 import { workSegmentsOf, type WorkStripPosition, type WorkStripSegment } from "./work-segment.ts"
 import {
   type LaneSettle,
@@ -115,7 +109,6 @@ export function workStripOverviewOf(
   const status = workStripStatusOf({
     result,
     phaseName: nowPhase.kind === "phase" ? nowPhase.name : "",
-    planned: shown.plan.kind === "planned" && plannedPhasesOf(shown.plan).length > 0,
     pending,
     laneSettle: shown.settle,
   })

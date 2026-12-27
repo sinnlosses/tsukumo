@@ -106,7 +106,6 @@ export const dailyAchievementSchema = z.discriminatedUnion("kind", [
 export type DiaryMaterialTask = {
   readonly id: string
   readonly summary: string
-  readonly closedAtEpochMilliseconds: number
   /** 閉じた時刻のローカルの `HH:MM`。 */
   readonly closedAtLabel: string
   /** 着手前の状況の1文（課題の本文の最初の地の文）。取れない課題・本文を読めなかったときは無い。依頼文の中だけに載せる。 */

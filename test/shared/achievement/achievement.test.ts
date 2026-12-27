@@ -51,7 +51,6 @@ function materialTask(
     dropped: false,
     fromDraft: false,
     ...marks,
-    closedAtEpochMilliseconds: minute * 60_000,
     closedAtLabel: `10:${String(minute % 60).padStart(2, "0")}`,
   }
 }

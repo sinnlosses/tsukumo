@@ -32,13 +32,9 @@ export type { ExprValue }
 /** つまみの値。数のつまみは数、真偽のつまみは真偽。 */
 export type ExprParams = Readonly<Record<string, number | boolean>>
 
-export type EvalResult =
-  | { readonly kind: "ok"; readonly value: ExprValue }
-  | { readonly kind: "invalid"; readonly error: ExprError }
+export type EvalResult = Evaluated<ExprValue>
 
-export type FormatResult =
-  | { readonly kind: "ok"; readonly value: string }
-  | { readonly kind: "invalid"; readonly error: ExprError }
+export type FormatResult = Evaluated<string>
 
 export type ExpressionEvaluator = {
   /** 式 1 つを評価する。`defs` の名前だけを渡せば、その定義を評価する。 */

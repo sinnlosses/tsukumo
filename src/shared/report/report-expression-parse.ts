@@ -105,9 +105,9 @@ export function parseExpression(source: string): ParseResult {
 
   const expect = (i: number, value: string): Step<undefined> => {
     const token = tokens[i]
-    if (token === undefined) return failStep("unexpected-end", endAt, `「${value}」が要ります`)
+    if (token === undefined) return fail("unexpected-end", endAt, `「${value}」が要ります`)
     if (token.type !== "op" || token.value !== value) {
-      return failStep("unexpected-token", token.at, `「${value}」が要ります`)
+      return fail("unexpected-token", token.at, `「${value}」が要ります`)
     }
     return { kind: "ok", value: undefined, next: i + 1 }
   }
@@ -187,7 +187,7 @@ export function parseExpression(source: string): ParseResult {
 
   const primary = (i: number): Step<ExprNode> => {
     const token = tokens[i]
-    if (token === undefined) return failStep("unexpected-end", endAt, "式が途中で終わっています")
+    if (token === undefined) return fail("unexpected-end", endAt, "式が途中で終わっています")
     if (token.type === "num" || token.type === "str") {
       return {
         kind: "ok",
@@ -211,7 +211,7 @@ export function parseExpression(source: string): ParseResult {
         next: items.next,
       }
     }
-    return failStep("unexpected-token", token.at, `ここに「${token.value}」は置けません`)
+    return fail("unexpected-token", token.at, `ここに「${token.value}」は置けません`)
   }
 
   const identifier = (token: Token & { type: "id" }, i: number): Step<ExprNode> => {
@@ -317,8 +317,4 @@ function fail(
   reason: string,
 ): { kind: "invalid"; error: ExprError } {
   return { kind: "invalid", error: { kind, at, reason, origin: { where: "source" } } }
-}
-
-function failStep(kind: ExprErrorKind, at: number, reason: string): Step<never> {
-  return fail(kind, at, reason)
 }
