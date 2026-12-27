@@ -5,6 +5,11 @@
 
 import { reportPrintLightTokens, reportPrintRules } from "../../../shared/report/print-rule.ts"
 import { printMark, printMarkSelector as selectorOf } from "./print-mark.ts"
+import {
+  PRINT_ONE_LINE_ATTRIBUTE,
+  PRINT_PROBE_ATTRIBUTE,
+  PRINT_PROBE_WIDTH_PX,
+} from "./print-table-fit.ts"
 import { reportExportMarkSelector, REPORT_EXPORT_VALUE_ATTRIBUTE } from "./report-export-copy.ts"
 
 /** 描いていない図（見えていない・描いている途中・印刷が終わるまで描くのを待つ）の場所に、印刷でだけ出す注の1行。 */
@@ -49,6 +54,18 @@ ${withoutPaper} ${absent} {
   color: var(--ink);
 }
 ${paperRules(paper)}
+}
+${probeRules(paper)}`
+}
+
+/** 表が収まるかを測るあいだの紙の組み。印刷の前に画面で当てるので、`@media` の外に置く。 */
+function probeRules(paper: string): string {
+  const probe = `${paper}[${PRINT_PROBE_ATTRIBUTE}]`
+  return `${paperRules(probe)}
+${probe} {
+  width: ${String(PRINT_PROBE_WIDTH_PX)}px !important;
+  min-width: 0 !important;
+  max-width: none !important;
 }`
 }
 
@@ -144,6 +161,7 @@ ${paper} ${value}::before {
   display: block !important;
 }
 ${chartRules(paper)}
+${wideTableRules(paper)}
 ${paper} pre.mermaid-figure:not([data-processed]) {
   min-height: 0 !important;
   outline: 0 !important;
@@ -155,6 +173,50 @@ ${paper} ${chart}:not(:has(${chartImage}[src]))::before {
   color: var(--ink-quiet);
   font-size: var(--font-label);
   font-weight: normal;
+}`
+}
+
+/**
+ * 紙の表: 横に送れないので、器の切り抜きと手がかりを外し、セルを折り返して紙の幅に収める。
+ * セルの中の下限の幅と1行固定も外し、棒は列の幅に収める。1列目のセルの下限の幅は画面の規則のまま残す。
+ * 1行に留めても収まる表（`markOneLineTables` の印）は、数と短い語を1行に留めて長い文を先に折る。下限を外した数の列が1字の幅まで潰れるため。
+ */
+function wideTableRules(paper: string): string {
+  const scroll = `${paper} [class*="table-scroll"]`
+  const cell = `${scroll} :is(th, td)`
+  return `${cell} :is([class*="report-cell-long"], [class*="report-cell-numeric"], [class*="report-cell-status-text"], [class*="report-matrix-name"]) {
+  min-width: 0 !important;
+  min-inline-size: 0 !important;
+}
+${cell} :is([class*="report-keep"], [class*="report-matrix-note"], [class*="report-tag"]) {
+  white-space: normal !important;
+}
+${cell} :is(a, code, [class*="report-cell-glyph"], [class*="report-matrix-name"], :has(> wbr)) {
+  overflow-wrap: anywhere !important;
+}
+${cell} [class*="report-cell-bar"] {
+  max-inline-size: 100% !important;
+}
+${scroll} {
+  overflow: visible !important;
+  animation: none !important;
+  mask-image: none !important;
+}
+${scroll}::after {
+  content: none !important;
+}
+${scroll} :is(th, td) {
+  overflow-wrap: anywhere !important;
+  white-space: normal !important;
+}
+${scroll} :is(th, td):not(:first-child) {
+  min-width: 0 !important;
+}
+${scroll} [class*="report-cell-short"] {
+  white-space: normal !important;
+}
+${scroll} table[${PRINT_ONE_LINE_ATTRIBUTE}] :is([class*="report-cell-numeric"], [class*="report-cell-short"], [class*="report-tag"]) {
+  white-space: nowrap !important;
 }`
 }
 

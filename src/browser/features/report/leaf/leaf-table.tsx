@@ -18,6 +18,7 @@ import {
 import type { ColumnAlign } from "../domain/table-layout.ts"
 import { ExportDetailToggle, FoldedTableBody, tableLeafClassNames } from "../markdown.tsx"
 import { useReportExportStatic } from "../report-export-static.ts"
+import { useReportPrinting } from "../report-print-static.ts"
 import { ChoiceBadge } from "./choice-badge.tsx"
 import styles from "./leaf.module.css"
 
@@ -169,16 +170,36 @@ function DetailedRow(props: {
   const { row, detail, alignOf } = props
   const [open, setOpen] = useState(false)
   const exporting = useReportExportStatic()
+  const printing = useReportPrinting()
   const toggle = (): void => {
     setOpen(!open)
   }
   const toggleLabel = `${detail.label}の詳しい中身`
+  const toggleButton = (
+    <Button
+      variant="ghost"
+      size="label"
+      pressed="none"
+      disabled={false}
+      ariaLabel={toggleLabel}
+      disclosure={{ kind: "expander", expanded: open }}
+      className={styles["table-detail-toggle"]}
+      onClick={toggle}
+    >
+      <DisclosureMark open={open} />
+    </Button>
+  )
+  const screenLead = printing ? (
+    <span className={styles["table-detail-spacer"]} aria-hidden="true" />
+  ) : (
+    toggleButton
+  )
   return (
     <>
       <TableRow
         header={false}
         className=""
-        {...(!exporting && { opener: { open, onToggle: toggle } })}
+        {...(!exporting && !printing && { opener: { open, onToggle: toggle } })}
       >
         <BodyCells
           row={row}
@@ -191,23 +212,12 @@ function DetailedRow(props: {
                 className={styles["table-detail-spacer"] ?? ""}
               />
             ) : (
-              <Button
-                variant="ghost"
-                size="label"
-                pressed="none"
-                disabled={false}
-                ariaLabel={toggleLabel}
-                disclosure={{ kind: "expander", expanded: open }}
-                className={styles["table-detail-toggle"]}
-                onClick={toggle}
-              >
-                <DisclosureMark open={open} />
-              </Button>
+              screenLead
             )
           }
         />
       </TableRow>
-      {(open || exporting) && (
+      {(open || exporting || printing) && (
         <TableDetailRow
           className={clsx(
             styles["table-detail-row"],

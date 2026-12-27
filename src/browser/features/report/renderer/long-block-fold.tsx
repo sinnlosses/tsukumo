@@ -13,6 +13,7 @@ import { Button } from "../../../components/ui/button/button.tsx"
 import { TableCell, TableRow, TableRows } from "../../../components/ui/table/table.tsx"
 import { tabbableIn } from "../../../utils/tab-order.ts"
 import { useReportExportStatic } from "../report-export-static.ts"
+import { useReportPrinting } from "../report-print-static.ts"
 import { ExportMoreToggle } from "./export-toggle.tsx"
 import styles from "./report-notation.module.css"
 
@@ -120,6 +121,7 @@ function useFoldedItems(
 } {
   const [expanded, setExpanded] = useState(false)
   const exporting = useReportExportStatic()
+  const printing = useReportPrinting()
   const all = Children.toArray(children).filter((child) => isValidElement(child))
   const expand = (): void => {
     setExpanded(true)
@@ -136,7 +138,7 @@ function useFoldedItems(
       expand,
     }
   }
-  return expanded
+  return expanded || printing
     ? { items: all, hiddenCount: 0, expand }
     : { items: all.slice(0, FOLD_LIMIT), hiddenCount: hidden, expand }
 }
