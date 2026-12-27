@@ -92,7 +92,7 @@ type CharacterGenerationModel = {
   readonly progress: GenerationProgressModel
   readonly canGenerate: boolean
   readonly onGenerate: () => void
-  readonly note: { readonly kind: "hint" | "failed"; readonly text: string }
+  readonly note: string
 }
 
 type CreateTextModel = {
@@ -288,9 +288,7 @@ export function useCharacterCreate(open: boolean, onClose: () => void): Characte
         onGenerate: () => {
           void generate()
         },
-        note: generationFailed
-          ? { kind: "failed", text: GENERATION_FAILED_NOTE }
-          : { kind: "hint", text: GENERATION_HINT },
+        note: generationFailed ? GENERATION_FAILED_NOTE : GENERATION_HINT,
       },
       workAccent: {
         inputId: "character-create-accent-work",

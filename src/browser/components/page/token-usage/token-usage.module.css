@@ -23,7 +23,7 @@
   border-radius: var(--radius-pill);
   line-height: 1.4;
 }
-/* 題の帯の残りを埋め、見直し中の札を右端へ押しやる（`.token-usage-bar` の `flex-wrap` と合わせ、狭い画面では下へ折り返す）。 */
+/* 題の帯の残りを埋め、見直し中の札を右端へ押しやる（題の帯の `HStack` の `wrap` と合わせ、狭い画面では下へ折り返す）。 */
 .token-usage-bar-spacer {
   flex: 1 1 auto;
 }

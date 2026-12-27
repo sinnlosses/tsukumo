@@ -32,11 +32,8 @@ export const IMAGE_CLEAR_NOTE = {
   background: `消すと「${BACKGROUND_LABEL.absent}」になります。`,
 } as const
 
-/** ミニ立ち絵に選べる種類。立ち絵と同じ。 */
-export const MINI_FILE_ACCEPT = ".svg,.png,.gif"
-
-/** 顔に選べる種類。中身の検証はサーバ側で、ここは選ぶときの絞り込みだけ。 */
-export const FACE_FILE_ACCEPT = ".svg,.png,.gif"
+/** 立ち絵・ミニ立ち絵・顔・アイテムの画像に選べる種類。中身の検証はサーバ側で、ここは選ぶときの絞り込みだけ。 */
+export const PORTRAIT_FILE_ACCEPT = ".svg,.png,.gif"
 
 /** 背景に選べる種類。`.gif` は入れない（動く背景は読む面の隣で気が散る）。 */
 export const BACKGROUND_FILE_ACCEPT = ".png,.jpg,.jpeg,.webp"

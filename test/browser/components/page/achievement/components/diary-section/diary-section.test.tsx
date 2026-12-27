@@ -48,7 +48,6 @@ const READY_WITH_DIARY = {
     kind: "written",
     key: "2026-09-24-2026-09-24T21:40:00+09:00",
     paragraphs: ["架空の日記の本文。"],
-    revisionId: 1,
   },
   dayFields: { kind: "count", label: "この日に終えたタスク 1 件" },
 } satisfies DiarySectionModel

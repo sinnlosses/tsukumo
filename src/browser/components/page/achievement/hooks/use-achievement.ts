@@ -23,6 +23,7 @@ import type { CharacterInfo } from "../../../../../shared/character-pack/charact
 import type { DateKey } from "../../../../../shared/diary/date-key.ts"
 import type {
   DailyDiaryStatus,
+  DiaryParagraph,
   DiaryStage,
   DiaryWriting,
 } from "../../../../../shared/diary/diary.ts"
@@ -111,7 +112,6 @@ export type DiarySectionBubble =
       readonly key: string
       /** いちばん新しい書き足しの本文を、空行で分けた段落。 */
       readonly paragraphs: readonly string[]
-      readonly revisionId: number
     }
 
 /** 名前とできるようになったことの欄。欄の無い日記・日記の無い日・読み込み中は、終えたタスクの数の1行。 */
@@ -198,10 +198,7 @@ export function useAchievement(): UseAchievementResult {
       : viewOf(query.data, query.isError)
   const writing = writingViewOf(diaryWriting, daySwitch)
 
-  const latestParagraph =
-    view.kind === "ready" && view.diary.kind === "written"
-      ? view.diary.diary.paragraphs.at(-1)
-      : undefined
+  const latestParagraph = latestParagraphOf(view)
   const justWritten =
     daySwitch.kind === "known" &&
     diaryWriting.kind === "written" &&
@@ -268,10 +265,10 @@ function diarySectionOf(
   return {
     kind: "shown",
     reviewedLabel:
-      latest.kind === "none"
+      latest === undefined
         ? { kind: "none" }
         : { kind: "shown", label: reviewLabelOf(latest.writtenAt) },
-    canOpenBook: latest.kind === "shown",
+    canOpenBook: latest !== undefined,
     bubble: bubbleOf(view, writing, latest, isToday(daySwitch), name),
     dayFields: dayFieldsOf(view),
   }
@@ -290,50 +287,28 @@ function dayFieldsOf(view: AchievementView): DiarySectionDayFields {
   }
 }
 
-type LatestParagraph =
-  | { readonly kind: "none" }
-  | {
-      readonly kind: "shown"
-      readonly date: string
-      readonly paragraphCount: number
-      readonly writtenAt: string
-      readonly body: string
-    }
-
 function reviewLabelOf(writtenAt: string): string {
   const time = writtenTimeOf(writtenAt)
   return time === undefined ? "振り返り" : `振り返り ${time}`
 }
 
-function latestParagraphOf(view: AchievementView): LatestParagraph {
-  if (view.kind !== "ready" || view.diary.kind !== "written") {
-    return { kind: "none" }
-  }
-  const { date, paragraphs } = view.diary.diary
-  const latest = paragraphs.at(-1)
-  if (latest === undefined) {
-    return { kind: "none" }
-  }
-  return {
-    kind: "shown",
-    date,
-    paragraphCount: paragraphs.length,
-    writtenAt: latest.writtenAt,
-    body: latest.body,
-  }
+function latestParagraphOf(view: AchievementView): DiaryParagraph | undefined {
+  return view.kind === "ready" && view.diary.kind === "written"
+    ? view.diary.diary.paragraphs.at(-1)
+    : undefined
 }
 
 function bubbleOf(
   view: AchievementView,
   writing: AchievementWriting,
-  latest: LatestParagraph,
+  latest: DiaryParagraph | undefined,
   today: boolean,
   name: string,
 ): DiarySectionBubble {
   if (view.kind !== "ready") {
     return { kind: "blank" }
   }
-  const latestBodies = latest.kind === "none" ? [] : [latest.body]
+  const latestBodies = latest === undefined ? [] : [latest.body]
   if (writing.kind === "writing") {
     return { kind: "notes", notes: latestBodies }
   }
@@ -346,16 +321,15 @@ function bubbleOf(
   if (view.diary.kind === "unreadable") {
     return { kind: "unreadable" }
   }
-  if (latest.kind === "none") {
+  if (latest === undefined || view.diary.kind !== "written") {
     return today
       ? { kind: "nudge", lines: nudgeLinesOf(name) }
       : { kind: "notes", notes: [NO_DIARY_NOTE] }
   }
   return {
     kind: "written",
-    key: `${latest.date}-${latest.writtenAt}`,
+    key: `${view.diary.diary.date}-${latest.writtenAt}`,
     paragraphs: paragraphsOfBody(latest.body),
-    revisionId: latest.paragraphCount,
   }
 }
 

@@ -48,14 +48,7 @@ export function DiaryReply(props: DiaryReplyProps): ReactElement {
           {OPEN_LABEL}
         </Button>
       )}
-      {editor.kind !== "closed" && (
-        <Composer
-          editor={editor}
-          hasReply={reply.note !== undefined}
-          locked={reply.locked}
-          reply={reply}
-        />
-      )}
+      {editor.kind !== "closed" && <Composer editor={editor} reply={reply} />}
     </div>
   )
 }
@@ -122,14 +115,13 @@ function Note(props: {
 
 function Composer(props: {
   readonly editor: Exclude<DiaryReplyEditor, { readonly kind: "closed" }>
-  readonly hasReply: boolean
-  readonly locked: boolean
   readonly reply: ShownReply
 }): ReactElement {
   const inputId = useId()
-  const { editor } = props
+  const { editor, reply } = props
   const saving = editor.kind === "saving"
-  const canSave = !saving && !props.locked && canSaveDiaryReply(editor.draft, props.hasReply)
+  const canSave =
+    !saving && !reply.locked && canSaveDiaryReply(editor.draft, reply.note !== undefined)
 
   return (
     <div className={styles["diary-reply-form"]}>

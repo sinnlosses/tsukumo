@@ -43,7 +43,7 @@ function sectionWith(bookmarkMelted: boolean): DiarySectionModel {
     kind: "shown",
     reviewedLabel: { kind: "none" },
     canOpenBook: true,
-    bubble: { kind: "written", key: "k", paragraphs: ["架空の本文。"], revisionId: 1 },
+    bubble: { kind: "written", key: "k", paragraphs: ["架空の本文。"] },
     dayFields: {
       kind: "fields",
       name: "架空の日",

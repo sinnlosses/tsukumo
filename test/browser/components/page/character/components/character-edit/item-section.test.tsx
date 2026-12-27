@@ -183,6 +183,21 @@ describe("アイテムの区画", () => {
     expect(sent[0]?.name).toBe("ぼうし")
   })
 
+  it("足すダイアログは「キャンセル」でも Esc でも何も送らず閉じる", () => {
+    const sent: SentCommand[] = []
+    renderEdit({ items: [] }, (command) => sent.push(command))
+
+    fireEvent.click(screen.getByRole("button", { name: "アイテムを足す" }))
+    fireEvent.click(screen.getByRole("button", { name: "キャンセル" }))
+    expect(screen.queryByRole("button", { name: "足す" })).toBeNull()
+
+    fireEvent.click(screen.getByRole("button", { name: "アイテムを足す" }))
+    fireEvent.keyDown(document, { key: "Escape" })
+    expect(screen.queryByRole("button", { name: "足す" })).toBeNull()
+
+    expect(sent).toEqual([])
+  })
+
   it("足すダイアログで上限を1バイト超える画像を選ぶと、送らずに開いたまま一言を出す", async () => {
     const sent: SentCommand[] = []
     renderEdit({ items: [] }, (command) => sent.push(command))

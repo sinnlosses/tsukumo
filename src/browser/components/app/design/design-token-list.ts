@@ -1,6 +1,6 @@
 // 見本帳が並べるデザイントークン。値は `theme.css` が持ち、ここは名前と使い分けの一言だけを持つ。
 
-type TokenEntry = { readonly name: string; readonly use: string }
+export type TokenEntry = { readonly name: string; readonly use: string }
 
 export const COLOR_TOKENS = [
   { name: "--ground", use: "画面の地" },

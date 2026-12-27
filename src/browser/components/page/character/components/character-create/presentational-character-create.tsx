@@ -97,7 +97,7 @@ export function PresentationalCharacterCreate({
                   weight="inherit"
                   className={styles["character-create-generation-note"]}
                 >
-                  {form.generation.note.text}
+                  {form.generation.note}
                 </Text>
               )}
             </div>

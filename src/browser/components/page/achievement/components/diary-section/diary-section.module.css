@@ -125,34 +125,7 @@
   list-style: none;
 }
 .achievement-diary-progress-item {
-  font-size: var(--font-secondary);
-  color: var(--ink-quiet);
-  display: flex;
-  align-items: center;
-  gap: var(--space-sm);
-}
-.achievement-diary-progress-item::before {
-  content: "";
-  display: inline-block;
-  width: 0.7rem;
-  height: 0.7rem;
-  border-radius: 50%;
-  border: 1.5px solid var(--ink-quiet);
-}
-.achievement-diary-progress-item[data-state="done"] {
-  color: var(--ink);
-}
-.achievement-diary-progress-item[data-state="done"]::before {
-  border-color: var(--accent);
-  background: var(--accent);
-}
-.achievement-diary-progress-item[data-state="current"] {
-  color: var(--ink);
-}
-.achievement-diary-progress-item[data-state="current"]::before {
-  border-color: var(--accent);
-  animation: var(--spinner-animation);
-  border-top-color: transparent;
+  composes: spinner-phase-item from "../../../../ui/spinner/spinner-phase.module.css";
 }
 
 /* 欄の無い日記と日記の無い日の「この日に終えたタスク n 件」。字の段・色は `Text` が持つ。 */

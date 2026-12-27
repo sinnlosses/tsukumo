@@ -1,0 +1,32 @@
+/* フェーズの進みの項目（未了の丸・済んだ丸・いま回っている丸）。
+   並べ方（縦か折り返しの横か）は使う側が持つ。使う側は `composes` で取る。 */
+.spinner-phase-item {
+  font-size: var(--font-secondary);
+  color: var(--ink-quiet);
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+}
+.spinner-phase-item::before {
+  content: "";
+  display: inline-block;
+  width: 0.7rem;
+  height: 0.7rem;
+  border-radius: 50%;
+  border: 1.5px solid var(--ink-quiet);
+}
+.spinner-phase-item[data-state="done"] {
+  color: var(--ink);
+}
+.spinner-phase-item[data-state="done"]::before {
+  border-color: var(--accent);
+  background: var(--accent);
+}
+.spinner-phase-item[data-state="current"] {
+  color: var(--ink);
+}
+.spinner-phase-item[data-state="current"]::before {
+  border-color: var(--accent);
+  border-top-color: transparent;
+  animation: var(--spinner-animation);
+}

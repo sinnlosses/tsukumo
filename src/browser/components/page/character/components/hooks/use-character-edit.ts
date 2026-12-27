@@ -41,12 +41,11 @@ import {
   BACKGROUND_FILE_ACCEPT,
   BACKGROUND_LABEL,
   DELETE_COPY,
-  FACE_FILE_ACCEPT,
   FACE_LABEL,
   IMAGE_REJECTED_NOTE,
-  MINI_FILE_ACCEPT,
   MINI_LABEL,
   NOT_EDITABLE_NOTE,
+  PORTRAIT_FILE_ACCEPT,
   SWITCH_BLOCKED_TITLE,
   unreadableDefinitionNote,
 } from "../../domain/character-edit-copy.ts"
@@ -187,7 +186,7 @@ export function useCharacterEdit(): CharacterEditModel {
   const face: ImageFieldModel = {
     kind: "face",
     subject: "顔",
-    accept: FACE_FILE_ACCEPT,
+    accept: PORTRAIT_FILE_ACCEPT,
     image:
       character.face === undefined
         ? { kind: "absent", note: FACE_LABEL.absent }
@@ -208,7 +207,7 @@ export function useCharacterEdit(): CharacterEditModel {
   const mini: ImageFieldModel = {
     kind: "mini",
     subject: "ミニ立ち絵",
-    accept: MINI_FILE_ACCEPT,
+    accept: PORTRAIT_FILE_ACCEPT,
     image:
       character.hasOwnMini && character.mini !== undefined
         ? { kind: "present", url: character.mini }

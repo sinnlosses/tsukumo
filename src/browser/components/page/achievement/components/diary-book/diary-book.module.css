@@ -252,14 +252,8 @@
   flex: 1 1 50%;
   min-width: 0;
   min-height: 0;
-  padding: var(--space-3xl);
   display: flex;
-  flex-direction: column;
-  gap: var(--space-xl);
   background: var(--diary-gold-surface);
-  overflow-y: auto;
-}
-.diary-book-right {
   /* 罫の間隔。本文の `line-height` と同じ値にして、1列が罫と罫のあいだに収まるようにする。
      `--diary-scale` は本文がページに収まるまで縮める倍率で、`useFitDiaryPage` が測って書く。
      字の大きさも罫もこの倍率を掛けるので、縮めても列は罫に揃ったまま。 */
@@ -400,10 +394,10 @@
 @media (max-width: 760px) {
   .diary-book-right {
     order: -1;
-  }
-  /* 右の余白は罫の間隔のまま（本文の列を罫に揃えるため）。 */
-  .diary-book-right {
+    /* 右の余白は罫の間隔のまま（本文の列を罫に揃えるため）。 */
     padding: var(--space-xl) var(--diary-line) var(--space-xl) var(--gutter-region);
+    /* 本文と署名のあいだは空けない。日付との間は本文の右の padding で罫の1列ぶん保つ。 */
+    gap: 0;
   }
   /* ページが低く、左下に重ねると本文の列にかぶる。
      署名は本文の左の列として並べ、本文は下まで使う。 */
@@ -418,23 +412,16 @@
     align-items: flex-end;
     gap: var(--stack-tight);
   }
-  /* 本文と署名のあいだは空けない。日付との間は本文の右の padding で罫の1列ぶん保つ。 */
-  .diary-book-right {
-    gap: 0;
-  }
   .diary-book-body,
   .diary-book-blank-body {
     padding-right: var(--diary-line);
+    margin-bottom: 0;
   }
   .diary-book-signature-image {
     width: calc(var(--diary-line) * 2.2);
   }
   .diary-book-signature-name {
     padding-bottom: 0;
-  }
-  .diary-book-body,
-  .diary-book-blank-body {
-    margin-bottom: 0;
   }
 }
 

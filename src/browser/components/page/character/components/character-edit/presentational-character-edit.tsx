@@ -134,13 +134,7 @@ export function PresentationalCharacterEdit(
                 雑談も仕事と同じにする
               </Button>
             ) : (
-              <Text
-                element="span"
-                size="action"
-                tone="ink-quiet"
-                weight="normal"
-                className={styles["character-section-note"]}
-              >
+              <Text element="span" size="action" tone="ink-quiet" weight="normal" className="">
                 雑談も仕事と同じ
               </Text>
             )}

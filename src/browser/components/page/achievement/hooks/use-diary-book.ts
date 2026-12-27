@@ -121,7 +121,6 @@ export type DiaryBookPage =
   | { readonly kind: "failed" }
   | {
       readonly kind: "ready"
-      readonly date: DateKey
       readonly kanjiDate: string
       readonly weekday: string
       readonly lampLevel: LampLevel
@@ -236,8 +235,9 @@ export function useDiaryBook(params: {
     }
   }
 
-  const previousDate = closestBefore(diaryDates, state.date)
-  const nextDate = closestAfter(diaryDates, state.date)
+  // diaryDates は新しい順。
+  const previousDate = diaryDates.find((candidate) => candidate < state.date)
+  const nextDate = diaryDates.findLast((candidate) => candidate > state.date)
   const page: DiaryBookPage = query.isPending
     ? { kind: "loading" }
     : query.data === undefined
@@ -336,7 +336,6 @@ function pageOf(
 
   return {
     kind: "ready",
-    date,
     kanjiDate: kanjiDateLabel(parsed),
     weekday: kanjiWeekdayLabel(parsed),
     lampLevel: lamp,
@@ -442,26 +441,6 @@ function badgesOf(
     countLabel: kanjiNumeral(milestone.count),
   }))
   return [...graduationBadges, ...milestoneBadges]
-}
-
-/** 日付より前で最も近い日記のある日。 */
-function closestBefore(dates: readonly DateKey[], date: DateKey): DateKey | undefined {
-  return dates
-    .filter((candidate) => candidate < date)
-    .reduce<DateKey | undefined>(
-      (max, candidate) => (max === undefined || candidate > max ? candidate : max),
-      undefined,
-    )
-}
-
-/** 日付より後で最も近い日記のある日。 */
-function closestAfter(dates: readonly DateKey[], date: DateKey): DateKey | undefined {
-  return dates
-    .filter((candidate) => candidate > date)
-    .reduce<DateKey | undefined>(
-      (min, candidate) => (min === undefined || candidate < min ? candidate : min),
-      undefined,
-    )
 }
 
 /** 月ごとに畳む（新しい順のまま。同じ月が連続する前提で `diaryDates` を1回なめるだけ）。 */

@@ -21,14 +21,6 @@
 .character-section-bar > :last-child {
   margin-left: auto;
 }
-/* 字の段・色・太さは `Text` が持つ。margin だけここに置く。 */
-.character-section-note {
-  margin-left: var(--space-sm);
-}
-.character-section-bar > .character-section-note {
-  margin-left: auto;
-}
-
 /* 表情の名前のダイアログの欄。列の数はダイアログの幅に入るだけ。 */
 .expression-labels-grid {
   display: grid;
@@ -269,15 +261,6 @@
   background: var(--ground);
   border-radius: var(--radius-md);
 }
-.item-remove-confirm-note {
-  line-height: 1.7;
-}
-.item-remove-confirm-ok {
-  height: 34px;
-  padding: 0 var(--space-lg);
-  border-radius: var(--radius-md);
-}
-
 /* 席の札3枚。広いときは横に並べ、狭いときは1枚ずつ縦に積む。 */
 .item-seats {
   display: grid;
@@ -483,11 +466,13 @@
   background: var(--ground);
   border-radius: var(--radius-md);
 }
-/* 字の段・色は `Text` が持つ。行の高さだけここに置く。 */
+/* アイテムと表情の確かめで同じ。字の段・色は `Text` が持つ。行の高さだけここに置く。 */
+.item-remove-confirm-note,
 .character-clear-confirm-note {
   line-height: 1.7;
 }
 /* 顔は `<Button variant="destructive">` が持つ。箱だけここに置く。 */
+.item-remove-confirm-ok,
 .character-clear-confirm-ok {
   height: 34px;
   padding: 0 var(--space-lg);

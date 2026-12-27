@@ -61,16 +61,11 @@ export function portraitCards(
               kind: "shown",
               ariaLabel: `${label}を消す`,
               fallbackLabel,
-              onClear: clearOf(expression, send),
+              onClear: () => {
+                send.clear(expression)
+              },
             }
           : { kind: "hidden" },
     }
   })
-}
-
-/** 消す口の呼び先（消せる表情に絞ったあとで作る。閉包の中では絞り込みが効かないため）。 */
-function clearOf(expression: RemovableExpression, send: PortraitSenders): () => void {
-  return () => {
-    send.clear(expression)
-  }
 }

@@ -84,9 +84,6 @@ export type UsageReviewStageView = {
   readonly count: UsageReviewStageCount
 }
 
-/** 走っている見直しか提案の実行の直近のセリフ。まだ無ければ `none`。 */
-type UsageReviewSpeechView = UsageReviewSpeech
-
 /**
  * 札1枚ぶんの提案の実行の様子。実行した提案（`usageProposalRun.key`）の札にだけ出す。
  *
@@ -99,13 +96,13 @@ export type UsageProposalRunView =
   | {
       readonly kind: "running"
       readonly elapsedText: string
-      readonly speech: UsageReviewSpeechView
+      readonly speech: UsageReviewSpeech
       readonly onInterrupt: () => void
     }
   | {
       readonly kind: "ended"
       readonly outcome: UsageProposalRunOutcome
-      readonly speech: UsageReviewSpeechView
+      readonly speech: UsageReviewSpeech
     }
 
 /** 「前回の提案」のリンク。無ければ出さない。 */
@@ -163,7 +160,7 @@ export type UseUsageReviewResult = {
   | {
       readonly kind: "running"
       readonly elapsedText: string
-      readonly speech: UsageReviewSpeechView
+      readonly speech: UsageReviewSpeech
       readonly onInterrupt: () => void
       readonly stages: readonly UsageReviewStageView[]
     }
@@ -280,6 +277,12 @@ type ProposalActions = {
   readonly run: UsageProposalRun
   readonly elapsedText: (startedAt: number) => string
   readonly interrupt: () => void
+}
+
+/** 「前回の提案（09-16）」と、採り入れた提案の日付部分。この端末のローカルの日で読む。 */
+export function monthDayLabel(epochMilliseconds: number): string {
+  const zoned = zonedDateTime(epochMilliseconds, localTimeZoneId())
+  return `${String(zoned.month).padStart(2, "0")}-${String(zoned.day).padStart(2, "0")}`
 }
 
 /** 見直しも提案の実行も1度に1つだけ走るので、提案の実行が走っている間は始められない。 */
@@ -417,12 +420,6 @@ function useReviewStageSummary(period: ReviewPeriod): ReviewStageSummary {
     }),
   )
   return query.data === undefined ? { kind: "none" } : { kind: "known", summary: query.data }
-}
-
-/** 「前回の提案（09-16）」の日付部分。この端末のローカルの日で読む。 */
-function monthDayLabel(epochMilliseconds: number): string {
-  const zoned = zonedDateTime(epochMilliseconds, localTimeZoneId())
-  return `${String(zoned.month).padStart(2, "0")}-${String(zoned.day).padStart(2, "0")}`
 }
 
 /** 結果の場面の頭に出す日時（`MM-DD HH:MM`。この端末のローカルの日時）。 */

@@ -22,34 +22,7 @@
   list-style: none;
 }
 .character-create-progress-item {
-  font-size: var(--font-secondary);
-  color: var(--ink-quiet);
-  display: flex;
-  align-items: center;
-  gap: var(--space-sm);
-}
-.character-create-progress-item::before {
-  content: "";
-  display: inline-block;
-  width: 0.7rem;
-  height: 0.7rem;
-  border-radius: 50%;
-  border: 1.5px solid var(--ink-quiet);
-}
-.character-create-progress-item[data-state="done"] {
-  color: var(--ink);
-}
-.character-create-progress-item[data-state="done"]::before {
-  border-color: var(--accent);
-  background: var(--accent);
-}
-.character-create-progress-item[data-state="current"] {
-  color: var(--ink);
-}
-.character-create-progress-item[data-state="current"]::before {
-  border-color: var(--accent);
-  border-top-color: transparent;
-  animation: var(--spinner-animation);
+  composes: spinner-phase-item from "../../../../ui/spinner/spinner-phase.module.css";
 }
 .character-create-fields {
   display: flex;

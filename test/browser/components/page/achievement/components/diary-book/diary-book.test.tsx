@@ -23,7 +23,6 @@ const NO_PORTRAIT = { accent: undefined, altText: "架空の名前" }
 
 const WRITTEN_PAGE: Extract<DiaryBookPage, { readonly kind: "ready" }> = {
   kind: "ready",
-  date: dateKey("2026-09-16"),
   kanjiDate: "九月十六日",
   weekday: "水曜日",
   lampLevel: "bright",
@@ -51,7 +50,6 @@ const WRITTEN_PAGE: Extract<DiaryBookPage, { readonly kind: "ready" }> = {
 
 const BLANK_PAGE: DiaryBookPage = {
   kind: "ready",
-  date: dateKey("2026-09-23"),
   kanjiDate: "九月二十三日",
   weekday: "水曜日",
   lampLevel: "bright",

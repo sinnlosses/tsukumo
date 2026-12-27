@@ -6,7 +6,6 @@ import type {
   DiaryBookModel,
   DiaryBookPage,
 } from "../../../../../../../src/browser/components/page/achievement/hooks/use-diary-book.ts"
-import { dateKey } from "../../../../../../fixture/date-key.ts"
 
 /** 見開きの左ページの欄（名前の題・できるようになったこと・ほかに終えたこと・リボン）と、右ページの段落の時刻だけを測る。日記は架空。 */
 
@@ -21,7 +20,6 @@ type ReadyPage = Extract<DiaryBookPage, { readonly kind: "ready" }>
 
 const FIELD_PAGE: ReadyPage = {
   kind: "ready",
-  date: dateKey("2026-09-16"),
   kanjiDate: "九月十六日",
   weekday: "水曜日",
   lampLevel: "bright",

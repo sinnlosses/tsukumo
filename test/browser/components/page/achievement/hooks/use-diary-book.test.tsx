@@ -157,7 +157,7 @@ describe("useDiaryBook（開閉）", () => {
     expect(result.current.openNote).toBe("この日の日記から開きました")
     expect(selected).toEqual([])
     await waitFor(() => {
-      expect(result.current.page).toMatchObject({ kind: "ready", date: "2026-09-16" })
+      expect(result.current.page).toMatchObject({ kind: "ready", kanjiDate: "九月十六日" })
     })
 
     act(() => {

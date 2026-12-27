@@ -20,7 +20,6 @@ const FIELDS = {
     kind: "written",
     key: "2026-09-24-2026-09-24T21:40:00+09:00",
     paragraphs: ["架空の段落1。", "架空の段落2。"],
-    revisionId: 1,
   },
   dayFields: {
     kind: "fields",

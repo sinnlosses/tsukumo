@@ -10,10 +10,9 @@ import type { DragEvent, ReactElement } from "react"
 import { UploadIcon } from "../../../../ui/icon/icon.tsx"
 import { Text } from "../../../../ui/text/text.tsx"
 import characterStyles from "../../character.module.css"
+import { PORTRAIT_FILE_ACCEPT } from "../../domain/character-edit-copy.ts"
 import styles from "./character-create.module.css"
 import type { PortraitDropModel } from "./hooks/use-character-create.ts"
-
-const PORTRAIT_FILE_ACCEPT = ".svg,.png,.gif"
 
 export function PortraitDrop(props: { readonly drop: PortraitDropModel }): ReactElement {
   const { drop } = props

@@ -63,7 +63,6 @@
   font-size: var(--font-label);
   text-align: right;
 }
-/* 顔は `<Button variant="ghost">` が持つ。 */
 
 /* 見直し中の頭の行（顔・「見直し中…」＋直近のセリフ・経過・「止める」）。
    狭い画面では `flex-wrap: wrap` に変わる（下の @media）ので、折り返しが値によって変わる規則は `Stack` に置き換えない（`Stack` の `wrap` は1つの値に固定される）。 */
@@ -214,7 +213,6 @@
   font-size: var(--font-label);
   white-space: nowrap;
 }
-/* 顔は `<Button variant="ghost">` が持つ。 */
 /* 「もう一度見てもらう」。顔は `<Button variant="outline">` が持つ。 */
 .usage-review-retry {
   flex-shrink: 0;

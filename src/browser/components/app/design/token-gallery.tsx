@@ -12,10 +12,9 @@ import {
   RADIUS_TOKENS,
   SHADOW_TOKENS,
   SPACE_TOKENS,
+  type TokenEntry,
 } from "./design-token-list.ts"
 import styles from "./design.module.css"
-
-type Token = { readonly name: string; readonly use: string }
 
 export function TokenGallery(): ReactElement {
   return (
@@ -67,7 +66,7 @@ function motionSample(name: string): ReactElement {
 
 function TokenTable(props: {
   readonly title: string
-  readonly tokens: readonly Token[]
+  readonly tokens: readonly TokenEntry[]
   readonly sample: (name: string) => ReactElement
 }): ReactElement {
   return (

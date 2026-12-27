@@ -18,12 +18,10 @@ import { PlusIcon, TrashIcon, UploadIcon } from "../../../../ui/icon/icon.tsx"
 import { ImageZoom } from "../../../../ui/image-zoom/image-zoom.tsx"
 import { Text } from "../../../../ui/text/text.tsx"
 import characterStyles from "../../character.module.css"
+import { PORTRAIT_FILE_ACCEPT } from "../../domain/character-edit-copy.ts"
 import type { PortraitCardModel } from "../../domain/character-edit-model.ts"
 import styles from "./character-edit.module.css"
 import { PortraitClearConfirm } from "./portrait-clear-confirm.tsx"
-
-/** `<input type="file">` に出す受け付ける種類。中身の検証はサーバ側で、ここは選ぶときの絞り込みだけ。 */
-const PORTRAIT_FILE_ACCEPT = ".svg,.png,.gif"
 
 /** 空欄のカードの名前の下に添える字。 */
 const BLANK_HINT = "選ぶか、画像をここにドロップ"

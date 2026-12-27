@@ -10,16 +10,16 @@ import type {
   UsageProposalEffect,
   UsageReviewBurst,
 } from "../../../../../../shared/usage/usage-review.ts"
-import { localTimeZoneId, zonedDateTime } from "../../../../../utils/clock.ts"
 import { formatCount } from "../../../../../utils/format-count.ts"
 import { CharacterFace } from "../../../../frame/character-face.tsx"
 import { Button } from "../../../../ui/button/button.tsx"
 import { Text } from "../../../../ui/text/text.tsx"
 import { VStack } from "../../../../ui/v-stack/v-stack.tsx"
-import type {
-  UsageReviewStageStatus,
-  UsageReviewStageView,
-  UseUsageReviewResult,
+import {
+  monthDayLabel,
+  type UsageReviewStageStatus,
+  type UsageReviewStageView,
+  type UseUsageReviewResult,
 } from "../../hooks/use-usage-review.ts"
 import { UsageProposalCard } from "./usage-proposal-card.tsx"
 import styles from "./usage-review-card.module.css"
@@ -355,7 +355,7 @@ function AdoptedEffects(props: {
               : `${String(effect.currentValue)}${effect.adoption.metric.unit}`}
           </span>
           <span className={styles["usage-review-effect-sub"]}>
-            {`${adoptedOnLabel(effect.adoption.adoptedAt)} に${viaLabels[effect.adoption.via]} · どちらも直近 ${String(effect.days)} 日`}
+            {`${monthDayLabel(effect.adoption.adoptedAt)} に${viaLabels[effect.adoption.via]} · どちらも直近 ${String(effect.days)} 日`}
           </span>
         </div>
       ))}
@@ -392,9 +392,4 @@ function adoptionViaLabels(
     task: "タスクにした",
     self: "自分でやった",
   }
-}
-
-function adoptedOnLabel(epochMilliseconds: number): string {
-  const zoned = zonedDateTime(epochMilliseconds, localTimeZoneId())
-  return `${String(zoned.month).padStart(2, "0")}-${String(zoned.day).padStart(2, "0")}`
 }

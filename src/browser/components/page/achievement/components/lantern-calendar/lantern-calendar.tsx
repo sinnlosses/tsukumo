@@ -4,6 +4,7 @@ import type { ReactElement } from "react"
 import { keys } from "remeda"
 
 import type { DateKey } from "../../../../../../shared/diary/date-key.ts"
+import { WEEKDAY_LABELS } from "../../../../../utils/day-label.ts"
 import { HStack } from "../../../../ui/h-stack/h-stack.tsx"
 import { Heading } from "../../../../ui/heading/heading.tsx"
 import { Surface } from "../../../../ui/surface/surface.tsx"
@@ -13,8 +14,6 @@ import type { AchievementCalendarView, CalendarCell } from "../../hooks/use-achi
 import { Bell } from "../bell/bell.tsx"
 import { Lamp } from "../lamp/lamp.tsx"
 import styles from "./lantern-calendar.module.css"
-
-const WEEKDAY_HEADS = ["月", "火", "水", "木", "金", "土", "日"] satisfies readonly string[]
 
 // 届くまでのあいだ、届いたあとのマスと同じ大きさの空のマスを置く（届いても下の区画が動かない）。
 const PLACEHOLDER_CELLS = Array.from({ length: 35 }, (_, index): CalendarCell => ({
@@ -133,7 +132,7 @@ function Grid(props: GridProps): ReactElement {
   return (
     <>
       <div className={styles["achievement-calendar-grid"]}>
-        {WEEKDAY_HEADS.map((head) => (
+        {WEEKDAY_LABELS.map((head) => (
           <Text
             key={head}
             element="span"
@@ -167,11 +166,9 @@ function Grid(props: GridProps): ReactElement {
           ),
         )}
       </div>
-      {props.rangeLabel !== "" && (
-        <Text element="p" size="label" tone="ink-quiet" weight="inherit" className="">
-          {props.rangeLabel}
-        </Text>
-      )}
+      <Text element="p" size="label" tone="ink-quiet" weight="inherit" className="">
+        {props.rangeLabel}
+      </Text>
     </>
   )
 }
