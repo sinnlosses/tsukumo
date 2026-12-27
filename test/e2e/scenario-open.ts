@@ -86,6 +86,8 @@ export type ScenarioOptions = {
   /** セッションのサイドバーを並べたまま始める。既定は畳んで始め、会話の画面をビューポートの幅で描く。 */
   readonly showsSessionSidebar?: boolean
   readonly viewport: keyof typeof VIEWPORTS
+  /** 起こす tsukumo の `TSUKUMO_TW`（`tw` の代わりに起こす実行ファイルの絶対パス）。 */
+  readonly twCommand?: string
   /** `*.dom.json` に写す部分木の名前の並び（`docs/architecture/testing.md`「E2E の期待値の範囲」）。 */
   readonly domRoots: readonly DomRootName[]
   /** 起こす前に cwd へ置くファイル（cwd からの相対パスと中身の並び）。手元の画像など、場面が指すファイル。 */
@@ -220,6 +222,8 @@ export async function openRoom(
     home.real,
     userHome.real,
     cwd.real,
+    0,
+    options.twCommand,
   )
   addCleanup(() => stopTsukumo(child))
   const viewUrl = await waitForViewUrl(child, home.real, LAUNCH_TIMEOUT_MS)

@@ -7,14 +7,15 @@ import { FRAME_ERROR_REASON } from "../../../shared/frame-error-reason.ts"
 import type { ReactionLine } from "../../../shared/recommendation/reaction.ts"
 import type { TaskDifficulty, TaskLoopable } from "../../../shared/repository/task-summary.ts"
 import type { SessionSlot } from "../../../shared/session/session-slot.ts"
-import type {
-  TaskIntakeFailure,
-  TaskIntakeProgress,
-  TaskIntakeRequest,
-  TaskIntakeRequestId,
-  TaskIntakeRequestWorkplace,
-  TaskIntakeState,
-  TaskIntakeWorkplace,
+import {
+  type TaskIntakeFailure,
+  type TaskIntakeProgress,
+  type TaskIntakeRequest,
+  type TaskIntakeRequestId,
+  type TaskIntakeRequestWorkplace,
+  type TaskIntakeState,
+  type TaskIntakeWorkplace,
+  workingTaskIntakeCountOf,
 } from "../../../shared/task-intake/task-intake.ts"
 import type { DispatchResult } from "../../core/command-receiver.ts"
 
@@ -73,6 +74,8 @@ export type TaskIntakeQueue = {
   readonly submit: (submission: TaskIntakeSubmission) => DispatchResult
   readonly retry: (id: TaskIntakeRequestId) => DispatchResult
   readonly discard: (id: TaskIntakeRequestId) => DispatchResult
+  /** 処理中の依頼の件数。 */
+  readonly workingCount: () => number
 }
 
 type Entry = {
@@ -231,5 +234,6 @@ export function createTaskIntakeQueue(ports: TaskIntakeQueuePorts): TaskIntakeQu
       publish()
       return { kind: "ok" }
     },
+    workingCount: () => workingTaskIntakeCountOf(state().requests),
   }
 }

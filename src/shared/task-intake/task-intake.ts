@@ -47,6 +47,11 @@ export type TaskIntakeRequest = {
   readonly progress: TaskIntakeProgress
 }
 
+/** 処理中の依頼の件数。失敗した依頼は数えない。 */
+export function workingTaskIntakeCountOf(requests: readonly TaskIntakeRequest[]): number {
+  return requests.filter((request) => request.progress.kind === "working").length
+}
+
 export type TaskIntakeState = {
   /** 受付キューを作った時刻。替わっていれば、前のキューの依頼は消失している。 */
   readonly startedAt: number

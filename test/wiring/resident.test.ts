@@ -35,6 +35,7 @@ function start() {
       hasConnectedPage: () => false,
     },
     isSealed: () => false,
+    intakeWorkingCount: () => 2,
     addAt: async (workplace) =>
       (
         await sessions.add(() =>
@@ -46,6 +47,15 @@ function start() {
 }
 
 describe("wireResident", () => {
+  it("survey は、処理中の受付の依頼の件数も返す", async () => {
+    const { receive } = start()
+
+    expect(await receive({ kind: "survey" })).toEqual({
+      kind: "surveyed",
+      census: { working: 0, awaiting: 0, intake: 2 },
+    })
+  })
+
   it.each([
     ["TSUKUMO_HOST", "none"],
     ["TSUKUMO_OPEN_VIEW", "0"],

@@ -28,6 +28,7 @@ import {
 import { applyGearPreferences } from "./gear-preference-root.ts"
 import { rpc } from "./rpc.ts"
 import { takeInitialSlot, useSessionOverview } from "./session-overview.ts"
+import { useTaskIntake } from "./task-intake.ts"
 
 /**
  * コマンドを送る口。契約（`commandContract`）から導いた型付きの client で、`dispatch.session.prompt({ text, images })` のように手続きの名前を辿って呼ぶ。
@@ -48,8 +49,8 @@ export type CommandResult<T> =
   | { readonly kind: "invalid"; readonly reason: CommandRefusalReason }
   | { readonly kind: "failed" }
 
-/** 結果を待つ呼び出しの client。コマンドに、セッションを加える・閉じる手続きを足したもの。 */
-type AwaitedClient = CommandClient & Pick<ServerClient, "sessionRegistry">
+/** 結果を待つ呼び出しの client。コマンドに、セッションを加える・閉じる手続きと受付の手続きを足したもの。 */
+type AwaitedClient = CommandClient & Pick<ServerClient, "sessionRegistry" | "taskIntake">
 
 /**
  * 手続きの結果を待つ呼び出し専用の送り口。
@@ -219,6 +220,7 @@ export function useSessionConnection(): void {
   useMountEffect(() => {
     const { hold, commit, receive, setConnection, attachSocket } = useSession.getState()
     const { putRestorations, putOverviews, showSlot } = useSessionOverview.getState()
+    const { receive: receiveTaskIntake } = useTaskIntake.getState()
     if (!hasSessionToken(window.location.href)) {
       // トークンの無い URL はサーバが必ず断るので、繋がずに断られた扱いにする。
       setConnection("refused")
@@ -262,6 +264,7 @@ export function useSessionConnection(): void {
         },
         onRestorations: putRestorations,
         onOverviews: putOverviews,
+        onTaskIntake: receiveTaskIntake,
         onSlotShown: showSlot,
         onStatusChange: setConnection,
         confirmRefused,

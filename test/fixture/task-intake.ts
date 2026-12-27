@@ -29,4 +29,7 @@ export const UNUSED_TASK_INTAKE: TaskIntakeQueue = {
   discard: () => {
     throw new Error("受付の破棄は使わない")
   },
+  workingCount: () => {
+    throw new Error("受付の件数は使わない")
+  },
 }

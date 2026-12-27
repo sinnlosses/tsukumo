@@ -46,6 +46,7 @@ export function spawnTsukumo(
   userHome: string,
   cwd: string,
   port = 0,
+  twCommand?: string,
 ): ChildProcess {
   pinFakeAutoMemoryTimes()
   return spawnFakeTsukumo({
@@ -55,7 +56,12 @@ export function spawnTsukumo(
     session: undefined,
     port,
     home,
-    extraEnv: { TSUKUMO_FIXED_CLOCK: FIXED_INSTANT, TZ: TIME_ZONE, HOME: userHome },
+    extraEnv: {
+      TSUKUMO_FIXED_CLOCK: FIXED_INSTANT,
+      TZ: TIME_ZONE,
+      HOME: userHome,
+      ...(twCommand !== undefined && { TSUKUMO_TW: twCommand }),
+    },
     dropInheritedTsukumoEnv: true,
     stderr: "pipe",
     detached: true,

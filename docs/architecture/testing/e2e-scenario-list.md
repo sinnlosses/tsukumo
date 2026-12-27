@@ -299,6 +299,10 @@
   - 流れ: タスクのモーダル（「一覧を見る」で開き、段に分けた表の行を選んで本文を Markdown で描く）
   - 場面: 名指し無し（`opening` のみ）。cwd の `FAKE_BEADS_ISSUES_PATH` に架空の課題を置く足場（`task-list` と同じ）
   - 残す理由: 流れ（4.7）
+- `test/e2e/task-intake.test.ts`
+  - 流れ: 受付（実行中のターンを止めずにサイドバーの欄から送り、登録が済むと行が消えて一覧に受付の印のドラフトが並び、一言が1回出る）
+  - 場面: `work-strip-running`（手順の実行中に送る）。cwd の `FAKE_BEADS_ISSUES_PATH` に空の一覧を置き、`TSUKUMO_TW` に架空の `tw` を指す
+  - 残す理由: 流れ（4.7）
 - `test/e2e/task-list.test.ts`
   - 流れ: タスクの一覧（並ぶ・サイドシートが画面の内に開いて幅に収まる・サイドシートから頼む・ドラフトを計画に頼む・ドラフトを仕分ける）
   - 場面: 名指し無し（`opening` のみ）。ブラウザが繋がったあと、cwd の `FAKE_BEADS_ISSUES_PATH` に架空の課題を `bd list --json` の形で置く足場

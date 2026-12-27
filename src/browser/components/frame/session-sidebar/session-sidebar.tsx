@@ -5,6 +5,7 @@ import { type ReactElement, useState } from "react"
 
 import { tildePath } from "../../../../shared/utils/tilde-path.ts"
 import { roomName } from "../../../domain/room.ts"
+import { TaskIntakePanel } from "../../../features/task-intake/task-intake-panel.tsx"
 import { useNowWhile } from "../../../stores/clock.ts"
 import { shownSlotOf, useSessionOverview } from "../../../stores/session-overview.ts"
 import { useSessionSidebar } from "../../../stores/session-sidebar.ts"
@@ -203,6 +204,7 @@ function SessionList(props: {
           />
         ))}
       </div>
+      <TaskIntakePanel />
       {props.foot}
     </div>
   )

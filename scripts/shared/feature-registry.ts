@@ -132,5 +132,6 @@ export const FEATURE_REGISTRY = {
     "features/report",
     "features/architecture-map",
     "features/auto-memory",
+    "features/task-intake",
   ],
 } as const

@@ -2,7 +2,9 @@ import { act, fireEvent, screen, within } from "@testing-library/react"
 import { describe, expect, it } from "vitest"
 
 import { useSession } from "../../../../../src/browser/stores/session.ts"
+import { useTaskIntake } from "../../../../../src/browser/stores/task-intake.ts"
 import { fakeSessionOverview } from "../../../../fixture/session-overview.ts"
+import { checkedTaskIntakeRequestId } from "../../../../fixture/task-intake.ts"
 import {
   permissionOverview,
   putOverviews,
@@ -50,6 +52,26 @@ describe("SessionSidebar の「止めて終わる」", () => {
     // 待っているあいだに作業が始まったら、言い直す。
     putOverviews([fakeSessionOverview(1, { status: "working" })])
     expect(dialog.textContent).toContain("作業中 1 件")
+  })
+
+  it("処理中の受付の依頼があれば、その件数も言う", () => {
+    renderSessionSidebar([fakeSessionOverview(1, { status: "done" })])
+    act(() => {
+      useTaskIntake.getState().receive({
+        startedAt: 1,
+        workplaces: [],
+        requests: [
+          {
+            id: checkedTaskIntakeRequestId("架空-1"),
+            text: "架空の依頼",
+            workplace: { home: "/架空の本体", homeName: "架空" },
+            progress: { kind: "working" },
+          },
+        ],
+      })
+    })
+
+    expect(openedDialog().textContent).toContain("処理中の受付の依頼が 1 件ある")
   })
 
   it("届かなければ知らせて押し直せるようにし、接続が切れているあいだは押せない", async () => {

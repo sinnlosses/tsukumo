@@ -1,0 +1,62 @@
+/* 受付の欄の入力と、作業先・送信の行。狭いサイドバーでは、行の中身を次の行へ送って縦に並べる。 */
+.text {
+  width: 100%;
+  resize: none;
+}
+/* `.text` は外の箱に付き、中の textarea は字の大きさを自前で持つ。 */
+.text textarea {
+  font-size: var(--font-label);
+}
+.too-long {
+  margin: 0;
+  font-size: var(--font-label);
+  color: var(--state-ng);
+}
+.foot {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--session-sidebar-space);
+  align-items: center;
+}
+.workplace {
+  display: flex;
+  /* 折り返しの判定を作業先の名前の長さに左右させない。名前が長ければ選択欄の中で縮む。 */
+  flex: 1 1 9rem;
+  gap: var(--session-sidebar-space);
+  align-items: center;
+  min-width: 0;
+  color: var(--ink-soft);
+  white-space: nowrap;
+}
+.select-frame {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.select {
+  --size-element-sm: 24px;
+  width: 100%;
+  font-size: var(--font-label);
+  color: var(--ink);
+}
+.keys {
+  display: inline-flex;
+  color: var(--ink-quiet);
+}
+.send {
+  --size-element-sm: 24px;
+  padding-block: 0;
+  border-radius: var(--radius-pill);
+  font-size: var(--font-label);
+  white-space: nowrap;
+}
+
+/* 320px の引き出しは1行に収まる。 */
+@container session-sidebar (inline-size < 280px) {
+  .workplace {
+    flex-basis: 100%;
+  }
+  .keys {
+    flex-grow: 1;
+    justify-content: flex-end;
+  }
+}

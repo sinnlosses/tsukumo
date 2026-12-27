@@ -32,7 +32,7 @@ function receiver(overrides: Partial<ResidentCommandPorts> = {}) {
       calls.push(`present ${String(slot)} ${JSON.stringify(env)}`)
       return Promise.resolve(PRESENTED)
     },
-    census: () => ({ working: 2, awaiting: 1 }),
+    census: () => ({ working: 2, awaiting: 1, intake: 0 }),
     isStopping: () => false,
     isSealed: () => false,
     stop: () => {
@@ -132,7 +132,7 @@ describe("createResidentReceiver", () => {
 
     expect(await receive({ kind: "survey" })).toEqual({
       kind: "surveyed",
-      census: { working: 2, awaiting: 1 },
+      census: { working: 2, awaiting: 1, intake: 0 },
     })
     expect(calls).toEqual([])
 

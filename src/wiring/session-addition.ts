@@ -113,6 +113,13 @@ export function serveView(options: {
         return added.slot
       }
       startup.worktree.attachSessionAdder(addAt)
+      const taskIntake = wireTaskIntake({
+        config,
+        now: startup.context.now,
+        record: startup.context.throwawayQuery,
+        sessions: startup.sessions,
+        workflowTw: plugins.workflowTw,
+      })
       return {
         sessionRegistry: createSessionRegistryCommands<SessionWorkplace>({
           sessions: startup.sessions,
@@ -136,14 +143,15 @@ export function serveView(options: {
             startup.reportFailure({ feature: "session", place: "session-add" }, error)
           },
         }),
-        receiveResidentRequest: wireResident({ startup, shutdown, view: served, isSealed, addAt }),
-        taskIntake: wireTaskIntake({
-          config,
-          now: startup.context.now,
-          record: startup.context.throwawayQuery,
-          sessions: startup.sessions,
-          workflowTw: plugins.workflowTw,
+        receiveResidentRequest: wireResident({
+          startup,
+          shutdown,
+          view: served,
+          isSealed,
+          addAt,
+          intakeWorkingCount: taskIntake.workingCount,
         }),
+        taskIntake,
       }
     },
     sessionlessRpc: { ...startup.rpc, ...sessionAssembly.rpc },

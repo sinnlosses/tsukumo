@@ -19,6 +19,8 @@ type SelectProps = {
   readonly className: string
   readonly value: string
   readonly options: readonly SelectOption[]
+  /** `value` がどの選択肢でもないときに開く口へ出す字。 */
+  readonly placeholder?: string
   readonly disabled: boolean
   /** `disabled` のときに理由を見せる（押せないときの tooltip）。省略すると付けない。 */
   readonly title?: string
@@ -35,6 +37,7 @@ export function Select(props: SelectProps): ReactElement {
       controlClassName={props.className}
       value={props.value}
       options={[...props.options]}
+      placeholder={props.placeholder}
       isDisabled={props.disabled}
       disabledMessage={props.title}
       onChange={props.onChange}

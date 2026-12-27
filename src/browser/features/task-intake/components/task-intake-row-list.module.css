@@ -1,0 +1,54 @@
+/* 受付の欄の依頼の行。3件ぶんの高さを超える分は、並びの中でスクロールする。 */
+.rows {
+  display: flex;
+  flex-direction: column;
+  gap: var(--session-sidebar-space);
+  max-height: 17.5rem;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+.row {
+  display: flex;
+  flex: none;
+  gap: var(--session-sidebar-space);
+  align-items: flex-start;
+  padding: var(--stack-tight) var(--inline-control);
+  border-radius: var(--radius-md);
+  box-shadow: inset 0 0 0 1px var(--rule-soft);
+}
+.mark {
+  display: inline-flex;
+  flex: none;
+  color: var(--ink-quiet);
+}
+.main {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+.text {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  color: var(--ink-soft);
+  overflow-wrap: anywhere;
+}
+.meta {
+  color: var(--ink-quiet);
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--session-sidebar-space);
+}
+.action {
+  --size-element-sm: 20px;
+  padding-block: 0;
+  border-radius: var(--radius-pill);
+  font-size: var(--font-label);
+  font-weight: normal;
+}

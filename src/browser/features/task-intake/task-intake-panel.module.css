@@ -1,0 +1,30 @@
+/* 受付の欄の器と見出し。寸法は見本の案C、字は本体の下限の 12px（`docs/architecture/screen-design/task-intake.md`）。 */
+.task-intake {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: var(--session-sidebar-space);
+  padding: var(--stack-tight) var(--session-sidebar-inset);
+  border-top: 1px solid var(--rule-soft);
+  font-size: var(--font-label);
+}
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--session-sidebar-space);
+  align-items: center;
+}
+.title {
+  display: inline-flex;
+  gap: var(--session-sidebar-space);
+  align-items: center;
+  font-weight: 600;
+}
+.description {
+  color: var(--ink-quiet);
+}
+.unusable {
+  margin: 0;
+  font-size: var(--font-label);
+  color: var(--ink-soft);
+}

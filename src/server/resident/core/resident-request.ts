@@ -49,7 +49,8 @@ export const residentAnswerSchema = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("refused"), reason: z.string() }),
   z.object({
     kind: z.literal("surveyed"),
-    census: z.object({ working: z.number(), awaiting: z.number() }),
+    // `intake` を返さない版のサーバがある。
+    census: z.object({ working: z.number(), awaiting: z.number(), intake: z.number().default(0) }),
   }),
   z.object({ kind: z.literal("stopping") }),
 ]) satisfies z.ZodType<ResidentAnswer>

@@ -5,6 +5,7 @@ import { RPCHandler } from "@orpc/server/websocket"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
 import { connectSessionSocket } from "../../../src/browser/lib/socket.ts"
+import type { TaskIntakeQueue } from "../../../src/server/task-intake/core/task-intake-queue.ts"
 import { PROTOCOL_VERSION, type ServerFrame } from "../../../src/shared/frame.ts"
 import type {
   SessionOverview,
@@ -13,6 +14,7 @@ import type {
 import type { SessionRestoration } from "../../../src/shared/session/session-restoration.ts"
 import type { SessionSlot } from "../../../src/shared/session/session-slot.ts"
 import { INITIAL_SESSION_STATE } from "../../../src/shared/session/session-state.ts"
+import type { TaskIntakeState } from "../../../src/shared/task-intake/task-intake.ts"
 import { SESSION_SLOT_HEADER_NAME } from "../../../src/shared/view-server/session-socket.ts"
 import { createServerRouter } from "../../../src/wiring/router.ts"
 import { UNUSED_SESSION_REGISTRY_COMMANDS } from "../../fixture/session-registry-command.ts"
@@ -78,7 +80,10 @@ const CONTEXT = {
  * 架空のサーバ。購読には、`answersHello` の間だけその場で `hello` を返す。
  * コマンドは受けたことにして、載っていた番号だけを残す。
  */
-function startServer(first: SessionOverviewChange, options: { readonly knowsOverviews: boolean }) {
+function startServer(
+  first: SessionOverviewChange,
+  options: { readonly knowsOverviews: boolean; readonly taskIntake?: TaskIntakeQueue },
+) {
   /** 購読の足し引き（番号の無い購読は 0）。 */
   const log: string[] = []
   const commandSlots: unknown[] = []
@@ -109,7 +114,7 @@ function startServer(first: SessionOverviewChange, options: { readonly knowsOver
         }
       },
       sessionRegistry: UNUSED_SESSION_REGISTRY_COMMANDS,
-      taskIntake: UNUSED_TASK_INTAKE,
+      taskIntake: options.taskIntake ?? UNUSED_TASK_INTAKE,
     }),
     {
       interceptors: [
@@ -160,7 +165,11 @@ function connect(server: ReturnType<typeof startServer>) {
   const shown: unknown[] = []
   const overviewSlots: (readonly SessionSlot[])[] = []
   const statuses: string[] = []
+  const intakes: TaskIntakeState[] = []
   const socket = connectSessionSocket("/ws", {
+    onTaskIntake: (state) => {
+      intakes.push(state)
+    },
     onFrame: (frame) => {
       if (frame.type === "events") {
         shown.push(...frame.events.map(({ event }) => (event.kind === "speech" ? event.text : "")))
@@ -179,7 +188,7 @@ function connect(server: ReturnType<typeof startServer>) {
     confirmRefused: () => Promise.resolve(false),
   })
   server.sockets.at(-1)?.open()
-  return { ...socket, shown, overviewSlots, statuses }
+  return { ...socket, shown, overviewSlots, statuses, intakes }
 }
 
 /** 手続きの往復が終わるまで進める（繋ぎ直しの待ちより短い）。 */
@@ -206,6 +215,38 @@ afterEach(() => {
   vi.useRealTimers()
   vi.unstubAllGlobals()
   process.off("unhandledRejection", recordUnhandled)
+})
+
+describe("connectSessionSocket の受付の購読", () => {
+  it("接続ごとに1回だけ購読し、届いた状態を渡す", async () => {
+    const intake: TaskIntakeState = { startedAt: 1, workplaces: [], requests: [] }
+    let subscribed = 0
+    const server = startServer(all(ONE), {
+      knowsOverviews: true,
+      taskIntake: {
+        ...UNUSED_TASK_INTAKE,
+        subscribe: (send) => {
+          subscribed += 1
+          send(intake)
+          return () => {}
+        },
+      },
+    })
+    const page = connect(server)
+    await settle()
+
+    expect(page.intakes).toEqual([intake])
+    expect(subscribed).toBe(1)
+  })
+
+  it("購読に失敗しても、接続を打ち切らない", async () => {
+    const server = startServer(all(ONE), { knowsOverviews: true })
+    const page = connect(server)
+    await settle()
+
+    expect(page.statuses).toEqual(["connecting", "open"])
+    expect(server.sockets).toHaveLength(1)
+  })
 })
 
 describe("connectSessionSocket の購読する番号", () => {

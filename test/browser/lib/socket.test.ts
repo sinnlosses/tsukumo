@@ -36,6 +36,7 @@ const IDLE_HANDLERS = {
   onFrame: () => {},
   onRestorations: () => {},
   onOverviews: () => {},
+  onTaskIntake: () => {},
   onSlotShown: () => {},
   onStatusChange: () => {},
   confirmRefused: () => Promise.resolve(false),

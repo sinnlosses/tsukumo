@@ -101,6 +101,18 @@ describe("受付キュー", () => {
       ])
     })
     expect(reactions).toEqual([])
+    expect(queue.workingCount()).toBe(0)
+  })
+
+  it("処理中の件数は、順番待ちを含み、失敗した依頼を除く", () => {
+    const { queue } = start({
+      writeDraft: () => Promise.withResolvers<IntakeDraftResult>().promise,
+    })
+
+    submit(queue, "甲")
+    submit(queue, "乙")
+
+    expect(queue.workingCount()).toBe(2)
   })
 
   it("時間切れでも照合で見つかれば、登録できたものとして除去する", async () => {

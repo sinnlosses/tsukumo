@@ -4,7 +4,8 @@
 // 接続が切れたら、間隔を指数的に伸ばしながら再接続する。読めないフレームは黙って捨てて次のフレームを待つ。
 //
 // 1本の接続の上は、すべて oRPC の手続き。
-// 押し出しは2つの購読の Event Iterator として届く。接続ごとに1回呼ぶ全セッションの概況（`frame.overviews`）と、番号の指す1件のフレーム（`frame.subscribe`）。
+// 押し出しは購読の Event Iterator として届く。接続ごとに1回呼ぶ全セッションの概況（`frame.overviews`）と受付の状態（`taskIntake.watch`）、番号の指す1件のフレーム（`frame.subscribe`）。
+// 受付の購読は、終わっても投げても接続を打ち切らない（受付を知らない版のサーバがある）。
 // 購読する番号は概況の並びと選んだ番号から決め、変わるたびに古い購読を中断して新しい番号で購読し直す（接続は閉じない）。
 // 中断していない購読が終わったら（投げても）接続を閉じて繋ぎ直す。
 // 購読し直しも繋ぎ直しも最初の `hello` で状態を置き換えるので、途中の取りこぼしを気にしない。
@@ -18,6 +19,7 @@ import { RPCLink } from "@orpc/client/websocket"
 import type { ContractRouterClient } from "@orpc/contract"
 
 import type { frameContract } from "../../shared/contract/frame.ts"
+import type { taskIntakeContract } from "../../shared/contract/task-intake.ts"
 import { parseServerFrame, type ServerFrame } from "../../shared/frame.ts"
 import type { CommandDestination } from "../../shared/rpc.ts"
 import {
@@ -28,6 +30,7 @@ import {
 } from "../../shared/session/session-overview.ts"
 import { isRestoring, type SessionRestoration } from "../../shared/session/session-restoration.ts"
 import type { SessionSlot } from "../../shared/session/session-slot.ts"
+import type { TaskIntakeState } from "../../shared/task-intake/task-intake.ts"
 import { slotHeaders } from "../../shared/view-server/session-socket.ts"
 
 const RECONNECT_INITIAL_DELAY_MS = 500
@@ -60,6 +63,8 @@ type SessionSocketHandlers = {
   readonly onRestorations: (restorations: readonly SessionRestoration[]) => void
   /** 全セッションの概況が変わるたびに、並びの順の全件で呼ぶ。 */
   readonly onOverviews: (overviews: readonly SessionOverview[]) => void
+  /** 受付の状態の全体が届くたびに呼ぶ。 */
+  readonly onTaskIntake: (state: TaskIntakeState) => void
   /** 番号の指す件の `hello` を `onFrame` へ渡す直前に呼ぶ。 */
   readonly onSlotShown: (slot: SessionSlot) => void
   readonly onStatusChange: (status: ConnectionStatus) => void
@@ -70,8 +75,8 @@ type SessionSocketHandlers = {
   readonly confirmRefused: () => Promise<boolean>
 }
 
-type FrameClient = ContractRouterClient<
-  { readonly frame: typeof frameContract },
+type SubscriptionClient = ContractRouterClient<
+  { readonly frame: typeof frameContract; readonly taskIntake: typeof taskIntakeContract },
   CommandDestination
 >
 
@@ -138,7 +143,7 @@ export function connectSessionSocket(
       websocket: socket,
       headers: ({ context }) => slotHeaders(context.slot ?? shownSlot ?? subscription?.slot),
     })
-    const client: FrameClient = createORPCClient(link)
+    const client: SubscriptionClient = createORPCClient(link)
     let silentChecks = 0
     let opened = false
     let livenessTimer: ReturnType<typeof setInterval> | undefined = undefined
@@ -255,6 +260,11 @@ export function connectSessionSocket(
 
     // 購読の要求は開くまで `RPCLink` が待ってから送る。
     void followOverviews()
+    void receiveTaskIntake(client, (state) => {
+      if (!retirement.signal.aborted) {
+        handlers.onTaskIntake(state)
+      }
+    })
   }
 
   connect()
@@ -315,7 +325,7 @@ function subscribedSlotOf(
  * 購読が終わるか投げたら戻る（中断した・接続が切れた・サーバが購読を閉じた）。読めないフレームはその1つだけ捨てる。
  */
 async function receiveFrames(
-  client: FrameClient,
+  client: SubscriptionClient,
   subscription: {
     readonly slot?: SessionSlot
     readonly signal: AbortSignal
@@ -336,12 +346,26 @@ async function receiveFrames(
   }
 }
 
+/** 接続の上で `taskIntake.watch` を購読し、状態を渡し続ける。購読が終わるか投げたら戻る。 */
+async function receiveTaskIntake(
+  client: SubscriptionClient,
+  onState: (state: TaskIntakeState) => void,
+): Promise<void> {
+  try {
+    for await (const state of await client.taskIntake.watch()) {
+      onState(state)
+    }
+  } catch {
+    // 切れた・手続きを知らない版のサーバ。
+  }
+}
+
 /**
  * 接続の上で `frame.overviews` を購読し、変化を渡し続ける。購読が終わるか投げたら戻る。
  * 最初の値を読めないまま終わったら false（概況を知らない版か、形の違う版のサーバ）。
  */
 async function receiveOverviews(
-  client: FrameClient,
+  client: SubscriptionClient,
   onChange: (change: SessionOverviewChange) => void,
 ): Promise<boolean> {
   let received = false

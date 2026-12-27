@@ -82,6 +82,7 @@ edges = [
   { from = "browser/frame", to = "browser/session-switcher", reason = "枠は置かれる機能を import してよく、置かれる機能は枠を知らない末端" },
   { from = "browser/frame", to = "browser/support", reason = "領域をまたいで要る語彙・状態・フックは共有の箱へ上げ、読み手が使う" },
   { from = "browser/frame", to = "browser/task-board", reason = "枠は置かれる機能を import してよく、置かれる機能は枠を知らない末端" },
+  { from = "browser/frame", to = "browser/task-intake", reason = "枠は置かれる機能を import してよく、置かれる機能は枠を知らない末端" },
   { from = "browser/frame", to = "browser/ui", reason = "基本の部品は tsukumo の語彙を持たず、値と呼び先を渡して使う" },
   { from = "browser/main-view", to = "browser/architecture-map", reason = "画面は置かれる機能を import してよく、置かれる機能は画面を知らない末端" },
   { from = "browser/main-view", to = "browser/conversation" },
@@ -102,6 +103,8 @@ edges = [
   { from = "browser/session-switcher", to = "browser/ui", reason = "基本の部品は tsukumo の語彙を持たず、値と呼び先を渡して使う" },
   { from = "browser/task-board", to = "browser/support", reason = "領域をまたいで要る語彙・状態・フックは共有の箱へ上げ、読み手が使う" },
   { from = "browser/task-board", to = "browser/ui", reason = "基本の部品は tsukumo の語彙を持たず、値と呼び先を渡して使う" },
+  { from = "browser/task-intake", to = "browser/support", reason = "領域をまたいで要る語彙・状態・フックは共有の箱へ上げ、読み手が使う" },
+  { from = "browser/task-intake", to = "browser/ui", reason = "基本の部品は tsukumo の語彙を持たず、値と呼び先を渡して使う" },
   { from = "browser/token-usage-page", to = "browser/frame", reason = "画面は枠を import してよい。枠は画面を知らず、逆向きは作らない" },
   { from = "browser/token-usage-page", to = "browser/support", reason = "領域をまたいで要る語彙・状態・フックは共有の箱へ上げ、読み手が使う" },
   { from = "browser/token-usage-page", to = "browser/ui", reason = "基本の部品は tsukumo の語彙を持たず、値と呼び先を渡して使う" },
@@ -831,6 +834,15 @@ purpose = "タスクの一覧は複数の領域から置くので、画面に属
 overview = "タスクの一覧・並べ替え・詳細のシートと、依頼の文面の組み立てを持つ。始め方の一覧からもサイドバーからも同じ部品で出す。"
 paths = ["src/browser/features/task-board/**"]
 links = { adr = ["docs/architecture/adr/0061-sidebar-task-stages-and-side-sheet.md"] }
+
+[[boxes.children]]
+id = "browser/task-intake"
+title = "受付の欄"
+summary = "あとでやる依頼を作業先のドラフトへ送る欄を、左のサイドバーに置ける形で描く"
+purpose = "受付は会話の入力欄と送り先が別なので、画面に属さない機能にして枠が置く"
+overview = "入力・作業先の選択・送信と、処理中・失敗・失われた依頼の行を描く。未送信の文と選んだ作業先は画面の中にだけ持つ。"
+paths = ["src/browser/features/task-intake/**"]
+links = { adr = ["docs/architecture/adr/0179-task-intake-queue-and-draft.md"], terms = ["受付"] }
 
 [[boxes.children]]
 id = "browser/architecture-map"
