@@ -7,7 +7,7 @@ import { drawnLeaves, reportOutline } from "../../../../shared/report/report-out
 export type CitationEntry = {
   readonly number: number
   readonly title: string
-  /** URL のホスト名。札と一覧に出す。 */
+  /** URL のホスト名。末尾の一覧に出す。 */
   readonly host: string
   readonly url: string
   /** 末尾の一覧の行の `id`。バッジの行き先。 */

@@ -1,6 +1,6 @@
 // 文中の行内の印（`{{12 → 8}}`・`{{spark: 3 5 4 8}}`・`{{3 / 5}}`・`{{cite: s1}}`・`{{map: <ID>}}`）を、サニタイズのあとの木で `span` に替える rehype のプラグイン。
 // 前後の差・折れ線・帯の `span` の文字は `foldInlineMarks` が畳んだ素の文字と同じにする（装飾の要素は文字を持たない）。
-// 出典の印だけは畳むと空で、描くときは番号と札の題・ホスト名を字に持つ。番号の表を渡さない（レポートの外の）ときは何も描かない。
+// 出典の印だけは畳むと空で、描くときは番号とカードの題・URL を字に持つ。番号の表を渡さない（レポートの外の）ときは何も描かない。
 // 壊れた印と inline code（`code`・`pre`）の中は元の文字のまま残す。
 
 import type { Element, ElementContent, Properties, Root } from "hast"
@@ -32,8 +32,9 @@ const MARK_CLASS_NAMES = {
   "report-mark-cite-badge": styles["report-mark-cite-badge"],
   "report-mark-cite-pending": styles["report-mark-cite-pending"],
   "report-mark-cite-card": styles["report-mark-cite-card"],
+  "report-mark-cite-link": styles["report-mark-cite-link"],
   "report-mark-cite-title": styles["report-mark-cite-title"],
-  "report-mark-cite-host": styles["report-mark-cite-host"],
+  "report-mark-cite-url": styles["report-mark-cite-url"],
 } as const
 
 const SKIPPED_TAG_NAMES: ReadonlySet<string> = new Set(["code", "pre"])
@@ -97,7 +98,7 @@ function markElement(segment: MarkSegment, options: InlineMarkOptions): ElementC
   }
 }
 
-/** 番号のバッジ（末尾の一覧の行へ飛ぶ）と、触れるか焦点で出る題とホスト名の札。表に無い id は控えめな「…」。 */
+/** 番号のバッジ（末尾の一覧の行へ飛ぶ）と、触れるか焦点で出る、出典を開くリンク（題と URL）のカード。表に無い id は控えめな「…」。 */
 function citeElement(id: string, citations: CitationTable): Element {
   const entry = citations.get(id)
   if (entry === undefined) {
@@ -113,10 +114,17 @@ function citeElement(id: string, citations: CitationTable): Element {
     span(
       "report-mark-cite-card",
       [
-        span("report-mark-cite-title", [{ type: "text", value: entry.title }]),
-        span("report-mark-cite-host", [{ type: "text", value: entry.host }]),
+        element(
+          "a",
+          "report-mark-cite-link",
+          [
+            span("report-mark-cite-title", [{ type: "text", value: entry.title }]),
+            span("report-mark-cite-url", [{ type: "text", value: entry.url }]),
+          ],
+          { href: entry.url },
+        ),
       ],
-      { role: "tooltip", ...reportExportMark.drop },
+      reportExportMark.drop,
     ),
   ])
 }

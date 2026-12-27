@@ -79,7 +79,7 @@ describe("rehypeInlineMark の出典の番号札", () => {
       describedBy: badge.getAttribute("aria-describedby"),
     }))
 
-  it("表があれば番号のバッジ・一覧の行への行き先・題とホスト名の札が出て、同じ id は同じ番号", () => {
+  it("表があれば番号のバッジ・一覧の行への行き先が出て、同じ id は同じ番号", () => {
     const { container } = render(
       <InlineMarkdown text="架空{{cite: s2 s1}}と{{cite: s2}}。" citations={citations} />,
     )
@@ -89,8 +89,16 @@ describe("rehypeInlineMark の出典の番号札", () => {
       { text: "1", href: "#report-source-1-s1", describedBy: "report-source-1-s1" },
       { text: "2", href: "#report-source-1-s2", describedBy: "report-source-1-s2" },
     ])
-    const card = container.querySelector('[role="tooltip"]')
-    expect(card?.textContent).toBe("架空の出典2example.com")
+  })
+
+  it("カードは題と URL を並べたリンクで、押すと出典を新しいタブで開く", () => {
+    const { container } = render(<InlineMarkdown text="架空{{cite: s2}}。" citations={citations} />)
+
+    const link = container.querySelector('[class*="report-mark-cite-card"] a')
+    expect(link?.textContent).toBe("架空の出典2https://example.com/s2")
+    expect(link?.getAttribute("href")).toBe("https://example.com/s2")
+    expect(link?.getAttribute("target")).toBe("_blank")
+    expect(link?.getAttribute("rel")).toBe("noopener noreferrer")
   })
 
   it("表に無い id は控えめな「…」で、行き先を持たない", () => {
