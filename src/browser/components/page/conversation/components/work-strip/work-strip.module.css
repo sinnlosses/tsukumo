@@ -275,11 +275,3 @@
 .work-strip-sheet-title {
   flex: 1 1 auto;
 }
-/* 「手順」で開く板の中の一覧。一覧の箱の枠と地は板が持つので、領域の中の箱から外す（属性で詳細度を上げ、箱の class に勝つ）。 */
-.work-strip-sheet-list[role="region"] > div {
-  padding: 0;
-  overflow: visible;
-  border: none;
-  border-radius: 0;
-  background: transparent;
-}

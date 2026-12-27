@@ -6,11 +6,11 @@ import {
   laneSectionsOf,
   MAIN_ROW_ID,
 } from "../../../../../../../../src/browser/components/page/conversation/components/work-strip/domain/lane-section.ts"
+import type { LaneView } from "../../../../../../../../src/browser/components/page/conversation/domain/lane-view.ts"
 import {
   mainRowShownOf,
   shownLaneOf,
 } from "../../../../../../../../src/browser/components/page/conversation/domain/shown-lane.ts"
-import type { LaneView } from "../../../../../../../../src/browser/domain/lane-view.ts"
 import type { LaneStatus } from "../../../../../../../../src/shared/session/lane.ts"
 import type { LaneOrigin } from "../../../../../../../../src/shared/session/session-record.ts"
 import { EMPTY_WORK_PLAN_TRAIL } from "../../../../../../../../src/shared/session/work-plan-trail.ts"

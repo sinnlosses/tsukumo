@@ -294,10 +294,11 @@ describe("WorkStrip のレーン", () => {
     const sheet = screen.getByRole("dialog", { name: "依頼の手順" })
     expect(within(sheet).getByText("2 レーン")).toBeTruthy()
     expect(
-      within(sheet)
-        .getAllByRole("region")
-        .map((lane) => lane.getAttribute("aria-label")),
-    ).toEqual(expect.arrayContaining(["T-a 架空の索引の作り直し", "T-b 架空の並び順の調整"]))
+      [...sheet.querySelectorAll("[data-lane]")].map((lane) => lane.getAttribute("data-lane")),
+    ).toEqual(expect.arrayContaining(["T-a", "T-b"]))
+    const mainLine = within(sheet).getByRole("region", { name: "メインの工程" })
+    expect(sheet.querySelectorAll("[class*='-elapsed']")).toHaveLength(1)
+    expect(mainLine.querySelectorAll("[class*='-elapsed']")).toHaveLength(1)
   })
 
   it("止めたレーンを選ぶと、今の区間を縁だけの形にし、目安の残りといまの手順の一文を出さない", () => {

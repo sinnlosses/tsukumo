@@ -8,11 +8,11 @@ import type {
   ProcessSheet,
   SheetOpening,
 } from "../../../../../../../../src/browser/components/page/conversation/components/work-strip/domain/process-sheet.ts"
+import type { LaneView } from "../../../../../../../../src/browser/components/page/conversation/domain/lane-view.ts"
 import {
   MAIN_SHEET,
   type SheetOwner,
 } from "../../../../../../../../src/browser/components/page/conversation/stores/work-strip-step-list.ts"
-import type { LaneView } from "../../../../../../../../src/browser/domain/lane-view.ts"
 import type { LaneStatus } from "../../../../../../../../src/shared/session/lane.ts"
 import { EMPTY_WORK_PLAN_TRAIL } from "../../../../../../../../src/shared/session/work-plan-trail.ts"
 import type { LatestWorkPlan } from "../../../../../../../../src/shared/session/work-plan.ts"

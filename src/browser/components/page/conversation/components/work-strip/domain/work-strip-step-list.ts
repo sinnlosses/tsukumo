@@ -7,16 +7,16 @@ import type { ModelEffortSupport } from "../../../../../../../shared/session/ses
 import type { WorkStripSegment } from "../../../../../../../shared/session/work-segment.ts"
 import type { WorkStripResult } from "../../../../../../../shared/session/work-strip-status.ts"
 import type { WorkflowRun } from "../../../../../../../shared/session/workflow-run.ts"
-import type { LaneView } from "../../../../../../domain/lane-view.ts"
 import type { PhaseTimesView } from "../../../../../../domain/report/report-phase-time.ts"
 import type { TurnStep } from "../../../../../../domain/turn-step.ts"
-import { workflowBoxStateOf } from "../../../../../../domain/workflow-box-state.ts"
 import {
   currentWorkStepGroups,
   toBackgroundListView,
   type CurrentWorkBackgroundList,
 } from "../../../../../../features/current-work/current-work-step.ts"
+import type { LaneView } from "../../../domain/lane-view.ts"
 import type { PhaseRecap } from "../../../domain/phase-recap.ts"
+import { workflowBoxStateOf } from "../../../domain/workflow-box-state.ts"
 import {
   MAIN_SHEET,
   type SheetOwner,
@@ -96,7 +96,13 @@ export type WorkStripSteps = SheetPress & {
   readonly hasFailedAgent: boolean
   /** 1行目の右端に出す依頼全体の経過（作業中は「経過 …」、閉じたあとは「所要 …」）。 */
   readonly elapsedLabel: string
+  /** 答え待ちのフェーズに置く「お伺いへ」。狭い画面の板だけが出す。 */
+  readonly inquiry: StepsInquiry
 }
+
+export type StepsInquiry =
+  | { readonly kind: "none" }
+  | { readonly kind: "offered"; readonly press: () => void }
 
 /** 押したときの動き。どれも、いま開いている工程表の持ち主と組で返す。 */
 export type StepsActions = {
@@ -216,6 +222,7 @@ function sharedStepsOf(
     ...actions.sheetPressOf(owner),
     phaseTimes: input.phaseTimes,
     elapsedLabel: input.elapsedLabel,
+    inquiry: { kind: "none" },
   }
 }
 

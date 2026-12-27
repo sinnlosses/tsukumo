@@ -2,7 +2,7 @@
 
 import type { WorkflowRun } from "../../../../../../../shared/session/workflow-run.ts"
 import type { WorkflowAgentStopReason } from "../../../../../../../shared/session/workflow-step.ts"
-import type { LaneView } from "../../../../../../domain/lane-view.ts"
+import type { LaneView } from "../../../domain/lane-view.ts"
 
 const STOP_REASON_WORD = {
   skipped: "飛ばした",

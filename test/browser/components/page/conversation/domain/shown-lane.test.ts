@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest"
 
+import type { LaneView } from "../../../../../../src/browser/components/page/conversation/domain/lane-view.ts"
 import {
   shownActivitySourceOf,
   shownLaneOf,
@@ -7,7 +8,6 @@ import {
 } from "../../../../../../src/browser/components/page/conversation/domain/shown-lane.ts"
 import type { WorkActivitySource } from "../../../../../../src/browser/components/page/conversation/domain/work-source-pick.ts"
 import type { LanePick } from "../../../../../../src/browser/components/page/conversation/stores/lane-pick.ts"
-import type { LaneView } from "../../../../../../src/browser/domain/lane-view.ts"
 import type { BackgroundTask } from "../../../../../../src/shared/session-driver/background-task.ts"
 import type { LaneStatus } from "../../../../../../src/shared/session/lane.ts"
 import { EMPTY_WORK_PLAN_TRAIL } from "../../../../../../src/shared/session/work-plan-trail.ts"

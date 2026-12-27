@@ -3,7 +3,7 @@
 import { range, sortBy, sum } from "remeda"
 
 import type { LaneStatus, LaneTaskId } from "../../../../../../../shared/session/lane.ts"
-import { LANE_STATUS_LOOK } from "../../../../../../domain/lane-view.ts"
+import { LANE_STATUS_LOOK } from "../../../domain/lane-view.ts"
 import type { LaneRowModel } from "./lane-row.ts"
 import { MAIN_ROW_ID } from "./lane-section.ts"
 

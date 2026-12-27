@@ -27,6 +27,11 @@
   min-width: 0;
   overflow-wrap: anywhere;
 }
+/* 板で開いた「メイン」の頭の右端の経過。 */
+.work-strip-lane-elapsed {
+  flex: none;
+  margin-inline-start: auto;
+}
 /* 区分（この依頼・前の依頼のレーン）。見出しは語と起点の依頼の題・時刻を1行に並べ、題は長ければ省く。 */
 .work-strip-lane-section {
   display: flex;
@@ -41,6 +46,10 @@
   min-width: 0;
   padding: 0 var(--inline-control);
 }
+.work-strip-lane-section-name {
+  flex: none;
+  white-space: nowrap;
+}
 .work-strip-lane-section-origin {
   min-width: 0;
   overflow: hidden;
@@ -49,15 +58,31 @@
 }
 /* メインの工程の1行。レーンの並びとは線で分け、狭ければ項の切れ目で折り返す。 */
 .main-line {
+  display: flex;
   flex: none;
+  flex-wrap: wrap;
+  align-items: baseline;
   margin-block-start: var(--stack-tight);
   padding: var(--stack-tight) var(--inline-control) 0;
   border-block-start: 1px solid var(--rule-quiet);
 }
+/* 項の並び以外は行を占め、経過は項の並びと同じ行の右端に置く。 */
+.main-line > * {
+  flex: 0 0 100%;
+  min-width: 0;
+}
+.main-line > .main-line-stages {
+  flex: 1 1 0;
+}
+.main-line > .main-line-elapsed {
+  flex: none;
+  margin-inline-start: auto;
+}
+/* 経過は項の名前の基線にそろえる。印は字が無いので基線の組に入れない。 */
 .main-line-stages {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
+  align-items: baseline;
   gap: 0 var(--inline-control);
   margin: 0;
   padding: 0;
@@ -65,19 +90,23 @@
 }
 .main-line-item {
   display: inline-flex;
-  align-items: center;
+  align-items: baseline;
   gap: var(--inline-control);
   min-width: 0;
 }
 .main-line-stage {
   display: inline-flex;
-  align-items: center;
+  align-items: baseline;
   gap: var(--inline-tight);
   box-sizing: border-box;
   inline-size: auto;
   min-width: 0;
   min-block-size: 24px;
+  padding-block: var(--stack-tight);
   border-radius: var(--radius-sm);
+}
+.main-line-stage > [data-state] {
+  align-self: center;
 }
 button.main-line-stage {
   padding-inline: var(--inline-tight);

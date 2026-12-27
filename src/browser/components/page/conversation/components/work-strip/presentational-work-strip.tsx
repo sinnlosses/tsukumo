@@ -3,10 +3,8 @@
 //
 // `aria-live` は付けない。
 
-import type { ReactElement, Ref, RefObject } from "react"
+import type { ReactElement, Ref } from "react"
 
-import { CurrentWorkList } from "../../../../../features/current-work/current-work-list.tsx"
-import type { CurrentWork } from "../../../../../features/current-work/use-current-work.ts"
 import { Badge } from "../../../../ui/badge/badge.tsx"
 import { BottomSheet } from "../../../../ui/bottom-sheet/bottom-sheet.tsx"
 import { Button } from "../../../../ui/button/button.tsx"
@@ -20,9 +18,10 @@ import type { WorkStripNow } from "./hooks/use-work-strip-now.ts"
 import type { WorkStripPhaseDetail } from "./hooks/use-work-strip-phase-detail.ts"
 import type { WorkStripSegmentsModel } from "./hooks/use-work-strip-segment-list.ts"
 import type { WorkStripStepsPop } from "./hooks/use-work-strip-steps-pop.ts"
+import type { WorkStripStepsSheet } from "./hooks/use-work-strip-steps-sheet.ts"
 import type { WorkStripModel } from "./hooks/use-work-strip.ts"
 import { SegmentTrack } from "./segment-track.tsx"
-import { StepsList, WorkStripPhaseTimes } from "./steps-list.tsx"
+import { StepsList } from "./steps-list.tsx"
 import { StripRowSet } from "./strip-row-set.tsx"
 import styles from "./work-strip.module.css"
 
@@ -38,17 +37,10 @@ const FAILED_AGENT_LABEL = "失敗したエージェントがある"
 /** 「手順」の口の字。 */
 const STEPS_TOGGLE_LABEL = "手順"
 
-/**
- * 「手順」の口の開き先。広い画面は帯の下に重なる面（`popover`）、狭い画面は下から上がる板と「いまの作業」の一覧（`sheet`）。
- * `sheet` の `boundaryRef` は帯の箱に結び、その外を押すと板を閉じる。
- */
+/** 「手順」の口の開き先。広い画面は帯の下に重なる面（`popover`）、狭い画面は下から上がる板（`sheet`）。 */
 export type WorkStripStepsOpener =
   | { readonly kind: "popover"; readonly pop: WorkStripStepsPop }
-  | {
-      readonly kind: "sheet"
-      readonly work: CurrentWork
-      readonly boundaryRef: RefObject<HTMLElement | null>
-    }
+  | ({ readonly kind: "sheet" } & WorkStripStepsSheet)
 
 export function PresentationalWorkStrip(props: {
   readonly strip: WorkStripModel
@@ -71,7 +63,6 @@ export function PresentationalWorkStrip(props: {
       data-result={strip.result}
       data-steps-opener={stepsOpener.kind}
       data-lanes={strip.lanePick.kind === "lanes" ? "true" : undefined}
-      ref={stepsOpener.kind === "sheet" ? stepsOpener.boundaryRef : undefined}
     >
       <StripRowSet
         face={stripFaceOf({
@@ -110,14 +101,19 @@ export function PresentationalWorkStrip(props: {
             className=""
           >
             {strip.steps.list.kind === "open" && (
-              <StepsList id={STEPS_ID} steps={strip.steps} landing={strip.steps.list.landing} />
+              <StepsList
+                id={STEPS_ID}
+                steps={strip.steps}
+                landing={strip.steps.list.landing}
+                placement="popover"
+              />
             )}
           </Popover>
         </>
       ) : (
         <StepsSheet
           steps={strip.steps}
-          work={stepsOpener.work}
+          sheet={stepsOpener}
           countsPhases={strip.lanePick.kind === "lanes"}
         />
       )}
@@ -137,29 +133,30 @@ function isInLaneTabs(target: Element): boolean {
   return target.closest(`.${styles["work-strip-lane-tab-list"]}`) !== null
 }
 
-/** 狭い画面の「手順」の口と、押すと下から上がる板の中の「いまの作業」の一覧。`countsPhases` は板の頭にレーンの数の札を出す。 */
+/** 狭い画面の「手順」の口と、押すと下から上がる板の中の依頼の手順。`countsPhases` は板の頭にレーンの数の札を出す。 */
 function StepsSheet(props: {
   readonly steps: WorkStripSteps
-  readonly work: CurrentWork
+  readonly sheet: WorkStripStepsSheet
   readonly countsPhases: boolean
 }): ReactElement {
-  const { work } = props
-  // 預け先はここで分解して受ける（`work.toggleRef` の形のまま `ref` に渡すと `react(refs)` が落ちる）。
-  const { toggleRef } = work
+  // 預け先はここで分解して受ける（`sheet.toggleRef` の形のまま `ref` に渡すと `react(refs)` が落ちる）。
+  const { toggleRef, onClose, onGoToInquiry } = props.sheet
+  const { list } = props.steps
+  const open = list.kind === "open"
   return (
     <>
       <StepsToggle
         steps={props.steps}
-        open={work.open}
+        open={open}
         iconOnly
         toggleRef={toggleRef}
-        onToggle={work.onToggle}
+        onToggle={props.steps.onToggle}
       />
       <BottomSheet
-        open={work.open}
+        open={open}
         contentKey="steps"
         ariaLabel={STEPS_LABEL}
-        onClose={work.onClose}
+        onClose={onClose}
         header={
           <>
             <Text
@@ -180,8 +177,14 @@ function StepsSheet(props: {
         }
         footer={{ kind: "none" }}
       >
-        <CurrentWorkList id={STEPS_ID} work={work} className={styles["work-strip-sheet-list"]} />
-        <WorkStripPhaseTimes phaseTimes={props.steps.phaseTimes} />
+        {list.kind === "open" && (
+          <StepsList
+            id={STEPS_ID}
+            steps={{ ...props.steps, inquiry: { kind: "offered", press: onGoToInquiry } }}
+            landing={list.landing}
+            placement="sheet"
+          />
+        )}
       </BottomSheet>
     </>
   )

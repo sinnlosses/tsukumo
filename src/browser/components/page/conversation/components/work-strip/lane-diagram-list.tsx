@@ -3,9 +3,9 @@
 import type { ReactElement } from "react"
 
 import type { LaneTaskId } from "../../../../../../shared/session/lane.ts"
-import { LANE_STATUS_LOOK } from "../../../../../domain/lane-view.ts"
 import { RowButton } from "../../../../ui/row-button/row-button.tsx"
 import { Text } from "../../../../ui/text/text.tsx"
+import { LANE_STATUS_LOOK } from "../../domain/lane-view.ts"
 import { MAIN_SHEET, type SheetOwner } from "../../stores/work-strip-step-list.ts"
 import type {
   WorkStripLaneDiagrams,
@@ -26,6 +26,8 @@ type OnOpen = (taskId: LaneTaskId, owner: SheetOwner) => void
 export function LaneDiagrams(props: {
   readonly diagrams: WorkStripLaneDiagrams
   readonly steps: WorkStripSteps
+  /** 開いた「メイン」の頭の右端に依頼全体の経過を出すか（「メインの工程」の行が無いとき）。 */
+  readonly showsElapsed: boolean
   readonly onOpen: OnOpen
 }): ReactElement {
   const { sections } = props.diagrams
@@ -36,6 +38,7 @@ export function LaneDiagrams(props: {
         key={rowOf(entry).taskId}
         entry={entry}
         steps={props.steps}
+        showsElapsed={props.showsElapsed}
         idChars={idChars}
         onOpen={props.onOpen}
       />
@@ -59,7 +62,13 @@ export function LaneDiagrams(props: {
             data-section={section.head.kind}
           >
             <span className={styles["work-strip-lane-section-head"]}>
-              <Text element="span" size="label" tone="ink" weight="semibold" className="">
+              <Text
+                element="span"
+                size="label"
+                tone="ink"
+                weight="semibold"
+                className={styles["work-strip-lane-section-name"]}
+              >
                 {section.head.heading}
               </Text>
               {origin !== "" && (
@@ -89,6 +98,7 @@ function rowOf(entry: WorkStripSectionEntry): LaneRowModel {
 function SectionEntry(props: {
   readonly entry: WorkStripSectionEntry
   readonly steps: WorkStripSteps
+  readonly showsElapsed: boolean
   readonly idChars: number
   readonly onOpen: OnOpen
 }): ReactElement {
@@ -97,7 +107,14 @@ function SectionEntry(props: {
   const main = entry.kind === "main"
   const { view } = main ? entry : entry.lane
   if (view.kind === "open") {
-    return <OpenLane row={row} sheet={view.sheet} steps={props.steps} />
+    return (
+      <OpenLane
+        row={row}
+        sheet={view.sheet}
+        steps={props.steps}
+        elapsedLabel={main && props.showsElapsed ? props.steps.elapsedLabel : ""}
+      />
+    )
   }
   const name = `${row.taskId} ${row.title}`
   return (
@@ -126,6 +143,8 @@ function OpenLane(props: {
   readonly row: LaneRowModel
   readonly sheet: ProcessSheet
   readonly steps: WorkStripSteps
+  /** 頭の右端の経過。出さないときは空。 */
+  readonly elapsedLabel: string
 }): ReactElement {
   const { row } = props
   return (
@@ -154,6 +173,17 @@ function OpenLane(props: {
         >
           {row.title}
         </Text>
+        {props.elapsedLabel !== "" && (
+          <Text
+            element="span"
+            size="label"
+            tone="ink-quiet"
+            weight="normal"
+            className={styles["work-strip-lane-elapsed"]}
+          >
+            {props.elapsedLabel}
+          </Text>
+        )}
       </span>
       <ProcessSheetBoard sheet={props.sheet} steps={props.steps} />
     </section>

@@ -3,6 +3,7 @@
 import { type ReactElement, useId } from "react"
 
 import { useTabStopGroup } from "../../../../../domain/use-tab-stop-group.ts"
+import { Button } from "../../../../ui/button/button.tsx"
 import { Collapsible } from "../../../../ui/collapsible/collapsible.tsx"
 import { CheckIcon, CloseIcon, ReturnIcon } from "../../../../ui/icon/icon.tsx"
 import { RowButton } from "../../../../ui/row-button/row-button.tsx"
@@ -100,6 +101,23 @@ export function ProcessSheetBoard(props: {
       )}
       {loose !== undefined && <LooseSteps loose={loose} onExpandHand={steps.onExpandHand} />}
     </>
+  )
+}
+
+/** 答え待ちのフェーズから、お伺いのカードへ移る口。 */
+export function GoToInquiry(props: { readonly press: () => void }): ReactElement {
+  return (
+    <Button
+      variant="ghost"
+      size="label"
+      pressed="none"
+      disabled={false}
+      disclosure={{ kind: "none" }}
+      className=""
+      onClick={props.press}
+    >
+      お伺いへ
+    </Button>
   )
 }
 
@@ -265,6 +283,11 @@ function StageBody(props: {
           label={hand.kind === "agent" ? hand.name : stage.name}
           onExpand={steps.onExpandHand}
         />
+      )}
+      {stage.state === "asking" && steps.inquiry.kind === "offered" && (
+        <div>
+          <GoToInquiry press={steps.inquiry.press} />
+        </div>
       )}
     </div>
   )

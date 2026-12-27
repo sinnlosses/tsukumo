@@ -16,6 +16,12 @@
   font-weight: 400;
   line-height: 1.5;
 }
+/* 狭い画面の板の中では、高さの上限・内側の転がし・左右の余白を板の本体に任せる。 */
+.work-strip-steps[data-placement="sheet"] {
+  max-block-size: none;
+  padding-inline: 0;
+  overflow-y: visible;
+}
 /* 根はキーを受けるだけで押せる部品ではないので輪は出さず、キーで操作しているあいだだけ見えている上端に帯を出す。 */
 .work-strip-steps:focus {
   outline: none;
@@ -61,4 +67,7 @@
   inset-inline: calc(-1 * var(--gutter-region));
   block-size: 3px;
   background: var(--accent);
+}
+.work-strip-steps[data-placement="sheet"]:focus-visible > .work-strip-steps-head::before {
+  inset-inline: 0;
 }

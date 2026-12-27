@@ -28,27 +28,21 @@ import { MainLineRow } from "./main-line.tsx"
 import { ProcessSheetBoard } from "./process-sheet.tsx"
 import styles from "./work-strip.module.css"
 
-export function WorkStripPhaseTimes(props: { readonly phaseTimes: PhaseTimesView }): ReactNode {
-  if (props.phaseTimes.kind !== "times") return undefined
-  return (
-    <div className={clsx(detailBlockClassName, styles["work-strip-phase-times"])}>
-      <div className={phaseTimesClassName("phase-times")}>
-        <PhaseTimeSummary view={props.phaseTimes} />
-      </div>
-    </div>
-  )
-}
+/** 中身を置く器。広い画面の重なる面か、狭い画面の板。 */
+export type StepsPlacement = "popover" | "sheet"
 
 /**
  * 押すと開く依頼の全体の詳細。
  * 失敗した手順を指して開いたときは、その行へ連れてくる。
+ * 板（`placement="sheet"`）ではキー操作の案内を出さず、レーンのある依頼の経過を工程表の側に出す。
  */
 export function StepsList(props: {
   readonly id: string
   readonly steps: WorkStripSteps
   readonly landing: StepsLanding
+  readonly placement: StepsPlacement
 }): ReactElement {
-  const { steps } = props
+  const { steps, placement } = props
   const { diagrams } = steps
   const sheet = openSheetOf(diagrams)
   const { listRef, rememberRow, rememberStageMove } = useStepsLanding(
@@ -99,6 +93,7 @@ export function StepsList(props: {
       aria-label="依頼の手順"
       tabIndex={-1}
       className={styles["work-strip-steps"]}
+      data-placement={placement}
       onKeyDown={(event) => {
         applyStepsKey(event, steps, () => {
           rememberStageMove("key")
@@ -113,6 +108,7 @@ export function StepsList(props: {
           <LaneDiagrams
             diagrams={diagrams}
             steps={pressed}
+            showsElapsed={placement === "sheet" && diagrams.mainLine === undefined}
             onOpen={(taskId, owner) => {
               rememberRow(taskId)
               landOnList(() => {
@@ -125,15 +121,32 @@ export function StepsList(props: {
             }}
           />
           {diagrams.mainLine !== undefined && (
-            <MainLineRow line={diagrams.mainLine} steps={pressed} />
+            <MainLineRow
+              line={diagrams.mainLine}
+              steps={pressed}
+              showsElapsed={placement === "sheet"}
+            />
           )}
         </>
       )}
-      <CurrentWorkBackground list={steps.backgroundList} runningMark="still" />
+      <CurrentWorkBackground list={steps.backgroundList} />
       <WorkStripPhaseTimes phaseTimes={steps.phaseTimes} />
-      <p className={styles["work-strip-steps-keys"]}>
-        <KeyHint keys={stepsKeyHintOf(diagrams)} />
-      </p>
+      {placement === "popover" && (
+        <p className={styles["work-strip-steps-keys"]}>
+          <KeyHint keys={stepsKeyHintOf(diagrams)} />
+        </p>
+      )}
+    </div>
+  )
+}
+
+function WorkStripPhaseTimes(props: { readonly phaseTimes: PhaseTimesView }): ReactNode {
+  if (props.phaseTimes.kind !== "times") return undefined
+  return (
+    <div className={clsx(detailBlockClassName, styles["work-strip-phase-times"])}>
+      <div className={phaseTimesClassName("phase-times")}>
+        <PhaseTimeSummary view={props.phaseTimes} />
+      </div>
     </div>
   )
 }

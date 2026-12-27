@@ -14,8 +14,8 @@ import {
   MERGED_HEADING,
   stoppedHeadingOf,
 } from "../../../../../../../shared/session/work-strip-status.ts"
-import type { LaneView } from "../../../../../../domain/lane-view.ts"
-import { LANE_STATUS_LOOK } from "../../../../../../domain/lane-view.ts"
+import type { LaneView } from "../../../domain/lane-view.ts"
+import { LANE_STATUS_LOOK } from "../../../domain/lane-view.ts"
 import { MAIN_ROW_ID } from "./lane-section.ts"
 
 /**

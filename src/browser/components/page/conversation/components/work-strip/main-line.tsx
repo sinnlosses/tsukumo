@@ -7,15 +7,18 @@ import { Text } from "../../../../ui/text/text.tsx"
 import type { MainLine, MainLineStage } from "./domain/main-line.ts"
 import type { WorkStripSteps } from "./domain/work-strip-step-list.ts"
 import { StageHandBody } from "./process-sheet-hand.tsx"
-import { LooseSteps, NAME_LOOK, StageMark } from "./process-sheet.tsx"
+import { GoToInquiry, LooseSteps, NAME_LOOK, StageMark } from "./process-sheet.tsx"
 import styles from "./work-strip.module.css"
 
 export function MainLineRow(props: {
   readonly line: MainLine
   readonly steps: WorkStripSteps
+  /** 行の右端に依頼全体の経過を出すか。 */
+  readonly showsElapsed: boolean
 }): ReactElement {
   const { line, steps } = props
   const opened = line.stages.find((stage) => stage.open)
+  const asking = line.stages.some((stage) => stage.state === "asking")
   return (
     <section aria-label="メインの工程" className={styles["main-line"]}>
       <ol className={styles["main-line-stages"]}>
@@ -54,6 +57,22 @@ export function MainLineRow(props: {
           </li>
         ))}
       </ol>
+      {props.showsElapsed && steps.elapsedLabel !== "" && (
+        <Text
+          element="span"
+          size="label"
+          tone="ink-quiet"
+          weight="normal"
+          className={styles["main-line-elapsed"]}
+        >
+          {steps.elapsedLabel}
+        </Text>
+      )}
+      {asking && steps.inquiry.kind === "offered" && (
+        <div>
+          <GoToInquiry press={steps.inquiry.press} />
+        </div>
+      )}
       {opened?.hand !== undefined && (
         <div className={styles["main-line-hand"]}>
           <StageHandBody hand={opened.hand} label={opened.name} onExpand={steps.onExpandHand} />

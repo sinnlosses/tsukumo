@@ -3,9 +3,9 @@
 import type { ReactElement, Ref } from "react"
 
 import type { LaneTaskId } from "../../../../../../shared/session/lane.ts"
-import { LANE_STATUS_LOOK } from "../../../../../domain/lane-view.ts"
 import { useTabStopGroup } from "../../../../../domain/use-tab-stop-group.ts"
 import { Text } from "../../../../ui/text/text.tsx"
+import { LANE_STATUS_LOOK } from "../../domain/lane-view.ts"
 import { MAIN_ROW_ID } from "./domain/lane-section.ts"
 import { type LaneTab, sendOrderOf } from "./domain/lane-tab.ts"
 import type { StripFace } from "./domain/strip-face.ts"

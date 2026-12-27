@@ -6,11 +6,7 @@ import type { ModelEffortSupport } from "../../../../../../../shared/session/ses
 import type { LatestWorkPlan } from "../../../../../../../shared/session/work-plan.ts"
 import { workSegmentsOf } from "../../../../../../../shared/session/work-segment.ts"
 import type { WorkflowRun } from "../../../../../../../shared/session/workflow-run.ts"
-import {
-  laneCountedUntilOf,
-  laneMeasuredOf,
-  type LaneView,
-} from "../../../../../../domain/lane-view.ts"
+import { laneCountedUntilOf, laneMeasuredOf, type LaneView } from "../../../domain/lane-view.ts"
 import { phaseRecapsOf } from "../../../domain/phase-recap.ts"
 import type { SheetOwner } from "../../../stores/work-strip-step-list.ts"
 import { type LaneRowModel, laneRowOf, mainRowOf } from "./lane-row.ts"

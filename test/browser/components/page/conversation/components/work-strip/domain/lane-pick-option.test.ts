@@ -4,8 +4,8 @@ import {
   type LanePickModel,
   lanePickModelOf,
 } from "../../../../../../../../src/browser/components/page/conversation/components/work-strip/domain/lane-pick-option.ts"
+import type { LaneView } from "../../../../../../../../src/browser/components/page/conversation/domain/lane-view.ts"
 import { shownLaneOf } from "../../../../../../../../src/browser/components/page/conversation/domain/shown-lane.ts"
-import type { LaneView } from "../../../../../../../../src/browser/domain/lane-view.ts"
 import type { LaneStatus } from "../../../../../../../../src/shared/session/lane.ts"
 import { EMPTY_WORK_PLAN_TRAIL } from "../../../../../../../../src/shared/session/work-plan-trail.ts"
 import { checkedLaneTaskId, LANE_PLAN, laneOf } from "../../../../../../../fixture/lane.ts"

@@ -1,6 +1,6 @@
-// フェーズの行の右端に出す所要の字。「手順」の詳細のフェーズの行と、狭い画面のレーンのフェーズの行が同じ書き方で読む。
+// フェーズの行の右端に出す所要の字。
 
-import { formatMeasured, type MeasuredTime } from "../../shared/utils/elapsed-time.ts"
+import { formatMeasured, type MeasuredTime } from "../../../../../shared/utils/elapsed-time.ts"
 
 /** 済んだフェーズは所要、今のフェーズは「〜」を添えた経過。まだ始まっていない・飛ばした・測れなかったフェーズは空。 */
 export function phaseDurationTextOf(phase: {

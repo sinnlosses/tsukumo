@@ -433,6 +433,20 @@ describe("processSheetOf の手元", () => {
     })
   })
 
+  it("走っているエージェントが複数いる行の手元は、最後に始まったもの", () => {
+    const runs = [
+      runOf("wf-1", [
+        agent(0, "実装", { ...RUNNING, startedAt: 1 }),
+        agent(1, "実装", { ...RUNNING, startedAt: 5 }),
+        agent(2, "実装", { ...RUNNING, startedAt: 3 }),
+      ]),
+    ]
+
+    expect(sheetOf({ plan: planOf(["実装"], 0), runs }).stages[0]?.body?.hand).toMatchObject({
+      owner: { run: "wf-1", index: 1 },
+    })
+  })
+
   it("エージェントの手順の対象のファイルパスは、その手順の作業ディレクトリからの相対パスで出す", () => {
     const agentSteps = [
       {

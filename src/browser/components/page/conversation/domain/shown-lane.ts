@@ -4,8 +4,8 @@ import { hasAtLeast, map } from "remeda"
 
 import type { LatestWorkPlan } from "../../../../../shared/session/work-plan.ts"
 import type { WorkflowStep } from "../../../../../shared/session/workflow-step.ts"
-import { LANE_STATUS_LOOK, type LaneView } from "../../../../domain/lane-view.ts"
 import type { LanePick } from "../stores/lane-pick.ts"
+import { LANE_STATUS_LOOK, type LaneView } from "./lane-view.ts"
 import {
   laneActivitySourceOf,
   newestSteppedRunOf,

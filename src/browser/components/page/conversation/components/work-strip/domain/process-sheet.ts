@@ -13,9 +13,9 @@ import {
   type MeasuredTime,
   totalOf,
 } from "../../../../../../../shared/utils/elapsed-time.ts"
-import { handOwnerOf } from "../../../../../../domain/lane-phase.ts"
-import { phaseDurationTextOf } from "../../../../../../domain/phase-duration-text.ts"
 import type { CurrentWorkStepGroup } from "../../../../../../features/current-work/current-work-step.ts"
+import { handOwnerOf } from "../../../domain/lane-phase.ts"
+import { phaseDurationTextOf } from "../../../domain/phase-duration-text.ts"
 import type { PhaseRecap } from "../../../domain/phase-recap.ts"
 import { type AgentBand, bandGroupsOf, limitedBandsOf, type OthersBand } from "./band-group.ts"
 import {

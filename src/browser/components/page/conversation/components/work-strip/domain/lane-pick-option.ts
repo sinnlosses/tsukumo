@@ -1,7 +1,7 @@
 // ピルの上段のレーンのタブと、「ほか」から開く一覧の行の中身。
 
 import type { LatestWorkPlan } from "../../../../../../../shared/session/work-plan.ts"
-import { LANE_STATUS_LOOK, type LaneView } from "../../../../../../domain/lane-view.ts"
+import { LANE_STATUS_LOOK, type LaneView } from "../../../domain/lane-view.ts"
 import type { ShownLane } from "../../../domain/shown-lane.ts"
 import { type LaneRowModel, laneRowOf, mainRowOf } from "./lane-row.ts"
 import { type LaneSectionHead, laneSectionsOf } from "./lane-section.ts"

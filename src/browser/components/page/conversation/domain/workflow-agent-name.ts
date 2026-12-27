@@ -1,6 +1,6 @@
-// ワークフロースクリプトのエージェントの名札。広い画面の工程表と狭い画面の手順の一覧が同じ語で呼ぶ。
+// ワークフロースクリプトのエージェントの名札。
 
-import type { WorkflowAgent } from "../../shared/session/workflow-step.ts"
+import type { WorkflowAgent } from "../../../../../shared/session/workflow-step.ts"
 
 /** 名札。`label`、無ければ種類の短い名、それも無ければ「エージェント n」。 */
 export function workflowAgentNameOf(

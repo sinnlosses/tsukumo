@@ -39,7 +39,7 @@ export function PhaseDetailBody(props: { readonly detail: PhaseDetail }): ReactE
       {detail.groups.length > 0 && (
         <div className={styles["work-strip-phase-pop-steps"]}>
           {detail.groups.map((group) => (
-            <CurrentWorkStepGroup key={group.key} group={group} runningMark="still" />
+            <CurrentWorkStepGroup key={group.key} group={group} />
           ))}
         </div>
       )}

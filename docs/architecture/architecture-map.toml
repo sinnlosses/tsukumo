@@ -870,9 +870,9 @@ links = { adr = ["docs/architecture/adr/0120-auto-memory-viewer-in-sidebar-tab.m
 [[boxes.children]]
 id = "browser/current-work"
 title = "いまの作業"
-summary = "いま進んでいる作業のフェーズとバックグラウンドタスクを描く"
+summary = "いまの作業の状態の語と、手順の行・バックグラウンドタスクを扱う"
 purpose = "進行の表示は複数の領域が置くので、画面に属さない機能にして共有する"
-overview = "進行中のフェーズの一覧、フェーズのグループ、バックグラウンドで動く作業を描く。値の算出はこの機能の中の状態が受け持つ。"
+overview = "状態の語と印を決め、依頼の手順の行のグループと、バックグラウンドで動く作業を描く。"
 paths = ["src/browser/features/current-work/**"]
 links = { adr = [
   "docs/architecture/adr/0070-work-strip-pill-with-now-and-segments.md",

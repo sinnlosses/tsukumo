@@ -1,8 +1,9 @@
-import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react"
 import { afterEach, describe, expect, it, vi } from "vitest"
 
 import { WorkStrip } from "../../../../../../../src/browser/components/page/conversation/components/work-strip/work-strip.tsx"
 import { useWorkStripSteps } from "../../../../../../../src/browser/components/page/conversation/stores/work-strip-step-list.ts"
+import { useInquiryJump } from "../../../../../../../src/browser/stores/inquiry-jump.ts"
 import type { SessionEvent } from "../../../../../../../src/shared/session/session-event.ts"
 import { reportEvent } from "../../../../../../fixture/report-event.ts"
 import { requestEvent } from "../../../../../../fixture/session-event.ts"
@@ -598,5 +599,43 @@ describe("WorkStrip（狭い画面の板）", () => {
     renderSheet()
 
     expect(screen.queryByRole("button", { name: /架空のフェーズ/ })).toBeNull()
+  })
+
+  it("答え待ちでは今のフェーズの中の「お伺いへ」を押すと板を閉じて答えのカードへ送り、キーの案内は出さない", () => {
+    putSession(
+      stateAfter([
+        REQUEST,
+        plan(0),
+        bashStarted("toolu_ask"),
+        {
+          kind: "pending-changed",
+          pending: [
+            {
+              kind: "permission",
+              id: "toolu_ask",
+              toolName: "Bash",
+              input: { command: "架空のコマンド" },
+            },
+          ],
+        },
+      ]),
+    )
+    render(<WorkStrip stepsOpener="sheet" />)
+    const toggle = screen.getByRole("button", { name: "手順" })
+    fireEvent.click(toggle)
+    const sheet = screen.getByRole("dialog", { name: "依頼の手順" })
+    expect(sheet.querySelector("kbd")).toBeNull()
+
+    const goToInquiry = within(sheet).getByRole("button", { name: "お伺いへ" })
+    expect(goToInquiry.closest("[data-stage-state]")?.getAttribute("data-stage-state")).toBe(
+      "asking",
+    )
+    const signal = useInquiryJump.getState().jump.signal
+    act(() => {
+      fireEvent.click(goToInquiry)
+    })
+
+    expect(toggle.getAttribute("aria-expanded")).toBe("false")
+    expect(useInquiryJump.getState().jump).toEqual({ signal: signal + 1, focus: false })
   })
 })

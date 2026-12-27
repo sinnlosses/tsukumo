@@ -2,9 +2,9 @@
 
 import type { ReactElement } from "react"
 
-import type { WorkflowDiagramBoxState } from "../../../../../domain/workflow-box-state.ts"
 import { CheckIcon } from "../../../../ui/icon/icon.tsx"
 import type { TextTone } from "../../../../ui/text/text.tsx"
+import type { WorkflowDiagramBoxState } from "../../domain/workflow-box-state.ts"
 import type { BandTail } from "./domain/band-group.ts"
 import styles from "./work-strip.module.css"
 

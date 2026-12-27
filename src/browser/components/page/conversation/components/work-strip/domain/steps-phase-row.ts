@@ -1,8 +1,8 @@
 // 区間のフェーズの詳細の材料。フェーズごとの所要の字と、そのフェーズで始まった手順の群を引けるようにする。
 
 import type { WorkStripSegment } from "../../../../../../../shared/session/work-segment.ts"
-import { phaseDurationTextOf } from "../../../../../../domain/phase-duration-text.ts"
 import type { CurrentWorkStepGroup } from "../../../../../../features/current-work/current-work-step.ts"
+import { phaseDurationTextOf } from "../../../domain/phase-duration-text.ts"
 import type { PhaseRecap } from "../../../domain/phase-recap.ts"
 
 /** フェーズ1つ。`groups` の小見出しは、フェーズの名前を詳細の頭が持つので外してある。 */

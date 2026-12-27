@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest"
 
 import { laneStopReasonOf } from "../../../../../../../../src/browser/components/page/conversation/components/work-strip/domain/lane-stop-reason.ts"
-import type { LaneView } from "../../../../../../../../src/browser/domain/lane-view.ts"
+import type { LaneView } from "../../../../../../../../src/browser/components/page/conversation/domain/lane-view.ts"
 import type { LaneStatus } from "../../../../../../../../src/shared/session/lane.ts"
 import { EMPTY_WORK_PLAN_TRAIL } from "../../../../../../../../src/shared/session/work-plan-trail.ts"
 import type { WorkflowRun } from "../../../../../../../../src/shared/session/workflow-run.ts"

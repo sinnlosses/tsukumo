@@ -10,7 +10,6 @@ import {
 import { workSegmentsOf } from "../../../../../../../shared/session/work-segment.ts"
 import type { WorkStripMark } from "../../../../../../../shared/session/work-strip-mark.ts"
 import type { WorkStripResult } from "../../../../../../../shared/session/work-strip-status.ts"
-import { LANE_STATUS_LOOK } from "../../../../../../domain/lane-view.ts"
 import { finalPhaseTimesOf } from "../../../../../../domain/main-view/main-view-report-body.ts"
 import type { PhaseTimesView } from "../../../../../../domain/report/report-phase-time.ts"
 import { useNowWhile } from "../../../../../../stores/clock.ts"
@@ -21,6 +20,7 @@ import {
   useReadingSection,
 } from "../../../../../../stores/reading-section.ts"
 import { useSession } from "../../../../../../stores/session.ts"
+import { LANE_STATUS_LOOK } from "../../../domain/lane-view.ts"
 import { type PhaseRecap, phaseRecapsOf } from "../../../domain/phase-recap.ts"
 import { mainRowShownOf, type ShownLane } from "../../../domain/shown-lane.ts"
 import { useLanePick } from "../../../stores/lane-pick.ts"

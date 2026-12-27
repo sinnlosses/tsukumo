@@ -1,7 +1,7 @@
 // レーンの並びの下に置く「メインの工程」の1行。メインの工程表の行の名前・状態・手元だけを読む。
 
 import type { WorkStripSegment } from "../../../../../../../shared/session/work-segment.ts"
-import { LANE_STATUS_LOOK, type LaneView } from "../../../../../../domain/lane-view.ts"
+import { LANE_STATUS_LOOK, type LaneView } from "../../../domain/lane-view.ts"
 import type { MainHand } from "./process-sheet-hand.ts"
 import { type ProcessSheet, hasFailedStep, type StageState } from "./process-sheet.ts"
 

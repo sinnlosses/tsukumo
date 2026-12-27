@@ -1,4 +1,4 @@
-// 「依頼の手順」（帯の「いまの作業」の札を押すと開く一覧）を、確定した記録（`SessionRecord`）から導く。
+// 「依頼の手順」を、確定した記録（`SessionRecord`）から導く。
 
 import {
   currentLaneWorkPlans,

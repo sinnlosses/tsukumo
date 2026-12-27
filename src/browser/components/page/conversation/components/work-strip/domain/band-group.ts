@@ -9,12 +9,12 @@ import type {
 } from "../../../../../../../shared/session/workflow-run.ts"
 import type { WorkflowAgentStopReason } from "../../../../../../../shared/session/workflow-step.ts"
 import { formatElapsed } from "../../../../../../../shared/utils/elapsed-time.ts"
-import { workflowAgentNameOf } from "../../../../../../domain/workflow-agent-name.ts"
+import { modelDisplayNameOf } from "../../../../../../features/run-setting/model-label.ts"
+import { workflowAgentNameOf } from "../../../domain/workflow-agent-name.ts"
 import {
   type WorkflowDiagramBoxState,
   workflowBoxStateOf,
-} from "../../../../../../domain/workflow-box-state.ts"
-import { modelDisplayNameOf } from "../../../../../../features/run-setting/model-label.ts"
+} from "../../../domain/workflow-box-state.ts"
 import { agentEdgesOf } from "./workflow-diagram-edge.ts"
 
 /** 帯の末尾の語の材料。`sentBack` は差し戻した済みの帯。`running` の `elapsed` は始まってからの経過。 */

@@ -1,8 +1,8 @@
 // 進み具合のプログレスバーに出すレーンを読む口。プログレスバー・狭い画面のいまの行が同じ1本を読む。
 
-import { laneViewsOf } from "../../../../domain/lane-view.ts"
 import { useCurrentTurnSteps } from "../../../../stores/current-turn-step-list.ts"
 import { useSession } from "../../../../stores/session.ts"
+import { laneViewsOf } from "../domain/lane-view.ts"
 import { mainRowShownOf, type ShownLane, shownLaneOf } from "../domain/shown-lane.ts"
 import { useLanePick } from "../stores/lane-pick.ts"
 import { useMainViewContent } from "../stores/main-view-content.ts"

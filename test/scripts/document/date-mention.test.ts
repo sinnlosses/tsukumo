@@ -15,7 +15,7 @@ const OTHER_DATE = ["2026", "09", "01"].join("-")
 // 日付の行が減ったら `pnpm run format` が値を下げる。増やす変更は通らない。
 const FROZEN_DATE_LINE_COUNTS = {
   "architecture/display": 2,
-  "architecture/screen-design": 7,
+  "architecture/screen-design": 6,
   "architecture/testing": 2,
   requirements: 1,
 } as const satisfies Record<string, number>

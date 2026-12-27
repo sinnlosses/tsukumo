@@ -19,7 +19,7 @@ import { LATEST_CONVERSATION_HREF } from "../../../../stores/screen.tsx"
 import { useSession } from "../../../../stores/session.ts"
 import { useTurnSelection } from "../../../../stores/turn-selection.ts"
 
-/** 状態の印。作業中と振り返り中は回る輪、ほかは「いまの作業」の札と同じ字。 */
+/** 状態の印。作業中と振り返り中は回る輪、ほかは「いまの作業」の印と同じ字。 */
 type PhoneHeadMark = "spinner" | "○" | "●"
 
 /** 状態の語と経過。 */

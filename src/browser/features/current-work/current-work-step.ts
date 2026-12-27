@@ -25,9 +25,6 @@ type CurrentWorkStepFailure =
   | { readonly kind: "none" }
   | { readonly kind: "failed"; readonly outputText: string; readonly inputText: string }
 
-/** 実行中の印を回すか。回る印が動くのは1画面に1か所だけにするため、置く側が決める。 */
-export type RunningMark = "spin" | "still"
-
 /**
  * 手順を始まったときのフェーズで区切った1まとまり。
  * 小見出しは群の名のタグと「2/4 フェーズの名前」で、ワークプランより前・全部のフェーズを終えたあとの手順は小見出しを持たない。
@@ -85,19 +82,6 @@ export function currentWorkStepGroups(
           ]
     })
     .toReversed()
-}
-
-/**
- * 手順1件の見出し。終わっていて所要時間が測れれば（{@link toolDuration}）末尾に添える。
- * 復元した手順は測れないので添えない。
- */
-export function currentWorkStepLabel(step: TurnStep, cwd?: string): string {
-  const summary = summarizeToolInput(step.name, step.input, "drop", cwd)
-  const base = summary === "" ? step.name : `${step.name}: ${summary}`
-  const duration = toolDuration(step)
-  return duration.kind === "known"
-    ? `${base}（${formatElapsed(Math.round(duration.milliseconds / 1000))}）`
-    : base
 }
 
 /**
@@ -176,6 +160,19 @@ function sameHeading(
   return a.kind === "phase" && b.kind === "phase"
     ? a.spanName === b.spanName && a.label === b.label
     : a.kind === b.kind
+}
+
+/**
+ * 手順1件の見出し。終わっていて所要時間が測れれば（{@link toolDuration}）末尾に添える。
+ * 復元した手順は測れないので添えない。
+ */
+function currentWorkStepLabel(step: TurnStep, cwd?: string): string {
+  const summary = summarizeToolInput(step.name, step.input, "drop", cwd)
+  const base = summary === "" ? step.name : `${step.name}: ${summary}`
+  const duration = toolDuration(step)
+  return duration.kind === "known"
+    ? `${base}（${formatElapsed(Math.round(duration.milliseconds / 1000))}）`
+    : base
 }
 
 function toStepView(step: TurnStep, cwd?: string): CurrentWorkStep {

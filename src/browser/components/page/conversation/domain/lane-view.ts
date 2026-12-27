@@ -1,21 +1,21 @@
 // 画面が描くレーン（題と状態を足したレーンのワークプラン）と、レーンの状態ごとの印・語。
-// 進み具合のプログレスバー・「手順」の詳細・狭い画面の手順の一覧が同じ導出を読む。
+// 進み具合のプログレスバーと「手順」の詳細が同じ導出を読む。
 
-import type { TaskSummaryResult } from "../../shared/repository/task-summary.ts"
-import type { BackgroundTask } from "../../shared/session-driver/background-task.ts"
+import type { TaskSummaryResult } from "../../../../../shared/repository/task-summary.ts"
+import type { BackgroundTask } from "../../../../../shared/session-driver/background-task.ts"
 import {
   laneMergedInMain,
   laneStatusOf,
   laneTitleOf,
   taskMergedIn,
-} from "../../shared/session/lane-work-plan.ts"
-import type { LaneStatus } from "../../shared/session/lane.ts"
-import { type LaneOrigin, recordTimeAt } from "../../shared/session/session-record.ts"
-import type { LatestWorkPlan } from "../../shared/session/work-plan.ts"
-import type { WorkStripMark } from "../../shared/session/work-strip-mark.ts"
-import type { WorkflowRun } from "../../shared/session/workflow-run.ts"
-import type { MeasuredTime } from "../../shared/utils/elapsed-time.ts"
-import type { CarriedTurnLane, TurnLane } from "./turn-step.ts"
+} from "../../../../../shared/session/lane-work-plan.ts"
+import type { LaneStatus } from "../../../../../shared/session/lane.ts"
+import { type LaneOrigin, recordTimeAt } from "../../../../../shared/session/session-record.ts"
+import type { LatestWorkPlan } from "../../../../../shared/session/work-plan.ts"
+import type { WorkStripMark } from "../../../../../shared/session/work-strip-mark.ts"
+import type { WorkflowRun } from "../../../../../shared/session/workflow-run.ts"
+import type { MeasuredTime } from "../../../../../shared/utils/elapsed-time.ts"
+import type { CarriedTurnLane, TurnLane } from "../../../../domain/turn-step.ts"
 import { workflowRunEndOf } from "./workflow-run-elapsed.ts"
 
 /**

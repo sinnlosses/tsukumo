@@ -39,7 +39,7 @@ export function summarizeToolInput(
 }
 
 /**
- * ツール名＋入力から、要約と同じ欄の値を切り詰めずに返す（帯の「いまの作業」の一覧の「実行中の手順の全文」に使う）。
+ * ツール名＋入力から、要約と同じ欄の値を切り詰めずに返す。
  * 入力がオブジェクトの形でない・欄が見つからないときは空文字。
  */
 export function toolInputText(toolName: string, input: unknown): string {

@@ -37,7 +37,3 @@
   width: 1em;
   height: 1em;
 }
-/* 実行中の印だけ回す（`prefers-reduced-motion: reduce` では `reduced-motion.css` の全体の規則が止める）。 */
-.current-work-step-mark-running {
-  animation: var(--spinner-animation);
-}

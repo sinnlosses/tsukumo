@@ -15,15 +15,13 @@ import styles from "./current-work-step-group.module.css"
 import type {
   CurrentWorkStep,
   CurrentWorkStepGroup as CurrentWorkStepGroupView,
-  RunningMark,
 } from "./current-work-step.ts"
 
 /** フェーズで区切った手順のまとまり。フェーズの小見出しがあれば手順の上に置く。 */
 export function CurrentWorkStepGroup(props: {
   readonly group: CurrentWorkStepGroupView
-  readonly runningMark: RunningMark
 }): ReactElement {
-  const { group, runningMark } = props
+  const { group } = props
   return (
     <>
       {group.heading.kind === "phase" && (
@@ -48,7 +46,7 @@ export function CurrentWorkStepGroup(props: {
       )}
       <List hasDividers={false} numbered={false} textSize="compact">
         {group.steps.map((step) => (
-          <CurrentWorkStepRow key={step.key} step={step} runningMark={runningMark} />
+          <CurrentWorkStepRow key={step.key} step={step} />
         ))}
       </List>
     </>
@@ -56,11 +54,8 @@ export function CurrentWorkStepGroup(props: {
 }
 
 /** 手順1件。サブエージェントの中（nested）は1段下げる。失敗は札から開いて出力と引数を読める。 */
-function CurrentWorkStepRow(props: {
-  readonly step: CurrentWorkStep
-  readonly runningMark: RunningMark
-}): ReactElement {
-  const { step, runningMark } = props
+function CurrentWorkStepRow(props: { readonly step: CurrentWorkStep }): ReactElement {
+  const { step } = props
   const classes = clsx(
     styles["current-work-step-name"],
     step.status.kind === "done" && styles["current-work-step-done"],
@@ -89,15 +84,7 @@ function CurrentWorkStepRow(props: {
   return (
     <ListItem
       mark={
-        <span
-          className={clsx(
-            styles["current-work-step-mark"],
-            step.status.kind === "running" &&
-              runningMark === "spin" &&
-              styles["current-work-step-mark-running"],
-          )}
-          aria-hidden="true"
-        >
+        <span className={styles["current-work-step-mark"]} aria-hidden="true">
           {step.status.kind === "running" ? <CircleDashedIcon /> : <CheckIcon />}
         </span>
       }

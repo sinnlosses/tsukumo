@@ -33,9 +33,7 @@ export function StageHandBody(props: {
           ))}
         </ol>
       ) : (
-        hand.groups.map((group) => (
-          <CurrentWorkStepGroup key={group.key} group={group} runningMark="still" />
-        ))
+        hand.groups.map((group) => <CurrentWorkStepGroup key={group.key} group={group} />)
       )}
       {rest.kind === "folded" && (
         <Button

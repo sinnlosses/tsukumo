@@ -4,14 +4,14 @@ import {
   laneCountedUntilOf,
   laneMeasuredOf,
   laneViewsOf,
-} from "../../../src/browser/domain/lane-view.ts"
-import type { TurnLane } from "../../../src/browser/domain/turn-step.ts"
-import type { BackgroundTask } from "../../../src/shared/session-driver/background-task.ts"
-import { EMPTY_WORK_PLAN_TRAIL } from "../../../src/shared/session/work-plan-trail.ts"
-import type { LatestWorkPlan } from "../../../src/shared/session/work-plan.ts"
-import type { WorkflowRun } from "../../../src/shared/session/workflow-run.ts"
-import { LANE_PLAN, laneOf } from "../../fixture/lane.ts"
-import { checkedTaskId } from "../../fixture/task-id.ts"
+} from "../../../../../../src/browser/components/page/conversation/domain/lane-view.ts"
+import type { TurnLane } from "../../../../../../src/browser/domain/turn-step.ts"
+import type { BackgroundTask } from "../../../../../../src/shared/session-driver/background-task.ts"
+import { EMPTY_WORK_PLAN_TRAIL } from "../../../../../../src/shared/session/work-plan-trail.ts"
+import type { LatestWorkPlan } from "../../../../../../src/shared/session/work-plan.ts"
+import type { WorkflowRun } from "../../../../../../src/shared/session/workflow-run.ts"
+import { LANE_PLAN, laneOf } from "../../../../../fixture/lane.ts"
+import { checkedTaskId } from "../../../../../fixture/task-id.ts"
 
 function turnLane(taskId: string, current: number): TurnLane {
   return {
