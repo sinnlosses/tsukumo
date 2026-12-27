@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width" />
+<title>進み具合のピルの見本の場面</title>
+<!-- 背景は今の画面（疑似セッション）の撮影からピルを抜いたもの。ピルと「手順」の面だけを上から描く。
+     ?w=1400|1024|768|390  窓の幅
+     &pill=a|b  &board=v|t|h  &scene=（strip.js の SCENES の鍵）  &open=1  &menu=1 -->
+<link rel="stylesheet" href="strip.css" />
+<style>
+  html, body { margin: 0; background: #191720; overflow: hidden; }
+  .stage { position: relative; background-repeat: no-repeat; }
+  .slot { position: absolute !important; }
+</style>
+</head>
+<body>
+<div class="stage"><div class="slot"></div></div>
+<script src="strip.js"></script>
+<script>
+  const q = new URLSearchParams(location.search)
+  const PLACE = { 1400: [900, 351.6, 56, 727.4], 1024: [768, 322.5, 56, 617.5], 768: [1024, 222.5, 56, 461.5], 390: [844, 12, 56, 233.6] }
+  const w = Number(q.get("w") ?? 1400)
+  const [h, left, top_, width] = PLACE[w]
+  const stage = document.querySelector(".stage")
+  stage.style.cssText = `width:${w}px;height:${h}px;background-image:url(bg-${w}.jpg);background-size:${w}px ${h}px`
+  const at = document.querySelector(".slot")
+  at.style.cssText = `left:${left}px;top:${top_}px;width:${width}px;--panel-max:${Math.round(h * 0.7)}px`
+  if (w === 390) at.dataset.sheet = ""
+  mountStrip(at, { pill: q.get("pill") ?? "b", board: q.get("board") ?? "v", scene: q.get("scene") ?? "solo13", open: q.get("open") === "1", menu: q.get("menu") === "1" })
+</script>
+</body>
+</html>
