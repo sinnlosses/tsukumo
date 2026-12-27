@@ -33,10 +33,6 @@ const LOCAL_CONDITIONS = {
     "browser/components/page/character/components/character-create/character-create.module.css":
       "キャラクターの作成の格子を1列に折る幅。760px に寄せると 641〜760px で2列が1列に変わる",
   },
-  "(max-width: 430px)": {
-    "browser/components/page/conversation/components/work-strip/work-strip.module.css":
-      "狭い画面の頭で使用量のカードと並ぶプログレスバーの、間隔と左の余白を詰める幅",
-  },
   "(max-width: 420px)": {
     "browser/components/page/token-usage/token-usage.module.css":
       "760px 以下で2列に折った使用量の札を、さらに1列に折る幅",
@@ -54,8 +50,6 @@ const LOCAL_CONDITIONS = {
       "頭の1段目に収まらないぶんだけ門を縮める幅。screen-nav と組",
   },
   "(max-width: 379px)": {
-    "browser/components/page/conversation/components/work-strip/work-strip.module.css":
-      "頭で使用量のカードと並ぶプログレスバーから「手順」の山形を落とす幅",
     "browser/features/run-setting/run-setting-select.module.css":
       "短い語を足した札を1行に収めるために、開く印を落とす幅",
   },

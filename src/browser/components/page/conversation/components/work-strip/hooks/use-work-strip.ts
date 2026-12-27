@@ -122,8 +122,7 @@ export function useWorkStrip(): WorkStripModel {
     return { kind: "none" }
   }
 
-  const { turnStepList, result, turn, backgroundTasks, phoneWidth, working, exchange, overview } =
-    source
+  const { turnStepList, result, turn, backgroundTasks, working, exchange, overview } = source
   const { plan } = turnStepList
   const { status } = overview
   const list: WorkStripSteps["list"] =
@@ -138,12 +137,7 @@ export function useWorkStrip(): WorkStripModel {
           selectedWorkflowAgent: opened.selectedWorkflowAgent,
         }
       : { kind: "closed" }
-  const elapsedText = elapsedTextAt(overview.elapsed.origin, now)
-  // 狭い画面は数えているあいだ「経過」の語を落とし、フェーズ名の幅を空ける（終わったあとの「所要」は残す）。
-  const elapsedLabel =
-    phoneWidth && result !== "failed" && source.counting
-      ? elapsedText
-      : `${overview.elapsed.word} ${elapsedText}`
+  const elapsedLabel = `${overview.elapsed.word} ${elapsedTextAt(overview.elapsed.origin, now)}`
   const countedUntil = turnCountedUntil(turn, backgroundTasks.length, now)
   const recaps =
     list.kind === "closed"

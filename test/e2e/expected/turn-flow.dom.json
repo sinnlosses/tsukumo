@@ -640,13 +640,6 @@
                                   "attributes": {
                                     "data-type": "supporting",
                                     "data-color": "disabled"
-                                  }
-                                },
-                                {
-                                  "tag": "span",
-                                  "attributes": {
-                                    "data-type": "supporting",
-                                    "data-color": "disabled"
                                   },
                                   "children": [
                                     "所要 0秒"

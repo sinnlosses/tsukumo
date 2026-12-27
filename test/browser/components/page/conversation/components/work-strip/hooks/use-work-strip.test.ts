@@ -428,13 +428,13 @@ describe("useWorkStrip（出す場面と出さない場面）", () => {
     expect(stripAt(state, START + 5_000)).toEqual({ kind: "none" })
   })
 
-  it("狭い画面でも帯は出し、数えているあいだは経過の語を落とす", () => {
+  it("狭い画面でも帯は出し、経過には語を付ける", () => {
     stubPhoneWidth(true)
     const state = foldTimed([[workRequest, START]])
 
     expect(stripAt(state, START + 12_000)).toMatchObject({
       kind: "working",
-      steps: { elapsedLabel: "12秒" },
+      steps: { elapsedLabel: "経過 12秒" },
     })
   })
 })

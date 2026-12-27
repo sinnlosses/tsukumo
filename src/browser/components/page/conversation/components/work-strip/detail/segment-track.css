@@ -1,0 +1,113 @@
+/* 下線。フェーズを等分した区間の並びで、帯の下端に沿う。区間ごとに押せ、押せる高さは線の上下に広げて隣と隙間なく並べる。 */
+.work-strip-segment-list {
+  position: absolute;
+  inset-inline: 14px;
+  bottom: -12px;
+  display: flex;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.work-strip-segment-list > li {
+  display: flex;
+  flex: 1;
+}
+.work-strip-segment {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  box-sizing: border-box;
+  block-size: 24px;
+  /* 下の余白で、線を押せる範囲の中央より上（帯の内側）に置く。 */
+  padding: 0 var(--space-2xs) var(--space-xs);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  cursor: pointer;
+}
+/* 押せる高さは下段に重なるので、hover は地を敷かず線の周りだけを薄く縁取る。 */
+.work-strip-segment:hover > .work-strip-segment-line {
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--ink) 16%, transparent);
+}
+.work-strip-segment:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 0;
+}
+.work-strip-segment-line {
+  position: relative;
+  flex: 1;
+  block-size: 3px;
+  overflow: hidden;
+  border-radius: var(--radius-pill);
+  background: color-mix(in srgb, var(--ink) 12%, transparent);
+}
+.work-strip-segment[data-segment-state="done"] > .work-strip-segment-line {
+  background: color-mix(in srgb, var(--accent) 62%, transparent);
+}
+.work-strip-segment[data-unseen="true"] > .work-strip-segment-line {
+  background: var(--accent);
+}
+.work-strip-segment[data-segment-state="current"] > .work-strip-segment-line,
+.work-strip-segment[data-segment-state="asking"] > .work-strip-segment-line {
+  block-size: 5px;
+  border-radius: var(--radius-pill);
+  background: color-mix(in srgb, var(--accent) 22%, transparent);
+}
+/* 働くあいだ（バックグラウンドで作業中も含む）、今の区間の中を線が始端から終端まで伸び、消えてまた始端から伸びる（2.4 秒で 1 周）。transform だけを間引かずに動かす。
+   静止画でも途中まで伸びた形に見えるよう、周期の途中から始める。 */
+.work-strip[data-work-strip="working"]:is([data-result="working"], [data-result="background"])
+  .work-strip-segment-list:not([data-settle])
+  .work-strip-segment[data-segment-state="current"]
+  > .work-strip-segment-line::after {
+  position: absolute;
+  inset: 0;
+  background: var(--accent);
+  content: "";
+  transform-origin: left center;
+  animation: work-strip-segment-fill 2.4s linear -1s infinite;
+}
+@keyframes work-strip-segment-fill {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+/* 済んだ瞬間は白く光ってから済んだ色に落ち着く。 */
+.work-strip-segment[data-landing="true"] > .work-strip-segment-line {
+  animation: work-strip-segment-land 0.6s cubic-bezier(0.16, 1, 0.3, 1);
+}
+@keyframes work-strip-segment-land {
+  from {
+    background: var(--ink);
+  }
+}
+.work-strip-segment[data-segment-state="asking"] > .work-strip-segment-line {
+  background: color-mix(in srgb, var(--state-warn) 72%, transparent);
+}
+/* 止めた・失敗の今の区間は縁だけを残す。止めたレーンを出しているあいだも同じ。 */
+.work-strip[data-result="stopped"]
+  .work-strip-segment[data-segment-state="current"]
+  > .work-strip-segment-line,
+.work-strip[data-result="failed"]
+  .work-strip-segment[data-segment-state="current"]
+  > .work-strip-segment-line,
+.work-strip-segment-list[data-settle="stopped"]
+  .work-strip-segment[data-segment-state="current"]
+  > .work-strip-segment-line {
+  background: color-mix(in srgb, var(--ink) 12%, transparent);
+  box-shadow: inset 0 0 0 1px var(--ink-quiet);
+}
+@media (prefers-reduced-motion: reduce) {
+  .work-strip[data-work-strip="working"]:is([data-result="working"], [data-result="background"])
+    .work-strip-segment-list:not([data-settle])
+    .work-strip-segment[data-segment-state="current"]
+    > .work-strip-segment-line::after {
+    animation: none;
+    transform: scaleX(0.5);
+  }
+  .work-strip-segment[data-landing="true"] > .work-strip-segment-line {
+    animation: none;
+  }
+}

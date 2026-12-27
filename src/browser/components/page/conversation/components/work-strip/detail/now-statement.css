@@ -1,0 +1,105 @@
+/* いまの手順の一文。替わり目は抜ける文と入る文を同じ1マスに重ね、上へ抜けて下から入れる（transform と opacity だけ）。
+   器は上限の幅で止まる。右の位置・経過・手順のボタンは `.work-strip` の格子の別の列なので、文の長さで動かない。
+   幅が足りないときは、添え書き → 対象の頭（3ch まで）→ 対象の最後の語の順に「…」で縮める。
+   最後の語が長い（引用符つきのコミットの件名など）ときも、器の外へはみ出さない。 */
+.work-strip-now {
+  display: grid;
+  flex: 0 1 auto;
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
+  max-inline-size: var(--work-strip-now-max);
+  overflow: clip;
+}
+.work-strip-now-sentence {
+  display: flex;
+  grid-area: 1 / 1;
+  align-items: baseline;
+  min-width: 0;
+  gap: var(--inline-control);
+  animation-duration: 0.32s;
+  animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+  animation-fill-mode: both;
+}
+.work-strip-now-sentence[data-motion="entering"] {
+  animation-name: work-strip-now-enter;
+}
+.work-strip-now-sentence[data-motion="leaving"] {
+  animation-name: work-strip-now-leave;
+}
+/* 頭は 3ch まで先に縮み（shrink 100）、そのあと最後の語が縮む。 */
+.work-strip-now-target {
+  display: flex;
+  flex: 0 1 auto;
+  min-width: 0;
+}
+.work-strip-now-target > .work-strip-now-head {
+  flex: 0 100 auto;
+  min-width: 3ch;
+}
+.work-strip-now-target > .work-strip-now-fixed {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.work-strip-now-target.is-mono {
+  font-family: var(--font-mono);
+}
+.work-strip-now-target.is-spaced {
+  column-gap: 0.6em;
+}
+.work-strip-now-kind {
+  display: inline-flex;
+  flex: none;
+  align-self: center;
+  color: var(--ink-quiet);
+}
+.work-strip-now-head {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.work-strip-now-fixed {
+  flex: none;
+  white-space: nowrap;
+}
+.work-strip-now-elapsed {
+  flex: none;
+  font-family: var(--font-mono);
+  white-space: nowrap;
+}
+.work-strip-now-aside {
+  flex: 0 100 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+@keyframes work-strip-now-enter {
+  from {
+    transform: translateY(0.45rem);
+    opacity: 0;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}
+@keyframes work-strip-now-leave {
+  from {
+    transform: none;
+    opacity: 1;
+  }
+  to {
+    transform: translateY(-0.45rem);
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .work-strip-now-sentence {
+    animation: none;
+  }
+  .work-strip-now-sentence[data-motion="leaving"] {
+    display: none;
+  }
+}

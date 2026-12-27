@@ -60,7 +60,7 @@ export type WorkStripSource =
       readonly result: WorkStripResult
       /** `result`・`segments`・`position` はここから取った値。 */
       readonly overview: Extract<WorkStripOverview, { readonly kind: "shown" }>
-      /** 縦線の右にいまの手順の一文を出すか。広い画面で、局面が work のあいだだけ。決着したレーンを出しているあいだは出さない。 */
+      /** 下段にいまの手順の一文を出すか。広い画面で、局面が work のあいだだけ。決着したレーンを出しているあいだは出さない。 */
       readonly nowStatement: boolean
       readonly pending: readonly StampedPendingAsk[]
       readonly turn: TurnProgress

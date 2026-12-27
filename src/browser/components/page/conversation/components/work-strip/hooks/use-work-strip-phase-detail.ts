@@ -29,9 +29,6 @@ const POP_WIDTH = 340
 /** 面を帯の左右の端・ビューポートの端から離す幅。 */
 const POP_EDGE_GAP = 8
 
-/** 面を帯の下端から離す幅。 */
-const POP_BELOW_GAP = 8
-
 /** 面の左上（ビューポートの座標）と幅。 */
 type PopPlace = { readonly left: number; readonly top: number; readonly width: number }
 
@@ -98,8 +95,8 @@ export function useWorkStripPhaseDetail(): WorkStripPhaseDetail {
 }
 
 /**
- * 押した区間の中央に面の中央を合わせ、帯の左右の端とビューポートの端から `POP_EDGE_GAP` の内に収める。上は帯の下端から `POP_BELOW_GAP`。
- * 面の幅は `min(POP_WIDTH, 帯の幅)`。
+ * 押した区間の中央に面の中央を合わせ、帯の左右の端とビューポートの端から `POP_EDGE_GAP` の内に収める。
+ * 上は区間の押せる範囲の下端（同じ区間をもう一度押して閉じられるように、面を重ねない）。面の幅は `min(POP_WIDTH, 帯の幅)`。
  */
 function placeOf(strip: DOMRect, button: HTMLElement): PopPlace {
   const at = button.getBoundingClientRect()
@@ -108,7 +105,7 @@ function placeOf(strip: DOMRect, button: HTMLElement): PopPlace {
   const low = Math.max(strip.left, POP_EDGE_GAP)
   const high = Math.min(strip.right, window.innerWidth - POP_EDGE_GAP) - width
   const left = Math.min(Math.max(wanted, low), Math.max(high, low))
-  return { left, top: strip.bottom + POP_BELOW_GAP, width }
+  return { left, top: at.bottom, width }
 }
 
 function popupOf(input: {

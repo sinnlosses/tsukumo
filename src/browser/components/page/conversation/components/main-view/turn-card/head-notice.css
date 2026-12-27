@@ -10,13 +10,14 @@
   line-height: 1.3;
   text-align: left;
 }
-/* 広い画面ではプログレスバーと同じ高さ 40px のカプセルにそろえる。 */
+/* 広い画面ではプログレスバーと同じ高さ 55px のピルにそろえる。 */
 @media (min-width: 761px) {
   .head-notice {
+    --head-notice-radius: 18px;
     justify-content: flex-start;
-    min-height: 40px;
+    min-height: 55px;
     padding: var(--stack-tight) var(--inline-control) var(--stack-tight) var(--inline-group);
-    border-radius: var(--radius-pill);
+    border-radius: var(--head-notice-radius);
   }
 }
 .head-notice-text {
