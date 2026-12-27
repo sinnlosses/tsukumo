@@ -235,7 +235,7 @@ describe("mainViewTurns（依頼で区切り、直近5件に絞る）", () => {
       [
         request("依頼"),
         edit("a.ts"),
-        detail("ツールの外の本文"),
+        detail("ツールの外の本文", 1),
         toolReport("一つ目", "toolu_a"),
         toolReport("二つ目", "toolu_b"),
       ],
@@ -245,7 +245,7 @@ describe("mainViewTurns（依頼で区切り、直近5件に絞る）", () => {
 
     expect(turn?.steps.map((step) => step.origin)).toEqual([
       { kind: "none" },
-      { kind: "detail", record: { kind: "detail", markdown: "ツールの外の本文" } },
+      { kind: "detail", position: 1 },
       { kind: "tool-report", toolUseId: "toolu_a" },
       { kind: "tool-report", toolUseId: "toolu_b" },
     ])

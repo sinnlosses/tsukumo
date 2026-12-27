@@ -4,6 +4,8 @@
 
 import { describe, expect, it } from "vitest"
 
+import { streamItemsOf } from "../../../src/browser/components/page/conversation/components/main-view/domain/stream-item-list.ts"
+import { conversationStreamRows } from "../../../src/browser/domain/main-view/conversation-stream.ts"
 import {
   conversationStreamRowCountOf,
   mainViewTurnsOf,
@@ -15,7 +17,7 @@ import {
   INITIAL_SESSION_STATE,
   type SessionState,
 } from "../../../src/shared/session/session-state.ts"
-import { splitIntoTurns, turnIdOf } from "../../../src/shared/session/turn.ts"
+import { splitIntoTurns } from "../../../src/shared/session/turn.ts"
 import { reportEvent } from "../../fixture/report-event.ts"
 import { requestEvent } from "../../fixture/session-event.ts"
 import {
@@ -27,6 +29,7 @@ import {
 } from "../../fixture/session-record.ts"
 import { checkedTaskId } from "../../fixture/task-id.ts"
 import { checkedToolUseId } from "../../fixture/tool-use-id.ts"
+import { plan } from "../../fixture/work-strip-event.ts"
 
 const FIXTURE_STATE: SessionState = {
   ...INITIAL_SESSION_STATE,
@@ -326,7 +329,7 @@ describe("mainViewTurnsOf（変わらないターンとステップの参照）"
   })
 })
 
-describe("mainViewTurnsOf（ステップの出どころの記録）", () => {
+describe("mainViewTurnsOf（ステップの出どころの位置）", () => {
   const exchange: readonly SessionEvent[] = [
     requestEvent(),
     { kind: "utterance", text: "架空の了解" },
@@ -335,26 +338,71 @@ describe("mainViewTurnsOf（ステップの出どころの記録）", () => {
   ]
   const foldOnto = (state: SessionState, events: readonly SessionEvent[]) =>
     events.reduce((current, event) => applySessionEvent(current, event, 0), state)
-  const originsOf = (state: SessionState) => {
-    const recordsById = new Map(
-      splitIntoTurns(state.records).map((turn) => [turnIdOf(turn), turn.records]),
-    )
-    return mainViewTurnsOf(state).flatMap((turn) =>
-      turn.steps.flatMap((step) =>
-        step.origin.kind === "detail" || step.origin.kind === "phase-summary"
-          ? [(recordsById.get(turn.id) ?? []).includes(step.origin.record)]
-          : [],
-      ),
-    )
-  }
+  const originsOf = (state: SessionState) =>
+    mainViewTurnsOf(state).map((turn) => turn.steps.map((step) => step.origin))
 
-  it("集計期間から古いやり取りが落ちても、出どころは同じ番号のやり取りの記録と同じ参照", () => {
+  it("集計期間から古いやり取りが落ちても、出どころはやり取りごとに先頭から数えた位置", () => {
     const full = foldOnto(INITIAL_SESSION_STATE, Array.from({ length: 20 }, () => exchange).flat())
     mainViewTurnsOf(full)
     const next = foldOnto(full, exchange)
 
     expect(mainViewTurnsOf(next)).toHaveLength(20)
-    expect(originsOf(next)).toEqual(Array.from({ length: 40 }, () => true))
+    expect(originsOf(next)).toEqual(
+      Array.from({ length: 20 }, () => [
+        { kind: "detail", position: 0 },
+        { kind: "detail", position: 1 },
+      ]),
+    )
+  })
+})
+
+// 会話の切り替え・再接続では、姿の全体が JSON で届いて記録の参照が全部替わる。
+// 直前に畳んだ結果の参照を引き継いでも、フェーズのまとめは記録の位置から外れない。
+describe("mainViewTurnsOf（姿の全体を受け取り直したとき）", () => {
+  const foldOnto = (state: SessionState, events: readonly SessionEvent[]) =>
+    events.reduce((current, event) => applySessionEvent(current, event, 0), state)
+  const work = (name: string): readonly SessionEvent[] => [
+    requestEvent(),
+    plan(0),
+    plan(1, `${name}のまとめ1`),
+    plan(2, `${name}のまとめ2`),
+  ]
+  const closing: readonly SessionEvent[] = [
+    reportEvent(),
+    { kind: "turn-finished", outcome: { kind: "completed" } },
+  ]
+  const received = (state: SessionState): SessionState => structuredClone(state)
+  const itemKindsOf = (state: SessionState) => {
+    const turns = mainViewTurnsOf(state)
+    return splitIntoTurns(state.records).map((segment, index) => {
+      const turn = turns[index]
+      return turn === undefined
+        ? []
+        : streamItemsOf(conversationStreamRows(segment), turn).map((item) => item.kind)
+    })
+  }
+
+  it("作業中に受け取り直しても、完了すれば中間レポートは作業の経過に畳まれる", () => {
+    const working = foldOnto(INITIAL_SESSION_STATE, work("架空の会話"))
+    mainViewTurnsOf(working)
+    const again = received(working)
+    mainViewTurnsOf(again)
+
+    expect(itemKindsOf(foldOnto(again, closing))).toEqual([["post", "fold", "body"]])
+  })
+
+  it("完了したあとに受け取り直しても、中間レポートは作業の経過に畳まれたまま", () => {
+    const finished = foldOnto(INITIAL_SESSION_STATE, [...work("架空の会話"), ...closing])
+    mainViewTurnsOf(finished)
+
+    expect(itemKindsOf(received(finished))).toEqual([["post", "fold", "body"]])
+  })
+
+  it("番号の同じやり取りを持つ別の会話へ切り替えても、中間レポートは作業の経過に畳まれる", () => {
+    mainViewTurnsOf(foldOnto(INITIAL_SESSION_STATE, [...work("架空の会話"), ...closing]))
+    const other = foldOnto(INITIAL_SESSION_STATE, [...work("別の架空の会話"), ...closing])
+
+    expect(itemKindsOf(received(other))).toEqual([["post", "fold", "body"]])
   })
 })
 

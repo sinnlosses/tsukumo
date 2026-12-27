@@ -220,7 +220,7 @@ function newStep(
  */
 function phaseShiftStep(
   id: number,
-  { record, shift, duration, lane }: Extract<StepEntry, { readonly kind: "phase-shift" }>,
+  { position, shift, duration, lane }: Extract<StepEntry, { readonly kind: "phase-shift" }>,
 ): MainViewStep {
   const step = newStep(
     id,
@@ -240,7 +240,7 @@ function phaseShiftStep(
           },
           changeSummary: NO_REPORT_CHANGE_SUMMARY,
         },
-    { kind: "phase-summary", record },
+    { kind: "phase-summary", position },
     [],
   )
   return {

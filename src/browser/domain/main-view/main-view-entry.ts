@@ -15,7 +15,7 @@ import {
 } from "../../../shared/session/work-plan-trail.ts"
 import { type LatestWorkPlan, plannedPhasesOf } from "../../../shared/session/work-plan.ts"
 import { isBlankText } from "../../../shared/utils/blank-text.ts"
-import type { MainViewEntry, MainViewReportRegions } from "./main-view-shape.ts"
+import type { MainViewEntry, MainViewReportRegions, RecordPosition } from "./main-view-shape.ts"
 import { reportRegionsFrom } from "./report-region-set.ts"
 import {
   advanceTurnContext,
@@ -32,9 +32,11 @@ import {
 export function mainViewEntries(state: SessionState): readonly MainViewEntry[] {
   const settled: MainViewEntry[] = []
   let context: TurnContext = EMPTY_TURN_CONTEXT
+  let position: RecordPosition = 0
   for (const record of state.records) {
-    settled.push(...entriesOf(record, context))
+    settled.push(...entriesOf(record, position, context))
     context = advanceTurnContext(context, record)
+    position = record.kind === "request" ? 0 : position + 1
   }
   return isBlankText(state.partialUtterance)
     ? settled
@@ -48,8 +50,8 @@ export function mainViewEntries(state: SessionState): readonly MainViewEntry[] {
       ]
 }
 
-/** 記録1件の変換が頼る、前の記録から持ち回した値（記録の参照。無ければ `none`）。 */
-type EntryDependency = SessionRecord | "none"
+/** 記録1件の変換が頼る、記録の外の値（やり取りの中の位置と、前の記録から持ち回した記録の参照。無ければ `none`）。 */
+type EntryDependency = RecordPosition | SessionRecord | "none"
 
 type RememberedEntries = {
   readonly dependencies: readonly EntryDependency[]
@@ -59,8 +61,12 @@ type RememberedEntries = {
 const ENTRIES_BY_RECORD = new WeakMap<SessionRecord, RememberedEntries>()
 
 /** 記録1件の変換。記録も頼る値も変わっていなければ、前と同じ配列（同じ参照の要素）を返す。 */
-function entriesOf(record: SessionRecord, context: TurnContext): readonly MainViewEntry[] {
-  const dependencies = dependenciesOf(record, context)
+function entriesOf(
+  record: SessionRecord,
+  position: RecordPosition,
+  context: TurnContext,
+): readonly MainViewEntry[] {
+  const dependencies = dependenciesOf(record, position, context)
   const remembered = ENTRIES_BY_RECORD.get(record)
   if (
     remembered !== undefined &&
@@ -69,17 +75,24 @@ function entriesOf(record: SessionRecord, context: TurnContext): readonly MainVi
   ) {
     return remembered.entries
   }
-  const entries = toMainViewEntries(record, context)
+  const entries = toMainViewEntries(record, position, context)
   ENTRIES_BY_RECORD.set(record, { dependencies, entries })
   return entries
 }
 
-function dependenciesOf(record: SessionRecord, context: TurnContext): readonly EntryDependency[] {
+function dependenciesOf(
+  record: SessionRecord,
+  position: RecordPosition,
+  context: TurnContext,
+): readonly EntryDependency[] {
+  if (record.kind === "detail") {
+    return [position]
+  }
   if (record.kind === "work-plan") {
-    return [context.plan]
+    return [position, context.plan]
   }
   if (record.kind === "lane-work-plan") {
-    return [context.lanes.get(record.lane.taskId)?.record ?? "none", context.plan]
+    return [position, context.lanes.get(record.lane.taskId)?.record ?? "none", context.plan]
   }
   if (record.kind === "report") {
     return [
@@ -105,7 +118,11 @@ function dependenciesOf(record: SessionRecord, context: TurnContext): readonly E
  *
  * `tool` は `toolUseId` / `nested`（突き合わせにしか使わない内部の付随情報）を落とす（メインビューの部品が見てよいのは名前・入力・結果だけ）。
  */
-function toMainViewEntries(record: SessionRecord, context: TurnContext): readonly MainViewEntry[] {
+function toMainViewEntries(
+  record: SessionRecord,
+  position: RecordPosition,
+  context: TurnContext,
+): readonly MainViewEntry[] {
   if (record.kind === "speech") {
     return record.answersAside ? [{ kind: "aside-answer", text: record.text }] : []
   }
@@ -118,7 +135,7 @@ function toMainViewEntries(record: SessionRecord, context: TurnContext): readonl
     return []
   }
   if (record.kind === "lane-work-plan") {
-    return laneShiftEntries(record, context)
+    return laneShiftEntries(record, position, context)
   }
   if (record.kind === "aside") {
     return [
@@ -140,7 +157,7 @@ function toMainViewEntries(record: SessionRecord, context: TurnContext): readonl
       label,
       record.time,
     )
-    return [{ kind: "phase-shift", record, shift, duration }]
+    return [{ kind: "phase-shift", position, shift, duration }]
   }
   if (record.kind === "request") {
     const at = recordTimeAt(record.time)
@@ -169,7 +186,7 @@ function toMainViewEntries(record: SessionRecord, context: TurnContext): readonl
     ]
   }
   if (record.kind === "detail") {
-    return [{ kind: "detail", markdown: record.markdown, origin: { kind: "detail", record } }]
+    return [{ kind: "detail", markdown: record.markdown, origin: { kind: "detail", position } }]
   }
   // `question` / `turn-failure` / `turn-interrupted` は `MainViewEntry` と同じ形なのでそのまま通す。
   if (record.kind !== "tool") {
@@ -180,6 +197,7 @@ function toMainViewEntries(record: SessionRecord, context: TurnContext): readonl
 
 function laneShiftEntries(
   record: Extract<SessionRecord, { readonly kind: "lane-work-plan" }>,
+  position: RecordPosition,
   context: TurnContext,
 ): readonly MainViewEntry[] {
   const { taskId } = record.lane
@@ -195,7 +213,7 @@ function laneShiftEntries(
   return [
     {
       kind: "phase-shift",
-      record,
+      position,
       shift,
       duration: finishedPhaseDuration(trail, shift.finished.label, record.time),
       lane: { taskId, edge: laneEdgeOf(latestWorkPlanOf(context), taskId) },

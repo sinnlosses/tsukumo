@@ -38,8 +38,7 @@ export function useMainViewTurns(): readonly MainViewTurn[] {
 /**
  * 姿1つから畳んだターン。2回目からは覚えたものを返すので、セレクタの中から呼んでよい。
  * 直前に畳んだ結果と中身の等しいターン・ステップは、直前の結果のものをそのまま返す。
- * 直前の結果はやり取りの番号で引く。
- * 添字で揃えると、集計期間から古いやり取りが落ちたときに中身の等しい別のやり取りの参照が残り、ステップの出どころの記録が流れの行の記録と食い違う。
+ * 直前の結果はやり取りの番号で引く（添字で揃えると、集計期間から古いやり取りが落ちたときに別のやり取りと比べ、変わらないターンの参照を保てない）。
  */
 export function mainViewTurnsOf(state: SessionState): readonly MainViewTurn[] {
   const remembered = TURNS_BY_STATE.get(state)

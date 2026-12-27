@@ -2,7 +2,8 @@
 // 並べる鍵は記録の位置で、時刻では並べ直さない。時刻は行の脇に出すためだけに添える。
 
 import { recordTimeAt, type SessionRecord } from "../../../shared/session/session-record.ts"
-import type { Turn } from "../../../shared/session/turn.ts"
+import type { Turn, TurnRest } from "../../../shared/session/turn.ts"
+import type { RecordPosition } from "./main-view-shape.ts"
 
 type RecordOf<K extends SessionRecord["kind"]> = Extract<SessionRecord, { readonly kind: K }>
 
@@ -36,6 +37,7 @@ export type ConversationStreamRow =
   | {
       readonly kind: "step"
       readonly record: RecordOf<"work-plan"> | RecordOf<"lane-work-plan"> | RecordOf<"detail">
+      readonly position: RecordPosition
       readonly at?: number
     }
   | { readonly kind: "question"; readonly record: RecordOf<"question"> }
@@ -53,22 +55,33 @@ export type ConversationStreamRow =
 export function conversationStreamRows(
   turn: Turn<SessionRecord>,
 ): readonly ConversationStreamRow[] {
-  const records: readonly SessionRecord[] =
-    turn.kind === "request" ? [turn.request, ...turn.records] : turn.records
   let spoken = 0
-  return records.flatMap((record) => {
-    const rows = rowOf(record, spoken)
+  const rows = turn.records.flatMap((record, position) => {
+    const row = rowOf(record, position, spoken)
     if (record.kind === "speech" || record.kind === "reaction") {
       spoken += 1
     }
-    return rows
+    return row
   })
+  return turn.kind === "request"
+    ? [
+        {
+          kind: "post",
+          origin: "request",
+          record: turn.request,
+          ...timeOf(turn.request.time),
+        },
+        ...rows,
+      ]
+    : rows
 }
 
-function rowOf(record: SessionRecord, speechIndex: number): readonly ConversationStreamRow[] {
+function rowOf(
+  record: TurnRest<SessionRecord>,
+  position: RecordPosition,
+  speechIndex: number,
+): readonly ConversationStreamRow[] {
   switch (record.kind) {
-    case "request":
-      return [{ kind: "post", origin: "request", record, ...timeOf(record.time) }]
     case "aside":
       return [{ kind: "post", origin: "aside", record, ...timeOf(record.time) }]
     case "speech":
@@ -76,9 +89,9 @@ function rowOf(record: SessionRecord, speechIndex: number): readonly Conversatio
       return [{ kind: "say", origin: record.kind, record, speechIndex, ...timeOf(record.time) }]
     case "work-plan":
     case "lane-work-plan":
-      return [{ kind: "step", record, ...timeOf(record.time) }]
+      return [{ kind: "step", record, position, ...timeOf(record.time) }]
     case "detail":
-      return [{ kind: "step", record }]
+      return [{ kind: "step", record, position }]
     case "question":
       return [{ kind: "question", record }]
     case "report":

@@ -96,10 +96,11 @@ export const request = (text: string, turnId = 0): MainViewEntry => ({
   images: [],
   documents: [],
 })
-export const detail = (markdown: string): MainViewEntry => ({
+/** `position` はやり取りの中の記録の位置。 */
+export const detail = (markdown: string, position = 0): MainViewEntry => ({
   kind: "detail",
   markdown,
-  origin: { kind: "detail", record: { kind: "detail", markdown } },
+  origin: { kind: "detail", position },
 })
 export const edit = (path: string): MainViewEntry => ({
   kind: "tool",

@@ -112,7 +112,7 @@ describe("applySessionEvent", () => {
     // メインビューにはセリフを出さない（吹き出しだけ。docs/architecture/display.md「表示」）。
     expect(mainViewEntries(view)).toEqual([
       { kind: "request", turnId: 0, text: "ダミーの依頼", images: [], documents: [], at: 0 },
-      detail("ダミーのレポート"),
+      detail("ダミーのレポート", 1),
     ])
     // `MainViewEntry` には `speech` の種類そのものが無い（型の側でも混ざらない）。
   })

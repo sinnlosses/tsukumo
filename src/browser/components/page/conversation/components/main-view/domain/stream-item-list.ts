@@ -3,7 +3,7 @@
 //
 // 本文と記録の突き合わせ:
 // - `report` は同じ `toolUseId` を持つ `origin.kind === "tool-report"` のステップ
-// - `detail`・`work-plan`・`lane-work-plan` は、行と同じ記録を出どころ（`detail`・`phase-summary`）に持つステップ
+// - `detail`・`work-plan`・`lane-work-plan` は、行と同じ記録の位置を出どころ（`detail`・`phase-summary`）に持つステップ
 // - 突き合わせの外に残った本文・質問の記録（書きかけの本文など）は、ステップの順に末尾へ並べる
 // - 失敗・中断の表示は、`turn-failure`・`turn-interrupted` の記録の位置に置く
 //
@@ -17,6 +17,7 @@ import type {
   MainViewQuestion,
   MainViewStep,
   MainViewTurn,
+  RecordPosition,
 } from "../../../../../../domain/main-view/main-view-shape.ts"
 import { progressFoldSummary, type ProgressEntry } from "./turn-arrangement.ts"
 
@@ -74,7 +75,7 @@ export function streamItemsOf(
 ): readonly StreamItem[] {
   // 同じ `toolUseId` の記録が重なっても、届いた順に1つずつ引き当てる。
   const reportBodies = new Map<string, MainViewStep[]>()
-  const recordBodies = new Map<SessionRecord, MainViewStep>()
+  const recordBodies = new Map<RecordPosition, MainViewStep>()
   const questions = new Map<string, MainViewQuestion>()
   for (const step of turn.steps) {
     if (step.body.kind === "text") {
@@ -87,7 +88,7 @@ export function streamItemsOf(
           break
         case "detail":
         case "phase-summary":
-          recordBodies.set(step.origin.record, step)
+          recordBodies.set(step.origin.position, step)
           break
         case "partial-utterance":
         case "none":
@@ -126,7 +127,7 @@ export function streamItemsOf(
         if (row.record.kind === "work-plan") {
           items.push({ kind: "plan", record: row.record })
         }
-        const step = recordBodies.get(row.record)
+        const step = recordBodies.get(row.position)
         if (step !== undefined) {
           placedSteps.add(step)
           items.push({ kind: "body", step })

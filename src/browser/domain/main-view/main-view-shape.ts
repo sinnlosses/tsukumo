@@ -14,11 +14,7 @@ import type { TurnFailure } from "../../../shared/session-driver/turn-failure.ts
 import type { LaneTaskId } from "../../../shared/session/lane.ts"
 import type { ReplyTarget } from "../../../shared/session/reply-target.ts"
 import type { SessionRemaining } from "../../../shared/session/session-digest.ts"
-import type {
-  FinishedConversation,
-  SessionRecord,
-  ToolRunStatus,
-} from "../../../shared/session/session-record.ts"
+import type { FinishedConversation, ToolRunStatus } from "../../../shared/session/session-record.ts"
 import type { PhaseShift } from "../../../shared/session/work-plan-shift.ts"
 import type { MeasuredTime } from "../../../shared/utils/elapsed-time.ts"
 import type { ReportImageSource } from "../report/report-image-source.ts"
@@ -93,7 +89,7 @@ export type MainViewEntry =
    */
   | {
       readonly kind: "phase-shift"
-      readonly record: RecordOf<"work-plan"> | RecordOf<"lane-work-plan">
+      readonly position: RecordPosition
       readonly shift: PhaseShift
       /** 終えたフェーズの所要。記録の時刻から測れなければ `unknown`。 */
       readonly duration: MeasuredTime
@@ -224,22 +220,21 @@ export function isInterimStep(step: Pick<MainViewStep, "mark">): boolean {
   return step.mark === "interim-kept" || step.mark === "interim-folded"
 }
 
+/** やり取りの中の記録の位置。依頼を除いて先頭から数える（`Turn` の `records` の添字）。 */
+export type RecordPosition = number
+
 /**
  * ステップの本文がどこから来たか。
- * `report` ツールから来たステップはその呼び出しの ID を、記録の本文とフェーズのまとめは源の記録の参照を持ち、会話の流れの行とはその参照で対応する。
+ * `report` ツールから来たステップはその呼び出しの ID を、記録の本文とフェーズのまとめは源の記録の位置（{@link RecordPosition}）を持ち、会話の流れの行とはその値で対応する。
+ * 記録の参照では対応させない（姿の全体を受け取り直すと記録の参照が替わり、前の結果を引き継いだステップと食い違う）。
  * `partial-utterance` は記録になる前の書きかけの本文、`none` は本文を持たないステップ。
  */
 export type MainViewStepOrigin =
   | { readonly kind: "tool-report"; readonly toolUseId: string }
-  | { readonly kind: "detail"; readonly record: RecordOf<"detail"> }
-  | {
-      readonly kind: "phase-summary"
-      readonly record: RecordOf<"work-plan"> | RecordOf<"lane-work-plan">
-    }
+  | { readonly kind: "detail"; readonly position: RecordPosition }
+  | { readonly kind: "phase-summary"; readonly position: RecordPosition }
   | { readonly kind: "partial-utterance" }
   | { readonly kind: "none" }
-
-type RecordOf<K extends SessionRecord["kind"]> = Extract<SessionRecord, { readonly kind: K }>
 
 /** フェーズの見出しの字（「2/4 フェーズの名前」）。無ければ `none`。 */
 export type MainViewPhaseLabel =

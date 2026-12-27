@@ -181,16 +181,7 @@ describe("streamItemsOf", () => {
 
   it("フェーズのまとめは、出どころの work_plan の記録の位置に出し、フェーズを進めない呼び直しは取らない", () => {
     const phases = ["架空のフェーズA", "架空のフェーズB", "架空のフェーズC", "架空のフェーズD"]
-    const finishing = (current: number, phaseSummary: string) => {
-      const record = workPlanRecord({ phases, current, phaseSummary })
-      if (record.kind !== "work-plan") {
-        throw new Error("work-plan の記録ではない")
-      }
-      return record
-    }
-    const finishedA = finishing(1, "まとめ1")
-    const finishedB = finishing(2, "まとめ2")
-    const phaseStep = (id: number, record: typeof finishedA) =>
+    const phaseStep = (id: number, position: number) =>
       step({
         id,
         body: {
@@ -206,21 +197,21 @@ describe("streamItemsOf", () => {
           },
           changeSummary: { kind: "none" },
         },
-        origin: { kind: "phase-summary", record },
+        origin: { kind: "phase-summary", position },
       })
     const items = streamItemsOf(
       rowsOf([
         requestRecord(),
         workPlanRecord({ phases, current: 0 }),
         speechRecord({ text: "フェーズAのセリフ" }),
-        finishedA,
+        workPlanRecord({ phases, current: 1, phaseSummary: "まとめ1" }),
         speechRecord({ text: "フェーズBのセリフ" }),
         workPlanRecord({ phases, current: 1 }),
         speechRecord({ text: "フェーズBの続き" }),
-        finishedB,
+        workPlanRecord({ phases, current: 2, phaseSummary: "まとめ2" }),
         speechRecord({ text: "フェーズCのセリフ" }),
       ]),
-      turn([phaseStep(1, finishedA), phaseStep(2, finishedB)]),
+      turn([phaseStep(1, 2), phaseStep(2, 6)]),
     )
 
     expect(
