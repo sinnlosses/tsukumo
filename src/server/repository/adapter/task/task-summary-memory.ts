@@ -28,7 +28,6 @@ const taskLocationSchema = z.discriminatedUnion("kind", [
 const taskStatusSchema = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("known"), status: z.enum(TASK_STATUSES) }),
   z.object({ kind: z.literal("other"), raw: z.string() }),
-  z.object({ kind: z.literal("none") }),
 ])
 
 // JSON は `undefined` の欄を落とすので、`undefined` を持てる欄は欠けていてもよいものとして読む。

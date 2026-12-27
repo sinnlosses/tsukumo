@@ -11,7 +11,7 @@ import type {
   TaskSummaryItem,
   TaskSummaryResult,
 } from "../../../../src/shared/repository/task-summary.ts"
-import { fakeTaskItem, knownTaskSummary, taskStatusOfWord } from "../../../fixture/session-state.ts"
+import { fakeTaskItem, knownTaskSummary } from "../../../fixture/session-state.ts"
 
 /**
  * サイドバーの区画と同じ組み合わせ（探す欄と一覧が1つの状態を共有する）に、会話の画面に置くサイドシートを並べる。
@@ -65,7 +65,7 @@ export function known(items: readonly TaskSummaryItem[]): TaskSummaryResult {
 export const TASKS: readonly TaskSummaryItem[] = [
   fakeTaskItem("X-001", { summary: "架空のタスク1" }),
   fakeTaskItem("X-002", { summary: "架空のタスク2", status: "done" }),
-  { ...fakeTaskItem("X-003", { summary: "架空のタスク3" }), status: taskStatusOfWord(undefined) },
+  fakeTaskItem("X-003", { summary: "架空のタスク3", status: "archived" }),
   fakeTaskItem("X-004", { summary: "架空のタスク4", status: "doing" }),
 ]
 

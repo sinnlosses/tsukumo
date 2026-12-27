@@ -6,7 +6,7 @@ import { TaskState } from "../../../../src/browser/features/task-board/component
 import { boardEntries } from "../../../../src/browser/features/task-board/domain/task-board-content.ts"
 import { useTaskBoardRequest } from "../../../../src/browser/stores/task-board-request.ts"
 import type { TaskSummaryItem } from "../../../../src/shared/repository/task-summary.ts"
-import { fakeTaskItem, taskStatusOfWord } from "../../../fixture/session-state.ts"
+import { fakeTaskItem } from "../../../fixture/session-state.ts"
 import { stubPhoneWidth } from "../../phone-width.ts"
 import {
   known,
@@ -39,15 +39,11 @@ describe("taskList", () => {
     expect(screen.getByText("タスクが無い")).toBeDefined()
   })
 
-  it.each([
-    { status: "todo", hasMark: true },
-    { status: undefined, hasMark: false },
-  ])("status が $status の行は印を出すのが $hasMark", (expected) => {
-    const items = [{ ...taskOf("X-010", "todo"), status: taskStatusOfWord(expected.status) }]
-    render(<TaskList tasks={known(items)} />)
+  it("todo の行は印を出す", () => {
+    render(<TaskList tasks={known([taskOf("X-010", "todo")])} />)
 
     const item = screen.getByRole("listitem")
-    expect(item.querySelector("[title] svg") !== null).toBe(expected.hasMark)
+    expect(item.querySelector("[title] svg")).not.toBeNull()
   })
 
   it.each([

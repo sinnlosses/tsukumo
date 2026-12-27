@@ -21,14 +21,12 @@ export type TaskStatus = (typeof TASK_STATUSES)[number]
  * タスクの状態。
  * - `known`: 語彙（{@link TaskStatus}）の中の状態
  * - `other`: 読み元の語が語彙に無い。読み元の語を `raw` のまま持つ
- * - `none`: 状態を持たない課題
  */
 export type TaskSummaryStatus =
   | { readonly kind: "known"; readonly status: TaskStatus }
   | { readonly kind: "other"; readonly raw: string }
-  | { readonly kind: "none" }
 
-/** タスクの状態が `status` か。語彙の外（`other`・`none`）はどの `status` でもない。 */
+/** タスクの状態が `status` か。語彙の外（`other`）はどの `status` でもない。 */
 export function hasTaskStatus(
   task: { readonly status: TaskSummaryStatus },
   status: TaskStatus,

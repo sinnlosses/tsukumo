@@ -4,7 +4,7 @@
 import { statSync } from "node:fs"
 import { basename, join } from "node:path"
 
-import { unique } from "remeda"
+import { isDefined, unique } from "remeda"
 
 import {
   type CharacterDefinition,
@@ -244,8 +244,4 @@ function modifiedAtMs(path: string): number | undefined {
     // 読めないファイルは更新時刻なしとして扱う
     return undefined
   }
-}
-
-function isDefined<T>(value?: T): value is T {
-  return value !== undefined
 }

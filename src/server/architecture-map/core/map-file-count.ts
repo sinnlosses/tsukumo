@@ -7,8 +7,5 @@ export function fileCountOf(
   files: readonly string[],
   matches: GlobMatches,
 ): number {
-  if (globs.length === 0) {
-    return 0
-  }
   return files.filter((file) => globs.some((glob) => matches(file, glob))).length
 }

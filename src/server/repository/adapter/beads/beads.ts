@@ -20,6 +20,7 @@ import {
   TASK_URGENCIES,
 } from "../../../../shared/repository/task-summary.ts"
 import { nonBlankString } from "../../../../shared/utils/non-blank-string.ts"
+import { parseJson } from "../../../../shared/utils/parse-json.ts"
 import { createServerClock } from "../../../adapter/local-time.ts"
 import { GIT_TIMEOUT_MS, MAX_OUTPUT_BYTES } from "../git.ts"
 import { createBeadsIssueMemory } from "./beads-issue-memory.ts"
@@ -210,7 +211,7 @@ const beadsIssueSchema = z.object({
 
 /** `bd list --json` の出力（課題の配列）を読み替える。配列でない・JSON でないときは `failed`。 */
 export function beadsOutcomeOf(stdout: string): BeadsOutcome {
-  const parsed = parsedJsonOf(stdout)
+  const parsed = parseJson(stdout)
   if (!Array.isArray(parsed)) {
     return { kind: "failed" }
   }
@@ -244,7 +245,7 @@ const vcStatusSchema = z.object({ commit: z.string().min(1) })
 
 /** `bd vc status --json` の出力から `commit` を取り出す。JSON でない・`commit` が無い・空なら `undefined`。 */
 function beadsStampOfVcStatus(stdout: string): string | undefined {
-  const status = vcStatusSchema.safeParse(parsedJsonOf(stdout))
+  const status = vcStatusSchema.safeParse(parseJson(stdout))
   return status.success ? status.data.commit : undefined
 }
 
@@ -254,7 +255,7 @@ const intakeIssuesSchema = z.array(
 
 /** `bd list --json` の出力に、依頼の文と作業先の両方が一致する課題があるか。 */
 function hasBeadsIntakeIssue(stdout: string, query: BeadsIntakeQuery): boolean {
-  const issues = intakeIssuesSchema.safeParse(parsedJsonOf(stdout))
+  const issues = intakeIssuesSchema.safeParse(parseJson(stdout))
   return (
     issues.success &&
     issues.data.some(
@@ -266,20 +267,10 @@ function hasBeadsIntakeIssue(stdout: string, query: BeadsIntakeQuery): boolean {
 
 /** `bd show --json` の出力（課題1件の配列）から依頼の文を取り出す。 */
 function beadsIntakeRequestOf(stdout: string): string | undefined {
-  const issues = intakeIssuesSchema.safeParse(parsedJsonOf(stdout))
+  const issues = intakeIssuesSchema.safeParse(parseJson(stdout))
   return issues.success
     ? intakeRequestTextSchema.safeParse(issues.data[0]?.metadata?.["intake_request"]).data
     : undefined
-}
-
-/** JSON として読めなければ `undefined`（JSON の値に `undefined` は無いので、読めた値と混ざらない）。 */
-function parsedJsonOf(stdout: string): unknown {
-  try {
-    return JSON.parse(stdout)
-  } catch {
-    // 読めないことは undefined で返す
-    return undefined
-  }
 }
 
 // `bd list` は `-n 0` を付けないと50件で打ち切る。`--all` を付けないと閉じた課題を出さない。

@@ -32,9 +32,8 @@ describe("taskViewOf の状態の印", () => {
     expect(mark?.role).toBe(role)
   })
 
-  it("語彙の外の状態と状態の無い課題は印を出さない", () => {
+  it("語彙の外の状態の課題は印を出さない", () => {
     expect(markOf(fakeTaskItem("a-1", { status: "blocked" }))).toBeUndefined()
-    expect(markOf({ ...fakeTaskItem("a-1"), status: { kind: "none" } })).toBeUndefined()
   })
 })
 

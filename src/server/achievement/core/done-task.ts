@@ -1,4 +1,4 @@
-// 終えたタスクの、2つの時刻のあいだの差とタスクの節目を数える判断だけを持つ。
+// 終えたタスクの、タスクの節目を数える判断だけを持つ。
 // ファイル I/O も外のコマンドも触らない純関数。
 // 数え方の規則の正典は `docs/requirements.md`「成果の振り返り」。
 //
@@ -9,18 +9,8 @@ import { sortBy } from "remeda"
 import type { AchievementMilestone } from "../../../shared/achievement/achievement.ts"
 import type { DoneTask } from "../../../shared/repository/task-summary.ts"
 
-/** {@link doneTasksSince} が返す1件。 */
+/** その日に終えたタスクの1件。 */
 export type TaskSummaryDiffItem = { readonly id: string; readonly summary: string }
-
-/**
- * 2つの時点の終えたタスクの差を取る。前の時点には無かった ID だけを、後の時点の順のまま返す。
- */
-export function doneTasksSince(
-  today: ReadonlyMap<string, string>,
-  yesterday: ReadonlyMap<string, string>,
-): readonly TaskSummaryDiffItem[] {
-  return [...today].flatMap(([id, summary]) => (yesterday.has(id) ? [] : [{ id, summary }]))
-}
 
 /** タスクの節目の刻み（仮）。 */
 const TASK_MILESTONE_STEP = 250

@@ -16,7 +16,6 @@ import type { TaskSummaryResult } from "../../../../shared/repository/task-summa
 import { decideTaskSummaryPoll } from "../../core/task-summary-decision.ts"
 import { createBeadsStampReader, readBeadsIssues } from "../beads/beads.ts"
 import { createTaskBeadsSource } from "./task-beads-source.ts"
-import type { TaskSource } from "./task-source.ts"
 import { readTaskSummaryMemory, writeTaskSummaryMemory } from "./task-summary-memory.ts"
 
 /**
@@ -95,7 +94,7 @@ export function watchTaskSummary(
   onFailure: (error: unknown) => void = () => {},
 ): TaskSummaryWatcher {
   const { intervalMs, ports } = options
-  const source: TaskSource = createTaskBeadsSource(cwd, {
+  const source = createTaskBeadsSource(cwd, {
     readBeadsIssues: ports.readBeadsIssues,
     readBeadsStamp: ports.createBeadsStampReader(cwd),
   })

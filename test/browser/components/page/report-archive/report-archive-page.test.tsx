@@ -82,7 +82,7 @@ const SESSION = {
       {
         id: "X-4",
         summary: "架空の見出し直し",
-        status: { kind: "none" },
+        status: { kind: "known", status: "todo" },
         dependencies: [],
         waitingFor: [],
         labels: [],

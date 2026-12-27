@@ -49,13 +49,12 @@ describe("TaskDoingCount（柱の口の進行中の件数）", () => {
     ).toBe("1")
   })
 
-  it("語彙に無い状態の語や状態の無い課題は進行中に数えない", () => {
+  it("語彙に無い状態の語の課題は進行中に数えない", () => {
     expect(
       renderCount(
         knownTaskSummary([
           taskOf("X-001", { kind: "known", status: "doing" }),
           taskOf("X-002", { kind: "other", raw: "in-progress" }),
-          taskOf("X-003", { kind: "none" }),
         ]),
       ),
     ).toBe("1")

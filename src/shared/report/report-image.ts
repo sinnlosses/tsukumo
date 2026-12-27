@@ -2,6 +2,8 @@
 //
 // 経路は `report` の呼び出しの id と、塊に書かれたままのパスの組で棚を引く鍵で、ファイルの場所を読ませる口ではない。
 
+import { decodeUriPart } from "../utils/decode-uri-part.ts"
+
 /** `GET /report-image/<toolUseId>/<path>?t=<起動トークン>` の接頭辞。 */
 export const REPORT_IMAGE_PATH_PREFIX = "/report-image/"
 
@@ -98,20 +100,11 @@ export function readReportImageRoute(
     return undefined
   }
   const toolUseId = rest.slice(0, slash)
-  const path = decodedRoutePart(rest.slice(slash + 1))
+  const path = decodeUriPart(rest.slice(slash + 1))
   if (!isPathSafeToolUseId(toolUseId) || path === undefined) {
     return undefined
   }
   return path === "" || path.length > MAX_REPORT_IMAGE_ROUTE_PATH_LENGTH
     ? undefined
     : { toolUseId, path }
-}
-
-function decodedRoutePart(encoded: string): string | undefined {
-  try {
-    return decodeURIComponent(encoded)
-  } catch {
-    // 壊れた `%` の並びは経路の一部として読めない
-    return undefined
-  }
 }

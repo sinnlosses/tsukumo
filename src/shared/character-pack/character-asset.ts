@@ -1,6 +1,7 @@
 // `/character/<pack>/<file>` で配るキャラクターの素材（立ち絵・顔・背景）の、URL の作り方と読み方・拡張子による仕分け。
 // 素材そのものは持たない。読む側・配る側・画面に載せる側が同じ経路名と同じ仕分けを見るための契約。
 
+import { decodeUriPart } from "../utils/decode-uri-part.ts"
 import { type CharacterPackName, parseCharacterPackName } from "./character-pack-name.ts"
 
 export const CHARACTER_ASSET_PATH_PREFIX = "/character/"
@@ -49,9 +50,9 @@ export function readCharacterAssetPath(rest: string): CharacterAssetLocation | u
   ) {
     return undefined
   }
-  const decodedPack = decodeSegment(packSegment)
+  const decodedPack = decodeUriPart(packSegment)
   const pack = decodedPack === undefined ? undefined : parseCharacterPackName(decodedPack)
-  const fileName = decodeSegment(fileSegment)
+  const fileName = decodeUriPart(fileSegment)
   return pack === undefined || fileName === undefined ? undefined : { pack, fileName }
 }
 
@@ -81,14 +82,4 @@ function fileExtension(fileName: string): string {
   const path = fileName.split("?")[0] ?? fileName
   const dotIndex = path.lastIndexOf(".")
   return dotIndex === -1 ? "" : path.slice(dotIndex).toLowerCase()
-}
-
-/** URL の1区間をデコードする。壊れた `%` の並びは undefined（外来の例外は受け取ったここで畳む）。 */
-function decodeSegment(segment: string): string | undefined {
-  try {
-    return decodeURIComponent(segment)
-  } catch {
-    // 壊れた `%` の並びは区間として読めない
-    return undefined
-  }
 }

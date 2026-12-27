@@ -112,13 +112,11 @@ describe("boardEntries の状態の言い方", () => {
         taskOf("X-002", { status: taskStatusOfWord("doing") }),
         taskOf("X-003", { status: taskStatusOfWord("done") }),
         taskOf("X-005", { status: taskStatusOfWord("archived") }),
-        taskOf("X-006", { status: taskStatusOfWord(undefined) }),
       ]),
     ).toEqual([
       { kind: "doing", text: "進行中" },
       { kind: "done", text: "完了" },
       { kind: "other", text: "archived" },
-      { kind: "other", text: "—" },
     ])
   })
 })

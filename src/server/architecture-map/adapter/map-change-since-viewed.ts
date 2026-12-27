@@ -11,15 +11,14 @@ import { changeFrequencyOf } from "../core/map-change-frequency.ts"
 import { boxIndexOf } from "../core/map-view.ts"
 import { readArchitectureMapFile } from "./architecture-map-file.ts"
 import type { ChangeLog } from "./architecture-map-view.ts"
+import type { ViewedBase } from "./map-viewed-base.ts"
 
 /** 基準から今の HEAD までの commit の並び。 */
 export type CommitsSinceBase = ChangeLog | { readonly kind: "not-ancestor" }
 
 /** 前回見終えた時点の記憶の口と、git の読みの口（中身は配線が渡す）。 */
 export type MapViewedPorts = {
-  readonly readBase: () =>
-    | { readonly kind: "known"; readonly commit: string }
-    | { readonly kind: "none" }
+  readonly readBase: () => ViewedBase
   readonly writeBase: (commit: string) => boolean
   readonly readHead: () => Promise<
     { readonly kind: "read"; readonly sha: string } | { readonly kind: "uncounted" }

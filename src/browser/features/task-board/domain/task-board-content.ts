@@ -79,9 +79,6 @@ const CYCLE_UNAVAILABLE_REASON = "依存が輪になっていて解けません"
 
 const TASK_BOARD_LIST_ID = "task-board-list"
 
-/** 値が無い欄に出す文字。 */
-const MISSING = "—"
-
 export function boardEntries(items: readonly TaskSummaryItem[]): readonly BoardEntry[] {
   const cyclic = cyclicTaskIds(items)
   return items.map((task) => {
@@ -328,8 +325,6 @@ function statusTextOf(status: TaskSummaryStatus): string {
       return status.status
     case "other":
       return status.raw
-    case "none":
-      return MISSING
   }
 }
 

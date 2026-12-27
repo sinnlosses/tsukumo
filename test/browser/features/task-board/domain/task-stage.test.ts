@@ -7,7 +7,7 @@ import { fakeTaskItem, taskStatusOfWord } from "../../../../fixture/session-stat
 
 // フィクスチャはすべて手で書いた架空のタスク（実物のタスクファイルは使わない）。
 
-function taskOf(id: string, status?: string, waitingFor: readonly string[] = []): TaskSummaryItem {
+function taskOf(id: string, status: string, waitingFor: readonly string[] = []): TaskSummaryItem {
   return {
     ...fakeTaskItem(id, { summary: `${id} の要約`, waitingFor }),
     status: taskStatusOfWord(status),
@@ -19,7 +19,7 @@ function stagesOf(items: readonly TaskSummaryItem[]): ReturnType<typeof stageTas
 }
 
 describe("stageTasks", () => {
-  it("6種の状態と状態なしの全件が、どれか1つの段にちょうど1回ずつ入る", () => {
+  it("6種の状態の全件が、どれか1つの段にちょうど1回ずつ入る", () => {
     const items = [
       taskOf("X-001", "doing"),
       taskOf("X-002", "todo"),
@@ -28,7 +28,6 @@ describe("stageTasks", () => {
       taskOf("X-005", "draft"),
       taskOf("X-006", "done"),
       taskOf("X-007", "mystery"),
-      taskOf("X-008"),
     ]
 
     const ids = stagesOf(items).flatMap((group) => group.entries.map((entry) => entry.task.id))

@@ -6,19 +6,21 @@ import type {
   ChangeCountGit,
   CommitListOutput,
   GitHead,
-  NameStatusOutput,
   NumstatOutput,
 } from "../core/change-count-git.ts"
 import { runGit } from "./git.ts"
 
+const NUMSTAT_OPTIONS = ["--numstat"] as const
+const NAME_STATUS_OPTIONS = ["--name-status", "--no-renames"] as const
+
 export function changeCountGitOf(cwd: string): ChangeCountGit {
   return {
     readHead: () => readHead(cwd),
-    diffNumstatSince: (head) => diffNumstatSince(cwd, head),
+    diffNumstatSince: (head) => diffSince(cwd, head, NUMSTAT_OPTIONS),
     commitsSince: (head) => commitsSince(cwd, head),
-    numstatOfCommit: (sha) => numstatOfCommit(cwd, sha),
-    nameStatusSince: (head) => nameStatusSince(cwd, head),
-    nameStatusOfCommit: (sha) => nameStatusOfCommit(cwd, sha),
+    numstatOfCommit: (sha) => showCommit(cwd, sha, NUMSTAT_OPTIONS),
+    nameStatusSince: (head) => diffSince(cwd, head, NAME_STATUS_OPTIONS),
+    nameStatusOfCommit: (sha) => showCommit(cwd, sha, NAME_STATUS_OPTIONS),
   }
 }
 
@@ -41,11 +43,15 @@ async function readHead(cwd: string): Promise<GitHead> {
 }
 
 /** 記録した HEAD がいまの HEAD の祖先のときだけ差分を出す（`--is-ancestor` は祖先でないと非0で、打てないときと同じ `failed` になる）。 */
-async function diffNumstatSince(cwd: string, head: string): Promise<NumstatOutput> {
+async function diffSince(
+  cwd: string,
+  head: string,
+  options: readonly string[],
+): Promise<NumstatOutput> {
   if (!(await isAncestorOfHead(cwd, head))) {
     return { kind: "unavailable" }
   }
-  const diff = await runGit(cwd, ["diff", "--numstat", head, "--"])
+  const diff = await runGit(cwd, ["diff", ...options, head, "--"])
   return diff.kind === "output" ? { kind: "output", text: diff.stdout } : { kind: "unavailable" }
 }
 
@@ -67,21 +73,12 @@ async function commitsSince(cwd: string, head: string): Promise<CommitListOutput
   return { kind: "output", commits }
 }
 
-async function numstatOfCommit(cwd: string, sha: string): Promise<NumstatOutput> {
-  const show = await runGit(cwd, ["show", "--numstat", "--format=", sha, "--"])
-  return show.kind === "output" ? { kind: "output", text: show.stdout } : { kind: "unavailable" }
-}
-
-async function nameStatusSince(cwd: string, head: string): Promise<NameStatusOutput> {
-  if (!(await isAncestorOfHead(cwd, head))) {
-    return { kind: "unavailable" }
-  }
-  const diff = await runGit(cwd, ["diff", "--name-status", "--no-renames", head, "--"])
-  return diff.kind === "output" ? { kind: "output", text: diff.stdout } : { kind: "unavailable" }
-}
-
-async function nameStatusOfCommit(cwd: string, sha: string): Promise<NameStatusOutput> {
-  const show = await runGit(cwd, ["show", "--name-status", "--no-renames", "--format=", sha, "--"])
+async function showCommit(
+  cwd: string,
+  sha: string,
+  options: readonly string[],
+): Promise<NumstatOutput> {
+  const show = await runGit(cwd, ["show", ...options, "--format=", sha, "--"])
   return show.kind === "output" ? { kind: "output", text: show.stdout } : { kind: "unavailable" }
 }
 

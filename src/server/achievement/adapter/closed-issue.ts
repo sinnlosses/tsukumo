@@ -6,14 +6,8 @@
 
 import { countBy } from "remeda"
 
-import {
-  achievementCalendarDateKeys,
-  type AchievementCalendar,
-} from "../../../shared/achievement/achievement-calendar.ts"
-import type {
-  DailyAchievement,
-  DiaryMaterialTask,
-} from "../../../shared/achievement/achievement.ts"
+import { achievementCalendarDateKeys } from "../../../shared/achievement/achievement-calendar.ts"
+import type { DiaryMaterialTask } from "../../../shared/achievement/achievement.ts"
 import type { DateKey } from "../../../shared/diary/date-key.ts"
 import type { DoneTask } from "../../../shared/repository/task-summary.ts"
 import {
@@ -89,8 +83,6 @@ export function createAchievementCache(
   }
 }
 
-type AchievementRead = { readonly kind: "ok"; readonly achievement: DailyAchievement }
-type AchievementCalendarRead = { readonly kind: "ok"; readonly calendar: AchievementCalendar }
 type BeadsUnavailable = { readonly kind: "unavailable" }
 
 /**
@@ -101,7 +93,7 @@ export function readAchievement(
   today: DateKey,
   cache: AchievementCache,
 ): Promise<ReadAchievementResult> {
-  return readBeadsWith<AchievementRead>(
+  return readBeadsWith<ReadAchievementResult>(
     cache,
     { kind: "ok", achievement: { kind: "unknown" } },
     (done) => ({
@@ -170,7 +162,7 @@ export function readAchievementCalendar(
   today: DateKey,
   cache: AchievementCache,
 ): Promise<ReadAchievementCalendarResult> {
-  return readBeadsWith<AchievementCalendarRead>(
+  return readBeadsWith<ReadAchievementCalendarResult>(
     cache,
     { kind: "ok", calendar: { kind: "unknown" } },
     (done) => {

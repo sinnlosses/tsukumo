@@ -5,10 +5,18 @@
 // `.beads` があって `bd` が読めないとき（`bd` が無い含む）は「不明」にする。
 // タイムアウトしたときはその回を諦める。
 
+import type { TaskSourceRead } from "../../core/task-summary-decision.ts"
 import type { BeadsIssuesReader, BeadsOutcome } from "../beads/beads-port.ts"
 import { knownTaskSummaryOfBeadsIssues } from "../beads/beads-task.ts"
 import type { BeadsStamp } from "../beads/beads.ts"
-import type { TaskSource } from "./task-source.ts"
+
+/**
+ * タスク一覧の読み元。見張り（`watchTaskSummary`）が見回りのたびに `read` を呼ぶ。
+ * 読み元は前回読んだものを自分で覚え、変わっていなければ読み直さずに `unchanged` を返してよい。
+ */
+type TaskSource = {
+  readonly read: () => Promise<TaskSourceRead>
+}
 
 export type TaskBeadsSourcePorts = {
   readonly readBeadsIssues: BeadsIssuesReader

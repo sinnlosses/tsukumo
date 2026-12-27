@@ -55,7 +55,7 @@ export function TaskItem(props: {
         onClick={props.onToggle}
       >
         <span className={styles["task-item-mark"]}>
-          {props.task.status.kind !== "none" && <TaskState state={state} display="mark" />}
+          <TaskState state={state} display="mark" />
         </span>
         <span className={styles["task-item-text"]}>
           <span className={styles["task-item-summary"]}>

@@ -9,7 +9,6 @@ import { z } from "zod"
 
 import {
   THROWAWAY_QUERY_RESULT_OUTCOMES,
-  type ThrowawayQueryFootprint,
   type ThrowawayQueryKind,
   type ThrowawayQueryRecorder,
   type ThrowawayQueryResultOutcome,
@@ -64,7 +63,7 @@ export async function* recordedMessages<M>(
     ending = { outcome: signal.aborted ? "aborted" : "threw" }
     throw error
   } finally {
-    watch.record(footprintOf(watch.kind, startedAt, watch.now() - startedAt, ending))
+    watch.record({ kind: watch.kind, startedAt, durationMs: watch.now() - startedAt, ...ending })
   }
 }
 
@@ -109,13 +108,4 @@ function resultEndingOf(message: unknown): FootprintEnding | undefined {
 
 function resultOutcomeOf(subtype: string): ThrowawayQueryResultOutcome {
   return THROWAWAY_QUERY_RESULT_OUTCOMES.find((outcome) => outcome === subtype) ?? "other"
-}
-
-function footprintOf(
-  kind: ThrowawayQueryKind,
-  startedAt: number,
-  durationMs: number,
-  ending: FootprintEnding,
-): ThrowawayQueryFootprint {
-  return { kind, startedAt, durationMs, ...ending }
 }

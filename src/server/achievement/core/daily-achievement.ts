@@ -6,7 +6,7 @@ import { sortBy } from "remeda"
 import type { DailyAchievement } from "../../../shared/achievement/achievement.ts"
 import type { DateKey } from "../../../shared/diary/date-key.ts"
 import type { DoneTask } from "../../../shared/repository/task-summary.ts"
-import { doneTasksSince, taskMilestoneOf } from "./done-task.ts"
+import { taskMilestoneOf } from "./done-task.ts"
 import { graduationsOf } from "./graduation.ts"
 
 export type DailyAchievementInput = {
@@ -26,14 +26,8 @@ export type DailyAchievementInput = {
 export function dayDoneTasksOf(
   input: Pick<DailyAchievementInput, "range" | "done">,
 ): readonly DoneTask[] {
-  const ids = new Set(
-    doneTasksSince(
-      doneTaskSummariesBefore(input.done, input.range.endEpochMilliseconds),
-      doneTaskSummariesBefore(input.done, input.range.startEpochMilliseconds),
-    ).map((task) => task.id),
-  )
   return sortBy(
-    input.done.filter((task) => ids.has(task.id)),
+    doneWithin(input),
     [(task) => task.closedAtEpochMilliseconds, "asc"],
     [(task) => task.id, "asc"],
   )
@@ -41,18 +35,12 @@ export function dayDoneTasksOf(
 
 /** 日記は日記が持つ一覧なので、`diary` は常に「まだ振り返っていない」で返し、実際の値は配線層が差し替える。 */
 export function dailyAchievementOf(input: DailyAchievementInput): DailyAchievement {
-  const doneBeforeStart = doneTaskSummariesBefore(input.done, input.range.startEpochMilliseconds)
-  const doneTasks = doneTasksSince(
-    doneTaskSummariesBefore(input.done, input.range.endEpochMilliseconds),
-    doneBeforeStart,
-  )
+  const doneInRange = doneWithin(input)
+  const doneTasks = doneInRange.map(({ id, summary }) => ({ id, summary }))
   const milestone = taskMilestoneOf(
-    input.done.filter(
-      (task) =>
-        task.closedAtEpochMilliseconds >= input.range.startEpochMilliseconds &&
-        task.closedAtEpochMilliseconds < input.range.endEpochMilliseconds,
-    ),
-    doneBeforeStart.size,
+    doneInRange,
+    input.done.filter((task) => task.closedAtEpochMilliseconds < input.range.startEpochMilliseconds)
+      .length,
   )
   return {
     kind: "known",
@@ -65,14 +53,14 @@ export function dailyAchievementOf(input: DailyAchievementInput): DailyAchieveme
   }
 }
 
-/** `beforeEpochMilliseconds` より前に終えたタスクを、タスクID → summary で（`done` の順のまま）返す。 */
-function doneTaskSummariesBefore(
-  done: readonly DoneTask[],
-  beforeEpochMilliseconds: number,
-): ReadonlyMap<string, string> {
-  return new Map(
-    done
-      .filter((task) => task.closedAtEpochMilliseconds < beforeEpochMilliseconds)
-      .map((task) => [task.id, task.summary]),
+/** `range`（開始を含み、終わりを含まない）のあいだに終えたタスクを、`done` の順のまま返す。 */
+function doneWithin({
+  range,
+  done,
+}: Pick<DailyAchievementInput, "range" | "done">): readonly DoneTask[] {
+  return done.filter(
+    (task) =>
+      task.closedAtEpochMilliseconds >= range.startEpochMilliseconds &&
+      task.closedAtEpochMilliseconds < range.endEpochMilliseconds,
   )
 }

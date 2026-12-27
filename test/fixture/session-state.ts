@@ -32,11 +32,8 @@ export function runningSession(
   return state.session
 }
 
-/** 語から {@link TaskSummaryStatus} を作る。語彙の外の語は `other`、語が無ければ `none`。 */
-export function taskStatusOfWord(word?: string): TaskSummaryStatus {
-  if (word === undefined) {
-    return { kind: "none" }
-  }
+/** 語から {@link TaskSummaryStatus} を作る。語彙の外の語は `other`。 */
+export function taskStatusOfWord(word: string): TaskSummaryStatus {
   const status = TASK_STATUSES.find((candidate) => candidate === word)
   return status === undefined ? { kind: "other", raw: word } : { kind: "known", status }
 }
