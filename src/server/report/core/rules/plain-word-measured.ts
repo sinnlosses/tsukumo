@@ -105,6 +105,14 @@ export const MEASURED_PLAIN_WORDS = [
     meaning: "対象を条件に合うものだけにすること",
   },
   {
+    kind: "coined",
+    match: "substring",
+    stage: "count",
+    spelling: "寄せる段",
+    replacement: "集約するフェーズ",
+    meaning: "処理や記述を1か所へまとめて移す、計画の1フェーズ",
+  },
+  {
     ...WAGO_VERB,
     spelling: "寄せる",
     pattern: /寄せ/gu,

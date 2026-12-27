@@ -103,6 +103,10 @@ describe("照合の順", () => {
     expect(measuredWordSpellingsInSpeech("使用量の札を表示")).toEqual([])
   })
 
+  it("計測の段階の複合語の綴りに当たった箇所は、短い綴りに数えない", () => {
+    expect(measuredWordSpellingsInSpeech("寄せる段の確認")).toEqual(["寄せる段"])
+  })
+
   it("コードと引用の中は見ない", () => {
     expect(measuredWordSpellingsInSpeech("`札` を表示\n\n> 段を確認")).toEqual([])
   })
