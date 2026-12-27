@@ -453,6 +453,7 @@ describe("最終レポートの写し", () => {
       )
       const hrefs = [...copy.querySelectorAll("a[href^='#']")].map((a) => a.getAttribute("href"))
       expect(hrefs).toEqual(rowIds.map((id) => `#${id}`))
+      expect(copy.querySelectorAll("a[href^='https://']")).toHaveLength(rowIds.length)
       expect(copy.querySelector('section[aria-label="出典"] li a')?.getAttribute("href")).toMatch(
         /^https:/,
       )
