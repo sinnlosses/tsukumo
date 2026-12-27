@@ -1,9 +1,10 @@
 // A2UI の基本カタログから取る 6 部品（配置・選択・区切り）の JSON Schema。
-// `@a2ui/web_core` の基本カタログの公開物を、次の 3 点だけ変えて写している。
+// `@a2ui/web_core` の基本カタログの公開物を、次の 4 点だけ変えて写している。
 // 共有層は `@a2ui/*` を読めないので定数で持ち、公開物との一致はブラウザ側のテストが確かめる。
 // - 共通型の参照を絶対 URL から相対の `common_types.json#` にする
 // - 部品直下の `DynamicString`・`DynamicStringList` を、リテラルと `{path}` だけの定義に替える
 // - `ChoicePicker` の `Checkable`（関数を要する `checks`）の参照を外す
+// - `Tabs` の題を字だけにする（受理の形 `BASIC_PART_SCHEMAS` に合わせる）
 
 import { z } from "zod"
 
@@ -161,7 +162,7 @@ export const BASIC_PARTS = {
             items: {
               type: "object",
               properties: {
-                title: { description: "The tab title.", $ref: "#/$defs/LiteralOrPathString" },
+                title: { description: "The tab title.", type: "string" },
                 child: {
                   $ref: "common_types.json#/$defs/ComponentId",
                   description: "The ID of the child component.",

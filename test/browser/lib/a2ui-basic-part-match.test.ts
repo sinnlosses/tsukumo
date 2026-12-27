@@ -29,7 +29,7 @@ function isRecord(node: Json): node is { readonly [key: string]: Json } {
   return typeof node === "object" && node !== null && !Array.isArray(node)
 }
 
-/** 公開物の部品に、定数側の 3 つの取り決め（相対参照・動的な値の絞り・`Checkable` の除去）を当てる。 */
+/** 公開物の部品に、定数側の 4 つの取り決め（相対参照・動的な値の絞り・`Checkable` の除去・`title` を字だけにする）を当てる。 */
 function narrowed(node: Json): Json {
   if (Array.isArray(node)) {
     return node
@@ -40,11 +40,21 @@ function narrowed(node: Json): Json {
     return Object.fromEntries(
       Object.entries(node).map(([key, value]) => [
         key,
-        key === "$ref" && typeof value === "string" ? narrowedRef(value) : narrowed(value),
+        key === "$ref" && typeof value === "string"
+          ? narrowedRef(value)
+          : key === "title" && isRecord(value)
+            ? literalTitle(value)
+            : narrowed(value),
       ]),
     )
   }
   return node
+}
+
+/** 題の欄（6 部品では `Tabs` の題だけ）の参照を、字だけの型に替える。 */
+function literalTitle(title: { readonly [key: string]: Json }): Json {
+  const { $ref, ...rest } = title
+  return $ref === `${COMMON_TYPES}/$defs/DynamicString` ? { ...rest, type: "string" } : title
 }
 
 function narrowedRef(ref: string): string {
@@ -83,7 +93,7 @@ describe("基本カタログの 6 部品の定数", () => {
     }
   })
 
-  it("公開物に 3 つの取り決めを当てた値と一致する", () => {
+  it("公開物に 4 つの取り決めを当てた値と一致する", () => {
     for (const name of PART_NAMES) {
       const expected = narrowed(published.components[name] ?? null)
       expect(differencesOf(expected, BASIC_PARTS[name]), name).toEqual([])
