@@ -100,11 +100,23 @@ export function replaceTable(
   columns: TableRow,
   rows: readonly TableRow[],
 ): string {
-  return replaceTableLines(text, heading, () => [
+  const lines = text.split("\n")
+  const range = findTableRange(lines, heading)
+  if (range === undefined) {
+    return text
+  }
+  return [
+    ...lines.slice(0, range.start),
     renderRow(columns),
     renderRow(columns.map(() => "---")),
     ...rows.map(renderRow),
-  ])
+    ...lines.slice(range.end),
+  ].join("\n")
+}
+
+/** 行の並びを保ったまま、コードブロックの中の行を空にする。 */
+export function withoutFences(text: string): string[] {
+  return text.replace(/^```[\s\S]*?^```$/gmu, (block) => block.replace(/[^\n]/gu, "")).split("\n")
 }
 
 function describeChild(text: string): string {
@@ -161,21 +173,6 @@ function withoutSectionIndex(text: string): string {
   return [...lines.slice(0, start), ...lines.slice(next)].join("\n")
 }
 
-function replaceTableLines(
-  text: string,
-  heading: string,
-  render: (tableLines: readonly string[]) => readonly string[],
-): string {
-  const lines = text.split("\n")
-  const range = findTableRange(lines, heading)
-  if (range === undefined) {
-    return text
-  }
-  return [...lines.slice(0, range.start), ...render(range.lines), ...lines.slice(range.end)].join(
-    "\n",
-  )
-}
-
 function sortByFileName<T extends { readonly fileName: string }>(files: readonly T[]): T[] {
   return files.toSorted((a, b) => (a.fileName < b.fileName ? -1 : a.fileName > b.fileName ? 1 : 0))
 }
@@ -186,11 +183,6 @@ function isSectionIndexHeading(line: string): boolean {
 
 function isHeading(line: string): boolean {
   return /^#{1,6} /u.test(line)
-}
-
-/** 行の並びを保ったまま、コードブロックの中の行を空にする。 */
-function withoutFences(text: string): string[] {
-  return text.replace(/^```[\s\S]*?^```$/gmu, (block) => block.replace(/[^\n]/gu, "")).split("\n")
 }
 
 function trimTrailingBlankLines(lines: readonly string[]): string[] {

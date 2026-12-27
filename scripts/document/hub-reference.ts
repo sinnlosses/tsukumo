@@ -5,6 +5,8 @@
 // 1段」を破るものとみなす。既存の該当は書いているファイルごとの件数で凍結し、
 // 新しく足した参照（件数が増えたファイル）だけを落とす。貼り替えて減らしたら、一覧も減らす。
 
+import { countBy } from "remeda"
+
 import type { SectionReference } from "./section-reference.ts"
 
 /**
@@ -30,9 +32,5 @@ export function findHubReferences(
 
 /** 書いているファイルごとの参照の件数。 */
 export function countBySource(references: readonly SectionReference[]): Record<string, number> {
-  const counts: Record<string, number> = {}
-  for (const { sourcePath } of references) {
-    counts[sourcePath] = (counts[sourcePath] ?? 0) + 1
-  }
-  return counts
+  return countBy(references, ({ sourcePath }) => sourcePath)
 }

@@ -1,5 +1,6 @@
 // 用語集の「英語識別子（予定）」の識別子が src/ に入ったとき、項目の見出しを「英語識別子」（確定）へ上げる純粋関数。
 
+import { escapeRegExp } from "../../src/shared/utils/escape-regexp.ts"
 import type { SourceTable } from "../shared/source-table.ts"
 
 const PLANNED_HEAD = /^- \*\*英語識別子（予定）\*\*: (.*)$/u
@@ -66,10 +67,6 @@ export function continuationOf(lines: readonly string[], headIndex: number): rea
   const rest = lines.slice(headIndex + 1)
   const end = rest.findIndex((next) => !CONTINUATION.test(next))
   return end === -1 ? rest : rest.slice(0, end)
-}
-
-function escapeRegExp(text: string): string {
-  return text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")
 }
 
 function plannedWordsAt(lines: readonly string[], index: number): readonly string[] {

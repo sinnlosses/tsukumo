@@ -3,7 +3,7 @@
 //
 // 拾わないのは3つ。日付入りのファイル名（拡張子で終わる語）・日付入りのパス（ディレクトリ名を含む）と、「…」で引いた節名の中の日付。
 
-import { unique } from "remeda"
+import { countBy, unique } from "remeda"
 
 /** 日付を含む行1件。 */
 export type DateMention = {
@@ -46,12 +46,7 @@ export function rangeOf(sourcePath: string): string {
 
 /** 範囲ごとの行数。 */
 export function countByRange(mentions: readonly DateMention[]): Record<string, number> {
-  const counts: Record<string, number> = {}
-  for (const mention of mentions) {
-    const range = rangeOf(mention.sourcePath)
-    counts[range] = (counts[range] ?? 0) + 1
-  }
-  return counts
+  return countBy(mentions, ({ sourcePath }) => rangeOf(sourcePath))
 }
 
 /** 凍結した一覧と実際の行数を照らし、増えた分を説明する行にする（減った分は整形が一覧を下げる）。 */

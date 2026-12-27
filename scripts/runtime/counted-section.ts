@@ -14,9 +14,6 @@ export function countedSection(
   const countingNames = Object.entries<ReportRejectionMode>(REPORT_REJECTION_MODES)
     .filter(([, mode]) => mode === "count")
     .map(([reason]) => reason)
-  if (countingNames.length === 0 && countedRecords.length === 0) {
-    return "数えるだけの条 × 回数: 数えるだけの条は無い"
-  }
   return table(
     `数えるだけの条 × 回数（割合は受け付けた \`report\` ${String(acceptedCount)}回に対する）`,
     countingNames,

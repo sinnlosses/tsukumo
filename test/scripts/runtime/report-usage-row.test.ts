@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest"
 
 import {
   countedSchema,
-  hasComparisonOrImageOf,
   PAST_BLOCK_FIELDS,
   PAST_BLOCK_KINDS,
   recordSchema,
@@ -10,7 +9,6 @@ import {
   speechCountSchema,
   speechRejectionSchema,
 } from "../../../scripts/runtime/report-usage-row.ts"
-import { modifiedWithoutVisualSection } from "../../../scripts/runtime/report-usage-section.ts"
 import { REPORT_USAGE_FORMAT_VERSION } from "../../../src/server/report/core/usage/report-usage-record.ts"
 
 describe("集計が読む記録の形", () => {
@@ -32,10 +30,6 @@ describe("集計が読む記録の形", () => {
     unknownBlockCount: 0,
     listStyles: [],
     mermaidKinds: [],
-    componentNames: ["Section", "Markdown"],
-    markdownNotationKinds: ["quote"],
-    hasModifiedFiles: false,
-    hasComparisonOrImage: false,
     forTask: false,
     hasFigure: false,
     readImageWithoutImageBlock: false,
@@ -54,29 +48,12 @@ describe("集計が読む記録の形", () => {
     inheritedFields: [],
   }
 
-  it("hasModifiedFiles の欄が無い現行の版の行を読め、modified ありには数えない", () => {
-    const { hasModifiedFiles: _dropped, ...rest } = acceptedRow
-    const current = recordSchema.safeParse({ v: REPORT_USAGE_FORMAT_VERSION, ...rest })
-
-    expect(current.success).toBe(true)
-    expect(current.success && modifiedWithoutVisualSection([current.data])).toMatch(
-      /modified あり\s+0 /,
-    )
-  })
-
-  it("版24の行(部品の名前の欄がある)は読め、版23の行は読まない", () => {
+  it("現行の版の行は読め、版23の行は読まない", () => {
     const current = recordSchema.safeParse({ v: REPORT_USAGE_FORMAT_VERSION, ...acceptedRow })
     const old = recordSchema.safeParse({ v: 23, ...acceptedRow })
 
     expect(current.success).toBe(true)
-    expect(current.success && current.data.componentNames).toEqual(["Section", "Markdown"])
     expect(old.success).toBe(false)
-  })
-
-  it("つまみと式の数の欄が無い行は 0 と読む", () => {
-    const old = recordSchema.safeParse({ v: 26, ...acceptedRow })
-
-    expect(old.success && [old.data.parameterCount, old.data.expressionPropCount]).toEqual([0, 0])
   })
 
   it.each([24, 25, 26, 27, 28])(
@@ -124,18 +101,15 @@ describe("集計が読む記録の形", () => {
     expect(current.success && current.data.measuredWordSpellings).toEqual(["確かめる", "札"])
   })
 
-  it("版24までの行の旧い欄の名前（hasBeforeAfterOrImage）と塊の種類（beforeAfter）も、別の名前のまま読める", () => {
-    const { hasComparisonOrImage: _renamed, ...rest } = acceptedRow
+  it("版24までの行の塊の種類（beforeAfter）と欄（beforeAfterRegion）も、別の名前のまま読める", () => {
     const past = recordSchema.safeParse({
       v: 24,
-      ...rest,
-      hasBeforeAfterOrImage: true,
+      ...acceptedRow,
       blockKinds: ["beforeAfter"],
       blockFields: ["beforeAfterRegion"],
     })
 
     expect(past.success).toBe(true)
-    expect(past.success && hasComparisonOrImageOf(past.data)).toBe(true)
     expect(past.success && past.data.blockKinds).toEqual(["beforeAfter"])
     expect(PAST_BLOCK_KINDS).toEqual(["beforeAfter"])
     expect(PAST_BLOCK_FIELDS).toEqual(["beforeAfterRegion"])

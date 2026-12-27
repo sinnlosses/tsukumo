@@ -1,5 +1,5 @@
 // `report` の塊の使われ方（`~/.tsukumo/report-usage/<YYYY-MM-DD>.jsonl`）を集計し、
-// 「塊の種類 × レポート数」「塊の欄 × レポート数」「modified のファイルがあるのに前後図も画像も無いレポート」
+// 「塊の種類 × レポート数」「塊の欄 × レポート数」
 // 「段1の図を含むレポート」「画像を読んだのに image が無いレポート」「`figure` の種類 × レポート数」「`none` の理由 × レポート数」
 // 「報告の種類 × レポート数」「種類ごとに必須の塊が無い割合」「報告のパターン × レポート数」「報告のパターン × 報告の種類」
 // 「逃げ道の中の記法 × レポート数」「差し戻しの種類 × 回数」「セリフの語彙の差し戻し × 回数」を割合つきで出す。
@@ -42,7 +42,6 @@ import {
   howToVerifySection,
   imageOversightSection,
   keyFiguresSection,
-  modifiedWithoutVisualSection,
   shortTableSection,
 } from "./report-usage-section.ts"
 import { sectionBlockSection } from "./section-block-section.ts"
@@ -110,8 +109,6 @@ process.stdout.write(
     (record) => record.blockFields,
   ),
 )
-process.stdout.write("\n\n")
-process.stdout.write(modifiedWithoutVisualSection(records))
 process.stdout.write("\n\n")
 process.stdout.write(figureSection(records))
 process.stdout.write("\n\n")

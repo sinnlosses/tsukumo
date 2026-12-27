@@ -8,6 +8,7 @@ import {
   type PlainWordStage,
   VOCABULARY_READER,
 } from "../../src/server/report/core/rules/plain-word.ts"
+import { rewriteBetweenMarks } from "./marked-table.ts"
 
 export const PLAIN_WORD_TABLE_START = "<!-- plain-word-table:start -->"
 export const PLAIN_WORD_TABLE_END = "<!-- plain-word-table:end -->"
@@ -47,35 +48,14 @@ export function plainWordRows(words: readonly PlainWord[]): readonly (readonly s
 
 /** 文書の印に挟まれた範囲を、読み手の想定の1行と `words` から組んだ表に書き直す。印が無ければ変えない。 */
 export function rewritePlainWordTable(text: string, words: readonly PlainWord[]): string {
-  const start = text.indexOf(PLAIN_WORD_TABLE_START)
-  const end = text.indexOf(PLAIN_WORD_TABLE_END)
-  if (start < 0 || end < start) {
-    return text
-  }
   const table = [
     `| ${COLUMNS.join(" | ")} |`,
     `| ${COLUMNS.map(() => "---").join(" | ")} |`,
     ...plainWordRows(words).map((cells) => `| ${cells.join(" | ")} |`),
   ].join("\n")
-  return `${text.slice(0, start + PLAIN_WORD_TABLE_START.length)}\n\n${VOCABULARY_READER}\n\n${table}\n\n${text.slice(end)}`
-}
-
-/** 文書の印に挟まれた表の、いま書かれている行のセル。印が無ければ空。 */
-export function readPlainWordRows(text: string): readonly (readonly string[])[] {
-  const start = text.indexOf(PLAIN_WORD_TABLE_START)
-  const end = text.indexOf(PLAIN_WORD_TABLE_END)
-  if (start < 0 || end < start) {
-    return []
-  }
-  return text
-    .slice(start + PLAIN_WORD_TABLE_START.length, end)
-    .split("\n")
-    .filter((line) => line.startsWith("|"))
-    .slice(2)
-    .map((line) =>
-      line
-        .slice(1, line.lastIndexOf("|"))
-        .split("|")
-        .map((cell) => cell.trim()),
-    )
+  return rewriteBetweenMarks(
+    text,
+    { start: PLAIN_WORD_TABLE_START, end: PLAIN_WORD_TABLE_END },
+    `${VOCABULARY_READER}\n\n${table}`,
+  )
 }

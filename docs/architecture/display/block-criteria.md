@@ -15,8 +15,8 @@
 
 行は版を持ち、版ごとに次の数と真偽値を足した（欄の名前と形は `src/server/report/core/usage/report-usage.ts` が持つ）:
 
-- 版4: `files` に `modified` の項目があるか（`hasModifiedFiles`。版42で書くのをやめた。集計は持つ行を読む）・
-  `beforeAfter` か `image` の部品があるか（版25から `compare` か `image`。欄の名前は `hasComparisonOrImage`）・`task` を渡した最終レポートか
+- 版4: `files` に `modified` の項目があるか（`hasModifiedFiles`。版42で書くのをやめた）・
+  `beforeAfter` か `image` の部品があるか（版25から `compare` か `image`。欄の名前は `hasComparisonOrImage`。この2つは集計が読まない）・`task` を渡した最終レポートか
 - 版5: 段1の図（`image`・`mermaid`・`graph`・`svg`。`beforeAfter` の側を含む。版25から `compare` の側）があるか、
   このターンにメインが画像のファイルを `Read` したのに `image` の部品が無かったか（サブエージェントの `Read` は数えない）
 - 版6: `figure` の欄の種類と、`none` のときの理由。部品の種類・欄・段1の図・画像の有無を `figure` の図も含めて数える

@@ -23,6 +23,8 @@
 // 「」の無い素のパス（`docs/` 以下の `.md`）は、句を照らせないのでファイルの実在だけを照らす。
 // こちらは `docs/history/` を指すものも照らす。
 
+import { withoutFences } from "./document-index.ts"
+
 /** ソース中の参照1つ。 */
 export type SectionReference = {
   /** 参照を書いているファイル（リポジトリ直下からの相対パス）。 */
@@ -293,9 +295,7 @@ function findClosingBracket(text: string): number | undefined {
 function readNumberedSection(text: string, section: string): string | undefined {
   const heading = new RegExp(`^(#{1,6}) ${section.replaceAll(".", "\\.")}[ .章]`, "u")
   const lines = text.split("\n")
-  const outsideFences = text
-    .replace(/^```[\s\S]*?^```$/gmu, (block) => block.replace(/[^\n]/gu, ""))
-    .split("\n")
+  const outsideFences = withoutFences(text)
   const start = outsideFences.findIndex((line) => heading.test(line))
   if (start < 0) {
     return undefined

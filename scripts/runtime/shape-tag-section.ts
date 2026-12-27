@@ -3,6 +3,7 @@
 import { groupBy } from "remeda"
 
 import { REPORT_SHAPE_TAGS } from "../../src/server/report/core/usage/report-usage-record.ts"
+import { percentOf } from "./count-table.ts"
 import type { UsageRecord } from "./report-usage-row.ts"
 
 type ShapeTagRow = Pick<
@@ -41,8 +42,4 @@ export function shapeTagSection(rows: readonly ShapeTagRow[]): string {
           .toSorted((left, right) => right.count - left.count)
           .map(({ pair, count }) => `  ${pair.padEnd(26)} ${String(count).padStart(5)}`)),
   ].join("\n")
-}
-
-function percentOf(count: number, total: number): string {
-  return (total === 0 ? 0 : (count / total) * 100).toFixed(1)
 }

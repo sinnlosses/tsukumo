@@ -1,6 +1,6 @@
-// 使われ方の集計の表のうち、「割合の1行」だけで済む欄（2行以下の表・`keyFigures`・段1の図・前後図の無い modified・画像の見落とし・確かめ方）の組み立て。
+// 使われ方の集計の表のうち、「割合の1行」だけで済む欄（2行以下の表・`keyFigures`・段1の図・画像の見落とし・確かめ方）の組み立て。
 
-import { hasComparisonOrImageOf, type KeyFiguresRow, type UsageRecord } from "./report-usage-row.ts"
+import type { KeyFiguresRow, UsageRecord } from "./report-usage-row.ts"
 
 export function shareLine<Row>(
   label: string,
@@ -26,21 +26,6 @@ export function shortTableSection(rows: readonly UsageRecord[]): string {
       "2行以下の表あり",
       rows.filter((record) => record.forTask),
       (record) => record.shortTable,
-    ),
-  ].join("\n")
-}
-
-/** modified のファイルがあるレポートのうち、前後図も画像も無かった数。`hasModifiedFiles` を持つ古い記録だけが数に入る。 */
-export function modifiedWithoutVisualSection(reports: readonly UsageRecord[]): string {
-  if (reports.length === 0) {
-    return "modified のファイルがあるのに前後図も画像も無いレポート: 記録した行が無い"
-  }
-  return [
-    `modified のファイルがあるのに前後図も画像も無いレポート（前後図・画像の有無を記録した${String(reports.length)}件のうち。外す基準の対象ではない）:`,
-    modifiedWithoutVisualLine("全レポート", reports),
-    modifiedWithoutVisualLine(
-      "task の最終レポート",
-      reports.filter((record) => record.forTask),
     ),
   ].join("\n")
 }
@@ -124,11 +109,4 @@ export function howToVerifySection(
       (record) => record.hasHowToVerify,
     ),
   ].join("\n")
-}
-
-function modifiedWithoutVisualLine(label: string, rows: readonly UsageRecord[]): string {
-  const modified = rows.filter((record) => record.hasModifiedFiles === true)
-  const missing = modified.filter((record) => !hasComparisonOrImageOf(record)).length
-  const percent = (modified.length === 0 ? 0 : (missing / modified.length) * 100).toFixed(1)
-  return `  ${label.padEnd(16)} modified あり ${String(modified.length).padStart(5)}  うち前後図も画像も無し ${String(missing).padStart(5)}  ${percent.padStart(5)}%`
 }

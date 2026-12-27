@@ -4,6 +4,7 @@
 import { groupBy } from "remeda"
 
 import { percentile } from "./argument-chars-section.ts"
+import { percentOf } from "./count-table.ts"
 import type { RejectionRecord } from "./report-usage-row.ts"
 
 type Resolution = {
@@ -43,12 +44,8 @@ export function rejectionResolutionSection(rejections: readonly RejectionRecord[
       ? ["  次の呼び出しを記録した差し戻しが無い"]
       : rows.map(
           (row) =>
-            `  ${row.reason.padEnd(32)} ${String(row.count).padStart(4)}件  直った${String(row.fixedCount).padStart(4)}件  ${percent(row.fixedCount, row.count)}%  直した呼び出しの字数（中央値）${String(row.median)}`,
+            `  ${row.reason.padEnd(32)} ${String(row.count).padStart(4)}件  直った${String(row.fixedCount).padStart(4)}件  ${percentOf(row.fixedCount, row.count)}%  直した呼び出しの字数（中央値）${String(row.median)}`,
         )),
     `  次の呼び出しの記録が無い差し戻しの行（旧い版・次が来なかった）: ${String(unrecorded)}件は分母から外した`,
   ].join("\n")
-}
-
-function percent(part: number, whole: number): string {
-  return whole === 0 ? "0.0" : ((part / whole) * 100).toFixed(1)
 }

@@ -26,10 +26,6 @@ const recordShape = {
   escapeNotations: z.array(z.string()),
   unknownBlockCount: z.number(),
   blockFields: z.array(z.string()),
-  /** 書くのをやめた欄で、古い行だけが持つ。 */
-  hasModifiedFiles: z.boolean().optional(),
-  hasBeforeAfterOrImage: z.boolean().optional(),
-  hasComparisonOrImage: z.boolean().optional(),
   forTask: z.boolean(),
   hasFigure: z.boolean(),
   readImageWithoutImageBlock: z.boolean(),
@@ -65,10 +61,6 @@ export const recordSchema = z
     listStyles: z.array(z.string()),
     mermaidKinds: z.array(z.string()),
     driver: z.enum(["sdk", "fake"]),
-    componentNames: z.array(z.string()),
-    markdownNotationKinds: z.array(z.string()),
-    parameterCount: z.number().default(0),
-    expressionPropCount: z.number().default(0),
     hasKeyFigures: z.boolean().optional(),
     conclusionNumbersWithoutKeyFigures: z.boolean().optional(),
     /** 報告のパターン（版29から）。 */
@@ -87,11 +79,6 @@ export type UsageRecord = z.infer<typeof recordSchema>
  */
 export const PAST_BLOCK_KINDS: readonly string[] = ["beforeAfter"]
 export const PAST_BLOCK_FIELDS: readonly string[] = ["beforeAfterRegion"]
-
-/** 前後の塊か画像があるか。版24までは別の名前の欄に持っていた。 */
-export function hasComparisonOrImageOf(record: UsageRecord): boolean {
-  return record.hasComparisonOrImage ?? record.hasBeforeAfterOrImage ?? false
-}
 
 export type KeyFiguresRow = {
   readonly forTask: boolean
