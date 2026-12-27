@@ -11,12 +11,12 @@ import { plainInline } from "../../../../shared/report/report-inline-markdown.ts
 import { Badge } from "../../../components/ui/badge/badge.tsx"
 import { Divider } from "../../../components/ui/divider/divider.tsx"
 import { StatusIcon } from "../../../components/ui/status-icon/status-icon.tsx"
-import { Surface } from "../../../components/ui/surface/surface.tsx"
 import { Text } from "../../../components/ui/text/text.tsx"
 import type { ReportImageSource } from "../../../domain/report/report-image-source.ts"
 import type { LeafValue } from "../../../domain/report/report-leaf-value.ts"
 import { CELL_STATUS_MARKS } from "../domain/table-layout.ts"
 import { InlineCodeText } from "../markdown.tsx"
+import { ChoiceBadge } from "./choice-badge.tsx"
 import styles from "./leaf.module.css"
 import { PictureImage } from "./picture-leaf.tsx"
 import { FoldedLeafFrame } from "./report-leaf-frame.tsx"
@@ -26,15 +26,6 @@ type CompareOption = OptionComparePart["options"][number]
 type CriterionValue = OptionComparePart["criteria"][number]["values"][number]
 
 type OptionCell = { readonly criterion: string; readonly value: CriterionValue }
-
-const VERDICT_BADGES = {
-  recommend: { label: "おすすめ", tone: "outline-accent" },
-  adopt: { label: "採用", tone: "outline-accent" },
-  reject: { label: "不採用", tone: "neutral" },
-} as const satisfies Record<
-  NonNullable<CompareOption["verdict"]>,
-  { label: string; tone: "outline-accent" | "neutral" }
->
 
 const UNRECORDED_VALUE = "評価の記録なし"
 
@@ -101,6 +92,7 @@ function OptionColumn(props: {
 }): ReactElement {
   const { option } = props
   const tone = option.verdict === "reject" ? "ink-quiet" : "inherit"
+  const chosen = option.verdict === "recommend" || option.verdict === "adopt"
   const cells = (
     <>
       {props.hasPictures && (
@@ -115,9 +107,12 @@ function OptionColumn(props: {
           <Text element="span" size="inherit" tone={tone} weight="bold" className="">
             <InlineCodeText text={option.name} />
           </Text>
-          {option.verdict !== undefined && (
-            <Badge tone={VERDICT_BADGES[option.verdict].tone} className="">
-              {VERDICT_BADGES[option.verdict].label}
+          {(option.verdict === "recommend" || option.verdict === "adopt") && (
+            <ChoiceBadge choice={option.verdict} />
+          )}
+          {option.verdict === "reject" && (
+            <Badge tone="neutral" className="">
+              不採用
             </Badge>
           )}
         </div>
@@ -146,19 +141,14 @@ function OptionColumn(props: {
       aria-label={plainInline(option.name)}
       className={styles["option-compare-option"]}
     >
-      {option.verdict === "recommend" || option.verdict === "adopt" ? (
-        <Surface
-          tone="accent"
-          space="none"
-          radius="md"
-          shadow="none"
-          className={styles["option-compare-face"]}
-        >
-          {cells}
-        </Surface>
-      ) : (
-        <div className={styles["option-compare-face"]}>{cells}</div>
-      )}
+      <div
+        className={clsx(
+          styles["option-compare-face"],
+          chosen && styles["option-compare-face-chosen"],
+        )}
+      >
+        {cells}
+      </div>
     </div>
   )
 }

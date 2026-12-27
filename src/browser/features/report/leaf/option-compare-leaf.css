@@ -32,6 +32,13 @@
     container: option-compare-columns / inline-size;
   }
 }
+[data-report-region] .option-compare-face-chosen {
+  border: 1px solid var(--rule-soft);
+  border-radius: var(--radius-md);
+  background: color-mix(in srgb, var(--chart-series-1) 14%, transparent);
+  /* 色を敷いた地の上では弱い字が 4.5:1 に届かないので一段上げる。 */
+  --ink-quiet: var(--ink);
+}
 [data-report-region] .option-compare-heads {
   display: none;
 }

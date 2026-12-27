@@ -4,7 +4,15 @@
 import { Badge as AstryxBadge, type BadgeVariant } from "@astryxdesign/core/Badge"
 import type { ReactElement, ReactNode } from "react"
 
-type BadgeTone = "neutral" | "ok" | "warn" | "ng" | "accent" | "outline-accent"
+type BadgeTone =
+  | "neutral"
+  | "ok"
+  | "warn"
+  | "ng"
+  | "accent"
+  | "emphasis"
+  | "outline-emphasis"
+  | "outline-neutral"
 
 export type BadgeProps = {
   readonly tone: BadgeTone
@@ -19,7 +27,9 @@ const TONE_VARIANT = {
   warn: "warning",
   ng: "error",
   accent: "accent",
-  "outline-accent": "outline-accent",
+  emphasis: "emphasis",
+  "outline-emphasis": "outline-emphasis",
+  "outline-neutral": "outline-neutral",
 } satisfies Record<BadgeTone, BadgeVariant>
 
 export function Badge(props: BadgeProps): ReactElement {

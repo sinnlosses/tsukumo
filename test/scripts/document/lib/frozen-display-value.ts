@@ -5,7 +5,7 @@
 export const FROZEN_DISPLAY_VALUE_COUNTS = {
   "docs/architecture/display/block-criteria.md": 5,
   "docs/architecture/display/block-field.md": 2,
-  "docs/architecture/display/block-table.md": 11,
+  "docs/architecture/display/block-table.md": 9,
   "docs/architecture/display/chart-block.md": 15,
   "docs/architecture/display/check-result.md": 3,
   "docs/architecture/display/figure-caption.md": 6,

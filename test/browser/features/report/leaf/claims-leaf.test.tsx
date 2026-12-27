@@ -63,6 +63,21 @@ describe("Claims の部品", () => {
     expect(rowTextOf("架空の未確認の主張")).toContain("未確認")
   })
 
+  it("未確認の札は注意の色にする", () => {
+    const { container } = renderDirectLeaf({
+      id: "c1",
+      component: "Claims",
+      items: ITEMS,
+      fold: "",
+      aside: "",
+    })
+    const badge = [...container.querySelectorAll<HTMLElement>("[data-tone]")].find(
+      (element) => element.textContent === "？未確認",
+    )
+
+    expect(badge?.dataset["tone"]).toBe("warn")
+  })
+
   it("根拠と確かめ方は、字のある欄だけを見出しつきで描く", () => {
     renderDirectLeaf({ id: "c1", component: "Claims", items: ITEMS, fold: "", aside: "" })
 

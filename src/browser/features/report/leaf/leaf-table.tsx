@@ -18,6 +18,7 @@ import {
 import type { ColumnAlign } from "../domain/table-layout.ts"
 import { ExportDetailToggle, FoldedTableBody, tableLeafClassNames } from "../markdown.tsx"
 import { useReportExportStatic } from "../report-export-static.ts"
+import { ChoiceBadge } from "./choice-badge.tsx"
 import styles from "./leaf.module.css"
 
 export type LeafTableAlign = ColumnAlign | "center"
@@ -118,6 +119,22 @@ export function ColumnMarked(props: {
       )}
       {props.children}
     </>
+  )
+}
+
+export function ColumnMarkedHead(props: {
+  readonly marked: boolean
+  readonly children: ReactNode
+}): ReactElement {
+  return (
+    <ColumnMarked marked={props.marked}>
+      {props.children}
+      {props.marked && (
+        <span className={styles["column-adopt-badge"]}>
+          <ChoiceBadge choice="adopt" />
+        </span>
+      )}
+    </ColumnMarked>
   )
 }
 

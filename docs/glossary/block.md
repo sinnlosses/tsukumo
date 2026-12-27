@@ -108,7 +108,7 @@
 ### 選択肢の比較
 
 - **英語識別子**: `OptionCompare`（部品名）/ `optionCompare`（`kind`。`src/shared/report/report-block-comparison.ts` の `optionCompareBlockSchema`）/
-  欄 `options`（案の並び。`name`・`summary`・`picture`・`verdict`。`verdict` の値は `recommend` 推奨・`adopt` 採用・`reject` 不採用）・
+  欄 `options`（案の並び。`name`・`summary`・`picture`・`verdict`。`verdict` の値は `recommend` 推奨・`adopt` 採用・`reject` 不採用。画面の札の語は順に「おすすめ」「✓ 採用」「不採用」）・
   `criteria`（観点の行の並び。`name`・`values`）
 - **定義**: **案を列、観点を行に揃え、推奨か採否の印を付ける部品。** 主役の欄にもセクションにも配置できる
 - **注記**: 観点ごとの値の数は案の数と同じ。推奨は1案まで。採用か不採用の印を1つでも使うなら全部の案に採用か不採用を付け、推奨と混ぜない

@@ -44,7 +44,28 @@ describe("Options の部品", () => {
 
     expect(fresh).not.toContain(">1</span>")
     expect(fresh).toContain('<span aria-hidden="true">✓</span>採る</span>')
-    expect(fresh).toContain('<span aria-hidden="true">〜</span>検討</span>')
+    expect(fresh).toContain('<span aria-hidden="true">◇</span>検討</span>')
     expect(fresh).toContain('<span aria-hidden="true">–</span>採らない</span>')
+  })
+
+  it("検討は灰の枠、採らないは灰の塗りの札にする", () => {
+    const { container } = renderDirectLeaf({
+      id: "o1",
+      component: "Options",
+      title: "",
+      items: ITEMS,
+      fold: "",
+      aside: "",
+    })
+
+    expect(
+      [...container.querySelectorAll<HTMLElement>("[data-tone]")].map((badge) => [
+        badge.textContent,
+        badge.dataset["tone"],
+      ]),
+    ).toEqual([
+      ["◇検討", "outline-neutral"],
+      ["–採らない", "neutral"],
+    ])
   })
 })

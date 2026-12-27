@@ -69,15 +69,6 @@
   font-weight: 600;
 }
 
-.recommended {
-  padding: 0 var(--inline-control);
-  border: 1px solid var(--ink-soft);
-  border-radius: var(--radius-pill);
-  color: var(--ink-soft);
-  font-size: var(--font-secondary);
-  font-weight: 400;
-}
-
 .result {
   color: var(--ink-soft);
   font-size: var(--font-secondary);

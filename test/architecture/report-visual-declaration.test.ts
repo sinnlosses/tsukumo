@@ -59,9 +59,10 @@ describe("visualDeclarationCount", () => {
 /** レポートの CSS が見た目を宣言する数の、ファイルごとの上限。ui/ へ寄せて減らす向きにだけ動かす。 */
 const VISUAL_DECLARATION_LIMITS: Readonly<Record<string, number>> = {
   "browser/features/report/leaf/chart-grid-leaf.css": 2,
-  "browser/features/report/leaf/favor-option.module.css": 14,
+  "browser/features/report/leaf/favor-option.module.css": 10,
   "browser/features/report/leaf/interactive-view.css": 3,
   "browser/features/report/leaf/leaf.module.css": 5,
+  "browser/features/report/leaf/option-compare-leaf.css": 3,
   "browser/features/report/leaf/pending-part.css": 4,
   "browser/features/report/leaf/proof-band.module.css": 7,
   "browser/features/report/leaf/selection-port.css": 3,

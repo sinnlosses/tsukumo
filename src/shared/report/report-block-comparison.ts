@@ -104,7 +104,7 @@ export const tableBlockSchema = z
     rest: omittable(inlineText, ""),
     emphasisColumn: partCardNote(
       z.number().int().min(0).optional(),
-      "案を列に並べた表で採った案の列（0始まり）",
+      "採った案の列（0始まり）。見出しに ✓ 採用の札",
     ),
     heat: partCardNote(
       z.object({ from: z.number().int().min(0), to: z.number().int().min(0) }).optional(),
@@ -144,7 +144,7 @@ export const matrixBlockSchema = z
     rows: z.array(z.object({ name: inlineText, cells: z.array(matrixCellSchema) })).min(1),
     emphasisColumn: partCardNote(
       z.number().int().min(0).optional(),
-      "採った列（0始まり）。見出しに「推奨」",
+      "採った案の列（0始まり）。見出しに ✓ 採用の札",
     ),
     footer: partCardNote(
       z

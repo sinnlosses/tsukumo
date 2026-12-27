@@ -15,7 +15,7 @@ export type Certainty = Extract<
 const CERTAINTIES = {
   confirmed: { mark: "✓", label: "確定", tone: "ok" },
   inferred: { mark: "〜", label: "推測", tone: "warn" },
-  unverified: { mark: "？", label: "未確認", tone: "neutral" },
+  unverified: { mark: "？", label: "未確認", tone: "warn" },
 } as const satisfies Record<Certainty, { mark: string; label: string; tone: string }>
 
 export function CertaintyBadge(props: { readonly certainty: Certainty }): ReactElement {

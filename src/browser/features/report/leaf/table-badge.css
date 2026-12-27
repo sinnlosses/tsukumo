@@ -1,5 +1,9 @@
-/* 対応表（`Matrix`）の見出しの `Badge` の置き方だけ。顔（色・地・字）は `Badge` が持つ。 */
+/* 推しと決まった案の札の置き方だけ。顔（色・地・字）は `Badge` が持つ。 */
 
-.matrix-emphasis-badge {
+.column-adopt-badge {
   margin-inline-start: var(--space-xs);
+}
+
+.choice-badge-mark {
+  padding-inline-end: var(--inline-tight);
 }

@@ -30,14 +30,13 @@ import { ReportHeading } from "../report-heading.tsx"
 import { RegionBox, RegionChunks } from "./body-region.tsx"
 import { ChangedFilesFold } from "./changed-files-fold.tsx"
 import { ChecksVerdict } from "./checks-verdict.tsx"
+import { CHOICE_BADGES, ChoiceBadge } from "./choice-badge.tsx"
 import favorStyles from "./favor-option.module.css"
 import conditionStyles from "./key-figure-condition.module.css"
 import { PhaseTimes } from "./phase-time-section.tsx"
 import proofStyles from "./proof-band.module.css"
 import { StatCards } from "./stats-leaf.tsx"
 import { WorkRecord } from "./work-record.tsx"
-
-const RECOMMENDED_LABEL = "おすすめ"
 
 /** 頭の欄。結論・数のカード・合図の行・フェーズごとの所要時間・変更したファイルのどれも無ければ何も描かない。 */
 export function HeadRegion(props: {
@@ -195,7 +194,7 @@ function FavorChoices(props: {
 function choiceName(option: FavorOption): string {
   return [
     option.name,
-    option.recommended === true ? RECOMMENDED_LABEL : "",
+    option.recommended === true ? CHOICE_BADGES.recommend.label : "",
     option.irreversible === true ? IRREVERSIBLE_LABEL : "",
     option.result ?? "",
   ]
@@ -209,9 +208,7 @@ function ChoiceBody(props: { readonly option: FavorOption }): ReactElement {
     <span className={favorStyles["choice-body"]}>
       <span className={favorStyles.name}>
         {option.name}
-        {option.recommended === true && (
-          <span className={favorStyles.recommended}>{RECOMMENDED_LABEL}</span>
-        )}
+        {option.recommended === true && <ChoiceBadge choice="recommend" />}
         {option.irreversible === true && (
           <Badge tone="ng" className="">
             {IRREVERSIBLE_LABEL}

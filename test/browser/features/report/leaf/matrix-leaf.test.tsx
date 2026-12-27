@@ -70,7 +70,7 @@ describe("Matrix の部品", () => {
     expect(container.querySelector("[class*='matrix-note']")?.textContent).toBe("7日まで")
   })
 
-  it("採った列は見出しに「おすすめ」の札を付け、見出し・セル・末尾の行のその列に印を置く", () => {
+  it("採った列は見出しに「採用」の札を付け、見出し・セル・末尾の行のその列に印を置く", () => {
     const { container } = renderPart({
       ...partOf(ALL_STATUSES),
       emphasisColumn: 1,
@@ -81,7 +81,7 @@ describe("Matrix の部品", () => {
       (cell) => cell.querySelector("[class*='column-emphasis-mark']") !== null,
     )
 
-    expect(container.querySelector("thead [data-tone='accent']")?.textContent).toBe("おすすめ")
+    expect(container.querySelector("thead [data-tone='emphasis']")?.textContent).toBe("✓採用")
     expect(markedTexts.filter(Boolean)).toHaveLength(4)
     expect(Array.from(container.querySelectorAll("tfoot td"), (cell) => cell.textContent)).toEqual([
       "月額",
@@ -94,7 +94,7 @@ describe("Matrix の部品", () => {
     const { container } = renderPart({ ...partOf(ALL_STATUSES), emphasisColumn: 5 })
 
     expect(container.querySelector("[class*='column-emphasis-mark']")).toBeNull()
-    expect(container.querySelector("thead [data-tone='accent']")).toBeNull()
+    expect(container.querySelector("thead [data-tone='emphasis']")).toBeNull()
   })
 
   it("補足・採った列・末尾の行の無い格子は、札・補足・tfoot を出さない", () => {
@@ -102,7 +102,7 @@ describe("Matrix の部品", () => {
 
     expect(
       container.querySelectorAll(
-        "[data-tone='accent'], [class*='matrix-note'], [class*='column-emphasis-mark'], tfoot",
+        "[data-tone='emphasis'], [class*='matrix-note'], [class*='column-emphasis-mark'], tfoot",
       ),
     ).toHaveLength(0)
   })

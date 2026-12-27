@@ -4,7 +4,6 @@ import type { ReactElement, ReactNode } from "react"
 
 import type { A2uiReportComponent } from "../../../../shared/report/a2ui-report-catalog.ts"
 import type { A2uiReportPart } from "../../../../shared/report/a2ui-report-outline.ts"
-import { Badge } from "../../../components/ui/badge/badge.tsx"
 import { StatusIcon } from "../../../components/ui/status-icon/status-icon.tsx"
 import type { LeafValue } from "../../../domain/report/report-leaf-value.ts"
 import {
@@ -15,11 +14,8 @@ import {
   matrixLegendStatuses,
 } from "../domain/table-layout.ts"
 import { InlineMarkdown, matrixLeafClassNames, tableLeafClassNames } from "../markdown.tsx"
-import { ColumnMarked, LeafTable, type LeafTableRow } from "./leaf-table.tsx"
-import styles from "./leaf.module.css"
+import { ColumnMarked, ColumnMarkedHead, LeafTable, type LeafTableRow } from "./leaf-table.tsx"
 import { FoldedLeafFrame } from "./report-leaf-frame.tsx"
-
-const EMPHASIS_BADGE = "おすすめ"
 
 export function MatrixLeaf(props: {
   readonly part: A2uiReportPart<"Matrix">
@@ -54,14 +50,9 @@ function headCells(part: MatrixPart): readonly ReactNode[] {
   return [
     "",
     ...part.columns.map((column, index) => (
-      <ColumnMarked key={`${String(index)}:${column}`} marked={index === part.emphasisColumn}>
+      <ColumnMarkedHead key={`${String(index)}:${column}`} marked={index === part.emphasisColumn}>
         <InlineMarkdown text={column} />
-        {index === part.emphasisColumn && (
-          <Badge tone="accent" className={styles["matrix-emphasis-badge"]}>
-            {EMPHASIS_BADGE}
-          </Badge>
-        )}
-      </ColumnMarked>
+      </ColumnMarkedHead>
     )),
   ]
 }

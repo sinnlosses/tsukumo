@@ -702,10 +702,21 @@
     color: var(--accent);
   }
 
-  .astryx-badge[data-variant="outline-accent"] {
+  .astryx-badge[data-variant="emphasis"] {
+    background-color: var(--chart-series-1);
+    color: var(--ground);
+  }
+
+  .astryx-badge[data-variant="outline-emphasis"] {
     background-color: transparent;
-    box-shadow: inset var(--shadow-ring-thin);
-    color: var(--accent);
+    box-shadow: inset 0 0 0 1px var(--chart-series-1);
+    color: var(--chart-series-1);
+  }
+
+  .astryx-badge[data-variant="outline-neutral"] {
+    background-color: transparent;
+    box-shadow: inset 0 0 0 1px var(--ink-soft);
+    color: var(--ink-soft);
   }
 
   .astryx-segmented-control {

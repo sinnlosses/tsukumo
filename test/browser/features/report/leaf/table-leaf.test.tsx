@@ -225,6 +225,19 @@ describe("Table の部品", () => {
     expect(marks(leafHtml(SIMPLE))).toBe(0)
   })
 
+  it("強調の列の見出しに「採用」の札を1つ出し、欄を書かない表には出さない", () => {
+    const badges = (fields: TableFields) =>
+      [
+        ...renderPart(pair(SIMPLE, fields).part).container.querySelectorAll(
+          "[data-tone='emphasis']",
+        ),
+      ].map((badge) => [badge.closest("th") !== null, badge.textContent])
+
+    expect(badges({ emphasisColumn: 1 })).toEqual([[true, "✓採用"]])
+    cleanup()
+    expect(badges({})).toEqual([])
+  })
+
   it("列の数以上の強調の列は、印を出さず表を崩さない", () => {
     const html = leafHtml(SIMPLE, { emphasisColumn: 5 })
 

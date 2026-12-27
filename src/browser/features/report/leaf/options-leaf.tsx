@@ -22,7 +22,7 @@ const VERDICTS = {
     label: "採る",
     tone: "neutral",
   },
-  consider: { className: undefined, mark: "〜", label: "検討", tone: "warn" },
+  consider: { className: undefined, mark: "◇", label: "検討", tone: "outline-neutral" },
   reject: {
     className: noteLeafClassNames.optionReject,
     mark: "–",
@@ -35,7 +35,7 @@ const VERDICTS = {
     className?: string
     mark: string
     label: string
-    tone: "ok" | "warn" | "neutral"
+    tone: "neutral" | "outline-neutral"
   }
 >
 

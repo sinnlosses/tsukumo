@@ -122,6 +122,7 @@ describe("OptionCompare の部品", () => {
       option("架空の案B", { verdict: "reject" }),
     ])
     expect(decided.groups.map((group) => verdictLabelsOf(group))).toEqual([["採用"], ["不採用"]])
+    expect(decided.groups.map((group) => toneOf(group))).toEqual(["emphasis", "neutral"])
   })
 
   it("状態つきの値は図柄が状態の語を名前に持ち、文だけの値には図柄が無い", () => {
@@ -206,6 +207,10 @@ describe("OptionCompare の部品", () => {
 })
 
 const VERDICT_LABELS = ["おすすめ", "採用", "不採用"] as const
+
+function toneOf(group: HTMLElement): string | undefined {
+  return group.querySelector<HTMLElement>("[data-tone]")?.dataset["tone"]
+}
 
 function verdictLabelsOf(group: HTMLElement): readonly string[] {
   return VERDICT_LABELS.filter((label) => within(group).queryByText(label) !== null)

@@ -551,10 +551,19 @@ export const tsukumoTheme = {
         "backgroundColor": "var(--surface-accent)",
         "color": "var(--accent)"
       },
-      "variant:outline-accent": {
+      "variant:emphasis": {
+        "backgroundColor": "var(--chart-series-1)",
+        "color": "var(--ground)"
+      },
+      "variant:outline-emphasis": {
         "backgroundColor": "transparent",
-        "boxShadow": "inset var(--shadow-ring-thin)",
-        "color": "var(--accent)"
+        "boxShadow": "inset 0 0 0 1px var(--chart-series-1)",
+        "color": "var(--chart-series-1)"
+      },
+      "variant:outline-neutral": {
+        "backgroundColor": "transparent",
+        "boxShadow": "inset 0 0 0 1px var(--ink-soft)",
+        "color": "var(--ink-soft)"
       }
     },
     "segmented-control": {

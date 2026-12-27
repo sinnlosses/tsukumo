@@ -46,7 +46,13 @@ import {
   tagToneClassName,
 } from "../markdown.tsx"
 import { reportExportMark } from "../report-export-copy.ts"
-import { ColumnMarked, type HeadSort, LeafTable, type LeafTableRow } from "./leaf-table.tsx"
+import {
+  ColumnMarked,
+  ColumnMarkedHead,
+  type HeadSort,
+  LeafTable,
+  type LeafTableRow,
+} from "./leaf-table.tsx"
 import styles from "./leaf.module.css"
 import { FoldedLeafFrame } from "./report-leaf-frame.tsx"
 
@@ -177,7 +183,7 @@ function headCells(
     )
     const direction = sorting?.sort?.column === index ? sorting.sort.direction : undefined
     return (
-      <ColumnMarked key={`${String(index)}:${column}`} marked={index === part.emphasisColumn}>
+      <ColumnMarkedHead key={`${String(index)}:${column}`} marked={index === part.emphasisColumn}>
         {sorting === undefined ? (
           label
         ) : (
@@ -215,7 +221,7 @@ function headCells(
             </span>
           </Button>
         )}
-      </ColumnMarked>
+      </ColumnMarkedHead>
     )
   })
 }
