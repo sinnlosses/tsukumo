@@ -37,6 +37,8 @@ type TaskFixture = {
   readonly loopable?: TaskLoopable
   /** metadata の `work_repo`。 */
   readonly workRepo?: string
+  /** metadata の `intake_request`。ドラフトにだけ書く。 */
+  readonly intakeRequest?: string
 }
 
 /** 本文を指定しないタスクの本文（`## 目的・背景` の中身）。 */
@@ -110,6 +112,9 @@ function beadsIssueOf(fixture: TaskFixture, index: number): Readonly<Record<stri
             loopable: fixture.loopable,
             ...(fixture.workRepo === undefined ? {} : { work_repo: fixture.workRepo }),
             ...(isDraft(fixture) ? { draft: "Y" } : {}),
+            ...(fixture.intakeRequest === undefined
+              ? {}
+              : { intake_request: fixture.intakeRequest }),
           },
         }),
   }
@@ -173,7 +178,7 @@ export async function openTaskListRoomWithDraft(
   return room
 }
 
-/** 未着手と完了の各1件に、ドラフトの2件を加える（分類の場面で「あとで」が残る）。 */
+/** 未着手と完了の各1件に、ドラフトの2件を加える（分類の場面で「あとで」が残る）。1件目は受付から来たドラフト。 */
 export async function openTaskListRoomWithDrafts(
   run: ScenarioRun,
   scenario: string,
@@ -183,7 +188,10 @@ export async function openTaskListRoomWithDrafts(
   await placeTasks(room, [
     task("t-001", "架空のタスク（未着手）", "todo"),
     task("t-002", "架空のタスク（完了）", "done"),
-    task("t-003", "架空のタスク（ドラフトその1）", "draft"),
+    {
+      ...task("t-003", "架空のタスク（ドラフトその1）", "draft"),
+      intakeRequest: "架空の受付の依頼",
+    },
     task("t-004", "架空のタスク（ドラフトその2）", "draft"),
   ])
   return room

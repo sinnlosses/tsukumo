@@ -63,6 +63,8 @@ export type TaskSummaryItem = {
   readonly body: string
   readonly location: TaskLocation
   readonly createdAtEpochMilliseconds: number
+  /** 受付から来たドラフトだけ真。依頼の文は一覧に載せない。 */
+  readonly fromIntake?: boolean
 }
 
 /** タスクを束ねるエピック。一覧の行（{@link TaskSummaryItem}）には含まない。 */

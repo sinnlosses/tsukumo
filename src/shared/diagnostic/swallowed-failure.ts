@@ -77,6 +77,7 @@ const SWALLOWED_FAILURE_PLACES = {
     "list-files",
     "read-file-excerpt",
     "read-code-block-start",
+    "read-intake-request",
     "refresh-tasks",
   ],
   achievement: [

@@ -1,5 +1,5 @@
 // Beads（`bd`）を起こす関数。`bd` を起こすのはここだけ（検査の「子プロセスを起こしてよい箇所」の許可はこのファイル）。
-// 起こすのは読むだけの `bd list`・`bd where`・`bd vc status` で、ネットワークにも出ない。
+// 起こすのは読むだけの `bd list`・`bd show`・`bd where`・`bd vc status` で、ネットワークにも出ない。
 //
 // `bd list --json` には作成者（owner）なども入るが、境界で落とす（`BeadsIssue` の欄だけを運ぶ）。
 // 本文（description・acceptance_criteria・notes）と `external_ref` はタスクのモーダルの詳細が使うので運ぶ（会話内容ではないが、ログには出さない）。
@@ -88,6 +88,23 @@ export function findBeadsIntakeIssue(home: string, query: BeadsIntakeQuery): Pro
       { cwd: home, timeout: GIT_TIMEOUT_MS, maxBuffer: MAX_OUTPUT_BYTES, encoding: "utf8" },
       (error, stdout) => {
         resolve(error === null && hasBeadsIntakeIssue(stdout, query))
+      },
+    )
+  })
+}
+
+/**
+ * 課題1件の依頼の文（metadata `intake_request`）。無い・読めないときは `undefined`。
+ * 依頼の文は会話内容なので、出力もエラーもログに出さない。
+ */
+export function readBeadsIntakeRequest(cwd: string, beadsId: string): Promise<string | undefined> {
+  return new Promise((resolve) => {
+    execFile(
+      "bd",
+      ["show", "--json", "--", beadsId],
+      { cwd, timeout: GIT_TIMEOUT_MS, maxBuffer: MAX_OUTPUT_BYTES, encoding: "utf8" },
+      (error, stdout) => {
+        resolve(error === null ? beadsIntakeRequestOf(stdout) : undefined)
       },
     )
   })
@@ -247,6 +264,14 @@ function hasBeadsIntakeIssue(stdout: string, query: BeadsIntakeQuery): boolean {
   )
 }
 
+/** `bd show --json` の出力（課題1件の配列）から依頼の文を取り出す。 */
+function beadsIntakeRequestOf(stdout: string): string | undefined {
+  const issues = intakeIssuesSchema.safeParse(parsedJsonOf(stdout))
+  return issues.success
+    ? intakeRequestTextSchema.safeParse(issues.data[0]?.metadata?.["intake_request"]).data
+    : undefined
+}
+
 /** JSON として読めなければ `undefined`（JSON の値に `undefined` は無いので、読めた値と混ざらない）。 */
 function parsedJsonOf(stdout: string): unknown {
   try {
@@ -403,6 +428,7 @@ const workRepoSchema = z.string().min(1)
 const importanceSchema = z.enum(TASK_IMPORTANCES).catch("normal")
 const urgencySchema = z.enum(TASK_URGENCIES).catch("normal")
 const fromDraftSchema = z.string().min(1)
+const intakeRequestTextSchema = z.string().min(1)
 const DRAFT_MARK = "Y"
 
 function beadsIssueOf(issue: z.infer<typeof beadsIssueSchema>): BeadsIssue {
@@ -425,6 +451,7 @@ function beadsIssueOf(issue: z.infer<typeof beadsIssueSchema>): BeadsIssue {
     draft: metadata.data?.["draft"] === DRAFT_MARK,
     closeReason: nonBlankString(issue.close_reason),
     fromDraft: fromDraftSchema.safeParse(metadata.data?.["from_draft"]).success,
+    fromIntake: intakeRequestTextSchema.safeParse(metadata.data?.["intake_request"]).success,
     createdAtEpochMilliseconds: epochMillisecondsOf(issue.created_at),
     closedAtEpochMilliseconds:
       issue.closed_at === null || issue.closed_at === undefined

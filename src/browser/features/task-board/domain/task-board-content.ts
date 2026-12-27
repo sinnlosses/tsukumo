@@ -185,6 +185,7 @@ export function selectionOf(
       dependencies: task.dependencies.map((id) => dependencyCardOf(id, byId)),
       dependents: dependentsOf(task.id, entries),
       body: task.body,
+      fromIntake: task.fromIntake === true,
     },
     breadcrumb: input.breadcrumb,
     onCopy: () => {

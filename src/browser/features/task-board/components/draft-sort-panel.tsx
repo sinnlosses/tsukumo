@@ -1,7 +1,7 @@
 // ドラフトの分類の場面の中身。
 // `DraftSortPanel` は題と件数・閉じる口の帯 → ドラフトの札（内側で転がる）の2つ、`DraftSortBand` は下端の口を返す。
 // 器と置き方は置く側が持つ。
-// 札は状態の印と語・番号・難しさ・題・本文の頭・3択（計画・却下・あとで）。却下を選んだ札だけ理由の欄が出る。
+// 札は状態の印と語・番号・難しさ・受付の印と経過・題・本文の頭・3択（計画・却下・あとで）。却下を選んだ札だけ理由の欄が出る。
 // 選んだ札は色だけでなく、左のチェックの印と字・地の色で伝える。
 
 import type { ReactElement } from "react"
@@ -16,6 +16,8 @@ import taskBoardStyles from "../task-board.module.css"
 import { TaskSummaryText } from "../task-summary-text.tsx"
 import styles from "./draft-sort-sheet.module.css"
 import { TaskDifficultyWord } from "./task-attribute.tsx"
+import { TaskIntakeMark } from "./task-intake-mark.tsx"
+import { TaskIntakeSortBody } from "./task-intake-request.tsx"
 import sheetStyles from "./task-sheet.module.css"
 import { TaskState } from "./task-state.tsx"
 
@@ -115,18 +117,30 @@ function DraftSortCardItem(props: {
         {card.difficulty !== undefined && (
           <TaskDifficultyWord difficulty={card.difficulty} scale={false} />
         )}
-        <time
-          className={styles["draft-sort-age"]}
-          dateTime={card.registered.dateTime}
-          title={card.registered.title}
-        >
-          {card.registered.age}
-        </time>
+        <span className={styles["draft-sort-top-end"]}>
+          {card.fromIntake && <TaskIntakeMark />}
+          <time
+            className={styles["draft-sort-age"]}
+            dateTime={card.registered.dateTime}
+            title={card.registered.title}
+          >
+            {card.registered.age}
+          </time>
+        </span>
       </p>
       <h3 className={styles["draft-sort-summary"]}>
         <TaskSummaryText parts={card.summary} />
       </h3>
-      {card.bodyHead !== "" && <p className={styles["draft-sort-body"]}>{card.bodyHead}</p>}
+      {card.fromIntake && (
+        <TaskIntakeSortBody
+          taskId={card.id}
+          bodyHead={card.bodyHead}
+          className={styles["draft-sort-body"]}
+        />
+      )}
+      {!card.fromIntake && card.bodyHead !== "" && (
+        <p className={styles["draft-sort-body"]}>{card.bodyHead}</p>
+      )}
       <div className={styles["draft-sort-choice"]}>
         <SegmentedControl
           label={`${card.id} の仕分け`}

@@ -375,6 +375,19 @@ describe("taskList", () => {
     expect(sheetTitle()).toBe("架空のタスク X-005")
     expect(screen.queryByRole("navigation", { name: "タスクのつながり" })).toBeNull()
   })
+
+  it("受付から来たドラフトの行だけに「受付」を出す", () => {
+    const items = [
+      { ...taskOf("X-010", "draft"), fromIntake: true },
+      taskOf("X-011", "draft"),
+      taskOf("X-012", "todo"),
+    ]
+    render(<TaskList tasks={known(items)} />)
+
+    expect(row("X-010").textContent).toContain("受付")
+    expect(row("X-011").textContent).not.toContain("受付")
+    expect(row("X-012").textContent).not.toContain("受付")
+  })
 })
 
 function taskOf(id: string, status: string): TaskSummaryItem {

@@ -34,6 +34,7 @@ function item(id: string, overrides: Partial<TaskSummaryItem> = {}): TaskSummary
     body: "本文",
     location: { kind: "none" },
     createdAtEpochMilliseconds: 1_000,
+    fromIntake: undefined,
     ...overrides,
   }
 }
@@ -51,6 +52,7 @@ describe("タスク一覧の記憶", () => {
         epic: { id: "t-9", title: "架空のエピック" },
       }),
       item("t-2", { location: { kind: "issue", url: "https://example.test/2" } }),
+      item("t-3", { status: taskStatusOfWord("draft"), fromIntake: true }),
     ]
 
     writeTaskSummaryMemory("/work/a", items, memoryPath())
@@ -95,6 +97,10 @@ describe("タスク一覧の記憶", () => {
     [
       "版が 7（作成時刻を持つ前）",
       JSON.stringify({ v: 7, entries: [{ cwd: "/work/a", items: [] }] }),
+    ],
+    [
+      "版が 8（受付から来た印を持つ前）",
+      JSON.stringify({ v: 8, entries: [{ cwd: "/work/a", items: [] }] }),
     ],
     ["形が違う", JSON.stringify({ v: 5, entries: [{ cwd: "/work/a", items: [{ id: 1 }] }] })],
   ])("%sときは無いものとして扱う", (_name, content) => {

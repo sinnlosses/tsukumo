@@ -40,6 +40,8 @@ export type BeadsIssue = {
   readonly closeReason?: string
   /** metadata の `from_draft` が空でない文字列か（中身は読まない）。 */
   readonly fromDraft?: boolean
+  /** metadata の `intake_request` が空でない文字列か（依頼の文は運ばない）。 */
+  readonly fromIntake?: boolean
   readonly createdAtEpochMilliseconds: number
   readonly closedAtEpochMilliseconds?: number
   readonly description: string

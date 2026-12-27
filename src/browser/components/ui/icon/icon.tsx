@@ -27,6 +27,7 @@ import {
   ExternalLink,
   FileText,
   Hourglass,
+  Inbox,
   Infinity as InfinityGlyph,
   List,
   ListChecks,
@@ -48,6 +49,11 @@ import {
   X,
 } from "lucide-react"
 import type { ReactElement } from "react"
+
+/** 受付（受け箱）。 */
+export function InboxIcon(): ReactElement {
+  return <Icon icon={Inbox} {...ICON_ATTRIBUTES} />
+}
 
 /** 差し替える（上向きの矢印と下の線）。 */
 export function UploadIcon(): ReactElement {

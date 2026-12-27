@@ -22,6 +22,7 @@ import taskBoardStyles from "../task-board.module.css"
 import { TaskSummaryText } from "../task-summary-text.tsx"
 import { TaskDifficultyWord, TaskLoopableText } from "./task-attribute.tsx"
 import styles from "./task-detail.module.css"
+import { TaskIntakeDetailRequest } from "./task-intake-request.tsx"
 import { TaskState } from "./task-state.tsx"
 
 export function TaskDetail(props: {
@@ -142,7 +143,8 @@ export function TaskDetail(props: {
           onJump={props.onJump}
         />
       )}
-      <article aria-label="本文">
+      <article aria-label="本文" className={styles["task-detail-body"]}>
+        {detail.fromIntake && <TaskIntakeDetailRequest taskId={detail.id} />}
         <TaskBody text={detail.body} knownIds={props.knownIds} onJump={props.onJump} />
       </article>
     </section>

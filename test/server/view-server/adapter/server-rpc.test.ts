@@ -216,6 +216,28 @@ describe("startViewServer", () => {
       await found.close()
     })
 
+    it("repository.intakeRequest は、課題の ID を口へ渡して依頼の文を返す", async () => {
+      const requests: unknown[] = []
+      const found = await startViewWithRpc({
+        readIntakeRequest: (request) => {
+          requests.push(request)
+          return Promise.resolve({ kind: "known", text: "架空の依頼" })
+        },
+      })
+      expect(await rpcClientOf(found, TOKEN).repository.intakeRequest({ taskId: "X-001" })).toEqual(
+        {
+          kind: "known",
+          text: "架空の依頼",
+        },
+      )
+      // 空の ID は、口へ渡す前に契約が断る。
+      await expect(
+        rpcClientOf(found, TOKEN).repository.intakeRequest({ taskId: "" }),
+      ).rejects.toThrow("Input validation failed")
+      expect(requests).toEqual([{ taskId: "X-001" }])
+      await found.close()
+    })
+
     it("repository.projectName は、渡された名前を返す", async () => {
       const found = await startViewWithRpc({ projectName: () => "fictional-project" })
       expect(await rpcClientOf(found, TOKEN).repository.projectName()).toBe("fictional-project")

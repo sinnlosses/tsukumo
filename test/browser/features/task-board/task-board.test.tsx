@@ -10,6 +10,7 @@ import type {
 import { INITIAL_SESSION_STATE } from "../../../../src/shared/session/session-state.ts"
 import { fakeTaskItem, knownTaskSummary } from "../../../fixture/session-state.ts"
 import { queryClientWrapper } from "../../query-client.tsx"
+import { rpcOutput, stubRpcFetch, type RpcFetchStub } from "../../rpc-fetch-stub.ts"
 import { putSession } from "../../session-store.ts"
 import {
   isShown,
@@ -121,6 +122,30 @@ describe("タスクのモーダルのラベル", () => {
     renderBoard(beadsTask({ kind: "none" }))
 
     expect(screen.queryByText("ラベル")).toBeNull()
+  })
+})
+
+describe("タスクのモーダルの受付の依頼の文", () => {
+  let fetchStub: RpcFetchStub | undefined = undefined
+
+  afterEach(() => {
+    fetchStub?.restore()
+    fetchStub = undefined
+  })
+
+  it("受付から来た課題だけ、本文の先頭に依頼の文を全文で出す", async () => {
+    fetchStub = stubRpcFetch(() => rpcOutput({ kind: "known", text: "架空の1行目\n架空の2行目" }))
+    renderBoard({ ...beadsTask({ kind: "none" }), fromIntake: true })
+
+    const request = await screen.findByText(/架空の1行目/)
+    expect(request.textContent).toBe("架空の1行目\n架空の2行目")
+    expect(screen.getByRole("article", { name: "本文" }).firstElementChild).toBe(request)
+
+    cleanup()
+    renderBoard(beadsTask({ kind: "none" }))
+
+    expect(screen.queryByText(/架空の1行目/)).toBeNull()
+    expect(fetchStub.calls()).toHaveLength(1)
   })
 })
 

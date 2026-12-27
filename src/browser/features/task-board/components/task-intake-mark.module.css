@@ -1,0 +1,6 @@
+.task-intake-mark {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--inline-tight);
+  white-space: nowrap;
+}

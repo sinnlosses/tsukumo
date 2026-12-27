@@ -47,3 +47,17 @@ describe("draftSortCardsOf の登録からの経過", () => {
     expect(registeredOf(createdAt, openedAt, "UTC")?.age).toBe("今日")
   })
 })
+
+describe("draftSortCardsOf の受付から来た印", () => {
+  it.each([
+    [true, true],
+    [undefined, false],
+  ])("一覧の fromIntake が %s なら札は %s", (fromIntake, expected) => {
+    const draft = fakeTaskItem("X-001", {
+      status: "draft",
+      ...(fromIntake === undefined ? {} : { fromIntake }),
+    })
+
+    expect(draftSortCardsOf([draft], EMPTY_DRAFT_SORT, 0, TIME_ZONE)[0]?.fromIntake).toBe(expected)
+  })
+})

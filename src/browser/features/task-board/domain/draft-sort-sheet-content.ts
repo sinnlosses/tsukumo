@@ -26,6 +26,7 @@ export function draftSortCardsOf(
     state,
     ...(task.difficulty === undefined ? {} : { difficulty: task.difficulty }),
     summary: codeSpanParts(task.summary),
+    fromIntake: task.fromIntake === true,
     bodyHead: bodyHeadOf(task.body),
     choice: choiceOf(sort, task.id),
     reason: sort.reasons[task.id] ?? "",

@@ -77,6 +77,8 @@ export type TaskBoardBreadcrumb =
   | { readonly kind: "some"; readonly previousId: string; readonly onBack: () => void }
 
 export type TaskBoardDetail = {
+  /** 受付から来たドラフトだけ真。真のときだけ依頼の文を読みに行く。 */
+  readonly fromIntake: boolean
   readonly id: string
   /** status の生の値。無ければ「—」。 */
   readonly status: string
@@ -161,6 +163,8 @@ export type DraftSortCard = {
   readonly state: TaskStateView
   readonly difficulty?: TaskDifficulty
   readonly summary: readonly CodeSpanPart[]
+  /** 受付から来たドラフトか。 */
+  readonly fromIntake: boolean
   /** 本文の頭。見出しと空行を除いた先頭の数行を1行に畳んだもの。無ければ空。 */
   readonly bodyHead: string
   readonly choice: DraftSortChoice

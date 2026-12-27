@@ -92,6 +92,7 @@
               "kind": "known",
               "status": "draft"
             },
+            "fromIntake": true,
             "dependencies": [],
             "waitingFor": [],
             "labels": [],

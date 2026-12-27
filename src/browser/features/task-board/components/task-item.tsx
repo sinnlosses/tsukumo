@@ -1,5 +1,5 @@
 // 区画の一覧1件分。行全体が1つのボタンで、押すとサイドシートが開く。
-// 1段目は状態の印と題（2行まで）、2段目は ID・難しさの目盛り・∞ の順。
+// 1段目は状態の印と題（2行まで）、2段目は ID・受付の印（受付から来た行だけ）・難しさの目盛り・∞ の順。
 // 保留・待ちは状態の印が言うので字にしない。
 // 難しさと ∞ は無いときも幅を取る空欄にして、行をまたいで縦の位置をそろえる。
 // ∞ はループ可の `todo`・`hold`・`doing` の行に限り、難しさは決まっているときだけ出す。
@@ -17,6 +17,7 @@ import { isSearching, titleMatchParts } from "../domain/task-search.ts"
 import taskBoardStyles from "../task-board.module.css"
 import { TaskSummaryText } from "../task-summary-text.tsx"
 import { TaskDifficultyScale, TaskLoopMark } from "./task-attribute.tsx"
+import { TaskIntakeMark } from "./task-intake-mark.tsx"
 import styles from "./task-item.module.css"
 import { TaskState } from "./task-state.tsx"
 import { TaskSummaryHighlight } from "./task-summary-highlight.tsx"
@@ -68,6 +69,7 @@ export function TaskItem(props: {
           </span>
           <span className={styles["task-item-meta"]}>
             <span className={taskBoardStyles["task-id"]}>{props.task.id}</span>
+            {props.task.fromIntake === true && <TaskIntakeMark />}
             <span className={styles["task-item-difficulty"]}>
               {props.task.difficulty !== undefined && (
                 <TaskDifficultyScale difficulty={props.task.difficulty} />

@@ -4,15 +4,16 @@
 
 import { sortBy } from "remeda"
 
-import type {
-  DoneTask,
-  TaskEpic,
-  TaskEpicProgress,
-  TaskLocation,
-  TaskStatus,
-  TaskSummaryItem,
-  TaskSummaryResult,
-  TaskSummaryStatus,
+import {
+  hasTaskStatus,
+  type DoneTask,
+  type TaskEpic,
+  type TaskEpicProgress,
+  type TaskLocation,
+  type TaskStatus,
+  type TaskSummaryItem,
+  type TaskSummaryResult,
+  type TaskSummaryStatus,
 } from "../../../../shared/repository/task-summary.ts"
 import type { BeadsIssue } from "./beads-port.ts"
 import { CLOSED_TASK_DISPLAY_LIMIT } from "./beads.ts"
@@ -174,10 +175,12 @@ function taskSummaryItemOfBeadsIssue(
   unfinished: ReadonlySet<string>,
   epicById: ReadonlyMap<string, TaskEpic>,
 ): TaskSummaryItem {
+  const status = taskStatusOf(issue)
   return {
     id: taskIdOfBeadsId(issue.id),
     summary: issue.title,
-    status: taskStatusOf(issue),
+    status,
+    ...(issue.fromIntake === true && hasTaskStatus({ status }, "draft") && { fromIntake: true }),
     dependencies: issue.blockedBy.map(taskIdOfBeadsId),
     waitingFor:
       issue.status === CLOSED_STATUS

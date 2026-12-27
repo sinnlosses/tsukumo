@@ -12,13 +12,18 @@ import {
 } from "../../../../src/shared/session/session-state.ts"
 import { fakeTaskItem, knownTaskSummary } from "../../../fixture/session-state.ts"
 import { queryClientWrapper } from "../../query-client.tsx"
+import { rpcOutput, stubRpcFetch, type RpcFetchStub } from "../../rpc-fetch-stub.ts"
 import { type CommandSpy, putSession } from "../../session-store.ts"
 import { TaskList, TaskListBesideSheet, sheet } from "./task-list-harness.tsx"
 
 // サイドシートのドラフトの分類の場面と、まとめて頼む流れ。
 // フィクスチャはすべて手で書いた架空のタスク。
 
+let fetchStub: RpcFetchStub | undefined = undefined
+
 afterEach(() => {
+  fetchStub?.restore()
+  fetchStub = undefined
   cleanup()
   useSideSheet.setState(useSideSheet.getInitialState(), true)
 })
@@ -88,6 +93,29 @@ describe("ドラフトの分類（サイドシート）", () => {
     expect(isLater("X-004")).toBe(true)
     expect(sheet()?.textContent).toContain("あとで 3 件")
     expect(screen.getByRole("button", { name: "頼む" }).getAttribute("aria-disabled")).toBe("true")
+  })
+
+  it("受付から来た札だけ、頭に「受付」を、本文の頭に依頼の文を出す", async () => {
+    fetchStub = stubRpcFetch(() => rpcOutput({ kind: "known", text: "架空の依頼の文" }))
+    const tasks = knownTaskSummary([
+      { ...taskOf("X-004", "draft"), fromIntake: true },
+      taskOf("X-005", "draft"),
+    ])
+    putSession({ ...INITIAL_SESSION_STATE, tasks })
+    render(<TaskList tasks={tasks} />, { wrapper: queryClientWrapper() })
+    fireEvent.click(screen.getByRole("button", { name: /仕分ける/ }))
+
+    const marked = screen
+      .getAllByTitle(/に登録$/)
+      .map((time) => time.parentElement?.textContent.startsWith("受付"))
+    expect(marked).toEqual([true, false])
+    expect(await screen.findByText(/^「架空の依頼の文」/)).toHaveProperty(
+      "textContent",
+      "「架空の依頼の文」架空の本文の頭",
+    )
+    expect(fetchStub.calls().map((call) => [call.procedure, call.input])).toEqual([
+      ["repository/intakeRequest", { taskId: "X-004" }],
+    ])
   })
 
   it("計画と却下を選ぶと、口の語に件数が出て、あとでの件数が減る", () => {

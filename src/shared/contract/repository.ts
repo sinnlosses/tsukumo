@@ -1,5 +1,6 @@
 // 作業ディレクトリの git リポジトリを読む手続きの契約。
-// 運ぶのはリポジトリ相対のパスと作業ディレクトリの名前と、git 管理下のファイルの中身（`FileExcerpt`）だけ。
+// 運ぶのはリポジトリ相対のパスと作業ディレクトリの名前と、git 管理下のファイルの中身（`FileExcerpt`）、
+// 受付から来た課題の依頼の文（`IntakeRequest`）だけ。
 // ファイルを丸ごと運ぶのは、`MAX_WHOLE_FILE_LINES` 行以下のファイルだけ。
 
 import { oc } from "@orpc/contract"
@@ -10,6 +11,7 @@ import {
   codeBlockStartSchema,
 } from "../repository/code-block-start.ts"
 import { fileExcerptRequestSchema, fileExcerptSchema } from "../repository/file-excerpt.ts"
+import { intakeRequestSchema } from "../repository/intake-request.ts"
 
 export const repositoryContract = {
   /**
@@ -32,6 +34,8 @@ export const repositoryContract = {
    * 決められないとき（管理下でない・読めない・一致が1か所に決まらない・`diff`・省略の行がある）は `unknown`。
    */
   codeBlockStart: oc.input(codeBlockStartRequestSchema).output(codeBlockStartSchema),
+  /** 課題の metadata `intake_request`。無い・読めないときは `none`（失敗のエラーにはしない）。 */
+  intakeRequest: oc.input(z.object({ taskId: z.string().min(1) })).output(intakeRequestSchema),
   /** 作業ディレクトリの名前（末尾のディレクトリ名）。 */
   projectName: oc.output(z.string()),
   /** 設定の保存先（`state.json`）の表示用のパス。利用者のホームの下なら `~` で縮めてある。 */

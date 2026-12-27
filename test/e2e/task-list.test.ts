@@ -128,6 +128,14 @@ test.describe("タスクの一覧", () => {
     await room.page.getByRole("button", { name: "仕分ける", exact: true }).click()
     const sheet = room.page.getByRole("complementary", { name: /ドラフトを仕分ける/ })
     await sheet.waitFor()
+    // 受付から来た札は、依頼の文を別の手続きで読んで出す。
+    // 時計を止めているので、応答を画面へ配るぶんを進めながら待つ。
+    await expect
+      .poll(async () => {
+        await room.page.clock.runFor(50)
+        return sheet.textContent()
+      })
+      .toContain("「架空の受付の依頼」")
     await sheet
       .getByRole("radiogroup", { name: "T-003 の仕分け" })
       .getByRole("radio", { name: "計画" })

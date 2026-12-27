@@ -100,6 +100,22 @@ describe("knownTaskSummaryOfBeadsIssues の一覧", () => {
     ])
   })
 
+  it("受付から来た印はドラフトの項目にだけ載せる", () => {
+    const items = itemsOf([
+      issue({ id: "t-1", status: "open", draft: true, fromIntake: true }),
+      issue({ id: "t-2", status: "open", fromIntake: true }),
+      issue({ id: "t-3", status: "in_progress", draft: true, fromIntake: true }),
+      issue({ id: "t-4", status: "open", draft: true }),
+    ])
+
+    expect(items.map((item) => [item.id, item.fromIntake])).toEqual([
+      ["t-1", true],
+      ["t-2", undefined],
+      ["t-3", undefined],
+      ["t-4", undefined],
+    ])
+  })
+
   it("番号つきの ID と依存は tw と同じ大文字の形にし、番号の無い ID・題・ラベルは字のまま写し、作業先も写す", () => {
     const [item] = itemsOf([
       issue({

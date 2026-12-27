@@ -1,0 +1,4 @@
+/* 依頼の文は打ったままの改行で出す。 */
+.task-intake-request {
+  white-space: pre-wrap;
+}

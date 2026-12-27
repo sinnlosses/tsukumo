@@ -5,6 +5,8 @@
 import { access, readFile } from "node:fs/promises"
 import { join } from "node:path"
 
+import { z } from "zod"
+
 import type { BeadsIssuesByIdReader, BeadsOutcome } from "./beads-port.ts"
 import { beadsOutcomeOf, type BeadsStamp } from "./beads.ts"
 
@@ -26,6 +28,32 @@ export const readFakeBeadsIssuesById: BeadsIssuesByIdReader = async (cwd, ids) =
   return outcome.kind === "issues"
     ? { kind: "issues", issues: outcome.issues.filter((issue) => ids.includes(issue.id)) }
     : outcome
+}
+
+const fakeIntakeIssuesSchema = z.array(
+  z.object({
+    id: z.string(),
+    metadata: z
+      .object({ intake_request: z.string().min(1) })
+      .optional()
+      .catch(undefined),
+  }),
+)
+
+/** `readBeadsIntakeRequest` の疑似セッション版。 */
+export async function readFakeBeadsIntakeRequest(
+  cwd: string,
+  beadsId: string,
+): Promise<string | undefined> {
+  try {
+    const issues = fakeIntakeIssuesSchema.parse(
+      JSON.parse(await readFile(join(cwd, FAKE_BEADS_ISSUES_PATH), "utf8")),
+    )
+    return issues.find((issue) => issue.id === beadsId)?.metadata?.intake_request
+  } catch {
+    // 偽の記録ファイルが読めないことは依頼の文が無いことにする
+    return undefined
+  }
 }
 
 /** 課題のファイルがあれば `.beads` があるものとする。変化の印は持たない（読み元は見回りのたびにファイルを読み直す）。 */

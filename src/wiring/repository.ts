@@ -10,9 +10,14 @@ import {
 import { createRecommendationFlight } from "../server/recommendation/core/recommendation-flight.ts"
 import { createRecommender, type Recommender } from "../server/recommendation/core/recommender.ts"
 import { codeBlockStartLine } from "../server/report/core/rules/block/code-match.ts"
-import type { BeadsStamp } from "../server/repository/adapter/beads/beads.ts"
+import { beadsIdOfTaskId } from "../server/repository/adapter/beads/beads-task.ts"
+import {
+  type BeadsStamp,
+  readBeadsIntakeRequest,
+} from "../server/repository/adapter/beads/beads.ts"
 import {
   createFakeBeadsStampReader,
+  readFakeBeadsIntakeRequest,
   readFakeBeadsIssues,
 } from "../server/repository/adapter/beads/fake-beads.ts"
 import { changeCountGitOf } from "../server/repository/adapter/change-count.ts"
@@ -48,6 +53,7 @@ import {
   type FileExcerptRequest,
   UNREADABLE_FILE_EXCERPT,
 } from "../shared/repository/file-excerpt.ts"
+import type { IntakeRequest } from "../shared/repository/intake-request.ts"
 import { EMPTY_REPOSITORY_FILE_LIST } from "../shared/repository/repository-file-list.ts"
 import type { TaskSummaryResult } from "../shared/repository/task-summary.ts"
 import type { SessionEvent } from "../shared/session/session-event.ts"
@@ -55,6 +61,8 @@ import { failureDiagnostic } from "./failure-diagnostic.ts"
 import { foldPortFailure } from "./fold-port-failure.ts"
 import type { SessionWorkplace } from "./session-workplace.ts"
 import type { WiringContext } from "./wiring-context.ts"
+
+const NO_INTAKE_REQUEST = { kind: "none" } satisfies IntakeRequest
 
 /** 走っている推薦の問い合わせの束ね。サーバの全セッションで1つを分ける。 */
 const joinRecommendationFlight = createRecommendationFlight()
@@ -116,6 +124,16 @@ export function wireRepository(
             async () => (await listRepositoryFiles(workplace.cwd)).paths,
             codeBlockStartLine,
           ),
+      ),
+      readIntakeRequest: foldPortFailure(
+        reportFailure,
+        { feature: "repository", place: "read-intake-request" },
+        NO_INTAKE_REQUEST,
+        async ({ taskId }: { readonly taskId: string }): Promise<IntakeRequest> => {
+          const read = intakeRequestReaderOfContext(context)
+          const text = await read(workplace.cwd, beadsIdOfTaskId(taskId))
+          return text === undefined ? NO_INTAKE_REQUEST : { kind: "known", text }
+        },
       ),
       projectName: () => projectNameOf(workplace.cwd),
       stateFilePath: () => homeShortenedPath(tsukumoHomePath("rememberedDefault")),
@@ -185,6 +203,18 @@ function taskSummaryOptionsOfContext(
           createBeadsStampReader: () => readBeadsStamp,
         },
       }
+    default:
+      return driver satisfies never
+  }
+}
+
+function intakeRequestReaderOfContext(context: WiringContext): typeof readBeadsIntakeRequest {
+  const { driver } = context
+  switch (driver.kind) {
+    case "sdk":
+      return readBeadsIntakeRequest
+    case "fake":
+      return readFakeBeadsIntakeRequest
     default:
       return driver satisfies never
   }

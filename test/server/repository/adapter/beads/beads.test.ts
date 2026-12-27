@@ -7,6 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import {
   beadsOutcomeOf,
   findBeadsIntakeIssue,
+  readBeadsIntakeRequest,
 } from "../../../../../src/server/repository/adapter/beads/beads.ts"
 
 describe("findBeadsIntakeIssue", () => {
@@ -49,6 +50,20 @@ describe("findBeadsIntakeIssue", () => {
       expect(await findBeadsIntakeIssue(dir, query)).toBe(found)
     },
   )
+
+  it.each([
+    {
+      name: "文のある課題",
+      output: JSON.stringify([{ id: "gh-1", metadata: { intake_request: "架空の依頼" } }]),
+      expected: "架空の依頼",
+    },
+    { name: "文の無い課題", output: JSON.stringify([{ id: "gh-1" }]), expected: undefined },
+    { name: "壊れた出力", output: "架空の壊れた出力", expected: undefined },
+  ])("readBeadsIntakeRequest は、$name なら依頼の文か無いを返す", async ({ output, expected }) => {
+    await writeFile(join(dir, "stdout"), output)
+
+    expect(await readBeadsIntakeRequest(dir, "gh-1")).toBe(expected)
+  })
 })
 
 function issueOf(extra: Record<string, unknown>): unknown {
@@ -158,6 +173,20 @@ describe("beadsOutcomeOf の metadata", () => {
     expect(fromDraftOf({ metadata: {} })).toBe(false)
     expect(fromDraftOf({ metadata: { from_draft: "" } })).toBe(false)
     expect(fromDraftOf({ metadata: { from_draft: 1 } })).toBe(false)
+  })
+
+  it("intake_request は空でない文字列のときだけ fromIntake にし、依頼の文は読んだ課題に残さない", () => {
+    const issueFrom = (request: unknown) => {
+      const outcome = beadsOutcomeOf(
+        JSON.stringify([issueOf({ metadata: { intake_request: request } })]),
+      )
+      return outcome.kind === "issues" ? outcome.issues[0] : undefined
+    }
+
+    expect(issueFrom("架空の依頼")?.fromIntake).toBe(true)
+    expect(JSON.stringify(issueFrom("架空の依頼"))).not.toContain("架空の依頼")
+    expect(issueFrom("")?.fromIntake).toBe(false)
+    expect(issueFrom(1)?.fromIntake).toBe(false)
   })
 
   it("difficulty と loopable を読む", () => {
