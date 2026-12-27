@@ -225,7 +225,7 @@ function BoxStructure(props: { readonly box: MapViewBox; readonly view: MapView 
       {!box.external && <MapBoxCounts fileCount={box.fileCount} childCount={box.childCount} />}
       {entrypoints.length > 0 && <MapBoxEntrypoints entrypoints={entrypoints} />}
       {terms.length > 0 && <SmallList label="用語" items={terms} />}
-      <MapBoxConnections boxId={box.id} view={view} />
+      <MapBoxConnections key={`connections:${box.id}`} boxId={box.id} view={view} />
     </>
   )
 }
