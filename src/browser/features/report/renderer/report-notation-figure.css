@@ -93,7 +93,7 @@
   }
   /* 両側が画像の前後の包み（`.report-captioned.report-compare-swap`）。
    上の行の右に「並べる」「切り替え」「重ねる」の押しボタンの組、次に前後の画像、切り替えのときだけ見本の行、最後に題。
-   画像は側の箱を持たず、札（前・後）は画像の左上に重ねる。
+   画像の側も他の種類と同じ箱に入れ、札（前・後）は箱の中の左上に置く。
    切り替えは前と後を同じ枠に重ね、`data-shown` の側だけを見せる。見せない側は `opacity: 0` で場所を取ったまま、見えず、押せず、フォーカスも受けない。
    `transition` は付けない（入れかわりは即時）。 */
   /* 押しボタンの組の列は中身の幅まで広がるが、器より広くはならない（札が長いと組の中で折り返す）。
@@ -107,7 +107,6 @@
   & .report-captioned.report-compare-swap > .report-compare-figure {
     grid-area: 2 / 1 / 3 / -1;
     gap: var(--space-md);
-    align-items: center;
   }
   & .report-captioned.report-compare-swap > .report-caption {
     grid-area: 3 / 1 / 4 / -1;
@@ -128,32 +127,6 @@
     min-height: 26px;
     padding: 0 var(--space-md);
     border-radius: var(--radius-md);
-  }
-  & .report-captioned.report-compare-swap .report-compare-figure-side {
-    position: relative;
-    padding: 0;
-    border: 0;
-    background: none;
-  }
-  & .report-captioned.report-compare-swap .report-compare-label {
-    display: inline-flex;
-    align-items: center;
-    margin-bottom: var(--space-xs);
-    min-height: 22px;
-    max-width: 100%;
-    padding: var(--space-2xs) var(--space-sm);
-    line-height: 1.4;
-    border: 1px solid var(--rule);
-    border-radius: var(--radius-lg);
-    background: color-mix(in srgb, var(--ground) 88%, transparent);
-    font-size: var(--font-label);
-    font-weight: 700;
-    color: var(--ink-soft);
-  }
-  & .report-captioned.report-compare-swap .report-compare-label-after {
-    border-color: transparent;
-    background: var(--chart-series-1);
-    color: var(--ground);
   }
   & .report-captioned.report-compare-swap .report-image-zoom {
     width: 100%;
@@ -215,7 +188,7 @@
   }
   & .report-captioned.report-compare-swap[data-view="switch"] .report-compare-figure-side {
     grid-area: 1 / 1;
-    /* 側を画像の幅に縮めて中央に置く（列いっぱいだと札だけ左端に離れる）。 */
+    /* 側を画像の幅に縮めて中央に置く。 */
     justify-self: center;
     max-width: 100%;
     opacity: 0;

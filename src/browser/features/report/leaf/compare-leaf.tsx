@@ -110,7 +110,6 @@ export function CompareLeaf(props: {
               position="before"
               label={labels[0] ?? ""}
               imageName={imageNameOf(part.relation, "before", labels[0] ?? "")}
-              accent={false}
               content={before}
               lineDiff={lineDiffs?.before}
               title={part.title}
@@ -127,7 +126,6 @@ export function CompareLeaf(props: {
               position="after"
               label={labels[1] ?? ""}
               imageName={imageNameOf(part.relation, "after", labels[1] ?? "")}
-              accent={part.relation === "before-after"}
               content={after}
               lineDiff={lineDiffs?.after}
               title={part.title}
@@ -280,22 +278,17 @@ function SideView(props: {
   readonly position: SidePosition
   readonly label: string
   readonly imageName: string
-  readonly accent: boolean
   readonly content: CompareSide
   /** 前後の両側が code のときの、この側の行の並び。 */
   readonly lineDiff?: SideLineDiff
   readonly title: string
   readonly imageSource: ReportImageSource
 }): ReactElement {
-  const labelClassName = clsx(
-    figureClassName("compare-label"),
-    props.accent && figureClassName("compare-label-after"),
-  )
   return (
     <SwapSideContext value={props.position}>
       <div className={figureClassName("compare-figure-side")} data-side={props.position}>
         {props.label !== "" && (
-          <div className={labelClassName}>
+          <div className={figureClassName("compare-label")}>
             <InlineCodeText text={props.label} />
           </div>
         )}

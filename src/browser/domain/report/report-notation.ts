@@ -161,7 +161,6 @@ const LEAF_COMPONENT_MARK_NAMES = [
   "compare-figure",
   "compare-figure-side",
   "compare-label",
-  "compare-label-after",
   "compare-arrow",
   "compare-swap",
   "compare-versus",
