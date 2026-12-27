@@ -17,6 +17,7 @@ import {
 } from "../domain/stat-layout.ts"
 import { InlineCodeText, statsLeafClassNames } from "../markdown.tsx"
 import { PhrasedText } from "../renderer/phrased-text.tsx"
+import { TargetVerdictMark } from "../renderer/target-verdict-mark.tsx"
 import { FoldedLeafFrame } from "./report-leaf-frame.tsx"
 
 type StatItem = MainViewKeyFigure
@@ -73,14 +74,13 @@ export function StatCards(props: { readonly items: readonly StatItem[] }): React
 function Stat(props: { readonly item: StatItem }): ReactElement {
   const { item } = props
   const layout = statLayoutOf(item)
-  const missed = layout.target.kind === "target" && layout.target.verdict === "missed"
   const before = item.before.trim() !== "" && (
     <span className={BEFORE_CLASS_NAMES[layout.beforeTone]}>
       <AffixedCodeText lead="" text={item.before} tail=" →" />
     </span>
   )
   return (
-    <div className={clsx(statsLeafClassNames.stat, missed && statsLeafClassNames.statMissed)}>
+    <div className={statsLeafClassNames.stat}>
       <div className={statsLeafClassNames.statName}>
         <InlineCodeText text={item.label} />
       </div>
@@ -136,11 +136,6 @@ const TARGET_DIRECTION_WORDS = {
   "": "",
 } as const satisfies Record<StatItem["better"], string>
 
-const VERDICT_MARKS = {
-  met: { lead: "✓ 達成", className: statsLeafClassNames.statVerdictMet },
-  missed: { lead: "✕ 未達", className: statsLeafClassNames.statVerdictMissed },
-} as const
-
 /** label の下の目標の行と、比べられたときの達否の印。 */
 function TargetLine(props: {
   readonly item: StatItem
@@ -155,7 +150,7 @@ function TargetLine(props: {
         text={item.target}
         tail={directionTailOf(item.target, item.better)}
       />
-      {verdict !== "unknown" && <Verdict verdict={verdict} gap={item.targetGap} />}
+      {verdict !== "unknown" && <TargetVerdictMark verdict={verdict} gap={item.targetGap} />}
     </div>
   )
 }
@@ -164,18 +159,6 @@ function TargetLine(props: {
 function directionTailOf(target: string, better: StatItem["better"]): string {
   const tail = TARGET_DIRECTION_WORDS[better]
   return tail !== "" && target.trimEnd().endsWith(tail.trim()) ? "" : tail
-}
-
-function Verdict(props: {
-  readonly verdict: keyof typeof VERDICT_MARKS
-  readonly gap: string
-}): ReactElement {
-  const { lead, className } = VERDICT_MARKS[props.verdict]
-  return (
-    <span className={clsx(statsLeafClassNames.statVerdict, className)}>
-      {props.gap.trim() === "" ? lead : `${lead} ${props.gap}`}
-    </span>
-  )
 }
 
 /**

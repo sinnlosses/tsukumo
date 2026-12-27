@@ -31,7 +31,16 @@ type Relation = "part" | "trend" | "distribution" | "compare" | "correlate"
 
 function pair(question: string, relation: Relation, data: Column[]) {
   return {
-    block: { kind: "plot", question, relation, data, form: "auto", fold: "", aside: "" } as const,
+    block: {
+      kind: "plot",
+      question,
+      relation,
+      data,
+      form: "auto",
+      better: "",
+      fold: "",
+      aside: "",
+    } as const,
     part: {
       id: "p1",
       component: "Plot",
@@ -39,6 +48,7 @@ function pair(question: string, relation: Relation, data: Column[]) {
       relation,
       data,
       form: "auto",
+      better: "",
       fold: "",
       aside: "",
     } as const,

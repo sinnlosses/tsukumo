@@ -1,8 +1,32 @@
 .gauge {
   display: block;
   width: 100%;
-  margin: var(--report-block-gap, var(--space-md)) 0;
   overflow: visible;
+}
+
+.gauge-frame {
+  width: 100%;
+  margin: var(--report-block-gap, var(--space-md)) 0;
+}
+
+.bullet-frame {
+  position: relative;
+  container-type: inline-size;
+}
+
+.verdict-row {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  block-size: 20px;
+  inline-size: max-content;
+  white-space: nowrap;
+}
+
+.verdict-text {
+  display: flex;
+  align-items: center;
+  gap: 0.5em;
 }
 
 .gauge-axis {

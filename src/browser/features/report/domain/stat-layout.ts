@@ -5,6 +5,7 @@ import type { LeafComponent } from "../../../../shared/report/report-block.ts"
 import { UNIT_NUMBER_PATTERN } from "../../../../shared/report/report-unit-number.ts"
 import { phrasesOf } from "../../../domain/report/phrase.ts"
 import { NUMERIC_CELL_PATTERN, numericCellMagnitude } from "./table-layout.ts"
+import { type TargetVerdict, targetVerdictOf } from "./target-verdict.ts"
 
 type StatItem = Extract<LeafComponent, { readonly kind: "stats" }>["items"][number]
 
@@ -22,7 +23,7 @@ export type StatLayout = {
   readonly meter: { readonly kind: "none" } | { readonly kind: "meter"; readonly percent: number }
   readonly target:
     | { readonly kind: "none" }
-    | { readonly kind: "target"; readonly verdict: "met" | "missed" | "unknown" }
+    | { readonly kind: "target"; readonly verdict: TargetVerdict | "unknown" }
   readonly change:
     | { readonly kind: "none" }
     | {
@@ -135,7 +136,7 @@ function meterOf(value: string, total: string): StatLayout["meter"] {
 }
 
 /**
- * 数と目標がどちらも単位の同じ数で `better` があるときだけ、`up` なら以上・`down` なら以下で達否を決める（等しければ達成）。
+ * 数と目標がどちらも単位の同じ数で `better` があるときだけ達否を決める。
  * 比べられないときは `unknown`。差は計算しない。
  */
 function targetOf({ value, target, better }: StatItem): StatLayout["target"] {
@@ -152,8 +153,7 @@ function targetOf({ value, target, better }: StatItem): StatLayout["target"] {
   ) {
     return { kind: "target", verdict: "unknown" }
   }
-  const met = better === "up" ? actual.number >= goal.number : actual.number <= goal.number
-  return { kind: "target", verdict: met ? "met" : "missed" }
+  return { kind: "target", verdict: targetVerdictOf(actual.number, goal.number, better) }
 }
 
 /** `99.9%`・`500ms`・`312 件` を数と末尾の単位の字に割る。 */

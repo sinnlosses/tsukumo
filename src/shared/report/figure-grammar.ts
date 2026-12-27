@@ -61,11 +61,15 @@ export const plotBlockSchema = z
     data: z.array(plotColumnSchema).min(1),
     relation: partCardNote(
       z.enum(PLOT_RELATIONS),
-      "目標・上限に対する値は compare で N 1列・Q 2列（値・目標。値の列の名前が単位になる）。合計は書き手が足して値の1行にする",
+      "目標・上限に対する値は compare で N 1列・Q 2列（値・目標。値の列の名前が単位に、目標の列の名前が目標の語になる）。合計は書き手が足して値の1行にする",
     ),
     form: partCardNote(
       omittable(z.enum(["auto", ...FIGURE_FORMS]), "auto"),
       "省けば決定表が形を決める。置いてはならない形は採らない",
+    ),
+    better: partCardNote(
+      omittable(z.enum(["up", "down", ""]), ""),
+      "compare で目標・上限と比べるときの良い向き。up は以上・down は以下で達成（上限なら down）。書いた bullet だけに達否の印が付く",
     ),
     fold,
     aside,

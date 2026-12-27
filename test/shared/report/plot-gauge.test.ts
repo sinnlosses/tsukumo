@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest"
 
 import { plotFormOf } from "../../../src/shared/report/figure-decision.ts"
 import { plotBlockSchema } from "../../../src/shared/report/figure-grammar.ts"
-import { plotGaugeOf } from "../../../src/shared/report/plot-gauge.ts"
+import { gaugeSpecSchema, plotGaugeOf } from "../../../src/shared/report/plot-gauge.ts"
 
 const plotOf = (relation: string, data: unknown[], form?: string) =>
   plotBlockSchema.parse({
@@ -37,11 +37,40 @@ describe("plotGaugeOf", () => {
       kind: "bullet",
       title: "架空の題 3 件",
       unit: "実績",
+      better: "",
+      targetName: "目標",
       rows: [
         { label: "甲", value: 7, target: 10, bands: [{ upTo: 10 }] },
         { label: "乙", value: 12, target: 10, bands: [{ upTo: 10 }] },
       ],
     })
+  })
+
+  it("bullet へ良い向きと目標の列の名前を運ぶ", () => {
+    const plot = plotBlockSchema.parse({
+      kind: "plot",
+      question: "架空の題 1 件",
+      data: [
+        { name: "項目", type: "N", values: ["甲"] },
+        { name: "枚", type: "Q", values: [90] },
+        { name: "上限", type: "Q", values: [100] },
+      ],
+      relation: "compare",
+      better: "down",
+    })
+
+    expect(gaugeOf(plot)).toMatchObject({ better: "down", targetName: "上限" })
+  })
+
+  it("向きと目標の名前の欄が無い記録も読める", () => {
+    const recorded = {
+      kind: "bullet",
+      title: "架空の題",
+      unit: "枚",
+      rows: [{ label: "甲", value: 7, target: 10, bands: [{ upTo: 10 }] }],
+    }
+
+    expect(gaugeSpecSchema.parse(recorded)).toEqual({ ...recorded, better: "", targetName: "目標" })
   })
 
   it("形が数直線・bullet でなければ undefined", () => {

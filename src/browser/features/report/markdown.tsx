@@ -191,13 +191,9 @@ export const statsLeafClassNames = {
   statMeter: notationStyles["report-stat-meter"],
   statMeterFill: notationStyles["report-stat-meter-fill"],
   statTarget: notationStyles["report-stat-target"],
-  statVerdict: notationStyles["report-stat-verdict"],
-  statVerdictMet: notationStyles["report-stat-verdict-met"],
-  statVerdictMissed: notationStyles["report-stat-verdict-missed"],
   statChange: notationStyles["report-stat-change"],
   statChangeBetter: notationStyles["report-stat-change-better"],
   statChangeWorse: notationStyles["report-stat-change-worse"],
-  statMissed: notationStyles["report-stat-missed"],
 } as const
 
 const TAG_TONE_CLASS_NAMES = {

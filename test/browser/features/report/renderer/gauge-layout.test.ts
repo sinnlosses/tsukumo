@@ -2,11 +2,17 @@ import { describe, expect, it } from "vitest"
 
 import { gaugeLayoutOf } from "../../../../../src/browser/features/report/renderer/gauge-layout.ts"
 
-const bullet = (rows: { value: number; target: number; bands: number[] }[]) =>
+const bullet = (
+  rows: { value: number; target: number; bands: number[] }[],
+  better: "up" | "down" | "" = "",
+  targetName = "目標",
+) =>
   gaugeLayoutOf({
     kind: "bullet",
     title: "架空の題",
     unit: "分",
+    better,
+    targetName,
     rows: rows.map((row, index) => ({
       label: `行${String(index)}`,
       value: row.value,
@@ -25,6 +31,31 @@ describe("gaugeLayoutOf", () => {
       targetAnchor: "end",
       valueAnchor: "start",
     })
+  })
+
+  it.each([
+    ["up", 80, 100, { kind: "verdict", verdict: "missed", gap: "−20" }],
+    ["up", 120, 100, { kind: "verdict", verdict: "met", gap: "+20" }],
+    ["down", 90, 100, { kind: "verdict", verdict: "met", gap: "−10" }],
+    ["down", 100, 100, { kind: "verdict", verdict: "met", gap: "" }],
+    ["up", 99.999, 100, { kind: "verdict", verdict: "missed", gap: "" }],
+    ["up", 3.3, 5.45, { kind: "verdict", verdict: "missed", gap: "−2.15" }],
+    ["", 80, 100, { kind: "none" }],
+  ] as const)("better=%s の値 %d・目標 %d の達否の印", (better, value, target, verdict) => {
+    const layout = bullet([{ value, target, bands: [target] }], better)
+    if (layout.kind !== "bullet") throw new Error("bullet のはず")
+
+    expect(layout.rows[0]?.verdict).toEqual(verdict)
+  })
+
+  it("目標の語は渡された名前を使い、長い名前は切る", () => {
+    const targetTextOf = (targetName: string) => {
+      const layout = bullet([{ value: 90, target: 100, bands: [100] }], "", targetName)
+      return layout.kind === "bullet" ? layout.rows[0]?.targetText : undefined
+    }
+
+    expect(targetTextOf("上限")).toBe("上限 100")
+    expect(targetTextOf("架空のとても長い目標の列の名前をさらに長くした")).toMatch(/… 100$/u)
   })
 
   it("値が区間の外でも軸が広がり、印は軸の内に収まる", () => {
@@ -55,6 +86,8 @@ describe("gaugeLayoutOf", () => {
       kind: "bullet",
       title: "架空の題",
       unit: "分",
+      better: "",
+      targetName: "目標",
       rows: [
         {
           label: "丙の名前を少し長くした項目をさらに長くしたもの",

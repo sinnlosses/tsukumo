@@ -29,12 +29,16 @@ type BulletSpec = {
   readonly kind: "bullet"
   readonly title: string
   readonly unit: string
+  /** 目標に対する良い向き。空なら達否を決めない。 */
+  readonly better: "up" | "down" | ""
+  /** 目標の数の前に書く語（`目標`・`上限` など）。 */
+  readonly targetName: string
   readonly rows: readonly BulletRow[]
 }
 
 export type GaugeSpec = NumberLineSpec | BulletSpec
 
-/** フェンスの JSON を読む形。 */
+/** フェンスの JSON を読む形。`better` と `targetName` は、欄の無い古い記録も読めるように既定値を持つ。 */
 export const gaugeSpecSchema = z.discriminatedUnion("kind", [
   z.object({
     kind: z.literal("numberLine"),
@@ -46,6 +50,8 @@ export const gaugeSpecSchema = z.discriminatedUnion("kind", [
     kind: z.literal("bullet"),
     title: z.string(),
     unit: z.string(),
+    better: z.enum(["up", "down", ""]).default(""),
+    targetName: z.string().default("目標"),
     rows: z
       .array(
         z.object({
@@ -108,6 +114,8 @@ export function plotGaugeOf(
     kind: "bullet",
     title: plot.question,
     unit: valueColumn.name,
+    better: plot.better,
+    targetName: targetColumn.name,
     rows: labelColumn.values.map((label, index) => ({
       label: String(label),
       value: values[index] ?? 0,

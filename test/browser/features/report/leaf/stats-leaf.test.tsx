@@ -105,9 +105,23 @@ describe("Stats の部品", () => {
     ])
 
     expect(texts).toEqual([
-      "架空の率99.82%目標 99.9% 以上✕ 未達 −0.08pt",
-      "架空の所要420ms目標 500ms 以下✓ 達成",
+      "架空の率99.82%目標 99.9% 以上未達 −0.08pt",
+      "架空の所要420ms目標 500ms 以下達成",
       "架空の件数312 件",
+    ])
+  })
+
+  it("達否の図柄は比べられた目標にだけ1つ付き、読み上げは隣の語に任せる", () => {
+    const container = renderStats([
+      item({ value: "99.82%", label: "架空の率", better: "up", target: "99.9%" }),
+      item({ value: "420ms", label: "架空の所要", better: "down", target: "500ms" }),
+      item({ value: "99.82%", label: "架空の比べない率", target: "99.9%" }),
+    ])
+    const cards = [...container.querySelectorAll(`.${statsLeafClassNames.stat}`)]
+
+    expect(cards.map((card) => card.querySelectorAll("svg").length)).toEqual([1, 1, 0])
+    expect(cards.map((card) => card.querySelectorAll("[aria-hidden='true'] svg").length)).toEqual([
+      1, 1, 0,
     ])
   })
 
@@ -129,7 +143,7 @@ describe("Stats の部品", () => {
       item({ value: "2", label: "架空の二" }),
     ])
 
-    expect(texts[0]).toBe("架空の容量860MB目標 1,000MB 以下✓ 達成")
+    expect(texts[0]).toBe("架空の容量860MB目標 1,000MB 以下達成")
   })
 
   it("比べられない目標は目標の行だけを出し、達否の印を出さない", () => {

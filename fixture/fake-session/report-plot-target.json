@@ -39,7 +39,7 @@
             "id": "section-1",
             "component": "Section",
             "heading": "架空の値と上限",
-            "children": ["section-1-1", "section-1-2", "section-1-3", "section-1-4"]
+            "children": ["section-1-1", "section-1-2", "section-1-3", "section-1-4", "section-1-5"]
           },
           {
             "id": "section-1-1",
@@ -64,6 +64,7 @@
             ],
             "relation": "compare",
             "form": "auto",
+            "better": "down",
             "fold": "",
             "aside": ""
           },
@@ -90,6 +91,7 @@
             ],
             "relation": "compare",
             "form": "auto",
+            "better": "down",
             "fold": "",
             "aside": ""
           },
@@ -137,6 +139,33 @@
             ],
             "relation": "part",
             "form": "auto",
+            "fold": "",
+            "aside": ""
+          },
+          {
+            "id": "section-1-5",
+            "component": "Plot",
+            "question": "架空の値は目標 100 件に届いたか",
+            "data": [
+              {
+                "name": "架空の項目",
+                "type": "N",
+                "values": ["架空の速度", "架空の件数"]
+              },
+              {
+                "name": "値（件）",
+                "type": "Q",
+                "values": [80, 120]
+              },
+              {
+                "name": "目標",
+                "type": "Q",
+                "values": [100, 100]
+              }
+            ],
+            "relation": "compare",
+            "form": "auto",
+            "better": "up",
             "fold": "",
             "aside": ""
           }

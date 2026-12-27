@@ -3,7 +3,7 @@
    数そのものが結論になる値（件数・前後の差）を、地の文に埋めずに並べる塊。
    `.report-card` と違って中身は1つの数とそのラベルだけなので、器は `.report-cols` より狭く取り、3〜4枚が1行に収まるようにする。
    札は左から並べる。数は札の字（--font-secondary）の 2 倍で、段は増やさない。
-   数そのものも前の数も良し悪しの色を持たない。色を持つのは差の印・目標の達否の印と、未達の札の枠だけで、印は「▲」「▼」「✓ 達成」「✕ 未達」の字でも読める。 */
+   数そのものも前の数も良し悪しの色を持たない。色を持つのは差の印と、目標の達否の図柄だけで、差は「▲」「▼」、達否は「達成」「未達」の字でも読める。 */
   & .report-stats {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
@@ -168,22 +168,16 @@
     border-block-start: 1px dashed var(--rule-quiet);
     color: var(--ink-quiet);
   }
-  & .report-stat-verdict {
-    display: block;
-    inline-size: fit-content;
+  & .report-stat-target > .report-stat-verdict {
     margin-block-start: var(--space-xs);
-    padding: var(--space-2xs) var(--space-sm);
-    border-radius: var(--radius-sm);
-    font-weight: 600;
+  }
+  & .report-stat-verdict {
+    display: flex;
+    align-items: center;
+    gap: 0.35em;
+    inline-size: max-content;
     white-space: nowrap;
-  }
-  & .report-stat-verdict-met {
-    color: var(--state-ok);
-    background: color-mix(in srgb, var(--state-ok) 14%, transparent);
-  }
-  & .report-stat-verdict-missed {
-    color: var(--report-ng-ink);
-    background: color-mix(in srgb, var(--state-ng) 14%, transparent);
+    color: var(--ink-soft);
   }
   /* `stats` の前との差の印。値の下に置き、向きが判定できるときだけ良い向きは state-ok・悪い向きは report-ng-ink の字と state-ng の地を持つ。 */
   & .report-stat-change {
@@ -202,8 +196,5 @@
   & .report-stat-change-worse {
     color: var(--report-ng-ink);
     background: color-mix(in srgb, var(--state-ng) 14%, transparent);
-  }
-  & .report-stat.report-stat-missed {
-    border-color: var(--state-ng);
   }
 }

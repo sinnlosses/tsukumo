@@ -2,6 +2,7 @@
 
 import type { GaugeSpec } from "../../../../shared/report/plot-gauge.ts"
 import { clipText, clipWithEllipsis } from "../../../../shared/utils/clip-text.ts"
+import { type TargetVerdict, targetVerdictOf } from "../domain/target-verdict.ts"
 
 /** 軸の両端に空ける割合。端の印と字が枠から切れないようにする。 */
 const EDGE = 0.04
@@ -61,6 +62,9 @@ type BulletRowLayout = {
   readonly targetAt: number
   readonly targetText: string
   readonly targetAnchor: GaugeAnchor
+  readonly verdict:
+    | { readonly kind: "none" }
+    | { readonly kind: "verdict"; readonly verdict: TargetVerdict; readonly gap: string }
   readonly bands: readonly BulletBand[]
 }
 
@@ -150,8 +154,9 @@ export function gaugeLayoutOf(spec: GaugeSpec): GaugeLayout {
         valueText: valueText(row.value),
         valueAnchor: anchorOf(valueAt),
         targetAt,
-        targetText: `目標 ${valueText(row.target)}`,
+        targetText: `${truncated(spec.targetName)} ${valueText(row.target)}`,
         targetAnchor: anchorOf(targetAt),
+        verdict: rowVerdictOf(row.value, row.target, spec.better),
         bands: ends.map((end, index) => ({
           key: `band-${String(index)}`,
           from: positionOf(axis, index === 0 ? axis.min : (ends[index - 1] ?? axis.min)),
@@ -165,7 +170,7 @@ export function gaugeLayoutOf(spec: GaugeSpec): GaugeLayout {
 
 /** 値を字にする。小数は 2 桁までに丸める。 */
 export function valueText(value: number): string {
-  return String(Math.round(value * 100) / 100)
+  return String(rounded(value))
 }
 
 export function truncated(label: string): string {
@@ -193,4 +198,24 @@ export function anchorOf(at: number): GaugeAnchor {
 
 export function percent(at: number): string {
   return `${String(at * 100)}%`
+}
+
+/** 達否は丸める前の値で比べる。差は値の字と同じ桁に丸め、0 になれば空。 */
+function rowVerdictOf(
+  value: number,
+  target: number,
+  better: "up" | "down" | "",
+): BulletRowLayout["verdict"] {
+  if (better === "") return { kind: "none" }
+  const gap = rounded(value - target)
+  const sign = gap > 0 ? "+" : "−"
+  return {
+    kind: "verdict",
+    verdict: targetVerdictOf(value, target, better),
+    gap: gap === 0 ? "" : `${sign}${valueText(Math.abs(gap))}`,
+  }
+}
+
+function rounded(value: number): number {
+  return Math.round(value * 100) / 100
 }
