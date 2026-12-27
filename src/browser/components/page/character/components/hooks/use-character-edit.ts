@@ -17,7 +17,6 @@
 import { useState } from "react"
 
 import { MAX_BACKGROUND_BYTES } from "../../../../../../shared/character-pack/character-background.ts"
-import type { AccentTarget } from "../../../../../../shared/character-pack/character-definition.ts"
 import type { CharacterPackName } from "../../../../../../shared/character-pack/character-pack-name.ts"
 import type {
   CharacterInfo,
@@ -71,9 +70,15 @@ export function useCharacterEdit(): CharacterEditModel {
   const [rejected, setRejected] = useState<RejectedImage>({ kind: "none" })
   const selected = useSelectedPack()
   const restartRefused = useRestartRefused()
-  const screenAccent = useHeldAccent<AccentTarget>(({ pack, target, color }) => {
-    void dispatch.characterPack.setAccent({ pack, target, color })
-  })
+  const screenAccent = useHeldAccent(
+    async ({ pack, target, color }) => {
+      const result = await dispatchAwaited((client) =>
+        client.characterPack.setAccent({ pack, target, color }),
+      )
+      return result.kind === "ok"
+    },
+    selected.kind === "waiting" ? undefined : selected.character,
+  )
   // 差し色が定義に無いパックの初期値（`--accent`）。読みは描画の外（マウント時の1回）に置く。
   const [accentFallback] = useState(readAccentColor)
 
@@ -85,7 +90,7 @@ export function useCharacterEdit(): CharacterEditModel {
 
   const character = selected.character
   const pack = character.pack
-  const heldScreen = screenAccent.heldOf(pack)
+  const heldScreen = screenAccent.held
 
   const disabled = !character.editable
   const sendImage = async (

@@ -15,7 +15,7 @@ import {
   characterPackName,
   shownPortraits,
 } from "../../../../../../fixture/character.ts"
-import { type CommandSpy, putSession } from "../../../../../session-store.ts"
+import { type CommandSpy, putSession, putState } from "../../../../../session-store.ts"
 
 /**
  * 立ち絵の並び（`<CharacterEdit>`）を描かずに、差し色の送り方と、部品の単体が通さない分岐だけを
@@ -74,6 +74,13 @@ function wrapperWithPacks(
   }
 }
 
+/** 書き換わった定義が `character-changed` で届いたのと同じ姿にする。 */
+function deliver(character: SessionState["character"]): void {
+  act(() => {
+    putState({ ...INITIAL_SESSION_STATE, character })
+  })
+}
+
 function ready(model: CharacterEditModel): Extract<CharacterEditModel, { kind: "ready" }> {
   if (model.kind !== "ready") {
     throw new Error("口がまだ決まっていない")
@@ -121,6 +128,84 @@ describe("useCharacterEdit", () => {
     })
 
     expect(ready(result.current).workAccent.value).toBe("#123456")
+  })
+
+  it.each([
+    { target: "work", swatch: "workAccent", field: "accent" },
+    { target: "chat", swatch: "chatAccent", field: "chatAccent" },
+  ] as const)(
+    "保存が定義に届いたら上書きを外し、同梱に戻した定義の色を出す（$target）",
+    async ({ swatch, field }) => {
+      const bundled = { ...FIXTURE_CHARACTER, [field]: "#aaaaaa" }
+      const calls: unknown[] = []
+      const { result } = renderHook(() => useCharacterEdit(), {
+        wrapper: wrapperFor(bundled, (command) => calls.push(command)),
+      })
+
+      act(() => {
+        ready(result.current)[swatch].onChange("#123456")
+      })
+      await vi.waitFor(() => {
+        expect(calls).toHaveLength(1)
+      })
+      await act(async () => {})
+      deliver({ ...bundled, [field]: "#123456" })
+      expect(ready(result.current)[swatch].value).toBe("#123456")
+
+      deliver(bundled)
+      expect(ready(result.current)[swatch].value).toBe("#aaaaaa")
+    },
+  )
+
+  it.each([
+    { target: "work", swatch: "workAccent", field: "accent" },
+    { target: "chat", swatch: "chatAccent", field: "chatAccent" },
+  ] as const)("保存を断られたら定義の色へ戻る（$target）", async ({ swatch, field }) => {
+    const { result } = renderHook(() => useCharacterEdit(), {
+      wrapper: wrapperFor({ ...FIXTURE_CHARACTER, [field]: "#aaaaaa" }, () =>
+        Promise.reject(new Error("REFUSED")),
+      ),
+    })
+
+    act(() => {
+      ready(result.current)[swatch].onChange("#123456")
+    })
+    expect(ready(result.current)[swatch].value).toBe("#123456")
+
+    await vi.waitFor(() => {
+      expect(ready(result.current)[swatch].value).toBe("#aaaaaa")
+    })
+  })
+
+  it("色を続けて動かしている間は、先に送った色の定義が届いても前の色へ戻らない", async () => {
+    const saved = { ...FIXTURE_CHARACTER, accent: "#aaaaaa" }
+    const calls: unknown[] = []
+    const { result } = renderHook(() => useCharacterEdit(), {
+      wrapper: wrapperFor(saved, (command) => calls.push(command)),
+    })
+    const work = () => ready(result.current).workAccent
+
+    act(() => {
+      work().onChange("#111111")
+    })
+    await vi.waitFor(() => {
+      expect(calls).toHaveLength(1)
+    })
+    // 元の色へ戻す動きは、定義がまだ元の色でも、先の送りの反映より新しい。
+    act(() => {
+      work().onChange("#aaaaaa")
+    })
+    await act(async () => {})
+    deliver({ ...saved, accent: "#111111" })
+    expect(work().value).toBe("#aaaaaa")
+
+    await vi.waitFor(() => {
+      expect(calls).toHaveLength(2)
+    })
+    await act(async () => {})
+    expect(work().value).toBe("#aaaaaa")
+    deliver(saved)
+    expect(work().value).toBe("#aaaaaa")
   })
 
   it("雑談の差し色を変えると、少し待ってから characterPack.setAccent（target: chat）を送る", async () => {
