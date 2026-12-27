@@ -30,6 +30,63 @@ claude.ai/code で新しい環境を作成し、次の値を入れる。
 
 `scripts/dev/cloud-setup.sh` の版の値は、Node と pnpm を `mise.toml`、bd を `.github/workflows/ci.yml`、Playwright を `pnpm-lock.yaml` と同じにする。どれかを上げたら、スクリプトを直して環境に貼り直す。
 
+## 夜の引き渡し
+
+渡すタスクは、名指すファイルが重なるものだけを同じブランチに積む。この並びをチェーンと呼び、1チェーンを1スレッド・1ブランチが担当する。チェーンどうしは同じ `main` のコミットから分岐して並行に進む。
+
+### 組み方
+
+`scripts/dev/night-handoff.ts` が、着手の順に候補を1件ずつ見て組む。
+
+- 候補は、`loopable` が Y で着手できるタスクと、同じ作業ツリーで着手済みのタスク
+- 名指すファイルが重なるチェーンが無ければ新しいチェーンを始め、1本ならその末尾に積み、2本以上なら見送る。ディレクトリの名指しは、その下の全ファイルと重なると見なす
+- 上限は合計3件・2チェーン・1チェーン2件。引数で変更できる
+- 渡さないタスク: 作業先が別のリポジトリのもの、harness の面（`vendor/tsukumo-plugins/skills/task-model/WORKFLOW.md` の表）を名指すもの、`docs/architecture/adr` を名指すもの（番号がチェーン間で重複する）、名指すファイルが無いもの
+
+### 手順
+
+1. 夜間専用の作業ツリーで行う。着手の記録がある作業ツリーでは参照の更新が制限されるので、`main` を持つ本体の作業ツリーは使わない。朝の取り込みが済むまで、ほかの作業にも使わない
+2. 並びを確認する: `node scripts/dev/night-handoff.ts`。見送ったタスクは理由つきで出る
+3. 書き出す: `node scripts/dev/night-handoff.ts --write`。並びの `plan.json` とタスクごとの全文 `<ID>.md` だけを入れた、親の無いコミット1つのブランチ `night/<日付>` ができる。作業ツリーと index は変わらない
+4. 出力されたコマンドを順に打つ
+   1. `tw claim <ID>` をタスクごとに打つ。`TAKEN` か `NOT_READY` なら、そのタスクを `--exclude` に加え、`--write --force` で作り直す。加わったタスクにも着手する
+   2. `git push origin main night/<日付>` を利用者が打つ。タスクの全文が公開されるので、打つ前に `git show night/<日付>:<ID>.md` で中身を確認する。push のあとは作り直さない
+5. チェーンの数だけスレッドを起動し、出力された依頼文を1つずつ渡す
+
+## スレッドの指示
+
+クラウドのスレッドは、担当のブランチ `claude/night-<日付>-<字>` と引き渡しのブランチ `night/<日付>` を依頼文で受け取り、次に従う。
+
+### 開始時
+
+1. `git fetch origin` を実行し、`git show origin/night/<日付>:plan.json` で、担当のブランチのタスクの並びと `base`（基点のコミット）を読む
+2. 担当のブランチが GitHub にあれば、その先端から再開する: `git switch -C <担当> origin/<担当>`。無ければ基点から作成する: `git switch -c <担当> <base>`
+3. `git log --format=%s <base>..HEAD` に件名が `<ID>:` で始まるコミットがあるタスクは、処理済みとして飛ばす
+4. `node -v` が `mise.toml` の版でなければ、以降のコマンドの前に `PATH=/opt/node26/bin:$PATH` を付ける
+5. `git submodule update --init` と `pnpm install --frozen-lockfile` を実行する
+
+### 1タスクごと
+
+1. `git show origin/night/<日付>:<ID>.md` を読み、「やること」を実装する。本文が指示する `tw` のコマンド・委譲・レビューは行わない
+2. `pnpm run format` のあと、下の「判断」の検証を実行する。合否の基準も「判断」に従う
+3. 変更を1コミットにする。件名は `<ID>: <題>`、本文の末尾の段落に `Night-Status: done` を書く。実行できなかった確認（E2E・目視）は、本文に「未確認: 」で始まる行で書く
+4. すぐに `git push origin <担当>` を実行し、次のタスクへ進む
+
+### 完了できないとき
+
+検証が合格しない、「やること」が実際のコードと合わない、利用者の判断が要る、のどれかなら、そのタスクを停止する。
+
+1. 未コミットの変更を破棄する: `git restore --staged --worktree .` と `git clean -fd`
+2. 最後のコミットの上に、変更を含まないコミットを積む: `git commit --allow-empty`。件名は `<ID>: 停止`、本文に理由、末尾の段落に `Night-Status: stopped` を書く
+3. push して、次のタスクへ進む
+
+### 禁止
+
+- `main` への push、force push
+- `tw`・`bd` の実行、Issue・PR・Project の変更
+- 担当以外のブランチの変更、担当以外のチェーンのタスクの実装
+- コミット・ログへの認証情報と環境変数の値の記載
+
 ## 下見の依頼文
 
 スレッドを1つ起動し、次の文をそのまま渡す。
