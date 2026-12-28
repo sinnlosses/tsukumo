@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>左サイドバーの見本の比較</title>
+<style>
+:root { color-scheme: dark; --ink: #eceaf2; --soft: #b5b1c2; --line: #45424f; --ground: #17151d; --panel: #211f29; --accent: #f2b0a0; }
+* { box-sizing: border-box; }
+body { margin: 0; padding: 28px clamp(16px, 3vw, 48px) 60px; background: var(--ground); color: var(--ink); font: 15px/1.7 system-ui, sans-serif; }
+h1 { margin: 0 0 4px; font-size: 24px; } h2 { margin: 40px 0 6px; font-size: 19px; } p { max-width: 76ch; margin: 0 0 12px; color: var(--soft); }
+.row { display: grid; grid-template-columns: repeat(auto-fit, 322px); gap: 24px; }
+figure { margin: 0; } figcaption { min-height: 7.6em; margin-bottom: 8px; color: var(--soft); font-size: 14px; } figcaption b { display: block; color: var(--ink); font-size: 16px; }
+.row iframe { display: block; width: 322px; height: 640px; border: 1px solid var(--line); border-radius: 10px; }
+form { display: flex; flex-wrap: wrap; gap: 10px 14px; margin: 12px 0; }
+fieldset { display: flex; flex-wrap: wrap; gap: 4px; margin: 0; padding: 6px 10px 8px; border: 1px solid var(--line); border-radius: 10px; }
+legend { padding: 0 4px; color: var(--soft); font-size: 13px; }
+label { padding: 3px 11px; border-radius: 999px; cursor: pointer; } label:has(:checked) { background: var(--accent); color: #241a18; font-weight: 600; } label:has(:focus-visible) { outline: 2px solid var(--ink); outline-offset: 1px; }
+input { position: absolute; opacity: 0; }
+button { align-self: center; padding: 6px 14px; border: 1px solid var(--line); border-radius: 999px; background: var(--panel); color: var(--ink); font: inherit; cursor: pointer; }
+#stage { position: relative; overflow: hidden; border: 1px solid var(--line); border-radius: 12px; background: #000; }
+#stage iframe { position: absolute; top: 0; left: 0; border: 0; transform-origin: 0 0; }
+output { display: block; margin: 8px 0; color: var(--soft); }
+.scroll { overflow-x: auto; } table { border-collapse: collapse; } th, td { padding: 8px 14px 8px 0; border-bottom: 1px solid var(--line); text-align: start; vertical-align: top; } th { color: var(--soft); font-weight: 500; }
+</style>
+</head>
+<body>
+<h1>左サイドバーの見本の比較</h1>
+<p>疑似セッションの画面を写し、サイドバーだけを操作できるようにした見本。プロジェクトとセッションはすべて架空。</p>
+
+<h2>追加の形</h2>
+<p>どれも同じデータで、プロジェクトは3つ、うち tide-table はセッション0件。ボタンは実際に押せる。</p>
+<div class="row">
+<figure><figcaption><b>見出し型（推奨）</b>プロジェクトの見出しに「セッションを追加」と「作業ツリーを追加」を分けて置く。頭のボタンはプロジェクトを開く。</figcaption><iframe title="見出し型" src="page-wide.html?bare=1&add=heading"></iframe></figure>
+<figure><figcaption><b>ダイアログ型</b>追加の入口は「＋ セッション」1つ。ダイアログでプロジェクトと場所を順に選ぶ。</figcaption><iframe title="ダイアログ型" src="page-wide.html?bare=1&add=dialog"></iframe></figure>
+<figure><figcaption><b>階層型</b>プロジェクトの下に作業ツリーの見出しを置く。作業ツリーの「＋」を1回押すとセッションが始まる。</figcaption><iframe title="階層型" src="page-wide.html?bare=1&add=tree"></iframe></figure>
+<figure><figcaption><b>今の形</b>セッションのあるリポジトリだけが並ぶ。見出しの「＋」は作業ツリーの作成。tide-table は選べない。</figcaption><iframe title="今の形" src="page-wide.html?bare=1&add=now&gear=right"></iframe></figure>
+</div>
+
+<h2>画面全体で組み合わせる</h2>
+<form id="controls">
+<fieldset><legend>追加の形</legend><label><input type="radio" name="add" value="heading" checked>見出し型</label><label><input type="radio" name="add" value="dialog">ダイアログ型</label><label><input type="radio" name="add" value="tree">階層型</label><label><input type="radio" name="add" value="now">今の形</label></fieldset>
+<fieldset><legend>畳んだ形</legend><label><input type="radio" name="fold" value="column" checked>アイコンの列を残す</label><label><input type="radio" name="fold" value="none">何も残さない</label></fieldset>
+<fieldset><legend>設定の位置</legend><label><input type="radio" name="gear" value="left" checked>左下</label><label><input type="radio" name="gear" value="right">右上（今）</label></fieldset>
+<fieldset><legend>サイドバー</legend><label><input type="radio" name="open" value="1" checked>開く</label><label><input type="radio" name="open" value="0">畳む</label></fieldset>
+<fieldset><legend>画面の幅</legend><label><input type="radio" name="view" value="1920" checked>1920</label><label><input type="radio" name="view" value="1440">1440</label><label><input type="radio" name="view" value="960">960</label><label><input type="radio" name="view" value="390">390</label></fieldset>
+<fieldset><legend>サイドバーの幅</legend><label><input type="radio" name="width" value="320" checked>320</label><label><input type="radio" name="width" value="240">240</label></fieldset>
+<fieldset><legend>プロジェクト</legend><label><input type="radio" name="data" value="many" checked>3つ</label><label><input type="radio" name="data" value="one">1つ</label></fieldset>
+<fieldset><legend>新しい版</legend><label><input type="radio" name="version" value="0" checked>なし</label><label><input type="radio" name="version" value="1">あり</label></fieldset>
+<button type="button" id="reset">最初の状態に戻す</button>
+</form>
+<output id="info"></output>
+<div id="stage"><iframe title="画面全体の見本"></iframe></div>
+
+<h2>操作の数</h2>
+<div class="scroll"><table>
+<thead><tr><th>すること</th><th>見出し型</th><th>ダイアログ型</th><th>階層型</th><th>今の形</th></tr></thead>
+<tbody>
+<tr><td>開いているプロジェクトの本体にセッションを追加</td><td>2回</td><td>2回</td><td>1回</td><td>できない</td></tr>
+<tr><td>新しい作業ツリーを作成して始める</td><td>2回</td><td>3回</td><td>2回</td><td>2回</td></tr>
+<tr><td>一覧に無いプロジェクトを開いて始める</td><td>4回</td><td>4回</td><td>4回</td><td>できない</td></tr>
+<tr><td>セッションのある作業ツリーに2件目を追加</td><td>2回</td><td>3回</td><td>1回</td><td>できない</td></tr>
+</tbody></table></div>
+<p>フォルダを開く欄に notes を含む名前を入れると、git のリポジトリでない場合の表示を確認できる。</p>
+
+<script>
+const form = document.getElementById("controls"), stage = document.getElementById("stage"), frame = stage.firstElementChild, info = document.getElementById("info")
+const value = (n) => form.elements[n].value
+const state = () => ({ add: value("add"), fold: value("fold"), gear: value("gear"), data: value("data"), width: Number(value("width")), version: value("version") === "1", open: value("open") === "1" })
+const height = { 1920: 1000, 1440: 900, 960: 900, 390: 844 }
+function fit() {
+  const w = Number(value("view")), h = height[w], scale = Math.min(1, stage.parentElement.querySelector("h1").clientWidth / w)
+  Object.assign(frame.style, { width: `${w}px`, height: `${h}px`, transform: `scale(${scale})` })
+  stage.style.width = `${w * scale}px`; stage.style.height = `${h * scale}px`
+}
+function load() {
+  const w = Number(value("view")), s = state()
+  const page = w > 1000 ? "wide" : w
+  fit()
+  frame.src = `page-${page}.html?add=${s.add}&fold=${s.fold}&gear=${s.gear}&data=${s.data}&w=${s.width}&ver=${s.version ? 1 : 0}&open=${s.open ? 1 : 0}`
+}
+form.onchange = (e) => {
+  if (e.target.name === "view") return load()
+  frame.contentWindow.postMessage({ to: "sidebar-mock", state: state(), reset: e.target.name === "data" }, "*")
+}
+document.getElementById("reset").onclick = load
+addEventListener("resize", fit)
+// 画面の外にある枠は描画が遅れて列幅を測れないので、見えたときに測り直させる
+new IntersectionObserver((x) => { if (x.at(-1).isIntersecting) frame.contentWindow.postMessage({ to: "sidebar-mock", state: state() }, "*") }).observe(stage)
+addEventListener("message", (e) => {
+  if (e.source !== frame.contentWindow || e.data?.from !== "sidebar-mock") return
+  const { main, gear, open } = e.data
+  form.elements.open.value = open ? "1" : "0"
+  info.textContent = `会話画面の幅 ${main}px・設定のボタンは ${gear ? (gear[0] < Number(value("view")) / 2 ? "左下" : "右上") : "一覧の下に隠れている"}`
+})
+load()
+</script>
+</body>
+</html>
