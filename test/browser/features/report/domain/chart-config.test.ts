@@ -354,6 +354,31 @@ describe("chartConfigOf", () => {
     )
   })
 
+  it.each([
+    ["bar", false, true],
+    ["bar", true, true],
+    ["line", false, true],
+    ["pie", false, false],
+    ["share", false, false],
+    ["span", false, false],
+  ] as const)(
+    "estimated は %s（横棒 %s）で labels の何番目かにして plugin へ渡す: %s",
+    (chartKind, horizontal, effective) => {
+      const config = chartConfigOf({
+        ...chartOf(chartKind, two, horizontal),
+        estimated: ["架空B", "どこにも無い名前"],
+      })
+
+      expect(JSON.stringify(config).includes('"tsukumo-estimated":{"points":[1]}')).toBe(effective)
+    },
+  )
+
+  it("当たる項目の無い estimated は、書かないときと同じ設定になる", () => {
+    const block = chartOf("bar", one, false)
+
+    expect(chartConfigOf({ ...block, estimated: [] })).toEqual(chartConfigOf(block))
+  })
+
   it("縦棒と share には高さを添えない", () => {
     expect(chartConfigOf(chartOf("bar", one, false))).not.toHaveProperty("tsukumo")
     expect(chartConfigOf(chartOf("share", one, true))).not.toHaveProperty("tsukumo")

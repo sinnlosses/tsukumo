@@ -56,7 +56,9 @@ export type ChartBody = {
 }
 
 type PluginOptions = {
-  readonly plugins?: Partial<DirectLabelPlugins & SeriesPlugins & MarksPlugins & AxisTitlePlugins>
+  readonly plugins?: Partial<
+    DirectLabelPlugins & SeriesPlugins & MarksPlugins & AxisTitlePlugins & EstimatedPlugins
+  >
 }
 
 /** 横向きの棒の軸。項目の軸（`y`）は目盛りを間引かず、値の軸（`x`）は値が整数だけのときに目盛りを整数に限る。 */
@@ -98,6 +100,9 @@ export type ChartMarks = {
 }
 
 export type MarksPlugins = { readonly "tsukumo-chart-marks": ChartMarks }
+
+/** `points` は見込みの項目の、`labels` の位置。 */
+type EstimatedPlugins = { readonly "tsukumo-estimated": { readonly points: readonly number[] } }
 
 type AxisTitlePlugins = { readonly "tsukumo-axis-title": { readonly text: string } }
 
@@ -372,6 +377,17 @@ function axisTitlePluginsOf(
   return titled ? { plugins: { "tsukumo-axis-title": { text: only.name } } } : {}
 }
 
+/** 見込みの項目を描き分けるのは bar と line だけ。当たる項目が無ければなにも足さない。 */
+function estimatedPluginsOf(
+  block: Extract<LeafComponent, { readonly kind: "chart" }>,
+): { readonly plugins: EstimatedPlugins } | Record<string, never> {
+  const { estimated = [] } = block
+  const points = block.labels.flatMap((label, index) => (estimated.includes(label) ? [index] : []))
+  return points.length > 0 && (block.chartKind === "bar" || block.chartKind === "line")
+    ? { plugins: { "tsukumo-estimated": { points } } }
+    : {}
+}
+
 function pluginsOf(
   block: Extract<LeafComponent, { readonly kind: "chart" }>,
   withValues: boolean,
@@ -383,6 +399,7 @@ function pluginsOf(
     ...seriesPluginsOf(block).plugins,
     ...marksPluginsOf(block).plugins,
     ...axisTitlePluginsOf(block).plugins,
+    ...estimatedPluginsOf(block).plugins,
   }
   return Object.keys(plugins).length === 0 ? {} : { plugins }
 }

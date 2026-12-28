@@ -224,11 +224,11 @@ function staticChart(
   return { ok: true, value: { ...component, title: title.value, ...data.value } }
 }
 
-/** `Chart` の `labels`・`series`・`emphasis`。長さの違いは誤り。どの名前にも合わない強調は捨てる。 */
+/** `Chart` の `labels`・`series`・`emphasis`・`estimated`。長さの違いは誤り。どの名前にも合わない強調と見込みは捨てる。 */
 function chartData(
   component: WrittenOf<"Chart">,
   evaluator: ExpressionEvaluator,
-): Resolved<Pick<ReportOf<"Chart">, "labels" | "series" | "emphasis">> {
+): Resolved<Pick<ReportOf<"Chart">, "labels" | "series" | "emphasis" | "estimated">> {
   const labels = resolveTexts(component.labels, evaluator)
   const emphasis = resolveEmphasis(component.emphasis, evaluator)
   if (!labels.ok || !emphasis.ok) return FAILED
@@ -247,6 +247,9 @@ function chartData(
       emphasis: emphasis.value.filter(
         (name) => names.labels.includes(name) || names.series.includes(name),
       ),
+      ...(component.estimated === undefined
+        ? {}
+        : { estimated: component.estimated.filter((name) => labels.value.includes(name)) }),
     },
   }
 }

@@ -21,6 +21,7 @@ export type A2uiExpressionFaultKind =
   | "expression-shape"
   | "chart-length-mismatch"
   | "chart-emphasis-missing"
+  | "chart-estimated-missing"
 
 /** 式まわりの違反 1 つ。理由は違反ごとに文にして持つ（名前・位置・短い説明）。 */
 export type A2uiExpressionFault = {

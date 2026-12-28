@@ -4,8 +4,9 @@ import { tooltipControlOf } from "../../../../../src/browser/features/report/ren
 
 const labels = ["A", "B"]
 
-function fakeChart(datasets: { label?: string; data: unknown[] }[]) {
+function fakeChart(datasets: { label?: string; data: unknown[] }[], estimated: number[] = []) {
   return {
+    options: { plugins: { "tsukumo-estimated": { points: estimated } } },
     data: { labels, datasets },
     tooltip: { setActiveElements: vi.fn<(active: unknown, position: unknown) => void>() },
     setActiveElements: vi.fn<(active: unknown) => void>(),
@@ -41,6 +42,16 @@ describe("tooltipControlOf", () => {
     tooltipControlOf(fakeChart([{ label: "x", data: [1, 2] }]), announce).show(0)
 
     expect(announce).toHaveBeenCalledWith("A\nx 1")
+  })
+
+  it("見込みの項目は、項目名の次に「見込み」を読み上げる", () => {
+    const announce = vi.fn<(text: string) => void>()
+    const control = tooltipControlOf(fakeChart([{ label: "x", data: [1, 2] }], [1]), announce)
+
+    control.show(1)
+    expect(announce).toHaveBeenLastCalledWith("B\n見込み\nx 2")
+    control.show(0)
+    expect(announce).toHaveBeenLastCalledWith("A\nx 1")
   })
 
   it("範囲外の show は何もしない", () => {

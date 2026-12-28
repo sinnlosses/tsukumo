@@ -1,6 +1,6 @@
 // 触れるレポートの式を、初期値とつまみを 1 つずつ端に振った値で評価して見る検査。
-// 評価の誤り・値の形の違い・`Chart`・`ChartGrid` の `labels` と `values` の長さ・`emphasis` を見る。
-// `emphasis` の名前だけは、式の無いレポートでも見る。
+// 評価の誤り・値の形の違い・`Chart`・`ChartGrid` の `labels` と `values` の長さ・`emphasis`・`estimated` を見る。
+// `emphasis` と `estimated` の名前だけは、式の無いレポートでも見る。
 
 import { isString } from "remeda"
 
@@ -154,17 +154,25 @@ function chartFaults(
       .map((series) => recordOf(series).name)
       .filter(isString),
   })
-  const missing = picked
-    .filter(isString)
-    .filter((name) => !names.labels.includes(name) && !names.series.includes(name))
-  if (missing.length === 0) return
-  const bound =
-    expressionCall(props.labels) !== undefined || expressionCall(props.emphasis) !== undefined
-  add({
-    kind: "chart-emphasis-missing",
-    pointer: `${base}/emphasis`,
-    reason: `emphasis の${quoted(missing)}がどの名前にも合わない${bound ? `（${config.label}）` : ""}。書ける名前: ${writableNamesText(names)}`,
-  })
+  const addMissing = (
+    field: "emphasis" | "estimated",
+    written: readonly unknown[],
+    writable: ReturnType<typeof chartEmphasisNames>,
+  ): void => {
+    const missing = written
+      .filter(isString)
+      .filter((name) => !writable.labels.includes(name) && !writable.series.includes(name))
+    if (missing.length === 0) return
+    const bound =
+      expressionCall(props.labels) !== undefined || expressionCall(props[field]) !== undefined
+    add({
+      kind: `chart-${field}-missing`,
+      pointer: `${base}/${field}`,
+      reason: `${field} の${quoted(missing)}がどの名前にも合わない${bound ? `（${config.label}）` : ""}。書ける名前: ${writableNamesText(writable)}`,
+    })
+  }
+  addMissing("emphasis", picked, names)
+  addMissing("estimated", arrayOf(props.estimated), { labels: names.labels, series: [] })
 }
 
 function writableNamesText(names: ReturnType<typeof chartEmphasisNames>): string {

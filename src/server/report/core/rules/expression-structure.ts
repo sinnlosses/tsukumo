@@ -35,7 +35,7 @@ type ParsedSource = {
   readonly parsed: readonly SourceText[]
 }
 
-/** 部品の一覧の式まわりの違反を並べる。式もつまみも無ければ、`Chart` の `emphasis` の名前だけを見る。 */
+/** 部品の一覧の式まわりの違反を並べる。式もつまみも無ければ、`Chart` の `emphasis` と `estimated` の名前だけを見る。 */
 export function expressionFaults(components: readonly unknown[]): readonly A2uiExpressionFault[] {
   const parts = componentParts(components)
   const defs = defsOf(parts)

@@ -1,5 +1,7 @@
 // Chart.js のツールチップを項目の番号で出し入れする。Chart.js の型はこのファイルの中に閉じる。
 
+import { ESTIMATED_TEXT, estimatedPointsOf } from "./chart-estimated.ts"
+
 export type ChartTooltipControl = {
   readonly show: (index: number) => void
   readonly hide: () => void
@@ -8,6 +10,7 @@ export type ChartTooltipControl = {
 type TooltipDataset = { readonly label?: string; readonly data: readonly unknown[] }
 
 type TooltipChart = {
+  readonly options: unknown
   readonly data: {
     readonly labels?: readonly unknown[]
     readonly datasets: readonly TooltipDataset[]
@@ -42,7 +45,7 @@ export function tooltipControlOf(
       }
       const active = chart.data.datasets.map((_, datasetIndex) => ({ datasetIndex, index }))
       apply(active, { x: 0, y: 0 })
-      onAnnounce(tooltipTextOf(labels, chart.data.datasets, index))
+      onAnnounce(tooltipTextOf(chart, labels, index))
     },
     hide: () => {
       apply([], { x: 0, y: 0 })
@@ -51,13 +54,10 @@ export function tooltipControlOf(
   }
 }
 
-function tooltipTextOf(
-  labels: readonly unknown[],
-  datasets: readonly TooltipDataset[],
-  index: number,
-): string {
-  const lines = datasets.map((dataset) =>
+function tooltipTextOf(chart: TooltipChart, labels: readonly unknown[], index: number): string {
+  const lines = chart.data.datasets.map((dataset) =>
     `${dataset.label ?? ""} ${String(dataset.data[index])}`.trim(),
   )
-  return [String(labels[index]), ...lines].join("\n")
+  const marks = estimatedPointsOf(chart.options).includes(index) ? [ESTIMATED_TEXT] : []
+  return [String(labels[index]), ...marks, ...lines].join("\n")
 }
