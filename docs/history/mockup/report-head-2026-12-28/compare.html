@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>レポートの頭と最初の図の位置の見本</title>
+<!-- 題材・数値はすべて架空。疑似セッションの実物の画面に option.css と option.js を重ねて撮影した。 -->
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #131119; color: #e8e3ea; font: 15px/1.75 Figtree, -apple-system, "Hiragino Sans", sans-serif; }
+  main { padding: 24px; }
+  h1 { margin: 0 0 4px; font-size: 22px; line-height: 1.4; }
+  h2 { margin: 0; font-size: 15px; }
+  p { max-width: 74ch; margin: 0 0 12px; color: #c6c0cb; }
+  .controls { position: sticky; top: 0; z-index: 1; display: flex; flex-wrap: wrap; gap: 8px 26px; margin: 0 0 14px; padding: 12px 0; border-block: 1px solid #35313e; background: #131119; }
+  fieldset { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin: 0; padding: 0; border: 0; }
+  legend { float: left; margin-right: 8px; color: #c6c0cb; font-size: 13px; }
+  label { position: relative; padding: 4px 12px; border-radius: 8px; background: #26232f; font-size: 14px; cursor: pointer; }
+  label:has(:checked) { background: #f2b0a0; color: #1b1720; font-weight: 700; }
+  label:has(:focus-visible) { outline: 2px solid #f2b0a0; outline-offset: 2px; }
+  label input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+  .views { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 680px), 1fr)); gap: 24px; }
+  .views[data-width="390"] { grid-template-columns: repeat(auto-fit, 390px); }
+  figure { margin: 0; }
+  figcaption { margin: 0 0 6px; }
+  figcaption span { color: #c6c0cb; font-size: 13px; }
+  .shot { overflow: hidden; border: 1px solid #3b3645; border-radius: 12px; }
+  img { display: block; width: 100%; }
+  [data-blur="on"] img { filter: blur(0.45cqi); }
+  .shot { container-type: inline-size; }
+  .views[data-width="390"][data-blur="on"] img { filter: blur(5px); }
+</style>
+</head>
+<body>
+<main>
+  <h1>レポートの頭と最初の図の位置の見本</h1>
+  <p>完了した直後の最初の画面です。「ぼかす」にすると、字を読まずに目が行く場所を比べられます。</p>
+  <form class="controls" id="controls">
+    <fieldset><legend>レポート</legend>
+      <label><input type="radio" name="kind" value="work" checked />作業</label>
+      <label><input type="radio" name="kind" value="research" />調査</label>
+      <label><input type="radio" name="kind" value="decision" />判断</label>
+    </fieldset>
+    <fieldset><legend>幅</legend>
+      <label><input type="radio" name="width" value="1440" checked />1440×900</label>
+      <label><input type="radio" name="width" value="390" />390×844</label>
+    </fieldset>
+    <fieldset><legend>見え方</legend>
+      <label><input type="radio" name="blur" value="off" checked />そのまま</label>
+      <label><input type="radio" name="blur" value="on" />ぼかす</label>
+    </fieldset>
+  </form>
+  <div class="views" id="views"></div>
+</main>
+<script>
+  // 1枚目のスライドの始まり（会話の列の上端からの px）。撮影と同時に計測した値
+  const START = {
+    work: { 1440: [714, 442, 447, 563], 390: [878, 505, 533, 674] },
+    research: { 1440: [457, 395, 400, 426], 390: [588, 394, 440, 427] },
+    decision: { 1440: [437, 307, 312, 404], 390: [486, 281, 291, 395] },
+  }
+  const OPTIONS = [
+    ["now", "今の形"],
+    ["a", "案A 結論のほかを弱め、記録を図の後ろへ"],
+    ["b", "案B 結論を 20px に、数は低い枠つきのカード"],
+    ["c", "案C 並びを変えず、記録を2列に詰める（採用）"],
+  ]
+  const EXTRA = [
+    ["files-closed", "案C で「変えたファイル」があるとき", "題と件数だけの1行。地図の図は出さない"],
+    ["files-open", "案C で「変えたファイル」を開いたとき", "件数の行は動かず、地図と樹形図が下へ伸びる"],
+    ["KIND-1440-a-tail", "案A・案B の末尾", "作業の記録は、最後のスライドの後ろ・お願いの前"],
+  ]
+  const form = document.getElementById("controls")
+  const views = document.getElementById("views")
+  function draw() {
+    const { kind, width, blur } = Object.fromEntries(new FormData(form))
+    views.dataset.width = width
+    views.dataset.blur = blur
+    views.innerHTML = OPTIONS.map(([id, name], i) => `<figure>
+      <figcaption><h2>${name}</h2><span>1枚目のスライドの始まり ${START[kind][width][i]}px</span></figcaption>
+      <div class="shot"><img src="image/${kind}-${width}-${id}.webp" alt="${name}" /></div></figure>`).join("") +
+      (width === "1440" ? EXTRA.map(([src, name, note]) => `<figure><figcaption><h2>${name}</h2><span>${note}</span></figcaption>
+      <div class="shot"><img src="image/${src.replace("KIND", kind)}.webp" alt="${name}" /></div></figure>`).join("") : "")
+  }
+  form.addEventListener("change", draw)
+  draw()
+</script>
+</body>
+</html>

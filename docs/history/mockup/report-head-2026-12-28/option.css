@@ -1,0 +1,226 @@
+/* 案 A・B・C の寸法と色。A が土台で、B と C は違う所だけを書く。値は実物のトークンから取る。 */
+[data-head] [class*="report-head-frame"] {
+  align-items: center;
+  margin-bottom: 0;
+}
+[data-head] [class*="report-title-row"] {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 var(--space-md);
+}
+[data-head] [class*="report-title-row"] :is(h2, h3, h4, [class*="report-title"]) {
+  font-size: var(--font-secondary);
+  font-weight: 400;
+  color: var(--ink-soft);
+}
+[data-head] [class*="report-meta"] {
+  margin: 0;
+  order: 1;
+}
+[data-head] [class*="report-head-actions"] {
+  padding-bottom: 0;
+}
+[data-head] [data-report-region="head"] {
+  padding-top: var(--space-sm);
+}
+/* 数のカード: 枠を外して1本の帯にし、数は結論より大きくしない */
+[data-head] [class*="report-key-figures"] {
+  margin: var(--space-md) 0 0;
+}
+[data-head] [class*="report-key-figures"] [class*="report-stats"] {
+  gap: 0;
+  padding: var(--space-sm) 0;
+  border-block: 1px solid var(--rule-quiet);
+}
+[data-head] [class*="report-stats"] > * {
+  gap: var(--space-2xs);
+  padding: 0 var(--space-md);
+  border: 0;
+  border-radius: 0;
+  background: none;
+}
+[data-head] [class*="report-stats"] > * + * {
+  border-inline-start: 1px solid var(--rule-quiet);
+}
+[data-head] [class*="report-stats"] > :first-child {
+  padding-inline-start: 0;
+}
+[data-head] [class*="report-stat-name"] {
+  padding: 0;
+  border: 0;
+  font-weight: 400;
+  color: var(--ink-soft);
+}
+[data-head] [class*="report-stat-value-row"] {
+  flex-wrap: nowrap;
+}
+[data-head] [class*="report-stat-value-row"] b,
+[data-head] [class*="report-stat-value-row"] strong {
+  --report-stat-size: min(var(--font-size-lg), calc(100cqi / (var(--report-stat-width, 1) * 0.68)));
+  white-space: nowrap;
+}
+[data-head] [class*="report-stat-before"] {
+  font-size: var(--font-secondary);
+  margin-inline-end: 0.35em;
+  white-space: nowrap;
+}
+[data-head] [class*="report-stat-target"] {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--space-sm);
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+[data-head] [class*="report-stat-target"] > [class*="report-stat-verdict"] {
+  margin: 0;
+}
+.mock-line {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--space-2xs) var(--space-xl);
+  margin: var(--space-sm) 0 0;
+  font-size: var(--font-secondary);
+  line-height: 1.6;
+  color: var(--ink-quiet);
+}
+.mock-line [class*="_conditions"] {
+  display: flex;
+  gap: var(--space-md);
+  margin: 0;
+}
+.mock-line [class*="_conditions"] > :first-child {
+  white-space: nowrap;
+}
+.mock-jump {
+  display: inline-flex;
+  gap: var(--space-md);
+  color: var(--ink-soft);
+  text-decoration: none;
+}
+.mock-jump [data-word="通過"] {
+  color: var(--state-ok);
+}
+.mock-jump [data-word="未確認"] {
+  color: var(--state-warn);
+}
+.mock-jump [data-word="失敗"] {
+  color: var(--report-ng-ink);
+}
+[data-head] [data-report-section="0"] {
+  margin-top: var(--space-lg);
+}
+.mock-moved {
+  margin-top: var(--space-2xl) !important;
+}
+@media (max-width: 760px) {
+  [data-head] [class*="report-key-figures"] [class*="report-stats"] {
+    row-gap: var(--space-sm);
+  }
+  [data-head] [class*="report-stats-of-4"] > :nth-child(odd) {
+    padding-inline-start: 0;
+    border-inline-start: 0;
+  }
+  /* 3枚は1列に積み、名前を左・数を右に置いて1枚を1行にする */
+  [data-head] [class*="report-stats-of-3"] {
+    row-gap: var(--space-2xs) !important;
+  }
+  [data-head] [class*="report-stats-of-3"] > * {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    column-gap: var(--space-md);
+  }
+  [data-head]:not([data-head="b"], [data-head="a-card"]) [class*="report-stats-of-3"] > * {
+    padding-inline: 0 !important;
+    border-inline-start: 0 !important;
+  }
+}
+
+/* 案B: 結論を 20px にし、数は枠つきのまま低くする（a-size は結論だけ、a-card は数だけを案B の形にする） */
+:is([data-head="b"], [data-head="a-size"]) [data-report-region="head"] [class*="report-conclusion-first"] {
+  font-size: var(--font-size-xl);
+}
+:is([data-head="b"], [data-head="a-card"]) [class*="report-key-figures"] [class*="report-stats"] {
+  gap: var(--space-sm);
+  padding: 0;
+  border: 0;
+}
+:is([data-head="b"], [data-head="a-card"]) [class*="report-stats"] > * {
+  padding: var(--space-sm) var(--space-md) !important;
+  border: 1px solid var(--rule-quiet) !important;
+  border-radius: var(--radius-md);
+}
+
+/* 案C（採用）: 並びを変えず、作業の記録を2列にして高さを詰める。字は今の 14px のまま。「したこと」と「確かめたこと」を横に並べ、「変えたファイル」は下の1行 */
+[data-head="c"] section[class*="report-work-record"] {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: var(--space-sm) var(--space-xl);
+  margin: var(--space-sm) 0 0;
+  padding: var(--space-sm) 0;
+}
+/* 数の帯の直後では、帯の下の罫を記録の上の罫に兼ねる */
+[data-head="c"] [class*="report-key-figures"] + section[class*="report-work-record"] {
+  margin-top: 0;
+  border-top: 0;
+}
+[data-head="c"] section > [data-row][data-row] {
+  display: block;
+  grid-column: 1;
+  padding: 0;
+  border: 0;
+}
+[data-head="c"] section > [data-row="checks"][data-row] {
+  grid-column: 2;
+}
+[data-head="c"] section > [data-row="files"][data-row],
+[data-head="c"] section > [data-row="time"][data-row],
+[data-head="c"] section > [data-row="checks"]:first-child,
+[data-head="c"] section > [data-row="done"]:not(:has(+ [data-row="checks"])) {
+  grid-column: 1 / -1;
+}
+/* 「変えたファイル」は題と件数を1行に置き、開くと地図と樹形図が下へ伸びる */
+[data-head="c"] section > [data-row="files"][data-row] {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  column-gap: var(--space-md);
+}
+[data-head="c"] [data-row="files"]:not(:has([aria-expanded="true"])) [class*="minimap"] {
+  display: none;
+}
+[data-head="c"] section [class*="report-work-record-key"] {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--space-md);
+}
+[data-head="c"] section [class*="report-work-record-prose"] {
+  max-width: none;
+}
+[data-head="c"] section [class*="check-rest"],
+[data-head="c"] section [class*="_total"] {
+  margin: 0;
+  padding: 0;
+}
+[data-head="c"] section [class*="report-work-record-check"] + [class*="report-work-record-check"] {
+  margin-top: 0;
+}
+[data-head="c"] [class*="report-status"] {
+  margin: var(--space-sm) 0 0;
+}
+@media (max-width: 760px) {
+  [data-head="c"] section[class*="report-work-record"] {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  [data-head="c"] section > [data-row][data-row] {
+    grid-column: 1;
+  }
+}
+.mock-moved [class*="check-rest"] {
+  margin-top: 0;
+  padding-top: 0;
+}
