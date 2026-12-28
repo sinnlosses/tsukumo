@@ -54,7 +54,7 @@ jobs:
           path: /tmp/tsukumo-coverage/coverage-summary.json
 
   e2e:
-    if: github.event_name == 'schedule'
+    if: github.event_name == 'schedule' || startsWith(github.ref, 'refs/heads/claude/night-')
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:

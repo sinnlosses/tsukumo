@@ -282,7 +282,8 @@ node scripts/runtime/diagnostic.ts     # 診断ログ（~/.tsukumo/diagnostic/�
 ```
 
 どの枝への push でも GitHub Actions（`.github/workflows/ci.yml`）が typecheck・lint・format:check・
-単体テストを走らせます。Node と pnpm の版は `mise.toml` から入れます。E2E の全件は夜間に1回 `schedule` で走り、目視は手元にだけ残します。
+単体テストを走らせます。Node と pnpm の版は `mise.toml` から入れます。E2E の全件は、夜間に1回の `schedule` と、
+`claude/night-` で始まる枝への push で走ります。目視は手元にだけ残します。
 `bd` は CI が版を固定して別に入れ、`test/architecture/test-suite.test.ts` が
 CI に無い外部コマンドを起こすテストを落とします。
 
