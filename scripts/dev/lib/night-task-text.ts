@@ -5,33 +5,42 @@ export type NightTaskRow = {
   readonly id: string
   readonly summary: string
   readonly workRepository?: string
+  /** 完了を待つ相手の ID。空なら着手できるか、着手済み。 */
+  readonly waitsFor: readonly string[]
 }
 
 const NO_VALUE = "-"
+const BLOCKED_PREFIX = "BLOCKED:"
 
 /**
- * 渡す候補の行を、着手の順に返す。候補は `loopable` が Y で、着手できるか、`worktree`（作業ツリーの名前）で着手済みのもの。
- * 着手済みを先に並べるので、着手のあとに打ち直しても同じ並びになる。
+ * 渡す候補の行を、着手の順に返す。候補は `loopable` が Y で、着手できるか、`worktree`（作業ツリーの名前）で着手済みか、
+ * ほかのタスクの完了を待つもの。着手済みを先に並べるので、着手のあとに打ち直しても同じ並びになる。
  */
 export function readNightTaskRows(status: string, worktree: string): readonly NightTaskRow[] {
   const rows = status
     .split("\n")
     .map((line) => line.split("\t"))
     .filter((columns) => /^[A-Z]+-\d+$/.test(columns[0] ?? "") && columns.length >= 9)
-    .map(([id = "", , , loopable, , readiness, holder = "", summary = "", repository = ""]) => ({
-      loopable: loopable === "Y",
-      claimedHere: readiness === "CLAIMED" && holder.split(" ")[0] === worktree,
-      ready: readiness === "READY",
-      row: {
-        id,
-        summary,
-        ...(repository === NO_VALUE ? {} : { workRepository: repository }),
-      } satisfies NightTaskRow,
-    }))
+    .map(
+      ([id = "", , , loopable, , readiness = "", holder = "", summary = "", repository = ""]) => ({
+        loopable: loopable === "Y",
+        claimedHere: readiness === "CLAIMED" && holder.split(" ")[0] === worktree,
+        ready: readiness === "READY",
+        row: {
+          id,
+          summary,
+          ...(repository === NO_VALUE ? {} : { workRepository: repository }),
+          waitsFor: readiness.startsWith(BLOCKED_PREFIX)
+            ? readiness.slice(BLOCKED_PREFIX.length).split(",")
+            : [],
+        } satisfies NightTaskRow,
+      }),
+    )
     .filter(({ loopable }) => loopable)
   return [
     ...rows.filter(({ claimedHere }) => claimedHere),
     ...rows.filter(({ ready }) => ready),
+    ...rows.filter(({ row }) => row.waitsFor.length > 0),
   ].map(({ row }) => row)
 }
 

@@ -125,6 +125,36 @@ describe("night-handoff", { timeout: GIT_LOAD_TIMEOUT_MS }, () => {
     expect(await git("ls-remote", "origin")).toBe("")
   })
 
+  test("ほかのタスクを待つタスクは、待つ相手を並びに書き、着手のコマンドを出さない", async () => {
+    writeFileSync(
+      join(bin(), "status"),
+      [
+        ["T-2", "READY"],
+        ["T-1", "BLOCKED:T-2"],
+      ]
+        .map(([id, readiness]) =>
+          [id, "todo", "sonnet", "Y", "-", readiness, "-", `${id} の題`, "-", "-"].join("\t"),
+        )
+        .join("\n"),
+    )
+
+    const result = await handOff("--write")
+
+    expect(JSON.parse(await git("show", `${BRANCH}:plan.json`))).toMatchObject({
+      chains: [
+        {
+          tasks: [
+            { id: "T-2", summary: "T-2 の題" },
+            { id: "T-1", summary: "T-1 の題", waitsFor: ["T-2"] },
+          ],
+        },
+      ],
+    })
+    expect(result.stdout).toContain("tw claim T-2\n")
+    expect(result.stdout).not.toContain("tw claim T-1")
+    expect(result.stdout).toContain("ほかのタスクを待つ T-1 は")
+  })
+
   test("同じ日付のブランチに違う中身があれば、--force を付けるまで書き換えない", async () => {
     await handOff("--write")
     const first = await git("rev-parse", BRANCH)

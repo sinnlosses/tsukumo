@@ -7,6 +7,8 @@ import { basename } from "node:path"
 import process from "node:process"
 import { parseArgs } from "node:util"
 
+import { partition } from "remeda"
+
 import { userHomeDir } from "../../src/server/adapter/tsukumo-home.ts"
 import { positiveIntegerArgument } from "../shared/positive-integer-argument.ts"
 import { PRIMARY_BRANCH } from "./lib/changed-path-repository.ts"
@@ -105,7 +107,11 @@ function planFile(plan: NightChainPlan, date: string, root: string): string {
   const base = runGit(root, ["rev-parse", PRIMARY_BRANCH])
   const chains = plan.chains.map((chain, index) => ({
     branch: chainBranch(date, index),
-    tasks: chain.map(({ id, summary }) => ({ id, summary })),
+    tasks: chain.map(({ id, summary, waitsFor }) => ({
+      id,
+      summary,
+      ...(waitsFor.length === 0 ? {} : { waitsFor: [...waitsFor] }),
+    })),
   }))
   return `${JSON.stringify({ date, base, chains } satisfies NightPlan, undefined, 2)}\n`
 }
@@ -120,10 +126,16 @@ function formatPlan({ chains, skipped }: NightChainPlan, date: string): string {
 }
 
 function formatCommands({ chains }: NightChainPlan, date: string, branch: string): string {
+  const [waiting, claimable] = partition(chains.flat(), ({ waitsFor }) => waitsFor.length > 0)
   return [
     "",
     "次のコマンドを順に打つ。着手が TAKEN・NOT_READY なら、そのタスクを --exclude に加えて --write --force で作り直す。",
-    ...chains.flat().map(({ id }) => `  tw claim ${id}`),
+    ...claimable.map(({ id }) => `  tw claim ${id}`),
+    ...(waiting.length === 0
+      ? []
+      : [
+          `ほかのタスクを待つ ${waiting.map(({ id }) => id).join("・")} は、朝、待つ相手が ${PRIMARY_BRANCH} に入ったあとに着手する。`,
+        ]),
     `push すると、Issue に載らない「やること」「完了条件」を含むタスクの全文が公開される。`,
     `  git push origin ${PRIMARY_BRANCH} ${branch}`,
     "チェーンごとにスレッドを1つ起動し、次の文を渡す。",

@@ -13,13 +13,78 @@ function candidate(
   paths: readonly string[],
   extra: Partial<NightCandidate> = {},
 ): NightCandidate {
-  return { id, summary: `${id} の題`, paths, ...extra }
+  return { id, summary: `${id} の題`, paths, waitsFor: [], ...extra }
 }
 
 function plan(candidates: readonly NightCandidate[], limit: NightChainLimit = LIMIT) {
   const { chains, skipped } = planNightChains(candidates, limit)
   return { chains: chains.map((chain) => chain.map(({ id }) => id)), skipped }
 }
+
+describe("ほかのタスクを待つタスク", () => {
+  const ROOMY = { tasks: 10, chains: 3, chainLength: 5 } satisfies NightChainLimit
+
+  test("名指すファイルが重ならなくても、待つ相手と同じチェーンの後ろに積む", () => {
+    expect(
+      plan(
+        [
+          candidate("T-1", ["src/a.ts"]),
+          candidate("T-2", ["src/b.ts"]),
+          candidate("T-3", ["src/c.ts"], { waitsFor: ["T-1"] }),
+        ],
+        ROOMY,
+      ),
+    ).toEqual({ chains: [["T-1", "T-3"], ["T-2"]], skipped: [] })
+  })
+
+  test("待つ相手より先に渡されても、待ちが続いていても、相手から順に積む", () => {
+    expect(
+      plan(
+        [
+          candidate("T-3", ["src/c.ts"], { waitsFor: ["T-2"] }),
+          candidate("T-2", ["src/b.ts"], { waitsFor: ["T-1"] }),
+          candidate("T-1", ["src/a.ts"]),
+        ],
+        ROOMY,
+      ),
+    ).toEqual({ chains: [["T-1", "T-2", "T-3"]], skipped: [] })
+  })
+
+  test("待つ相手が候補に無いか見送られていれば、相手を添えて見送る", () => {
+    expect(
+      plan(
+        [
+          candidate("T-1", ["AGENTS.md"]),
+          candidate("T-2", ["src/b.ts"]),
+          candidate("T-3", ["src/c.ts"], { waitsFor: ["T-1", "T-2"] }),
+          candidate("T-4", ["src/d.ts"], { waitsFor: ["T-9"] }),
+        ],
+        ROOMY,
+      ),
+    ).toEqual({
+      chains: [["T-2"]],
+      skipped: [
+        { id: "T-1", reason: "harness の面を名指す（AGENTS.md）" },
+        { id: "T-3", reason: "待つ相手が並びに無い（T-1）" },
+        { id: "T-4", reason: "待つ相手が並びに無い（T-9）" },
+      ],
+    })
+  })
+
+  test.each([
+    ["待つ相手が2本に分かれる", candidate("T-3", ["src/c.ts"], { waitsFor: ["T-1", "T-2"] })],
+    ["名指すファイルが別のチェーンと重なる", candidate("T-3", ["src/b.ts"], { waitsFor: ["T-1"] })],
+  ])("1本のチェーンに収まらなければ見送る: %s", (_, waiting) => {
+    expect(
+      plan([candidate("T-1", ["src/a.ts"]), candidate("T-2", ["src/b.ts"]), waiting], ROOMY),
+    ).toEqual({
+      chains: [["T-1"], ["T-2"]],
+      skipped: [
+        { id: "T-3", reason: "待つ相手か名指すファイルが2本のチェーンに分かれる（T-1・T-2）" },
+      ],
+    })
+  })
+})
 
 describe("planNightChains", () => {
   test("候補が無ければ、チェーンも見送りも空になる", () => {

@@ -28,19 +28,22 @@ function statusRow(values: {
 }
 
 describe("readNightTaskRows", () => {
-  test("着手できて loopable が Y の行だけを、出力の順に読む", () => {
+  test("loopable が Y の行だけを、着手できるもの・ほかのタスクを待つものの順に読む", () => {
     const status = [
-      statusRow({ id: "T-1" }),
-      statusRow({ id: "T-2", loopable: "N" }),
-      statusRow({ id: "T-3", readiness: "BLOCKED:T-1" }),
-      statusRow({ id: "T-4", repository: "tsukumo-plugins" }),
+      statusRow({ id: "T-1", readiness: "BLOCKED:T-2,T-9" }),
+      statusRow({ id: "T-2" }),
+      statusRow({ id: "T-3", loopable: "N" }),
+      statusRow({ id: "T-4", loopable: "N", readiness: "BLOCKED:T-2" }),
+      statusRow({ id: "T-5", readiness: "HOLD" }),
+      statusRow({ id: "T-6", repository: "tsukumo-plugins" }),
       "---",
       "ready\t2",
     ].join("\n")
 
     expect(readNightTaskRows(status, "night")).toEqual([
-      { id: "T-1", summary: "T-1 の題" },
-      { id: "T-4", summary: "T-4 の題", workRepository: "tsukumo-plugins" },
+      { id: "T-2", summary: "T-2 の題", waitsFor: [] },
+      { id: "T-6", summary: "T-6 の題", workRepository: "tsukumo-plugins", waitsFor: [] },
+      { id: "T-1", summary: "T-1 の題", waitsFor: ["T-2", "T-9"] },
     ])
   })
 

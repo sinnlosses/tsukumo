@@ -1,5 +1,7 @@
-// 夜間のクラウドに渡すタスクを、チェーン（名指すファイルが重なるタスクを1本のブランチに積む並び）に組む。
+// 夜間のクラウドに渡すタスクを、チェーン（名指すファイルが重なるタスクと、完了を待つ相手のいるタスクを、1本のブランチに積む並び）に組む。
 // 組み方と除外の理由の正典は docs/workflow/night-cloud.md「夜の引き渡し」。
+
+import { partition } from "remeda"
 
 /** 渡すかを判定するタスク1件。 */
 export type NightCandidate = {
@@ -9,6 +11,8 @@ export type NightCandidate = {
   readonly paths: readonly string[]
   /** 作業先が別のリポジトリのときだけ、その名前。 */
   readonly workRepository?: string
+  /** 完了を待つ相手の ID。 */
+  readonly waitsFor: readonly string[]
 }
 
 export type NightChainLimit = {
@@ -40,15 +44,31 @@ const HARNESS_PATHS = [
 /** ADR の番号は `main` に入った順に決まるので、並行のチェーンで足すと重複する。 */
 const ADR_DIRECTORY = "docs/architecture/adr"
 
-/** 候補を渡された順に1件ずつ見て、チェーンに積むか見送る。 */
+/** 候補を渡された順に1件ずつ見て、チェーンに積むか見送る。待つ相手のあるタスクは、相手より後に見る。 */
 export function planNightChains(
   candidates: readonly NightCandidate[],
   limit: NightChainLimit,
 ): NightChainPlan {
-  return candidates.reduce<NightChainPlan>((plan, candidate) => place(plan, candidate, limit), {
-    chains: [],
-    skipped: [],
-  })
+  return orderAfterWaited(candidates).reduce<NightChainPlan>(
+    (plan, candidate) => place(plan, candidate, limit),
+    { chains: [], skipped: [] },
+  )
+}
+
+/** 待つ相手が候補に無いタスクと、互いに待つタスクは、末尾に残す。 */
+function orderAfterWaited(candidates: readonly NightCandidate[]): readonly NightCandidate[] {
+  const ordered: NightCandidate[] = []
+  let rest = candidates
+  while (rest.length > 0) {
+    const orderedIds = new Set(ordered.map(({ id }) => id))
+    const [next, waiting] = partition(rest, ({ waitsFor }) =>
+      waitsFor.every((id) => orderedIds.has(id)),
+    )
+    if (next.length === 0) return [...ordered, ...waiting]
+    ordered.push(...next)
+    rest = waiting
+  }
+  return ordered
 }
 
 function place(
@@ -63,10 +83,16 @@ function place(
 
   const exclusion = exclusionReason(candidate)
   if (exclusion !== undefined) return skip(exclusion)
-  if (plan.chains.flat().length >= limit.tasks) return skip(`合計の上限（${limit.tasks}件）`)
+  const placedIds = new Set(plan.chains.flat().map(({ id }) => id))
+  const missing = candidate.waitsFor.filter((id) => !placedIds.has(id))
+  if (missing.length > 0) return skip(`待つ相手が並びに無い（${missing.join("・")}）`)
+  if (placedIds.size >= limit.tasks) return skip(`合計の上限（${limit.tasks}件）`)
 
+  // チェーンどうしは互いの変更を見ないので、待つ相手のいるチェーンも、ファイルが重なるチェーンと同じに扱う。
   const overlapping = plan.chains.filter((chain) =>
-    chain.some((task) => pathsOverlap(task.paths, candidate.paths)),
+    chain.some(
+      (task) => candidate.waitsFor.includes(task.id) || pathsOverlap(task.paths, candidate.paths),
+    ),
   )
   const [target, ...others] = overlapping
   if (target === undefined) {
@@ -76,7 +102,11 @@ function place(
   }
   if (others.length > 0) {
     const heads = overlapping.flatMap((chain) => chain.slice(0, 1).map(({ id }) => id))
-    return skip(`${overlapping.length}本のチェーンと重なる（${heads.join("・")}）`)
+    return skip(
+      candidate.waitsFor.length > 0
+        ? `待つ相手か名指すファイルが${overlapping.length}本のチェーンに分かれる（${heads.join("・")}）`
+        : `${overlapping.length}本のチェーンと重なる（${heads.join("・")}）`,
+    )
   }
   if (target.length >= limit.chainLength) return skip(`1チェーンの上限（${limit.chainLength}件）`)
   return {

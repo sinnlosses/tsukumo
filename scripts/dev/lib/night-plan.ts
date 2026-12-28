@@ -4,7 +4,14 @@ import { z } from "zod"
 
 const nightPlanChainSchema = z.object({
   branch: z.string(),
-  tasks: z.array(z.object({ id: z.string(), summary: z.string() })),
+  tasks: z.array(
+    z.object({
+      id: z.string(),
+      summary: z.string(),
+      /** 同じチェーンの前にある、完了を待つ相手の ID。待つ相手が無ければ欄ごと無い。 */
+      waitsFor: z.array(z.string()).optional(),
+    }),
+  ),
 })
 
 export const nightPlanSchema = z.object({
