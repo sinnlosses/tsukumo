@@ -6,6 +6,7 @@
 import { omit } from "remeda"
 
 import type { A2uiReportComponent, A2uiWrittenComponent } from "./a2ui-report-catalog.ts"
+import { chartEmphasisNames } from "./report-block-diagram.ts"
 import {
   createExpressionEvaluator,
   type ExpressionEvaluator,
@@ -223,20 +224,30 @@ function staticChart(
   return { ok: true, value: { ...component, title: title.value, ...data.value } }
 }
 
-/** `Chart` の `labels`・`series`・`emphasis`。長さの違いと `labels` に無い強調は誤り。 */
+/** `Chart` の `labels`・`series`・`emphasis`。長さの違いは誤り。どの名前にも合わない強調は捨てる。 */
 function chartData(
   component: WrittenOf<"Chart">,
   evaluator: ExpressionEvaluator,
 ): Resolved<Pick<ReportOf<"Chart">, "labels" | "series" | "emphasis">> {
   const labels = resolveTexts(component.labels, evaluator)
-  const emphasis = resolveTexts(component.emphasis, evaluator)
+  const emphasis = resolveEmphasis(component.emphasis, evaluator)
   if (!labels.ok || !emphasis.ok) return FAILED
   const series = resolveSeries(component.series, labels.value.length, evaluator)
   if (!series.ok) return FAILED
-  if (emphasis.value.some((name) => !labels.value.includes(name))) return FAILED
+  const names = chartEmphasisNames({
+    chartKind: component.chartKind,
+    labels: labels.value,
+    seriesNames: component.series.map(({ name }) => name),
+  })
   return {
     ok: true,
-    value: { labels: labels.value, series: series.value, emphasis: emphasis.value },
+    value: {
+      labels: labels.value,
+      series: series.value,
+      emphasis: emphasis.value.filter(
+        (name) => names.labels.includes(name) || names.series.includes(name),
+      ),
+    },
   }
 }
 
@@ -313,6 +324,17 @@ function resolveTexts(
   }
   const texts = result.value.filter((item) => typeof item === "string")
   return texts.length === result.value.length ? { ok: true, value: texts } : FAILED
+}
+
+/** `emphasis` の名前の並び。式が文字1つを返したら、1要素の並びとして読む。 */
+function resolveEmphasis(
+  value: readonly string[] | object,
+  evaluator: ExpressionEvaluator,
+): Resolved<string[]> {
+  const single = Array.isArray(value) ? undefined : evaluated(value, evaluator)
+  return single?.ok === true && typeof single.value === "string"
+    ? { ok: true, value: [single.value] }
+    : resolveTexts(value, evaluator)
 }
 
 function resolveNumbers(

@@ -309,6 +309,13 @@ describe("chartConfigOf", () => {
     },
   )
 
+  it("line の emphasis は系列名を series の何番目かにして plugin へ渡す", () => {
+    const series = ["架空1", "架空2", "架空3"].map((name) => ({ name, values: [1, 2] }))
+    const config = chartConfigOf(chartOf("line", series, false, labels, ["架空2"]))
+
+    expect(config.options.plugins).toEqual({ "tsukumo-series": { emphasis: [1] } })
+  })
+
   it("share の tones は labels の順の色の語として plugin へ渡し、bar の tones も同じ形で渡す", () => {
     const toned = (chartKind: ChartBlock["chartKind"]): ChartBlock => ({
       ...chartOf(chartKind, [{ name: "架空系列", values: [1, 2, 3] }], false, [

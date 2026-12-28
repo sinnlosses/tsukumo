@@ -51,7 +51,7 @@
   `trace`（作業でした手の並びの `kind`）の行の `title`（した手の1行）/ `status`（`ok` 通過 / `ng` 失敗 / `notStarted` 未着手）/ `supplement`（題の下に添える所要・差分の行数・場所）/ `output`（開いて見るコマンドの出力やコードの字）・
   `path`（`image` の画像のファイル）・`caption`（`image` の何が見えるかの1行）・`notes`（`image` の番号つきの説明の並び）・
   `chartKind`（`chart` の種類。`bar` / `line` / `pie` / `arrow` / `slope` / `span` / `share`）・`labels`（`chart` の横軸・扇形・項目・部分の名前）・
-  `series`（`chart` の系列。`name` と `values`）・`horizontal`（`chart` の `bar` を横棒にする真偽値）・`emphasis`（`chart` で差し色にする項目の名前の並び。`labels` の部分集合。`svg` の `rect` の `emphasis` とは別。`timeline` では差し色にする行の `name` の並びで、`tone` を書いた行には効かない）・
+  `series`（`chart` の系列。`name` と `values`）・`horizontal`（`chart` の `bar` を横棒にする真偽値）・`emphasis`（`chart` で差し色にする項目の名前の並び。`labels` の部分集合で、`line` は系列名も書ける。`svg` の `rect` の `emphasis` とは別。`timeline` では差し色にする行の `name` の並びで、`tone` を書いた行には効かない）・
   `rows`（`timeline` の行の並び。`name`・`start`・`end`〔省くと一点〕・`extra`・`uncertain`・`after`・`lane`・`tone`）・
   `tone`（`timeline` の行の状態の語。`ok`・`warn`・`ng` で、省くと `none`。凡例の語は「正常」「注意」「異常」）・`start` / `end`（`timeline` の行の開始と終了。`HH:MM`・ISO の日時・分の数のどれかで、1つの部品の中で混ぜない）・
   `extra`（`timeline` の行の `end` より後へ延びた区切りの時刻の昇順の並び）・`uncertain`（`timeline` の行の終わり〔`extra` があればその最後〕より後ろに続く、止まりうる区間。終わりの時刻 `until` と一言 `label`）・`after`（`timeline` の行が待つ行の `name` の並び。待たれる行の終わりからこの行の開始へ矢印で描く）・`until`（`uncertain` の区間の終わりの時刻）・`lane`（`timeline` の行の役ごとのまとまり）・`events`（`timeline` の出来事の印の並び。`at` と `label`）・`at`（出来事の時刻）/

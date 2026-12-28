@@ -162,6 +162,22 @@ describe("emphasisColorsForDataset", () => {
     expect([colorOf(0), colorOf(1)]).toEqual(["#777777", "#aa0001"])
   })
 
+  it("line は強調する系列だけ先頭の系列色で、ほかの系列は全部同じ muted", () => {
+    const colorsOf = (index: number): unknown =>
+      emphasisColorsForDataset({ data: [1, 2] }, index, PALETTE, {
+        positions: [1],
+        axis: "line",
+        seriesCount: 3,
+      })
+
+    expect([0, 1, 2].map(colorsOf)).toEqual(
+      ["#777777", "#aa0001", "#777777"].map((color) => ({
+        backgroundColor: color,
+        borderColor: color,
+      })),
+    )
+  })
+
   it("書き手が色を指定した系列は上書きしない", () => {
     expect(
       emphasisColorsForDataset({ backgroundColor: "red" }, 0, PALETTE, {

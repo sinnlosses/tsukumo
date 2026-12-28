@@ -89,7 +89,7 @@ export function a2uiStructureFaultField(fault: A2uiStructureFault): ToolErrorFie
 /**
  * 違反 1 つを A2UI の `VALIDATION_FAILED` のエラーのメッセージ 1 行（JSON）にする。
  * 理由は種類ごとの固定の文を載せ、書き手の ID・文面は写さない。
- * 式まわりの違反だけは、式の名前と位置を入れた理由を載せる。
+ * 例外は2つで、式まわりの違反は式の名前と位置を、合わない `emphasis` の違反は書いた名前と書ける名前を入れた理由を載せる。
  */
 export function a2uiStructureFaultMessage(fault: A2uiStructureFault): string {
   return JSON.stringify({

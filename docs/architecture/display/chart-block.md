@@ -27,9 +27,11 @@
   横棒（`bar` の `horizontal`）の高さは `max(320px, 項目数 × 28px + 48px)` で、項目名の目盛りは間引かず、長い名前は図の幅の 4 割の幅で行に折り、全部の行が入る高さまで図を広げる
   （`arrow`・`span` は項目数に合わせて詰め、`ChartGrid` の図は低めの固定の高さにして目盛りの刻みを範囲から決める。割合と高さは `chart-config.ts` が正典。縦棒・`line`・`pie` ほかは 320px）。
   `slope` の左右の余白は字の幅に合わせ、図の幅に対する上限で頭打ちにして線の区間を残す（収まらない項目名は末尾を `…` に切る）。高さは tsukumo が組む設定の最上位 `tsukumo.height` で描く側へ運び、書き手は何も渡さない。
-  `emphasis`（省ける。`labels` の部分集合）は題の主語の項目だけを差し色（`--chart-series-1`）にし、ほかを `--ink` の 26% にする。
+  `emphasis`（省ける。`labels` の部分集合。`line` は系列名も書ける）は題の主語の項目だけを差し色（`--chart-series-1`）にし、ほかを `--ink` の 26% にする。
   系列が2つ以上の `bar` は系列の色を保ち、強調する項目を各系列の色、ほかの項目を同じ系列色の明るさ（OKLCH の L）だけを 0.7 倍した色にする。
-  `bar`・`pie`・`share` に効き、`arrow`・`slope`・`span`・`line` では無視する。 `share` と系列が1つの `bar` だけに、部分（`bar` は項目）ごとの状態の色 `tones`（`labels` と同じ長さの `ok`・`warn`・`ng`・`info`・`none` の並び。省ける）を書ける。
+  `bar`・`pie`・`share` に効き、`arrow`・`slope`・`span` では無視する。`line` は系列名を書くと、その系列だけを差し色、ほかの系列を `bar` の強調の外の項目と同じ灰にする（`labels` の名前は受けるが塗り分けない）。
+  どの名前にも合わない `emphasis` は、書ける名前を示して差し戻す（`chart-emphasis-missing`）。差し戻しを使い切ったあとは、その名前だけを捨てて図を描く。
+  `share` と系列が1つの `bar` だけに、部分（`bar` は項目）ごとの状態の色 `tones`（`labels` と同じ長さの `ok`・`warn`・`ng`・`info`・`none` の並び。省ける）を書ける。
   `ok`・`warn`・`ng`・`info` は `--state-ok`・`--state-warn`・`--state-ng`・`--state-info`、`none` は `--ink` の 26% で塗る。
   `share` の灰の部分（`none` と `emphasis` の外）と `pie` の `emphasis` の外の部分が2つ以上あるときは、前から順に本文の字の色を濃く混ぜて部分どうしを見分ける（割合は `chart.ts` の `MUTED_PART_PERCENTS`。使い切れば先頭へ戻る）。
   `ok` の緑と `warn` の黄は2型色覚で見分けにくいので、色だけで意味を渡さず、部分の名前は棒の中か棒の下の行に必ず書く。

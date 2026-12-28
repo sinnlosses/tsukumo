@@ -311,4 +311,50 @@ describe("a2uiStructureFaults の式の検査", () => {
       },
     })
   })
+
+  describe("式の無いレポートの Chart の emphasis", () => {
+    const literalChart = (chartKind: string, emphasis: readonly string[]) =>
+      touchable(
+        [
+          chart({
+            chartKind,
+            labels: ["架空の朝", "架空の夜"],
+            series: [{ name: "架空の金曜", values: [1, 2] }],
+            emphasis,
+          }),
+        ],
+        { tools: [] },
+      )
+
+    it.each([
+      ["line の系列名", "line", ["架空の金曜"]],
+      ["line の項目", "line", ["架空の朝"]],
+      ["bar の項目", "bar", ["架空の朝"]],
+      ["空", "bar", []],
+    ])("%s は通る", (_, chartKind, emphasis) => {
+      expect(faultsOf(literalChart(chartKind, emphasis))).toEqual([])
+    })
+
+    it("line のどの名前にも合わない強調は、書ける系列と項目を示して差し戻す", () => {
+      expect(a2uiStructureFaults(literalChart("line", ["架空の土曜"]), "sections")).toEqual([
+        {
+          kind: "chart-emphasis-missing",
+          pointer: "/components/2/emphasis",
+          reason:
+            "emphasis の「架空の土曜」がどの名前にも合わない。書ける名前: 系列（series の name）の「架空の金曜」、項目（labels）の「架空の朝」「架空の夜」",
+        },
+      ])
+    })
+
+    it("bar の系列名は、書ける項目だけを示して差し戻す", () => {
+      expect(a2uiStructureFaults(literalChart("bar", ["架空の金曜"]), "sections")).toEqual([
+        {
+          kind: "chart-emphasis-missing",
+          pointer: "/components/2/emphasis",
+          reason:
+            "emphasis の「架空の金曜」がどの名前にも合わない。書ける名前: 項目（labels）の「架空の朝」「架空の夜」",
+        },
+      ])
+    })
+  })
 })

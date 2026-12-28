@@ -1,6 +1,10 @@
 // 触れるレポートの式を、初期値とつまみを 1 つずつ端に振った値で評価して見る検査。
 // 評価の誤り・値の形の違い・`Chart`・`ChartGrid` の `labels` と `values` の長さ・`emphasis` を見る。
+// `emphasis` の名前だけは、式の無いレポートでも見る。
 
+import { isString } from "remeda"
+
+import { chartEmphasisNames } from "../../../../shared/report/report-block-diagram.ts"
 import {
   createExpressionEvaluator,
   type ExpressionEvaluator,
@@ -143,15 +147,35 @@ function chartFaults(
   seriesLengthFaults(props.labels, labels, props.series, `${base}/series`, resolve, config, add)
   const emphasis = resolve(props.emphasis)
   const picked = typeof emphasis === "string" ? [emphasis] : Array.isArray(emphasis) ? emphasis : []
-  const emphasisBound =
+  const names = chartEmphasisNames({
+    chartKind: isString(props.chartKind) ? props.chartKind : "",
+    labels: labels.filter(isString),
+    seriesNames: arrayOf(props.series)
+      .map((series) => recordOf(series).name)
+      .filter(isString),
+  })
+  const missing = picked
+    .filter(isString)
+    .filter((name) => !names.labels.includes(name) && !names.series.includes(name))
+  if (missing.length === 0) return
+  const bound =
     expressionCall(props.labels) !== undefined || expressionCall(props.emphasis) !== undefined
-  if (emphasisBound && picked.some((item) => !labels.includes(item))) {
-    add({
-      kind: "chart-emphasis-missing",
-      pointer: `${base}/emphasis`,
-      reason: `emphasis が labels に無い（${config.label}）`,
-    })
-  }
+  add({
+    kind: "chart-emphasis-missing",
+    pointer: `${base}/emphasis`,
+    reason: `emphasis の${quoted(missing)}がどの名前にも合わない${bound ? `（${config.label}）` : ""}。書ける名前: ${writableNamesText(names)}`,
+  })
+}
+
+function writableNamesText(names: ReturnType<typeof chartEmphasisNames>): string {
+  const labels = `項目（labels）の${quoted(names.labels)}`
+  return names.series.length === 0
+    ? labels
+    : `系列（series の name）の${quoted(names.series)}、${labels}`
+}
+
+function quoted(names: readonly string[]): string {
+  return names.map((name) => `「${name}」`).join("")
 }
 
 function chartGridFaults(

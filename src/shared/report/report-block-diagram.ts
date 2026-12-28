@@ -306,6 +306,15 @@ const chartSeriesSchema = z.object({
   values: z.array(z.number()).min(1),
 })
 
+/** `Chart` の `emphasis` に書ける名前。`line` は主語が系列なので、項目に加えて系列の名前も受ける。 */
+export function chartEmphasisNames(chart: {
+  readonly chartKind: string
+  readonly labels: readonly string[]
+  readonly seriesNames: readonly string[]
+}): { readonly labels: readonly string[]; readonly series: readonly string[] } {
+  return { labels: chart.labels, series: chart.chartKind === "line" ? chart.seriesNames : [] }
+}
+
 export const chartBlockSchema = z
   .object({
     kind: z.literal("chart"),
@@ -319,7 +328,7 @@ export const chartBlockSchema = z
     horizontal: omittable(z.boolean(), false),
     emphasis: partCardNote(
       omittable(inlineText.array(), []),
-      "題の主語だけ（labels の一部）。bar・pie・share で差し色",
+      "題の主語だけ。bar・pie・share は labels の一部、line は series の name を書くと差し色",
     ),
     references: partCardNote(
       z.array(z.object({ value: z.number(), label: inlineText })).optional(),

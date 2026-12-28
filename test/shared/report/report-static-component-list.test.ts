@@ -68,6 +68,42 @@ describe("staticReportComponents", () => {
     expect(chart?.component === "Chart" && chart.series[0]?.values).toEqual([4, 8])
   })
 
+  it.each([
+    ["line は系列名と項目を残す", "line", ["架空系列", "a"]],
+    ["bar は項目だけを残す", "bar", ["a"]],
+  ])("Chart のどの名前にも合わない強調は捨て、図は残す（%s）", (_, chartKind, emphasis) => {
+    const { components, droppedIds } = staticReportComponents(
+      written({
+        id: "c",
+        component: "Chart",
+        chartKind,
+        labels: ["a", "b"],
+        series: [{ name: "架空系列", values: [1, 2] }],
+        emphasis: ["架空系列", "a", "どこにも無い名前"],
+      }),
+    )
+    expect(droppedIds).toEqual([])
+    expect(components).toMatchObject([{ component: "Chart", emphasis }])
+  })
+
+  it.each([
+    ["項目の名前", '"a"', ["a"]],
+    ["どの名前にも合わない字", '"どこにも無い名前"', []],
+  ])("Chart の強調の式が文字1つ（%s）を返しても、図は残す", (_, source, emphasis) => {
+    const { components, droppedIds } = staticReportComponents(
+      written({
+        id: "c",
+        component: "Chart",
+        chartKind: "bar",
+        labels: ["a", "b"],
+        series: [{ name: "架空系列", values: [1, 2] }],
+        emphasis: expr(source),
+      }),
+    )
+    expect(droppedIds).toEqual([])
+    expect(components).toMatchObject([{ component: "Chart", emphasis }])
+  })
+
   it("ChartGrid の labels と図ごとの values が並びになり、長さが違う図があれば部品ごと落とす", () => {
     const grid = (second: string) => ({
       id: "g",

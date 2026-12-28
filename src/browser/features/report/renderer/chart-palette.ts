@@ -48,8 +48,8 @@ export function colorsForDataset(
   return { backgroundColor: colorAt(index), borderColor: colorAt(index) }
 }
 
-/** 強調する位置が、データ点（bar）か円の部分（pie）か系列（share は部分ごとに1系列）のどの添字か。 */
-export type EmphasisAxis = "point" | "slice" | "series"
+/** 強調する位置が、データ点（bar）・円の部分（pie）・系列（share は部分ごとに1系列）・折れ線（line の系列）のどの添字か。 */
+export type EmphasisAxis = "point" | "slice" | "series" | "line"
 
 /**
  * 強調する項目だけ先頭の系列色、ほかは `muted` にする。色を持つ系列は `undefined`。
@@ -76,7 +76,7 @@ export function emphasisColorsForDataset(
     if (perSeries) {
       return palette.dimmedSeries[index] ?? palette.dimmedOther
     }
-    if (emphasis.axis === "point") {
+    if (emphasis.axis === "point" || emphasis.axis === "line") {
       return palette.muted
     }
     return emphasis.axis === "slice"
@@ -144,7 +144,7 @@ function mutedSliceColor(
   return meetsFirst ? (palette.mutedParts[1] ?? palette.muted) : color
 }
 
-/** 位置から色を返す関数を、axis が series なら系列 `index` に1色、point・slice ならデータ点ごとに配る。色を持つ系列は `undefined`。 */
+/** 位置から色を返す関数を、axis が series・line なら系列 `index` に1色、point・slice ならデータ点ごとに配る。色を持つ系列は `undefined`。 */
 function colorsByAxis(
   dataset: DatasetShape,
   index: number,
@@ -155,7 +155,7 @@ function colorsByAxis(
     return undefined
   }
   const colors =
-    axis === "series"
+    axis === "series" || axis === "line"
       ? colorAt(index)
       : (dataset.data ?? []).map((_, position) => colorAt(position))
   return { backgroundColor: colors, borderColor: colors }

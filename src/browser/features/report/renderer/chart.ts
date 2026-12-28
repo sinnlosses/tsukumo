@@ -259,9 +259,20 @@ function seriesColoringOf(options: unknown, chartType?: string): SeriesColoring 
   }
   const { plugins } = parsed.data
   const series = plugins["tsukumo-series"]
-  const pointAxis = chartType === "pie" ? "slice" : "point"
-  const axis = plugins["tsukumo-direct-label"]?.mode === "share" ? "series" : pointAxis
+  const axis =
+    plugins["tsukumo-direct-label"]?.mode === "share" ? "series" : emphasisAxisOf(chartType)
   return "tones" in series
     ? { kind: "tones", tones: series.tones, axis }
     : { kind: "emphasis", positions: series.emphasis, axis }
+}
+
+function emphasisAxisOf(chartType?: string): EmphasisAxis {
+  switch (chartType) {
+    case "pie":
+      return "slice"
+    case "line":
+      return "line"
+    default:
+      return "point"
+  }
 }

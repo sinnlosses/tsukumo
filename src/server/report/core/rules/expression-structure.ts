@@ -35,7 +35,7 @@ type ParsedSource = {
   readonly parsed: readonly SourceText[]
 }
 
-/** 部品の一覧の式まわりの違反を並べる。式もつまみも無ければ空。 */
+/** 部品の一覧の式まわりの違反を並べる。式もつまみも無ければ、`Chart` の `emphasis` の名前だけを見る。 */
 export function expressionFaults(components: readonly unknown[]): readonly A2uiExpressionFault[] {
   const parts = componentParts(components)
   const defs = defsOf(parts)
@@ -61,8 +61,7 @@ export function expressionFaults(components: readonly unknown[]): readonly A2uiE
         )
       : []),
   ]
-  const hasExpressions = slots.length > 0 || Object.keys(defs.entries).length > 0
-  if (structural.length > 0 || !hasExpressions) return structural
+  if (structural.length > 0) return structural
   return evaluationFaults(parts, parameters, slots, defs)
 }
 

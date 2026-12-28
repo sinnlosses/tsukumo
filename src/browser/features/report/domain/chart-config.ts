@@ -321,8 +321,8 @@ function marksPluginsOf(
 }
 
 /**
- * `emphasis` の項目を、`labels` の何番目かの並びにして描く側の plugin に渡す。
- * 効くのは bar・pie・share だけで、`emphasis` が空ならなにも足さない。
+ * `emphasis` の名前を、`labels`（line は `series`）の何番目かの並びにして描く側の plugin に渡す。
+ * 効くのは bar・pie・share と、系列を名指した line だけで、当たる名前が無ければなにも足さない。
  * share と bar に `tones` があれば、`emphasis` の代わりに部分ごとの色の語を渡す。
  */
 function seriesPluginsOf(
@@ -331,18 +331,26 @@ function seriesPluginsOf(
   if ((block.chartKind === "share" || block.chartKind === "bar") && block.tones !== undefined) {
     return { plugins: { "tsukumo-series": { tones: [...block.tones] } } }
   }
-  const emphasized = ["bar", "pie", "share"].includes(block.chartKind) && block.emphasis.length > 0
-  return emphasized
-    ? {
-        plugins: {
-          "tsukumo-series": {
-            emphasis: block.labels.flatMap((label, index) =>
-              block.emphasis.includes(label) ? [index] : [],
-            ),
-          },
-        },
-      }
-    : {}
+  const emphasis = emphasizableNamesOf(block).flatMap((name, index) =>
+    block.emphasis.includes(name) ? [index] : [],
+  )
+  return emphasis.length === 0 ? {} : { plugins: { "tsukumo-series": { emphasis } } }
+}
+
+/** 強調で塗り分ける単位の名前の並び。塗り分けない種類は空。 */
+function emphasizableNamesOf(
+  block: Extract<LeafComponent, { readonly kind: "chart" }>,
+): readonly string[] {
+  switch (block.chartKind) {
+    case "bar":
+    case "pie":
+    case "share":
+      return block.labels
+    case "line":
+      return block.series.map(({ name }) => name)
+    default:
+      return []
+  }
 }
 
 /** 題は系列名をそのまま使う。系列が2つ以上なら量の名前を1つに決められず、`pie` は値の軸を持たないので渡さない。 */
