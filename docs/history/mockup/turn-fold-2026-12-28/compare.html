@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>畳んだやり取りと開閉の見本</title>
+<!-- 題材・数値はすべて架空。画面は疑似セッションを写した page-*.html で、動きは fold.js が付ける。 -->
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #131119; color: #e8e3ea; font: 15px/1.75 Figtree, -apple-system, "Hiragino Sans", sans-serif; }
+  main { max-width: 1840px; margin: 0 auto; padding: 24px 24px 64px; }
+  h1 { margin: 0 0 4px; font-size: 22px; line-height: 1.4; }
+  h2 { margin: 0 0 8px; font-size: 14px; }
+  p { max-width: 74ch; margin: 0 0 12px; color: #c6c0cb; }
+  .controls { display: grid; gap: 8px; margin: 0 0 14px; padding: 12px 0; border-block: 1px solid #35313e; }
+  .controls > div { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 26px; }
+  fieldset { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin: 0; padding: 0; border: 0; }
+  legend { float: left; margin-right: 8px; color: #c6c0cb; font-size: 13px; }
+  label { position: relative; padding: 4px 12px; border-radius: 8px; background: #26232f; font-size: 14px; cursor: pointer; }
+  label:has(:checked) { background: #f2b0a0; color: #1b1720; font-weight: 700; }
+  label:has(:focus-visible), button:focus-visible { outline: 2px solid #f2b0a0; outline-offset: 2px; }
+  label input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+  button { padding: 4px 14px; border: 1px solid #6d6677; border-radius: 8px; background: none; color: #e8e3ea; font: inherit; font-size: 14px; cursor: pointer; }
+  button:hover { border-color: #f2b0a0; }
+  .views { display: flex; flex-wrap: wrap; gap: 28px 24px; align-items: flex-start; }
+  .view { min-width: 0; }
+  .view.w1400 { flex: 1 1 640px; }
+  .view.w960 { flex: 0 1 960px; }
+  .view.w390 { flex: 0 1 390px; }
+  .frame { position: relative; overflow: hidden; border: 1px solid #3b3645; border-radius: 12px; background: #191720; }
+  .frame iframe { display: block; border: 0; transform-origin: 0 0; }
+  .stat { margin: 6px 0 0; color: #c6c0cb; font-size: 13px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>畳んだやり取りと開閉の見本</h1>
+  <p>画面の中の行はどれも押せます。畳んだ行のどこを押しても全文が開きます。</p>
+  <div class="controls" id="controls">
+    <div>
+      <fieldset><legend>1. 畳んだ形</legend>
+        <label><input type="radio" name="form" value="a" />A 会話の形のまま</label>
+        <label><input type="radio" name="form" value="b" checked />B 1件を1枚に</label>
+        <label><input type="radio" name="form" value="c" />C 一覧の行に</label>
+      </fieldset>
+      <fieldset><legend>2. 開いたとき</legend>
+        <label><input type="radio" name="open" value="stay" checked />押した行を動かさない</label>
+        <label><input type="radio" name="open" value="top" />依頼を上端へ合わせる</label>
+      </fieldset>
+      <fieldset><legend>3. 閉じ方</legend>
+        <label><input type="radio" name="close" value="bar" checked />上端に残る行</label>
+        <label><input type="radio" name="close" value="end" />末尾のボタン</label>
+      </fieldset>
+      <fieldset><legend>4. やり取り欄から移動</legend>
+        <label><input type="radio" name="jump" value="open" checked />開いて移る</label>
+        <label><input type="radio" name="jump" value="fold" />畳んだまま移る</label>
+      </fieldset>
+    </div>
+    <div>
+      <fieldset><legend>場面</legend>
+        <button type="button" data-act="folded">畳んだ一覧</button>
+        <button type="button" data-act="open">長いレポートを開く</button>
+        <button type="button" data-act="middle">その末尾まで読む</button>
+        <button type="button" data-act="jump:3">やり取り欄で3件目を押す</button>
+      </fieldset>
+      <fieldset><legend>送信</legend>
+        <button type="button" data-act="send">依頼を送る</button>
+        <button type="button" data-act="finish">完了する</button>
+        <button type="button" data-act="interrupt">読んでいる途中に次が始まる</button>
+        <button type="button" data-act="reset">最初に戻す</button>
+      </fieldset>
+      <fieldset><legend>古い全文を畳む時機</legend>
+        <label><input type="radio" name="when" value="later" checked />画面の外へ出てから</label>
+        <label><input type="radio" name="when" value="now" />すぐ</label>
+      </fieldset>
+      <fieldset><legend>幅</legend>
+        <label><input type="radio" name="size" value="pair" checked />1400 と 390</label>
+        <label><input type="radio" name="size" value="mid" />960</label>
+        <label><input type="radio" name="size" value="three" />390 で3案</label>
+      </fieldset>
+    </div>
+  </div>
+  <div class="views" id="views"></div>
+</main>
+<script>
+  const SIZES = {
+    pair: [{ w: 1400, h: 900 }, { w: 390, h: 844 }],
+    mid: [{ w: 960, h: 900 }],
+    three: ["a", "b", "c"].map((form) => ({ w: 390, h: 844, form })),
+  }
+  const FORM_NAMES = { a: "A 会話の形のまま", b: "B 1件を1枚に", c: "C 一覧の行に" }
+  const OPTIONS = ["form", "open", "close", "jump", "when"]
+  const controls = document.getElementById("controls")
+  const views = document.getElementById("views")
+  const valueOf = (name) => controls.querySelector(`[name="${name}"]:checked`).value
+  let frames = []
+  function build() {
+    views.replaceChildren()
+    frames = SIZES[valueOf("size")].map((size, index) => {
+      const view = document.createElement("div")
+      view.className = `view w${size.w}`
+      view.innerHTML = `<h2>${size.form ? FORM_NAMES[size.form] : `${size.w}px`}</h2><div class="frame"><iframe width="${size.w}" height="${size.h}" title="見本 ${size.w}px"></iframe></div><p class="stat" role="status"></p>`
+      views.append(view)
+      const frame = { ...size, view, box: view.querySelector(".frame"), page: view.querySelector("iframe"), id: String(index) }
+      const query = new URLSearchParams({ id: frame.id, act: "folded" })
+      for (const name of OPTIONS) query.set(name, name === "form" && size.form ? size.form : valueOf(name))
+      frame.page.src = `page-${size.w === 390 ? 390 : 1400}.html?${query}`
+      return frame
+    })
+    fit()
+  }
+  function fit() {
+    for (const frame of frames) {
+      const scale = Math.min(1, frame.box.clientWidth / frame.w) || 1
+      frame.page.style.transform = `scale(${scale})`
+      frame.box.style.height = `${frame.h * scale}px`
+    }
+  }
+  const send = (message) => frames.forEach((frame) => {
+    if (!(message.key === "form" && frame.form)) frame.page.contentWindow.postMessage(message, "*")
+  })
+  controls.addEventListener("change", (event) => {
+    const { name, value } = event.target
+    name === "size" ? build() : send({ type: "set", key: name, value })
+  })
+  controls.addEventListener("click", (event) => {
+    const name = event.target.dataset.act
+    if (name) send({ type: "act", name })
+  })
+  addEventListener("message", (event) => {
+    if (event.data?.type !== "stat") return
+    const frame = frames.find((item) => item.id === event.data.id)
+    if (frame) frame.view.querySelector(".stat").textContent = `畳んだ ${event.data.count}件の高さ ${event.data.height.toLocaleString()}px（画面 ${event.data.screens} 枚分）`
+  })
+  addEventListener("resize", fit)
+  build()
+</script>
+</body>
+</html>

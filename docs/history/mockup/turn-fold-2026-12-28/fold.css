@@ -1,0 +1,204 @@
+/* 畳んだやり取りと開閉の見本で足した見た目だけを持つ。画面本体の見た目は ../turn-stream-2026-12-27/app.css（疑似セッションの写し）。 */
+html, body { height: 100%; }
+[hidden] { display: none !important; }
+
+/* 位置は fold.js が合わせるので、ブラウザの自動の位置合わせと二重に動かさない */
+main[data-region="main"] { overflow-anchor: none; }
+/* 進み具合のバーの上に前のレポートの縁が見える不具合の対処: 上の余白を、転がる面の内側から外側へ移す */
+@media (min-width: 761px) {
+  main[data-region="main"] { margin-block-start: 12px; padding-block-start: 0 !important; }
+  main [class*="_turn-card-head_"] { top: 0 !important; }
+  main [class*="_turn-card-head_"]::before { top: 0 !important; background: var(--ground) !important; mask-image: none !important; }
+}
+
+/* 動きを減らす設定の規則は全部の要素に 1ms の遷移を掛ける。残すと、畳んだ直後の高さが変わる前の値で測られ、余白の分だけ位置がずれる */
+.tf-turn, .tf-turn::before, .tf-row { transition: none !important; }
+.tf-turn { flex: none !important; margin-block: 0 !important; }
+.tf-turn > [class*="_turn-card-body_"] { display: block !important; }
+.tf-turn[data-shape="full"] { padding-block-end: 20px; }
+.tf-turn[data-latest][data-state="done"] { min-height: calc(100% - 72px); }
+/* 全文どうしの境目 */
+.tf-turn[data-shape="full"]:not([data-hand])::before {
+  content: "";
+  display: block;
+  margin: 0 24px 8px;
+  border-top: 1px solid color-mix(in srgb, var(--ink) 22%, transparent);
+}
+
+/* ---- 畳んだ1件の行（3案に共通の部品。並べ方だけを案ごとに変える） ---- */
+.tf-row {
+  --line: color-mix(in srgb, var(--surface), var(--ink) 14%);
+  position: relative;
+  box-sizing: border-box;
+  max-width: 952px;
+  margin-inline: 24px;
+  color: var(--ink);
+  font-size: 14px;
+  line-height: 1.6;
+  cursor: pointer;
+}
+.tf-mark {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink-quiet);
+  cursor: pointer;
+}
+.tf-mark:focus { outline: none; }
+.tf-mark svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.tf-mark[aria-expanded="true"] svg { transform: rotate(90deg); }
+.tf-row:has(.tf-mark:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
+.tf-req, .tf-con, .tf-meta { margin: 0; overflow-wrap: anywhere; }
+.tf-req {
+  display: -webkit-box;
+  overflow: hidden;
+  color: var(--ink-quiet);
+  font-size: 13px;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+.tf-con { font-weight: 600; font-size: 15px; }
+.tf-meta { color: var(--ink-quiet); font-size: 12px; font-variant-numeric: tabular-nums; }
+.tf-meta span + span::before { content: " · "; }
+.tf-sign { margin-inline-end: 6px; color: var(--ink-quiet); font-weight: 600; }
+.tf-row[data-result="failed"] .tf-sign { color: #f4938a; }
+.tf-row.tf-landed { background-color: color-mix(in srgb, var(--surface), var(--ink) 14%) !important; }
+
+/* 案A 会話の形のまま: 依頼の吹き出しはそのまま残り、レポートだけが結論の1枚になる */
+[data-form="a"] .tf-turn[data-shape="fold"] { padding-block-end: 16px; }
+[data-form="a"] .tf-turn[data-shape="fold"] + .tf-turn[data-shape="fold"]::before { content: ""; display: block; margin: 0 24px 4px; border-top: 1px solid color-mix(in srgb, var(--ink) 14%, transparent); }
+[data-form="a"] [data-shape="fold"] .tf-row {
+  display: grid;
+  grid-template-columns: 22px 1fr;
+  gap: 6px 6px;
+  margin-inline: 0;
+  padding: 12px 16px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+}
+[data-form="a"] [data-shape="fold"] .tf-req { display: none; }
+[data-form="a"] [data-shape="fold"] .tf-con { grid-column: 1 / -1; }
+[data-form="a"] [data-shape="fold"] .tf-con { grid-row: 1; }
+[data-form="a"] [data-shape="fold"] .tf-meta { align-self: center; }
+[data-form="a"] [data-shape="fold"] .tf-meta::before { content: "全文を開く　"; color: var(--ink); font-size: 13px; }
+[data-form="a"] [data-shape="fold"] [data-stream-group="other"] { display: none; }
+
+/* 案B 1件を1枚に: 依頼と結論を縦に重ねた札 */
+[data-form="b"] [data-shape="fold"] .tf-row {
+  display: grid;
+  grid-template-columns: 22px minmax(0, 1fr) auto;
+  gap: 1px 8px;
+  margin-block-end: 8px;
+  padding: 10px 16px 11px 10px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--surface) 72%, transparent);
+}
+[data-form="b"] [data-shape="fold"] .tf-mark { grid-row: 1; }
+[data-form="b"] [data-shape="fold"] .tf-req { grid-column: 2; }
+[data-form="b"] [data-shape="fold"] .tf-con { grid-column: 2 / -1; grid-row: 2; }
+[data-form="b"] [data-shape="fold"] .tf-meta { grid-column: 3; grid-row: 1; }
+
+/* 案C 一覧の行に: 左に依頼、右に結論。件ごとの枠を持たず、細い線だけで区切る */
+[data-form="c"] [data-shape="fold"] .tf-row {
+  display: grid;
+  grid-template-columns: 22px minmax(0, 5fr) minmax(0, 8fr) 44px;
+  gap: 0 10px;
+  padding: 7px 12px 7px 6px;
+  border-block-end: 1px solid var(--line);
+}
+[data-form="c"] [data-shape="fold"] .tf-req { color: var(--ink-soft); }
+[data-form="c"] [data-shape="fold"] .tf-con { font-size: 14px; font-weight: 500; }
+[data-form="c"] [data-shape="fold"] .tf-meta { text-align: right; }
+[data-form="c"] [data-shape="fold"] .tf-meta :not(:first-child) { display: none; }
+
+:is([data-form="b"], [data-form="c"]) [data-shape="fold"] > [class*="_turn-card-body_"] { display: none !important; }
+.tf-row:hover { background-color: color-mix(in srgb, var(--surface), var(--ink) 10%) !important; }
+
+@media (max-width: 760px) {
+  .tf-row { margin-inline: 0; }
+  .tf-turn[data-shape="full"]:not([data-hand])::before { margin-inline: 0; }
+  [data-form="b"] [data-shape="fold"] .tf-row { grid-template-columns: 22px minmax(0, 1fr); gap: 2px 6px; margin-inline: 14px; padding: 10px 12px 11px 6px; }
+  [data-form="b"] [data-shape="fold"] .tf-con { grid-column: 2; }
+  [data-form="b"] [data-shape="fold"] .tf-meta { grid-column: 2; grid-row: 3; }
+  [data-form="c"] [data-shape="fold"] .tf-row { grid-template-columns: 22px minmax(0, 1fr); gap: 1px 6px; margin-inline: 14px; padding: 9px 4px 10px 0; }
+  [data-form="c"] [data-shape="fold"] .tf-con { grid-column: 2; }
+  [data-form="c"] [data-shape="fold"] .tf-meta { display: none; }
+}
+
+/* ---- 開いた1件 ---- */
+[data-hand] .tf-row {
+  z-index: 1;
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  height: 36px;
+  margin-block: 0 10px;
+  padding: 0 14px 0 8px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--surface), var(--ink) 7%);
+  white-space: nowrap;
+}
+/* 押した行がそのまま残り、山形だけが下を向く。閉じる操作を文で説明しない（利用者の指定）。
+   依頼は行が見せるので、1行に収まったときは下の吹き出しを出さない */
+[data-hand] .tf-con { display: none; }
+[data-hand] .tf-req { display: block; flex: 1; min-width: 0; color: var(--ink); text-overflow: ellipsis; }
+[data-hand]:not([data-long-request]) [data-stream-group="user"] { display: none; }
+[data-close="bar"] [data-hand] .tf-row { position: sticky; top: var(--tf-line, 0px); }
+/* 留めた行と進み具合のバーの間に、本文が透けて見えないようにする */
+[data-close="bar"] [data-hand] .tf-row.tf-stuck::before { content: ""; position: absolute; inset: -8px -1px calc(100% + 1px); background: var(--ground); }
+[data-close="bar"] [data-hand] .tf-row.tf-stuck { border-start-start-radius: 0; border-start-end-radius: 0; box-shadow: 0 6px 12px rgb(0 0 0 / 0.35); }
+[data-form="a"] [data-hand] .tf-row { margin-inline: 0; }
+[data-form="a"] .tf-meta span:first-child { display: none; }
+[data-form="a"] .tf-meta span:nth-child(2)::before { content: none; }
+@media (max-width: 760px) { [data-hand] .tf-row { margin-inline: 14px; } [data-hand] .tf-meta { display: none; } }
+[data-hand] { padding-block-end: 20px; }
+.tf-end { display: flex; justify-content: center; margin: 16px 24px 0; }
+.tf-end button {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  padding: 7px 18px;
+  border: 1px solid color-mix(in srgb, var(--ink) 30%, transparent);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+[data-close="bar"] .tf-end { display: none; }
+@media (prefers-reduced-motion: no-preference) {
+  .tf-fresh > [class*="_turn-card-body_"] [data-stream-group="other"], .tf-fresh > .tf-row > * { animation: tf-appear 160ms ease-out; }
+}
+@keyframes tf-appear { from { opacity: 0; } }
+
+/* 疑似セッションの写しに無い題材（失敗・中断・質問など）の全文。中身は簡単な代用 */
+.tf-plain { margin-block: 8px; padding: 16px; border: 1px solid color-mix(in srgb, var(--surface), var(--ink) 14%); border-radius: 12px; background: var(--surface); font-size: 14px; line-height: 1.8; }
+.tf-plain p { margin: 0 0 8px; }
+.tf-plain.is-failed { border-color: #f4938a; }
+.tf-working { padding: 10px 24px; color: var(--ink-quiet); font-size: 13px; }
+
+.tf-tail {
+  position: fixed;
+  z-index: 5;
+  transform: translateX(-50%);
+  padding: 7px 16px;
+  border: 1px solid color-mix(in srgb, var(--ink) 30%, transparent);
+  border-radius: 999px;
+  background: #37333f;
+  color: var(--ink);
+  font: inherit;
+  font-size: 13px;
+  box-shadow: 0 4px 14px rgb(0 0 0 / 0.4);
+  cursor: pointer;
+}
+:is(.tf-tail, .tf-end button):focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
