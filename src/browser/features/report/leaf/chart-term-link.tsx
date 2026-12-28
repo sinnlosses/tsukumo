@@ -76,7 +76,7 @@ export function chartLinkInputsOf(
   return chartPartsOfSection(ids, parts).flatMap((part) => {
     const leaf = leaves[part.id]
     const drawn = leaf === undefined ? part : leaf.kind === "drawn" ? leaf.component : undefined
-    return drawn?.component === "Chart" ? [{ id: part.id, labels: drawn.labels }] : []
+    return drawn?.component === "Chart" ? [{ id: part.id, labels: tooltipNamesOf(drawn) }] : []
   })
 }
 
@@ -106,6 +106,15 @@ export function chartTermHandlers(link: ChartTermLink): HTMLAttributes<HTMLEleme
       }
     },
   }
+}
+
+/** 札が出る項目の名前。行が2つ以上の share は、札が行ごとに出るので系列名。 */
+function tooltipNamesOf(
+  chart: Extract<A2uiReportComponent, { readonly component: "Chart" }>,
+): readonly string[] {
+  return chart.chartKind === "share" && chart.series.length >= 2
+    ? chart.series.map(({ name }) => name)
+    : chart.labels
 }
 
 /** 操作の対象が結ぶ語の印（の中）なら、その図と項目の位置で `act` を呼ぶ。 */

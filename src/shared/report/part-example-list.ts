@@ -80,10 +80,13 @@ const LEAF_BLOCK_EXAMPLES = {
   },
   chart: {
     kind: "chart",
-    title: "架空の待ち時間は3日で半分になった",
-    chartKind: "bar",
-    labels: ["1日目", "2日目", "3日目"],
-    series: [{ name: "待ち時間（秒）", values: [40, 30, 20] }],
+    title: "架空の待ち時間に占める受付の割合は 60% から 30% に減った",
+    chartKind: "share",
+    labels: ["受付", "案内", "会計"],
+    series: [
+      { name: "対処の前", values: [24, 10, 6] },
+      { name: "対処の後", values: [6, 9, 5] },
+    ],
   },
   chartGrid: {
     kind: "chartGrid",

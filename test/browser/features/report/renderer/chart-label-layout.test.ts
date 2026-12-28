@@ -21,6 +21,7 @@ import {
   SERIES_SIDE_PADDING,
   shareLabelRows,
   sharePercentText,
+  shareRowLayoutOf,
   shiftIntoArea,
   spreadLabels,
   type TextBox,
@@ -225,6 +226,24 @@ describe("shareLabelRows", () => {
       { row: 1, left: 2 },
       { row: 1, left: 85 },
     ])
+  })
+})
+
+describe("shareRowLayoutOf", () => {
+  it.each([
+    [1, 0],
+    [3, 0],
+    [1, 24],
+    [2, 24],
+  ])("名前 %i 行・注記の高さ %i で、名前も注記も隣の棒と図の端に掛からない", (lines, note) => {
+    const bar = 24
+    const { band, top, bottom } = shareRowLayoutOf(lines, bar, note)
+    const names = lines * 15
+    const outside = (band - bar) / 2
+
+    expect(band - bar).toBeGreaterThan(names + note)
+    expect(top + outside).toBeGreaterThanOrEqual(names)
+    expect(bottom + outside).toBeGreaterThanOrEqual(note)
   })
 })
 

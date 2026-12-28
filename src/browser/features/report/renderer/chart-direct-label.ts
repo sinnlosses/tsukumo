@@ -3,7 +3,7 @@
 // arrow・slope・span・share の種類と系列名は `options.plugins["tsukumo-direct-label"]` から読む。
 // 折れ線・棒の基準線と点の注記も、系列名の札と重ならないよう同じ plugin で描く。
 
-import { horizontalBarHeightOf, SHARE_BAR_THICKNESS } from "../domain/chart-config.ts"
+import { horizontalBarHeightOf } from "../domain/chart-config.ts"
 import { axisTitleHeight, drawAxisTitle } from "./chart-axis-title.ts"
 import { DIRECT_LABEL_PLUGIN_ID, directLabelOptionOf } from "./chart-direct-label-option.ts"
 import {
@@ -23,12 +23,7 @@ import {
   NAME_ROW_PADDING,
   type Padding,
   SERIES_SIDE_PADDING,
-  SHARE_MARK_SIZE,
-  SHARE_MARK_WIDTH,
   shiftIntoArea,
-  type ShareLabelPlace,
-  shareLabelRows,
-  sharePercentText,
   spreadLabels,
   type TextBox,
   truncateToWidth,
@@ -56,6 +51,7 @@ import {
   widenToReferences,
 } from "./chart-reference-mark.ts"
 import { drawSeriesLegend, seriesLegendHeight } from "./chart-series-legend.ts"
+import { drawShare, fitShareHeight, sharePadding } from "./chart-share.ts"
 import { resolveColor } from "./theme-color.ts"
 
 const BAR_VALUE_WEIGHT = 600
@@ -65,9 +61,6 @@ const OMITTED_ROW_HEIGHT = 18
 const SLOPE_SIDE_PADDING = 130
 /** slope の左右の余白の上限（図の幅に対する割合）。狭い図でも線の区間を残す。 */
 const SLOPE_SIDE_SHARE = 0.3
-const SHARE_ROW_HEIGHT = 18
-const SHARE_ROW_GAP = 8
-const SHARE_BAR_MARGIN = 12
 
 /** 値のラベルを省いた図の、そのときの図の大きさと省いた件数。この大きさの配置は、件数の行と字をずらす段の余白を取る。 */
 const omittedLabels = new WeakMap<
@@ -82,7 +75,7 @@ export const directLabelPlugin = {
     chart.options.layout.padding = padding
     wrapHorizontalNames(chart, padding)
     if (directLabelOptionOf(chart)?.mode === "share") {
-      fitShareHeight(chart, padding.top + padding.bottom)
+      fitShareHeight(chart, padding)
     } else if (chart.config.type === "pie") {
       fitPieHeight(chart, padding)
     }
@@ -141,13 +134,6 @@ export const directLabelPlugin = {
   },
 }
 
-function fitShareHeight(chart: ChartInstance, labelPadding: number): void {
-  const container = chart.canvas.parentElement
-  if (container !== null) {
-    container.style.height = `${String(SHARE_BAR_MARGIN * 2 + SHARE_BAR_THICKNESS + labelPadding)}px`
-  }
-}
-
 function paddingFor(chart: ChartInstance): Padding {
   const none = { left: 0, right: 0, top: 0, bottom: 0 }
   const option = directLabelOptionOf(chart)
@@ -160,12 +146,7 @@ function paddingFor(chart: ChartInstance): Padding {
     return { ...none, left, right }
   }
   if (option?.mode === "share") {
-    const rows = shareRows(chart).reduce((most, { row }) => Math.max(most, row + 1), 0)
-    return {
-      ...none,
-      top: annotationHeadroom(chart),
-      bottom: rows === 0 ? 0 : SHARE_ROW_GAP + rows * SHARE_ROW_HEIGHT,
-    }
+    return sharePadding(chart)
   }
   if (option?.mode === "slope") {
     return { ...none, ...slopePadding(chart) }
@@ -240,27 +221,6 @@ function referenceRightPadding(chart: ChartInstance): number {
 
 function barValueFont(): string {
   return `${String(BAR_VALUE_WEIGHT)} ${labelFont()}`
-}
-
-// share は左右の余白が0で x 軸が 0〜100 なので、部分の幅は `chart.width` と割合だけから決まる。`beforeLayout` と描く時で同じ位置になる。
-function shareRows(
-  chart: ChartInstance,
-): (ShareLabelPlace & { readonly text: string; readonly color: unknown })[] {
-  const { ctx } = chart
-  ctx.save()
-  ctx.font = labelFont()
-  const parts = chart.data.datasets.map((dataset) => {
-    const percent = typeof dataset.data[0] === "number" ? dataset.data[0] : 0
-    const text = `${dataset.label} ${sharePercentText(percent)}%`
-    return { text, width: (chart.width * percent) / 100, textWidth: ctx.measureText(text).width }
-  })
-  ctx.restore()
-  const places = shareLabelRows(parts, chart.width)
-  return places.map((place, index) => ({
-    ...place,
-    text: parts[index]?.text ?? "",
-    color: chart.data.datasets[index]?.backgroundColor,
-  }))
 }
 
 // 棒の端の字の位置と、重なりを避ける縦のずれ（`offset` が無いものは省く）。`final` は棒が伸びきった位置で置く。
@@ -562,27 +522,5 @@ function drawSlope(chart: ChartInstance): void {
       "left",
       "middle",
     )
-  })
-}
-
-function drawShare(chart: ChartInstance): void {
-  const bar = chart.getDatasetMeta(0).data[0]
-  if (bar === undefined) {
-    return
-  }
-  const barBottom = bar.y + bar.height / 2
-  const left = chart.chartArea.left
-  const onFill = resolveColor(chart.canvas, "--ground")
-  shareRows(chart).forEach(({ row, left: unitLeft, text, color }) => {
-    if (row < 0) {
-      chart.ctx.fillStyle = onFill
-      drawText(chart.ctx, text, left + unitLeft, bar.y, "left", "middle")
-      return
-    }
-    const y = barBottom + SHARE_ROW_GAP + row * SHARE_ROW_HEIGHT + SHARE_ROW_HEIGHT / 2
-    chart.ctx.fillStyle = typeof color === "string" ? color : Chart.defaults.color
-    chart.ctx.fillRect(left + unitLeft, y - SHARE_MARK_SIZE / 2, SHARE_MARK_SIZE, SHARE_MARK_SIZE)
-    chart.ctx.fillStyle = Chart.defaults.color
-    drawText(chart.ctx, text, left + unitLeft + SHARE_MARK_WIDTH, y, "left", "middle")
   })
 }

@@ -202,7 +202,27 @@ describe("chartConfigOf", () => {
       },
     ],
     [
-      "share は先頭の系列を百分率にして部分ごとの系列にする",
+      "系列が2つの share は系列名を行にし、行ごとの合計で百分率にする",
+      "share",
+      [
+        { name: "架空の前", values: [1, 3] },
+        { name: "架空の後", values: [2, 1] },
+      ],
+      false,
+      {
+        type: "bar",
+        data: {
+          labels: ["架空の前", "架空の後"],
+          datasets: [
+            { label: "架空A", data: [25, 66.667], barThickness: 28 },
+            { label: "架空B", data: [75, 33.333], barThickness: 28 },
+          ],
+        },
+        options: shareOptions,
+      },
+    ],
+    [
+      "系列が1つの share は名前の無い1行の百分率にして部分ごとの系列にする",
       "share",
       [{ name: "架空系列", values: [1, 3] }],
       false,
@@ -424,12 +444,22 @@ describe("chartConfigOf", () => {
       expect(marksOf(block)).toEqual({ references: [reference], annotations: [] })
     })
 
-    it("share の注記は部分の位置を datasets の位置に、arrow の注記は前か後の端に写す", () => {
-      const annotations = [{ label: "架空の前", index: 1, text: "架空の注記" }]
+    it("share の注記は部分の位置を datasets の位置に、行の位置を項目の位置に写す", () => {
+      const annotations = [
+        { label: "架空の前", index: 1, text: "架空の注記" },
+        { label: "架空の後", index: 0, text: "架空の注記2" },
+      ]
       expect(marksOf({ ...chartOf("share", pair, true), annotations })).toEqual({
         references: [],
-        annotations: [{ series: 1, index: 0, text: "架空の注記" }],
+        annotations: [
+          { series: 1, index: 0, text: "架空の注記" },
+          { series: 0, index: 1, text: "架空の注記2" },
+        ],
       })
+    })
+
+    it("arrow の注記は前か後の端に写す", () => {
+      const annotations = [{ label: "架空の前", index: 1, text: "架空の注記" }]
       expect(marksOf({ ...chartOf("arrow", pair, true), annotations })).toEqual({
         references: [],
         annotations: [{ series: 0, index: 1, text: "架空の注記" }],

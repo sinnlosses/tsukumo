@@ -42,7 +42,7 @@ describe("chart の基準線は line・bar に、注記は line などに付け�
     ["pie の注記", chartOf("pie", [], [{ label: "架空系列", index: 0, text: "x" }])],
     ["slope の注記", chartOf("slope", [], [{ label: "架空系列", index: 0, text: "x" }])],
     ["span の注記", chartOf("span", [], [{ label: "架空系列", index: 0, text: "x" }])],
-    ["share の2つ目の系列名", chartOf("share", [], [{ label: "架空系列2", index: 0, text: "x" }])],
+    ["share に無い行の名前", chartOf("share", [], [{ label: "架空C", index: 0, text: "x" }])],
   ])("%s は違反", (_, chart) => {
     const violations = reportViolations(draft([chart]))
     expect(violations).toEqual([{ kind: "chart-annotation-range", count: 1 }])
@@ -53,7 +53,10 @@ describe("chart の基準線は line・bar に、注記は line などに付け�
     "%s は系列名と位置が範囲の中なら通る",
     (kind) => {
       const refs = kind === "line" || kind === "bar" ? [reference] : []
-      const chart = chartOf(kind, refs, [{ label: "架空系列", index: 1, text: "x" }])
+      const chart = chartOf(kind, refs, [
+        { label: "架空系列", index: 1, text: "x" },
+        { label: "架空系列2", index: 0, text: "x" },
+      ])
       expect(kinds(draft([chart]))).toEqual([])
     },
   )

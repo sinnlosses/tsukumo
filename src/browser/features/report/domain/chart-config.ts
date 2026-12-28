@@ -1,6 +1,6 @@
 // レポートの `chart`・`chartGrid` の塊から組む Chart.js の設定の形と、それを組む関数。
 
-import { sumBy } from "remeda"
+import { round, sumBy } from "remeda"
 
 import type { ReportChartTone } from "../../../../shared/report/report-block-diagram.ts"
 import type { LeafComponent } from "../../../../shared/report/report-block.ts"
@@ -85,7 +85,7 @@ export type DirectLabelPlugins = {
 }
 
 /**
- * `series` は `datasets` の位置。ただし share は部分ごとの dataset の位置（`index` は 0）、
+ * `series` は `datasets` の位置。ただし share は部分ごとの dataset の位置（`index` は行の位置）、
  * arrow は1本の浮き棒の前（0）か後（1）の端を指す。
  */
 export type ChartMarks = {
@@ -107,6 +107,8 @@ const INTEGER_AXIS = { ticks: { precision: 0 } } as const satisfies IntegerAxis
 const ARROW_BAR_THICKNESS = 4
 const SPAN_BAR_THICKNESS = 12
 export const SHARE_BAR_THICKNESS = 36
+/** 行が2つ以上の share の、1行の棒の太さ。下辺に付く注記の輪が、中央の割合の字に掛からない太さにする。 */
+export const SHARE_ROW_BAR_THICKNESS = 28
 const CHART_MIN_HEIGHT = 320
 export const CHART_ROW_HEIGHT = 28
 export const CHART_FRAME_HEIGHT = 48
@@ -118,7 +120,7 @@ const CHART_GRID_HEIGHT = 220
 /**
  * `chart` の塊から Chart.js の設定を組む。色は書かない。`pie` は `series` の先頭だけを描く。
  * `arrow` は前→後を浮き棒1本ずつ、`slope` は項目ごとに前→後の線1本にして、描く側の plugin に系列名を渡す。
- * `span` は項目ごとの始まり〜終わりを矢じりの無い太い浮き棒にする。`share` は先頭の系列を百分率にして、部分ごとに1系列の積み上げ横棒1本にする。
+ * `span` は項目ごとの始まり〜終わりを矢じりの無い太い浮き棒にする。`share` は系列1つを百分率の1行にし、部分ごとに1系列の積み上げ横棒にする。
  * どれも項目名・部分の名前は plugin が書くので、縦の軸（`y`）は出さない。
  * `annotation.values` は `plot` 由来の印で、line は線端に終点の値も plugin に書かせる。
  * line・bar の基準線（`references`）と点の注記（`annotations`）、系列が1つのときの値の軸の題も plugin に描かせる。
@@ -128,15 +130,19 @@ export function chartConfigOf(
   annotation: { readonly values: boolean } = { values: false },
 ): ChartConfig {
   if (block.chartKind === "share") {
-    const percents = percentagesOf(block.series[0]?.values ?? [])
+    const isRows = block.series.length >= 2
+    const rows = block.series.map(({ values }) => percentagesOf(values))
     return {
       type: "bar",
       data: {
-        labels: [""],
+        labels: isRows ? block.series.map(({ name }) => name) : [""],
         datasets: block.labels.map((label, index) => ({
           label,
-          data: [percents[index] ?? 0],
-          barThickness: SHARE_BAR_THICKNESS,
+          // 棒に書かない割合は札と読み上げの字だけで読むので、長い小数を残さない
+          data: rows.map((percents) =>
+            isRows ? round(percents[index] ?? 0, 3) : (percents[index] ?? 0),
+          ),
+          barThickness: isRows ? SHARE_ROW_BAR_THICKNESS : SHARE_BAR_THICKNESS,
         })),
       },
       options: {
@@ -310,7 +316,7 @@ function marksPluginsOf(
     }
     switch (block.chartKind) {
       case "share":
-        return series === 0 ? [{ series: index, index: 0, text }] : []
+        return [{ series: index, index: series, text }]
       default:
         return [{ series, index, text }]
     }
