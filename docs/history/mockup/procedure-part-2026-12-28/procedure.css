@@ -1,0 +1,298 @@
+/* 手順の部品の見本。色は実物の画面の変数を使い、変数の無い compare.html では同じ名前を :root に置く。
+   案A と案C は1列で、失敗時の対処を段の下に置く（案C は畳む）。案B は器が 560px 以上なら対処を右の列に置く。 */
+.pc {
+  container: procedure / inline-size;
+  inline-size: 100%;
+  font-size: 14px;
+  line-height: 1.7;
+  text-align: start;
+}
+.pc :is(p, ol, pre) {
+  margin: 0;
+  padding: 0;
+}
+.pc svg {
+  inline-size: 1em;
+  block-size: 1em;
+  flex: none;
+}
+.pc :is(p, span) > code {
+  padding: 1px 4px;
+  border-radius: 4px;
+  background: var(--surface-raised);
+  font: 13px/1.5 "IBM Plex Mono", ui-monospace, monospace;
+  overflow-wrap: anywhere;
+}
+.pc-list {
+  display: grid;
+  list-style: none;
+}
+.pc .pc-list > .pc-step {
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr);
+  column-gap: 12px;
+  margin: 0;
+  padding-block-end: 20px;
+}
+.pc .pc-list > .pc-step:last-child {
+  padding-block-end: 0;
+}
+.pc-rail {
+  position: relative;
+  grid-row: 1 / span 2;
+}
+.pc-step:not(:last-child) .pc-rail::after {
+  content: "";
+  position: absolute;
+  inset: 28px auto -16px 50%;
+  border-inline-start: 1px solid var(--rule);
+}
+.pc-number {
+  display: grid;
+  place-items: center;
+  inline-size: 24px;
+  block-size: 24px;
+  padding: 0;
+  border: 1px solid var(--rule-control);
+  border-radius: 50%;
+  background: none;
+  color: var(--ink-bright);
+  font: 600 13px/1 Figtree, sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+.pc-main,
+.pc-remedy {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  row-gap: 6px;
+  align-content: start;
+}
+.pc-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 10px;
+}
+.pc-title {
+  color: var(--ink-bright);
+  font-weight: 700;
+}
+.pc-when {
+  padding: 0 8px;
+  border: 1px solid var(--rule-control);
+  border-radius: 999px;
+  font-size: 12px;
+}
+/* 既存の札（Badge）と同じ塗り */
+.pc-irreversible,
+.pc-result {
+  padding: 0 8px;
+  border-radius: 999px;
+  background: var(--state-ng);
+  color: #111;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 20px;
+}
+.pc-result[data-result="ok"] {
+  background: var(--state-ok);
+}
+.pc-result[data-result="unobserved"] {
+  background: var(--state-warn);
+}
+.pc-result[data-result="blocked"] {
+  background: #b9b9b9;
+}
+.pc-side {
+  display: flex;
+  gap: 12px;
+  margin-inline-start: auto;
+}
+.pc-duration,
+.pc-key {
+  color: var(--ink-quiet);
+  font-size: 13px;
+}
+.pc-command {
+  display: flex;
+  align-items: center;
+  border: 1px solid var(--rule-quiet);
+  border-radius: 8px;
+  background: #111;
+}
+.pc .pc-command pre {
+  flex: 1;
+  min-inline-size: 0;
+  padding: 6px 12px;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font: 14px/20px "IBM Plex Mono", ui-monospace, monospace;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.pc .pc-command code {
+  padding: 0;
+  background: none;
+  font: inherit;
+}
+/* 空白でだけ折り返す（`--table` の途中で切らない） */
+.pc-command code > span {
+  display: inline-block;
+  max-inline-size: 100%;
+}
+.pc-copy {
+  display: grid;
+  place-items: center;
+  flex: none;
+  inline-size: 32px;
+  block-size: 32px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--ink-soft);
+  cursor: pointer;
+}
+.pc-copy:hover {
+  background: var(--surface-raised);
+  color: var(--ink-bright);
+}
+.pc-expected {
+  color: var(--ink);
+}
+.pc-key {
+  margin-inline-end: 8px;
+}
+.pc-failures {
+  display: grid;
+  grid-column: 2;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+  align-content: start;
+  margin-block-start: 8px;
+  padding: 8px 12px 10px;
+  border-radius: 8px;
+  background: var(--surface-raised);
+}
+.pc-failure-head,
+.pc-failure summary {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  color: var(--ink-bright);
+  font-weight: 600;
+}
+.pc-open {
+  align-self: center;
+  display: inline-flex;
+}
+.pc-remedy {
+  margin-block-start: 4px;
+}
+.pc-failure .pc-key {
+  flex: none;
+  margin: 0;
+  font-weight: 400;
+}
+.pc-back {
+  display: inline-flex;
+  align-items: center;
+  justify-self: start;
+  gap: 6px;
+  padding: 2px 10px 2px 6px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+.pc-back:hover {
+  background: var(--surface-raised);
+}
+.pc-back .pc-number {
+  flex: none;
+  inline-size: 20px;
+  block-size: 20px;
+  font-size: 12px;
+}
+
+/* 案C: 症状だけの1行。押すと対処が開く */
+[data-option="c"] .pc-failures details.pc-failure {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+[data-option="c"] .pc-failures {
+  gap: 2px;
+  margin-block-start: 4px;
+  padding: 0;
+  background: none;
+}
+[data-option="c"] summary {
+  inline-size: fit-content;
+  max-inline-size: 100%;
+  margin-inline-start: -6px;
+  padding: 2px 8px 2px 6px;
+  border-radius: 8px;
+  font-weight: 400;
+  list-style: none;
+  cursor: pointer;
+}
+[data-option="c"] summary::-webkit-details-marker {
+  display: none;
+}
+[data-option="c"] summary:hover {
+  background: var(--surface-raised);
+}
+[data-option="c"] .pc-open {
+  color: var(--ink-soft);
+}
+[data-option="c"] details[open] .pc-open {
+  rotate: 90deg;
+}
+[data-option="c"] .pc-remedy {
+  padding: 4px 0 8px 16px;
+}
+
+/* 案B: 広い器では、失敗時の対処を同じ段の右に置く */
+@container procedure (min-width: 560px) {
+  .pc[data-option="b"] .pc-list > .pc-step {
+    grid-template-columns: 24px minmax(0, 1fr) minmax(0, 0.8fr);
+  }
+  [data-option="b"] .pc-rail {
+    grid-row: 1;
+  }
+  [data-option="b"] .pc-failures {
+    grid-column: 3;
+    margin-block-start: 0;
+  }
+}
+
+/* 済みの印 */
+button.pc-number {
+  cursor: pointer;
+}
+button.pc-number:hover {
+  border-color: var(--state-ok);
+}
+.pc-ticked,
+[data-ticked] .pc-digit {
+  display: none;
+}
+[data-ticked] .pc-ticked {
+  display: grid;
+  color: var(--state-ok);
+}
+[data-ticked] .pc-number {
+  border-color: var(--state-ok);
+}
+[data-ticked] :is(.pc-main, .pc-failures) {
+  opacity: 0.55;
+}
+.pc :is(button, summary):focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}

@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>手順の部品の見本</title>
+<!-- 題材はすべて架空。案A〜C は押して動く。「今の形」だけは疑似セッションの実物の画面を撮影した画像。 -->
+<link rel="stylesheet" href="procedure.css" />
+<style>
+  :root {
+    color-scheme: dark;
+    --ink: #e8e3ea; --ink-bright: #f7f6f8; --ink-soft: rgb(232 227 234 / 72%); --ink-quiet: rgb(232 227 234 / 72%);
+    --surface: #221f2b; --surface-raised: rgb(232 227 234 / 10%); --accent: #f2b0a0;
+    --rule: color-mix(in srgb, #221f2b, #e8e3ea 32%); --rule-control: color-mix(in srgb, #221f2b, #e8e3ea 44%); --rule-quiet: color-mix(in srgb, #221f2b, #e8e3ea 22%);
+    --state-ok: #5fd38a; --state-warn: #f2b544; --state-ng: #ef6b6b;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #131119; color: var(--ink); font: 15px/1.75 Figtree, -apple-system, "Hiragino Sans", sans-serif; }
+  main { padding: 24px; }
+  h1 { margin: 0 0 4px; font-size: 22px; line-height: 1.4; }
+  h2 { margin: 0 0 8px; font-size: 15px; }
+  h2 span { margin-inline-start: 10px; color: var(--ink-soft); font-size: 13px; font-weight: 400; }
+  h3 { margin: 0 0 14px; color: var(--ink-bright); font-size: 15px; }
+  main > p { max-width: 74ch; margin: 0 0 12px; color: #c6c0cb; }
+  .controls { position: sticky; top: 0; z-index: 1; display: flex; flex-wrap: wrap; gap: 8px 26px; margin: 0 0 18px; padding: 12px 0; border-block: 1px solid #35313e; background: #131119; }
+  fieldset { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin: 0; padding: 0; border: 0; }
+  legend { float: left; margin-right: 8px; color: #c6c0cb; font-size: 13px; }
+  label { position: relative; padding: 4px 12px; border-radius: 8px; background: #26232f; font-size: 14px; cursor: pointer; }
+  label:has(:checked) { background: #f2b0a0; color: #1b1720; font-weight: 700; }
+  label:has(:focus-visible) { outline: 2px solid #f2b0a0; outline-offset: 2px; }
+  label input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+  .views { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 28px; }
+  .views > section { flex: none; inline-size: min(701px, 100%); }
+  .views[data-width="390"] > section { inline-size: min(346px, 100%); }
+  .slide { padding: 18px 20px; border-radius: 12px; background: #35313d; }
+  .views[data-width="390"] .slide { padding: 14px; }
+  img { display: block; width: 100%; border-radius: 12px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>手順の部品の見本</h1>
+  <p>違うのは、失敗時の対処を置く場所です。コマンドの右のボタン、案C の症状の行、「済みの印」をありにしたときの番号は、押すと動きます。</p>
+  <form class="controls" id="controls">
+    <fieldset><legend>題材</legend>
+      <label><input type="radio" name="topic" value="long" checked />8手順・分岐あり</label>
+      <label><input type="radio" name="topic" value="short" />3手順</label>
+      <label><input type="radio" name="topic" value="done" />実行済み</label>
+    </fieldset>
+    <fieldset><legend>画面の幅</legend>
+      <label><input type="radio" name="width" value="1440" checked />1440px</label>
+      <label><input type="radio" name="width" value="390" />390px</label>
+    </fieldset>
+    <fieldset><legend>済みの印（「なし」を採用）</legend>
+      <label><input type="radio" name="tick" value="" checked />なし</label>
+      <label><input type="radio" name="tick" value="on" />あり</label>
+    </fieldset>
+  </form>
+  <div class="views" id="views"></div>
+</main>
+<script src="procedure.js"></script>
+<script>
+  const OPTIONS = [
+    ["a", "案A 手順の下に、開いたまま置く（採用）", ""],
+    ["b", "案B 手順の右に、開いたまま置く", "390px では案A と同じ"],
+    ["c", "案C 症状だけを出し、対処は畳む", ""],
+  ]
+  const form = document.getElementById("controls")
+  const views = document.getElementById("views")
+  function draw() {
+    const { topic, width, tick } = Object.fromEntries(new FormData(form))
+    const procedure = PROCEDURES[topic]
+    views.dataset.width = width
+    views.replaceChildren(...OPTIONS.map(([option, name, note]) => {
+      const section = document.createElement("section")
+      section.innerHTML = `<h2>${name}<span></span></h2><div class="slide"><h3>${procedure.title}</h3><div class="part"></div></div>`
+      renderProcedure(section.querySelector(".part"), procedure, { option, tick: tick === "on" })
+      requestAnimationFrame(() => {
+        section.querySelector("h2 span").textContent = `高さ ${Math.round(section.querySelector(".pc").getBoundingClientRect().height)}px${note ? `・${note}` : ""}`
+      })
+      return section
+    }))
+    if (topic === "long") {
+      views.insertAdjacentHTML("beforeend", `<section><h2>今の形<span>流れの図・コマンド・対処の表の3枚に分かれる</span></h2><img src="image/now-${width}.webp" alt="今の形。同じ手順が3枚のスライドに分かれている" /></section>`)
+    }
+  }
+  form.addEventListener("change", draw)
+  draw()
+</script>
+</body>
+</html>
