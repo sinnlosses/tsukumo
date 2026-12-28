@@ -2,7 +2,6 @@ import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-libra
 import { afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest"
 
 import { CommandPalette } from "../../../../../src/browser/components/frame/command-palette/command-palette.tsx"
-import { ScreenNav } from "../../../../../src/browser/components/frame/screen-nav/screen-nav.tsx"
 import { RequestedTaskBoard } from "../../../../../src/browser/components/page/conversation/components/requested-task-board/requested-task-board.tsx"
 import { loadTaskBody } from "../../../../../src/browser/features/task-board/deferred-task-body.tsx"
 import { acquireOverlay } from "../../../../../src/browser/lib/open-overlay.ts"
@@ -14,6 +13,7 @@ import {
 } from "../../../../../src/shared/session/session-state.ts"
 import { EMPTY_NAV_DRAWER_SLOTS } from "../../../nav-drawer-slot.tsx"
 import { queryClientWrapper } from "../../../query-client.tsx"
+import { ScreenNav } from "../../../screen-nav-with-settings.tsx"
 import { putSession, type SentCommand } from "../../../session-store.ts"
 
 // ターンの進行中は、起こし直しの要る行（新しいセッション・いまと違うモードの会話）を出さない。

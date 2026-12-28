@@ -1,7 +1,6 @@
 import { act, cleanup, fireEvent, render, within } from "@testing-library/react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
-import { ScreenNav } from "../../../../../src/browser/components/frame/screen-nav/screen-nav.tsx"
 import { PHONE_QUERY, PHONE_SHORT_QUERY } from "../../../../../src/browser/hooks/use-phone-width.ts"
 import { useNavDrawer } from "../../../../../src/browser/stores/nav-drawer.ts"
 import { INITIAL_SESSION_STATE } from "../../../../../src/shared/session/session-state.ts"
@@ -9,6 +8,7 @@ import { typedElement } from "../../../../typed-element.ts"
 import { EMPTY_NAV_DRAWER_SLOTS } from "../../../nav-drawer-slot.tsx"
 import { stubMediaQuery, stubPhoneWidth } from "../../../phone-width.ts"
 import { queryClientWrapper } from "../../../query-client.tsx"
+import { ScreenNav } from "../../../screen-nav-with-settings.tsx"
 import { putSession } from "../../../session-store.ts"
 import { openSettingsFace } from "./workflow-face.tsx"
 

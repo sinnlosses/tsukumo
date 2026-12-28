@@ -20,6 +20,7 @@ describe("sessionSidebarPlacementOf", () => {
     expect(placementAt({ viewportWidth: 1440, drawerOpen: true })).toEqual({
       kind: "dock",
       open: true,
+      collapsed: false,
     })
     expect(placementAt({ viewportWidth: 390, drawerOpen: true })).toEqual({
       kind: "overlay",
@@ -34,9 +35,17 @@ describe("sessionSidebarPlacementOf", () => {
     expect([1860, 1861].map((width) => kindAt(width, 900))).toEqual(["dock", "beside"])
   })
 
-  it("畳むのは並べられる幅だけ", () => {
-    expect(placementAt({ viewportWidth: 1440, folded: true })).toEqual({ kind: "folded" })
-    expect(placementAt({ viewportWidth: 1920, folded: true })).toEqual({ kind: "folded" })
+  it("畳んだことが効くのは並べられる幅だけで、畳むと顔の列になる", () => {
+    expect(placementAt({ viewportWidth: 1920, folded: true, drawerOpen: true })).toEqual({
+      kind: "dock",
+      open: false,
+      collapsed: true,
+    })
+    expect(placementAt({ viewportWidth: 1440, folded: true })).toEqual({
+      kind: "dock",
+      open: false,
+      collapsed: false,
+    })
     expect(placementAt({ viewportWidth: 1000, folded: true }).kind).toBe("overlay")
   })
 
@@ -53,7 +62,7 @@ describe("sessionSidebarRoomOf", () => {
   it("会話の画面の左に取る幅は、並べたら今の幅、ドックなら 56px、ほかは 0", () => {
     expect(sessionSidebarRoomOf(placementAt({ viewportWidth: 1920, width: 360 }))).toBe(360)
     expect(sessionSidebarRoomOf(placementAt({ viewportWidth: 1440 }))).toBe(56)
-    expect(sessionSidebarRoomOf(placementAt({ viewportWidth: 1440, folded: true }))).toBe(0)
+    expect(sessionSidebarRoomOf(placementAt({ viewportWidth: 1920, folded: true }))).toBe(56)
     expect(sessionSidebarRoomOf(placementAt({ viewportWidth: 1000 }))).toBe(0)
   })
 })
@@ -61,7 +70,7 @@ describe("sessionSidebarRoomOf", () => {
 describe("conversationTierOf", () => {
   it("並べていなければビューポートの幅で決める", () => {
     const tierAt = (viewportWidth: number): string =>
-      conversationTierOf(viewportWidth, { kind: "folded" })
+      conversationTierOf(viewportWidth, { kind: "overlay", open: false })
 
     expect([760, 761, 1100, 1101].map(tierAt)).toEqual(["phone", "rail", "rail", "wide"])
   })
@@ -82,7 +91,9 @@ describe("conversationTierOf", () => {
       "wide",
       "wide",
     ])
-    expect(conversationTierOf(1440, { kind: "folded" })).toBe("wide")
+    expect(conversationTierOf(1440, placementAt({ viewportWidth: 1920, folded: true }))).toBe(
+      "wide",
+    )
   })
 })
 

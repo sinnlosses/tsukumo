@@ -1,7 +1,6 @@
 import { cleanup, fireEvent, render, within } from "@testing-library/react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
-import { ScreenNav } from "../../../../../src/browser/components/frame/screen-nav/screen-nav.tsx"
 import { useSettingsRequest } from "../../../../../src/browser/stores/settings-request.ts"
 import {
   INITIAL_SESSION_STATE,
@@ -10,6 +9,7 @@ import {
 import { typedElement } from "../../../../typed-element.ts"
 import { EMPTY_NAV_DRAWER_SLOTS } from "../../../nav-drawer-slot.tsx"
 import { queryClientWrapper } from "../../../query-client.tsx"
+import { ScreenNav } from "../../../screen-nav-with-settings.tsx"
 import { putSession, type CommandSpy, type SentCommand } from "../../../session-store.ts"
 import { dialog, openSettingsFace, showSettingsFace } from "./workflow-face.tsx"
 

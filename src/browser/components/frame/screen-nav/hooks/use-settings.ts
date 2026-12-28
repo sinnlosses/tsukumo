@@ -1,4 +1,4 @@
-// 帯の右端の歯車で開く設定の中身のロジック。
+// 歯車で開く設定の中身のロジック。
 // 画面の色と演出の速さは別のフックが持ち、ここは新しいセッションの既定を持って束ねる。
 //
 // - 既定はサーバが覚える値（`~/.tsukumo/state.json`。`session.setSessionDefault` で送り、`SessionState.sessionDefault` を読む）
@@ -7,7 +7,7 @@
 // 既定は次に起こすときから効くので、送ってもいまのセッションのモデル・許可モードは変わらない（帯のドロップダウンはセッション限りの別物）。
 //
 // 呼ぶのは開いているあいだだけマウントされるダイアログの本体なので、ここで持つ state（色の注意書きなど）は開くたびに空で始まる。
-// 開閉は帯（`ScreenNavSettingsGearView`）が持つ。
+// 開閉は `useSettingsRequest` が持つ。
 
 import type {
   BackgroundModelRole,

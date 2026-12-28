@@ -2,12 +2,12 @@ import { act, cleanup, fireEvent, render, screen, within } from "@testing-librar
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
 import { CommandPalette } from "../../../../../src/browser/components/frame/command-palette/command-palette.tsx"
-import { ScreenNav } from "../../../../../src/browser/components/frame/screen-nav/screen-nav.tsx"
 import { useSettingsRequest } from "../../../../../src/browser/stores/settings-request.ts"
 import { INITIAL_SESSION_STATE } from "../../../../../src/shared/session/session-state.ts"
 import { typedElement } from "../../../../typed-element.ts"
 import { EMPTY_NAV_DRAWER_SLOTS } from "../../../nav-drawer-slot.tsx"
 import { queryClientWrapper } from "../../../query-client.tsx"
+import { ScreenNav } from "../../../screen-nav-with-settings.tsx"
 import { putSession } from "../../../session-store.ts"
 
 // ⌘K のパレットが設定の項目名で当たり、選ぶと設定のダイアログがそのページで開いて、その行へ送る。

@@ -23,6 +23,7 @@ import { SidebarResizer } from "./components/sidebar-resizer.tsx"
 import { SidebarRow } from "./components/sidebar-row.tsx"
 import type { AddSessionStart } from "./domain/add-session-form.ts"
 import { countsElapsed } from "./domain/session-row-view.ts"
+import type { RenderSettingsEntry } from "./domain/settings-entry.ts"
 import {
   overviewsInRowOrder,
   type SidebarGroup,
@@ -46,7 +47,9 @@ type OpenedDialog =
   | { readonly kind: "add"; readonly start: AddSessionStart }
   | { readonly kind: "remove"; readonly path: string }
 
-export function SessionSidebar(): ReactElement {
+export function SessionSidebar(props: {
+  readonly renderSettingsEntry: RenderSettingsEntry
+}): ReactElement {
   const placement = useSessionSidebar((state) => state.placement)
   const closeDrawer = useSessionSidebar((state) => state.closeDrawer)
   const arrived = useSessionOverview((state) => state.overviews !== undefined)
@@ -74,7 +77,16 @@ export function SessionSidebar(): ReactElement {
       onSelect={selectSession}
       close={close}
       sessionStart={sessionStart}
-      foot={<SidebarFoot serverStop={serverStop} serverRestart={serverRestart} />}
+      foot={
+        <SidebarFoot
+          serverStop={serverStop}
+          serverRestart={serverRestart}
+          // 引き出しのあいだの入口は帯の右端にある。
+          settingsEntry={
+            placement.kind !== "overlay" && props.renderSettingsEntry({ form: "foot" })
+          }
+        />
+      }
       onAdd={(start) => {
         setDialog({ kind: "add", start })
       }}
@@ -112,8 +124,6 @@ export function SessionSidebar(): ReactElement {
   )
 
   switch (placement.kind) {
-    case "folded":
-      return <></>
     case "beside":
       return (
         <>
@@ -132,8 +142,10 @@ export function SessionSidebar(): ReactElement {
           {placement.kind === "dock" && (
             <SessionDock
               arrived={arrived}
-              overviews={overviewsInRowOrder(groups)}
+              groups={groups}
               open={placement.open}
+              collapsed={placement.collapsed}
+              renderSettingsEntry={props.renderSettingsEntry}
               onSelect={selectSession}
               onAdd={() => {
                 setDialog({ kind: "add", start: { kind: "default" } })

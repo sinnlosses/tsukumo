@@ -3,13 +3,13 @@
 import { cleanup, render } from "@testing-library/react"
 import { afterEach, beforeEach, vi } from "vitest"
 
-import { ScreenNav } from "../../src/browser/components/frame/screen-nav/screen-nav.tsx"
 import { useNavDrawer } from "../../src/browser/stores/nav-drawer.ts"
 import type { StampedPendingAsk } from "../../src/shared/session-driver/pending-ask.ts"
 import { INITIAL_SESSION_STATE, type SessionState } from "../../src/shared/session/session-state.ts"
 import { MARKED_NAV_DRAWER_SLOTS } from "./nav-drawer-slot.tsx"
 import { stubPhoneWidth } from "./phone-width.ts"
 import { queryClientWrapper } from "./query-client.tsx"
+import { ScreenNav } from "./screen-nav-with-settings.tsx"
 import { type CommandSpy, putSession } from "./session-store.ts"
 
 export const FIXTURE_PENDING: StampedPendingAsk = {

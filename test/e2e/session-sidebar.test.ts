@@ -151,7 +151,7 @@ test.describe("セッションのサイドバー", () => {
     })
     await page.getByRole("button", { name: /^セッションの一覧を開く/u }).click()
     const drawer = page.getByRole("dialog", { name: "セッション" })
-    const menu = drawer.getByRole("button", { name: /の操作$/u })
+    const menu = drawer.locator('[class*="sidebar-body"]').getByRole("button", { name: /の操作$/u })
     await expect
       .poll(() =>
         menu.evaluate((button) => {

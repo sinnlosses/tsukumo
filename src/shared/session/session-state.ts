@@ -222,7 +222,7 @@ export type SessionState = {
    */
   readonly rememberedLines: readonly string[]
   /**
-   * 新しいセッションを起こすときの既定（帯の右端の歯車が読み書きする）。
+   * 新しいセッションを起こすときの既定（設定の歯車が読み書きする）。
    * いま動いているセッションの値ではない（帯から変えてもここは変わらない）。
    * 源は `session-default-changed` だけ（届くまでは同梱の既定）。
    */

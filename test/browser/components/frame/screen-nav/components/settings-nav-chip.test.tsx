@@ -1,13 +1,13 @@
 import { act, fireEvent, render, screen, within } from "@testing-library/react"
 import { afterEach, beforeEach, describe, expect, it } from "vitest"
 
-import { ScreenNav } from "../../../../../../src/browser/components/frame/screen-nav/screen-nav.tsx"
 import { INITIAL_SESSION_STATE } from "../../../../../../src/shared/session/session-state.ts"
 import type { WorkflowSettingChange } from "../../../../../../src/shared/workflow-setting/workflow-setting.ts"
 import { EMPTY_NAV_DRAWER_SLOTS } from "../../../../nav-drawer-slot.tsx"
 import { stubMediaQuery, stubPhoneWidth } from "../../../../phone-width.ts"
 import { queryClientWrapper } from "../../../../query-client.tsx"
 import { rpcOutput } from "../../../../rpc-fetch-stub.ts"
+import { ScreenNav } from "../../../../screen-nav-with-settings.tsx"
 import { putSession } from "../../../../session-store.ts"
 import {
   dialog,

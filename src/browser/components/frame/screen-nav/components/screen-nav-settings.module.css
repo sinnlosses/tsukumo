@@ -1,6 +1,6 @@
-/* 帯の右端の歯車と、設定の面に並ぶ行。 */
+/* 設定の歯車（帯の右端・サイドバーの下端・畳んだ列の下端）と、設定の面に並ぶ行。 */
 
-/* 設定の歯車。帯のいちばん右端で、モデル・許可モードの右に付く。
+/* 帯の歯車はいちばん右端で、モデル・許可モードの右に付く。
    会話の画面では左隣のいまの作業のカードもモデル・許可モードも帯に無いので、自分で右端へ寄る（`margin-left: auto`）。 */
 .screen-nav-settings {
   display: flex;
@@ -19,6 +19,29 @@
     width: 40px;
     height: 40px;
   }
+}
+.screen-nav-settings-foot .screen-nav-settings-toggle {
+  --size-element-sm: 30px;
+  gap: var(--inline-tight);
+  width: auto;
+  height: 30px;
+  padding-inline: var(--inline-control);
+  color: var(--ink);
+}
+.screen-nav-settings-column .screen-nav-settings-toggle {
+  --size-element-sm: 30px;
+  position: relative;
+  width: 30px;
+  height: 30px;
+}
+.screen-nav-settings-dot {
+  position: absolute;
+  inset-block-start: var(--stack-tight);
+  inset-inline-end: var(--inline-tight);
+  width: 8px;
+  height: 8px;
+  border-radius: var(--radius-round);
+  background: var(--state-warn);
 }
 /* 面の中の群。見出しは面の転がる器の上端に留まり、群の末尾で押し出される。
    上端の位置は転がる器（`.face-scroll`）の `--face-sticky-top` が持つ。 */

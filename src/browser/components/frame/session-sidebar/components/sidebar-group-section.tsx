@@ -13,20 +13,18 @@ import { SmallIconButton } from "../../../ui/small-icon-button/small-icon-button
 import { creationRowViewOf } from "../domain/creation-row-view.ts"
 import { restorationRowViewOf } from "../domain/restoration-row-view.ts"
 import { worktreeNameOf } from "../domain/session-row-view.ts"
-import type {
-  SidebarGroup,
-  SidebarGroupHeading,
-  SidebarGroupRow,
-  SidebarSessionRow,
-  SidebarVacantRow,
+import {
+  headingLabelOf,
+  type SidebarGroup,
+  type SidebarGroupRow,
+  type SidebarSessionRow,
+  type SidebarVacantRow,
 } from "../domain/sidebar-group.ts"
 import type { SessionStart } from "../hooks/use-session-start.ts"
 import { useCreationDismissal } from "../hooks/use-worktree.ts"
 import { RowMenu, SlotRow } from "./session-row/session-row.tsx"
 import styles from "./sidebar-group-section.module.css"
 import { worktreeMenuOf } from "./worktree-menu.ts"
-
-const ELSEWHERE_LABEL = "ほかのディレクトリ"
 
 type SidebarGroupSectionProps = {
   readonly group: SidebarGroup
@@ -76,17 +74,6 @@ export function SidebarGroupSection(props: SidebarGroupSectionProps): ReactEleme
       </ol>
     </section>
   )
-}
-
-function headingLabelOf(heading: SidebarGroupHeading): string | undefined {
-  switch (heading.kind) {
-    case "repository":
-      return heading.name
-    case "elsewhere":
-      return ELSEWHERE_LABEL
-    case "none":
-      return undefined
-  }
 }
 
 function GroupRow(

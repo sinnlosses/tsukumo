@@ -3,6 +3,7 @@
 import { act, render, screen, within } from "@testing-library/react"
 import { onTestFinished } from "vitest"
 
+import { ScreenNavSettingsGear } from "../../src/browser/components/frame/screen-nav/components/screen-nav-settings-gear.tsx"
 import { SessionSidebar } from "../../src/browser/components/frame/session-sidebar/session-sidebar.tsx"
 import { queryClient } from "../../src/browser/lib/query-client.ts"
 import { useSessionOverview } from "../../src/browser/stores/session-overview.ts"
@@ -74,7 +75,9 @@ export function renderSessionSidebar(
     useSessionOverview.getState().showSlot(checkedSessionSlot(1))
     useSessionSidebar.getState().follow({ viewportWidth })
   })
-  render(<SessionSidebar />, { wrapper: queryClientWrapper(queryClient) })
+  render(<SessionSidebar renderSettingsEntry={(form) => <ScreenNavSettingsGear {...form} />} />, {
+    wrapper: queryClientWrapper(queryClient),
+  })
   return { selected, sent, rpcCalls: rpcStub.calls }
 }
 

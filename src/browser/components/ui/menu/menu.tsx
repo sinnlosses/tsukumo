@@ -10,6 +10,8 @@ type MenuItemTone = "default" | "danger"
 export type MenuAction = {
   readonly key: string
   readonly label: string
+  /** 名前の下に添える説明。 */
+  readonly note?: string
   readonly tone: MenuItemTone
   readonly disabled: boolean
   readonly onSelect: () => void
@@ -76,6 +78,7 @@ function actionOf(action: MenuAction): DropdownMenuItemData {
   return {
     id: action.key,
     label: action.label,
+    ...(action.note === undefined ? {} : { description: action.note }),
     variant: TONE_VARIANT[action.tone],
     isDisabled: action.disabled,
     onClick: action.onSelect,

@@ -4,6 +4,8 @@
 import type { ReactElement } from "react"
 
 import { CommandPalette } from "../frame/command-palette/command-palette.tsx"
+import { ScreenNavSettingsDialog } from "../frame/screen-nav/components/screen-nav-settings-dialog.tsx"
+import { ScreenNavSettingsGear } from "../frame/screen-nav/components/screen-nav-settings-gear.tsx"
 import { ScreenNav } from "../frame/screen-nav/screen-nav.tsx"
 import { SessionSidebarOpener } from "../frame/session-sidebar/components/session-sidebar-opener.tsx"
 import { SessionSidebar } from "../frame/session-sidebar/session-sidebar.tsx"
@@ -65,7 +67,10 @@ const Design = deferredScreen(async () => (await import("./design/design.tsx")).
 /** 狭い画面の引き出しに差し込む中身は、サイドバーと会話の画面の部品を含むので、ここで渡す。 */
 export const LAYOUT_SCREENS = {
   skipLink: <SkipLink />,
-  sessionSidebar: <SessionSidebar />,
+  sessionSidebar: (
+    <SessionSidebar renderSettingsEntry={(form) => <ScreenNavSettingsGear {...form} />} />
+  ),
+  settingsDialog: <ScreenNavSettingsDialog />,
   nav: (
     <ScreenNav
       sidebarOpener={<SessionSidebarOpener />}

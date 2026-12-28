@@ -1,11 +1,12 @@
 // 設定のダイアログの中身。頭（歯車の線画・「設定」・×）、左のナビ、右の面を組む。
 // 選んでいる面は開閉の店（`useSettingsRequest`）が持つので、閉じて開き直しても最後に見た面で開く。
 
-import clsx from "clsx"
 import { Settings, X } from "lucide-react"
 import { useState, type ReactElement } from "react"
 
+import { useExternalSync } from "../../../../hooks/use-external-sync.ts"
 import { useSettingsRequest } from "../../../../stores/settings-request.ts"
+import { returnFocus } from "../../../../utils/focus-return.ts"
 import { Button } from "../../../ui/button/button.tsx"
 import { Dialog } from "../../../ui/dialog/dialog.tsx"
 import { Text } from "../../../ui/text/text.tsx"
@@ -13,14 +14,11 @@ import { SETTINGS_GEAR_DOM_ID } from "../domain/settings-gear-dom-id.ts"
 import { navMarkOf } from "../domain/settings-nav-mark.ts"
 import { useCloseOnScreenChange } from "../hooks/use-close-on-screen-change.ts"
 import { useDraftGuard, type DraftGuard } from "../hooks/use-draft-guard.ts"
-import type { ScreenNavSettingsGearView } from "../hooks/use-screen-nav.ts"
 import { useSettingsNavLayout } from "../hooks/use-settings-nav-layout.ts"
 import { useSettings } from "../hooks/use-settings.ts"
 import { useWorkflowRepositoryName } from "../hooks/use-workflow-repository-name.ts"
-import shellStyles from "../screen-nav.module.css"
 import styles from "./screen-nav-settings-dialog.module.css"
 import { FACES, type Face } from "./screen-nav-settings-face.tsx"
-import gearStyles from "./screen-nav-settings.module.css"
 import { SettingsFaceList } from "./settings-face-list.tsx"
 import { SettingsHeadSearch } from "./settings-head-search.tsx"
 import chipStyles from "./settings-nav-chip.module.css"
@@ -29,45 +27,38 @@ import { SettingsSearchField } from "./settings-search-field.tsx"
 import { SettingsSearchResultList } from "./settings-search-result-list.tsx"
 import { SettingsSelectedFace } from "./settings-selected-face.tsx"
 
-/** 読み上げに渡す名前（歯車は絵だけなので、名前は `aria-label` と `title` で渡す）。 */
 const SETTINGS_LABEL = "設定"
 
-/** 帯の右端の歯車とダイアログ。狭い画面でも頭の1段目の右端に同じ歯車が出て、同じダイアログを開く。 */
-export function ScreenNavSettingsGear(props: {
-  readonly gear: ScreenNavSettingsGearView
-}): ReactElement {
-  const { gear } = props
-  const guard = useDraftGuard(gear.onClose, FACES[0].key)
-  useCloseOnScreenChange(gear.open, guard.requestCloseOnScreenChange)
+/**
+ * 設定のダイアログ。入口のボタン（`ScreenNavSettingsGear`）は置き場が変わるので、画面に1つだけここをマウントする。
+ * Esc・×・背景のどれで閉じたときも、開いた口（取れなければいま出ている入口）へフォーカスを戻す。
+ */
+export function ScreenNavSettingsDialog(): ReactElement {
+  const open = useSettingsRequest((state) => state.open)
+  const opener = useSettingsRequest((state) => state.opener)
+  const closeSettings = useSettingsRequest((state) => state.closeSettings)
+  useExternalSync(() => {
+    if (!open) {
+      return
+    }
+    return () => {
+      returnFocus(SETTINGS_GEAR_DOM_ID, opener)
+    }
+  }, [open, opener])
+  const guard = useDraftGuard(closeSettings, FACES[0].key)
+  useCloseOnScreenChange(open, guard.requestCloseOnScreenChange)
 
-  // `shellStyles` の class は見た目を持たず、`screen-nav.module.css` の `@media` の選択子を当てるためだけに重ねる。
   return (
-    <div className={clsx(gearStyles["screen-nav-settings"], shellStyles["screen-nav-settings"])}>
-      <Button
-        variant="ghost"
-        size="body"
-        pressed="none"
-        disabled={false}
-        disclosure={{ kind: "dialog" }}
-        id={SETTINGS_GEAR_DOM_ID}
-        ariaLabel={SETTINGS_LABEL}
-        title={SETTINGS_LABEL}
-        className={gearStyles["screen-nav-settings-toggle"]}
-        onClick={gear.onOpen}
-      >
-        <Settings size={18} strokeWidth={1.8} />
-      </Button>
-      <Dialog
-        open={gear.open}
-        ariaLabel={SETTINGS_LABEL}
-        backdrop="dim"
-        placement={{ kind: "auto" }}
-        onClose={guard.requestClose}
-        className={styles["dialog"]}
-      >
-        {gear.open && <ScreenNavSettingsDialogBody guard={guard} />}
-      </Dialog>
-    </div>
+    <Dialog
+      open={open}
+      ariaLabel={SETTINGS_LABEL}
+      backdrop="dim"
+      placement={{ kind: "auto" }}
+      onClose={guard.requestClose}
+      className={styles["dialog"]}
+    >
+      {open && <ScreenNavSettingsDialogBody guard={guard} />}
+    </Dialog>
   )
 }
 

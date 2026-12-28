@@ -5,7 +5,7 @@ import { fakeSessionOverview } from "../../../../fixture/session-overview.ts"
 import { rpcError, rpcOutput, type RpcStubReply } from "../../../rpc-fetch-stub.ts"
 import { renderSessionSidebar } from "../../../session-sidebar-harness.tsx"
 
-const NEW_VERSION = "新しい版"
+const NEW_VERSION = "新しい版がある"
 
 function renderWithVersion(version: RpcStubReply) {
   return renderSessionSidebar([fakeSessionOverview(1)], {

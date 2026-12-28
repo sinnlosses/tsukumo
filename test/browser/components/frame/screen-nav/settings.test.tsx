@@ -1,7 +1,6 @@
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
-import { ScreenNav } from "../../../../../src/browser/components/frame/screen-nav/screen-nav.tsx"
 import {
   SETTING_ENTRIES,
   SETTING_FACE_LABEL,
@@ -20,9 +19,10 @@ import { typedElement } from "../../../../typed-element.ts"
 import { goToHash } from "../../../location-hash.ts"
 import { EMPTY_NAV_DRAWER_SLOTS } from "../../../nav-drawer-slot.tsx"
 import { queryClientWrapper } from "../../../query-client.tsx"
+import { ScreenNav } from "../../../screen-nav-with-settings.tsx"
 import { putSession, sentTo, type CommandSpy, type SentCommand } from "../../../session-store.ts"
 
-// 帯の右端の歯車で開く設定（docs/architecture/screen-design.md「設定の配置先」「画面のナビゲーション」）。
+// 設定の歯車で開く設定（docs/architecture/screen-design.md「設定の配置先」「画面のナビゲーション」）。
 // いまここにある群は「画面の色」・
 // 「新しいセッションの既定」・「書き上げる演出の速さ」の3つ。
 // 色と演出の速さを覚えるのはサーバ（手続き `session.setGearPreference`）。

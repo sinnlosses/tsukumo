@@ -45,7 +45,7 @@
 
 ### セッションのサイドバー
 
-- **英語識別子**: `SessionSidebar`（置き方は `SessionSidebarPlacement`。`none` / `beside` / `dock` / `folded` / `overlay`）
+- **英語識別子**: `SessionSidebar`（置き方は `SessionSidebarPlacement`。`none` / `beside` / `dock` / `overlay`）
 - **定義**: 本体のページの左に置く、レジストリの全セッションの行をリポジトリの群に並べた領域。行を押すと、会話の画面に描くセッションが替わる。
   作業ツリーの作成と削除もここから行う
 - **注記**: 会話の画面の右の「サイドバー」（`sidebar`）とは別の領域。狭いほうの画面では引き出しになる

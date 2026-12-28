@@ -97,7 +97,7 @@ WebKit は `capture-view.ts` では開けないので、`scripts/capture/lib/fak
 （`docs/architecture/screen-design.md`「13.4 Layout」「狭い画面（760px 以下）」）。
 1001px 以上ではセッションのサイドバーかセッションのドックが左に並び、1100px の境目はそれを引いた残りの幅で決まる。
 ドックと並べたサイドバーの境目は、既定の幅 320px なら `--size 1700x900` と `--size 1701x900` の両側を撮る。
-ドックのときの段の境目は `--size 1156x900` と `--size 1157x900`（ビューポート − 56px が 1100px と 1101px）で、並べているあいだは常に3列になる。サイドバーを畳むと、ビューポートの幅で決まる。
+ドックのときの段の境目は `--size 1156x900` と `--size 1157x900`（ビューポート − 56px が 1100px と 1101px）で、並べているあいだは常に3列になる。サイドバーを畳んだ列も 56px で、境目は同じ。
 **セッションのサイドバーに2件以上の行を並べた画は、場面を分けて `--scene work-strip-running --later-scene permission --later-scene report` のように渡す**（1件目が `--scene`、2件目からが `--later-scene`）。行の操作は `--click`・`--hover` で行い、`TSUKUMO_HOME` は一時ディレクトリにする。
 **どの場面にどの部品が出るかを引くときは `capture-view.ts --list-scenes`。** 場面ごとに `report`
 に出る部品の `kind` を一覧し、`table` は状態のセル（`{ status, text }` の行）を持つものを

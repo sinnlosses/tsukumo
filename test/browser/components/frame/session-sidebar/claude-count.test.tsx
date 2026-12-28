@@ -12,7 +12,7 @@ describe("SessionSidebar の claude の件数", () => {
       fakeSessionOverview(3, { claude: "dormant" }),
       fakeSessionOverview(4, { claude: "ended" }),
     ])
-    expect(screen.getByText("claude 2 件が動作・1 件が休止")).toBeDefined()
+    expect(screen.getByText("claude 2 件").title).toBe("2 件が動作・1 件が休止")
 
     putOverviews([
       fakeSessionOverview(1),
@@ -20,6 +20,6 @@ describe("SessionSidebar の claude の件数", () => {
       fakeSessionOverview(3, { claude: "dormant" }),
       fakeSessionOverview(4, { claude: "ended" }),
     ])
-    expect(screen.getByText("claude 1 件が動作・2 件が休止")).toBeDefined()
+    expect(screen.getByText("claude 1 件").title).toBe("1 件が動作・2 件が休止")
   })
 })

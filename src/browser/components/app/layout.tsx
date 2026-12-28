@@ -4,7 +4,7 @@
 // だから、すべての画面を知ってよい画面の登録表（`LAYOUT_SCREENS`）が登録表を作り、ここは表を受けて選ぶだけにする。
 // 描画の失敗は画面ごとの `<ScreenBoundary>` で受け止める。帯は境界の外に置き、壊れた画面からでも別の画面へ移れるようにする。
 
-import { Activity, type ReactElement } from "react"
+import { Activity, Fragment, type ReactElement } from "react"
 
 import type { Screen } from "../../stores/location-hash.ts"
 import { useScreen } from "../../stores/screen.tsx"
@@ -20,6 +20,8 @@ export type LayoutScreens = {
   readonly skipLink: ReactElement
   /** 全セッションの行。描いている件が替わっても作り直さない。 */
   readonly sessionSidebar: ReactElement
+  /** 設定のダイアログ。入口は帯・サイドバー・ドックのどれにも出るので、帯の無いあいだも置く。 */
+  readonly settingsDialog: ReactElement
   /** 画面のナビの帯（狭い画面の引き出しの中身を差し込み済み）。 */
   readonly nav: ReactElement
   /** コマンドパレットと画面全体のショートカットの受け口。どの画面でも効くので、画面を選ぶ分岐の外に置く。 */
@@ -45,6 +47,8 @@ export function Layout(props: { readonly screens: LayoutScreens }): ReactElement
     <>
       {screen === "conversation" && !sessionless && screens.skipLink}
       {screens.sessionSidebar}
+      {/* 打ちかけの中身を次の件へ持ち越さないよう、件が替わるたびに作り直す。 */}
+      <Fragment key={switchCount}>{screens.settingsDialog}</Fragment>
       {sessionless ? (
         <NoSession />
       ) : (

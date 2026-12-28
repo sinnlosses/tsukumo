@@ -1,4 +1,4 @@
-// 帯の設定の、書き上げる演出の速さ。覚え先は `~/.tsukumo/state.json`（手続き `setGearPreference`）。表示は届いた値に従う。
+// 歯車の設定の、書き上げる演出の速さ。覚え先は `~/.tsukumo/state.json`（手続き `setGearPreference`）。表示は届いた値に従う。
 // 演出の速さは `useReportReveal` がマウント時に読むだけなので、変えても書いている最中の演出には効かない。
 
 import {

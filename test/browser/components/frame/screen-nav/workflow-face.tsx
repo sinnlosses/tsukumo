@@ -1,6 +1,5 @@
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react"
 
-import { ScreenNav } from "../../../../../src/browser/components/frame/screen-nav/screen-nav.tsx"
 import { INITIAL_SESSION_STATE } from "../../../../../src/shared/session/session-state.ts"
 import type { WorkflowSettingView } from "../../../../../src/shared/workflow-setting/workflow-setting.ts"
 import { typedElement } from "../../../../typed-element.ts"
@@ -12,6 +11,7 @@ import {
   type RpcCall,
   type RpcFetchStub,
 } from "../../../rpc-fetch-stub.ts"
+import { ScreenNav } from "../../../screen-nav-with-settings.tsx"
 import { putSession, type SentCommand } from "../../../session-store.ts"
 
 // 設定のダイアログの「ワークフロー」の面を開くまでの足場。

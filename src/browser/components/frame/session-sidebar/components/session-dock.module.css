@@ -49,6 +49,14 @@
   overflow-y: auto;
   padding: var(--stack-block) 0;
 }
+.dock-foot {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  height: 38px;
+  border-top: 1px solid var(--rule-soft);
+}
 .dock-faces {
   display: flex;
   flex-direction: column;
@@ -56,6 +64,12 @@
   margin: 0;
   padding: 0;
   list-style: none;
+}
+
+/* 顔はプロジェクトごとに分け、あいだに罫線を引く。 */
+.dock-faces + .dock-faces {
+  padding-block-start: var(--stack-block);
+  border-block-start: 1px solid var(--rule-soft);
 }
 
 .dock-face {

@@ -2,12 +2,12 @@ import { ORPCError } from "@orpc/client"
 import { fireEvent, render, waitFor, within } from "@testing-library/react"
 import { describe, expect, it } from "vitest"
 
-import { ScreenNav } from "../../../../../src/browser/components/frame/screen-nav/screen-nav.tsx"
 import type { CommandRefusalReason } from "../../../../../src/shared/command.ts"
 import { FRAME_ERROR_REASON } from "../../../../../src/shared/frame-error-reason.ts"
 import { INITIAL_SESSION_STATE } from "../../../../../src/shared/session/session-state.ts"
 import { EMPTY_NAV_DRAWER_SLOTS } from "../../../nav-drawer-slot.tsx"
 import { queryClientWrapper } from "../../../query-client.tsx"
+import { ScreenNav } from "../../../screen-nav-with-settings.tsx"
 import { putSession, type SentCommand } from "../../../session-store.ts"
 import { openSettingsFace } from "./workflow-face.tsx"
 

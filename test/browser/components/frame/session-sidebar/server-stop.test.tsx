@@ -13,12 +13,17 @@ import {
 
 const STOP_NAME = "止めて終わる"
 
-function stopButton(): HTMLElement {
-  return screen.getByRole("button", { name: STOP_NAME })
+/** 下端の「⋯」を開いて返す「止めて終わる」の項目。 */
+function stopItem(): HTMLElement {
+  const trigger = screen.getByRole("button", { name: "サーバの操作" })
+  if (trigger.getAttribute("aria-expanded") !== "true") {
+    fireEvent.click(trigger)
+  }
+  return screen.getByRole("menuitem", { name: /止めて終わる/u })
 }
 
 function openedDialog(): HTMLElement {
-  fireEvent.click(stopButton())
+  fireEvent.click(stopItem())
   return screen.getByRole("dialog", { name: "tsukumo を止めて終わる" })
 }
 
@@ -39,7 +44,7 @@ describe("SessionSidebar の「止めて終わる」", () => {
 
     fireEvent.click(within(openedDialog()).getByRole("button", { name: STOP_NAME }))
     expect(sent).toMatchObject([{ procedure: "sessionRegistry.stopServer" }])
-    expect(stopButton().getAttribute("aria-disabled")).toBe("true")
+    expect(stopItem().getAttribute("aria-disabled")).toBe("true")
   })
 
   it("途切れる件が無くても確認を挟み、件数は言わない", () => {
@@ -81,11 +86,11 @@ describe("SessionSidebar の「止めて終わる」", () => {
 
     fireEvent.click(within(openedDialog()).getByRole("button", { name: STOP_NAME }))
     expect((await screen.findByRole("alert")).textContent).toContain("届かなかった")
-    expect(stopButton().getAttribute("aria-disabled")).not.toBe("true")
+    expect(stopItem().getAttribute("aria-disabled")).not.toBe("true")
 
     act(() => {
       useSession.getState().setConnection("closed")
     })
-    expect(stopButton().getAttribute("aria-disabled")).toBe("true")
+    expect(stopItem().getAttribute("aria-disabled")).toBe("true")
   })
 })

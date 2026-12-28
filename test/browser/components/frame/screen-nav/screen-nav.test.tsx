@@ -70,6 +70,18 @@ describe("ScreenNav", () => {
     )
   })
 
+  it("設定の入口を帯に出すのは、サイドバーが引き出しの幅だけ", () => {
+    useSessionSidebar.getState().follow({ viewportWidth: 1000 })
+    renderScreenNav()
+    expect(screen.getAllByRole("button", { name: "設定" })).toHaveLength(1)
+
+    act(() => {
+      useSessionSidebar.getState().follow({ viewportWidth: 1440 })
+    })
+
+    expect(screen.queryByRole("button", { name: "設定" })).toBeNull()
+  })
+
   it("セッションのサイドバーを並べているあいだは、行に出ている部屋の名前を帯に出さない", () => {
     drawSlot(3)
     useSessionSidebar.getState().follow({ viewportWidth: 1920 })

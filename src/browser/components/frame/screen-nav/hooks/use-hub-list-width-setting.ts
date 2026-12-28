@@ -1,4 +1,4 @@
-// 帯の設定の、セッションのサイドバーの既定の幅。覚え先は `~/.tsukumo/state.json`（手続き `setGearPreference`）。
+// 歯車の設定の、セッションのサイドバーの既定の幅。覚え先は `~/.tsukumo/state.json`（手続き `setGearPreference`）。
 // 動かしたあとは動かした値を操作子に出し、覚えた値が届く前に操作子が元の位置へ戻らないようにする。
 
 import { useState } from "react"

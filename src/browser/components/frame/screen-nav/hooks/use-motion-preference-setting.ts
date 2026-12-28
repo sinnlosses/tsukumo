@@ -1,4 +1,4 @@
-// 帯の設定の、動きを減らす好み。覚え先は `~/.tsukumo/state.json`（手続き `setGearPreference`）。表示は届いた値に従う。
+// 歯車の設定の、動きを減らす好み。覚え先は `~/.tsukumo/state.json`（手続き `setGearPreference`）。表示は届いた値に従う。
 // 文書の根の属性（CSS の動き）はその場で差し直す。JavaScript 側の演出はマウント時の値を読むので、開いている最中の演出には効かない。
 
 import {

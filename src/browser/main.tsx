@@ -37,7 +37,7 @@ import "./styles/reduced-motion.css"
 const appRoot = document.querySelector("#app")
 
 // 覚えた画面の色を `documentElement` へ反映する1回。値はページに焼かれた塊から同期で読む。
-// 最初の描画より前に差す必要があるので、色を持つ部品（帯の歯車）の初期化には任せない。
+// 最初の描画より前に差す必要があるので、色を持つ部品（設定の歯車）の初期化には任せない。
 // 任せると、覚えた色が一瞬だけ既定で描かれてから入れ替わる。
 // `localStorage` に持っていたころの値は、`state.json` に無い欄だけここで描き始める値にし、サーバへは最初の `hello` で写す。
 const seed = parseGearPreferenceSeed(

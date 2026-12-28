@@ -1,4 +1,4 @@
-// 帯の設定の、画面の色の上書き。覚え先は `~/.tsukumo/state.json`（手続き `setGearPreference`）。
+// 歯車の設定の、画面の色の上書き。覚え先は `~/.tsukumo/state.json`（手続き `setGearPreference`）。
 //
 // 色の見た目（`documentElement`）は `onChange` のたびそのまま反映し、覚えさせる手続きだけ `useDebouncedCallback` で 200ms まとめる。
 // 3色まとめて1つの欄を書くので、鍵は1つにする。

@@ -661,16 +661,19 @@ function menuOf(item: HTMLElement): HTMLElement {
 describe("SessionSidebar の畳む・開く", () => {
   const overviews = [fakeSessionOverview(1), permissionOverview(2), permissionOverview(3)]
 
-  it("畳むと帯の開くボタンが答え待ちの件数を引き受け、押すと元の並びに戻る", () => {
+  const foldButton = (): HTMLElement | null =>
+    screen.queryByRole("button", { name: "セッションの一覧を畳む" })
+
+  it("畳むと顔の列が残り、帯には開くボタンを出さず、列の開くボタンで元の並びに戻る", () => {
     renderSessionSidebar(overviews)
     render(<SessionSidebarOpener />)
-    expect(screen.queryByRole("button", { name: /セッションの一覧を開く/u })).toBeNull()
 
-    fireEvent.click(screen.getByRole("button", { name: "セッションの一覧を畳む" }))
-    expect(screen.queryAllByRole("listitem")).toEqual([])
+    fireEvent.click(foldButton() ?? document.body)
+    expect(screen.getByRole("button", { name: "若葉の間（答え待ち）" })).toBeTruthy()
+    expect(screen.queryByText("作業ツリー-1")).toBeNull()
 
-    fireEvent.click(screen.getByRole("button", { name: "セッションの一覧を開く（答え待ち 2）" }))
-    expect(screen.getAllByRole("listitem")).toHaveLength(3)
+    fireEvent.click(screen.getByRole("button", { name: "セッションの一覧を開く" }))
+    expect(screen.getByText("作業ツリー-1")).toBeTruthy()
     expect(screen.queryByRole("button", { name: /セッションの一覧を開く/u })).toBeNull()
   })
 
@@ -682,11 +685,27 @@ describe("SessionSidebar の畳む・開く", () => {
     }
 
     tapOptionTwice()
-    expect(screen.queryAllByRole("listitem")).toEqual([])
+    expect(foldButton()).toBeNull()
+    expect(screen.queryByRole("dialog")).toBeNull()
     expect(sessionStorage.getItem("tsukumo-session-sidebar-folded")).toBe("true")
 
     tapOptionTwice()
-    expect(screen.getAllByRole("listitem")).toHaveLength(3)
+    expect(foldButton()).not.toBeNull()
+  })
+
+  it.each([
+    ["並べた", 1920, []],
+    ["畳んだ", 1920, ["セッションの一覧を畳む"]],
+    ["ドック", 1440, []],
+    ["ドックから全体を開いた", 1440, ["セッションの一覧を開く"]],
+  ])("%s置き方でも、サイドバーの設定の入口は1つ", (_name, viewportWidth, presses) => {
+    renderSessionSidebar(overviews, { viewportWidth })
+
+    for (const name of presses) {
+      fireEvent.click(screen.getByRole("button", { name }))
+    }
+
+    expect(screen.getAllByRole("button", { name: "設定" })).toHaveLength(1)
   })
 })
 
@@ -886,6 +905,17 @@ describe("SessionSidebar のドック", () => {
 
     tapOptionTwice()
     expect(drawer()).toBeNull()
+  })
+
+  it("顔の列はプロジェクトごとに分け、プロジェクトの名前を付ける", async () => {
+    renderSessionSidebar(dockOverviews, {
+      viewportWidth: 1440,
+      rpcReply: worktreeReply({ 1: "/架空/本体", 2: "/架空/作業-2", 3: "/架空/本体" }),
+    })
+
+    const project = await screen.findByRole("list", { name: "架空のリポジトリ" })
+
+    expect(within(project).getAllByRole("listitem")).toHaveLength(3)
   })
 
   it("「＋」は全体を開かずに「セッションを追加」を開く", () => {

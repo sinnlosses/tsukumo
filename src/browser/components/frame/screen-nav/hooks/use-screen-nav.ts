@@ -17,7 +17,6 @@ import {
   type WorkTone,
 } from "../../../../features/current-work/current-work-state.ts"
 import { useCurrentWork } from "../../../../features/current-work/use-current-work.ts"
-import { useExternalSync } from "../../../../hooks/use-external-sync.ts"
 import { usePhoneWidth } from "../../../../hooks/use-phone-width.ts"
 import { SCREEN_NAV_ITEMS, type NavScreen, type Screen } from "../../../../stores/location-hash.ts"
 import { useNavDrawer, type NavDrawerTab } from "../../../../stores/nav-drawer.ts"
@@ -26,9 +25,6 @@ import { enterScreen, useScreen, useScreenHref } from "../../../../stores/screen
 import { useSessionOverview } from "../../../../stores/session-overview.ts"
 import { useSessionSidebar } from "../../../../stores/session-sidebar.ts"
 import { useRestartRefused, useSession } from "../../../../stores/session.ts"
-import { useSettingsRequest } from "../../../../stores/settings-request.ts"
-import { returnFocus } from "../../../../utils/focus-return.ts"
-import { SETTINGS_GEAR_DOM_ID } from "../domain/settings-gear-dom-id.ts"
 import { useCharacterPicker, type ScreenNavCharacterPicker } from "./use-character-picker.ts"
 import type { PhoneHeadSource } from "./use-phone-head.ts"
 import { useProjectName } from "./use-project-name.ts"
@@ -76,15 +72,8 @@ export type ScreenNavParts = {
   readonly character: ScreenNavCharacterPicker
   readonly sessionTag: ScreenNavSessionTag
   readonly gates: readonly ScreenNavGate[]
-  readonly settings: ScreenNavSettingsGearView
-}
-
-/** 帯の右端の歯車と、押すと開く設定のダイアログの開閉。 */
-export type ScreenNavSettingsGearView = {
-  readonly open: boolean
-  readonly onOpen: () => void
-  /** Esc・×・背景のどれで閉じたときも、開いた口（取れなければ歯車）へフォーカスを戻す。 */
-  readonly onClose: () => void
+  /** 帯の右端に設定の歯車を出すか。サイドバーかドックがあれば入口はそちらの下端にある。 */
+  readonly settingsInBand: boolean
 }
 
 /** 引き出しの切り替えのタブ1つ。 */
@@ -186,22 +175,11 @@ export function useScreenNav(): ScreenNavView {
   const openDrawer = useNavDrawer((state) => state.openDrawer)
   const closeDrawer = useNavDrawer((state) => state.close)
   const selectTab = useNavDrawer((state) => state.selectTab)
-  const settingsOpen = useSettingsRequest((state) => state.open)
-  const settingsOpener = useSettingsRequest((state) => state.opener)
-  const openSettings = useSettingsRequest((state) => state.openSettings)
-  const closeSettings = useSettingsRequest((state) => state.closeSettings)
   const drawerToggleRef = useRef<HTMLButtonElement>(null)
-  useExternalSync(() => {
-    if (!settingsOpen) {
-      return
-    }
-    return () => {
-      returnFocus(SETTINGS_GEAR_DOM_ID, settingsOpener)
-    }
-  }, [settingsOpen, settingsOpener])
   const work = useCurrentWork()
   const character = useCharacterPicker()
   const namedByRow = useSessionSidebar((state) => state.placement.kind === "beside")
+  const settingsInBand = useSessionSidebar((state) => state.placement.kind === "overlay")
   // 描いていた件が閉じたあとも、画面にはその件の中身が残っている。
   const shownSlot = useSessionOverview(({ shown }) =>
     shown.kind === "none" ? undefined : shown.slot,
@@ -261,13 +239,7 @@ export function useScreenNav(): ScreenNavView {
       character,
       sessionTag,
       gates,
-      settings: {
-        open: settingsOpen,
-        onOpen: () => {
-          openSettings()
-        },
-        onClose: closeSettings,
-      },
+      settingsInBand,
     },
     switcher,
     drawer: {

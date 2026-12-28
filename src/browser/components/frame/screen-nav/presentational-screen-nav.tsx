@@ -16,7 +16,7 @@ import { PhoneHead } from "./components/phone-head.tsx"
 import { ScreenNavCharacterPicker } from "./components/screen-nav-character-picker.tsx"
 import { ScreenNavGate } from "./components/screen-nav-gate.tsx"
 import { ScreenNavSessionTag } from "./components/screen-nav-session-tag.tsx"
-import { ScreenNavSettingsGear } from "./components/screen-nav-settings-dialog.tsx"
+import { ScreenNavSettingsGear } from "./components/screen-nav-settings-gear.tsx"
 import { SessionSwitcher } from "./components/session-switcher.tsx"
 import type { ScreenNavView } from "./hooks/use-screen-nav.ts"
 import styles from "./screen-nav.module.css"
@@ -62,7 +62,7 @@ export function PresentationalScreenNav({
             <ScreenNavGate key={gate.label} gate={gate} />
           ))}
         </div>
-        <ScreenNavSettingsGear gear={parts.settings} />
+        {parts.settingsInBand && <ScreenNavSettingsGear form="band" />}
         {headSource !== undefined && (
           <PhoneHead
             source={headSource}

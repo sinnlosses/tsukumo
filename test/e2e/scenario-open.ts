@@ -53,7 +53,7 @@ const SEEN_FIRST_NOTES_SCRIPT = `(() => {
   }
 })()`
 
-/** 会話の画面の寸法を測るシナリオが、サイドバーの幅を引かれないようにする（`useSessionSidebar` の畳みの鍵）。 */
+/** 会話の画面の寸法を測るシナリオが、サイドバーを畳んで始める（`useSessionSidebar` の畳みの鍵。1001px 以上では顔の列の 56px が残る）。 */
 const FOLDED_SESSION_SIDEBAR_SCRIPT = `(() => {
   const key = "tsukumo-session-sidebar-folded"
   if (sessionStorage.getItem(key) === null) {
@@ -83,7 +83,7 @@ export type ScenarioOptions = {
   readonly scene: string
   /** ページを開く前に加えるセッションの場面。書いた順に2件目から並ぶ。ページに描くのは1件目。 */
   readonly laterScenes?: readonly string[]
-  /** セッションのサイドバーを並べたまま始める。既定は畳んで始め、会話の画面をビューポートの幅で描く。 */
+  /** セッションのサイドバーを並べたまま始める。既定は畳んで始める。 */
   readonly showsSessionSidebar?: boolean
   readonly viewport: keyof typeof VIEWPORTS
   /** 起こす tsukumo の `TSUKUMO_TW`（`tw` の代わりに起こす実行ファイルの絶対パス）。 */

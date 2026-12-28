@@ -44,6 +44,7 @@ function stubScreens(): LayoutScreens {
     sessionSidebar: <aside aria-label="セッション" />,
     nav: <nav aria-label="画面のナビ" />,
     commandPalette: <div />,
+    settingsDialog: <div />,
     diaryNotice: stubElement("diary-notice"),
     conversation: stubElement("conversation"),
     overlay: {

@@ -1,7 +1,6 @@
 import { cleanup, fireEvent, render, waitFor } from "@testing-library/react"
 import { afterEach, describe, expect, it } from "vitest"
 
-import { ScreenNav } from "../../../../../src/browser/components/frame/screen-nav/screen-nav.tsx"
 import { BUILTIN_GEAR_PREFERENCES } from "../../../../../src/shared/session/gear-preference.ts"
 import { INITIAL_SESSION_STATE } from "../../../../../src/shared/session/session-state.ts"
 import { typedElement } from "../../../../typed-element.ts"
@@ -14,6 +13,7 @@ import {
   type RpcFetchStub,
   type RpcStubReply,
 } from "../../../rpc-fetch-stub.ts"
+import { ScreenNav } from "../../../screen-nav-with-settings.tsx"
 import { putSession, sentTo, type SentCommand } from "../../../session-store.ts"
 import { openSettingsFace } from "./workflow-face.tsx"
 

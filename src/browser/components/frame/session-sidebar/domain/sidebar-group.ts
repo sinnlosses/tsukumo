@@ -115,6 +115,18 @@ export function overviewsInRowOrder(groups: readonly SidebarGroup[]): readonly S
   )
 }
 
+/** 群の名前。作業ツリーがまだ分からない件の群には無い。 */
+export function headingLabelOf(heading: SidebarGroupHeading): string | undefined {
+  switch (heading.kind) {
+    case "repository":
+      return heading.name
+    case "elsewhere":
+      return "ほかのディレクトリ"
+    case "none":
+      return undefined
+  }
+}
+
 /** 画面の並びの順の、セッションの無い作業ツリー。 */
 export function vacantRowsOf(groups: readonly SidebarGroup[]): readonly SidebarVacantRow[] {
   return groups.flatMap(({ rows }) => rows.filter((row) => row.kind === "vacant"))

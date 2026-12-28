@@ -29,14 +29,14 @@ export type SessionSidebarWidth = {
 }
 
 /**
- * `beside` は会話の画面の左に並べ、`folded` は並べられる幅で畳んだ姿。
- * `dock` は並べると会話の画面が狭くなりすぎる幅で、顔だけを並べ、開いたときだけ全体を重ねる。
+ * `beside` は会話の画面の左に並べる。
+ * `dock` は顔だけの列を左に残す姿。`collapsed` が真なら並べられる幅で畳んだ列で、開くと `beside` に戻る。
+ * 偽なら並べると会話の画面が狭くなりすぎる幅で、開いたときだけ全体を重ねる。
  * `overlay` は並べられない幅で、開いたときだけ重ねる引き出し。
  */
 export type SessionSidebarPlacement =
   | { readonly kind: "beside"; readonly width: SessionSidebarWidth }
-  | { readonly kind: "dock"; readonly open: boolean }
-  | { readonly kind: "folded" }
+  | { readonly kind: "dock"; readonly open: boolean; readonly collapsed: boolean }
   | { readonly kind: "overlay"; readonly open: boolean }
 
 /** サイドバーの全体を会話の画面の上に重ねて開く置き方。 */
@@ -54,12 +54,12 @@ export function sessionSidebarPlacementOf(input: {
   if (input.viewportWidth < BESIDE_MIN_VIEWPORT_PX) {
     return { kind: "overlay", open: input.drawerOpen }
   }
-  if (input.folded) {
-    return { kind: "folded" }
-  }
   const now = Math.round(clamp(input.width, HUB_LIST_WIDTH_RANGE))
   if (input.viewportWidth - now <= DOCK_MAX_CONVERSATION_WIDTH_PX) {
-    return { kind: "dock", open: input.drawerOpen }
+    return { kind: "dock", open: input.drawerOpen, collapsed: false }
+  }
+  if (input.folded) {
+    return { kind: "dock", open: false, collapsed: true }
   }
   // 上限は、つまみで広げる途中でドックに替わらない幅。
   const max = Math.min(
@@ -80,7 +80,6 @@ export function sessionSidebarRoomOf(placement: SessionSidebarPlacement): number
       return placement.width.now
     case "dock":
       return DOCK_WIDTH_PX
-    case "folded":
     case "overlay":
       return 0
   }

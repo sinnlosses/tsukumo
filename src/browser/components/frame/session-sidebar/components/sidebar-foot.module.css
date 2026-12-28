@@ -5,7 +5,7 @@
   flex-wrap: wrap;
   gap: var(--session-sidebar-space);
   align-items: center;
-  justify-content: flex-end;
+  justify-content: flex-start;
   padding: var(--stack-tight) var(--session-sidebar-inset);
   border-top: 1px solid var(--rule-soft);
 }
@@ -13,28 +13,46 @@
   flex: auto;
   color: var(--ink-soft);
   font-size: var(--font-size-xs);
+  text-align: end;
 }
-/* 件数の行に入ると数文字ずつの細い列に潰れるので、ボタンと並ぶ次の行へ送る。 */
+.server-menu {
+  --size-element-md: 24px;
+  flex: none;
+}
+.server-menu-trigger {
+  flex: none;
+}
 .stop-notice {
-  flex: 1 0 60%;
+  flex: none;
+  padding: var(--stack-tight) var(--session-sidebar-inset);
+  border-top: 1px solid var(--rule-soft);
   color: var(--state-ng);
   font-size: var(--font-size-xs);
 }
 /* 組み立ての失敗は出力がそのまま入り、長くなる。 */
 .restart-failure {
-  flex: 1 0 100%;
+  flex: none;
   max-height: 30vh;
   overflow-y: auto;
+  padding: var(--stack-tight) var(--session-sidebar-inset);
+  border-top: 1px solid var(--rule-soft);
   color: var(--state-ng);
   font-size: var(--font-size-xs);
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
-.new-version {
-  color: var(--ink-soft);
+.version-row {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  gap: var(--inline-control);
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--stack-tight) var(--session-sidebar-inset);
+  border-top: 1px solid var(--rule-soft);
   font-size: var(--font-size-xs);
 }
-.foot-action {
+.restart-action {
   --size-element-sm: 20px;
   padding-block: 0;
   padding-inline: var(--inline-control);
@@ -43,7 +61,10 @@
   font-weight: normal;
 }
 @media (max-width: 760px) and (pointer: coarse) {
-  .foot-action {
+  .server-menu {
+    --size-element-md: 32px;
+  }
+  .restart-action {
     --size-element-sm: 32px;
   }
 }

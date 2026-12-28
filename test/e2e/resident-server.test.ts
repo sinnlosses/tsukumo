@@ -289,15 +289,18 @@ test("「止めて終わる」は取り消すと止まらず、押し切った�
   const rows = await openRows(readUrl((await enter(cwd)).stdout))
   await expect(rows).toHaveCount(1)
   const { pid } = readLocation()
-  const open = page.getByRole("button", { name: "止めて終わる" })
+  const openDialog = async (): Promise<void> => {
+    await page.getByRole("button", { name: "サーバの操作" }).click()
+    await page.getByRole("menuitem", { name: /止めて終わる/u }).click()
+  }
   const dialog = page.getByRole("dialog", { name: "tsukumo を止めて終わる" })
 
-  await open.click()
+  await openDialog()
   await dialog.getByRole("button", { name: "キャンセル" }).click()
   await expect(dialog).toHaveCount(0)
   expect(isProcessAlive(pid)).toBe(true)
 
-  await open.click()
+  await openDialog()
   await dialog.getByRole("button", { name: "止めて終わる" }).click()
   const next = await enter(cwd)
 

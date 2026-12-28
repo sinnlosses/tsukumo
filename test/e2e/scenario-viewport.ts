@@ -4,7 +4,7 @@
  * ビューポートの大きさ。広いほうはカタログを撮る道具の広いビューポートと同じ。狭いビューポートの積み替えを見る
  * シナリオだけ `narrow` を使う。`large` と `medium` は、領域の寸法をビューポートの大きさごとに測るシナリオが使う。
  * `ultrawide` は、やり取りの列を開いたまま本文の容器が 692px 以上残る幅（3列では 1400px だと本文の容器が足りない）。
- * `tier-edge-medium` と `tier-edge-large` はサイドバーを柱に畳む段の境目の両側、`compact` は柱の段でやり取りの列が既定で畳まれる幅。
+ * `tier-edge-medium` と `tier-edge-large` はサイドバーを柱に畳む段の境目の両側（畳んだサイドバーの列の 56px を足したビューポートの幅）、`compact` は柱の段でやり取りの列が既定で畳まれる幅。
  * `phone` はスマホの縦のビューポート（`phone-short` は背の低いもの）、`tier-edge-narrow` と `tier-edge-rail` は狭い画面の形と柱の段の境目の両側。
  * `narrow-short` は狭い画面の形で背の低いもの（1400×900 の窓をブラウザで 200% に拡大したのに当たる）。
  * `reflow` は 1280×1024 の窓をブラウザで 400% に拡大したのに当たる（WCAG 1.4.10 の 320 CSS px 幅）。
@@ -25,7 +25,7 @@ export const VIEWPORTS = {
   large: { width: 1440, height: 900 },
   ultrawide: { width: 1920, height: 1080 },
   medium: { width: 1024, height: 768 },
-  "tier-edge-medium": { width: 1100, height: 768 },
-  "tier-edge-large": { width: 1101, height: 768 },
+  "tier-edge-medium": { width: 1156, height: 768 },
+  "tier-edge-large": { width: 1157, height: 768 },
   compact: { width: 800, height: 768 },
 } as const satisfies Record<string, { readonly width: number; readonly height: number }>
