@@ -1,12 +1,17 @@
-// 作業ツリーの配線。サーバに1つの、開いたことのあるリポジトリの覚え・進行中の操作・一覧の読みを持つ。
+// 作業ツリーの配線。サーバに1つの、プロジェクトの記録・進行中の操作・一覧の読みを持つ。
 
 import { userHomeDir } from "../server/adapter/tsukumo-home.ts"
 import { isHeadAheadOf } from "../server/repository/adapter/change-count.ts"
+import { isExistingDirectory } from "../server/resident/adapter/existing-directory.ts"
 import {
   removeAndClose,
   type WorkplaceOccupation,
 } from "../server/session/core/session-registry-command.ts"
 import type { SessionRegistry } from "../server/session/core/session-registry.ts"
+import {
+  readSavedProjects,
+  writeSavedProjects,
+} from "../server/worktree/adapter/project-list-file.ts"
 import {
   createWorktree,
   readCreationChoices,
@@ -14,6 +19,7 @@ import {
 } from "../server/worktree/adapter/worktree-creation.ts"
 import type { WorktreeProcedurePorts } from "../server/worktree/adapter/worktree-procedure.ts"
 import {
+  readProjectPath,
   readRepositoryPath,
   readWorktreeList,
   realpathOrSelf,
@@ -24,7 +30,12 @@ import {
   removeWorktreeGit,
 } from "../server/worktree/adapter/worktree-removal.ts"
 import { readWorktreeStates } from "../server/worktree/adapter/worktree-state-read.ts"
-import { createOpenedRepositories } from "../server/worktree/core/opened-repository.ts"
+import {
+  addProject,
+  readRecentProjects,
+  removeProject,
+} from "../server/worktree/core/project-command.ts"
+import { createProjectList } from "../server/worktree/core/project-list.ts"
 import { occupySessionPlace } from "../server/worktree/core/session-opening.ts"
 import { shareRead } from "../server/worktree/core/shared-read.ts"
 import { createWorktreeActivities } from "../server/worktree/core/worktree-activity.ts"
@@ -48,6 +59,8 @@ export type WiredWorktree = {
   readonly occupyForOpening: (cwd: string) => Promise<(() => void) | undefined>
   /** 作った作業ツリーにセッションを加える関数を差し込む。ビューを配り始めるまで決まらないので、あとから渡す。 */
   readonly attachSessionAdder: (add: SessionAdder) => void
+  /** 保存したレジストリの cwd のリポジトリを、記録に無ければ加える。戻せなかった件の分も拾うために起動時に呼ぶ。 */
+  readonly noteSavedSessions: (cwds: readonly string[]) => void
   /** 作業ツリーを作っているコマンドを止める。サーバの終了のときに呼ぶ。 */
   readonly stopCommands: () => void
 }
@@ -62,23 +75,31 @@ export function wireWorktree(options: {
   readonly ownCheckout: string
   /** 起動したときの `ownCheckout` のコミット。常駐のサーバだけが渡す。 */
   readonly startedCommit?: Promise<string | undefined>
+  readonly now: () => number
   readonly reportAddFailure: (error: unknown) => void
+  readonly reportProjectWriteFailure: (error: unknown) => void
 }): WiredWorktree {
   const { sessions, tools, ownCheckout } = options
   const activities = createWorktreeActivities()
   const stopping = new AbortController()
   let addSession = rejectAddition
 
-  const opened = createOpenedRepositories(readRepositoryPath)
+  const projects = createProjectList({
+    read: () => readSavedProjects(),
+    write: (rows) => writeSavedProjects(rows, options.reportProjectWriteFailure),
+    resolve: readRepositoryPath,
+    isExistingDirectory,
+    now: options.now,
+  })
   sessions.watch((change) => {
     if (change.kind === "added") {
-      opened.note(change.added.entry.workplace.cwd)
+      projects.note(change.added.entry.workplace.cwd)
     }
   })
 
   const readList = shareRead(async () =>
     readWorktreeList(
-      await opened.paths(),
+      await projects.listedPaths(),
       sessions.entries().map(({ slot, entry }) => ({ slot, cwd: entry.workplace.cwd })),
       tools,
       { creationsOf: activities.creationsOf, ownCheckout, home: userHomeDir() },
@@ -109,6 +130,26 @@ export function wireWorktree(options: {
   return {
     rpc: {
       readWorktreeList: readList,
+      addProject: (path) =>
+        addProject(path, {
+          projects,
+          home: userHomeDir(),
+          isExistingDirectory,
+          readProjectPath,
+        }),
+      removeProject: (path) =>
+        removeProject(path, {
+          projects,
+          activities,
+          sessionCwds: () =>
+            sessions
+              .holdings()
+              .map((holding) =>
+                holding.kind === "added" ? holding.entry.workplace.cwd : holding.saved.cwd,
+              ),
+          resolve: readRepositoryPath,
+        }),
+      readRecentProjects: () => readRecentProjects(projects),
       readWorktreeStates: shareRead(async () => {
         const paths = (await readRepositories()).flatMap(({ worktrees }) =>
           worktrees.filter(({ lane }) => lane === undefined).map(({ path }) => path),
@@ -146,6 +187,11 @@ export function wireWorktree(options: {
     occupyForOpening: async (cwd) => activities.occupyForOpening(await realpathOrSelf(cwd)),
     attachSessionAdder: (add) => {
       addSession = add
+    },
+    noteSavedSessions: (cwds) => {
+      for (const cwd of cwds) {
+        projects.note(cwd)
+      }
     },
     stopCommands: () => {
       stopping.abort()

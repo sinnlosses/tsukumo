@@ -1,4 +1,4 @@
-// 作業ツリーを作る頼みを受けるか断り、受けたら作って新規のセッションを加えるまでを、占有を持ったまま進める。
+// 作業ツリーを作る頼みを受けるか断り、受けたら作って（頼まれていれば）新規のセッションを加えるまでを、占有を持ったまま進める。
 
 import type {
   CreateWorktreeReply,
@@ -45,7 +45,7 @@ export async function requestWorktreeCreation(
   request: CreateWorktreeRequest,
   ports: WorktreeCreationPorts,
 ): Promise<CreateWorktreeReply> {
-  const { repository: path, name, branch, base, install } = request
+  const { repository: path, name, branch, base, install, startSession } = request
   const repository = (await ports.readRepositories()).find((candidate) => candidate.path === path)
   const facts = repository && (await ports.readFacts(request, repository))
   if (facts === undefined) {
@@ -64,18 +64,24 @@ export async function requestWorktreeCreation(
     occupation.finish()
     return refused(`置き場が既にある: ${place}`)
   }
-  void runCreation({ repository: path, place, branch, base, install }, occupation, ports)
+  const plan = { repository: path, place, branch, base, install }
+  void runCreation(plan, startSession, occupation, ports)
   return { kind: "accepted", id: occupation.id, place }
 }
 
 async function runCreation(
   plan: CreationPlan,
+  startSession: boolean,
   occupation: CreationOccupation,
   ports: WorktreeCreationPorts,
 ): Promise<void> {
   const outcome = await ports.create(plan, occupation.enter)
   if (outcome.kind === "failed") {
     occupation.fail(outcome.message)
+    return
+  }
+  if (!startSession) {
+    occupation.finish()
     return
   }
   occupation.enter("open")

@@ -127,7 +127,14 @@ export function addSessionRequestOf(
   const hasLockfile = choiceAt(choices, repository)?.hasLockfile === true
   return {
     kind: "create",
-    request: { repository, name, branch, base, install: install && hasLockfile },
+    request: {
+      repository,
+      name,
+      branch,
+      base,
+      install: install && hasLockfile,
+      startSession: true,
+    },
   }
 }
 

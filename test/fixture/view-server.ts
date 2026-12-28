@@ -69,6 +69,9 @@ export const EMPTY_RPC_PORTS = {
   readWorktreeList: () =>
     Promise.resolve({ home: "/架空のホーム", repositories: [], placements: [] }),
   readWorktreeStates: () => Promise.resolve([]),
+  addProject: () => Promise.resolve({ kind: "refused", reason: "架空の断り" }),
+  removeProject: () => Promise.resolve({ kind: "refused", reason: "架空の断り" }),
+  readRecentProjects: () => Promise.resolve([]),
   hasNewVersion: () => Promise.resolve(false),
   readCreationChoices: () => Promise.resolve([]),
   createWorktree: () => Promise.resolve({ kind: "refused", reason: "架空の断り" }),

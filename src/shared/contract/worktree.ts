@@ -5,6 +5,12 @@ import { oc } from "@orpc/contract"
 import { z } from "zod"
 
 import {
+  addProjectReplySchema,
+  projectRequestSchema,
+  recentProjectsSchema,
+  removeProjectReplySchema,
+} from "../worktree/project.ts"
+import {
   createWorktreeReplySchema,
   createWorktreeRequestSchema,
   creationChoicesSchema,
@@ -18,8 +24,14 @@ import {
 import { worktreeStatesSchema } from "../worktree/worktree-state.ts"
 
 export const worktreeContract = {
-  /** 開いたことのあるリポジトリの作業ツリーと、番号ごとの作業ツリー。読めないリポジトリは作業ツリーが空になる。 */
+  /** 一覧に加えたプロジェクトの作業ツリーと、番号ごとの作業ツリー。読めないリポジトリは作業ツリーが空になる。 */
   list: oc.output(worktreeListSchema),
+  /** git のリポジトリを一覧に加える。セッションは始めない。 */
+  addProject: oc.input(projectRequestSchema).output(addProjectReplySchema),
+  /** プロジェクトを一覧から外す。セッションがあれば断り、リポジトリのファイルと作業ツリーは変えない。 */
+  removeProject: oc.input(projectRequestSchema).output(removeProjectReplySchema),
+  /** 前に一覧から外したプロジェクト。 */
+  recentProjects: oc.output(recentProjectsSchema),
   /** 一覧にある作業ツリーごとの様子。レーンの作業ツリーは入らない。 */
   states: oc.output(worktreeStatesSchema),
   /** 常駐のサーバのチェックアウトの HEAD が、起動したコミットより先へ進んだか。開発用のインスタンスではいつも false。 */
@@ -27,7 +39,7 @@ export const worktreeContract = {
   /** 作業ツリーを作る欄の既定と選択肢。 */
   creationChoices: oc.output(creationChoicesSchema),
   /**
-   * 作業ツリーを作り、新規のセッションを1件加える。受けたら作り終わるのを待たずに置き場を返す。
+   * 作業ツリーを作り、`startSession` なら新規のセッションを1件加える。受けたら作り終わるのを待たずに置き場を返す。
    * 途中の段と失敗の理由は `list` の `creations` に載る。
    */
   create: oc.input(createWorktreeRequestSchema).output(createWorktreeReplySchema),

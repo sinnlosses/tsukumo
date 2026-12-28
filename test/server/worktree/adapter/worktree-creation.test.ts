@@ -97,6 +97,7 @@ const requestAt = (
   branch: "repo-2",
   base: "main",
   install: true,
+  startSession: true,
   ...overrides,
 })
 
@@ -159,6 +160,19 @@ describe("requestWorktreeCreation", () => {
     const upstream = ["rev-parse", "--abbrev-ref", "repo-2@{upstream}"]
     expect((await runSubprocess("git", upstream, { cwd: repo })).exitCode).not.toBe(0)
     expect(activities.occupyForOpening(place)).toBeDefined()
+  })
+
+  it("セッションを加えない頼みは、作業ツリーを作って占有を解く", async () => {
+    const { repo } = await cloneWithRemote()
+    const place = join(root, "repo-2")
+    const { activities, added, request } = start(repo)
+
+    await request(requestAt(repo, { startSession: false }))
+    await vi.waitFor(() => expect(activities.creationsOf(repo)).toEqual([]), { timeout: 20_000 })
+
+    expect(existsSync(place)).toBe(true)
+    expect(added).toEqual([])
+    expect(activities.occupyForRemoval(place)).toBeDefined()
   })
 
   it.each([

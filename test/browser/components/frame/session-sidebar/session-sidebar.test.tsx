@@ -415,6 +415,7 @@ describe("SessionSidebar のセッションを始める・作業ツリーを作�
       branch: "作業-3",
       base: "main",
       install: true,
+      startSession: true,
     })
     const reads = callCountOf(sidebar, "worktree/list")
     await act(() => vi.advanceTimersByTimeAsync(1_000))

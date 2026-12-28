@@ -116,8 +116,12 @@ export function assembleStartup(
     tools: { tw: prerequisites.plugins.workflowTw, env: config.inheritedEnv },
     ownCheckout: readOwnCheckoutRoot(),
     startedCommit: residentCommit,
+    now: clock,
     reportAddFailure: (error) => {
       reportFailure({ feature: "session", place: "session-add" }, error)
+    },
+    reportProjectWriteFailure: (error) => {
+      reportFailure({ feature: "session", place: "project-list-write" }, error)
     },
   })
 

@@ -56,6 +56,7 @@ const WORKTREE_REQUEST = {
   branch: "本体-2",
   base: "main",
   install: false,
+  startSession: true,
 }
 
 const removalRequestOf = (path: string): RemoveWorktreeRequest => ({

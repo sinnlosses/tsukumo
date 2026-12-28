@@ -53,6 +53,8 @@ export const createWorktreeRequestSchema = z.object({
   branch: z.string(),
   base: z.string(),
   install: z.boolean(),
+  /** 偽なら作業ツリーを作るだけで、セッションは加えない。 */
+  startSession: z.boolean(),
 })
 
 export type CreateWorktreeRequest = Readonly<z.infer<typeof createWorktreeRequestSchema>>

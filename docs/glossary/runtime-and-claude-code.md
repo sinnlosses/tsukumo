@@ -64,9 +64,9 @@
 
 - **英語識別子**: `SidebarGroup`（行は `SidebarGroupRow`。`session` / `vacant` / `creation` / `lane`）
 - **定義**: セッションのサイドバーの行をリポジトリごとに束ねたまとまり。中の行は作業ツリーの順に並ぶ
-- **注記**: 並ぶのは、サーバの動作中に一度でもセッションを開いた cwd のリポジトリ（`OpenedRepositories`）。
+- **注記**: 並ぶのは、一覧に加えたプロジェクト（`ProjectList`。[ADR 0186](../architecture/adr/0186-project-headed-sidebar-and-icon-column.md)）のリポジトリ。
   git の外の cwd は「ほかのディレクトリ」の群に入る
-- **避ける言い方**: プロジェクト、フォルダ
+- **避ける言い方**: フォルダ
 
 ### セッションの無い作業ツリー
 

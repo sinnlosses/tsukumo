@@ -605,7 +605,7 @@ links = { adr = ["docs/architecture/adr/0120-auto-memory-viewer-in-sidebar-tab.m
 [[boxes.children]]
 id = "server/worktree"
 title = "作業ツリー"
-summary = "開いたことのあるリポジトリの作業ツリーを読み、作成と削除を行う"
+summary = "一覧に加えたプロジェクトの作業ツリーを読み、作成と削除を行う"
 purpose = "作業ツリーを失う操作の検査と占有を、セッションの起動や画面の配信から切り離す"
 overview = "一覧・レーン・様子を git と tw で読む。作成・削除・セッションの追加は、作業ツリーのパスごとの占有を取ってから進める。削除は検査し直し、中のセッションを閉じてからもう一度検査する。"
 paths = ["src/server/worktree/**"]

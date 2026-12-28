@@ -25,24 +25,35 @@ const UNKNOWN_REPOSITORY_LINE = "MISSING"
 /** 打つ `tw`（パスか、PATH から引く名前）と、子へ渡す環境変数。 */
 export type WorktreeTools = { readonly tw: string; readonly env: CommandEnv }
 
-/** `cwd` のリポジトリの本体のチェックアウト。bare なら共通ディレクトリそのもの。git の外・失敗・時間切れは undefined。 */
+/**
+ * `cwd` のリポジトリの本体のチェックアウト。bare なら共通ディレクトリそのもの。
+ * git の外・失敗・時間切れと、共通ディレクトリから本体を引けないリポジトリ（サブモジュールなど）は undefined。
+ */
 export async function readRepositoryPath(cwd: string): Promise<string | undefined> {
   const outcome = await runGit(cwd, ["rev-parse", "--path-format=absolute", "--git-common-dir"])
   if (outcome.kind !== "output") {
     return undefined
   }
   const commonDirectory = await realpathOrSelf(outcome.stdout.trim())
-  return basename(commonDirectory) === ".git" ? dirname(commonDirectory) : commonDirectory
+  if (basename(commonDirectory) === ".git") {
+    return dirname(commonDirectory)
+  }
+  // bare でない `.git` 以外の共通ディレクトリは git の内部で、そこでは claude を起こさない。
+  return (await revParseSays(commonDirectory, "--is-bare-repository")) ? commonDirectory : undefined
 }
 
-/** git と tw からは分からない、サーバの側の事実。 */
-type ServerFacts = {
-  /** リポジトリの、作っている最中か失敗した作業ツリー。 */
-  readonly creationsOf: (repositoryPath: string) => readonly WorktreeCreation[]
-  /** サーバ自身のチェックアウトの根。 */
-  readonly ownCheckout: string
-  /** 利用者のホーム。 */
-  readonly home: string
+/**
+ * `directory` を含む作業ツリーのリポジトリの、本体の作業ツリーのパス。
+ * `directory` か本体が作業ツリーの中でなければ（`.git` の中、bare の本体とその作業ツリー、サブモジュール）undefined。
+ */
+export async function readProjectPath(directory: string): Promise<string | undefined> {
+  if (!(await revParseSays(directory, "--is-inside-work-tree"))) {
+    return undefined
+  }
+  const path = await readRepositoryPath(directory)
+  return path !== undefined && (await revParseSays(path, "--is-inside-work-tree"))
+    ? path
+    : undefined
 }
 
 export async function readWorktreeList(
@@ -61,6 +72,24 @@ export async function readWorktreeList(
 /** 消えた・読めないパスは書かれたまま返す。 */
 export function realpathOrSelf(path: string): Promise<string> {
   return realpath(path).catch(() => path)
+}
+
+async function revParseSays(
+  cwd: string,
+  question: "--is-inside-work-tree" | "--is-bare-repository",
+): Promise<boolean> {
+  const outcome = await runGit(cwd, ["rev-parse", question])
+  return outcome.kind === "output" && outcome.stdout.trim() === "true"
+}
+
+/** git と tw からは分からない、サーバの側の事実。 */
+type ServerFacts = {
+  /** リポジトリの、作っている最中か失敗した作業ツリー。 */
+  readonly creationsOf: (repositoryPath: string) => readonly WorktreeCreation[]
+  /** サーバ自身のチェックアウトの根。 */
+  readonly ownCheckout: string
+  /** 利用者のホーム。 */
+  readonly home: string
 }
 
 async function readRepository(

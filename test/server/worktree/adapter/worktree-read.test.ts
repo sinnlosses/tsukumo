@@ -4,6 +4,7 @@ import { join } from "node:path"
 import { beforeEach, describe, expect, it } from "vitest"
 
 import {
+  readProjectPath,
   readRepositoryPath,
   readWorktreeList,
 } from "../../../../src/server/worktree/adapter/worktree-read.ts"
@@ -53,6 +54,34 @@ describe("readRepositoryPath", () => {
 
     expect(await readRepositoryPath(join(second, "src"))).toBe(main)
     expect(await readRepositoryPath(root)).toBeUndefined()
+  })
+
+  it("サブモジュールの中は、git の内部ディレクトリを返さず引けない", async () => {
+    const submodule = join(main, "部品")
+    await git(
+      main,
+      "-c",
+      "protocol.file.allow=always",
+      "submodule",
+      "add",
+      "--quiet",
+      second,
+      "部品",
+    )
+
+    expect(await readRepositoryPath(submodule)).toBeUndefined()
+    expect(await readProjectPath(submodule)).toBeUndefined()
+    expect(await readProjectPath(main)).toBe(main)
+  })
+
+  it("bare の本体に付いた作業ツリーは、本体は引けるがプロジェクトにはできない", async () => {
+    const bare = join(root, "bare.git")
+    const attached = join(root, "bare-作業")
+    await git(root, "clone", "--quiet", "--bare", main, bare)
+    await git(bare, "worktree", "add", "--quiet", attached, "main")
+
+    expect(await readRepositoryPath(attached)).toBe(bare)
+    expect(await readProjectPath(attached)).toBeUndefined()
   })
 })
 

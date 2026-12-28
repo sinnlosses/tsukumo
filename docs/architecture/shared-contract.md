@@ -197,7 +197,8 @@
 - ページは、宛先を明示しないコマンドと `/rpc` に、**最後に `hello` を描いた番号**を載せる。購読を付け替えてから新しい `hello` が
   届くまでの依頼が、まだ画面に出ていない件へ届かない
 - 番号を見ない手続き（`src/shared/rpc.ts` の `serverContract`）は、押し出しと、レジストリに加える・閉じる・全件ごとサーバを終える・起こし直す `sessionRegistry` と、受付の `taskIntake` だけ。
-  `sessionRegistry.add` が受ける cwd は、レジストリにある件の cwd と同じ文字列だけ（ページから任意のディレクトリで claude を起こせないように）
+  `sessionRegistry.add` が受ける cwd は、レジストリにある件の cwd と同じ文字列か、一覧に加えたプロジェクトのレーンでない作業ツリーのパスだけ
+  （ページから任意のディレクトリで claude を直接には起こせないように。プロジェクトを加える条件は `docs/architecture/adr/0186-project-headed-sidebar-and-icon-column.md`「論点 2」）
 
 **全セッションの概況（`SessionOverview`）は、別の購読 `frame.overviews` で流す。** フレームに混ぜないのは、購読する件を付け替えるあいだも
 概況を途切れさせないため。最初に全件（`all`）、以後は変わった件（`changed`）と外れた番号（`removed`）を流す。

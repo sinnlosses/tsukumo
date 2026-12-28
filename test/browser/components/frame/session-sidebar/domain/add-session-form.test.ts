@@ -119,6 +119,7 @@ describe("addSessionRequestOf", () => {
         branch: "alpha-4",
         base: "main",
         install: true,
+        startSession: true,
       },
     })
     const beta = reduceAll(opened, [{ kind: "repository", path: `${HOME}/beta` }])

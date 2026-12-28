@@ -88,7 +88,9 @@ export async function run(config: Config, launch: Launch): Promise<number> {
 
   if (launch.kind === "resident") {
     // 待ち受けたあとに塞ぐと、最初の一覧が0件になり、開いていたタブが会話の画面を消す。
-    startup.sessions.reserve(readSavedSessions())
+    const saved = readSavedSessions()
+    startup.sessions.reserve(saved)
+    startup.worktree.noteSavedSessions(saved.map(({ cwd }) => cwd))
   }
   const handover =
     launch.kind === "resident"

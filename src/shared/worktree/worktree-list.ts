@@ -47,7 +47,7 @@ const sessionPlacementSchema = z.object({
 export const worktreeListSchema = z.object({
   /** 利用者のホーム。画面がパスを `~` で縮めるのに使う。 */
   home: z.string(),
-  /** サーバの動作中に、最初にセッションを開いた順。 */
+  /** 一覧に加えたプロジェクト。加えた順で、外して加え直したものは末尾。 */
   repositories: z.array(worktreeRepositorySchema).readonly(),
   placements: z.array(sessionPlacementSchema).readonly(),
 })

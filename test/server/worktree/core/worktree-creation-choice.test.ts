@@ -128,6 +128,7 @@ describe("creationRefusalOf", () => {
     branch: "本体-2",
     base: "main",
     install: false,
+    startSession: true,
   }
   const facts = {
     nameUsable: true,

@@ -63,6 +63,7 @@ export const TSUKUMO_HOME_PLACES = {
   serverLocationLock: "server-location.lock",
   serverLog: "server-log",
   sessionRegistry: "session-registry.json",
+  projectList: "project-list.json",
   /** 開発用のインスタンスのホームの置き場。 */
   dev: "dev",
 } as const satisfies Record<string, string>

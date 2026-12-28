@@ -9,6 +9,7 @@ const SWALLOWED_FAILURE_PLACES = {
     "restart",
     "session-add",
     "session-registry-write",
+    "project-list-write",
     "session-restoration",
     "read-context-usage",
     "context-usage-threw",
