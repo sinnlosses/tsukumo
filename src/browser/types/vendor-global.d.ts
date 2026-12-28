@@ -44,6 +44,7 @@ declare global {
      * 同じ `<canvas>` に描き直す前に必ず呼ぶ（Chart.js は使用中の canvas に二度目を描こうとすると例外を投げる）。
      */
     readonly destroy: () => void
+    readonly options: unknown
     readonly data: {
       readonly labels?: readonly unknown[]
       readonly datasets: readonly { readonly label?: string; readonly data: readonly unknown[] }[]
@@ -137,6 +138,7 @@ declare global {
         readonly label: string
         readonly data: readonly unknown[]
         readonly backgroundColor: unknown
+        readonly borderColor: unknown
       }[]
     }
     readonly options: {

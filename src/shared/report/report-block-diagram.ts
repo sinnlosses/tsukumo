@@ -333,6 +333,10 @@ export const chartBlockSchema = z
       omittable(inlineText.array(), []),
       "題の主語だけ。bar・pie・share は labels の一部、line は series の name を書くと差し色",
     ),
+    estimated: partCardNote(
+      inlineText.array().optional(),
+      "line・bar だけ。計測していない見込み・推測の値の項目（labels の一部）。bar は斜線、line は破線になり、凡例に「見込み」が出る。項目名に「（推測）」と書いて補わない",
+    ),
     references: partCardNote(
       z.array(z.object({ value: z.number(), label: inlineText })).optional(),
       "line・bar だけ。目標・上限の基準線（line と縦棒は水平の線で label は右端の名前、横棒は垂直の線で label は上端の名前）。目標を全部同じ値の2本目の series で書かず、ここに書く",

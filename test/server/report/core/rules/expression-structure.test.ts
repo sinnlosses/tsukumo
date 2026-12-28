@@ -346,6 +346,31 @@ describe("a2uiStructureFaults の式の検査", () => {
       ])
     })
 
+    it("項目に無い estimated は、line の系列名でも、書ける項目だけを示して差し戻す", () => {
+      const withEstimated = (estimated: readonly string[]) =>
+        touchable(
+          [
+            chart({
+              chartKind: "line",
+              labels: ["架空の朝", "架空の夜"],
+              series: [{ name: "架空の金曜", values: [1, 2] }],
+              estimated,
+            }),
+          ],
+          { tools: [] },
+        )
+
+      expect(faultsOf(withEstimated(["架空の夜"]))).toEqual([])
+      expect(a2uiStructureFaults(withEstimated(["架空の夜", "架空の金曜"]), "sections")).toEqual([
+        {
+          kind: "chart-estimated-missing",
+          pointer: "/components/2/estimated",
+          reason:
+            "estimated の「架空の金曜」がどの名前にも合わない。書ける名前: 項目（labels）の「架空の朝」「架空の夜」",
+        },
+      ])
+    })
+
     it("bar の系列名は、書ける項目だけを示して差し戻す", () => {
       expect(a2uiStructureFaults(literalChart("bar", ["架空の金曜"]), "sections")).toEqual([
         {

@@ -104,6 +104,24 @@ describe("staticReportComponents", () => {
     expect(components).toMatchObject([{ component: "Chart", emphasis }])
   })
 
+  it("Chart の項目に無い見込みは捨て、図は残す。書かなければ欄を足さない", () => {
+    const chart = (id: string, fields: object) => ({
+      id,
+      component: "Chart",
+      chartKind: "bar",
+      labels: expr('["a", "b"]'),
+      series: [{ name: "架空系列", values: [1, 2] }],
+      ...fields,
+    })
+    const { components, droppedIds } = staticReportComponents(
+      written(chart("c", { estimated: ["b", "架空系列"] }), chart("d", {})),
+    )
+
+    expect(droppedIds).toEqual([])
+    expect(components[0]).toMatchObject({ estimated: ["b"] })
+    expect(components[1]).not.toHaveProperty("estimated")
+  })
+
   it("ChartGrid の labels と図ごとの values が並びになり、長さが違う図があれば部品ごと落とす", () => {
     const grid = (second: string) => ({
       id: "g",

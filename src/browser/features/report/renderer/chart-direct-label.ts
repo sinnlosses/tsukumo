@@ -123,6 +123,7 @@ export const directLabelPlugin = {
       drawPie(chart)
     } else if (chart.config.type === "line") {
       drawLineEnds(chart, option?.mode === "values")
+      drawSeriesLegend(chart, 0, 0)
     } else if (chart.config.type === "bar") {
       drawBarReferences(chart)
       drawBarEnds(chart)
@@ -158,6 +159,7 @@ function paddingFor(chart: ChartInstance): Padding {
       return {
         ...none,
         top: axisTitleHeight(chart) + annotationHeadroom(chart),
+        bottom: seriesLegendHeight(chart),
         right: Math.max(
           lineEndSeriesPadding(chart, option?.mode === "values"),
           referenceRightPadding(chart),

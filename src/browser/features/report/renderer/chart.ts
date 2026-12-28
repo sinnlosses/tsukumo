@@ -15,6 +15,13 @@ import { vendorAssetPath } from "../../../../shared/view-server/vendor-asset.ts"
 import type { ExportChartImage } from "../report-export-copy.ts"
 import { directLabelPlugin } from "./chart-direct-label.ts"
 import {
+  estimatedBarStyle,
+  estimatedLineStyle,
+  estimatedPointsOf,
+  estimatedTooltipLine,
+  hatchFill,
+} from "./chart-estimated.ts"
+import {
   colorsForDataset,
   emphasisColorsForDataset,
   tonedColorsForDataset,
@@ -99,6 +106,7 @@ export function themeChart(element: HTMLElement): void {
   Chart.defaults.scale.border.color = resolveColor(element, "--rule")
   Chart.defaults.scale.ticks.color = resolveColor(element, "--ink-quiet")
   Chart.defaults.plugins.legend.display = false
+  Chart.defaults.set("plugins.tooltip.callbacks", { afterTitle: estimatedTooltipLine })
   Chart.defaults.scale.grid.display = false
   Chart.defaults.set("scales.linear", { grid: { display: true } })
   Chart.defaults.set("datasets.bar", {
@@ -232,6 +240,7 @@ function registerSeriesPlugin(palette: ChartPalette): void {
       }
       const current = latestPalette
       const coloring = seriesColoringOf(chart.config.options, chart.config.type)
+      const estimated = estimatedPointsOf(chart.config.options)
       const datasets = chart.config.data?.datasets ?? []
       datasets.forEach((dataset, index) => {
         const colors =
@@ -243,9 +252,17 @@ function registerSeriesPlugin(palette: ChartPalette): void {
                   ...coloring,
                   seriesCount: datasets.length,
                 })
-        if (colors !== undefined) {
-          dataset.backgroundColor = colors.backgroundColor
-          dataset.borderColor = colors.borderColor
+        if (colors === undefined) {
+          return
+        }
+        Object.assign(dataset, colors)
+        if (estimated.length > 0) {
+          Object.assign(
+            dataset,
+            chart.config.type === "line"
+              ? estimatedLineStyle(estimated)
+              : estimatedBarStyle(colors, dataset.data?.length ?? 0, estimated, hatchFill),
+          )
         }
       })
     },
