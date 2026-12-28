@@ -30,9 +30,13 @@ export type ShownTarget =
   | { readonly kind: "none" }
   | { readonly kind: "work" | "report"; readonly turnId: number }
 
-/** 出している中身が変わるたびに、`scrollerRef` の入れ物を先頭（覚えた読み位置があればそこ）へ戻す。`none` のときは戻さない。 */
+/**
+ * 出している中身が変わるたびに、`scrollerRef` の入れ物を先頭（覚えた読み位置があればそこ）へ戻す。`none` のときは戻さない。
+ * 読み位置の見出しは、見ているやり取りの本文（`bodyRef`）の中だけで数える。
+ */
 export function useActiveTurnScroll(
   scrollerRef: RefObject<HTMLElement | null>,
+  bodyRef: RefObject<HTMLElement | null>,
   shownTarget: ShownTarget,
 ): void {
   const shownRef = useRef<ShownTarget>({ kind: "none" })
@@ -56,7 +60,7 @@ export function useActiveTurnScroll(
     currentRef.current = {
       generation: useSession.getState().generation,
       turnId: current.turnId,
-      position: measure(root, geometryRef),
+      position: measure(root, headingTopsOf(bodyRef), geometryRef),
     }
   }
 
@@ -94,7 +98,7 @@ export function useActiveTurnScroll(
     const closedJustNow = previous.kind === "work" && previous.turnId === shown.turnId
     const remembered = rememberedPosition(useReadingPosition.getState(), generation, shown.turnId)
     if (shown.kind === "report" && !closedJustNow && remembered !== undefined) {
-      if (restore(scroller, remembered, geometryRef)) {
+      if (restore(scroller, headingTopsOf(bodyRef), remembered, geometryRef)) {
         currentRef.current = { generation, turnId: shown.turnId, position: remembered }
         return
       }
@@ -104,7 +108,7 @@ export function useActiveTurnScroll(
       behavior: "instant",
       upTo: hasInquiry(useSession.getState().state) ? "first-scroller" : "document",
     })
-  }, [scrollerRef, stableTarget])
+  }, [scrollerRef, bodyRef, stableTarget])
 }
 
 function isSameTarget(a: ShownTarget, b: ShownTarget): boolean {
@@ -122,19 +126,21 @@ type ShownPosition = {
 
 function measure(
   root: HTMLElement,
+  headingTops: readonly number[],
   geometryRef: RefObject<ScrollGeometry | undefined>,
 ): ReadingPosition | undefined {
   const { baseline } = baselineOf(root, geometryRef)
-  return readingPositionOf(headingTopsOf(root), baseline)
+  return readingPositionOf(headingTops, baseline)
 }
 
 function restore(
   root: HTMLElement,
+  headingTops: readonly number[],
   position: ReadingPosition,
   geometryRef: RefObject<ScrollGeometry | undefined>,
 ): boolean {
   const { scroller, baseline } = baselineOf(root, geometryRef)
-  const delta = scrollDeltaToRestore(headingTopsOf(root), position, baseline)
+  const delta = scrollDeltaToRestore(headingTops, position, baseline)
   if (delta === undefined) {
     return false
   }
@@ -142,8 +148,11 @@ function restore(
   return true
 }
 
-function headingTopsOf(root: HTMLElement): readonly number[] {
-  return readableHeadings(root).map((heading) => heading.getBoundingClientRect().top)
+function headingTopsOf(bodyRef: RefObject<HTMLElement | null>): readonly number[] {
+  const body = bodyRef.current
+  return body === null
+    ? []
+    : readableHeadings(body).map((heading) => heading.getBoundingClientRect().top)
 }
 
 /** 購読を張るときに解く、転がる祖先と札の頭の高さ。 */

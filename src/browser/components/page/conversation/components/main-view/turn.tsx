@@ -66,10 +66,14 @@ type TurnProps = {
   readonly newest: boolean
   /** 出し始めた時点で既にある最終レポートも、まだ読まれていないものとして演出するか（地図から入れ替えたばかりのレポート）。 */
   readonly freshReport: boolean
-  /** 入力欄の上の定位置が出している声。その記録は流れの行から除く。 */
+  /**
+   * 入力欄の上の定位置が出している声。声の器は画面に1つなので、最新のやり取りにだけ渡す。
+   * 声があればその記録を流れの行から除き、無ければ直近のセリフ1件を流れから外して声の器（広い画面は入力欄の上の帯、狭い画面は立ち絵の横の吹き出しの席）に描く。
+   * 渡さないやり取りは声の器へ何も描かず、セリフを全部流れに置く。
+   */
   readonly voice?: VoiceSlot
-  /** 直近のセリフ1件を流れから外し、声の器（広い画面は入力欄の上の帯、狭い画面は立ち絵の横の吹き出しの席）に描くか。 */
-  readonly band?: boolean
+  /** 立ち絵がこのやり取りの直近のセリフに従うか（尾を付けるのは画面に1件だけ）。省けば最新のやり取りだけが従う。 */
+  readonly followed?: boolean
 }
 
 export function Turn(props: TurnProps): ReactElement {
@@ -111,14 +115,17 @@ export function Turn(props: TurnProps): ReactElement {
   const arrivingBubble = useArrivingBubble()
   const presentations = streamPresentationOf(items, {
     live: props.newest && (moment === "work" || moment === "ask"),
-    follow: props.voice?.kind !== "voice",
+    follow: (props.followed ?? props.newest) && props.voice?.kind !== "voice",
     pinned: pinnedPlaceOf(items, turn.id, viewed),
     ...(props.newest && arrivingBubble.kind === "arriving" && arrivingBubble.turnId === turn.id
       ? { arriving: { index: arrivingBubble.index, bubble: arrivingBubble.bubble } }
       : {}),
   })
   // 尾・明るさ・出方は帯へ移すセリフも流れの中の位置で決めてから、流れの並びから外す。
-  const bandIndex = props.band === true ? items.findLastIndex((item) => item.kind === "say") : -1
+  const bandIndex =
+    props.voice === undefined || props.voice.kind === "voice"
+      ? -1
+      : items.findLastIndex((item) => item.kind === "say")
   const bandItem = items[bandIndex]
   const streamItems = items.filter((_item, index) => index !== bandIndex)
   const streamPresentations = presentations.filter((_presentation, index) => index !== bandIndex)

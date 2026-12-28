@@ -1,6 +1,7 @@
 import { act, cleanup, render, screen } from "@testing-library/react"
 import { afterEach, describe, expect, it, vi } from "vitest"
 
+import { NO_VOICE_SLOT } from "../../../../../../../src/browser/components/page/conversation/components/main-view/domain/voice-slot.ts"
 import { useNextStepCards } from "../../../../../../../src/browser/components/page/conversation/stores/next-step-card-list.ts"
 import type {
   MainViewReportBody,
@@ -100,7 +101,12 @@ describe("Turn（区画「次の一手」）", () => {
     const { container } = render(
       <>
         <div data-stream-under-test="yes">
-          <Turn turn={turn([reportStep(1, "final")])} newest freshReport={false} band />
+          <Turn
+            turn={turn([reportStep(1, "final")])}
+            newest
+            freshReport={false}
+            voice={NO_VOICE_SLOT}
+          />
         </div>
         <VoiceBand />
       </>,

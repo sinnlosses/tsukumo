@@ -33,7 +33,7 @@ export function useIntersectionObservedRef<Element extends HTMLElement>(options:
   readonly enabled: boolean
   readonly onIntersect: (entries: readonly IntersectionObserverEntry[], stop: () => void) => void
   readonly init: (element: Element) => IntersectionObserverInit
-  readonly onDetach: () => void
+  readonly onDetach: (element: Element) => void
 }): RefCallback<Element> {
   const { enabled, onIntersect, init, onDetach } = options
   return (element: Element) => {
@@ -48,7 +48,7 @@ export function useIntersectionObservedRef<Element extends HTMLElement>(options:
     observer.observe(element)
     return () => {
       observer.disconnect()
-      onDetach()
+      onDetach(element)
     }
   }
 }
