@@ -139,6 +139,8 @@ describe("reportViolations", () => {
       const text = reportRejectionText(violations)
       expect(text).toContain("2個目の 3 行目、3個目の 1 行目、4個目の 2 行目、5個目の 2 行目")
       expect(text).toContain("A -> B: 語")
+      expect(text).toContain("識別子: 表示名")
+      expect(text).toContain("`02:00`")
       expect(text).not.toContain("秘密")
     })
 

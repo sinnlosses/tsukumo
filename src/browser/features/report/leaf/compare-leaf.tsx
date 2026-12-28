@@ -31,7 +31,7 @@ import {
 } from "../markdown.tsx"
 import { CompareDiagramFrame } from "../renderer/compare-diagram-frame.tsx"
 import { FigureLegend, type FigureLegendEntry } from "../renderer/figure-legend-row.tsx"
-import { GraphFigure, graphLegendEntriesOf } from "./graph-leaf.tsx"
+import { GraphBrokenLineNote, GraphFigure, graphLegendEntriesOf } from "./graph-leaf.tsx"
 import { PairViewContext } from "./pair-view-context.ts"
 import { PairViewSwitch } from "./pair-view-switch.tsx"
 import { PictureImage } from "./picture-leaf.tsx"
@@ -366,7 +366,12 @@ function SideContent(props: {
       return <MermaidFigure source={content.source} />
     case "graph":
       // 前後の向きと縮尺をそろえるため、`Graph` の描き分けを通さず常に mermaid で描く（カードの連鎖は紙が広いと横に並ぶ）。
-      return <GraphFigure drawing={{ kind: "mermaid", source: graphSource(content) }} />
+      return (
+        <>
+          <GraphFigure drawing={{ kind: "mermaid", source: graphSource(content) }} />
+          <GraphBrokenLineNote source={content.source} />
+        </>
+      )
     case "svg":
       return <SvgFigureView figure={content} />
   }

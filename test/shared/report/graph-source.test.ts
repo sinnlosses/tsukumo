@@ -357,6 +357,94 @@ describe("readGraphSource", () => {
     })
   })
 
+  describe("名前の中の時刻", () => {
+    it.each([
+      ["エッジの始点", "毎日 02:00 に開始 -> 接続", ["毎日 02:00 に開始", "接続"], [""]],
+      ["エッジの行き先", "A -> 02:00 の処理: 渡す", ["A", "02:00 の処理"], ["渡す"]],
+      ["秒つき", "A -> 02:00:30 の処理", ["A", "02:00:30 の処理"], [""]],
+      ["ノードだけの行", "毎日 02:00 に開始 | 説明", ["毎日 02:00 に開始"], []],
+    ])("%s の 02:00 で名前を切らない", (_, source, names, labels) => {
+      const { nodes, edges, brokenLines } = readGraphSource(source)
+
+      expect(brokenLines).toEqual([])
+      expect(nodes.map((node) => node.name)).toEqual(names)
+      expect(edges.map((edge) => edge.label)).toEqual(labels)
+    })
+
+    it("群の名の時刻も読む", () => {
+      const { groups, brokenLines } = readGraphSource("[02:00 の処理]\nA\n[]")
+
+      expect(brokenLines).toEqual([])
+      expect(groups.map(({ name }) => name)).toEqual(["02:00 の処理"])
+    })
+  })
+
+  describe("別名の宣言", () => {
+    it("別名・時刻・行番号が同居する図を、欠けなく表示名で読む", () => {
+      const { nodes, edges, brokenLines } = readGraphSource(
+        [
+          "svc: order-service.ts（5つの処理が同居）",
+          "毎日 02:00 に開始 -> svc: 起こす",
+          "svc -> src/x.ts:77 の書き込み",
+          "idx: 索引（03:15 に更新）",
+          "svc -> idx",
+        ].join("\n"),
+      )
+
+      expect(brokenLines).toEqual([])
+      expect(nodes.map((node) => node.name)).toEqual([
+        "order-service.ts（5つの処理が同居）",
+        "毎日 02:00 に開始",
+        "src/x.ts:77 の書き込み",
+        "索引（03:15 に更新）",
+      ])
+      expect(edges.map(({ from, to, label }) => [from, to, label])).toEqual([
+        [1, 0, "起こす"],
+        [0, 2, ""],
+        [0, 3, ""],
+      ])
+    })
+
+    it("宣言の行に、印・色の目印・説明・形の包みと囲みが効く", () => {
+      const { nodes, groups, brokenLines } = readGraphSource(
+        "[層]\n+ svc: (受け口) | 説明 @a\n[]\nsvc -> 出口",
+      )
+
+      expect(brokenLines).toEqual([])
+      expect(nodes[0]).toEqual({
+        name: "受け口",
+        shape: "round",
+        change: "added",
+        tone: "a",
+        note: "説明",
+      })
+      expect(groups.map((group) => group.nodes)).toEqual([[0]])
+    })
+
+    it("囲みの中の箱だけの行に出てくる名前も識別子になる", () => {
+      const { nodes, brokenLines } = readGraphSource("[層]\nsvc\n[]\nsvc: 受け口")
+
+      expect(brokenLines).toEqual([])
+      expect(nodes.map((node) => node.name)).toEqual(["受け口"])
+    })
+
+    it("同じ表示名の別の識別子は、別のノードのまま残す", () => {
+      const { nodes, edges } = readGraphSource("a: 処理\nb: 処理\na -> b")
+
+      expect(nodes.map((node) => node.name)).toEqual(["処理", "処理"])
+      expect(edges.map(({ from, to }) => [from, to])).toEqual([[0, 1]])
+    })
+
+    it.each([
+      ["矢印にも囲みにも出てこない名前", "A -> B\nF: 語", [2]],
+      ["表示名が空", "A -> B\nA:", [2]],
+      ["同じ識別子に違う表示名", "A: 甲\nA: 乙\nA -> B", [2]],
+      ["矢印の書き損じを含む表示名", "A -> B\nA: 甲 => 乙", [2]],
+    ])("%s は読めない行にする", (_, source, broken) => {
+      expect(readGraphSource(source).brokenLines).toEqual(broken)
+    })
+  })
+
   describe("読み替えの対象外の Mermaid 風の記法", () => {
     it("矢印の無い行の id[名前] は [ と ] を含む字のまま名前に読む", () => {
       const { nodes, brokenLines } = readGraphSource("api[API] -> B")

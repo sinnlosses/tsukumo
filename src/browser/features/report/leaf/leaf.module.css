@@ -60,6 +60,12 @@
   color: var(--ink-quiet);
 }
 
+/* 読めない行が残った `Graph` の下の、欠けた行の数。 */
+[data-report-region] .graph-broken-line-note {
+  padding-block-start: var(--stack-tight);
+  text-align: center;
+}
+
 /* 引用の上下のあき。 */
 .quote-block {
   padding-block: var(--report-block-gap);

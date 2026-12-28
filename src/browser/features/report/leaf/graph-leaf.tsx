@@ -4,8 +4,10 @@ import clsx from "clsx"
 import { Fragment, type ReactElement, use } from "react"
 
 import type { A2uiReportPart } from "../../../../shared/report/a2ui-report-outline.ts"
+import { readGraphSource } from "../../../../shared/report/graph-source.ts"
 import type { ReportGraph } from "../../../../shared/report/report-block-diagram.ts"
 import { plainInline } from "../../../../shared/report/report-inline-markdown.ts"
+import { Text } from "../../../components/ui/text/text.tsx"
 import type { LeafValue } from "../../../domain/report/report-leaf-value.ts"
 import type { CardChainItem } from "../domain/card-chain.ts"
 import { type GraphDrawing, graphDrawingOf } from "../domain/graph-drawing.ts"
@@ -24,6 +26,7 @@ import {
 import { MarkerScopeContext } from "../marker-scope.ts"
 import { FigureLegend, type FigureLegendEntry } from "../renderer/figure-legend-row.tsx"
 import { PhrasedText } from "../renderer/phrased-text.tsx"
+import styles from "./leaf.module.css"
 import { FoldedLeafFrame } from "./report-leaf-frame.tsx"
 
 export function GraphLeaf(props: {
@@ -42,7 +45,28 @@ export function GraphLeaf(props: {
     >
       <GraphFigure drawing={drawing} />
       <FigureLegend entries={graphLegendEntriesOf(part, drawing.kind)} />
+      <GraphBrokenLineNote source={part.source} />
     </FoldedLeafFrame>
+  )
+}
+
+/** 読めない行が残った図の下に出す、欠けた行の数。全部読めた図では何も出さない。 */
+export function GraphBrokenLineNote(props: { readonly source: string }): ReactElement {
+  const count = readGraphSource(props.source).brokenLines.length
+  return (
+    <>
+      {count > 0 && (
+        <Text
+          element="p"
+          size="label"
+          tone="state-warn"
+          weight="inherit"
+          className={styles["graph-broken-line-note"] ?? ""}
+        >
+          {`読めなかった行 ${String(count)} 行`}
+        </Text>
+      )}
+    </>
   )
 }
 

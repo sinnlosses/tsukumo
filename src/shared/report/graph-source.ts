@@ -75,6 +75,9 @@ const STRAY_ARROW = /(?:^|\s)(?:-+>?|=+>|→)(?:\s|$)/
 /** ファイルのパス（直前の語が `.` か `/` を含む）の直後の `:77`・`:77-80`・`:77:3`。この `:` はラベルの区切りにしない。 */
 const PATH_LINE = /(?<=[./][^\s:]*):\d+(?:[-:]\d+)?(?!\w)/g
 
+/** 時刻（`02:00`・`02:00:30`）。この `:` もラベルの区切りにしない。 */
+const CLOCK_TIME = /(?<!\d)\d{2}(?::\d{2})+(?!\d)/g
+
 type ParsedName = {
   readonly name: string
   readonly shape: GraphNodeShape
@@ -96,7 +99,11 @@ type ParsedLine =
       readonly dashed: boolean
       readonly returns: boolean
       readonly note: string
+      /** `識別子: 表示名` の行の表示名。別名の宣言でなければ空。 */
+      readonly display: string
     }
+
+const NO_IDENTIFIERS: ReadonlySet<string> = new Set()
 
 const MERMAID_DECLARATION = /^([A-Za-z0-9_]+)\[("?)([^\]"]+)\2\]$/
 
@@ -113,7 +120,10 @@ export function mermaidNotationLines(source: string): readonly number[] {
 }
 
 export function readGraphSource(rawSource: string): GraphSourceReading {
-  const source = readMermaidNotation(rawSource).text
+  const rows = readMermaidNotation(rawSource).text.split("\n")
+  const identifiers = aliasableNames(rows)
+  // 別名はここに溜め、ノードは識別子のまま結んで、最後に表示名へ置き換える。
+  const displays = new Map<string, string>()
   const nodes: GraphSourceNode[] = []
   const wrappedNames = new Set<string>()
   const edges: GraphSourceEdge[] = []
@@ -160,8 +170,8 @@ export function readGraphSource(rawSource: string): GraphSourceReading {
     })
     stack.at(-1)?.inner.push(groups.length - 1)
   }
-  source.split("\n").forEach((text, index) => {
-    const line = parseLine(text)
+  rows.forEach((text, index) => {
+    const line = parseLine(text, identifiers)
     switch (line.kind) {
       case "blank":
         return
@@ -227,6 +237,13 @@ export function readGraphSource(rawSource: string): GraphSourceReading {
           }
         }
         const [only] = line.names
+        if (only !== undefined && line.display !== "") {
+          if ((displays.get(only.name) ?? line.display) !== line.display) {
+            brokenLines.push(index + 1)
+            return
+          }
+          displays.set(only.name, line.display)
+        }
         if (
           line.names.length === 1 &&
           only !== undefined &&
@@ -279,7 +296,7 @@ export function readGraphSource(rawSource: string): GraphSourceReading {
     finishGroup(unclosed)
   }
   return {
-    nodes,
+    nodes: nodes.map((node) => ({ ...node, name: displays.get(node.name) ?? node.name })),
     edges,
     groups,
     brokenLines: brokenLines.toSorted((a, b) => a - b),
@@ -295,7 +312,34 @@ type OpenGroup = {
   readonly inner: number[]
 }
 
-function parseLine(text: string): ParsedLine {
+/** 別名を宣言できる識別子（矢印の端か、囲みの中の箱だけの行に出てくる名前）。 */
+function aliasableNames(rows: readonly string[]): ReadonlySet<string> {
+  const names = new Set<string>()
+  let depth = 0
+  for (const row of rows) {
+    const line = parseLine(row, NO_IDENTIFIERS)
+    switch (line.kind) {
+      case "group-open":
+        depth += 1
+        break
+      case "group-close":
+        depth = Math.max(0, depth - 1)
+        break
+      case "item":
+        if (line.names.length > 1 || depth > 0) {
+          line.names.forEach(({ name }) => names.add(name))
+        }
+        break
+      case "blank":
+      case "broken":
+        break
+    }
+  }
+  return names
+}
+
+/** `identifiers` は別名を宣言できる識別子。ほかの名前の `名前: 語` は、矢印を書き損じた行と見分けられないので読めない行にする。 */
+function parseLine(text: string, identifiers: ReadonlySet<string>): ParsedLine {
   const written = text.trim()
   if (written === "") {
     return { kind: "blank" }
@@ -312,7 +356,10 @@ function parseLine(text: string): ParsedLine {
   }
   if (trimmed.startsWith("[") && trimmed.endsWith("]")) {
     const name = trimmed.slice(1, -1).trim()
-    return name === "" || /[[\]:]/.test(name) || ARROW_OR_DASHED.test(name)
+    return name === "" ||
+      /[[\]]/.test(name) ||
+      labelColonAt(name) >= 0 ||
+      ARROW_OR_DASHED.test(name)
       ? { kind: "broken" }
       : { kind: "group-open", name, tone }
   }
@@ -324,7 +371,8 @@ function parseLine(text: string): ParsedLine {
     const [nameText = "", ...noteParts] = line.split("|")
     const noteText = noteParts[0]?.trim() ?? ""
     const noteLines = noteText.split(NOTE_BREAK).map((part) => part.trim())
-    const name = parseName(nameText)
+    const alias = parseAlias(nameText, identifiers)
+    const name = alias?.name ?? parseName(nameText)
     if (
       name !== undefined &&
       noteParts.length === 1 &&
@@ -344,6 +392,7 @@ function parseLine(text: string): ParsedLine {
           dashed: false,
           returns: false,
           note,
+          display: alias?.display ?? "",
         }
   }
   const [left, arrow, right] = parts
@@ -369,6 +418,30 @@ function parseLine(text: string): ParsedLine {
     dashed: arrow === "-.>",
     returns,
     note: "",
+    display: "",
+  }
+}
+
+/** `識別子: 表示名`。表示名の包み（`(…)`・`{…}`）はノードの形になる。 */
+function parseAlias(
+  text: string,
+  identifiers: ReadonlySet<string>,
+): { readonly name: ParsedName; readonly display: string } | undefined {
+  const colon = labelColonAt(text)
+  const identifier = colon < 0 ? undefined : parseName(text.slice(0, colon))
+  const written = text.slice(colon + 1).trim()
+  const shown = unwrap(written)
+  if (
+    identifier === undefined ||
+    !identifiers.has(identifier.name) ||
+    shown.name === "" ||
+    STRAY_ARROW.test(written)
+  ) {
+    return undefined
+  }
+  return {
+    name: shown.wrapped ? { ...shown, name: identifier.name } : identifier,
+    display: shown.name,
   }
 }
 
@@ -395,7 +468,11 @@ function parseName(text: string): ParsedName | undefined {
 }
 
 function labelColonAt(text: string): number {
-  return text.replace(PATH_LINE, (pathLine) => pathLine.replaceAll(":", " ")).indexOf(":")
+  return text.replace(PATH_LINE, withoutColons).replace(CLOCK_TIME, withoutColons).indexOf(":")
+}
+
+function withoutColons(text: string): string {
+  return text.replaceAll(":", " ")
 }
 
 function unwrap(text: string): ParsedName {

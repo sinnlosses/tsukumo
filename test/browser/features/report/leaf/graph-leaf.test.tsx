@@ -110,6 +110,19 @@ describe("Graph の部品", () => {
     expect(legends[0]?.previousElementSibling?.matches(figure)).toBe(true)
   })
 
+  it.each([
+    ["カードの連鎖", CHAIN],
+    ["折り返しの svg", FOLD.replace("[乙の群 @c]", "[乙の群] @c")],
+    ["mermaid", "甲 -> 乙\n甲 -> 丙"],
+  ])("%s でも、読めない行が残った図の下にだけ、その行数を出す", (_, source) => {
+    renderDirectLeaf(pair(source, []).part)
+    expect(screen.queryByText(/読めなかった行/)).toBeNull()
+    cleanup()
+
+    renderDirectLeaf(pair(`${source}\n架空の行 => 別の行\n架空: 語`, []).part)
+    expect(screen.getByText("読めなかった行 2 行")).toBeDefined()
+  })
+
   it("それ以外は mermaid の描画に回る", () => {
     const { block, part } = pair(BRANCH, [])
 

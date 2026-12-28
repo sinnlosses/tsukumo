@@ -221,6 +221,19 @@ describe("Compare の部品", () => {
     },
   )
 
+  it("読めない行が残った側の graph にだけ、その行数を側の中に出す", () => {
+    const { container } = renderPart(
+      codePart("before-after", graphSide("甲 -> 乙", []), graphSide("甲 -> 乙\n甲 => 丙", [])),
+    )
+
+    expect(container.querySelector('[data-side="before"]')?.textContent).not.toContain(
+      "読めなかった行",
+    )
+    expect(container.querySelector('[data-side="after"]')?.textContent).toContain(
+      "読めなかった行 1 行",
+    )
+  })
+
   describe("両側の図の凡例", () => {
     it.each([
       [

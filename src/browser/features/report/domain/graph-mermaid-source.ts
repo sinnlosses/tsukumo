@@ -12,7 +12,7 @@ import type { ReportGraph } from "../../../../shared/report/report-block-diagram
 /**
  * 書き手の名前はエッジを結ぶためだけに使い、ソースの ID は `n0`, `n1` … を振る（`end` などの予約語を避ける）。
  * ラベルはノードもエッジも必ず引用符で包む（`@`・`(`・`|` などを構文と読ませない）。
- * 読めない行は呼び出し側が先に差し戻す前提で、ここでは飛ばす。
+ * 読めない行は飛ばす。欠けた行の数は `GraphBrokenLineNote` が図の下に出す。
  */
 export function graphSource(block: ReportGraph): string {
   const { nodes, edges, groups } = readGraphSource(block.source)
