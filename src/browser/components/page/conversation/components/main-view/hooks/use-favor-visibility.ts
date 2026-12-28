@@ -21,8 +21,8 @@ export function useFavorVisibility(): RefCallback<HTMLElement> {
       useFavorVisibilityStore.getState().attach(element.id)
       return {}
     },
-    onDetach: () => {
-      useFavorVisibilityStore.getState().detach()
+    onDetach: (element) => {
+      useFavorVisibilityStore.getState().detach(element.id)
     },
   })
   return (element) => {

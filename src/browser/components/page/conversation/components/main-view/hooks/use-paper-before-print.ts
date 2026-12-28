@@ -10,7 +10,7 @@ import { setReportPrinting } from "../../../../../../features/report/report-prin
 import { revealUnseen } from "../../../../../../features/report/seen-reveal.ts"
 import { useEventListener } from "../../../../../../hooks/use-event-listener.ts"
 
-/** @param rootRef メインビューの根（紙はこの中に高々1つ） */
+/** @param rootRef メインビューの根（中の紙を全部準備する） */
 export function usePaperBeforePrint(rootRef: RefObject<HTMLElement | null>): void {
   useEventListener(window, "afterprint", () => {
     setReportPrinting(false)
@@ -18,16 +18,19 @@ export function usePaperBeforePrint(rootRef: RefObject<HTMLElement | null>): voi
   useEventListener(window, "beforeprint", () => {
     // 下で紙の中を引く前に描き替え、新しく描いた行の図と画像も拾う。
     setReportPrinting(true)
-    const paper = rootRef.current?.querySelector(printMarkSelector(printMark.paper))
-    if (paper === null || paper === undefined) {
-      return
-    }
-    markOneLineTables(paper)
-    revealUnseen(paper)
-    for (const image of paper.querySelectorAll("img")) {
-      if (image.loading === "lazy") {
-        image.loading = "eager"
-      }
+    const papers = rootRef.current?.querySelectorAll(printMarkSelector(printMark.paper)) ?? []
+    for (const paper of papers) {
+      preparePaper(paper)
     }
   })
+}
+
+function preparePaper(paper: Element): void {
+  markOneLineTables(paper)
+  revealUnseen(paper)
+  for (const image of paper.querySelectorAll("img")) {
+    if (image.loading === "lazy") {
+      image.loading = "eager"
+    }
+  }
 }

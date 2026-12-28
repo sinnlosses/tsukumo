@@ -55,11 +55,10 @@ import { useTailReturn } from "./hooks/use-tail-return.ts"
 import { useUserWordPort } from "./hooks/use-user-word-port.ts"
 import { useVoiceSlot } from "./hooks/use-voice-slot.ts"
 import styles from "./main-view.module.css"
-import { NowLine } from "./now-line.tsx"
 import { VoiceSlotRow } from "./stream-card.tsx"
 import { StreamFloat } from "./stream-float.tsx"
+import { TurnCardBody, type TurnPlace } from "./turn-card-body.tsx"
 import { TurnCardHead } from "./turn-card-head.tsx"
-import { Turn } from "./turn.tsx"
 import { Welcome } from "./welcome.tsx"
 
 /** 画面に出す中身。`card` は札に載せるターンで、`fresh` は働くあいだの中身から入れ替えたばかりのレポートか。 */
@@ -94,6 +93,7 @@ export function MainView(): ReactElement {
     useWorkStripSteps((state) => state.close),
   )
   const rootRef = useRef<HTMLDivElement>(null)
+  const turnBodyRef = useRef<HTMLDivElement>(null)
   const carriedFocusRef = useRef(false)
   usePaperBeforePrint(rootRef)
 
@@ -112,7 +112,7 @@ export function MainView(): ReactElement {
       : { kind: "newest" }
   const viewingPast = viewing.kind === "past"
   const view: ShownView = awaitingHello ? { kind: "waiting" } : shownView(content, turns, viewing)
-  useActiveTurnScroll(rootRef, shownTargetOf(view))
+  useActiveTurnScroll(rootRef, turnBodyRef, shownTargetOf(view))
   // 新しい行が届いたら下端へ追従するのは、働くあいだだけ。レポートを出しているあいだは頭から読ませる。
   const stickToBottom = useStickToBottom(recordCount, {
     scrollerOf,
@@ -138,6 +138,14 @@ export function MainView(): ReactElement {
   const moveHeading = useReadingSection((state) => state.move)
   const shownVoice = useVoiceSlot()
   const voice = viewingPast ? NO_VOICE_SLOT : shownVoice
+  const place: TurnPlace = viewingPast
+    ? { kind: "past", followed: true }
+    : {
+        kind: "newest",
+        freshReport: cardTurn?.fresh ?? false,
+        voice,
+        working: view.kind === "work",
+      }
   const speakerName =
     useSession((session) => session.state.character?.name) ?? DEFAULT_CHARACTER_NAME
   const userWordPort = useUserWordPort()
@@ -252,27 +260,16 @@ export function MainView(): ReactElement {
                   />
                 </TurnCardHead>
               )}
-              <div className={styles["turn-card-body"]}>
-                {/* `key` にターンの番号を渡す。
-                  前後へ移っても同じ位置の `<Turn>` を使い回すと、「このターンを出し始めた時点で既にあった本文」（演出の対象を決める材料）が最初のターンのものに留まってしまう。 */}
-                <UserWordPortContext value={{ kind: "open", port: userWordPort }}>
-                  <Turn
-                    turn={cardTurn.turn}
-                    newest={cardTurn.turn.id === newestTurnId}
-                    freshReport={cardTurn.fresh}
-                    voice={voice}
-                    band={
-                      !viewingPast && voice.kind !== "voice" && cardTurn.turn.id === newestTurnId
-                    }
-                    key={cardTurn.turn.id}
-                  />
-                </UserWordPortContext>
-                {/* 草稿が出たらいまの行を外す。確定で消える行を草稿のあいだも置くと、確定で紙が行の高さだけ跳ねる。 */}
-                {phoneWidth &&
-                  !viewingPast &&
-                  view.kind === "work" &&
-                  cardTurn.turn.drafts.length === 0 && <NowLine />}
-              </div>
+              {/* `key` にターンの番号を渡す。
+                  前後へ移っても同じ位置の `<TurnCardBody>` を使い回すと、「このターンを出し始めた時点で既にあった本文」（演出の対象を決める材料）が最初のターンのものに留まってしまう。 */}
+              <UserWordPortContext value={{ kind: "open", port: userWordPort }}>
+                <TurnCardBody
+                  turn={cardTurn.turn}
+                  place={place}
+                  ref={turnBodyRef}
+                  key={cardTurn.turn.id}
+                />
+              </UserWordPortContext>
               {voice.kind === "voice" && (
                 <VoiceBandPortal>
                   {(seat) => <VoiceSlotRow voice={voice} speakerName={speakerName} seat={seat} />}

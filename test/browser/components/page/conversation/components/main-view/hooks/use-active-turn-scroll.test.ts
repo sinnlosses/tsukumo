@@ -70,9 +70,11 @@ function renderScroll(initial: ShownTarget): {
   readonly unmount: () => void
 } {
   const scrollerRef = { current: root }
-  const { rerender, unmount } = renderHook(({ shown }) => useActiveTurnScroll(scrollerRef, shown), {
-    initialProps: { shown: initial },
-  })
+  const bodyRef = { current: document.createElement("div") }
+  const { rerender, unmount } = renderHook(
+    ({ shown }) => useActiveTurnScroll(scrollerRef, bodyRef, shown),
+    { initialProps: { shown: initial } },
+  )
   return {
     unmount,
     move: (shown, tops) => {

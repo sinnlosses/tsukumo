@@ -9,7 +9,8 @@ type FavorVisibilityState = {
   readonly visible: boolean
   readonly dismissedId?: string
   readonly attach: (favorId: string) => void
-  readonly detach: () => void
+  /** 観測中の欄が `favorId` のときだけ外す（次のやり取りの欄が先に付いていれば、それを残す）。 */
+  readonly detach: (favorId: string) => void
   readonly setVisible: (visible: boolean) => void
   readonly dismiss: () => void
 }
@@ -19,8 +20,8 @@ export const useFavorVisibility = create<FavorVisibilityState>()((set) => ({
   attach: (favorId) => {
     set({ favorId, visible: false })
   },
-  detach: () => {
-    set({ favorId: undefined, visible: false })
+  detach: (favorId) => {
+    set((state) => (state.favorId === favorId ? { favorId: undefined, visible: false } : {}))
   },
   setVisible: (visible) => {
     set({ visible })

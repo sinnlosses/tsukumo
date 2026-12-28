@@ -36,7 +36,14 @@ describe("favorBandShown", () => {
 
   it("detach でお願いなしに戻る", () => {
     useFavorVisibility.getState().attach("favor-a")
-    useFavorVisibility.getState().detach()
+    useFavorVisibility.getState().detach("favor-a")
     expect(useFavorVisibility.getState().favorId).toBeUndefined()
+  })
+
+  it("次のお願いが付いたあとに前のお願いが外れても、次のお願いは残る", () => {
+    useFavorVisibility.getState().attach("favor-a")
+    useFavorVisibility.getState().attach("favor-b")
+    useFavorVisibility.getState().detach("favor-a")
+    expect(useFavorVisibility.getState().favorId).toBe("favor-b")
   })
 })
