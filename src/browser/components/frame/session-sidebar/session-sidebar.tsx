@@ -10,41 +10,39 @@ import { useNowWhile } from "../../../stores/clock.ts"
 import { shownSlotOf, useSessionOverview } from "../../../stores/session-overview.ts"
 import { useSessionSidebar } from "../../../stores/session-sidebar.ts"
 import { Dialog } from "../../ui/dialog/dialog.tsx"
-import { AddSessionDialog } from "./components/add-session-dialog.tsx"
+import { Text } from "../../ui/text/text.tsx"
+import { AddWorktreeDialog } from "./components/add-worktree-dialog.tsx"
+import { OpenProjectDialog } from "./components/open-project-dialog.tsx"
 import { RemoveWorktreeDialog } from "./components/remove-worktree-dialog.tsx"
 import { ServerRestartDialog } from "./components/server-restart-dialog.tsx"
 import { ServerStopDialog } from "./components/server-stop-dialog.tsx"
 import { SessionCloseDialog } from "./components/session-close-dialog.tsx"
 import { SessionDock } from "./components/session-dock.tsx"
 import { SidebarFoot } from "./components/sidebar-foot.tsx"
-import { SidebarGroupSection } from "./components/sidebar-group-section.tsx"
+import { SidebarGroupSection, vacantStartId } from "./components/sidebar-group-section.tsx"
 import { SidebarHead } from "./components/sidebar-head.tsx"
 import { SidebarResizer } from "./components/sidebar-resizer.tsx"
 import { SidebarRow } from "./components/sidebar-row.tsx"
-import type { AddSessionStart } from "./domain/add-session-form.ts"
 import { countsElapsed } from "./domain/session-row-view.ts"
 import type { RenderSettingsEntry } from "./domain/settings-entry.ts"
-import {
-  overviewsInRowOrder,
-  type SidebarGroup,
-  sidebarGroupsOf,
-  vacantRowsOf,
-} from "./domain/sidebar-group.ts"
+import { overviewsInRowOrder, type SidebarGroup, sidebarGroupsOf } from "./domain/sidebar-group.ts"
 import { useServerRestart } from "./hooks/use-server-restart.ts"
 import { useServerStop } from "./hooks/use-server-stop.ts"
 import { type SessionClose, useSessionClose } from "./hooks/use-session-close.ts"
 import { type SessionSelection, useSessionSelection } from "./hooks/use-session-selection.ts"
 import { type SessionStart, useSessionStart } from "./hooks/use-session-start.ts"
 import { useSidebarKey } from "./hooks/use-sidebar-key.ts"
+import { useStartFocus } from "./hooks/use-start-focus.ts"
 import { useWorktreeList, useWorktreeRefresh } from "./hooks/use-worktree.ts"
 import styles from "./session-sidebar.module.css"
 
 const SIDEBAR_LABEL = "セッション"
 
-/** 作業ツリーの操作の、いま開いているダイアログ。`path` は消す作業ツリー。 */
+/** 作業ツリーとプロジェクトの操作の、いま開いているダイアログ。`remove` の `path` は消す作業ツリー。 */
 type OpenedDialog =
   | { readonly kind: "none" }
-  | { readonly kind: "add"; readonly start: AddSessionStart }
+  | { readonly kind: "worktree"; readonly name: string; readonly path: string }
+  | { readonly kind: "project" }
   | { readonly kind: "remove"; readonly path: string }
 
 export function SessionSidebar(props: {
@@ -69,6 +67,8 @@ export function SessionSidebar(props: {
   const pathTextOf = (path: string): string =>
     worktreeList === undefined ? path : tildePath(path, worktreeList.home)
   useSidebarKey(overviewsInRowOrder(groups), selectSession)
+  const shown = placement.kind === "beside" || placement.open
+  const focusStart = useStartFocus({ list: worktreeList, shown, idOf: vacantStartId })
 
   // 概況が届くまでは場所だけを取り、中身は描かない（件数 0 と読める行を出さず、作業ツリーも読まない）。
   const list = arrived && (
@@ -87,9 +87,13 @@ export function SessionSidebar(props: {
           }
         />
       }
-      onAdd={(start) => {
-        setDialog({ kind: "add", start })
+      onAddWorktree={({ name, path }) => {
+        setDialog({ kind: "worktree", name, path })
       }}
+      onOpenProject={() => {
+        setDialog({ kind: "project" })
+      }}
+      empty={worktreeList !== undefined && groups.length === 0}
       onRemoveWorktree={(path) => {
         setDialog({ kind: "remove", path })
       }}
@@ -104,12 +108,24 @@ export function SessionSidebar(props: {
       {serverRestart.restarting.kind === "confirming" && (
         <ServerRestartDialog onConfirm={serverRestart.send} onCancel={serverRestart.cancel} />
       )}
-      {dialog.kind === "add" && (
-        <AddSessionDialog
-          start={dialog.start}
-          vacants={vacantRowsOf(groups)}
+      {dialog.kind === "worktree" && (
+        <AddWorktreeDialog
+          projectName={dialog.name}
+          repositoryPath={dialog.path}
           pathTextOf={pathTextOf}
           sessionStart={sessionStart}
+          onCreatedOnly={focusStart}
+          onClose={closeDialog}
+        />
+      )}
+      {dialog.kind === "project" && (
+        <OpenProjectDialog
+          pathTextOf={pathTextOf}
+          onAdded={(path) => {
+            reveal()
+            focusStart(path)
+            closeDialog()
+          }}
           onClose={closeDialog}
         />
       )}
@@ -136,7 +152,7 @@ export function SessionSidebar(props: {
       )
     case "dock":
     case "overlay":
-      // ドックの「＋」は全体を開かずに追加のダイアログを開くので、ドックのあいだは閉じていても描く。
+      // ドックの「＋」は全体を開かずにプロジェクトのダイアログを開くので、ドックのあいだは閉じていても描く。
       return (
         <>
           {placement.kind === "dock" && (
@@ -147,8 +163,11 @@ export function SessionSidebar(props: {
               collapsed={placement.collapsed}
               renderSettingsEntry={props.renderSettingsEntry}
               onSelect={selectSession}
-              onAdd={() => {
-                setDialog({ kind: "add", start: { kind: "default" } })
+              onStart={(path) => {
+                sessionStart.start(path, reveal)
+              }}
+              onOpenProject={() => {
+                setDialog({ kind: "project" })
               }}
             />
           )}
@@ -168,13 +187,25 @@ export function SessionSidebar(props: {
   }
 }
 
+// ドックから始めた操作は、結果を見せる行が畳んだ中にあるので、全体を開く。
+// 応答を待つあいだに開かれていれば閉じないよう、呼ばれた時点の置き方を読む。
+function reveal(): void {
+  const { placement, toggle } = useSessionSidebar.getState()
+  if (placement.kind !== "beside" && !placement.open) {
+    toggle()
+  }
+}
+
 function SessionList(props: {
   readonly groups: readonly SidebarGroup[]
   readonly onSelect: SessionSelection
   readonly close: SessionClose
   readonly sessionStart: SessionStart
   readonly foot: ReactElement
-  readonly onAdd: (start: AddSessionStart) => void
+  readonly onAddWorktree: (project: { readonly name: string; readonly path: string }) => void
+  readonly onOpenProject: () => void
+  /** 一覧が読めていて、並べる群が1つも無いか。 */
+  readonly empty: boolean
   readonly onRemoveWorktree: (path: string) => void
 }): ReactElement {
   const overviews = useSessionOverview((state) => state.overviews) ?? []
@@ -186,20 +217,27 @@ function SessionList(props: {
       <SidebarHead
         overviews={overviewsInRowOrder(props.groups)}
         onSelect={props.onSelect}
-        onAdd={() => {
-          props.onAdd({ kind: "default" })
-        }}
+        onOpenProject={props.onOpenProject}
       />
       <div className={styles["sidebar-body"]}>
+        {props.empty && (
+          <Text
+            element="p"
+            size="inherit"
+            tone="ink-soft"
+            weight="inherit"
+            className={styles["sidebar-empty"] ?? ""}
+          >
+            プロジェクトがまだ無い。「＋ プロジェクト」から開く。
+          </Text>
+        )}
         {props.groups.map((group) => (
           <SidebarGroupSection
             key={group.key}
             group={group}
             worktreeStateOf={worktreeStateOf}
             sessionStart={props.sessionStart}
-            onAdd={(path) => {
-              props.onAdd({ kind: "repository", path })
-            }}
+            onAddWorktree={props.onAddWorktree}
             onRemoveWorktree={props.onRemoveWorktree}
             renderSession={(row) => (
               <SidebarRow

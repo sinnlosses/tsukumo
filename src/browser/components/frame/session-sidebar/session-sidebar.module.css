@@ -65,3 +65,7 @@
   overflow-y: auto;
   padding: var(--stack-block) 0 var(--session-sidebar-inset);
 }
+.sidebar-empty {
+  padding: 0 var(--session-sidebar-inset);
+  overflow-wrap: anywhere;
+}

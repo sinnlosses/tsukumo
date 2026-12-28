@@ -1,4 +1,4 @@
-// サイドバーの頭。印と名前、次の答え待ちへ移るボタン、「＋ セッション」、サイドバーを畳む（引き出しでは閉じる）ボタンを並べる。
+// サイドバーの頭。印と名前、次の答え待ちへ移るボタン、「＋ プロジェクト」、サイドバーを畳む（引き出しでは閉じる）ボタンを並べる。
 
 import type { ReactElement } from "react"
 
@@ -20,8 +20,8 @@ export function SidebarHead(props: {
   /** 画面の行の並びの順。 */
   readonly overviews: readonly SessionOverview[]
   readonly onSelect: SessionSelection
-  /** 「セッションを追加」のダイアログを開く。 */
-  readonly onAdd: () => void
+  /** 「プロジェクトを開く」のダイアログを開く。 */
+  readonly onOpenProject: () => void
 }): ReactElement {
   const shownSlot = useSessionOverview((state) => shownSlotOf(state.shown))
   const awaiting = awaitingCountOf(props.overviews)
@@ -60,12 +60,12 @@ export function SidebarHead(props: {
           size="label"
           pressed="none"
           disabled={false}
-          disclosure={{ kind: "none" }}
-          ariaLabel="セッションを追加"
-          className={styles["add-session"]}
-          onClick={props.onAdd}
+          disclosure={{ kind: "opener" }}
+          ariaLabel="プロジェクトを開く"
+          className={styles["open-project"]}
+          onClick={props.onOpenProject}
         >
-          ＋ セッション
+          ＋ プロジェクト
         </Button>
         <SidebarToggle
           label={inDrawer ? "セッションの一覧を閉じる" : "セッションの一覧を畳む"}

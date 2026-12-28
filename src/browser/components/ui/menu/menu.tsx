@@ -1,8 +1,10 @@
-// 「…」の口から開く操作の一覧。中身は Astryx の `MoreMenu` で、行は props で受けて Astryx の行に写す。狭い画面では下の板で出す。
+// 絵だけのボタン（既定は「…」）から開く操作の一覧。中身は Astryx の `MoreMenu` で、行は props で受けて Astryx の行に写す。狭い画面では下の板で出す。
 
 import type { DropdownMenuItemData, DropdownMenuOption } from "@astryxdesign/core/DropdownMenu"
 import { MoreMenu } from "@astryxdesign/core/MoreMenu"
 import type { ReactElement } from "react"
+
+import styles from "./menu.module.css"
 
 type MenuItemTone = "default" | "danger"
 
@@ -38,6 +40,10 @@ export type MenuProps = {
   readonly items: readonly (MenuItem | MenuSection)[]
   /** 置き方だけを渡す。 */
   readonly className: string
+  /** ボタンの絵。省略すると「…」。 */
+  readonly icon?: ReactElement
+  /** ボタンの大きさ。省略すると周りの大きさ、無ければ中。 */
+  readonly size?: "sm"
 }
 
 const TONE_VARIANT = {
@@ -52,6 +58,8 @@ export function Menu(props: MenuProps): ReactElement {
       isDisabled={props.disabled}
       presentation="adaptive"
       className={props.className}
+      icon={props.icon}
+      size={props.size}
       items={props.items.flatMap((entry): DropdownMenuOption[] => {
         switch (entry.kind) {
           case "item":
@@ -74,11 +82,15 @@ export function Menu(props: MenuProps): ReactElement {
   )
 }
 
+function wrappedText(text: string): ReactElement {
+  return <span className={styles["wrapped-text"]}>{text}</span>
+}
+
 function actionOf(action: MenuAction): DropdownMenuItemData {
   return {
     id: action.key,
-    label: action.label,
-    ...(action.note === undefined ? {} : { description: action.note }),
+    label: wrappedText(action.label),
+    ...(action.note === undefined ? {} : { description: wrappedText(action.note) }),
     variant: TONE_VARIANT[action.tone],
     isDisabled: action.disabled,
     onClick: action.onSelect,

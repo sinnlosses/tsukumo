@@ -24,10 +24,8 @@ type Awaited =
 
 export type SessionStart = {
   readonly starting: Starting
-  /** 行から始める。断られたら `starting` に理由を残す。 */
-  readonly start: (path: string) => void
-  /** 始めて、断られた理由を返す。受けられたら空。 */
-  readonly startWithReply: (path: string) => Promise<string>
+  /** 始める。断られたら `starting` に理由を残し、`onRefused` を呼ぶ。 */
+  readonly start: (path: string, onRefused?: () => void) => void
   /** 作っている作業ツリーに現れる件を待って選ぶ。その作成に失敗したら待つのをやめる。 */
   readonly awaitCreation: (creation: Pick<WorktreeCreation, "id" | "place">) => void
 }
@@ -52,27 +50,24 @@ export function useSessionStart(
     }
   }, [arrived, failed, select])
 
-  const startWithReply = async (path: string): Promise<string> => {
+  const start = async (path: string, onRefused?: () => void): Promise<void> => {
+    setStarting({ kind: "sending", path })
     const result = await dispatchAwaited((client) => client.sessionRegistry.add({ cwd: path }))
     if (result.kind === "ok") {
       setAwaited({ kind: "slot", slot: result.value })
-      return ""
+      setStarting({ kind: "idle" })
+      return
     }
-    return result.kind === "invalid" ? result.reason : "サーバに届かなかった"
-  }
-
-  const start = async (path: string): Promise<void> => {
-    setStarting({ kind: "sending", path })
-    const notice = await startWithReply(path)
-    setStarting(notice === "" ? { kind: "idle" } : { kind: "refused", path, notice })
+    const notice = result.kind === "invalid" ? result.reason : "サーバに届かなかった"
+    setStarting({ kind: "refused", path, notice })
+    onRefused?.()
   }
 
   return {
     starting,
-    start: (path) => {
-      void start(path)
+    start: (path, onRefused) => {
+      void start(path, onRefused)
     },
-    startWithReply,
     awaitCreation: ({ id, place }) => {
       setAwaited({ kind: "creation", id, place })
     },

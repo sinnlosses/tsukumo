@@ -7,8 +7,8 @@ import type { WorktreeCreation } from "../../../../../shared/worktree/worktree-c
 import { LINK_LOST_TITLE } from "../../../../domain/link-lost-title.ts"
 import { useSession } from "../../../../stores/session.ts"
 import { Button } from "../../../ui/button/button.tsx"
-import { PlusIcon } from "../../../ui/icon/icon.tsx"
-import type { MenuSection } from "../../../ui/menu/menu.tsx"
+import { BranchIcon, PlusIcon } from "../../../ui/icon/icon.tsx"
+import { Menu, type MenuSection } from "../../../ui/menu/menu.tsx"
 import { SmallIconButton } from "../../../ui/small-icon-button/small-icon-button.tsx"
 import { creationRowViewOf } from "../domain/creation-row-view.ts"
 import { restorationRowViewOf } from "../domain/restoration-row-view.ts"
@@ -20,50 +20,117 @@ import {
   type SidebarSessionRow,
   type SidebarVacantRow,
 } from "../domain/sidebar-group.ts"
+import { useProjectRemoval } from "../hooks/use-project-removal.ts"
 import type { SessionStart } from "../hooks/use-session-start.ts"
 import { useCreationDismissal } from "../hooks/use-worktree.ts"
 import { RowMenu, SlotRow } from "./session-row/session-row.tsx"
 import styles from "./sidebar-group-section.module.css"
+import { startPlaceActionsOf } from "./start-place-action.ts"
 import { worktreeMenuOf } from "./worktree-menu.ts"
+
+/** 空いた作業ツリーの「始める」の DOM の id。 */
+export function vacantStartId(path: string): string {
+  return `vacant-start:${path}`
+}
 
 type SidebarGroupSectionProps = {
   readonly group: SidebarGroup
   /** 作業ツリーのパスから、行に出す様子の字を引く（空なら出さない）。 */
   readonly worktreeStateOf: (path?: string) => string
   readonly sessionStart: SessionStart
-  /** リポジトリのパスを受けて、作業ツリーを作るダイアログを開く。 */
-  readonly onAdd: (repositoryPath: string) => void
+  /** プロジェクトの名前とパスを受けて、作業ツリーを作るダイアログを開く。 */
+  readonly onAddWorktree: (project: { readonly name: string; readonly path: string }) => void
   /** 作業ツリーのパスを受けて、消すダイアログを開く。 */
   readonly onRemoveWorktree: (path: string) => void
   readonly renderSession: (row: SidebarSessionRow) => ReactElement
 }
 
 export function SidebarGroupSection(props: SidebarGroupSectionProps): ReactElement {
-  const { heading, sessionCount, rows } = props.group
+  const { heading, sessionCount, rows, places } = props.group
+  const { starting, start } = props.sessionStart
+  // 空いた作業ツリーの行がある場所の理由は、その行の下に出る。
+  const startNotice =
+    starting.kind === "refused" &&
+    places.some(({ path }) => path === starting.path) &&
+    !rows.some((row) => row.kind === "vacant" && row.path === starting.path)
+      ? starting.notice
+      : ""
   const label = headingLabelOf(heading)
+  const connected = useSession((session) => session.connection === "open")
+  const removal = useProjectRemoval()
+  // 保存から戻す途中の件も、サーバは外せない理由にする。
+  const occupying = rows.filter(({ kind }) => kind === "session" || kind === "restoration").length
   return (
     <section className={styles["group"]} aria-label={label}>
       {label !== undefined && (
-        <h2
+        <div
           className={styles["group-head"]}
           title={heading.kind === "repository" ? heading.path : undefined}
         >
-          <span className={styles["group-name"]}>{label}</span>
-          <span className={styles["group-count"]}>セッション {sessionCount}</span>
+          <h2 className={styles["group-title"]}>
+            <span className={styles["group-name"]}>{label}</span>
+            <span className={styles["group-count"]}>セッション {sessionCount}</span>
+          </h2>
           {heading.kind === "repository" && (
-            <span className={styles["group-add"]}>
+            <span className={styles["group-tools"]}>
+              <Menu
+                triggerLabel={`${heading.name}にセッションを追加`}
+                disabled={false}
+                className=""
+                icon={<PlusIcon />}
+                size="sm"
+                items={[
+                  {
+                    kind: "section",
+                    key: "start-places",
+                    title: "セッションを始める場所",
+                    items: startPlaceActionsOf(places, { disabled: !connected, onStart: start }),
+                  },
+                ]}
+              />
               <SmallIconButton
-                label={`${heading.name}に作業ツリーを作る`}
-                tooltip="このリポジトリに作業ツリーを作る"
+                label={`${heading.name}に作業ツリーを追加`}
+                tooltip="作業ツリーを追加"
                 onClick={() => {
-                  props.onAdd(heading.path)
+                  props.onAddWorktree(heading)
                 }}
               >
-                <PlusIcon />
+                <BranchIcon />
               </SmallIconButton>
+              <Menu
+                triggerLabel={`${heading.name}の操作`}
+                disabled={false}
+                className=""
+                size="sm"
+                items={[
+                  {
+                    kind: "item",
+                    key: "remove-project",
+                    label: "一覧から外す",
+                    note:
+                      occupying === 0 ? "ファイルは消えない" : `セッションが ${occupying} 件ある`,
+                    tone: "default",
+                    disabled: !connected || occupying > 0,
+                    separatorBefore: false,
+                    onSelect: () => {
+                      removal.remove(heading.path)
+                    },
+                  },
+                ]}
+              />
             </span>
           )}
-        </h2>
+        </div>
+      )}
+      {startNotice !== "" && (
+        <p className={styles["row-notice"]} role="alert">
+          {startNotice}
+        </p>
+      )}
+      {removal.notice !== "" && (
+        <p className={styles["row-notice"]} role="alert">
+          {removal.notice}
+        </p>
       )}
       <ol className={styles["group-rows"]}>
         {rows.map((row) => (
@@ -77,7 +144,9 @@ export function SidebarGroupSection(props: SidebarGroupSectionProps): ReactEleme
 }
 
 function GroupRow(
-  props: Omit<SidebarGroupSectionProps, "group" | "onAdd"> & { readonly row: SidebarGroupRow },
+  props: Omit<SidebarGroupSectionProps, "group" | "onAddWorktree"> & {
+    readonly row: SidebarGroupRow
+  },
 ): ReactElement {
   const { row } = props
   switch (row.kind) {
@@ -133,6 +202,7 @@ function VacantRow(props: {
           )}
         </span>
         <Button
+          id={vacantStartId(path)}
           variant="ghost"
           size="label"
           pressed="none"

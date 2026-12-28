@@ -1,0 +1,8 @@
+/* Astryx の行は長い名前を「…」で切るので、行の中で折り返す。幅は内容に合わせ、画面より広げない。 */
+.wrapped-text {
+  display: block;
+  width: max-content;
+  max-width: 80vw;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}

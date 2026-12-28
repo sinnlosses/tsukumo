@@ -7,10 +7,12 @@ import { expect, test } from "./room-fixture.ts"
 
 export const WATCHED_REGIONS = ["session-sidebar"] as const satisfies readonly E2eRegion[]
 
-// 流れ: セッションのサイドバーから作業ツリーを作って消す（「＋ セッション」で依存なしの作業ツリーを作ると、
+// 流れ: セッションのサイドバーから作業ツリーを作って消す（「作業ツリーを追加」で依存なしの作業ツリーを作ると、
 //       そこで始めたセッションの行がリポジトリの群に加わって選ばれ、⋯ から作業ツリーを削除すると、行と作業ツリーが消える）
+//       と、開いていないプロジェクトを加えてセッションを始める（「＋ プロジェクト」でパスを入れると群が増え、
+//       フォーカスの移った「始める」で、その本体のセッションの行が加わって選ばれる）
 // 場面: 1件目 `turn-interrupted`。cwd を一時のリポジトリにする。期待値は撮らず、行の並びと選ばれた行、作業ツリーの有無で判定する
-// 残す理由: 往復（本物の `git worktree` での作成と削除、作ったあとのセッションの追加、削除の前のセッションの終了）
+// 残す理由: 往復（本物の `git worktree` での作成と削除、プロジェクトの保存、作ったあとのセッションの追加、削除の前のセッションの終了）
 
 test("作業ツリーを作ってセッションを始め、その作業ツリーを削除すると行が消える", async ({
   run,
@@ -33,14 +35,18 @@ test("作業ツリーを作ってセッションを始め、その作業ツリ�
       .getByRole("region", { name: basename(room.cwd) })
       .getByRole("listitem")
       .filter({ hasText: basename(worktree) })
-    const adding = page.getByRole("dialog", { name: "セッションを追加" })
-    const create = adding.getByRole("button", { name: "作業ツリーを作ってセッションを始める" })
+    const addLabel = `${basename(room.cwd)}に作業ツリーを追加`
+    const adding = page.getByRole("dialog", { name: addLabel })
+    const create = adding.getByRole("button", { name: "追加する" })
+    const open = sidebar.getByRole("button", { name: addLabel })
+    // cwd はセッションを始めたあとで git にしたので、プロジェクトの群は30秒おきの読み直しで出る。
+    await room.revealAfterResponse(open, {
+      response: "worktree/list",
+      baseline: { kind: "after-act", act: () => page.clock.runFor(30_000) },
+    })
     await room.revealAfterResponse(adding.getByRole("textbox", { name: "ブランチ名" }), {
       response: "worktree/creationChoices",
-      baseline: {
-        kind: "after-act",
-        act: () => sidebar.getByRole("button", { name: "セッションを追加", exact: true }).click(),
-      },
+      baseline: { kind: "after-act", act: () => open.click() },
     })
     await room.revealAfterResponse(added.getByRole("button", { name: /の操作$/u }), {
       response: "worktree/create",
@@ -71,5 +77,47 @@ test("作業ツリーを作ってセッションを始め、その作業ツリ�
     expect(existsSync(worktree)).toBe(false)
   } finally {
     rmSync(worktree, { recursive: true, force: true })
+  }
+})
+
+test("開いていないプロジェクトを加えると、本体でセッションを始められる", async ({ run }) => {
+  const room = await run.open({
+    scenario: "session-sidebar-worktree",
+    scene: "turn-interrupted",
+    showsSessionSidebar: true,
+    viewport: "ultrawide",
+    domRoots: [],
+  })
+  const { page } = room
+  await initGitRepository(room.cwd)
+  const project = `${room.cwd}-project`
+
+  try {
+    await initGitRepository(project)
+    await git(project, "commit", "--quiet", "--allow-empty", "-m", "init")
+    const sidebar = page.getByRole("complementary", { name: "セッション" })
+    const group = sidebar.getByRole("region", { name: basename(project) })
+    const start = group.getByRole("button", { name: "本体でセッションを始める" })
+
+    await sidebar.getByRole("button", { name: "プロジェクトを開く" }).click()
+    await page
+      .getByRole("dialog", { name: "プロジェクトを開く" })
+      .getByRole("textbox", { name: "場所" })
+      .fill(project)
+    await room.revealAfterResponse(start, {
+      response: "worktree/list",
+      baseline: { kind: "after-act", act: () => page.keyboard.press("Enter") },
+    })
+    await expect(start).toBeFocused()
+
+    const added = group.getByRole("listitem").getByRole("button").first()
+    await room.revealAfterResponse(added, {
+      response: "worktree/list",
+      baseline: { kind: "after-act", act: () => page.keyboard.press("Enter") },
+    })
+    await expect(added).toHaveAttribute("aria-pressed", "true")
+    await expect(start).toHaveCount(0)
+  } finally {
+    rmSync(project, { recursive: true, force: true })
   }
 })

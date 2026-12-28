@@ -48,7 +48,7 @@
   font-size: var(--font-size-xs);
   font-weight: normal;
 }
-.add-session {
+.open-project {
   --size-element-sm: 20px;
   padding-block: 0;
   padding-inline: var(--inline-control);
@@ -58,7 +58,7 @@
   font-weight: normal;
 }
 @media (max-width: 760px) and (pointer: coarse) {
-  .add-session,
+  .open-project,
   .jump-awaiting {
     --size-element-sm: 32px;
   }

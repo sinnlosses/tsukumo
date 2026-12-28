@@ -176,7 +176,7 @@ describe("sidebarGroupsOf", () => {
       },
     ])
     expect(outlineOf(groupsOf([at(1, "/架空/作業-2")], listOf([], creations)))).toMatchObject([
-      { rows: ["vacant 本体", "lane 架空甲", "session 1", "creating 作業-3"] },
+      { rows: ["lane 架空甲", "session 1", "creating 作業-3"] },
     ])
   })
 

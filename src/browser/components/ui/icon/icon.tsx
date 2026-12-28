@@ -26,6 +26,7 @@ import {
   Copy,
   ExternalLink,
   FileText,
+  GitBranch,
   Hourglass,
   Inbox,
   Infinity as InfinityGlyph,
@@ -69,6 +70,11 @@ export function TrashIcon(): ReactElement {
 /** 足す・作る（十字）。 */
 export function PlusIcon(): ReactElement {
   return <Icon icon={Plus} {...ICON_ATTRIBUTES} />
+}
+
+/** 作業ツリー（枝分かれした線）。 */
+export function BranchIcon(): ReactElement {
+  return <Icon icon={GitBranch} {...ICON_ATTRIBUTES} />
 }
 
 /** 切り替える（左右の矢印）。 */

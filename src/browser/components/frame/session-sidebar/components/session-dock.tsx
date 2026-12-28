@@ -7,7 +7,9 @@ import type { SessionOverview } from "../../../../../shared/session/session-over
 import { ROOM_STATUS_MARKS } from "../../../../domain/room-status-mark.ts"
 import { roomName } from "../../../../domain/room.ts"
 import { shownSlotOf, useSessionOverview } from "../../../../stores/session-overview.ts"
-import { Button } from "../../../ui/button/button.tsx"
+import { useSession } from "../../../../stores/session.ts"
+import { PlusIcon } from "../../../ui/icon/icon.tsx"
+import { Menu, type MenuItem, type MenuSection } from "../../../ui/menu/menu.tsx"
 import { RowButton } from "../../../ui/row-button/row-button.tsx"
 import { CharacterFace } from "../../character-face.tsx"
 import { sessionFaceViewOf } from "../domain/session-row-view.ts"
@@ -17,6 +19,7 @@ import { useNewVersion } from "../hooks/use-new-version.ts"
 import type { SessionSelection } from "../hooks/use-session-selection.ts"
 import styles from "./session-dock.module.css"
 import { SidebarToggle } from "./sidebar-toggle.tsx"
+import { startPlaceActionsOf } from "./start-place-action.ts"
 
 const ADD_LABEL = "セッションを追加"
 
@@ -31,9 +34,12 @@ export function SessionDock(props: {
   readonly collapsed: boolean
   readonly renderSettingsEntry: RenderSettingsEntry
   readonly onSelect: SessionSelection
-  /** 「セッションを追加」のダイアログを開く。 */
-  readonly onAdd: () => void
+  /** 作業ツリーのパスを受けて、セッションを始める。 */
+  readonly onStart: (path: string) => void
+  /** 「プロジェクトを開く」のダイアログを開く。 */
+  readonly onOpenProject: () => void
 }): ReactElement {
+  const connected = useSession((session) => session.connection === "open")
   const shownSlot = useSessionOverview((state) => shownSlotOf(state.shown))
   const newVersion = useNewVersion()
   return (
@@ -69,19 +75,21 @@ export function SessionDock(props: {
                   ))}
                 </ul>
               ))}
-            <Button
-              variant="ghost"
-              size="label"
-              pressed="none"
-              disabled={false}
-              disclosure={{ kind: "none" }}
-              ariaLabel={ADD_LABEL}
-              title={ADD_LABEL}
-              className={styles["add-session"]}
-              onClick={props.onAdd}
-            >
-              ＋
-            </Button>
+            {/* `Menu` の className は開いた面に付くので、ボタンの枠は外の要素で描く。 */}
+            <div className={styles["add-session"]}>
+              <Menu
+                triggerLabel={ADD_LABEL}
+                disabled={false}
+                className=""
+                icon={<PlusIcon />}
+                size="sm"
+                items={addItemsOf(props.groups, {
+                  disabled: !connected,
+                  onStart: props.onStart,
+                  onOpenProject: props.onOpenProject,
+                })}
+              />
+            </div>
           </>
         )}
       </div>
@@ -93,6 +101,41 @@ export function SessionDock(props: {
       )}
     </aside>
   )
+}
+
+/** プロジェクトごとの始める場所の組と、「プロジェクトを開く…」の行。 */
+function addItemsOf(
+  groups: readonly SidebarGroup[],
+  options: {
+    readonly disabled: boolean
+    readonly onStart: (path: string) => void
+    readonly onOpenProject: () => void
+  },
+): readonly (MenuItem | MenuSection)[] {
+  const sections = groups.flatMap((group): readonly MenuSection[] =>
+    group.heading.kind === "repository"
+      ? [
+          {
+            kind: "section",
+            key: group.key,
+            title: group.heading.name,
+            items: startPlaceActionsOf(group.places, options),
+          },
+        ]
+      : [],
+  )
+  return [
+    ...sections,
+    {
+      kind: "item",
+      key: "open-project",
+      label: "プロジェクトを開く…",
+      tone: "default",
+      disabled: false,
+      separatorBefore: sections.length > 0,
+      onSelect: options.onOpenProject,
+    },
+  ]
 }
 
 function DockFace(props: {

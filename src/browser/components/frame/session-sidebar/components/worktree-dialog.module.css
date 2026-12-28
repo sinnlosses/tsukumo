@@ -1,4 +1,4 @@
-/* 作業ツリーの操作のダイアログ（「セッションを追加」・作業ツリーの削除）。地と枠は確認の部品にそろえる。
+/* 作業ツリーとプロジェクトの操作のダイアログ（「作業ツリーを追加」・「プロジェクトを開く」・作業ツリーの削除）。地と枠は確認の部品にそろえる。
    字は省かない。1行に収まらない添え字は次の行へ送り、長いパスは途中で折り返す。
    狭い画面で中身が画面より高くなったら、本文だけを縦にスクロールし、題とボタンは残す。 */
 .worktree-dialog {
@@ -41,11 +41,6 @@
 .body {
   overflow-y: auto;
 }
-.places {
-  display: inline-flex;
-  align-self: flex-start;
-}
-
 .field-row {
   display: grid;
   grid-template-columns: 7rem minmax(0, 1fr);
@@ -93,6 +88,28 @@
   color: var(--state-ng);
   font-size: var(--font-size-xs);
   overflow-wrap: anywhere;
+}
+
+.recent {
+  display: flex;
+  flex-direction: column;
+  gap: var(--stack-tight);
+}
+/* 高さは中身に合わせ、名前と長いパスは次の行へ送って折り返す。 */
+.recent-project {
+  height: auto;
+  justify-content: flex-start;
+  padding-block: var(--stack-tight);
+  padding-inline: var(--inline-control);
+  border-radius: var(--radius-md);
+  text-align: start;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.recent-path {
+  color: var(--ink-quiet);
+  font-size: var(--font-size-xs);
+  font-family: var(--font-mono);
 }
 
 /* 左の罫と太字で、帯の地は面より1段明るい。 */

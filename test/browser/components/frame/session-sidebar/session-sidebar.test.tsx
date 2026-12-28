@@ -9,6 +9,7 @@ import { useInquiryJump } from "../../../../../src/browser/stores/inquiry-jump.t
 import { useSessionSidebar } from "../../../../../src/browser/stores/session-sidebar.ts"
 import { useSession } from "../../../../../src/browser/stores/session.ts"
 import { FRAME_ERROR_REASON } from "../../../../../src/shared/frame-error-reason.ts"
+import { projectRequestSchema } from "../../../../../src/shared/worktree/project.ts"
 import type {
   CreateWorktreeReply,
   CreationChoice,
@@ -329,10 +330,23 @@ const FAILED_CREATION = {
   state: { kind: "creation-failed", message: "作業ツリーを作れなかった（架空の理由）" },
 } satisfies WorktreeCreation
 
-/** 見出しの「＋」から、既定の名前の作業ツリーを作る。 */
+const WORKTREE_BUTTON = "架空のリポジトリに作業ツリーを追加"
+
+/** 見出しの「作業ツリーを追加」から、既定の名前の作業ツリーを作る。 */
 async function createWorktreeFromHeading(): Promise<void> {
-  fireEvent.click(await screen.findByRole("button", { name: "架空のリポジトリに作業ツリーを作る" }))
+  fireEvent.click(await screen.findByRole("button", { name: WORKTREE_BUTTON }))
   fireEvent.keyDown(await screen.findByRole("textbox", { name: "名前" }), { key: "Enter" })
+}
+
+/** `name` のボタンで一覧を開いて、その一覧を返す。 */
+function openedMenu(name: string): HTMLElement {
+  const trigger = screen.getByRole("button", { name })
+  fireEvent.click(trigger)
+  const menu = document.getElementById(trigger.getAttribute("aria-controls") ?? "")
+  if (menu === null) {
+    throw new Error("一覧が無い")
+  }
+  return menu
 }
 
 describe("SessionSidebar のセッションを始める・作業ツリーを作る", () => {
@@ -371,33 +385,93 @@ describe("SessionSidebar のセッションを始める・作業ツリーを作�
     expect(sidebarRowAt(1).textContent).toContain(reason)
   })
 
+  it("「セッションを追加」は始める場所を並べ、件のある場所を選ぶと2件目が加わる", async () => {
+    const { selected, sent } = renderSessionSidebar([fakeSessionOverview(1)], {
+      rpcReply: worktreeServer().rpcReply,
+      reply: () => Promise.resolve(2),
+    })
+    await screen.findByRole("button", { name: WORKTREE_BUTTON })
+
+    const menu = openedMenu("架空のリポジトリにセッションを追加")
+    const places = within(menu).getAllByRole("menuitem")
+    expect(places.map((place) => place.textContent)).toEqual([
+      "本体main・セッション 1",
+      "作業-2架空の枝・セッションなし",
+    ])
+    fireEvent.click(places[0] ?? menu)
+    await waitFor(() => {
+      expect(sent).toEqual([
+        { procedure: "sessionRegistry.add", slot: undefined, input: { cwd: "/架空/本体" } },
+      ])
+    })
+    putOverviews([fakeSessionOverview(1), fakeSessionOverview(2, { cwd: "/架空/本体" })])
+
+    await waitFor(() => {
+      expect(selected).toEqual([2])
+    })
+  })
+
+  it("行の無い場所で始めるのを断られたら、理由を見出しの下に出す", async () => {
+    const reason = FRAME_ERROR_REASON.sessionAddWorktreeBusy
+    renderSessionSidebar([fakeSessionOverview(1)], {
+      rpcReply: worktreeServer().rpcReply,
+      reply: () =>
+        Promise.reject(new ORPCError("REFUSED", { defined: true, status: 400, data: { reason } })),
+    })
+    await screen.findByRole("button", { name: WORKTREE_BUTTON })
+
+    const menu = openedMenu("架空のリポジトリにセッションを追加")
+    fireEvent.click(within(menu).getByRole("menuitem", { name: /本体/u }))
+
+    expect((await screen.findByRole("alert")).textContent).toBe(reason)
+  })
+
+  it("セッションを始める印を外して追加すると、作るだけにして、その作業ツリーの「始める」へ移る", async () => {
+    const { rpcReply } = worktreeServer({ kind: "accepted", id: 2, place: "/架空/作業-2" })
+    const sidebar = renderSessionSidebar([fakeSessionOverview(1)], { rpcReply })
+    fireEvent.click(await screen.findByRole("button", { name: WORKTREE_BUTTON }))
+    const dialog = screen.getByRole("dialog", { name: WORKTREE_BUTTON })
+    fireEvent.click(
+      await within(dialog).findByRole("switch", { name: "追加したあとにセッションを始める" }),
+    )
+
+    fireEvent.click(within(dialog).getByRole("button", { name: "追加する" }))
+
+    await waitFor(() => {
+      expect(document.activeElement).toBe(
+        screen.getByRole("button", { name: "作業-2でセッションを始める" }),
+      )
+    })
+    expect(
+      sidebar.rpcCalls().find(({ procedure }) => procedure === "worktree/create")?.input,
+    ).toMatchObject({ startSession: false })
+    putOverviews([fakeSessionOverview(1), fakeSessionOverview(2, { cwd: "/架空/作業-2" })])
+    expect(sidebar.selected).toEqual([])
+  })
+
   it("名前の欄の、Safari が変換の確定で送る Enter（keyCode 229）では作成しない", async () => {
     const { rpcReply } = worktreeServer()
     const sidebar = renderSessionSidebar([fakeSessionOverview(1)], { rpcReply })
-    fireEvent.click(
-      await screen.findByRole("button", { name: "架空のリポジトリに作業ツリーを作る" }),
-    )
-    const dialog = screen.getByRole("dialog", { name: "セッションを追加" })
+    fireEvent.click(await screen.findByRole("button", { name: WORKTREE_BUTTON }))
+    const dialog = screen.getByRole("dialog", { name: WORKTREE_BUTTON })
     const name = await within(dialog).findByRole<HTMLInputElement>("textbox", { name: "名前" })
 
     const passed = fireEvent.keyDown(name, { key: "Enter", isComposing: false, keyCode: 229 })
 
     expect(passed).toBe(true)
     expect(sidebar.rpcCalls().map(({ procedure }) => procedure)).not.toContain("worktree/create")
-    expect(screen.getByRole("dialog", { name: "セッションを追加" })).toBe(dialog)
+    expect(screen.getByRole("dialog", { name: WORKTREE_BUTTON })).toBe(dialog)
   })
 
-  it("見出しの「＋」から作ると、作成の行を1秒おきに読み直し、現れた件を選ぶ", async () => {
+  it("「作業ツリーを追加」で作ると、作成の行を1秒おきに読み直し、現れた件を選ぶ", async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true })
     onTestFinished(() => {
       vi.useRealTimers()
     })
     const { rpcReply } = worktreeServer()
     const sidebar = renderSessionSidebar([fakeSessionOverview(1)], { rpcReply })
-    fireEvent.click(
-      await screen.findByRole("button", { name: "架空のリポジトリに作業ツリーを作る" }),
-    )
-    const dialog = screen.getByRole("dialog", { name: "セッションを追加" })
+    fireEvent.click(await screen.findByRole("button", { name: WORKTREE_BUTTON }))
+    const dialog = screen.getByRole("dialog", { name: WORKTREE_BUTTON })
     const name = await within(dialog).findByRole<HTMLInputElement>("textbox", { name: "名前" })
     expect(document.activeElement).toBe(name)
     expect(dialog.textContent).toContain("~/作業-3")
@@ -464,13 +538,11 @@ describe("SessionSidebar のセッションを始める・作業ツリーを作�
   it("作るのを断られたら、ダイアログを開いたまま理由を出す", async () => {
     const { rpcReply } = worktreeServer({ kind: "refused", reason: "架空の断り" })
     renderSessionSidebar([fakeSessionOverview(1)], { rpcReply })
-    fireEvent.click(screen.getByRole("button", { name: "セッションを追加" }))
-    const dialog = screen.getByRole("dialog", { name: "セッションを追加" })
-    fireEvent.click(await within(dialog).findByRole("radio", { name: "新しい作業ツリー" }))
+    fireEvent.click(await screen.findByRole("button", { name: WORKTREE_BUTTON }))
+    const dialog = screen.getByRole("dialog", { name: WORKTREE_BUTTON })
+    await within(dialog).findByRole("textbox", { name: "名前" })
 
-    fireEvent.click(
-      within(dialog).getByRole("button", { name: "作業ツリーを作ってセッションを始める" }),
-    )
+    fireEvent.click(within(dialog).getByRole("button", { name: "追加する" }))
 
     expect((await within(dialog).findByRole("alert")).textContent).toBe("架空の断り")
   })
@@ -492,12 +564,131 @@ describe("SessionSidebar のセッションを始める・作業ツリーを作�
     const { selected } = renderSessionSidebar([fakeSessionOverview(1), permissionOverview(2)], {
       rpcReply: worktreeServer().rpcReply,
     })
-    fireEvent.click(screen.getByRole("button", { name: "セッションを追加" }))
-    await screen.findByRole("radio", { name: "新しい作業ツリー" })
+    fireEvent.click(await screen.findByRole("button", { name: WORKTREE_BUTTON }))
+    await screen.findByRole("textbox", { name: "名前" })
 
     fireEvent.keyDown(document.body, { code: "KeyA", ctrlKey: true, altKey: true })
 
     expect(selected).toEqual([])
+  })
+})
+
+/**
+ * プロジェクトの操作に答える代役。`projects` は一覧に並ぶプロジェクトのパスで、加える頼みが受けられると増え、外すと減る。
+ * `refusal` があれば、加える頼みを断る。
+ */
+function projectServer(
+  projects: readonly string[],
+  { refusal, recent = [] }: { readonly refusal?: string; readonly recent?: readonly string[] } = {},
+) {
+  const server: { projects: readonly string[] } = { projects }
+  return (call: RpcCall): RpcStubReply => {
+    const path = projectRequestSchema.safeParse(call.input).data?.path ?? ""
+    switch (call.procedure) {
+      case "worktree/addProject":
+        if (refusal !== undefined) {
+          return rpcOutput({ kind: "refused", reason: refusal })
+        }
+        server.projects = [...server.projects, path]
+        return rpcOutput({ kind: "added", path })
+      case "worktree/removeProject":
+        server.projects = server.projects.filter((project) => project !== path)
+        return rpcOutput({ kind: "removed" })
+      case "worktree/recentProjects":
+        return rpcOutput(recent.map((project) => ({ name: "架空の外したもの", path: project })))
+      case "worktree/states":
+        return rpcOutput([])
+      default:
+        return rpcOutput({
+          home: "/架空",
+          repositories: server.projects.map((project) => ({
+            name: project.split("/").at(-1),
+            path: project,
+            worktrees: [{ path: project, branch: "main", removable: false }],
+            lanesReadable: true,
+            creations: [],
+          })),
+          placements: [],
+        })
+    }
+  }
+}
+
+async function openProjectDialog(): Promise<HTMLElement> {
+  fireEvent.click(await screen.findByRole("button", { name: "プロジェクトを開く" }))
+  return screen.getByRole("dialog", { name: "プロジェクトを開く" })
+}
+
+describe("SessionSidebar のプロジェクト", () => {
+  it("パスを入力して加えると、閉じて本体の「始める」へフォーカスを移し、まだ始めない", async () => {
+    const { sent } = renderSessionSidebar([], { rpcReply: projectServer([]) })
+    await screen.findByText("プロジェクトがまだ無い。「＋ プロジェクト」から開く。")
+    const dialog = await openProjectDialog()
+    const input = within(dialog).getByRole("textbox", { name: "場所" })
+
+    fireEvent.change(input, { target: { value: "/架空/追加先" } })
+    fireEvent.keyDown(input, { key: "Enter" })
+
+    const start = await screen.findByRole("button", { name: "本体でセッションを始める" })
+    await waitFor(() => {
+      expect(document.activeElement).toBe(start)
+    })
+    expect(screen.queryByRole("dialog")).toBeNull()
+    expect(sent).toEqual([])
+  })
+
+  it("断られたら、開いたまま理由を出して入力した値を残す", async () => {
+    renderSessionSidebar([], {
+      rpcReply: projectServer([], { refusal: "そのディレクトリは無い" }),
+    })
+    const dialog = await openProjectDialog()
+    const input = within(dialog).getByRole<HTMLInputElement>("textbox", { name: "場所" })
+
+    fireEvent.change(input, { target: { value: "/架空/無い場所" } })
+    fireEvent.click(within(dialog).getByRole("button", { name: "開く" }))
+
+    expect((await within(dialog).findByRole("alert")).textContent).toBe("そのディレクトリは無い")
+    expect(input.value).toBe("/架空/無い場所")
+    expect(document.activeElement).toBe(input)
+  })
+
+  it("最近のプロジェクトを押すと、パスが欄に入る", async () => {
+    renderSessionSidebar([], {
+      rpcReply: projectServer([], { recent: ["/架空/外したもの"] }),
+    })
+    const dialog = await openProjectDialog()
+    const recent = await within(dialog).findByRole("group", { name: "最近のプロジェクト" })
+
+    fireEvent.click(within(recent).getByRole("button", { name: "架空の外したもの ~/外したもの" }))
+
+    expect(within(dialog).getByRole<HTMLInputElement>("textbox", { name: "場所" }).value).toBe(
+      "/架空/外したもの",
+    )
+  })
+
+  it("「⋯」の「一覧から外す」は、セッションの無いプロジェクトを外し、あれば押せない", async () => {
+    const sidebar = renderSessionSidebar([fakeSessionOverview(1, { cwd: "/架空/作業中" })], {
+      rpcReply: projectServer(["/架空/作業中", "/架空/空き"]),
+    })
+    const openMenu = async (project: string): Promise<HTMLElement> => {
+      const trigger = await screen.findByRole("button", { name: `${project}の操作` })
+      fireEvent.click(trigger)
+      const menu = document.getElementById(trigger.getAttribute("aria-controls") ?? "")
+      if (menu === null) {
+        throw new Error("⋯ の一覧が無い")
+      }
+      return within(menu).getByRole("menuitem", { name: /一覧から外す/u })
+    }
+
+    const busy = await openMenu("作業中")
+    expect(busy.getAttribute("aria-disabled")).toBe("true")
+    expect(busy.textContent).toContain("セッションが 1 件ある")
+    fireEvent.click(await openMenu("空き"))
+
+    await waitFor(() => {
+      expect(screen.queryByRole("region", { name: "空き" })).toBeNull()
+    })
+    expect(callCountOf(sidebar, "worktree/removeProject")).toBe(1)
   })
 })
 
@@ -918,12 +1109,69 @@ describe("SessionSidebar のドック", () => {
     expect(within(project).getAllByRole("listitem")).toHaveLength(3)
   })
 
-  it("「＋」は全体を開かずに「セッションを追加」を開く", () => {
+  it("「＋」はプロジェクトごとの始める場所を並べ、全体を開かずに始める", async () => {
+    const { sent } = renderSessionSidebar(dockOverviews, {
+      viewportWidth: 1440,
+      rpcReply: worktreeReply({ 1: "/架空/本体", 2: "/架空/作業-2", 3: "/架空/本体" }),
+      reply: () => Promise.resolve(4),
+    })
+    await screen.findByRole("list", { name: "架空のリポジトリ" })
+
+    const menu = openedMenu("セッションを追加")
+    expect(within(menu).getByRole("menuitem", { name: "プロジェクトを開く…" })).toBeTruthy()
+    fireEvent.click(within(menu).getByRole("menuitem", { name: /作業-2/u }))
+
+    await waitFor(() => {
+      expect(sent).toEqual([
+        { procedure: "sessionRegistry.add", slot: undefined, input: { cwd: "/架空/作業-2" } },
+      ])
+    })
+    expect(drawer()).toBeNull()
+  })
+
+  it("「＋」の「プロジェクトを開く…」は、全体を開かずにダイアログを開く", () => {
     renderSessionSidebar(dockOverviews, { viewportWidth: 1440 })
 
-    fireEvent.click(screen.getByRole("button", { name: "セッションを追加" }))
+    const menu = openedMenu("セッションを追加")
+    fireEvent.click(within(menu).getByRole("menuitem", { name: "プロジェクトを開く…" }))
 
-    expect(screen.getByRole("dialog", { name: "セッションを追加" })).toBeTruthy()
+    expect(screen.getByRole("dialog", { name: "プロジェクトを開く" })).toBeTruthy()
     expect(drawer()).toBeNull()
+  })
+
+  it("「＋」から始めるのを断られたら、全体を開いて理由を出す", async () => {
+    const reason = FRAME_ERROR_REASON.sessionAddWorktreeBusy
+    renderSessionSidebar(dockOverviews, {
+      viewportWidth: 1440,
+      rpcReply: worktreeReply({ 1: "/架空/本体", 2: "/架空/作業-2", 3: "/架空/本体" }),
+      reply: () =>
+        Promise.reject(new ORPCError("REFUSED", { defined: true, status: 400, data: { reason } })),
+    })
+    await screen.findByRole("list", { name: "架空のリポジトリ" })
+
+    const menu = openedMenu("セッションを追加")
+    fireEvent.click(within(menu).getByRole("menuitem", { name: /作業-2/u }))
+
+    expect((await screen.findByRole("alert")).textContent).toBe(reason)
+    expect(drawer()).not.toBeNull()
+  })
+
+  it("「＋」の応答を待つあいだに全体を開いても、断られたときに閉じない", async () => {
+    const reason = FRAME_ERROR_REASON.sessionAddWorktreeBusy
+    const pending = Promise.withResolvers<never>()
+    renderSessionSidebar(dockOverviews, {
+      viewportWidth: 1440,
+      rpcReply: worktreeReply({ 1: "/架空/本体", 2: "/架空/作業-2", 3: "/架空/本体" }),
+      reply: () => pending.promise,
+    })
+    await screen.findByRole("list", { name: "架空のリポジトリ" })
+
+    const menu = openedMenu("セッションを追加")
+    fireEvent.click(within(menu).getByRole("menuitem", { name: /作業-2/u }))
+    fireEvent.click(screen.getByRole("button", { name: "セッションの一覧を開く" }))
+    pending.reject(new ORPCError("REFUSED", { defined: true, status: 400, data: { reason } }))
+
+    expect((await screen.findByRole("alert")).textContent).toBe(reason)
+    expect(drawer()).not.toBeNull()
   })
 })

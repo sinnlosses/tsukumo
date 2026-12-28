@@ -116,12 +116,20 @@
                 "data-size": "sm",
                 "data-elevation": "none",
                 "data-astryx-pressable": "",
+                "aria-haspopup": "menu",
+                "aria-expanded": "false",
                 "aria-label": "セッションを追加",
                 "data-astryx-edge-comp": "",
                 "type": "button"
               },
               "children": [
-                "＋",
+                {
+                  "tag": "svg",
+                  "attributes": {
+                    "data-size": "sm",
+                    "data-color": "inherit"
+                  }
+                },
                 {
                   "tag": "span",
                   "attributes": {

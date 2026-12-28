@@ -5,34 +5,45 @@
 .group {
   overflow-x: clip;
 }
+/* 狭い幅では、右の操作の組を2行目へ送る。 */
 .group-head {
   --size-element-sm: 18px;
   display: flex;
-  gap: var(--session-sidebar-space);
-  align-items: baseline;
-  margin: 0;
+  flex-wrap: wrap;
+  gap: 0 var(--session-sidebar-space);
+  align-items: center;
+  justify-content: flex-end;
   padding: 0 var(--session-sidebar-inset) var(--stack-tight);
   color: var(--ink-soft);
   font-size: var(--font-size-xs);
-  font-weight: 600;
   letter-spacing: 0.02em;
+}
+.group-title {
+  flex: 1 1 auto;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--session-sidebar-space);
+  align-items: baseline;
+  min-width: 0;
+  margin: 0;
+  font-size: inherit;
+  font-weight: 600;
 }
 .group-name {
   min-width: 0;
   overflow-wrap: anywhere;
 }
-/* 残りの幅を取り、右に置くものを右端へ送る（名前より先には縮まない）。 */
 .group-count {
-  flex: 1 0 auto;
   color: var(--ink-quiet);
   font-size: 0.9em;
   font-weight: normal;
 }
 
-.group-add {
+.group-tools {
   flex: none;
-  align-self: center;
   display: inline-flex;
+  gap: var(--session-sidebar-row-gap);
+  align-items: center;
 }
 
 .group-rows {

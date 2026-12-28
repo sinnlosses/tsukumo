@@ -122,13 +122,10 @@
   box-shadow: 0 0 0 2px var(--surface);
 }
 
+/* 枠の1px ずつを引いて、枠を含む一辺を `--dock-add-size` にする。 */
 .add-session {
-  --size-element-sm: var(--dock-add-size);
-  width: var(--dock-add-size);
-  padding: 0;
+  --size-element-sm: calc(var(--dock-add-size) - 2px);
+  display: flex;
   border: 1px solid var(--rule);
   border-radius: var(--radius-sm);
-  color: var(--ink-quiet);
-  font-size: var(--font-size-base);
-  font-weight: normal;
 }

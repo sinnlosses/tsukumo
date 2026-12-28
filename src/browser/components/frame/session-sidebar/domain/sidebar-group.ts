@@ -24,6 +24,17 @@ export type SidebarGroup = {
   readonly heading: SidebarGroupHeading
   readonly sessionCount: number
   readonly rows: readonly SidebarGroupRow[]
+  /** セッションを始められる場所。リポジトリの群だけが持つ。 */
+  readonly places: readonly SidebarPlace[]
+}
+
+/** 本体か作業ツリー1つ。レーンと、作っている最中の作業ツリーは含まない。並びは `git worktree list` の順。 */
+export type SidebarPlace = {
+  readonly path: string
+  readonly name: string
+  readonly branch?: string
+  /** 戻す途中のものを含むセッションの数。 */
+  readonly sessionCount: number
 }
 
 /** `restoration` は保存から戻す途中か戻せなかったセッション、`vacant` はセッションの無い作業ツリー、`creation` は作っている最中か作るのに失敗した作業ツリー、`lane` は tw が管理する作業ツリー。 */
@@ -127,11 +138,6 @@ export function headingLabelOf(heading: SidebarGroupHeading): string | undefined
   }
 }
 
-/** 画面の並びの順の、セッションの無い作業ツリー。 */
-export function vacantRowsOf(groups: readonly SidebarGroup[]): readonly SidebarVacantRow[] {
-  return groups.flatMap(({ rows }) => rows.filter((row) => row.kind === "vacant"))
-}
-
 /** 空いた番号は次の件が使い回すので、cwd がそのまま一致する作業ツリーを、一覧を読んだ時点の番号より先に見る。 */
 function placedOf(overview: SessionOverview, list: SidebarWorktrees): Placed {
   if (isWorktreeListed(list, overview.cwd)) {
@@ -161,7 +167,13 @@ type RowSource = {
   readonly nestedTasks: ReadonlySet<string>
 }
 
-/** まだ作業ツリーの並びに無い作成の行は、末尾に置く。 */
+/** 本体の作業ツリー（パスがリポジトリのパスと同じ）の空き行の名前。 */
+const MAIN_WORKTREE_NAME = "本体"
+
+/**
+ * まだ作業ツリーの並びに無い作成の行は、末尾に置く。
+ * 本体の空き行は、群にセッション（戻す途中のものを含む）が1つも無いときだけ残す。
+ */
 function repositoryGroupOf(
   { name, path, worktrees, creations }: WorktreeRepository,
   source: RowSource,
@@ -169,7 +181,7 @@ function repositoryGroupOf(
   const unlisted = creations.filter(
     ({ place }) => !worktrees.some((worktree) => worktree.path === place),
   )
-  return groupOf(path, { kind: "repository", name, path }, [
+  const rows = [
     ...worktrees.flatMap((worktree) =>
       worktreeRowsOf(
         worktree,
@@ -178,7 +190,43 @@ function repositoryGroupOf(
       ),
     ),
     ...unlisted.map(creationRowOf),
-  ])
+  ]
+  const occupied = rows.some(({ kind }) => kind === "session" || kind === "restoration")
+  return groupOf(
+    path,
+    { kind: "repository", name, path },
+    rows.flatMap((row): readonly SidebarGroupRow[] => {
+      if (row.kind !== "vacant" || row.path !== path) {
+        return [row]
+      }
+      return occupied ? [] : [{ ...row, name: MAIN_WORKTREE_NAME }]
+    }),
+    placesOf({ path, worktrees, creations }, source),
+  )
+}
+
+function placesOf(
+  {
+    path: repositoryPath,
+    worktrees,
+    creations,
+  }: Pick<WorktreeRepository, "path" | "worktrees" | "creations">,
+  { placed, restorations }: RowSource,
+): readonly SidebarPlace[] {
+  return worktrees
+    .filter(
+      ({ path, lane }) =>
+        lane === undefined &&
+        !creations.some(({ place, state }) => place === path && state.kind === "creating"),
+    )
+    .map(({ path, branch }) => ({
+      path,
+      name: path === repositoryPath ? MAIN_WORKTREE_NAME : worktreeNameOf(path),
+      ...(branch !== undefined && { branch }),
+      sessionCount:
+        placed.filter(({ place }) => place.kind === "worktree" && place.path === path).length +
+        restorations.filter(({ cwd }) => cwd === path).length,
+    }))
 }
 
 /**
@@ -233,11 +281,13 @@ function groupOf(
   key: string,
   heading: SidebarGroupHeading,
   rows: readonly SidebarGroupRow[],
+  places: readonly SidebarPlace[] = [],
 ): SidebarGroup {
   return {
     key,
     heading,
     sessionCount: rows.filter(({ kind }) => kind === "session").length,
     rows,
+    places,
   }
 }
