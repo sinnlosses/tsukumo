@@ -1,6 +1,6 @@
 // リモートのブランチの読み取りとコンフリクトの判定を、使い捨てリポジトリで入口を起こして確かめる。
 
-import { mkdirSync, writeFileSync } from "node:fs"
+import { mkdirSync, rmSync, writeFileSync } from "node:fs"
 import { join } from "node:path"
 import process from "node:process"
 import { fileURLToPath } from "node:url"
@@ -15,21 +15,45 @@ const GIT_LOAD_TIMEOUT_MS = 20_000
 const CHAIN_A = "claude/night-2026-01-02-a"
 const CHAIN_B = "claude/night-2026-01-02-b"
 
+/** 本物の `gh` と `tw` を起こさないための偽物。応答のファイルが無ければ失敗する。 */
+const FAKE_GH = `#!/bin/sh
+cat "$(dirname "$0")/prs.json"
+`
+const FAKE_TW = `#!/bin/sh
+cat "$(dirname "$0")/status"
+`
+
 describe("night-intake", { timeout: GIT_LOAD_TIMEOUT_MS }, () => {
   const tempDir = useTempDir("night-intake")
   const root = () => join(tempDir(), "repo")
-  const environment = {
+  const bin = () => join(tempDir(), "bin")
+  const environment = () => ({
     ...process.env,
+    PATH: `${bin()}:${process.env["PATH"] ?? ""}`,
     GIT_AUTHOR_NAME: "test",
     GIT_AUTHOR_EMAIL: "test@example.com",
     GIT_COMMITTER_NAME: "test",
     GIT_COMMITTER_EMAIL: "test@example.com",
-  }
+  })
 
   const git = async (...args: readonly string[]) =>
-    (await runSubprocessOrThrow("git", args, { cwd: root(), env: environment })).trim()
+    (await runSubprocessOrThrow("git", args, { cwd: root(), env: environment() })).trim()
   const intake = (...args: readonly string[]) =>
-    runSubprocess(process.execPath, [ENTRY, ...args], { cwd: root(), env: environment })
+    runSubprocess(process.execPath, [ENTRY, ...args], { cwd: root(), env: environment() })
+  const openTasks = (...ids: readonly string[]) =>
+    writeFileSync(join(bin(), "status"), ids.map((id) => `${id}\ttodo\n`).join(""))
+  const pullRequests = (...list: readonly object[]) =>
+    writeFileSync(join(bin(), "prs.json"), JSON.stringify(list))
+  const push = (branch: string) => git("update-ref", `refs/remotes/origin/${branch}`, "HEAD")
+  const chain = (branch: string, ...ids: readonly string[]) => ({
+    branch,
+    tasks: ids.map((id) => ({ id, summary: `${id} の題` })),
+  })
+  /** 件名と `Night-Status` だけを持つ、ファイルを足すコミット。 */
+  const nightCommit = (id: string) =>
+    commitFile(`${id}.txt`, `${id}\n`, `${id}: 題`, "Night-Status: done")
+  const stopCommit = (id: string) =>
+    git("commit", "--quiet", "--allow-empty", "-m", `${id}: 停止`, "-m", "Night-Status: stopped")
 
   async function commitFile(path: string, content: string, ...messages: readonly string[]) {
     writeFileSync(join(root(), path), content)
@@ -49,7 +73,117 @@ describe("night-intake", { timeout: GIT_LOAD_TIMEOUT_MS }, () => {
 
   beforeEach(async () => {
     mkdirSync(root())
+    mkdirSync(bin())
+    writeFileSync(join(bin(), "gh"), FAKE_GH, { mode: 0o755 })
+    writeFileSync(join(bin(), "tw"), FAKE_TW, { mode: 0o755 })
+    openTasks()
+    pullRequests()
     await git("init", "--quiet", "--initial-branch=main")
+  })
+
+  test("番号のいちばん大きいブランチを読み、停止は -stopped からも読む", async () => {
+    const base = await commitFile("shared.txt", "base\n", "base")
+    for (const suffix of ["", "-2", "-9", "-10"]) {
+      await git("switch", "--quiet", "--create", `a${suffix}`, base)
+      await nightCommit("T-1")
+      await push(`${CHAIN_A}${suffix}`)
+    }
+    const latest = await git("rev-parse", "HEAD")
+    await stopCommit("T-1")
+    await stopCommit("T-2")
+    const stopped = await git("rev-parse", "HEAD")
+    await push(`${CHAIN_A}-stopped`)
+    await git("switch", "--quiet", "--create", "b", base)
+    await stopCommit("T-3")
+    const only = await git("rev-parse", "HEAD")
+    await push(`${CHAIN_B}-stopped`)
+    await git("switch", "--quiet", "main")
+    await handOff("2026-01-02", {
+      date: "2026-01-02",
+      base,
+      chains: [chain(CHAIN_A, "T-1", "T-2"), chain(CHAIN_B, "T-3")],
+    })
+
+    const { stdout } = await intake()
+
+    expect(stdout.trimEnd().split("\n")).toEqual([
+      `TAKE\tT-1\t${CHAIN_A}-10\t${latest}\t-\tT-1 の題`,
+      `STOPPED\tT-2\t${CHAIN_A}-10\t${stopped}`,
+      `STOPPED\tT-3\t${CHAIN_B}-stopped\t${only}`,
+    ])
+  })
+
+  test("origin/main に取り込まれたタスクは、取り込まれた順の CLOSE と LANDED に分かれる", async () => {
+    const base = await commitFile("shared.txt", "base\n", "base")
+    await git("switch", "--quiet", "--create", "upstream")
+    await commitFile("night-time.txt", "x\n", "夜のあいだの変更")
+    await git("switch", "--quiet", "--create", "a")
+    await nightCommit("T-1")
+    await nightCommit("T-2")
+    await nightCommit("T-3")
+    await push(CHAIN_A)
+    await git("switch", "--quiet", "upstream")
+    // Rebase and merge の代わり。ハッシュの違うコミットを同じ件名で積む。
+    for (const id of ["T-2", "T-1", "T-3"]) {
+      await commitFile(`landed-${id}.txt`, "x\n", `${id}: 題`)
+    }
+    await push("main")
+    await git("switch", "--quiet", "main")
+    await handOff("2026-01-02", {
+      date: "2026-01-02",
+      base,
+      chains: [chain(CHAIN_A, "T-1", "T-2", "T-3")],
+    })
+    openTasks("T-1", "T-2")
+
+    const { stdout } = await intake()
+
+    expect(stdout.trimEnd().split("\n")).toEqual([
+      `CLOSE\tT-2\t${CHAIN_A}`,
+      `CLOSE\tT-1\t${CHAIN_A}`,
+      `LANDED\tT-3\t${CHAIN_A}`,
+    ])
+  })
+
+  test("PR が下書きか承認待ちのチェーンは TAKE に出さず、gh が失敗したら問題の行を足す", async () => {
+    const base = await commitFile("shared.txt", "base\n", "base")
+    await git("switch", "--quiet", "--create", "a")
+    await nightCommit("T-1")
+    await push(`${CHAIN_A}-2`)
+    await git("switch", "--quiet", "--create", "b", base)
+    const second = await nightCommit("T-2")
+    await push(CHAIN_B)
+    await git("switch", "--quiet", "main")
+    await handOff("2026-01-02", {
+      date: "2026-01-02",
+      base,
+      chains: [chain(CHAIN_A, "T-1"), chain(CHAIN_B, "T-2")],
+    })
+    pullRequests(
+      { number: 12, state: "OPEN", isDraft: false, headRefName: `${CHAIN_A}-2` },
+      { number: 11, state: "OPEN", isDraft: true, headRefName: CHAIN_A },
+      { number: 10, state: "CLOSED", isDraft: false, headRefName: CHAIN_B },
+      { number: 9, state: "MERGED", isDraft: false, headRefName: "other" },
+    )
+
+    const listed = await intake()
+
+    expect(listed.stdout.trimEnd().split("\n")).toEqual([
+      `TAKE\tT-2\t${CHAIN_B}\t${second}\t-\tT-2 の題`,
+      `PR\t${CHAIN_A}\t11\t下書き`,
+      `PR\t${CHAIN_A}-2\t12\t承認待ち`,
+      `PR\t${CHAIN_B}\t10\t閉じた`,
+    ])
+
+    rmSync(join(bin(), "prs.json"))
+    const failed = await intake()
+
+    expect(failed.exitCode).toBe(0)
+    expect(failed.stdout.trimEnd().split("\n")).toEqual([
+      expect.stringMatching(/^TAKE\tT-1\t/),
+      expect.stringMatching(/^TAKE\tT-2\t/),
+      "PROBLEM\t-\tgh pr list が失敗し、PR の状態を読めない",
+    ])
   })
 
   test("コンフリクトの無いチェーンから順に、コンフリクトするファイルを名指して並べる", async () => {

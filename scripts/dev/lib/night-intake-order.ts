@@ -12,12 +12,14 @@ export type NightCommit = {
   readonly status: string
 }
 
-/** push されたチェーンのブランチ。 */
+/** push されたチェーン。 */
 export type NightBranch = {
   /** 計画の基点を含むか。含まなければ、基点より古い位置から分岐している。 */
   readonly startsAtBase: boolean
-  /** 基点より後のコミット。古い順。 */
+  /** チェーンのブランチの、基点より後で主ブランチに無いコミット。古い順。 */
   readonly commits: readonly NightCommit[]
+  /** 停止のコミットを積むブランチ `<担当>-stopped` の同じ範囲。ブランチが無ければ欄ごと無い。 */
+  readonly stoppedCommits?: readonly NightCommit[]
 }
 
 type NightTaskCommit = { readonly id: string; readonly sha: string }
@@ -26,9 +28,22 @@ export type NightChainReading = {
   /** 取り込むタスク。コミットの順。 */
   readonly takes: readonly NightTaskCommit[]
   readonly stopped: readonly NightTaskCommit[]
-  /** `main` に取り込み済みのタスク。 */
+  /** 主ブランチに取り込み済みのタスク。 */
   readonly landed: readonly string[]
   readonly problems: readonly string[]
+}
+
+const FIRST_REDO_NUMBER = 2
+
+/**
+ * `name` が `chainBranch` かその番号つき（`-2` から）のブランチなら、番号を返す。番号の無いものは 1。
+ * どちらでもなければ undefined。
+ */
+export function chainBranchNumber(chainBranch: string, name: string): number | undefined {
+  if (name === chainBranch) return 1
+  const suffix = name.startsWith(`${chainBranch}-`) ? name.slice(chainBranch.length + 1) : ""
+  const number = /^\d+$/.test(suffix) ? Number(suffix) : 0
+  return number >= FIRST_REDO_NUMBER ? number : undefined
 }
 
 /** `branch` が undefined なら、チェーンは push されていない。 */
@@ -48,16 +63,23 @@ export function readNightChain(
     }
   }
 
-  const identified = branch.commits.map((commit) => ({
+  const chainShas = new Set(branch.commits.map(({ sha }) => sha))
+  // `-stopped` は途中のチェーンの上に積むので、祖先の停止でないコミットは読まない。
+  const stoppedOnly = (branch.stoppedCommits ?? []).filter(
+    ({ sha, status }) => status === "stopped" && !chainShas.has(sha),
+  )
+  const identified = [...branch.commits, ...stoppedOnly].map((commit) => ({
     ...commit,
     id: ids.find((id) => commit.subject.startsWith(`${id}:`)),
   }))
-  // 再開して完了したタスクの停止のコミットは、ブランチに残っていても判定に使わない。
+  const doneIds = new Set(identified.flatMap(({ id, status }) => (status === "done" ? [id] : [])))
+  // 完了したタスクの停止と、同じタスクの古い停止は、ブランチに残っていても判定に使わない。
   const commits = identified.filter(
     ({ id, status }, index) =>
       id === undefined ||
       status !== "stopped" ||
-      !identified.slice(index + 1).some((later) => later.id === id && later.status === "done"),
+      (!doneIds.has(id) &&
+        !identified.slice(index + 1).some((later) => later.id === id && later.status === status)),
   )
   const pending = (status: string): NightTaskCommit[] =>
     commits.flatMap(({ id, sha, status: actual }) =>
@@ -77,7 +99,8 @@ export function readNightChain(
       }),
       ...ids.flatMap((id) => {
         const count = commits.filter((commit) => commit.id === id).length
-        if (count === 0) return [`${id} のコミットが無い`]
+        // 早送りで取り込んだコミットは主ブランチにあるので、読む範囲に残らない。
+        if (count === 0) return landedIds.has(id) ? [] : [`${id} のコミットが無い`]
         return count === 1 ? [] : [`${id} のコミットが${count}件ある`]
       }),
     ],

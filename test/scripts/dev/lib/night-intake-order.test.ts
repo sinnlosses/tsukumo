@@ -1,6 +1,7 @@
 import { describe, expect, test } from "vitest"
 
 import {
+  chainBranchNumber,
   orderNightTakes,
   readNightChain,
   type NightCommit,
@@ -124,14 +125,41 @@ describe("readNightChain", () => {
     })
   })
 
-  test("完了のあとに停止したタスクは、停止が残り、件数つきの問題になる", () => {
+  test("同じタスクの完了があれば、後ろに積まれた停止も出さない", () => {
     const chain = read([
       commit("s1", "T-1: 一つ目"),
       commit("s2", "T-1: 停止", "stopped"),
       commit("s3", "T-2: 二つ目"),
     ])
-    expect(chain.stopped).toEqual([{ id: "T-1", sha: "s2" }])
-    expect(chain.problems).toEqual(["T-1 のコミットが2件ある"])
+    expect(chain.stopped).toEqual([])
+    expect(chain.problems).toEqual([])
+  })
+
+  test("-stopped のブランチからは停止だけを読み、同じタスクの停止は新しいものを使う", () => {
+    const chain = readNightChain(
+      PLANNED,
+      {
+        startsAtBase: true,
+        commits: [commit("s1", "T-1: 一つ目")],
+        stoppedCommits: [
+          commit("old", "T-1: 直す前"),
+          commit("s2", "T-1: 停止", "stopped"),
+          commit("s3", "T-2: 停止", "stopped"),
+          commit("s4", "T-2: 停止", "stopped"),
+        ],
+      },
+      new Set(),
+    )
+    expect(chain).toEqual({
+      takes: [{ id: "T-1", sha: "s1" }],
+      stopped: [{ id: "T-2", sha: "s4" }],
+      landed: [],
+      problems: [],
+    })
+  })
+
+  test("取り込み済みで範囲にコミットの無いタスクは、問題にしない", () => {
+    expect(read([], { landed: ["T-1", "T-2"] }).problems).toEqual([])
   })
 
   test("件名に ID の無い停止は、あとに完了があっても問題に残る", () => {
@@ -145,6 +173,19 @@ describe("readNightChain", () => {
       "計画に無いコミット s1「停止」",
       "計画に無いコミット s2「整形する」",
     ])
+  })
+})
+
+describe("chainBranchNumber", () => {
+  test.each([
+    ["night-a", 1],
+    ["night-a-2", 2],
+    ["night-a-10", 10],
+    ["night-a-1", undefined],
+    ["night-a-stopped", undefined],
+    ["night-ab", undefined],
+  ])("%s", (name, number) => {
+    expect(chainBranchNumber("night-a", name)).toBe(number)
   })
 })
 

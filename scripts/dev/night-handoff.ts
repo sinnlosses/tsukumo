@@ -134,7 +134,7 @@ function formatCommands({ chains }: NightChainPlan, date: string, branch: string
     ...(waiting.length === 0
       ? []
       : [
-          `ほかのタスクを待つ ${waiting.map(({ id }) => id).join("・")} は、朝、待つ相手が ${PRIMARY_BRANCH} に入ったあとに着手する。`,
+          `ほかのタスクを待つ ${waiting.map(({ id }) => id).join("・")} は、朝、待つ相手の完了を登録したあとに着手する。`,
         ]),
     `push すると、Issue に載らない「やること」「完了条件」を含むタスクの全文が公開される。`,
     `  git push origin ${PRIMARY_BRANCH} ${branch}`,
