@@ -1,5 +1,5 @@
 import { act, cleanup, fireEvent, render, waitFor } from "@testing-library/react"
-import { createRef } from "react"
+import { Activity, createRef } from "react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
 import { ChartBlock } from "../../../../../src/browser/features/report/renderer/chart-block.tsx"
@@ -172,6 +172,126 @@ describe("ChartBlock の入れ物", () => {
     })
 
     expect(created[0]).toHaveProperty("options.animation", false)
+  })
+})
+
+describe("ChartBlock の描き直し", () => {
+  it("中身が同じまま controlRef だけ替わって再描画しても、作り直さず、出している札も消さない", async () => {
+    const control = createRef<ChartTooltipControl>()
+    const elementWithNewRef = () => (
+      <ChartBlock
+        spec={SPEC_ITEMS}
+        controlRef={(value) => {
+          control.current = value
+        }}
+      />
+    )
+    const view = render(elementWithNewRef())
+    finishLoading()
+    await waitFor(() => {
+      expect(instances).toHaveLength(1)
+    })
+    act(() => {
+      control.current?.show(0)
+    })
+    const shown = activeCalls.length
+
+    view.rerender(elementWithNewRef())
+    finishLoading()
+    await new Promise((resolve) => setTimeout(resolve, 0))
+
+    expect(instances).toHaveLength(1)
+    expect(instances[0]?.destroy).not.toHaveBeenCalled()
+    expect(activeCalls).toHaveLength(shown)
+
+    act(() => {
+      control.current?.show(1)
+    })
+    expect(activeCalls.at(-1)).toEqual([
+      { datasetIndex: 0, index: 1 },
+      { datasetIndex: 1, index: 1 },
+    ])
+  })
+})
+
+describe("ChartBlock の描くときの動き", () => {
+  /** 描いた記録はタブの中で共有なので、件ごとに違う中身を使う。 */
+  const specOf = (name: string) => JSON.stringify({ type: "bar", data: { labels: [name] } })
+
+  /** 作った順に、動かして描いたかを並べる。 */
+  function recordMotion(): boolean[] {
+    const moved: boolean[] = []
+    vi.stubGlobal(
+      "Chart",
+      class extends FakeChart {
+        constructor(canvas: unknown, config: { data?: FakeChart["data"]; options?: unknown }) {
+          super(canvas, config)
+          moved.push(config.options === undefined)
+        }
+      },
+    )
+    return moved
+  }
+
+  async function waitForDrawn(moved: readonly boolean[], count: number): Promise<void> {
+    finishLoading()
+    await waitFor(() => {
+      expect(moved).toHaveLength(count)
+    })
+  }
+
+  it("初めて描く中身は動かし、同じ中身を別の ChartBlock が描くときは動かさない", async () => {
+    const moved = recordMotion()
+    const draft = render(<ChartBlock spec={specOf("草稿と確定版")} />)
+    await waitForDrawn(moved, 1)
+    draft.unmount()
+
+    render(<ChartBlock spec={specOf("草稿と確定版")} />)
+    await waitForDrawn(moved, 2)
+
+    expect(moved).toEqual([true, false])
+  })
+
+  it("ほかの画面へ移って戻っても、同じ中身は動かさない", async () => {
+    const moved = recordMotion()
+    const shownAs = (mode: "visible" | "hidden") => (
+      <Activity mode={mode}>
+        <ChartBlock spec={specOf("戻る")} />
+      </Activity>
+    )
+    const view = render(shownAs("visible"))
+    await waitForDrawn(moved, 1)
+
+    view.rerender(shownAs("hidden"))
+    view.rerender(shownAs("visible"))
+    await waitForDrawn(moved, 2)
+
+    expect(moved).toEqual([true, false])
+  })
+
+  it("付いたあとに中身が変わると、前に描いたことのある中身でも動かす", async () => {
+    const moved = recordMotion()
+    const view = render(<ChartBlock spec={specOf("つまみ 1")} />)
+    await waitForDrawn(moved, 1)
+
+    view.rerender(<ChartBlock spec={specOf("つまみ 2")} />)
+    await waitForDrawn(moved, 2)
+    view.rerender(<ChartBlock spec={specOf("つまみ 1")} />)
+    await waitForDrawn(moved, 3)
+
+    expect(moved).toEqual([true, true, true])
+  })
+
+  it("動きを減らす設定では、付いたあとに中身が変わっても動かさない", async () => {
+    stubMediaQuery(true, { print: false })
+    const moved = recordMotion()
+    const view = render(<ChartBlock spec={specOf("減らす 1")} />)
+    await waitForDrawn(moved, 1)
+
+    view.rerender(<ChartBlock spec={specOf("減らす 2")} />)
+    await waitForDrawn(moved, 2)
+
+    expect(moved).toEqual([false, false])
   })
 })
 

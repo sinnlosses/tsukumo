@@ -1,0 +1,244 @@
+{
+  "name": "a2ui-staged-chart",
+  "steps": [
+    {
+      "afterMs": 0,
+      "event": {
+        "kind": "request",
+        "text": "グラフのあとに部品が届いても、グラフが描き直されないかを見たい（架空の依頼）",
+        "images": [],
+        "documents": []
+      }
+    },
+    {
+      "afterMs": 800,
+      "event": { "kind": "report-drafting", "toolUseId": "fake-staged-chart" }
+    },
+    {
+      "afterMs": 1600,
+      "event": {
+        "kind": "report-draft-component",
+        "toolUseId": "fake-staged-chart",
+        "component": {
+          "id": "root",
+          "component": "Report",
+          "conclusion": ["架空の結論: 灯りの数は冬に増え、待ち時間は半分になった。"],
+          "children": ["s1", "s2"]
+        }
+      }
+    },
+    {
+      "afterMs": 2400,
+      "event": {
+        "kind": "report-draft-component",
+        "toolUseId": "fake-staged-chart",
+        "component": {
+          "id": "s1",
+          "component": "Section",
+          "heading": "架空の灯りの数",
+          "children": ["c1", "p1", "p2"]
+        }
+      }
+    },
+    {
+      "afterMs": 3200,
+      "event": {
+        "kind": "report-draft-component",
+        "toolUseId": "fake-staged-chart",
+        "component": {
+          "id": "c1",
+          "component": "Chart",
+          "title": "架空の月ごとの灯りの数（個）",
+          "chartKind": "line",
+          "labels": ["9月", "10月", "11月", "12月", "1月"],
+          "series": [
+            { "name": "東の町", "values": [120, 180, 240, 330, 360] },
+            { "name": "西の町", "values": [200, 210, 205, 215, 220] }
+          ],
+          "horizontal": false,
+          "emphasis": [],
+          "fold": "",
+          "aside": ""
+        }
+      }
+    },
+    {
+      "afterMs": 5000,
+      "event": {
+        "kind": "report-draft-component",
+        "toolUseId": "fake-staged-chart",
+        "component": {
+          "id": "p1",
+          "component": "Paragraph",
+          "text": "架空の一つ目の段落。東の町の灯りは、寒くなるほど増えた。",
+          "fold": "",
+          "aside": ""
+        }
+      }
+    },
+    {
+      "afterMs": 5800,
+      "event": {
+        "kind": "report-draft-component",
+        "toolUseId": "fake-staged-chart",
+        "component": {
+          "id": "p2",
+          "component": "Paragraph",
+          "text": "架空の二つ目の段落。西の町の灯りは、季節が変わっても横ばいだった。",
+          "fold": "",
+          "aside": ""
+        }
+      }
+    },
+    {
+      "afterMs": 6600,
+      "event": {
+        "kind": "report-draft-component",
+        "toolUseId": "fake-staged-chart",
+        "component": {
+          "id": "s2",
+          "component": "Section",
+          "heading": "架空の待ち時間",
+          "children": ["c2", "p3", "p4"]
+        }
+      }
+    },
+    {
+      "afterMs": 7400,
+      "event": {
+        "kind": "report-draft-component",
+        "toolUseId": "fake-staged-chart",
+        "component": {
+          "id": "c2",
+          "component": "Chart",
+          "title": "架空の窓口ごとの待ち時間（分）",
+          "chartKind": "bar",
+          "labels": ["北の窓口", "南の窓口", "川辺の窓口"],
+          "series": [
+            { "name": "前", "values": [24, 18, 30] },
+            { "name": "後", "values": [12, 9, 14] }
+          ],
+          "horizontal": false,
+          "emphasis": [],
+          "fold": "",
+          "aside": ""
+        }
+      }
+    },
+    {
+      "afterMs": 9200,
+      "event": {
+        "kind": "report-draft-component",
+        "toolUseId": "fake-staged-chart",
+        "component": {
+          "id": "p3",
+          "component": "Paragraph",
+          "text": "架空の三つ目の段落。どの窓口でも、待ち時間は半分ほどになった。",
+          "fold": "",
+          "aside": ""
+        }
+      }
+    },
+    {
+      "afterMs": 10000,
+      "event": {
+        "kind": "report-draft-component",
+        "toolUseId": "fake-staged-chart",
+        "component": {
+          "id": "p4",
+          "component": "Paragraph",
+          "text": "架空の四つ目の段落。最後に届く内容部品。",
+          "fold": "",
+          "aside": ""
+        }
+      }
+    },
+    {
+      "afterMs": 11200,
+      "event": {
+        "kind": "report",
+        "toolUseId": "fake-staged-chart",
+        "components": [
+          {
+            "id": "root",
+            "component": "Report",
+            "conclusion": ["架空の結論: 灯りの数は冬に増え、待ち時間は半分になった。"],
+            "children": ["s1", "s2"]
+          },
+          {
+            "id": "s1",
+            "component": "Section",
+            "heading": "架空の灯りの数",
+            "children": ["c1", "p1", "p2"]
+          },
+          {
+            "id": "c1",
+            "component": "Chart",
+            "title": "架空の月ごとの灯りの数（個）",
+            "chartKind": "line",
+            "labels": ["9月", "10月", "11月", "12月", "1月"],
+            "series": [
+              { "name": "東の町", "values": [120, 180, 240, 330, 360] },
+              { "name": "西の町", "values": [200, 210, 205, 215, 220] }
+            ]
+          },
+          {
+            "id": "p1",
+            "component": "Paragraph",
+            "text": "架空の一つ目の段落。東の町の灯りは、寒くなるほど増えた。"
+          },
+          {
+            "id": "p2",
+            "component": "Paragraph",
+            "text": "架空の二つ目の段落。西の町の灯りは、季節が変わっても横ばいだった。"
+          },
+          {
+            "id": "s2",
+            "component": "Section",
+            "heading": "架空の待ち時間",
+            "children": ["c2", "p3", "p4"]
+          },
+          {
+            "id": "c2",
+            "component": "Chart",
+            "title": "架空の窓口ごとの待ち時間（分）",
+            "chartKind": "bar",
+            "labels": ["北の窓口", "南の窓口", "川辺の窓口"],
+            "series": [
+              { "name": "前", "values": [24, 18, 30] },
+              { "name": "後", "values": [12, 9, 14] }
+            ]
+          },
+          {
+            "id": "p3",
+            "component": "Paragraph",
+            "text": "架空の三つ目の段落。どの窓口でも、待ち時間は半分ほどになった。"
+          },
+          {
+            "id": "p4",
+            "component": "Paragraph",
+            "text": "架空の四つ目の段落。最後に届く内容部品。"
+          }
+        ]
+      }
+    },
+    {
+      "afterMs": 11250,
+      "event": {
+        "kind": "tool-finished",
+        "toolUseId": "fake-staged-chart",
+        "content": "ok",
+        "isError": false
+      }
+    },
+    {
+      "afterMs": 13250,
+      "event": {
+        "kind": "turn-finished",
+        "outcome": {
+          "kind": "completed"
+        }
+      }
+    }
+  ]
+}

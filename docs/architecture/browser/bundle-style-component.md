@@ -16,7 +16,7 @@
 | highlight.js                                                       | `rehype-highlight`（`lowlight` の common 言語）を束ねる。テーマ CSS だけ `/vendor/` で配る    | 束ねる / `/vendor/` |
 | mermaid（5.3MB）・Chart.js                                         | **束ねず `/vendor/` で配る**。`MermaidBlock` / `ChartBlock` が `useEffect` で描く（下の段落） | `/vendor/`          |
 
-**Chart.js はその図がビューポートの少し手前に見えたときだけ `<script>` で読み、mermaid は図が現れたら手すきに読み込みだけ先に済ませて、描くのはビューポートの少し手前に見えてから。** mermaid は同じソースの図の SVG を覚え、描き直さない。描き終わるまで、ソースから見積もった高さの枠に「図を描いています」を出す。
+**Chart.js はその図がビューポートの少し手前に見えたときだけ `<script>` で読み、mermaid は図が現れたら手すきに読み込みだけ先に済ませて、描くのはビューポートの少し手前に見えてから。** Chart.js のグラフは、同じ中身の再描画では作り直さない。このタブで描いたことのある中身は、確定版への入れ替わりや、ほかの画面から戻ったときに作り直しても、伸びる動きを付けない。mermaid は同じソースの図の SVG を覚え、描き直さない。描き終わるまで、ソースから見積もった高さの枠に「図を描いています」を出す。
 
 `/vendor/<name>` が返すのは `node_modules` の実ファイル（`src/server/view-server/adapter/vendor-asset.ts`）で、
 **CDN からは読まない**。

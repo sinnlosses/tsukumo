@@ -10,12 +10,12 @@ import {
   type KeyboardEvent,
   type ReactElement,
   type Ref,
-  type RefCallback,
 } from "react"
 import { z } from "zod"
 
 import { parseJsonWith } from "../../../../shared/utils/parse-json.ts"
 import { VisuallyHidden } from "../../../components/ui/visually-hidden/visually-hidden.tsx"
+import { useExternalSync } from "../../../hooks/use-external-sync.ts"
 import { prefersReducedMotionNow } from "../../../stores/gear-preference-seed.ts"
 import { mergeRefs } from "../../../utils/merge-ref.ts"
 import { useSeenOnce } from "../hooks/use-seen-once.ts"
@@ -24,6 +24,7 @@ import { reportExportMark } from "../report-export-copy.ts"
 import { nextChartItem } from "./chart-item-key.ts"
 import { tooltipControlOf, type ChartTooltipControl } from "./chart-tooltip.ts"
 import { loadChart, paintChartImage, screenConfig, themeChart } from "./chart.ts"
+import { hasDrawnChart, rememberDrawnChart } from "./drawn-chart.ts"
 import { useFigureCaption } from "./figure-caption.tsx"
 import styles from "./report-notation.module.css"
 import { onScreenMedia } from "./screen-media.ts"
@@ -51,12 +52,13 @@ export function ChartBlock(props: ChartBlockProps): ReactElement {
   const caption = useFigureCaption()
   const hintId = useId()
   const [failed, setFailed] = useState(false)
-  // 項目の移動で ChartBlock を再描画すると ref が呼び直されて図が作り直され、札が消える。
-  // 今の項目は ref に、読み上げの文は `ChartAnnouncer` の中に持つ。
+  // 項目の移動で ChartBlock 全体を再描画しないよう、今の項目は ref に、読み上げの文は `ChartAnnouncer` の中に持つ。
   const activeIndexRef = useRef<number>(undefined)
   const announceRef = useRef<(text: string) => void>(null)
   const controlRef = useRef<ChartTooltipControl>(undefined)
-  // 紙の画は state に持たない（state を替えて再描画すると ref が呼び直されて図が作り直され、また画を描く）。描いた画は img に直に差す
+  const canvasRef = useRef<HTMLCanvasElement>(null)
+  /** この部品が最後に画面へ描いた中身。まだ描いていなければ undefined。 */
+  const lastDrawnSpecRef = useRef<string>(undefined)
   const blockRef = useRef<HTMLDivElement>(null)
   const printImageRef = useRef<HTMLImageElement>(null)
   const { ref: seenRef, seen } = useSeenOnce<HTMLCanvasElement>()
@@ -82,9 +84,11 @@ export function ChartBlock(props: ChartBlockProps): ReactElement {
     }
   }
 
-  const chartRef: RefCallback<HTMLCanvasElement> = (canvas) => {
+  // canvas の ref の中では作らない。ref は再描画のたびに呼び直され、中身が同じでも図が作り直される
+  useExternalSync(() => {
+    const canvas = canvasRef.current
     if (canvas === null || !seen) {
-      return undefined
+      return
     }
     return onScreenMedia(() => {
       let cancelled = false
@@ -96,10 +100,17 @@ export function ChartBlock(props: ChartBlockProps): ReactElement {
           }
 
           themeChart(canvas)
+          // 描いたことのある中身は、確定版への入れ替わりでも、`<Activity>` に隠れて戻ったときでも動かさない。
+          // 付いたあとに中身が変わったとき（つまみの操作）は、前に描いた中身へ戻るときも動かす
+          const lastSpec = lastDrawnSpecRef.current
+          const changed = lastSpec !== undefined && lastSpec !== props.spec
+          const redrawn = !changed && hasDrawnChart(props.spec)
           const created = new Chart(
             canvas,
-            screenConfig(JSON.parse(props.spec), prefersReducedMotionNow()),
+            screenConfig(JSON.parse(props.spec), prefersReducedMotionNow() || redrawn),
           )
+          lastDrawnSpecRef.current = props.spec
+          rememberDrawnChart(props.spec)
           chart = created
           controlRef.current = tooltipControlOf(created, (text) => announceRef.current?.(text))
           const block = blockRef.current
@@ -121,7 +132,7 @@ export function ChartBlock(props: ChartBlockProps): ReactElement {
         chart?.destroy()
       }
     })
-  }
+  }, [props.spec, seen])
 
   return (
     <div
@@ -138,7 +149,7 @@ export function ChartBlock(props: ChartBlockProps): ReactElement {
       onBlur={hide}
       {...reportExportMark.chart(props.spec)}
     >
-      <canvas ref={mergeRefs(seenRef, chartRef)} data-pending={seen ? undefined : "unseen"} />
+      <canvas ref={mergeRefs(seenRef, canvasRef)} data-pending={seen ? undefined : "unseen"} />
       {/* 題つきの図の `img { display: block }` が hidden に勝つので、画面では style で消す。紙の規則は !important で出す */}
       <img
         ref={printImageRef}

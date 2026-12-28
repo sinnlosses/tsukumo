@@ -223,7 +223,8 @@
     "loop-renewal",
     "loop-renewal-clear",
     "loop-renewal-next",
-    "renewed-list"
+    "renewed-list",
+    "a2ui-staged-chart"
   ],
   "pastSessions": [
     {
