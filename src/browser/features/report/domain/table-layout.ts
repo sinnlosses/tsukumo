@@ -56,11 +56,11 @@ export const MATRIX_MARKS = {
 export const NUMERIC_CELL_PATTERN = /^-?\d[\d,]*(?:\.\d+)?%?$/
 
 /**
- * 列の揃えで数とみなす字。`NUMERIC_CELL_PATTERN` に加え、`+`・通貨の記号（`$`・`¥`）と
- * 末尾の短い単位（`GiB`・`/時`）を持つ数。通貨や単位の違う値が混ざるので、値としては読まない。
+ * 列の揃えで数とみなす字。`NUMERIC_CELL_PATTERN` に加え、頭の「約」「およそ」「〜」・`+`・通貨の記号（`$`・`¥`）と
+ * 末尾の短い単位（`GiB`・`/時`）を持つ数。概数や、通貨・単位の違う値が混ざるので、値としては読まない。
  */
 const ALIGNED_NUMBER_PATTERN =
-  /^[+-]?[$¥]?\d[\d,]*(?:\.\d+)?(?:%|(?: ?\p{L}{1,3})?(?:\/\p{L}{1,3})?)$/u
+  /^(?:(?:約|およそ|[〜～]) ?)?[+-]?[$¥]?\d[\d,]*(?:\.\d+)?(?:%|(?: ?\p{L}{1,3})?(?:\/\p{L}{1,3})?)$/u
 
 export function isAlignedNumber(text: string): boolean {
   return ALIGNED_NUMBER_PATTERN.test(text)
@@ -144,7 +144,9 @@ export function tableLayoutOf(
   )
   return {
     aligns: table.columns.map((_, index) => columnAlign(rows, index)),
-    bars: table.columns.map((_, index) => columnBar(table.columns, barValues, index)),
+    bars: table.columns.map((_, index) =>
+      isOrderColumn(rows, index) ? NO_BAR : columnBar(table.columns, barValues, index),
+    ),
     widths: table.columns.map((_, index) => columnWidth(rows, index)),
     statusColumns: table.columns.map((_, index) =>
       rows.some((cells) => {
@@ -353,6 +355,11 @@ function barMagnitudes(rows: CellRows, index: number): readonly number[] {
   }
   const magnitudes = cells.map(numericCellMagnitude)
   return magnitudes.some((magnitude) => magnitude < 0) ? [] : magnitudes
+}
+
+/** 1から始まり1ずつ増える整数が上から並ぶ列か。量でなく順番なので、大きさを比べない。 */
+function isOrderColumn(rows: CellRows, index: number): boolean {
+  return rows.every((row, position) => row[index] === String(position + 1))
 }
 
 /**

@@ -108,13 +108,46 @@ describe("tableLayoutOf", () => {
       table(
         ["名前", "前", "後"],
         [
-          ["架空のA", "1", "4"],
-          ["架空のB", "2", "4"],
+          ["架空のA", "2", "4"],
+          ["架空のB", "3", "4"],
         ],
       ),
     )
 
     expect(layout.bars).toEqual([{ kind: "none" }, { kind: "bar", max: 4 }, { kind: "none" }])
+  })
+
+  it("1から1ずつ増える整数の列は順番とみなし、右に揃えたまま棒を出さない", () => {
+    const layout = tableLayoutOf(
+      table(
+        ["順", "件数"],
+        [
+          ["1", "30"],
+          ["2", "10"],
+          ["3", "20"],
+        ],
+      ),
+    )
+
+    expect(layout.aligns).toEqual(["right", "right"])
+    expect(layout.bars).toEqual([{ kind: "none" }, { kind: "bar", max: 30 }])
+  })
+
+  it.each([
+    ["0から始まる", ["0", "1", "2"], 2],
+    ["2から始まる", ["2", "3", "4"], 4],
+    ["途中が飛ぶ", ["1", "2", "4"], 4],
+    ["下から並ぶ", ["3", "2", "1"], 3],
+    ["% が付く", ["1%", "2%", "3%"], 3],
+  ])("%s数の列は順番とみなさず、棒を出す", (_, values, max) => {
+    const layout = tableLayoutOf(
+      table(
+        ["名前", "値"],
+        values.map((value) => ["架空", value]),
+      ),
+    )
+
+    expect(layout.bars[1]).toEqual({ kind: "bar", max })
   })
 
   it("短すぎる棒は描かない", () => {
@@ -128,6 +161,8 @@ describe("tableLayoutOf", () => {
     ["通貨", ["$760", "¥0"]],
     ["単位", ["$1.0416/時", "$0.41/時", "—"]],
     ["空けた単位", ["64 GiB", "32 GB"]],
+    ["概数の印", ["約69GB", "およそ 1,200", "〜30%", "268GB"]],
+    ["概数の印（単位なし）", ["約5", "約10"]],
   ])("%s を持つ数の列は右に揃え、棒は出さない", (_, values) => {
     const layout = tableLayoutOf(
       table(
@@ -143,6 +178,7 @@ describe("tableLayoutOf", () => {
   it.each([
     ["2つの量を足した字", ["8 GiB＋32 GiB", "64 GiB"]],
     ["空の印だけ", ["—", "-"]],
+    ["概数の印の後ろが数でない字", ["約束", "約5"]],
   ])("%s の列は左に揃える", (_, values) => {
     const layout = tableLayoutOf(
       table(

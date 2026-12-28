@@ -62,7 +62,7 @@ describe("Table の部品", () => {
     const { container } = renderPart(
       pair(
         [
-          ["架空のA", "1,200", "約3"],
+          ["架空のA", "1,200", "未計測"],
           ["架空のB", "300", "5"],
         ],
         { columns: ["名前", "件数", "備考"] },
