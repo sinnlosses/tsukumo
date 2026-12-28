@@ -8,6 +8,7 @@ import {
 } from "../../../../../shared/report/report-block-comparison.ts"
 import {
   MAX_CHART_GRID_PANELS,
+  MAX_CHART_SHARE_ROWS,
   MIN_CHART_GRID_PANELS,
 } from "../../../../../shared/report/report-block-diagram.ts"
 import { SENTENCE_CELL_LENGTH } from "../../../../../shared/report/report-limit.ts"
@@ -193,13 +194,17 @@ export function hasShortSeries(leaf: ReportOutlineLeaf): boolean {
   )
 }
 
-/** 系列の値の数が labels の数と揃わない、または arrow・slope・span の系列が2つでない Chart か。 */
+/**
+ * 系列の値の数が labels の数と揃わない、arrow・slope・span の系列が2つでない、
+ * または share の系列が {@link MAX_CHART_SHARE_ROWS} を超える Chart か。
+ */
 export function isRaggedChart(leaf: ReportOutlineLeaf): boolean {
   return (
     leaf.component === "Chart" &&
     (leaf.series.some((series) => series.values.length !== leaf.labels.length) ||
       ((leaf.chartKind === "arrow" || leaf.chartKind === "slope" || leaf.chartKind === "span") &&
-        leaf.series.length !== 2))
+        leaf.series.length !== 2) ||
+      (leaf.chartKind === "share" && leaf.series.length > MAX_CHART_SHARE_ROWS))
   )
 }
 
@@ -223,17 +228,9 @@ export function isBadChartGrid(leaf: ReportOutlineLeaf): boolean {
 
 export const ANNOTATABLE_CHART_KINDS: readonly string[] = ["line", "bar", "share", "arrow"]
 
-/** 注記が指せる系列の名前。share は先頭の系列だけ。 */
-export function annotatableSeriesNames(
-  leaf: Extract<ReportOutlineLeaf, { readonly component: "Chart" }>,
-): readonly string[] {
-  const series = leaf.chartKind === "share" ? leaf.series.slice(0, 1) : leaf.series
-  return series.map(({ name }) => name)
-}
-
 /**
  * 基準線を line・bar 以外に付けた、注記を line・bar・share・arrow 以外に付けた、
- * または注記の系列名が series（share は先頭だけ）に無いか位置が labels の外の Chart か。
+ * または注記の系列名が series に無いか位置が labels の外の Chart か。
  */
 export function hasBadChartAnnotation(leaf: ReportOutlineLeaf): boolean {
   if (leaf.component !== "Chart") return false
@@ -241,7 +238,7 @@ export function hasBadChartAnnotation(leaf: ReportOutlineLeaf): boolean {
   const annotations = leaf.annotations ?? []
   if (leaf.chartKind !== "line" && leaf.chartKind !== "bar" && references.length > 0) return true
   if (!ANNOTATABLE_CHART_KINDS.includes(leaf.chartKind)) return annotations.length > 0
-  const seriesNames = annotatableSeriesNames(leaf)
+  const seriesNames = leaf.series.map(({ name }) => name)
   return annotations.some(
     (annotation) =>
       !seriesNames.includes(annotation.label) || annotation.index >= leaf.labels.length,

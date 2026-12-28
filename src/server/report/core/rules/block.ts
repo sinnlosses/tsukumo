@@ -72,7 +72,7 @@ export type BlockViolation =
       readonly count: number
       readonly faults: readonly CardsFault[]
     }
-  /** `series` の `values` の数が `labels` と揃わない、または `arrow`・`slope`・`span` の `series` が2つでない `chart` の塊がある。`count` は塊の数。 */
+  /** `series` の `values` の数が `labels` と揃わない、`arrow`・`slope`・`span` の `series` が2つでない、または `share` の `series` が上限を超える `chart` の塊がある。`count` は塊の数。 */
   | { readonly kind: "ragged-chart"; readonly count: number }
   /** `panels` が 2〜6 の外、`values` の数が `labels` と揃わない系列がある、または `panels` の間で系列の `name` の組が違う `chartGrid` の塊がある。`count` は塊の数。 */
   | { readonly kind: "chart-grid-shape"; readonly count: number }

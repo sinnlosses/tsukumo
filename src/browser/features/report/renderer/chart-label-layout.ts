@@ -13,7 +13,7 @@ export const NAME_COLUMN_SHARE = 0.4
 /** Chart.js の縦の軸が目盛りの字の外に取る幅（字の左右の余白 3px ずつと目盛り線 8px）。 */
 const AXIS_TICK_ROOM = 14
 /** 目盛りの字の行の高さ（Chart.js の既定の 12px × 1.2 を切り上げ）。 */
-const NAME_LINE_HEIGHT = 15
+export const NAME_LINE_HEIGHT = 15
 const NAME_BAND_PADDING = 8
 export const NAME_ROW_PADDING = 22
 export const NAME_ROW_STEP = 14
@@ -24,6 +24,10 @@ const SHARE_MARK_GAP = 5
 export const SHARE_MARK_WIDTH = SHARE_MARK_SIZE + SHARE_MARK_GAP
 const SHARE_INSIDE_PADDING = 6
 const SHARE_TEXT_GAP = 10
+/** 行が2つ以上の share の、行の名前とその下の棒の間。 */
+export const SHARE_ROW_NAME_GAP = 4
+/** 行が2つ以上の share の、棒（注記があればその字）と次の行の名前の間。 */
+const SHARE_ROW_GAP = 14
 
 type ShareSegment = {
   /** 部分の幅（px）。 */
@@ -489,7 +493,7 @@ export function shareLabelRows(
   })
   const legend = segments
     .map((segment, index) => ({ ...segment, index }))
-    .filter(({ width, textWidth }) => textWidth + SHARE_INSIDE_PADDING * 2 > width)
+    .filter(({ width, textWidth }) => !fitsInSharePart(textWidth, width))
     .toSorted((a, b) => b.width - a.width)
   const rows = markedRows(
     legend.map(({ textWidth }) => textWidth),
@@ -499,6 +503,37 @@ export function shareLabelRows(
     places[index] = rows[at] ?? { row: 0, left: 0 }
   })
   return places
+}
+
+/** share の部分（幅 `width`）の中に、幅 `textWidth` の字が左右の余白つきで収まるか。 */
+export function fitsInSharePart(textWidth: number, width: number): boolean {
+  return textWidth + SHARE_INSIDE_PADDING * 2 <= width
+}
+
+export type ShareRowLayout = {
+  /** 1行の帯の高さ。棒は帯の中央に描かれる。 */
+  readonly band: number
+  /** 先頭の行の名前と末尾の行の注記が、帯からはみ出す高さ。 */
+  readonly top: number
+  readonly bottom: number
+}
+
+/**
+ * 行が2つ以上の share の縦の配置。棒の上に行の名前（`nameLines` 行）、棒の下に注記（`noteHeight`）の高さを空ける。
+ * Chart.js の項目の軸は描く領域を等分するので、どの行も同じ高さにする。
+ */
+export function shareRowLayoutOf(
+  nameLines: number,
+  barThickness: number,
+  noteHeight: number,
+): ShareRowLayout {
+  const above = nameLines * NAME_LINE_HEIGHT + SHARE_ROW_NAME_GAP
+  const between = above + SHARE_ROW_GAP + noteHeight
+  return {
+    band: barThickness + between,
+    top: Math.max(0, above - between / 2),
+    bottom: Math.max(0, noteHeight - between / 2),
+  }
 }
 
 /**

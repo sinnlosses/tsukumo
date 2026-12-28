@@ -1,10 +1,11 @@
 // 折れ線・棒の基準線（目標・上限の点線と名前。横棒は垂直の線と上端の名前）と、点の注記（輪の印と字）を描く。
 // 中身は `options.plugins["tsukumo-chart-marks"]` から読む。
 
+import { sumBy } from "remeda"
 import { z } from "zod"
 
 import type { ChartMarks } from "../domain/chart-config.ts"
-import { directLabelOptionOf } from "./chart-direct-label-option.ts"
+import { directLabelOptionOf, isShareRows } from "./chart-direct-label-option.ts"
 import {
   ARROW_HEAD,
   clearBoxIndex,
@@ -175,7 +176,7 @@ export function barReferenceRowCount(chart: ChartInstance): number {
   return places.reduce((most, { row }) => Math.max(most, row + 1), 1)
 }
 
-/** share・折れ線に注記があるとき、描く領域の上に空けておく高さ（輪の半径＋字の1行）。 */
+/** 注記があるとき、字のために空けておく高さ（輪の半径＋字の1行）。折れ線と1行の share は描く領域の上、行が2つ以上の share は各行の棒の下に取る。 */
 export function annotationHeadroom(chart: ChartInstance): number {
   return chartMarksOf(chart).annotations.length === 0
     ? 0
@@ -284,7 +285,7 @@ type NotePlace = {
 /**
  * 輪と字の位置（名指しが外れて描けなければ空）。折れ線は系列の線が通らない点の近く（`linePointPlace`）に置く。
  * 縦棒は輪を棒の頭の内側に置いて字を棒の右隣（収まらなければ左隣）へ、横棒は輪を棒の端の内側に置いて字を棒の下の隙間へ、
- * share は輪を部分の上辺に置いて字をその上へ、arrow は輪を前か後の端に置いて字を線の下へ書く。
+ * share は輪を部分の上辺に置いて字をその上へ（行が2つ以上なら棒の上に行の名前があるので、下辺に置いて字をその下へ）、arrow は輪を前か後の端に置いて字を線の下へ書く。
  * 棒の頭・端の外には値の字があるので、輪はそこへ出さない。
  */
 function notePlacesOf(
@@ -321,23 +322,25 @@ function notePlacesOf(
   const horizontal = chart.options.indexAxis === "y"
   const scale = chart.scales["x"]
   if (mode === "share" && scale !== undefined) {
-    const before = chart.data.datasets
-      .slice(0, series)
-      .reduce((sum, { data }) => sum + (typeof data[0] === "number" ? data[0] : 0), 0)
+    const before = sumBy(chart.data.datasets.slice(0, series), ({ data }) => {
+      const value = data[index]
+      return typeof value === "number" ? value : 0
+    })
     const center = (scale.getPixelForValue(before) + bar.x) / 2
-    const top = bar.y - bar.height / 2
+    const side = isShareRows(chart) ? 1 : -1
+    const edge = bar.y + (side * bar.height) / 2
     return [
       {
-        ring: { x: center, y: top },
+        ring: { x: center, y: edge },
         text: {
           x: Math.min(
             Math.max(center, chartArea.left + textWidth / 2),
             chartArea.right - textWidth / 2,
           ),
-          y: top - RING_RADIUS - 2,
+          y: edge + side * (RING_RADIUS + 2),
         },
         align: "center",
-        baseline: "bottom",
+        baseline: side === 1 ? "top" : "bottom",
       },
     ]
   }

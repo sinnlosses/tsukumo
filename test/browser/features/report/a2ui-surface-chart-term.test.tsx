@@ -79,6 +79,39 @@ describe("地の文の語と同じ節の図を結ぶ", () => {
     expect(stubFigureControl.show).toHaveBeenCalledTimes(2)
   })
 
+  it("行が2つ以上の share は、部分の名前でなく行の名前を結ぶ", () => {
+    const share = {
+      ...CHART,
+      chartKind: "share",
+      series: [
+        { name: "架空の前", values: [3, 1] },
+        { name: "架空の後", values: [1, 3] },
+      ],
+    } as const
+    const body = regionsOfInput({
+      components: [
+        { id: "root", component: "Report", conclusion: ["架空の結論。"], children: ["s1"] },
+        { id: "s1", component: "Section", heading: "架空の一", children: ["c1", "p1"] },
+        share,
+        {
+          id: "p1",
+          component: "Paragraph",
+          text: "架空の後は架空1月が減った。",
+          fold: "",
+          aside: "",
+        },
+      ],
+    })
+    const { container } = render(
+      <Report reveal={false} turnId={1} {...NO_CLASS_NAMES} body={body} />,
+    )
+    const marks = [...container.querySelectorAll<HTMLElement>("[data-chart-term]")]
+
+    expect(marks.map((mark) => mark.textContent)).toEqual(["架空の後"])
+    marks.forEach((mark) => fireEvent.pointerOver(mark))
+    expect(stubFigureControl.show).toHaveBeenLastCalledWith(1)
+  })
+
   it("図の無い節の語は結ばれず、札も出ない", () => {
     const { container } = renderReport()
     const sections = container.querySelectorAll('[data-report-region="section"]')

@@ -350,6 +350,18 @@ describe("reportViolations", () => {
     ] as const)("%s", (_, chartKind, seriesValues, expected) => {
       expect(kinds(draft([chartOf(chartKind, seriesValues)]))).toEqual(expected)
     })
+
+    it("share は8行まで通し、9行は上限を示して差し戻す", () => {
+      const shareOf = (rows: number) =>
+        chartOf(
+          "share",
+          Array.from({ length: rows }, () => pair),
+        )
+      expect(kinds(draft([shareOf(8)]))).toEqual([])
+      const violations = reportViolations(draft([shareOf(9)]))
+      expect(violations).toEqual([{ kind: "ragged-chart", count: 1 }])
+      expect(reportRejectionText(violations)).toContain("`share` は8行までにする")
+    })
   })
 
   describe("chartGrid は図の数・値の数・系列の名前を揃える", () => {
