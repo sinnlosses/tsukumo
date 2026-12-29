@@ -15,6 +15,7 @@ import {
   keyFiguresSchema,
   optionCompareBlockSchema,
   statsBlockSchema,
+  tableBlockSchema,
 } from "./report-block-comparison.ts"
 import {
   chartBlockSchema,
@@ -127,7 +128,16 @@ export const PLACED_FIGURE_KINDS = [
   ...NON_DIAGRAM_PLACED_KINDS,
 ] as const
 
-export type PlacedFigureKind = (typeof PLACED_FIGURE_KINDS)[number]
+/**
+ * 主役として申告・記録される内容部品の `kind`。
+ * `table` は `heat` つきの表を1枚目のスライドの `visual` に置いたときだけで、`Report.figure` には置けない。
+ */
+export const LEAD_FIGURE_KINDS = [
+  ...PLACED_FIGURE_KINDS,
+  tableBlockSchema.shape.kind.value,
+] as const
+
+export type LeadFigureKind = (typeof LEAD_FIGURE_KINDS)[number]
 
 /** 図の部品1つか、置かない理由。図の部品は節の同じ種類の内容部品と同じ形。 */
 type ReportFigure =

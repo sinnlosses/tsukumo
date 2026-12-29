@@ -72,6 +72,8 @@
 - 版40: `kind: "report"` の行から `brokenFenceCount` を外し、引数の欄の字数と引き継ぎの欄の名前から `body` を外す（ADR 0168）
 - 版41: `a2ui` の版の `sections`・`figure`・`retrospective` の字数を、旧い引数の形でなく部品の JSON の長さで数える。版40以前の行のこの3欄とは比べない（ADR 0169）
 - 版42: `hasModifiedFiles` と `reportSchema` の欄を書かなくする
+- 版43: 1枚目のスライドの `visual` に置いた `heat` つきの `Table` を主役に数える。`figureKind` の値に `table` が加わり、導出は `measurement` にする。
+  版42以前の行では、この置き方は `none`（`unrecorded`）で、導出も `none`
 - 版は上げずに任意の欄 `toolErrorFields`: 理由が `tool-error` の差し戻しの行に、形の検査で落ちた欄を `{ field, code }` の並びで持たせる。
   `field` は zod の `issues[].path` を `.` でつなぎ配列の添字を `n` に畳んだもの、`code` は `issues[].code`。結果の本文から取れたときだけ持ち、`message` と値は残さない。
   `a2ui` の版の部品の一覧が構造の規約に外れた差し戻しは、理由が `a2ui-structure` だけ（版39から。以前は `tool-error` も付けて二重に数えていた）で、`field` は違反の JSON Pointer を同じ形に畳んだもの、`code` は違反の種類

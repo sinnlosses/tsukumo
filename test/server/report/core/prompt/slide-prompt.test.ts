@@ -45,6 +45,11 @@ describe("slideVisualDescription", () => {
       expect(description).not.toMatch(/figure|Section|セクション/u)
     }
   })
+
+  it("図を主に読む設定だけ、heat つきの表を図とみなすと言う", () => {
+    expect(slideVisualDescription("chart")).toContain("heat を付けて1枚目の visual に置けば")
+    expect(slideVisualDescription("text")).not.toContain("heat")
+  })
 })
 
 describe("slides の report の説明", () => {

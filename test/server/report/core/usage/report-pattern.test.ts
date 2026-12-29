@@ -5,7 +5,7 @@ import {
   type ReportPattern,
   reportPatternOf,
 } from "../../../../../src/server/report/core/usage/report-pattern.ts"
-import type { PlacedFigureKind } from "../../../../../src/shared/report/a2ui-report-catalog.ts"
+import type { LeadFigureKind } from "../../../../../src/shared/report/a2ui-report-catalog.ts"
 import type { ReportFigureDeclaration } from "../../../../../src/shared/report/report-outline.ts"
 
 const PLACED_FIGURE_CASES = {
@@ -26,7 +26,8 @@ const PLACED_FIGURE_CASES = {
   haltPoint: "halt",
   taskGraph: "tasks",
   reviewFindings: "review",
-} as const satisfies Record<Exclude<PlacedFigureKind, "optionCompare">, ReportPattern>
+  table: "measurement",
+} as const satisfies Record<Exclude<LeadFigureKind, "optionCompare">, ReportPattern>
 
 const OPTION_COMPARE_CASES = [
   [false, "proposal"],
