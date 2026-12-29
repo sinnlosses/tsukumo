@@ -10,7 +10,6 @@ import {
   REPORT_CHART_TONES,
   type ReportChartTone,
 } from "../../../../shared/report/report-block-diagram.ts"
-import { REPORT_EXPORT_LIGHT_TOKEN_VALUES } from "../../../../shared/report/report-export-token.ts"
 import { vendorAssetPath } from "../../../../shared/view-server/vendor-asset.ts"
 import type { ExportChartImage } from "../report-export-copy.ts"
 import { directLabelPlugin } from "./chart-direct-label.ts"
@@ -22,6 +21,8 @@ import {
   hatchFill,
 } from "./chart-estimated.ts"
 import { stageRateTooltipLine } from "./chart-funnel.ts"
+import { isRecord, withOffScreenCanvas, withStillChart } from "./chart-off-screen.ts"
+import { chartOrientationAt } from "./chart-orientation.ts"
 import {
   colorsForDataset,
   emphasisColorsForDataset,
@@ -89,8 +90,6 @@ const SERIES_PROPERTIES = [
 
 let latestPalette: ChartPalette | undefined
 
-const OFF_SCREEN = "-99999px"
-
 /**
  * Chart.js を読み込む。解決したあとは `Chart` がグローバルに居るので、読み手は `themeChart` のあとそのまま `new Chart(canvas, config)` を書ける。
  */
@@ -152,8 +151,7 @@ export function themeChart(element: HTMLElement): void {
 }
 
 /**
- * `element` の中に見えない入れ物を置き、そこで Chart を描いて画にする。読み込み済みが前提。
- * 明るい側は入れ物にだけ明るい側のトークンを当てる。`devicePixelRatio` を渡すと、その密度で描く（無ければ画面の密度）。
+ * 見えない入れ物で Chart を描いて画にする。読み込み済みが前提。棒の向きは画面と同じく幅から決める。`devicePixelRatio` を渡すと、その密度で描く（無ければ画面の密度）。
  * 描き終えたら `element` のトークンで配色を入れ直す（画面の Chart が次に描き直すときの既定値を戻す）。
  */
 export function paintChartImage(
@@ -166,45 +164,29 @@ export function paintChartImage(
     readonly devicePixelRatio?: number
   },
 ): ExportChartImage {
-  const host = element.ownerDocument.createElement("div")
-  host.setAttribute("aria-hidden", "true")
-  Object.assign(host.style, {
-    position: "absolute",
-    left: OFF_SCREEN,
-    top: "0",
-    width: `${String(size.width)}px`,
-    height: `${String(size.height)}px`,
-    visibility: "hidden",
-    pointerEvents: "none",
-  })
-  if (size.light) {
-    host.style.colorScheme = "light"
-    for (const [name, value] of REPORT_EXPORT_LIGHT_TOKEN_VALUES) {
-      host.style.setProperty(name, value)
-    }
-  }
-  const canvas = element.ownerDocument.createElement("canvas")
-  canvas.width = size.width
-  canvas.height = size.height
-  host.append(canvas)
-  element.append(host)
+  themeChart(element)
+  const orientation = chartOrientationAt(element, config, size.width)
+  // まだ画面に描いていない図の入れ物は縦の高さのままなので、横棒に要る高さまで広げる
+  const height =
+    orientation.kind === "horizontal" ? Math.max(size.height, orientation.height) : size.height
   try {
-    themeChart(canvas)
-    const chart = new Chart(canvas, withoutMotion(config, size.devicePixelRatio))
-    try {
-      return { source: canvas.toDataURL("image/png"), width: size.width, height: size.height }
-    } finally {
-      chart.destroy()
-    }
+    return withOffScreenCanvas(element, { ...size, height }, (canvas) => {
+      themeChart(canvas)
+      return withStillChart(
+        canvas,
+        orientation.config,
+        () => ({ source: canvas.toDataURL("image/png"), width: size.width, height }),
+        size.devicePixelRatio,
+      )
+    })
   } finally {
-    host.remove()
     themeChart(element)
   }
 }
 
 /**
  * 画面の図に渡す config。動きを減らすときと、値の字を行き先に置く種類（棒だけが伸びると字が先に着く）のときは動きを外す。
- * `tsukumo` は入れ物の高さで Chart.js には渡さない。
+ * `tsukumo` は入れ物の高さと横棒に替える設定で、Chart.js には渡さない。
  */
 export function screenConfig(config: unknown, reducedMotion: boolean): unknown {
   const drawn: Record<string, unknown> = isRecord(config) ? omit(config, ["tsukumo"]) : {}
@@ -213,28 +195,6 @@ export function screenConfig(config: unknown, reducedMotion: boolean): unknown {
     return drawn
   }
   return { ...drawn, options: { ...(isRecord(options) ? options : {}), animation: false } }
-}
-
-/**
- * 固定の大きさで、動かさずに1回で描き切る（描いた直後の画が途中にならない）。`tsukumo` は入れ物の高さで Chart.js には渡さない。
- */
-function withoutMotion(config: unknown, devicePixelRatio?: number): unknown {
-  const { options, ...rest }: Record<string, unknown> = isRecord(config)
-    ? omit(config, ["tsukumo"])
-    : {}
-  return {
-    ...rest,
-    options: {
-      ...(isRecord(options) ? options : {}),
-      animation: false,
-      responsive: false,
-      ...(devicePixelRatio === undefined ? {} : { devicePixelRatio }),
-    },
-  }
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value)
 }
 
 // プラグインは1度だけ登録し、色の並びはその都度読み直した最新の値で配る。

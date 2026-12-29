@@ -22,6 +22,15 @@ describe("chartConfigOf", () => {
   const integerScale = { scales: { y: { ticks: { precision: 0 } } } }
   const sizing = (maxBarThickness: number) => ({ datasets: { bar: { maxBarThickness } } })
   const title = { "tsukumo-axis-title": { text: "架空系列" } }
+  const horizontalOptions = (integerTicks: { readonly precision?: 0 }) => ({
+    indexAxis: "y",
+    scales: {
+      y: { ticks: { autoSkip: false } },
+      x: { ticks: { maxRotation: 0, ...integerTicks } },
+    },
+    ...sizing(20),
+    plugins: title,
+  })
   const direct = (mode: "arrow" | "slope" | "span") => ({
     "tsukumo-direct-label": { mode, names: ["架空の前", "架空の後"] },
   })
@@ -61,7 +70,10 @@ describe("chartConfigOf", () => {
         type: "bar",
         data: { labels, datasets: [{ label: "架空系列", data: [1, 2] }] },
         options: { plugins: title, ...integerScale, ...sizing(40) },
-        tsukumo: { height: 280 },
+        tsukumo: {
+          height: 280,
+          horizontal: { options: horizontalOptions({ precision: 0 }), height: 104 },
+        },
       },
     ],
     [
@@ -73,7 +85,7 @@ describe("chartConfigOf", () => {
         type: "bar",
         data: { labels, datasets: [{ label: "架空系列", data: [0.5, 2] }] },
         options: { plugins: title, ...sizing(40) },
-        tsukumo: { height: 280 },
+        tsukumo: { height: 280, horizontal: { options: horizontalOptions({}), height: 104 } },
       },
     ],
     [
@@ -84,15 +96,7 @@ describe("chartConfigOf", () => {
       {
         type: "bar",
         data: { labels, datasets: [{ label: "架空系列", data: [1, 2] }] },
-        options: {
-          indexAxis: "y",
-          scales: {
-            y: { ticks: { autoSkip: false } },
-            x: { ticks: { maxRotation: 0, precision: 0 } },
-          },
-          ...sizing(20),
-          plugins: title,
-        },
+        options: horizontalOptions({ precision: 0 }),
         tsukumo: { height: 104 },
       },
     ],
@@ -302,6 +306,12 @@ describe("chartConfigOf", () => {
     expect(heightOf(1, "架空系列0")).toHaveProperty("tsukumo.height", 240)
     expect(heightOf(2, "架空系列0")).toHaveProperty("tsukumo.height", 290)
     expect(heightOf(1, "どこにも無い名前")).toHaveProperty("tsukumo.height", 200)
+  })
+
+  it("項目が日付の縦棒は、横棒に替える設定を持たない", () => {
+    const dates = chartConfigOf(chartOf("bar", one, false, ["12/22", "12/23"]))
+
+    expect(dates).toHaveProperty("tsukumo", { height: 280 })
   })
 
   it("系列が2つの縦棒は高さを変えず、棒が使う割合を広げる", () => {
