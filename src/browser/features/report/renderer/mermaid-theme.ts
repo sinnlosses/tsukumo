@@ -9,6 +9,23 @@ export type FigureTheme = {
 }
 
 /**
+ * `sequenceDiagram` の間隔（px）。
+ * 図は器の幅と高さの上限の両方で縮むので、間隔を狭めるほど折り返しの行が増えて縦に伸び、字はかえって小さくなる。
+ * 登場者4人・矢印8本で、折り返しで増える行が合わせて4行までの図が、1440x900 のスライドで幅と高さのどちらでも 12px を下回らない組にしてある。
+ * `boxMargin` は渡さない（既定の 10 より詰めると、矢印の番号の丸が囲みの札と覚え書きに重なる）。
+ */
+export const SEQUENCE_SPACING = {
+  wrap: true,
+  width: 150,
+  height: 32,
+  actorMargin: 75,
+  wrapPadding: 4,
+  noteMargin: 4,
+  diagramMarginX: 10,
+  diagramMarginY: 2,
+} as const
+
+/**
  * 図の見た目をページの色のトークンから作る。
  * mermaid は渡さなかった色を他の色から `color-mix()` などで導くので、見える要素が参照する色は全部渡す（導いた色はトークンに戻らない）。
  * 名前を間違えた変数は mermaid が黙って捨てる。
