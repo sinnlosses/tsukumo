@@ -1,5 +1,5 @@
-import { cleanup, fireEvent } from "@testing-library/react"
-import { afterEach, beforeAll, describe, expect, it, vi } from "vitest"
+import { act, cleanup, fireEvent } from "@testing-library/react"
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest"
 
 import { loadMarkdown } from "../../../../../src/browser/features/report/markdown.tsx"
 import { PLAIN_LEAF_VALUE, renderDirectLeaf } from "../../../../fixture/direct-leaf-compare.tsx"
@@ -185,5 +185,45 @@ describe("region が無い前後の対を画素で比べた枠", () => {
     }
 
     expect(readPixels).not.toHaveBeenCalled()
+  })
+})
+
+async function failImage(root: ParentNode, name: string): Promise<void> {
+  const image = root.querySelector(`img[alt*="${name}"]`)
+  if (image === null) {
+    throw new Error(`画像が無い: ${name}`)
+  }
+  await act(async () => {
+    fireEvent.error(image)
+  })
+}
+
+describe("変わった場所の凡例", () => {
+  beforeEach(() => {
+    vi.stubGlobal("fetch", () => Promise.resolve(new Response(null, { status: 404 })))
+  })
+
+  afterEach(() => {
+    vi.unstubAllGlobals()
+  })
+
+  it("両側の画像が読めずに札になると、region があっても出ない", async () => {
+    const container = renderComparePair({ before: REGION, after: REGION })
+    expect(container.textContent).toContain("変わった場所")
+
+    await failImage(container, "前の画面")
+    await failImage(container, "後の画面")
+
+    expect(container.textContent).not.toContain("変わった場所")
+  })
+
+  it("後の側だけが札になると、図柄は枠の残る前の側の色になる", async () => {
+    const container = renderComparePair({ before: REGION, after: REGION })
+
+    await failImage(container, "後の画面")
+
+    expect(container.textContent).toContain("変わった場所")
+    const marks = [...container.querySelectorAll<HTMLElement>("span.region-frame-mark")]
+    expect(marks.map((mark) => mark.dataset["side"])).toEqual(["before"])
   })
 })

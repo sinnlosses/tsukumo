@@ -4,17 +4,27 @@
   display: block;
   line-height: 0;
 }
-.region-frame {
-  position: absolute;
+.region-frame,
+.region-frame-mark {
   box-sizing: border-box;
   border: 2px solid var(--region-frame-color);
   border-radius: var(--radius-md);
+}
+.region-frame {
+  position: absolute;
   box-shadow: 0 0 0 4px color-mix(in srgb, var(--region-frame-color) 13%, transparent);
   pointer-events: none;
 }
-.region-frame[data-side="before"] {
+/* 図の下の凡例の見本。 */
+.region-frame-mark {
+  width: 1.25rem;
+  height: 0.75rem;
+}
+.region-frame[data-side="before"],
+.region-frame-mark[data-side="before"] {
   --region-frame-color: color-mix(in srgb, var(--surface), var(--ink) 60%);
 }
-.region-frame[data-side="after"] {
+.region-frame[data-side="after"],
+.region-frame-mark[data-side="after"] {
   --region-frame-color: var(--chart-series-1);
 }

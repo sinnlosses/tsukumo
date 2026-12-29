@@ -87,4 +87,13 @@
       grid-area: auto;
     }
   }
+  /* 原寸の半分より小さくなる対は、器が広くても前を上・後を下に積む（`data-stacked`）。 */
+  & .report-captioned.report-compare-swap[data-view="side"][data-stacked] > .report-compare-figure {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  & .report-captioned.report-compare-swap[data-view="side"][data-stacked] .report-compare-arrow {
+    grid-area: auto;
+    justify-self: center;
+    rotate: 90deg;
+  }
 }

@@ -11,7 +11,10 @@ import type { A2uiReportComponent } from "../../../../shared/report/a2ui-report-
 import type { A2uiReportPart } from "../../../../shared/report/a2ui-report-outline.ts"
 import { formatImageRegion } from "../../../../shared/report/report-image.ts"
 import { fencedMarkdown } from "../../../../shared/report/report-inline-markdown.ts"
-import type { ReportImageSource } from "../../../domain/report/report-image-source.ts"
+import {
+  type ReportImageSource,
+  reportImageProps,
+} from "../../../domain/report/report-image-source.ts"
 import type { LeafValue } from "../../../domain/report/report-leaf-value.ts"
 import { comparisonImageAltOf } from "../domain/comparison-image-alt.ts"
 import { graphSource } from "../domain/graph-mermaid-source.ts"
@@ -30,7 +33,9 @@ import {
   SwapSideContext,
 } from "../markdown.tsx"
 import { CompareDiagramFrame } from "../renderer/compare-diagram-frame.tsx"
+import { CompareSwapContext } from "../renderer/compare-swap.tsx"
 import { FigureLegend, type FigureLegendEntry } from "../renderer/figure-legend-row.tsx"
+import { RegionFrameMark } from "../renderer/region-frame.tsx"
 import { GraphBrokenLineNote, GraphFigure, graphLegendEntriesOf } from "./graph-leaf.tsx"
 import { PairViewContext } from "./pair-view-context.ts"
 import { PairViewSwitch } from "./pair-view-switch.tsx"
@@ -94,6 +99,13 @@ export function CompareLeaf(props: {
       markChange: part.relation === "before-after",
       pairView: only ?? "side",
       paperSwitch: part.relation === "before-after" && pair.ownerId !== undefined,
+      stackSizes:
+        part.relation === "before-after"
+          ? {
+              before: reportImageProps(props.imageSource, before.path).size,
+              after: reportImageProps(props.imageSource, after.path).size,
+            }
+          : undefined,
     }
   const ownsSwitch = pair.ownerId === part.id
   // 画像の見比べは題があるときだけ見せ方の組を持つので、紙の切り替えをその組と同じ行に並べる
@@ -143,9 +155,57 @@ export function CompareLeaf(props: {
             />
           )}
         </CompareDiagramFrame>
-        <FigureLegend entries={legendEntries} />
+        <CompareLegend
+          entries={legendEntries}
+          framed={
+            part.relation === "before-after"
+              ? shown.filter((position) =>
+                  hasOwnFrame({ before, after }[position], props.imageSource),
+                )
+              : []
+          }
+          detectable={part.relation === "before-after" && shown.includes("after")}
+        />
       </FoldedLeafFrame>
     </>
+  )
+}
+
+/** 書き手が枠を渡していて、画像の `src` がある側か（札になる画像に枠は描かれない。読み込みの失敗は `CompareLegend` が除く）。 */
+function hasOwnFrame(content: CompareSide, imageSource: ReportImageSource): boolean {
+  return (
+    content.kind === "image" &&
+    content.region !== undefined &&
+    reportImageProps(imageSource, content.path).src !== undefined
+  )
+}
+
+/** 画素を比べて見つけた枠は `CompareSwap` が持つので、その内側に置く。 */
+function CompareLegend(props: {
+  readonly entries: readonly FigureLegendEntry[]
+  readonly framed: readonly SidePosition[]
+  /** 画素を比べて見つけた枠が見える並びか。 */
+  readonly detectable: boolean
+}): ReactElement {
+  const { detected, missingSides } = use(CompareSwapContext)
+  const found = props.detectable && detected.kind === "region"
+  const framed = props.framed.filter((position) => !missingSides.includes(position))
+  const side = found || framed.includes("after") ? "after" : framed[0]
+  return (
+    <FigureLegend
+      entries={
+        side === undefined
+          ? props.entries
+          : [
+              ...props.entries,
+              {
+                key: `region:${side}`,
+                mark: <RegionFrameMark side={side} />,
+                label: "変わった場所",
+              },
+            ]
+      }
+    />
   )
 }
 

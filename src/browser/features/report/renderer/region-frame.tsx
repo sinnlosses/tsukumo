@@ -16,6 +16,10 @@ type RegionFramedProps = {
   readonly hostClassName?: string
 }
 
+export function RegionFrameMark(props: { readonly side: RegionFrameSide }): ReactElement {
+  return <span aria-hidden="true" className={styles["region-frame-mark"]} data-side={props.side} />
+}
+
 export function RegionFramed(props: RegionFramedProps): ReactElement {
   const { left, top, width, height } = props.region
   return (

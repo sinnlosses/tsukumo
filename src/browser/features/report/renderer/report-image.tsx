@@ -135,7 +135,7 @@ export function ReportImage(props: ReportImageProps): ReactElement {
         className={clsx(styles["report-image-missing"], pending && styles["report-image-pending"])}
         ref={(element) => {
           if (element !== null) {
-            reportMissing()
+            reportMissing(side)
           }
         }}
       >

@@ -15,7 +15,13 @@ import type { ImageRegion } from "../../../../shared/report/report-image.ts"
 import { Button } from "../../../components/ui/button/button.tsx"
 import { Slider } from "../../../components/ui/slider/slider.tsx"
 import { useTabStopGroup } from "../../../domain/use-tab-stop-group.ts"
+import { useResizeObservedRef } from "../../../hooks/use-observed-ref.ts"
 import type { ChangedRegion } from "../domain/changed-region.ts"
+import {
+  type NaturalSize,
+  type NaturalSizes,
+  stacksComparedImages,
+} from "../domain/compare-stack.ts"
 import { reportExportMark } from "../report-export-copy.ts"
 import { compareLoadedImages } from "./compare-loaded-image.ts"
 import { type CompareView, loadCompareView, saveCompareView } from "./compare-view.ts"
@@ -24,8 +30,6 @@ import { FigureCaptionScope, useCaptionedScope } from "./figure-caption.tsx"
 import styles from "./report-notation.module.css"
 
 export type SwapSide = CompareZoomSide
-
-type NaturalSize = { readonly width: number; readonly height: number }
 
 const OVERLAY_RATIO_TOLERANCE = 0.01
 
@@ -46,7 +50,8 @@ type ImageZoomTarget =
  * 画像がどちらの側かは {@link SwapSideContext} が言い、無ければ `alt` の先頭の字（前の画面・後の画面）で決める。塊の外では何もせず、拡大は画像ごと。
  */
 type CompareSwapContextValue = {
-  readonly reportMissing: () => void
+  readonly reportMissing: (side: SwapSide) => void
+  readonly missingSides: readonly SwapSide[]
   readonly reportImage: (thumb: CompareZoomImage) => void
   readonly reportSize: (side: SwapSide, size: NaturalSize) => void
   readonly reportLoaded: (side: SwapSide, element: HTMLImageElement, hasRegion: boolean) => void
@@ -57,6 +62,7 @@ type CompareSwapContextValue = {
 
 export const CompareSwapContext = createContext<CompareSwapContextValue>({
   reportMissing: () => undefined,
+  missingSides: [],
   reportImage: () => undefined,
   reportSize: () => undefined,
   reportLoaded: () => undefined,
@@ -84,6 +90,8 @@ export type SwapSettings = {
   readonly pairView: "side" | "after" | "before"
   /** 紙の見せ方の切り替えが付いた紙の中の対か。真のとき群は「切り替え」「重ねる」だけで、「並べる」は紙の切り替えが担う。 */
   readonly paperSwitch: boolean
+  /** 「並べる」で縦に積むかを決める前後の対が持つ、読み込み前に分かっている原寸。対等な2つは持たない（積まない）。 */
+  readonly stackSizes?: NaturalSizes
 }
 
 const SWAP_VIEW_LABEL = {
@@ -112,7 +120,8 @@ type CompareSwapProps = {
 export function CompareSwap(props: CompareSwapProps): ReactElement {
   const [chosen, setChosen] = useState<CompareView>(loadCompareView)
   const [shown, setShown] = useState<SwapSide>("before")
-  const [missing, setMissing] = useState(false)
+  const [missingSides, setMissingSides] = useState<readonly SwapSide[]>([])
+  const missing = missingSides.length > 0
   const [thumbs, setThumbs] = useState<readonly CompareZoomImage[]>([])
   const [sizes, setSizes] = useState<Partial<Record<SwapSide, NaturalSize>>>({})
   const [position, setPosition] = useState(OVERLAY_START_POSITION)
@@ -127,6 +136,20 @@ export function CompareSwap(props: CompareSwapProps): ReactElement {
   const pairOnly = props.settings.pairView !== "side"
   const view = pairOnly || (chosen === "overlay" && !overlayable) ? "side" : chosen
   const switches = view === "switch" && !missing
+  const [width, setWidth] = useState(0)
+  const measureRef = useResizeObservedRef<HTMLDivElement>(
+    (element) => {
+      rootRef.current = element
+      setWidth(element.clientWidth)
+    },
+    () => undefined,
+  )
+  const { stackSizes } = props.settings
+  const stacked =
+    stackSizes !== undefined &&
+    !missing &&
+    !pairOnly &&
+    stacksComparedImages({ ...stackSizes, ...sizes }, width)
   const viewChoices = SWAP_VIEWS.filter(
     (choice) =>
       (choice !== "overlay" || overlayable) && (choice !== "side" || !props.settings.paperSwitch),
@@ -187,7 +210,9 @@ export function CompareSwap(props: CompareSwapProps): ReactElement {
   return (
     <CompareSwapContext
       value={{
-        reportMissing: () => setMissing(true),
+        reportMissing: (side) =>
+          setMissingSides((current) => (current.includes(side) ? current : [...current, side])),
+        missingSides,
         reportImage: (thumb) => setThumbs((current) => withThumb(current, thumb)),
         reportSize: (side, size) => setSizes((current) => ({ ...current, [side]: size })),
         reportLoaded,
@@ -196,13 +221,14 @@ export function CompareSwap(props: CompareSwapProps): ReactElement {
       }}
     >
       <div
-        ref={rootRef}
+        ref={measureRef}
         className={props.className}
         role="figure"
         aria-labelledby={captionId}
         data-view={missing ? "side" : view}
         data-pair-view={pairOnly ? props.settings.pairView : undefined}
         data-shown={shown}
+        data-stacked={stacked ? "" : undefined}
         style={{ "--overlay-position": `${String(position)}%` }}
         onKeyDown={toggleShown}
       >
