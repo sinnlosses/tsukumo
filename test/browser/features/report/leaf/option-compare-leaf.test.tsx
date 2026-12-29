@@ -125,6 +125,26 @@ describe("OptionCompare の部品", () => {
     expect(decided.groups.map((group) => toneOf(group))).toEqual(["emphasis", "neutral"])
   })
 
+  it("印は案の名前と要旨より前に置き、印の無い案は名前から始まる", () => {
+    const { groups } = drawn([
+      option("架空の案A", { verdict: "recommend" }),
+      option("架空の案B"),
+      option("架空の案C", { summary: "" }),
+    ])
+
+    expect(
+      groups.map((group) =>
+        [...(group.firstElementChild?.firstElementChild?.children ?? [])].map(
+          (line) => line.textContent,
+        ),
+      ),
+    ).toEqual([
+      ["おすすめ", "架空の案A", "架空の案Aの要旨"],
+      ["架空の案B", "架空の案Bの要旨"],
+      ["架空の案C"],
+    ])
+  })
+
   it("状態つきの値は図柄が状態の語を名前に持ち、文だけの値には図柄が無い", () => {
     const { groups } = drawn(THREE_OPTIONS)
 

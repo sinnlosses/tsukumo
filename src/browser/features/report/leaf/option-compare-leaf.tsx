@@ -29,6 +29,9 @@ type OptionCell = { readonly criterion: string; readonly value: CriterionValue }
 
 const UNRECORDED_VALUE = "評価の記録なし"
 
+/** 横並びで案の見出しが取る行の数（札・名前・要旨）。`option-compare-intro` の `span` と同じ数にする。 */
+const INTRO_ROW_COUNT = 3
+
 export function OptionCompareLeaf(props: {
   readonly part: A2uiReportPart<"OptionCompare">
   readonly value: LeafValue
@@ -36,7 +39,7 @@ export function OptionCompareLeaf(props: {
 }): ReactElement {
   const { part, value, imageSource } = props
   const hasPictures = part.options.some((option) => option.picture !== "")
-  const rowCount = (hasPictures ? 1 : 0) + 1 + part.criteria.length
+  const rowCount = (hasPictures ? 1 : 0) + INTRO_ROW_COUNT + part.criteria.length
   return (
     <FoldedLeafFrame value={value} title={part.title} fit={false} fold={part.fold} swap={false}>
       <div className={styles["option-compare"]} data-option-compare={String(part.options.length)}>
@@ -46,8 +49,12 @@ export function OptionCompareLeaf(props: {
         >
           <div className={styles["option-compare-heads"]} aria-hidden="true">
             {hasPictures && <div />}
-            <div className={styles["option-compare-head"]}>
-              {!hasPictures && <HeadText text="案" />}
+            <div className={clsx(styles["option-compare-head"], styles["option-compare-intro"])}>
+              {!hasPictures && (
+                <div className={styles["option-compare-name"]}>
+                  <HeadText text="案" />
+                </div>
+              )}
             </div>
             {part.criteria.map((criterion, row) => (
               <div key={`${String(row)}:${criterion.name}`}>
@@ -102,24 +109,30 @@ function OptionColumn(props: {
           )}
         </div>
       )}
-      <div className={styles["option-compare-cell"]}>
+      <div className={clsx(styles["option-compare-cell"], styles["option-compare-intro"])}>
+        {(option.verdict === "recommend" || option.verdict === "adopt") && (
+          <div className={styles["option-compare-verdict"]}>
+            <ChoiceBadge choice={option.verdict} />
+          </div>
+        )}
+        {option.verdict === "reject" && (
+          <div className={styles["option-compare-verdict"]}>
+            <Badge tone="neutral" className="">
+              不採用
+            </Badge>
+          </div>
+        )}
         <div className={styles["option-compare-name"]}>
           <Text element="span" size="inherit" tone={tone} weight="bold" className="">
             <InlineCodeText text={option.name} />
           </Text>
-          {(option.verdict === "recommend" || option.verdict === "adopt") && (
-            <ChoiceBadge choice={option.verdict} />
-          )}
-          {option.verdict === "reject" && (
-            <Badge tone="neutral" className="">
-              不採用
-            </Badge>
-          )}
         </div>
         {option.summary !== "" && (
-          <Text element="span" size="inherit" tone="ink-quiet" weight="inherit" className="">
-            <InlineCodeText text={option.summary} />
-          </Text>
+          <div className={styles["option-compare-summary"]}>
+            <Text element="span" size="inherit" tone="ink-quiet" weight="inherit" className="">
+              <InlineCodeText text={option.summary} />
+            </Text>
+          </div>
         )}
       </div>
       {props.cells.map((cell, row) => (
