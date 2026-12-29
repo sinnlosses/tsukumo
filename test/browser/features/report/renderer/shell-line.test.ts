@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest"
 
 import {
+  shellCommands,
   shellCommandText,
   shellLineKinds,
 } from "../../../../../src/browser/features/report/renderer/shell-line.ts"
@@ -43,5 +44,27 @@ describe("shellCommandText", () => {
     expect(kinds === undefined ? "" : shellCommandText(source, kinds)).toBe(
       "pnpm run \\\n  check\npwd",
     )
+  })
+})
+
+describe("shellCommands", () => {
+  it("`$ ` のある塊は `$ ` の行から切り、続きの行をまとめ、出力を含めない", () => {
+    expect(shellCommands("bash", "$ pnpm run \\\n  check\nok\n$ pwd\n/tmp")).toEqual([
+      { firstLine: 1, lastLine: 2, text: "pnpm run \\\n  check" },
+      { firstLine: 4, lastLine: 4, text: "pwd" },
+    ])
+  })
+
+  it("`$ ` の無い塊は、空の行とコメントの行のほかを1つずつ切り、続きの行をまとめる", () => {
+    expect(
+      shellCommands("sh", "# 架空の準備\npnpm install\n\npnpm run \\\n  build \\\n  --watch"),
+    ).toEqual([
+      { firstLine: 2, lastLine: 2, text: "pnpm install" },
+      { firstLine: 4, lastLine: 6, text: "pnpm run \\\n  build \\\n  --watch" },
+    ])
+  })
+
+  it("shell でない言語は切らない", () => {
+    expect(shellCommands("ts", "$ ls\npwd")).toEqual([])
   })
 })

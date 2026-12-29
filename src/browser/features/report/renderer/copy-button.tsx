@@ -1,4 +1,4 @@
-// フェンス付きコードブロックの `text`（全文。shell の塊はコマンドだけ）をクリップボードへ写すボタン。
+// フェンス付きコードブロックの `text`（全文。shell の塊はコマンドだけ、行のボタンはその1つのコマンドだけ）をクリップボードへ写すボタン。
 // HTML に書き出すときは落とす印を付ける。
 
 import type { ReactElement } from "react"
@@ -7,10 +7,13 @@ import { CopyIconButton } from "../../../components/ui/copy-icon-button/copy-ico
 import { reportExportMark } from "../report-export-copy.ts"
 import styles from "./report-notation.module.css"
 
-export function CopyButton(props: { readonly text: string }): ReactElement {
+export function CopyButton(props: {
+  readonly text: string
+  readonly label?: string
+}): ReactElement {
   return (
     <span {...reportExportMark.drop} className={styles["report-export-drop"]}>
-      <CopyIconButton text={props.text} />
+      <CopyIconButton text={props.text} label={props.label} />
     </span>
   )
 }

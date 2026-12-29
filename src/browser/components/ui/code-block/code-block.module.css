@@ -56,3 +56,33 @@
 .code-block [data-line-label] > * {
   grid-row: 2;
 }
+
+/* コードの字と行の操作を同じ枠に重ねる。片方だけを置くと、もう片方が自動の配置で次の段に落ち、行の高さが倍になる。
+   `:where` で弱め、説明のある行を2段目に送る上の規則を勝たせる。 */
+.code-block :where([data-line]:has(> .line-action)) > * {
+  grid-area: 1 / 2;
+}
+
+/* 行の操作。ボタンは行より高いので、高さ 0 の箱から上下にはみ出させて行の高さを変えない。行を横に送っても右端に残す。 */
+.line-action {
+  position: sticky;
+  right: 0;
+  display: flex;
+  place-self: center end;
+  align-items: center;
+  height: 0;
+  opacity: 0;
+  pointer-events: none;
+  user-select: none;
+}
+
+.line-action[data-shown="true"],
+.line-action:has(:focus-visible) {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+/* 長い行の字の上に重なるので、地を持たせる。 */
+.line-action button {
+  background-color: var(--surface);
+}
