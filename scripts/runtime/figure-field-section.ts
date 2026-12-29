@@ -2,14 +2,14 @@
 // 全レポートと task の最終レポートで1つずつ数える。
 
 import {
-  PLACED_FIGURE_KINDS,
+  LEAD_FIGURE_KINDS,
   REPORT_FIGURE_NONE_REASONS,
 } from "../../src/shared/report/a2ui-report-catalog.ts"
 import { table } from "./count-table.ts"
 import type { UsageRecord } from "./report-usage-row.ts"
 
 /** `figure` の表に出す種類。0件でも出す。 */
-const FIGURE_KINDS: readonly string[] = [...PLACED_FIGURE_KINDS, "none"]
+const FIGURE_KINDS: readonly string[] = [...LEAD_FIGURE_KINDS, "none"]
 
 /** `figure` を省いた回・記録前の行・形の崩れ（記録から区別できない）。 */
 const UNRECORDED_REASON = "unrecorded"

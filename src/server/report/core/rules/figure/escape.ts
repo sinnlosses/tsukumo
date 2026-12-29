@@ -117,6 +117,7 @@ const ESCAPE_WORDINGS = {
     place: "1枚目のスライドの `visual` に図を置く（図を置いたスライドを1枚目へ移してもよい）",
     fixes: {
       ...MATERIAL_FIXES,
+      "number-table": `2つの軸で数が並ぶ表（曜日×時間帯など）は、\`heat\` を付けて1枚目のスライドの \`visual\` に置けば図とみなす。ほかの${MATERIAL_FIXES["number-table"]}`,
       shape:
         "流れ・前後を描く部品は、その部品をそのまま1枚目のスライドの `visual` へ移す（ほかのスライドには置かない）",
     },

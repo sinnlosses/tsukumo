@@ -47,6 +47,7 @@ export function slideVisualDescription(preference: FigurePreference): string {
   }
   return (
     `${head}利用者は図を主に読む設定。次のどれかがあれば1枚目の visual に${FIGURE_PARTS_TEXT}を置く: ${FIGURE_CONDITIONS_TEXT}。${notFigure}` +
+    "ただし2つの軸で数が並ぶ表（曜日×時間帯など）は、heat を付けて1枚目の visual に置けば図とみなす。" +
     `図にできる材料（${String(MIN_FIGURE_TABLE_ROWS)}行以上の表・${String(MIN_FIGURE_STEPS)}項目以上の番号つきの手順・流れや前後の部品・${String(MIN_FIGURE_PROSE_CHARS)}字以上の文）を図にせずスライドに置き、1枚目の visual に図が無いと差し戻す。` +
     "図を先に決定し、表と文は図に載らない細部だけにする。"
   )

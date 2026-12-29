@@ -4,7 +4,7 @@
 import { z } from "zod"
 
 import {
-  PLACED_FIGURE_KINDS,
+  LEAD_FIGURE_KINDS,
   REPORT_FIGURE_NONE_REASONS,
 } from "../../../../shared/report/a2ui-report-catalog.ts"
 import { REPORT_ARGUMENT_FIELDS } from "../../../../shared/report/report-argument-size.ts"
@@ -23,7 +23,7 @@ import { REPORT_PATTERNS } from "./report-pattern.ts"
  * 欄を足したら版を上げ、集計は `MIN_FORMAT_VERSION` より古い行を読まない。
  * 集計は版で分母を切らず、欄を記録した行を分母にする。
  */
-export const REPORT_USAGE_FORMAT_VERSION = 42 satisfies number
+export const REPORT_USAGE_FORMAT_VERSION = 43 satisfies number
 
 /** どの駆動で起こしたプロセスの行か（版19から）。`fake` は疑似セッションで、集計は既定で除く。 */
 const reportUsageDriverSchema = z.enum(["sdk", "fake"])
@@ -84,7 +84,7 @@ const reportShapeTagUsageSchema = z
 
 export type ReportShapeTagUsage = z.infer<typeof reportShapeTagUsageSchema>
 
-const figureKindFields = { figureKind: z.literal(PLACED_FIGURE_KINDS) }
+const figureKindFields = { figureKind: z.literal(LEAD_FIGURE_KINDS) }
 
 const noneFigureFields = {
   figureKind: z.literal("none"),
