@@ -11,12 +11,13 @@ import {
   type ReactComponentImplementation,
 } from "@a2ui/react/v0_9"
 import { Catalog, MessageProcessor } from "@a2ui/web_core/v0_9"
-import { type ReactElement, useId, useState } from "react"
+import { type ReactElement, use, useId, useState } from "react"
 
 import type { A2uiReportComponent } from "../../../shared/report/a2ui-report-catalog.ts"
 import {
   A2UI_ROOT_ID,
   type A2uiReportPart,
+  a2uiLeafIds,
   a2uiPartsById,
   a2uiSlideRuns,
 } from "../../../shared/report/a2ui-report-outline.ts"
@@ -67,6 +68,7 @@ import {
   TermNoteScope,
 } from "./leaf/term-note-scope.tsx"
 import { arrangedBlockClassNames } from "./markdown.tsx"
+import { OpenedFoldIdContext, StartsOpenContext } from "./renderer/opened-fold-context.ts"
 import { ReportFold } from "./renderer/report-fold.tsx"
 import notationStyles from "./renderer/report-notation.module.css"
 import { reportExportMark } from "./report-export-copy.ts"
@@ -303,9 +305,11 @@ function SlideContent(props: {
       {props.proof !== undefined && <SectionProof section={props.proof} />}
       {foldedIds.length > 0 && (
         <ReportFold trigger={SLIDE_FOLD_TRIGGER} defaultOpen={false}>
-          {foldedIds.map((id) => (
-            <PartBody key={`part:${id}`} id={id} />
-          ))}
+          <OpenedFoldIdContext value={firstFoldId(foldedIds, report.parts)}>
+            {foldedIds.map((id) => (
+              <PartBody key={`part:${id}`} id={id} />
+            ))}
+          </OpenedFoldIdContext>
         </ReportFold>
       )}
       {folded.some((slot) => slot.kind === "pending") && (
@@ -316,6 +320,17 @@ function SlideContent(props: {
 }
 
 const SLIDE_FOLD_TRIGGER = "詳しく"
+
+/** 並びの先の内容部品のうち、`fold` を持つ最初の1つの ID。 */
+function firstFoldId(
+  ids: readonly string[],
+  parts: ReadonlyMap<string, A2uiReportComponent>,
+): string | undefined {
+  return a2uiLeafIds(ids, parts).find((id) => {
+    const part = parts.get(id)
+    return part !== undefined && "fold" in part && part.fold.trim() !== ""
+  })
+}
 
 /**
  * ID の並びを描く。`lead`（見出しの行）は欄の描画と同じ手で先頭に描く。
@@ -361,10 +376,15 @@ function PartView(props: { readonly id: string }): ReactElement {
 /** `Markdown` の内容部品は書き手の Markdown を欄と同じ描画に通し、ほかの部品は配置の部品か直接描く内容部品として描く。 */
 function PartBody(props: { readonly id: string }): ReactElement {
   const report = useReport()
-  return report.parts.get(props.id)?.component === "Markdown" ? (
-    <RegionChunks markdown={report.view.markdownLeaves[props.id] ?? ""} />
-  ) : (
-    <LayoutPart id={props.id} />
+  const openedFoldId = use(OpenedFoldIdContext)
+  return (
+    <StartsOpenContext value={openedFoldId === props.id}>
+      {report.parts.get(props.id)?.component === "Markdown" ? (
+        <RegionChunks markdown={report.view.markdownLeaves[props.id] ?? ""} />
+      ) : (
+        <LayoutPart id={props.id} />
+      )}
+    </StartsOpenContext>
   )
 }
 
