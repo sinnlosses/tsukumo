@@ -95,6 +95,7 @@
     "report-matrix",
     "report-before-after",
     "report-before-after-overlay",
+    "report-before-after-graph",
     "report-image",
     "request-attachments",
     "chat-attachments",

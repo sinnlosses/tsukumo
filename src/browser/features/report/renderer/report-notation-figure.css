@@ -47,6 +47,14 @@
       grid-template-columns: minmax(0, 1fr);
     }
   }
+  /* 横に並べると図の字が下限を下回る前後は、器が広くても前を上・後を下に積む（`data-stacked`）。 */
+  & .report-compare-figure[data-stacked] {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  & .report-compare-figure[data-stacked] .report-compare-arrow {
+    justify-self: center;
+    rotate: 90deg;
+  }
   & .report-compare-figure-side {
     min-width: 0;
     padding: var(--space-sm) var(--space-md);

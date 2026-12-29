@@ -48,7 +48,7 @@ export function fitCompareDiagrams(frame: HTMLElement): void {
   for (const node of nodes) {
     node.querySelector("svg")?.style.removeProperty("width")
   }
-  const textPx = Math.min(...nodes.map(diagramTextPx))
+  const textPx = chooseStacking(frame, nodes)
   // 図が無い・まだ配置されていない（畳んだ中など）は測れない。
   if (!Number.isFinite(textPx)) {
     return
@@ -73,6 +73,27 @@ export function diagramTextPx(node: HTMLPreElement): number {
   return box !== undefined && naturalWidth > 0 && box.width > 0 && box.height > 0
     ? SVG_TEXT_PX * Math.min(box.width / naturalWidth, box.height / naturalHeight)
     : Infinity
+}
+
+/**
+ * 横に並べると字が下限を下回る前後は、縦に積んで字が大きくなるときだけ積む（`data-stacked`）。戻り値は選んだ並びで最も小さい字。
+ */
+function chooseStacking(frame: HTMLElement, nodes: readonly HTMLPreElement[]): number {
+  delete frame.dataset["stacked"]
+  const sideBySide = Math.min(...nodes.map(diagramTextPx))
+  if (
+    isReadableTextPx(sideBySide) ||
+    frame.classList.contains(styles["report-compare-versus"] ?? "")
+  ) {
+    return sideBySide
+  }
+  frame.dataset["stacked"] = ""
+  const stacked = Math.min(...nodes.map(diagramTextPx))
+  if (stacked > sideBySide) {
+    return stacked
+  }
+  delete frame.dataset["stacked"]
+  return sideBySide
 }
 
 /** 題と凡例が図の幅の中で中央に並ぶよう、`<pre>` を描いた図の幅に縮める（`svg` の幅は百分率で、包みが図の幅を知れない）。 */

@@ -1,0 +1,150 @@
+{
+  "name": "report-before-after-graph",
+  "steps": [
+    {
+      "afterMs": 0,
+      "event": {
+        "kind": "request",
+        "text": "構造の前後の図の並び方を確かめたい（架空の依頼）",
+        "images": [],
+        "documents": []
+      }
+    },
+    {
+      "afterMs": 300,
+      "event": {
+        "kind": "speech",
+        "text": "構造の前後を図で書くね。",
+        "expression": "default"
+      }
+    },
+    {
+      "afterMs": 1500,
+      "event": {
+        "kind": "report",
+        "toolUseId": "fake-report-before-after-graph-1",
+        "components": [
+          {
+            "id": "root",
+            "component": "Report",
+            "conclusion": ["架空の結論: 呼び出しの流れに確認の箱を挟んだ。"],
+            "favor": "",
+            "closing": {
+              "text": "書けたよ！",
+              "expression": "proud"
+            },
+            "children": ["section-1", "section-2", "section-3"]
+          },
+          {
+            "id": "section-1",
+            "component": "Section",
+            "heading": "箱が6つある前後",
+            "children": ["section-1-1"]
+          },
+          {
+            "id": "section-1-1",
+            "component": "Compare",
+            "title": "架空の注文の流れの前後",
+            "relation": "before-after",
+            "sides": [
+              {
+                "kind": "graph",
+                "direction": "LR",
+                "source": "架空の注文の受付 -> 架空の在庫の確認\n架空の在庫の確認 -> 架空の支払いの処理\n架空の支払いの処理 -> 架空の出荷の手配\n架空の出荷の手配 -> 架空の配送の追跡\n架空の配送の追跡 -> 架空の完了の通知",
+                "legend": [],
+                "heading": ""
+              },
+              {
+                "kind": "graph",
+                "direction": "LR",
+                "source": "架空の注文の受付 -> 架空の支払いの処理\n架空の支払いの処理 -> 架空の在庫の確認\n架空の在庫の確認 -> 架空の出荷の手配\n架空の出荷の手配 -> 架空の配送の追跡\n架空の配送の追跡 -> 架空の完了の通知",
+                "legend": [],
+                "heading": ""
+              }
+            ],
+            "fold": "",
+            "aside": ""
+          },
+          {
+            "id": "section-3",
+            "component": "Section",
+            "heading": "箱が3つの前後",
+            "children": ["section-3-1"]
+          },
+          {
+            "id": "section-3-1",
+            "component": "Compare",
+            "title": "架空の保存の流れの前後",
+            "relation": "before-after",
+            "sides": [
+              {
+                "kind": "graph",
+                "direction": "LR",
+                "source": "架空の画面 -> 架空の窓口\n架空の窓口 -> 架空の保存先",
+                "legend": [],
+                "heading": ""
+              },
+              {
+                "kind": "graph",
+                "direction": "LR",
+                "source": "架空の画面 -> 架空の検査\n架空の検査 -> 架空の保存先",
+                "legend": [],
+                "heading": ""
+              }
+            ],
+            "fold": "",
+            "aside": ""
+          },
+          {
+            "id": "section-2",
+            "component": "Section",
+            "heading": "箱が2つの前後",
+            "children": ["section-2-1"]
+          },
+          {
+            "id": "section-2-1",
+            "component": "Compare",
+            "title": "架空の呼び出し先の前後",
+            "relation": "before-after",
+            "sides": [
+              {
+                "kind": "graph",
+                "direction": "TD",
+                "source": "架空の画面 -> 架空の古い窓口",
+                "legend": [],
+                "heading": ""
+              },
+              {
+                "kind": "graph",
+                "direction": "TD",
+                "source": "架空の画面 -> 架空の新窓口",
+                "legend": [],
+                "heading": ""
+              }
+            ],
+            "fold": "",
+            "aside": ""
+          }
+        ]
+      }
+    },
+    {
+      "afterMs": 1550,
+      "event": {
+        "kind": "tool-finished",
+        "toolUseId": "fake-report-before-after-graph-1",
+        "content": "ok",
+        "isError": false
+      }
+    },
+    {
+      "afterMs": 2300,
+      "event": {
+        "kind": "turn-finished",
+        "outcome": {
+          "kind": "completed"
+        }
+      }
+    }
+  ]
+}
