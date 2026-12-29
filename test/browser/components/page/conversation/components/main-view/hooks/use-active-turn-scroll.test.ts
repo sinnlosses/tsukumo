@@ -159,7 +159,7 @@ describe("useActiveTurnScroll", () => {
     expect(scrollBy).toHaveBeenCalledExactlyOnceWith(TO_START)
   })
 
-  it("働くあいだのカードが閉じてレポートに替わるときは、覚えがあっても先頭から見せる", () => {
+  it("同じやり取りが閉じてレポートに替わるときは、覚えがあっても動かさない", () => {
     useReadingPosition
       .getState()
       .remember(useSession.getState().generation, 1, { headingIndex: 1, offsetPx: -40 })
@@ -168,7 +168,7 @@ describe("useActiveTurnScroll", () => {
 
     view.move(report(1), [120, 900])
 
-    expect(scrollBy).toHaveBeenCalledExactlyOnceWith(TO_START)
+    expect(scrollBy).not.toHaveBeenCalled()
   })
 
   it("同じやり取りを指す別の値で描き直しても、先頭へ戻さず覚えも動かさない", () => {

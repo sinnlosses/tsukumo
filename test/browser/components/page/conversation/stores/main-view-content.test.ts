@@ -79,6 +79,31 @@ describe("useMainViewContent", () => {
     expect(content()).toMatchObject({ kind: "report", arrived: false })
   })
 
+  it("閉じたら直前の姿を保ち、手放すとレポートだけが残る", () => {
+    putSession(INITIAL_SESSION_STATE)
+    send()
+    const working = useSession.getState().state
+    finish()
+    expect(content()).toMatchObject({ kind: "report", before: working })
+
+    receive({ kind: "turn-resumed" })
+    expect(content()).toMatchObject({ before: working })
+
+    act(() => {
+      useMainViewContent.getState().releaseBefore()
+    })
+    expect(content()).toEqual({ kind: "report", exchange: 1, arrived: true })
+  })
+
+  it("直前の姿を手放す前に次の依頼を送ると、姿ごと働くあいだの中身に替わる", () => {
+    putSession(INITIAL_SESSION_STATE)
+    send()
+    finish()
+    send("架空の次の依頼")
+
+    expect(content()).toEqual({ kind: "work", exchange: 2 })
+  })
+
   it("/clear で記録が空になると始め方の一覧へ戻る", () => {
     putSession(INITIAL_SESSION_STATE)
     send()

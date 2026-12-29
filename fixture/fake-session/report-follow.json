@@ -1,0 +1,530 @@
+{
+  "name": "report-follow",
+  "steps": [
+    {
+      "afterMs": 0,
+      "event": {
+        "kind": "request",
+        "text": "架空の灯りの数を調べて、増えた理由をまとめて",
+        "images": [],
+        "documents": []
+      }
+    },
+    {
+      "afterMs": 200,
+      "event": { "kind": "speech", "text": "架空の記録から見てくるね。", "expression": "default" }
+    },
+    {
+      "afterMs": 300,
+      "event": {
+        "kind": "report",
+        "toolUseId": "fake-follow-interim",
+        "components": [
+          {
+            "id": "root",
+            "component": "Report",
+            "conclusion": ["架空の途中の結論: 灯りは東の町で増えた。"],
+            "children": ["i1", "i2"]
+          },
+          {
+            "id": "i1",
+            "component": "Section",
+            "heading": "架空の記録の見つけ方",
+            "children": ["i1t"]
+          },
+          {
+            "id": "i1t",
+            "component": "Table",
+            "rest": "",
+            "legend": [],
+            "fold": "",
+            "aside": "",
+            "title": "架空の記録の置き場",
+            "columns": ["架空の町", "架空の記録"],
+            "rows": [
+              ["東の町", "灯りの帳面"],
+              ["西の町", "見回りの控え"],
+              ["北の町", "油の受け取り"],
+              ["南の町", "窓の数え書き"]
+            ]
+          },
+          {
+            "id": "i2",
+            "component": "Section",
+            "heading": "架空の途中の見立て",
+            "children": ["i2p"]
+          },
+          {
+            "id": "i2p",
+            "component": "Paragraph",
+            "fold": "",
+            "aside": "",
+            "text": "架空の東の町だけが、秋から冬にかけて増え続けている。ほかの町は横ばいで、増えた理由はまだ分からない。"
+          }
+        ]
+      }
+    },
+    {
+      "afterMs": 350,
+      "event": {
+        "kind": "tool-finished",
+        "toolUseId": "fake-follow-interim",
+        "content": "ok",
+        "isError": false
+      }
+    },
+    {
+      "afterMs": 400,
+      "event": {
+        "kind": "speech",
+        "text": "東の町が気になるから、もう少し見るね。",
+        "expression": "thinking"
+      }
+    },
+    {
+      "afterMs": 5000,
+      "event": { "kind": "report-drafting", "toolUseId": "fake-follow-final" }
+    },
+    {
+      "afterMs": 5120,
+      "event": {
+        "kind": "report-draft-component",
+        "toolUseId": "fake-follow-final",
+        "component": {
+          "id": "root",
+          "component": "Report",
+          "conclusion": ["架空の結論: 東の町の灯りは、冬の夜市の始まりで3倍に増えた。"],
+          "figure": "f",
+          "children": ["s1", "s2", "s3", "s4", "s5"]
+        }
+      }
+    },
+    {
+      "afterMs": 5240,
+      "event": {
+        "kind": "report-draft-component",
+        "toolUseId": "fake-follow-final",
+        "component": {
+          "id": "s1",
+          "component": "Section",
+          "heading": "架空の町ごとの数",
+          "children": ["p1", "t1"]
+        }
+      }
+    },
+    {
+      "afterMs": 5360,
+      "event": {
+        "kind": "report-draft-component",
+        "toolUseId": "fake-follow-final",
+        "component": {
+          "id": "p1",
+          "component": "Paragraph",
+          "fold": "",
+          "aside": "",
+          "text": "架空の5か月の数を町ごとに並べた。東の町だけが月を追うごとに増えている。"
+        }
+      }
+    },
+    {
+      "afterMs": 5480,
+      "event": {
+        "kind": "report-draft-component",
+        "toolUseId": "fake-follow-final",
+        "component": {
+          "id": "t1",
+          "component": "Table",
+          "rest": "",
+          "legend": [],
+          "fold": "",
+          "aside": "",
+          "title": "架空の灯りの数（個）",
+          "columns": ["架空の町", "9月", "11月", "1月"],
+          "rows": [
+            ["東の町", "120", "240", "360"],
+            ["西の町", "200", "205", "220"],
+            ["北の町", "90", "95", "92"],
+            ["南の町", "140", "138", "141"]
+          ]
+        }
+      }
+    },
+    {
+      "afterMs": 5600,
+      "event": {
+        "kind": "report-draft-component",
+        "toolUseId": "fake-follow-final",
+        "component": {
+          "id": "f",
+          "component": "Chart",
+          "horizontal": false,
+          "emphasis": [],
+          "fold": "",
+          "aside": "",
+          "title": "架空の月ごとの灯りの数（個）",
+          "chartKind": "line",
+          "labels": ["9月", "10月", "11月", "12月", "1月"],
+          "series": [
+            { "name": "東の町", "values": [120, 180, 240, 330, 360] },
+            { "name": "西の町", "values": [200, 210, 205, 215, 220] }
+          ]
+        }
+      }
+    },
+    {
+      "afterMs": 5720,
+      "event": {
+        "kind": "report-draft-component",
+        "toolUseId": "fake-follow-final",
+        "component": {
+          "id": "s2",
+          "component": "Section",
+          "heading": "架空の夜市の影響",
+          "children": ["p2", "c2"]
+        }
+      }
+    },
+    {
+      "afterMs": 5840,
+      "event": {
+        "kind": "report-draft-component",
+        "toolUseId": "fake-follow-final",
+        "component": {
+          "id": "p2",
+          "component": "Paragraph",
+          "fold": "",
+          "aside": "",
+          "text": "架空の夜市が始まった週に、店の灯りがまとめて増えた。"
+        }
+      }
+    },
+    {
+      "afterMs": 5960,
+      "event": {
+        "kind": "report-draft-component",
+        "toolUseId": "fake-follow-final",
+        "component": {
+          "id": "c2",
+          "component": "Chart",
+          "horizontal": false,
+          "emphasis": [],
+          "fold": "",
+          "aside": "",
+          "title": "架空の灯りの内訳（個）",
+          "chartKind": "bar",
+          "labels": ["家", "店", "橋"],
+          "series": [
+            { "name": "前", "values": [80, 30, 10] },
+            { "name": "後", "values": [90, 250, 20] }
+          ]
+        }
+      }
+    },
+    {
+      "afterMs": 6080,
+      "event": {
+        "kind": "report-draft-component",
+        "toolUseId": "fake-follow-final",
+        "component": {
+          "id": "s3",
+          "component": "Section",
+          "heading": "架空のほかの町との違い",
+          "children": ["p3", "t3"]
+        }
+      }
+    },
+    {
+      "afterMs": 6200,
+      "event": {
+        "kind": "report-draft-component",
+        "toolUseId": "fake-follow-final",
+        "component": {
+          "id": "p3",
+          "component": "Paragraph",
+          "fold": "",
+          "aside": "",
+          "text": "架空の夜市があるのは東の町だけで、ほかの町の店は夕方に閉まる。"
+        }
+      }
+    },
+    {
+      "afterMs": 6320,
+      "event": {
+        "kind": "report-draft-component",
+        "toolUseId": "fake-follow-final",
+        "component": {
+          "id": "t3",
+          "component": "Table",
+          "rest": "",
+          "legend": [],
+          "fold": "",
+          "aside": "",
+          "title": "架空の店の閉まる時刻",
+          "columns": ["架空の町", "閉まる時刻", "夜市"],
+          "rows": [
+            ["東の町", "23:00", "ある"],
+            ["西の町", "18:00", "ない"],
+            ["北の町", "17:00", "ない"],
+            ["南の町", "18:00", "ない"]
+          ]
+        }
+      }
+    },
+    {
+      "afterMs": 6440,
+      "event": {
+        "kind": "report-draft-component",
+        "toolUseId": "fake-follow-final",
+        "component": {
+          "id": "s4",
+          "component": "Section",
+          "heading": "架空の数え方",
+          "children": ["p4"]
+        }
+      }
+    },
+    {
+      "afterMs": 6560,
+      "event": {
+        "kind": "report-draft-component",
+        "toolUseId": "fake-follow-final",
+        "component": {
+          "id": "p4",
+          "component": "Paragraph",
+          "fold": "",
+          "aside": "",
+          "text": "架空の帳面を月の初めに数えた。消えている灯りは数に入れず、橋の灯りは両端で1つと数えた。帳面が抜けた日は、前の日と次の日の少ないほうを使った。"
+        }
+      }
+    },
+    {
+      "afterMs": 6680,
+      "event": {
+        "kind": "report-draft-component",
+        "toolUseId": "fake-follow-final",
+        "component": {
+          "id": "s5",
+          "component": "Section",
+          "heading": "架空の残った問い",
+          "children": ["p5", "t5"]
+        }
+      }
+    },
+    {
+      "afterMs": 6800,
+      "event": {
+        "kind": "report-draft-component",
+        "toolUseId": "fake-follow-final",
+        "component": {
+          "id": "p5",
+          "component": "Paragraph",
+          "fold": "",
+          "aside": "",
+          "text": "架空の夜市が終わる春に、灯りが元の数へ戻るかはまだ分からない。"
+        }
+      }
+    },
+    {
+      "afterMs": 6920,
+      "event": {
+        "kind": "report-draft-component",
+        "toolUseId": "fake-follow-final",
+        "component": {
+          "id": "t5",
+          "component": "Table",
+          "rest": "",
+          "legend": [],
+          "fold": "",
+          "aside": "",
+          "title": "架空の次に数える日",
+          "columns": ["架空の月", "見ること"],
+          "rows": [
+            ["2月", "夜市の店の数"],
+            ["3月", "夜市の終わる日"],
+            ["4月", "東の町の灯りの数"]
+          ]
+        }
+      }
+    },
+    {
+      "afterMs": 7040,
+      "event": {
+        "kind": "report",
+        "toolUseId": "fake-follow-final",
+        "components": [
+          {
+            "id": "root",
+            "component": "Report",
+            "conclusion": ["架空の結論: 東の町の灯りは、冬の夜市の始まりで3倍に増えた。"],
+            "figure": "f",
+            "children": ["s1", "s2", "s3", "s4", "s5"],
+            "retrospective": {
+              "summary": "架空の振り返り: 帳面の数え方を先にそろえると、数え直しが1回減る。",
+              "drafts": ["架空-1"]
+            },
+            "closing": { "text": "夜市の灯りだったよ！", "expression": "proud" }
+          },
+          {
+            "id": "s1",
+            "component": "Section",
+            "heading": "架空の町ごとの数",
+            "children": ["p1", "t1"]
+          },
+          {
+            "id": "p1",
+            "component": "Paragraph",
+            "fold": "",
+            "aside": "",
+            "text": "架空の5か月の数を町ごとに並べた。東の町だけが月を追うごとに増えている。"
+          },
+          {
+            "id": "t1",
+            "component": "Table",
+            "rest": "",
+            "legend": [],
+            "fold": "",
+            "aside": "",
+            "title": "架空の灯りの数（個）",
+            "columns": ["架空の町", "9月", "11月", "1月"],
+            "rows": [
+              ["東の町", "120", "240", "360"],
+              ["西の町", "200", "205", "220"],
+              ["北の町", "90", "95", "92"],
+              ["南の町", "140", "138", "141"]
+            ]
+          },
+          {
+            "id": "f",
+            "component": "Chart",
+            "horizontal": false,
+            "emphasis": [],
+            "fold": "",
+            "aside": "",
+            "title": "架空の月ごとの灯りの数（個）",
+            "chartKind": "line",
+            "labels": ["9月", "10月", "11月", "12月", "1月"],
+            "series": [
+              { "name": "東の町", "values": [120, 180, 240, 330, 360] },
+              { "name": "西の町", "values": [200, 210, 205, 215, 220] }
+            ]
+          },
+          {
+            "id": "s2",
+            "component": "Section",
+            "heading": "架空の夜市の影響",
+            "children": ["p2", "c2"]
+          },
+          {
+            "id": "p2",
+            "component": "Paragraph",
+            "fold": "",
+            "aside": "",
+            "text": "架空の夜市が始まった週に、店の灯りがまとめて増えた。"
+          },
+          {
+            "id": "c2",
+            "component": "Chart",
+            "horizontal": false,
+            "emphasis": [],
+            "fold": "",
+            "aside": "",
+            "title": "架空の灯りの内訳（個）",
+            "chartKind": "bar",
+            "labels": ["家", "店", "橋"],
+            "series": [
+              { "name": "前", "values": [80, 30, 10] },
+              { "name": "後", "values": [90, 250, 20] }
+            ]
+          },
+          {
+            "id": "s3",
+            "component": "Section",
+            "heading": "架空のほかの町との違い",
+            "children": ["p3", "t3"]
+          },
+          {
+            "id": "p3",
+            "component": "Paragraph",
+            "fold": "",
+            "aside": "",
+            "text": "架空の夜市があるのは東の町だけで、ほかの町の店は夕方に閉まる。"
+          },
+          {
+            "id": "t3",
+            "component": "Table",
+            "rest": "",
+            "legend": [],
+            "fold": "",
+            "aside": "",
+            "title": "架空の店の閉まる時刻",
+            "columns": ["架空の町", "閉まる時刻", "夜市"],
+            "rows": [
+              ["東の町", "23:00", "ある"],
+              ["西の町", "18:00", "ない"],
+              ["北の町", "17:00", "ない"],
+              ["南の町", "18:00", "ない"]
+            ]
+          },
+          {
+            "id": "s4",
+            "component": "Section",
+            "heading": "架空の数え方",
+            "children": ["p4"]
+          },
+          {
+            "id": "p4",
+            "component": "Paragraph",
+            "fold": "",
+            "aside": "",
+            "text": "架空の帳面を月の初めに数えた。消えている灯りは数に入れず、橋の灯りは両端で1つと数えた。帳面が抜けた日は、前の日と次の日の少ないほうを使った。"
+          },
+          {
+            "id": "s5",
+            "component": "Section",
+            "heading": "架空の残った問い",
+            "children": ["p5", "t5"]
+          },
+          {
+            "id": "p5",
+            "component": "Paragraph",
+            "fold": "",
+            "aside": "",
+            "text": "架空の夜市が終わる春に、灯りが元の数へ戻るかはまだ分からない。"
+          },
+          {
+            "id": "t5",
+            "component": "Table",
+            "rest": "",
+            "legend": [],
+            "fold": "",
+            "aside": "",
+            "title": "架空の次に数える日",
+            "columns": ["架空の月", "見ること"],
+            "rows": [
+              ["2月", "夜市の店の数"],
+              ["3月", "夜市の終わる日"],
+              ["4月", "東の町の灯りの数"]
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "afterMs": 7100,
+      "event": {
+        "kind": "tool-finished",
+        "toolUseId": "fake-follow-final",
+        "content": "ok",
+        "isError": false
+      }
+    },
+    {
+      "afterMs": 7200,
+      "event": { "kind": "speech", "text": "夜市の灯りだったよ！", "expression": "proud" }
+    },
+    {
+      "afterMs": 11500,
+      "event": { "kind": "turn-finished", "outcome": { "kind": "completed" } }
+    }
+  ]
+}

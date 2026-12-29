@@ -72,14 +72,6 @@ export function mainViewTurnsOf(state: SessionState): readonly MainViewTurn[] {
 /** 会話の更新の一覧を載せるやり取りの番号と、載せる一覧。 */
 type Renewal = { readonly turnId: number; readonly past: readonly FinishedConversation[] }
 
-/**
- * 選んだやり取りの、会話の流れの行（選んだ1件だけを姿1つにつき1回だけ区切る）。
- * ツールの記録が届くだけの更新では中身が変わらず、参照も保たれるので、出ているやり取りは描き直されない。
- */
-export function useConversationStreamRows(turnId: number): readonly ConversationStreamRow[] {
-  return useSession((session) => streamRowsOf(session.state, turnId))
-}
-
 type SegmentTurns = readonly MainViewTurn[]
 
 /** 次のやり取りが始まって閉じたやり取りの畳み。数えるのは、そのやり取りの記録を畳んだ表示の記録（`MainViewEntry`）が全部前と同じかどうか。 */
@@ -102,9 +94,30 @@ const STREAM_ROWS_BY_FIRST_RECORD = new WeakMap<
   { readonly records: readonly SessionRecord[]; readonly rows: readonly ConversationStreamRow[] }
 >()
 
-/** 姿1つから区切った、やり取りの流れの行の数（読む口は {@link useConversationStreamRows} と同じ）。やり取りが無ければ 0。 */
+/** 姿1つから区切った、やり取りの流れの行の数（{@link conversationStreamRowsOf} と同じ区切り）。やり取りが無ければ 0。 */
 export function conversationStreamRowCountOf(state: SessionState, turnId: number): number {
-  return streamRowsOf(state, turnId).length
+  return conversationStreamRowsOf(state, turnId).length
+}
+
+/**
+ * 選んだやり取りの、会話の流れの行（選んだ1件だけを姿1つにつき1回だけ区切る）。セレクタの中から呼んでよい。
+ * ツールの記録が届くだけの更新では中身が変わらず、参照も保たれるので、出ているやり取りは描き直されない。
+ */
+export function conversationStreamRowsOf(
+  state: SessionState,
+  turnId: number,
+): readonly ConversationStreamRow[] {
+  const byTurn =
+    STREAM_ROWS_BY_STATE.get(state) ?? new Map<number, readonly ConversationStreamRow[]>()
+  STREAM_ROWS_BY_STATE.set(state, byTurn)
+  const remembered = byTurn.get(turnId)
+  if (remembered !== undefined) {
+    return remembered
+  }
+  const turn = splitIntoTurns(state.records).find((candidate) => turnIdOf(candidate) === turnId)
+  const rows = turn === undefined ? NO_ROWS : rowsOfTurn(turn)
+  byTurn.set(turnId, rows)
+  return rows
 }
 
 function entriesOfSegment(segment: Turn<MainViewEntry>): readonly MainViewEntry[] {
@@ -135,20 +148,6 @@ function closedTurnOf(entries: readonly MainViewEntry[]): SegmentTurns {
 }
 
 const NO_ROWS: readonly ConversationStreamRow[] = []
-
-function streamRowsOf(state: SessionState, turnId: number): readonly ConversationStreamRow[] {
-  const byTurn =
-    STREAM_ROWS_BY_STATE.get(state) ?? new Map<number, readonly ConversationStreamRow[]>()
-  STREAM_ROWS_BY_STATE.set(state, byTurn)
-  const remembered = byTurn.get(turnId)
-  if (remembered !== undefined) {
-    return remembered
-  }
-  const turn = splitIntoTurns(state.records).find((candidate) => turnIdOf(candidate) === turnId)
-  const rows = turn === undefined ? NO_ROWS : rowsOfTurn(turn)
-  byTurn.set(turnId, rows)
-  return rows
-}
 
 function rowsOfTurn(turn: Turn<SessionRecord>): readonly ConversationStreamRow[] {
   const records = turn.kind === "request" ? [turn.request, ...turn.records] : turn.records

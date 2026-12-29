@@ -1,4 +1,5 @@
-// 出している中身が変わったら（自分で前後へ移った・新しいターンに連れていかれた・地図とレポートを入れ替えた）、その先頭から読ませるフック。
+// 出しているやり取りが変わったら（自分で前後へ移った・新しいターンに連れていかれた）、その先頭から読ませるフック。
+// 同じやり取りが完了したときの位置は `usePaperPosition` が決める。
 // 過去のやり取りへ移って戻ったときは、そのやり取りで最後に読んでいた見出しの位置から見せる（ページを開いているあいだだけ覚える）。
 //
 // 先頭へ戻すのは `scrollTop` ではなく `scrollWithinDocument` で、どの祖先が転がっているかを呼ぶ側が知らなくても、文書の中の転がる祖先を全部たどって動かす。
@@ -23,6 +24,7 @@ import {
   useReadingPosition,
   type ReadingPosition,
 } from "../../../stores/reading-position.ts"
+import { turnCardHeadHeightOf } from "../domain/reading-anchor.ts"
 import { readingPositionOf, scrollDeltaToRestore } from "../domain/reading-position.ts"
 
 /** いま出している中身。`none` は先頭へ戻す相手が無い（始め方の一覧を出している）とき。 */
@@ -31,7 +33,7 @@ export type ShownTarget =
   | { readonly kind: "work" | "report"; readonly turnId: number }
 
 /**
- * 出している中身が変わるたびに、`scrollerRef` の入れ物を先頭（覚えた読み位置があればそこ）へ戻す。`none` のときは戻さない。
+ * 出しているやり取りが変わるたびに、`scrollerRef` の入れ物を先頭（覚えた読み位置があればそこ）へ戻す。`none` のときは戻さない。
  * 読み位置の見出しは、見ているやり取りの本文（`bodyRef`）の中だけで数える。
  */
 export function useActiveTurnScroll(
@@ -95,9 +97,12 @@ export function useActiveTurnScroll(
     if (scroller === null || shown.kind === "none") {
       return
     }
-    const closedJustNow = previous.kind === "work" && previous.turnId === shown.turnId
+    // 同じやり取りの完了は `usePaperPosition` が動かす。
+    if (previous.kind === "work" && previous.turnId === shown.turnId) {
+      return
+    }
     const remembered = rememberedPosition(useReadingPosition.getState(), generation, shown.turnId)
-    if (shown.kind === "report" && !closedJustNow && remembered !== undefined) {
+    if (shown.kind === "report" && remembered !== undefined) {
       if (restore(scroller, headingTopsOf(bodyRef), remembered, geometryRef)) {
         currentRef.current = { generation, turnId: shown.turnId, position: remembered }
         return
@@ -159,10 +164,7 @@ function headingTopsOf(bodyRef: RefObject<HTMLElement | null>): readonly number[
 type ScrollGeometry = { readonly scroller: Element; readonly headHeight: number }
 
 function resolveGeometry(root: HTMLElement): ScrollGeometry {
-  const headHeight = Number.parseFloat(
-    getComputedStyle(root).getPropertyValue("--turn-card-head-height"),
-  )
-  return { scroller: scrollerOf(root), headHeight: Number.isFinite(headHeight) ? headHeight : 0 }
+  return { scroller: scrollerOf(root), headHeight: turnCardHeadHeightOf(root) }
 }
 
 /** 転がる祖先と、読む面の基準の線（祖先の上端＋札の頭の高さ）。解いていなければここで解く。 */

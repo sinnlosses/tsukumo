@@ -6,6 +6,7 @@ import type { ReactElement } from "react"
 import type { MainViewDraft } from "../../../../../domain/main-view/main-view-shape.ts"
 import { PendingPaper, Report } from "../../../../../features/report/report.tsx"
 import { REPORT_DRAFT_ATTRIBUTE } from "../../domain/report-heading.ts"
+import { reportMarkOf } from "./domain/reading-mark.ts"
 import { useDraftPop } from "./hooks/use-draft-pop.ts"
 import styles from "./main-view.module.css"
 import { ReportHead } from "./report-head.tsx"
@@ -42,6 +43,7 @@ export function DraftReport(props: DraftReportProps): ReactElement {
       aria-label={DRAFT_NAME}
       aria-busy={draft.kind === "blank" || draft.writing}
       {...{ [REPORT_DRAFT_ATTRIBUTE]: "" }}
+      {...reportMarkOf(draft.toolUseId)}
     >
       <StepFace>
         {draft.kind === "blank" ? (

@@ -17,6 +17,7 @@ import {
 import { FoldedStep } from "./folded-step.tsx"
 import styles from "./main-view.module.css"
 import { QuestionRecord } from "./question-record.tsx"
+import { ReadingRow } from "./reading-row.tsx"
 import { PlanCard, PostRow, SayRow } from "./stream-card.tsx"
 
 type ProgressFoldProps = {
@@ -63,37 +64,38 @@ export function ProgressFold(props: ProgressFoldProps): ReactElement {
               return <PlanCard record={item.record} key={`plan:${String(index)}`} />
             case "say":
               return (
-                <SayRow
-                  row={item}
-                  turnId={turn.id}
-                  presentation={presentation}
-                  speakerName={props.speakerName}
-                  key={`say:${String(index)}`}
-                />
+                <ReadingRow item={item} key={`say:${String(index)}`}>
+                  <SayRow
+                    row={item}
+                    turnId={turn.id}
+                    presentation={presentation}
+                    speakerName={props.speakerName}
+                  />
+                </ReadingRow>
               )
             case "post":
               return (
-                <PostRow
-                  turn={turn}
-                  tasks={props.tasks}
-                  row={item}
-                  presentation={presentation}
-                  key={`post:${String(index)}`}
-                />
+                <ReadingRow item={item} key={`post:${String(index)}`}>
+                  <PostRow turn={turn} tasks={props.tasks} row={item} presentation={presentation} />
+                </ReadingRow>
               )
             case "question":
               return (
                 <Fragment key={`question:${item.entry.toolUseId}`}>
-                  <QuestionRecord
-                    entry={item.entry}
-                    form={props.questionForm}
-                    redo={item.entry.toolUseId === props.redoToolUseId}
-                  />
-                  {props.questionForm === "asked" && (
-                    <AnswerPost
+                  <ReadingRow item={item}>
+                    <QuestionRecord
                       entry={item.entry}
+                      form={props.questionForm}
                       redo={item.entry.toolUseId === props.redoToolUseId}
                     />
+                  </ReadingRow>
+                  {props.questionForm === "asked" && (
+                    <ReadingRow item={{ kind: "answer", entry: item.entry }}>
+                      <AnswerPost
+                        entry={item.entry}
+                        redo={item.entry.toolUseId === props.redoToolUseId}
+                      />
+                    </ReadingRow>
                   )}
                 </Fragment>
               )

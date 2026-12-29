@@ -3,30 +3,39 @@
 import { isTurnCounting } from "../../../../../../../shared/session/turn-elapsed.ts"
 import { reportDraftingOf } from "../../../../../../../shared/session/turn-progress.ts"
 import { useNowWhile } from "../../../../../../stores/clock.ts"
-import { useCurrentTurnSteps } from "../../../../../../stores/current-turn-step-list.ts"
-import { useSession } from "../../../../../../stores/session.ts"
+import { currentTurnStepsOf } from "../../../../../../stores/current-turn-step-list.ts"
 import { shownActivitySourceOf, shownPhaseNamesOf } from "../../../domain/shown-lane.ts"
+import { turnShownLaneOf } from "../../../domain/turn-shown-lane.ts"
 import { workActivityOf } from "../../../domain/work-activity.ts"
-import { useShownLane } from "../../../hooks/use-shown-lane.ts"
+import { useShownSession } from "../../../hooks/use-shown-session.ts"
+import { useLanePick } from "../../../stores/lane-pick.ts"
+import { useMainViewContent } from "../../../stores/main-view-content.ts"
 import { nowLineOf, type NowLine } from "../domain/now-line.ts"
 
 export function useNowLine(): NowLine {
-  const turnStepList = useCurrentTurnSteps()
-  const lane = useShownLane()
-  const turn = useSession((session) => session.state.turn)
-  const pending = useSession((session) => session.state.pending)
-  const reportDrafting = useSession((session) => reportDraftingOf(session.state.sdkTurn))
-  const backgroundTasks = useSession((session) => session.state.backgroundTasks)
-  const workflowSteps = useSession((session) => session.state.workflowSteps)
-  const workflowProgress = useSession((session) => session.state.workflowProgress)
-  const apiTrouble = useSession((session) => session.state.apiTrouble)
-  const records = useSession((session) => session.state.records)
-  const cwd = useSession((session) => session.state.cwd)
+  const turnStepList = useShownSession(currentTurnStepsOf)
+  const content = useMainViewContent((state) => state.content)
+  const pick = useLanePick((state) => state.pick)
+  const tasks = useShownSession((state) => state.tasks)
+  const turn = useShownSession((state) => state.turn)
+  const pending = useShownSession((state) => state.pending)
+  const reportDrafting = useShownSession((state) => reportDraftingOf(state.sdkTurn))
+  const backgroundTasks = useShownSession((state) => state.backgroundTasks)
+  const workflowSteps = useShownSession((state) => state.workflowSteps)
+  const workflowProgress = useShownSession((state) => state.workflowProgress)
+  const apiTrouble = useShownSession((state) => state.apiTrouble)
+  const records = useShownSession((state) => state.records)
+  const cwd = useShownSession((state) => state.cwd)
   const now = useNowWhile(isTurnCounting(turn, backgroundTasks.length))
 
-  if (turnStepList.kind !== "turn") {
+  if (content.kind === "welcome" || turnStepList.kind !== "turn") {
     return { kind: "none" }
   }
+  const lane = turnShownLaneOf(
+    { turnStepList, backgroundTasks, workflowSteps, tasks },
+    pick,
+    content.exchange,
+  )
 
   return nowLineOf(
     workActivityOf(

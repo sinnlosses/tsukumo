@@ -1,7 +1,7 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react"
 import { afterEach, describe, expect, it } from "vitest"
 
-import type { TailReturnModel } from "../../../../../../../src/browser/components/page/conversation/components/main-view/hooks/use-tail-return.ts"
+import type { TailReturnModel } from "../../../../../../../src/browser/components/page/conversation/components/main-view/hooks/use-paper-position.ts"
 import { StreamFloat } from "../../../../../../../src/browser/components/page/conversation/components/main-view/stream-float.tsx"
 import { INITIAL_SESSION_STATE } from "../../../../../../../src/shared/session/session-state.ts"
 import { putSession } from "../../../../../session-store.ts"

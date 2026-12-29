@@ -17,14 +17,22 @@ import { useSession } from "../../../../stores/session.ts"
  * 出している中身。
  * `exchange` はそのやり取りを始めたときの `SessionState.nextTurnId`（依頼で進み、続きのターンでは進まない）。
  * `report` の `arrived` は、このページで働くあいだの中身から入れ替えたか（読み込んだ時点で閉じていたなら false）。
+ * `before` は閉じる直前に描いていた姿。あるあいだは、メインビューがその姿のまま消えている途中で、レポートをまだ描いていない。
  */
 export type MainViewContent =
   | { readonly kind: "welcome" }
   | { readonly kind: "work"; readonly exchange: number }
-  | { readonly kind: "report"; readonly exchange: number; readonly arrived: boolean }
+  | {
+      readonly kind: "report"
+      readonly exchange: number
+      readonly arrived: boolean
+      readonly before?: SessionState
+    }
 
 type MainViewContentState = {
   readonly content: MainViewContent
+  /** 閉じる直前の姿を手放し、レポートを描かせる。持っていなければ何もしない。 */
+  readonly releaseBefore: () => void
 }
 
 export const useMainViewContent = create<MainViewContentState>()((set, get) => {
@@ -37,17 +45,33 @@ export const useMainViewContent = create<MainViewContentState>()((set, get) => {
       return
     }
     const { content } = get()
-    const advanced = advanceContent(content, next.state)
+    const advanced = advanceContent(content, next.state, previous.state)
     if (advanced !== content) {
       set({ content: advanced })
     }
   })
   return {
     content: freshContent(useSession.getState().state),
+    releaseBefore: () => {
+      const { content } = get()
+      if (content.kind === "report" && content.before !== undefined) {
+        set({
+          content: { kind: "report", exchange: content.exchange, arrived: content.arrived },
+        })
+      }
+    },
   }
 })
 
-function advanceContent(content: MainViewContent, next: SessionState): MainViewContent {
+export function beforeOf(content: MainViewContent): SessionState | undefined {
+  return content.kind === "report" ? content.before : undefined
+}
+
+function advanceContent(
+  content: MainViewContent,
+  next: SessionState,
+  previous: SessionState,
+): MainViewContent {
   if (conversationMoment(next) === "greet") {
     return content.kind === "welcome" ? content : { kind: "welcome" }
   }
@@ -55,7 +79,7 @@ function advanceContent(content: MainViewContent, next: SessionState): MainViewC
     return freshContent(next)
   }
   if (content.kind === "work" && isExchangeClosed(next)) {
-    return { kind: "report", exchange: content.exchange, arrived: true }
+    return { kind: "report", exchange: content.exchange, arrived: true, before: previous }
   }
   return content
 }

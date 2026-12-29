@@ -10,7 +10,7 @@ export const FROZEN_DISPLAY_VALUE_COUNTS = {
   "docs/architecture/display/check-result.md": 3,
   "docs/architecture/display/figure-caption.md": 6,
   "docs/architecture/display/input-box.md": 17,
-  "docs/architecture/display/main-view.md": 23,
+  "docs/architecture/display/main-view.md": 22,
   "docs/architecture/display/permission-and-question.md": 11,
   "docs/architecture/display/portrait-and-balloon.md": 3,
   "docs/architecture/display/rich-rendering.md": 4,

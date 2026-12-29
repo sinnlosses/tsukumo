@@ -9,8 +9,8 @@ import { useBeforePaintSync } from "../../../../../hooks/use-before-paint-sync.t
 import { useMountEffect } from "../../../../../hooks/use-mount-effect.ts"
 import { useResizeObservedRef } from "../../../../../hooks/use-observed-ref.ts"
 import { usePhoneWidth } from "../../../../../hooks/use-phone-width.ts"
-import { useTurnRunning } from "../../../../../stores/session.ts"
 import { useTurnSelection } from "../../../../../stores/turn-selection.ts"
+import { useShownSession } from "../../hooks/use-shown-session.ts"
 import { useVoiceBand, type VoiceSeat } from "../../stores/voice-band.ts"
 import { heldBandHeightAfter, NOT_HELD, type HeldBandHeight } from "./domain/held-band-height.ts"
 import styles from "./voice-band.module.css"
@@ -29,7 +29,7 @@ export function VoiceBand(): ReactElement {
   const open = useVoiceBand((state) => state.open)
   const close = useVoiceBand((state) => state.close)
   const { newestTurnId } = useTurnSelection()
-  const running = useTurnRunning()
+  const running = useShownSession((state) => state.turn.kind === "running")
   const runningTurnId = running ? newestTurnId : undefined
   const runningTurnIdRef = useRef(runningTurnId)
   const heldRef = useRef<HeldBandHeight>(NOT_HELD)

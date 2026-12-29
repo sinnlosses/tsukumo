@@ -801,81 +801,89 @@
                                 {
                                   "tag": "div",
                                   "attributes": {
-                                    "data-speaker": "user"
+                                    "data-reading-row": "request"
                                   },
                                   "children": [
                                     {
                                       "tag": "div",
                                       "attributes": {
-                                        "data-variant": "default",
-                                        "data-elevation": "none"
+                                        "data-speaker": "user"
                                       },
                                       "children": [
-                                        "あなた",
                                         {
-                                          "tag": "section",
+                                          "tag": "div",
+                                          "attributes": {
+                                            "data-variant": "default",
+                                            "data-elevation": "none"
+                                          },
                                           "children": [
+                                            "あなた",
                                             {
-                                              "tag": "h2",
-                                              "attributes": {
-                                                "data-level": "2",
-                                                "data-color": "disabled",
-                                                "data-weight": "normal"
-                                              },
+                                              "tag": "section",
                                               "children": [
-                                                "依頼"
-                                              ]
-                                            },
-                                            {
-                                              "tag": "span",
-                                              "attributes": {
-                                                "data-type": "inherit",
-                                                "data-color": "inherit"
-                                              },
-                                              "children": [
-                                                "report ツールの描き方を確かめたい（架空の依頼）"
+                                                {
+                                                  "tag": "h2",
+                                                  "attributes": {
+                                                    "data-level": "2",
+                                                    "data-color": "disabled",
+                                                    "data-weight": "normal"
+                                                  },
+                                                  "children": [
+                                                    "依頼"
+                                                  ]
+                                                },
+                                                {
+                                                  "tag": "span",
+                                                  "attributes": {
+                                                    "data-type": "inherit",
+                                                    "data-color": "inherit"
+                                                  },
+                                                  "children": [
+                                                    "report ツールの描き方を確かめたい（架空の依頼）"
+                                                  ]
+                                                }
                                               ]
                                             }
                                           ]
                                         }
                                       ]
-                                    }
-                                  ]
-                                },
-                                {
-                                  "tag": "time",
-                                  "attributes": {
-                                    "dateTime": "2026-01-15T10:00+09:00"
-                                  },
-                                  "children": [
-                                    "10:00"
-                                  ]
-                                },
-                                {
-                                  "tag": "button",
-                                  "attributes": {
-                                    "data-variant": "ghost",
-                                    "data-size": "sm",
-                                    "data-elevation": "none",
-                                    "data-astryx-pressable": "",
-                                    "aria-label": "コピー",
-                                    "data-astryx-edge-comp": "",
-                                    "type": "button"
-                                  },
-                                  "children": [
-                                    {
-                                      "tag": "svg",
-                                      "attributes": {
-                                        "data-size": "sm",
-                                        "data-color": "inherit"
-                                      }
                                     },
                                     {
-                                      "tag": "span",
+                                      "tag": "time",
                                       "attributes": {
-                                        "role": "status",
-                                        "aria-live": "polite"
-                                      }
+                                        "dateTime": "2026-01-15T10:00+09:00"
+                                      },
+                                      "children": [
+                                        "10:00"
+                                      ]
+                                    },
+                                    {
+                                      "tag": "button",
+                                      "attributes": {
+                                        "data-variant": "ghost",
+                                        "data-size": "sm",
+                                        "data-elevation": "none",
+                                        "data-astryx-pressable": "",
+                                        "aria-label": "コピー",
+                                        "data-astryx-edge-comp": "",
+                                        "type": "button"
+                                      },
+                                      "children": [
+                                        {
+                                          "tag": "svg",
+                                          "attributes": {
+                                            "data-size": "sm",
+                                            "data-color": "inherit"
+                                          }
+                                        },
+                                        {
+                                          "tag": "span",
+                                          "attributes": {
+                                            "role": "status",
+                                            "aria-live": "polite"
+                                          }
+                                        }
+                                      ]
                                     }
                                   ]
                                 }
@@ -934,6 +942,7 @@
                                   "tag": "section",
                                   "attributes": {
                                     "data-report-step": "final",
+                                    "data-reading-report": "fake-report-call-2",
                                     "data-print": "paper"
                                   },
                                   "children": [

@@ -1,9 +1,9 @@
-// 進み具合のプログレスバーに出すレーンを読む口。プログレスバー・狭い画面のいまの行が同じ1本を読む。
+// 進み具合のプログレスバーに出すレーンを読む口。
 
 import { useCurrentTurnSteps } from "../../../../stores/current-turn-step-list.ts"
 import { useSession } from "../../../../stores/session.ts"
-import { laneViewsOf } from "../domain/lane-view.ts"
-import { mainRowShownOf, type ShownLane, shownLaneOf } from "../domain/shown-lane.ts"
+import type { ShownLane } from "../domain/shown-lane.ts"
+import { turnShownLaneOf } from "../domain/turn-shown-lane.ts"
 import { useLanePick } from "../stores/lane-pick.ts"
 import { useMainViewContent } from "../stores/main-view-content.ts"
 
@@ -20,15 +20,9 @@ export function useShownLane(): ShownLane {
   if (content.kind === "welcome" || turnStepList.kind !== "turn") {
     return NONE
   }
-  const views = laneViewsOf(turnStepList.lanes, turnStepList.plan, backgroundTasks, {
-    lanes: turnStepList.carriedLanes,
-    tasks,
-  })
-  return shownLaneOf(
-    views,
+  return turnShownLaneOf(
+    { turnStepList, backgroundTasks, workflowSteps, tasks },
     pick,
     content.exchange,
-    workflowSteps,
-    mainRowShownOf(views, turnStepList.plan),
   )
 }

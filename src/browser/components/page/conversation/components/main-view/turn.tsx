@@ -20,12 +20,13 @@ import { printMark } from "../../../../../features/report/print-mark.ts"
 import { ReplyPortContext } from "../../../../../features/report/reply-port.ts"
 import { useExternalSync } from "../../../../../hooks/use-external-sync.ts"
 import { usePhoneWidth } from "../../../../../hooks/use-phone-width.ts"
-import { useConversationStreamRows } from "../../../../../stores/main-view-turn.ts"
+import { conversationStreamRowsOf } from "../../../../../stores/main-view-turn.ts"
 import { useSession } from "../../../../../stores/session.ts"
 import { localTimeZoneId } from "../../../../../utils/clock.ts"
 import { Text } from "../../../../ui/text/text.tsx"
 import { REPORT_STEP_ATTRIBUTE, REPORT_STEP_FINAL_VALUE } from "../../domain/outline-report-head.ts"
 import { printHeadOf, type PrintHead } from "../../domain/print-head.ts"
+import { useShownSession } from "../../hooks/use-shown-session.ts"
 import { useAwaySeam } from "../../stores/away-seam.ts"
 import { useDraftedReports } from "../../stores/drafted-report.ts"
 import { useViewedSpeech } from "../../stores/viewed-speech.ts"
@@ -33,6 +34,7 @@ import { VoiceBandPortal } from "../voice-band/voice-band.tsx"
 import { AnswerPost } from "./answer-post.tsx"
 import { awaySeamOf, type AwaySeam } from "./domain/away-seam.ts"
 import { revealStepIdOf } from "./domain/draft-reveal.ts"
+import { stepMarkOf } from "./domain/reading-mark.ts"
 import {
   streamGroupsOf,
   streamItemsOf,
@@ -55,6 +57,7 @@ import styles from "./main-view.module.css"
 import { NextStepCards } from "./next-step-card-list.tsx"
 import { ProgressFold } from "./progress-fold.tsx"
 import { QuestionRecord } from "./question-record.tsx"
+import { ReadingRow } from "./reading-row.tsx"
 import { RenewedList } from "./renewed-list.tsx"
 import { StepFace } from "./step-face.tsx"
 import { AwaySeamLine, PostRow, SayRow } from "./stream-card.tsx"
@@ -97,7 +100,8 @@ export function Turn(props: TurnProps): ReactElement {
     draftedToolUseIds,
   })
   const phoneWidth = usePhoneWidth()
-  const rows = withoutVoiceRow(useConversationStreamRows(turn.id), props.voice ?? NO_VOICE_SLOT)
+  const allRows = useShownSession((state) => conversationStreamRowsOf(state, turn.id))
+  const rows = withoutVoiceRow(allRows, props.voice ?? NO_VOICE_SLOT)
   // 答えの投稿は広い画面だけ。狭い画面は札のまま。
   const items = streamItemsOf(rows, turn).filter((item) => !phoneWidth || item.kind !== "answer")
   const questionForm = phoneWidth ? "card" : "asked"
@@ -109,7 +113,7 @@ export function Turn(props: TurnProps): ReactElement {
   const port = useReplyPort()
   const tasks = useSession((session) => session.state.tasks)
   const viewed = useViewedSpeech((state) => state.viewed)
-  const moment = useSession((session) => conversationMoment(session.state))
+  const moment = useShownSession(conversationMoment)
   const speakerName =
     useSession((session) => session.state.character?.name) ?? DEFAULT_CHARACTER_NAME
   const arrivingBubble = useArrivingBubble()
@@ -182,18 +186,22 @@ export function Turn(props: TurnProps): ReactElement {
                     {seam.kind === "seam" && seam.before === group.start + offset && (
                       <AwaySeamLine label={seam.label} />
                     )}
-                    <StreamItemView
-                      item={item}
-                      turn={turn}
-                      tasks={tasks}
-                      presentation={streamPresentations[group.start + offset] ?? PLAIN_PRESENTATION}
-                      speakerName={speakerName}
-                      newest={props.newest}
-                      questionForm={questionForm}
-                      redoToolUseId={redoToolUseId}
-                      isRevealed={(stepId) => stepId === revealStepId}
-                      isLatest={(stepId) => stepId === latestStepId}
-                    />
+                    <ReadingRow item={item}>
+                      <StreamItemView
+                        item={item}
+                        turn={turn}
+                        tasks={tasks}
+                        presentation={
+                          streamPresentations[group.start + offset] ?? PLAIN_PRESENTATION
+                        }
+                        speakerName={speakerName}
+                        newest={props.newest}
+                        questionForm={questionForm}
+                        redoToolUseId={redoToolUseId}
+                        isRevealed={(stepId) => stepId === revealStepId}
+                        isLatest={(stepId) => stepId === latestStepId}
+                      />
+                    </ReadingRow>
                   </Fragment>
                 ))}
               </div>
@@ -380,6 +388,7 @@ function Step(props: StepProps): ReactElement | undefined {
     <section
       className={stepClassName(step)}
       {...{ [REPORT_STEP_ATTRIBUTE]: step.mark === "final" ? REPORT_STEP_FINAL_VALUE : "" }}
+      {...stepMarkOf(step)}
       {...(step.mark === "final" ? printMark.paper : {})}
     >
       {step.mark === "final" && props.printHead.kind === "head" && (

@@ -8,13 +8,7 @@
 // メインビューの中でしか描かないので、ここで1回だけ mount する。
 
 import clsx from "clsx"
-import {
-  useRef,
-  type KeyboardEvent,
-  type ReactElement,
-  type ReactNode,
-  type RefObject,
-} from "react"
+import { useRef, type KeyboardEvent, type ReactElement } from "react"
 
 import { conversationMoment } from "../../../../../../shared/session/conversation-moment.ts"
 import { currentPhaseOf, type WorkPhase } from "../../../../../../shared/session/work-plan.ts"
@@ -27,31 +21,35 @@ import {
 import { printMark } from "../../../../../features/report/print-mark.ts"
 import { RepositoryFileLinkProvider } from "../../../../../features/report/repository-link.tsx"
 import { UserWordPortContext } from "../../../../../features/report/user-word-port.ts"
-import { useBeforePaintSync } from "../../../../../hooks/use-before-paint-sync.ts"
 import { useCloseOnPhoneWidthChange } from "../../../../../hooks/use-close-on-phone-width-change.ts"
 import { useExternalSync } from "../../../../../hooks/use-external-sync.ts"
 import { usePhoneWidth } from "../../../../../hooks/use-phone-width.ts"
 import { useCurrentTurnSteps } from "../../../../../stores/current-turn-step-list.ts"
 import { useInquiryJump } from "../../../../../stores/inquiry-jump.ts"
-import { useMainViewTurns } from "../../../../../stores/main-view-turn.ts"
+import { mainViewTurnsOf } from "../../../../../stores/main-view-turn.ts"
 import { useReadingSection } from "../../../../../stores/reading-section.ts"
 import { useSession } from "../../../../../stores/session.ts"
 import { useTurnSelection } from "../../../../../stores/turn-selection.ts"
-import { scrollerOf } from "../../../../../utils/scroller.ts"
+import { useShownSession } from "../../hooks/use-shown-session.ts"
 import { useAwaySeam } from "../../stores/away-seam.ts"
-import { type MainViewContent, useMainViewContent } from "../../stores/main-view-content.ts"
+import {
+  beforeOf,
+  type MainViewContent,
+  useMainViewContent,
+} from "../../stores/main-view-content.ts"
 import { useWorkStripSteps } from "../../stores/work-strip-step-list.ts"
-import { useStickToBottom } from "../hooks/use-stick-to-bottom.ts"
 import { Inquiry } from "../inquiry/inquiry.tsx"
 import { VoiceBandPortal } from "../voice-band/voice-band.tsx"
 import { WorkStrip } from "../work-strip/work-strip.tsx"
+import { ContentFrame } from "./content-frame.tsx"
 import { headNoticeOf, type HeadNoticeAction } from "./domain/head-notice.ts"
+import { paperStageOf } from "./domain/position-move.ts"
 import { headingStepOf, neighborTurnId, turnStepOf } from "./domain/turn-step-key.ts"
 import { NO_VOICE_SLOT } from "./domain/voice-slot.ts"
 import { HeadNotice } from "./head-notice.tsx"
 import { type ShownTarget, useActiveTurnScroll } from "./hooks/use-active-turn-scroll.ts"
 import { usePaperBeforePrint } from "./hooks/use-paper-before-print.ts"
-import { useTailReturn } from "./hooks/use-tail-return.ts"
+import { usePaperPosition } from "./hooks/use-paper-position.ts"
 import { useUserWordPort } from "./hooks/use-user-word-port.ts"
 import { useVoiceSlot } from "./hooks/use-voice-slot.ts"
 import styles from "./main-view.module.css"
@@ -76,13 +74,15 @@ const PRINT_ABSENT_TEXT =
 
 export function MainView(): ReactElement {
   const { activeTurnId, newestTurnId, selectTurn } = useTurnSelection()
-  // 畳んだ結果は姿ごとに1回だけ作られる（昇順。追従を決める `useTurnSelection` と同じものを読む）。
-  const turns = useMainViewTurns()
-  const content = useMainViewContent((state) => state.content)
-  const recordCount = useSession((session) => session.state.records.length)
+  const turns = useShownSession(mainViewTurnsOf)
+  const held = useMainViewContent((state) => state.content)
+  const releaseBefore = useMainViewContent((state) => state.releaseBefore)
+  const leaving = beforeOf(held) !== undefined
+  const content = drawnContentOf(held)
+  const recordCount = useShownSession((state) => state.records.length)
   const awaitingHello = useSession((session) => session.generation === 0)
   const requestInquiryJump = useInquiryJump((state) => state.requestJump)
-  const moment = useSession((session) => conversationMoment(session.state))
+  const moment = useShownSession(conversationMoment)
   const turnStepList = useCurrentTurnSteps()
   const phase: WorkPhase =
     turnStepList.kind === "turn" ? currentPhaseOf(turnStepList.plan) : { kind: "none" }
@@ -112,14 +112,17 @@ export function MainView(): ReactElement {
       : { kind: "newest" }
   const viewingPast = viewing.kind === "past"
   const view: ShownView = awaitingHello ? { kind: "waiting" } : shownView(content, turns, viewing)
-  useActiveTurnScroll(rootRef, turnBodyRef, shownTargetOf(view))
-  // 新しい行が届いたら下端へ追従するのは、働くあいだだけ。レポートを出しているあいだは頭から読ませる。
-  const stickToBottom = useStickToBottom(recordCount, {
-    scrollerOf,
-    follow: view.kind === "work" && !viewingPast,
-  })
-
-  const tail = useTailReturn(rootRef, recordCount, view.kind === "work" && !viewingPast)
+  const shownTarget = shownTargetOf(view)
+  useActiveTurnScroll(rootRef, turnBodyRef, shownTarget)
+  const tail = usePaperPosition(
+    rootRef,
+    {
+      stage: paperStageOf({ leaving, working: view.kind === "work", moment }),
+      ...(shownTarget.kind === "none" ? {} : { turnId: shownTarget.turnId }),
+    },
+    recordCount,
+    releaseBefore,
+  )
   const notice = headNoticeOf({ content, moment, viewingPast, phase })
 
   function onNotice(action: HeadNoticeAction): void {
@@ -188,10 +191,7 @@ export function MainView(): ReactElement {
           印の名前は `MAIN_VIEW_ATTRIBUTE` と揃える（JSX の属性名に定数を書けないので直に置く）。 */}
       <div
         className={styles["main-turns"]}
-        ref={(element) => {
-          rootRef.current = element
-          return stickToBottom(element)
-        }}
+        ref={rootRef}
         tabIndex={-1}
         onKeyDown={onKeyDown}
         data-main-view=""
@@ -289,67 +289,15 @@ export function MainView(): ReactElement {
   )
 }
 
-/**
- * 中身の器。
- * 作り直しで外れる器の中にフォーカスがあったら、新しい器を付けた直後にメインビューの根へ移す。
- * 外れた要素のフォーカスは `body` に落ち、そのままだと入力欄がフォーカスを寄せてしまう。
- */
-function ContentFrame({
-  kind,
-  rootRef,
-  carriedFocusRef,
-  children,
-}: {
-  readonly kind: ShownView["kind"]
-  readonly rootRef: RefObject<HTMLElement | null>
-  readonly carriedFocusRef: RefObject<boolean>
-  readonly children: ReactNode
-}): ReactElement {
-  const frameRef = useRef<HTMLDivElement>(null)
-  // ref コールバックにしないのは、付け直しのたびに記録と復元が走って、再描画でフォーカスを根へ奪うため。
-  // 付け直しを止めるのは Compiler だけで、通さない単体テストでは止まらない。
-  useBeforePaintSync(() => {
-    const frame = frameRef.current
-    if (carriedFocusRef.current) {
-      carriedFocusRef.current = false
-      rootRef.current?.focus({ preventScroll: true })
-    }
-    return () => {
-      carriedFocusRef.current = frame !== null && frame.contains(document.activeElement)
-    }
-  }, [rootRef, carriedFocusRef])
-  // 作り直さずに種類が替わったときも、器の中で消えた要素から行き場を失ったフォーカスだけを根へ移す。
-  // フォーカスが器の外（入力欄など）にあるときは動かさない。
-  const lastFocusedRef = useRef<{ readonly element?: Element }>({})
-  const shownKindRef = useRef(kind)
-  useBeforePaintSync(() => {
-    if (shownKindRef.current === kind) {
-      return
-    }
-    shownKindRef.current = kind
-    const last = lastFocusedRef.current.element
-    const lost = document.activeElement === null || document.activeElement === document.body
-    if (last !== undefined && !last.isConnected && lost) {
-      lastFocusedRef.current = {}
-      rootRef.current?.focus({ preventScroll: true })
-    }
-  }, [kind, rootRef])
-  return (
-    <div
-      ref={frameRef}
-      className={styles["main-view-content"]}
-      data-main-view-content={kind}
-      onFocus={(event) => {
-        lastFocusedRef.current = { element: event.target }
-      }}
-    >
-      {children}
-    </div>
-  )
-}
-
 /** 見ているターン。過去のターンを見ているあいだは、そのターンのレポートを出す。 */
 type Viewing = { readonly kind: "newest" } | { readonly kind: "past"; readonly turnId: number }
+
+/** 閉じる直前の姿を描いているあいだは、まだ働くあいだの中身。 */
+function drawnContentOf(content: MainViewContent): MainViewContent {
+  return content.kind === "report" && content.before !== undefined
+    ? { kind: "work", exchange: content.exchange }
+    : content
+}
 
 function shownView(
   content: MainViewContent,

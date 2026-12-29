@@ -13,7 +13,7 @@ import { RoundButton } from "../../../../ui/round-button/round-button.tsx"
 import { useInquiryCardVisibility } from "../../stores/inquiry-card-visibility.ts"
 import { useInquiryAnswer } from "../hooks/use-inquiry-answer.ts"
 import { streamFloatOf } from "./domain/head-notice.ts"
-import type { TailReturnModel } from "./hooks/use-tail-return.ts"
+import type { TailReturnModel } from "./hooks/use-paper-position.ts"
 import styles from "./main-view.module.css"
 
 const INQUIRY_LABEL = "お伺い ↓"

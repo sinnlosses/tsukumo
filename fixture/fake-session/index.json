@@ -228,7 +228,8 @@
     "loop-renewal-next",
     "renewed-list",
     "a2ui-staged-chart",
-    "work-strip-resumed"
+    "work-strip-resumed",
+    "report-follow"
   ],
   "pastSessions": [
     {

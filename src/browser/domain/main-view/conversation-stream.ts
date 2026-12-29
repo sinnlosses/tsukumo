@@ -22,8 +22,15 @@ type RecordOf<K extends SessionRecord["kind"]> = Extract<SessionRecord, { readon
 export type ConversationStreamRow =
   | {
       readonly kind: "post"
-      readonly origin: "request" | "aside"
-      readonly record: RecordOf<"request"> | RecordOf<"aside">
+      readonly origin: "request"
+      readonly record: RecordOf<"request">
+      readonly at?: number
+    }
+  | {
+      readonly kind: "post"
+      readonly origin: "aside"
+      readonly record: RecordOf<"aside">
+      readonly position: RecordPosition
       readonly at?: number
     }
   | {
@@ -83,7 +90,7 @@ function rowOf(
 ): readonly ConversationStreamRow[] {
   switch (record.kind) {
     case "aside":
-      return [{ kind: "post", origin: "aside", record, ...timeOf(record.time) }]
+      return [{ kind: "post", origin: "aside", record, position, ...timeOf(record.time) }]
     case "speech":
     case "reaction":
       return [{ kind: "say", origin: record.kind, record, speechIndex, ...timeOf(record.time) }]

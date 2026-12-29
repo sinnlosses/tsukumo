@@ -15,6 +15,7 @@ import { Report } from "../../../../../features/report/report.tsx"
 import { usePhoneWidth } from "../../../../../hooks/use-phone-width.ts"
 import { Disclosure } from "../../../../ui/disclosure/disclosure.tsx"
 import { REPORT_STEP_ATTRIBUTE } from "../../domain/outline-report-head.ts"
+import { stepMarkOf } from "./domain/reading-mark.ts"
 import { ExpandableHead } from "./expandable-head.tsx"
 import { useFavorVisibility } from "./hooks/use-favor-visibility.ts"
 import styles from "./main-view.module.css"
@@ -47,7 +48,7 @@ export function FoldedStep(props: FoldedStepProps): ReactElement {
         summarySize="label"
         className={`${styles["main-step"]} ${styles["is-interim"]}`}
         summaryClassName={styles["step-heading"]}
-        attributes={{ [REPORT_STEP_ATTRIBUTE]: "" }}
+        attributes={{ [REPORT_STEP_ATTRIBUTE]: "", ...stepMarkOf(props.step) }}
         summary={<InterimSummary body={props.step.body} />}
       >
         <StepReport
