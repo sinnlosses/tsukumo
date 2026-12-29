@@ -53,11 +53,8 @@
 [data-report-region] .option-compare-picture {
   max-inline-size: 20rem;
 }
-[data-report-region] .option-compare-name {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--inline-control);
-  align-items: baseline;
+[data-report-region] .option-compare-verdict {
+  padding-block-end: var(--stack-tight);
 }
 [data-report-region] .option-compare-value {
   display: flex;
@@ -85,6 +82,21 @@
   }
   [data-report-region] .option-compare-picture {
     max-inline-size: none;
+  }
+  /* 札・名前・要旨の行を全部の案で共有する。札の無い案は札の行が空き、どの案にも札が無ければ行の高さは 0 になる。 */
+  [data-report-region] .option-compare-intro {
+    display: grid;
+    grid-row: span 3;
+    grid-template-rows: subgrid;
+  }
+  [data-report-region] .option-compare-verdict {
+    grid-row: 1;
+  }
+  [data-report-region] .option-compare-name {
+    grid-row: 2;
+  }
+  [data-report-region] .option-compare-summary {
+    grid-row: 3;
   }
   /* 観点の名前は見出しの列が見せるので、値のセルでは読み上げにだけ残す。 */
   [data-report-region] .option-compare-criterion {
