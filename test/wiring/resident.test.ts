@@ -9,6 +9,7 @@ import type { SessionOverviewChange } from "../../src/shared/session/session-ove
 import { wireResident } from "../../src/wiring/resident.ts"
 import type { SessionWorkplace } from "../../src/wiring/session-workplace.ts"
 import { startManagerWithStub } from "../fixture/session-manager.ts"
+import { checkedSessionSlot } from "../fixture/session-slot.ts"
 import { useTempDir } from "../fixture/temp-dir.ts"
 
 const cwd = useTempDir("resident-wiring")
@@ -24,7 +25,10 @@ function start() {
   const receive = wireResident({
     startup: {
       sessions,
-      worktree: { occupyForOpening: () => Promise.resolve(() => {}) },
+      worktree: {
+        occupyForOpening: () => Promise.resolve(() => {}),
+        enlistProject: () => Promise.resolve(true),
+      },
       reportFailure: (_place, error) => {
         throw error
       },
@@ -54,6 +58,23 @@ describe("wireResident", () => {
       kind: "surveyed",
       census: { working: 0, awaiting: 0, intake: 2 },
     })
+  })
+
+  it("add は、保存から戻す途中の件があれば加えず、戻せなかった件しか無ければ加える", async () => {
+    const { sessions, receive } = start()
+    const slot = checkedSessionSlot(1)
+    const add = { kind: "add", cwd: cwd(), env: { TSUKUMO_HOST: "none" } } as const
+    sessions.reserve([{ slot, cwd: cwd(), chat: false }])
+
+    expect(await receive(add)).toEqual({
+      kind: "kept",
+      url: "http://127.0.0.1:4321/?t=fictional-token",
+      view: { kind: "skipped" },
+    })
+    expect(sessions.entries()).toEqual([])
+
+    sessions.giveUp(slot, "record-missing")
+    expect(await receive(add)).toMatchObject({ kind: "added", slot: 2 })
   })
 
   it.each([

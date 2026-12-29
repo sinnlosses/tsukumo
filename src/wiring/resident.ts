@@ -1,4 +1,4 @@
-// 端末からの頼み（`POST /resident`）の配線。受け手に、セッションの追加・件の選択・ホスト・件数・終了の口を渡す。
+// 端末からの頼み（`POST /resident`）の配線。受け手に、セッションの有無と追加・プロジェクトの追加・件の選択・ホスト・件数・終了の口を渡す。
 
 import { readConfig } from "../server/core/config.ts"
 import { presentView, type ViewPresentation } from "../server/host/core/view-presentation.ts"
@@ -25,8 +25,8 @@ type ResidentSession = Pick<StartedSession, "manager">
 
 export function wireResident(options: {
   readonly startup: {
-    readonly sessions: Pick<SessionRegistry<ResidentSession>, "entries" | "select">
-    readonly worktree: Pick<WiredWorktree, "occupyForOpening">
+    readonly sessions: Pick<SessionRegistry<ResidentSession>, "entries" | "holdings" | "select">
+    readonly worktree: Pick<WiredWorktree, "occupyForOpening" | "enlistProject">
     readonly reportFailure: StartupAssembly["reportFailure"]
   }
   readonly shutdown: Pick<ServerShutdown, "begin" | "isStopping">
@@ -42,8 +42,10 @@ export function wireResident(options: {
     occupyForOpening: worktree.occupyForOpening,
     addSession: ({ cwd, env }) => options.addAt({ cwd, inheritedEnv: env }),
     selectSlot: sessions.select,
-    present: async (slot, env) => {
-      const url = slotUrl(view.url, slot)
+    hasSession: () => sessions.holdings().some(({ kind }) => kind !== "unrestored"),
+    enlistProject: worktree.enlistProject,
+    present: async (env, slot) => {
+      const url = slot === undefined ? view.url : slotUrl(view.url, slot)
       return { url, view: await presentFrom(env, url, view.hasConnectedPage()) }
     },
     census: () =>
@@ -66,7 +68,7 @@ export function wireResident(options: {
 
 /** 端末の環境が選ぶホストで前に出す。 */
 function presentFrom(
-  env: Parameters<ResidentCommandPorts["present"]>[1],
+  env: Parameters<ResidentCommandPorts["present"]>[0],
   url: string,
   connected: boolean,
 ): Promise<ViewPresentation> {

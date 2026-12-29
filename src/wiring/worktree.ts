@@ -57,6 +57,11 @@ export type WiredWorktree = {
   readonly occupyWorkplace: (cwd: string) => Promise<WorkplaceOccupation<SessionWorkplace>>
   /** 一覧に無い場所も含めて、セッションを起こすあいだ `cwd` を占有する。返すのは解放の関数で、作っているか消している最中なら undefined。 */
   readonly occupyForOpening: (cwd: string) => Promise<(() => void) | undefined>
+  /**
+   * `cwd` のプロジェクトを、記録に無ければ一覧に加え、プロジェクトを引けたかを返す。
+   * 作業ツリーの外・bare の本体・サブモジュールの中では false。保存できなくても true。
+   */
+  readonly enlistProject: (cwd: string) => Promise<boolean>
   /** 作った作業ツリーにセッションを加える関数を差し込む。ビューを配り始めるまで決まらないので、あとから渡す。 */
   readonly attachSessionAdder: (add: SessionAdder) => void
   /** 保存したレジストリの cwd のリポジトリを、記録に無ければ加える。戻せなかった件の分も拾うために起動時に呼ぶ。 */
@@ -185,6 +190,14 @@ export function wireWorktree(options: {
         realPathOf: realpathOrSelf,
       }),
     occupyForOpening: async (cwd) => activities.occupyForOpening(await realpathOrSelf(cwd)),
+    enlistProject: async (cwd) => {
+      const path = await readProjectPath(cwd)
+      if (path === undefined) {
+        return false
+      }
+      await projects.add(path)
+      return true
+    },
     attachSessionAdder: (add) => {
       addSession = add
     },

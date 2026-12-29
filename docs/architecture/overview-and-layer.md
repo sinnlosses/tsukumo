@@ -11,7 +11,7 @@
 tsukumo は、全セッションを持つ**常駐のサーバ1つ**（`TSUKUMO_HOME` ごとに1プロセス）で動く。サーバは Agent SDK
 （`@anthropic-ai/claude-agent-sdk`）で Claude Code をセッションごとに子プロセスとして起こし、受け取ったイベントを `shared` の型で
 `core` が畳み、WebSocket 1本で `browser`（ブラウザの React の部品）へ配る。**Claude Code の TUI は開かない**ので、
-利用者が見るのは tsukumo の画面だけになる。端末から打つ `tsukumo` は、サーバに新しいセッションを頼んで終わる薄い入口
+利用者が見るのは tsukumo の画面だけになる。端末から打つ `tsukumo` は、サーバに打った場所を渡し、ページを前に出させて終わる薄い入口
 （`docs/architecture/runtime-flow.md`「起動」）。tsukumo 自身を直すときは、同じコードが**開発用のインスタンス**として、
 打った端末の前面で1セッションを動かす。
 

@@ -1,4 +1,4 @@
-// 端末の入口。常駐のサーバを探し、無ければ起動して、打った cwd のセッションを頼む。`--stop` ではサーバの終了を頼む。
+// 端末の入口。常駐のサーバを探し、無ければ起動して、打った cwd で開くことを頼む。`--stop` ではサーバの終了を頼む。
 
 import { resolve } from "node:path"
 import process from "node:process"
@@ -41,7 +41,7 @@ export type Terminal = {
   readonly cwd: string
 }
 
-/** `terminal` の cwd の新しいセッションを常駐のサーバに頼み、終了コードを返す。 */
+/** `terminal` の cwd で開くことを常駐のサーバに頼み、終了コードを返す。セッションを加えるか、ページを前に出すだけかはサーバが決める。 */
 export async function enterResidentServer(
   terminal: Terminal,
   checkoutRoot: string,
@@ -166,6 +166,7 @@ function serverEnvOf({ env, cwd }: Terminal): Terminal["env"] {
 function reportAnswer(answer: ResidentAnswer): number {
   switch (answer.kind) {
     case "added":
+    case "kept":
       if (answer.view.kind === "failed") {
         process.stderr.write(`tsukumo: ビューのタブを開けなかった: ${answer.view.reason}\n`)
       }

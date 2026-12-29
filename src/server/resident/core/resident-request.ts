@@ -29,10 +29,18 @@ export type ResidentAnswer =
       readonly url: string
       readonly view: ViewPresentation
     }
+  /** すでにセッションがあるので、`add` を頼まれても加えずにページだけを前に出した。`url` に件の番号は入らない。 */
+  | { readonly kind: "kept"; readonly url: string; readonly view: ViewPresentation }
   | { readonly kind: "refused"; readonly reason: string }
   | { readonly kind: "surveyed"; readonly census: SessionCensus }
   /** サーバが終わる途中。`add` への答えなら、件は残らない。 */
   | { readonly kind: "stopping" }
+
+const viewPresentationSchema = z.discriminatedUnion("kind", [
+  z.object({ kind: z.literal("presented") }),
+  z.object({ kind: z.literal("skipped") }),
+  z.object({ kind: z.literal("failed"), reason: z.string() }),
+])
 
 /** 入口が答えを読む形。入口とサーバの版は違いうる。 */
 export const residentAnswerSchema = z.discriminatedUnion("kind", [
@@ -40,12 +48,9 @@ export const residentAnswerSchema = z.discriminatedUnion("kind", [
     kind: z.literal("added"),
     slot: sessionSlotSchema,
     url: z.string(),
-    view: z.discriminatedUnion("kind", [
-      z.object({ kind: z.literal("presented") }),
-      z.object({ kind: z.literal("skipped") }),
-      z.object({ kind: z.literal("failed"), reason: z.string() }),
-    ]),
+    view: viewPresentationSchema,
   }),
+  z.object({ kind: z.literal("kept"), url: z.string(), view: viewPresentationSchema }),
   z.object({ kind: z.literal("refused"), reason: z.string() }),
   z.object({
     kind: z.literal("surveyed"),

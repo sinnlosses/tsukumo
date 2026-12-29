@@ -19,8 +19,10 @@
 1. **入口**（`resident-entry.ts` の `enterResidentServer`）は、錠前と所在（`$TSUKUMO_HOME/server-location.json`）からサーバの有無を読む。
    - 動いていなければ、`resident-launch.ts` が `cli.ts --resident-server` を自分のプロセスグループで起動し、標準出力と標準エラーを
      `$TSUKUMO_HOME/server-log/` へ向ける。同時に打たれて2つ起動しても、錠前を取れなかったサーバは自分で終わり、入口は残ったほうへ頼む
-   - 所在が出たら、起動トークンつきの `POST /resident` に、打った cwd と端末の環境を載せて頼む。サーバは 5 の道で新規のセッションを1件加え、
-     開いているタブにその件を選ばせ、頼んだ端末の環境が選ぶホストでページを前に出してから答える
+   - 所在が出たら、起動トークンつきの `POST /resident` に、打った cwd と端末の環境を載せて頼む。サーバは頼みを1件ずつ順に受ける
+     （`resident-command.ts` の `openAndPresent`）。加わった件か戻す途中の件があり、cwd のプロジェクトを引ければ、そのプロジェクトを
+     一覧に加える。それ以外は 5 の道で新規のセッションを1件加え、開いているタブにその件を選ばせる。どちらも、頼んだ端末の環境が選ぶホストで
+     ページを前に出してから答える
    - 入口は答えの URL を出して 0 で終わる。サーバが頼みを受ける前に終わったら、ログの末尾を出して 1 で終わる
 2. `main.ts` の `run(config, launch)` が、下の段階を呼ぶ順に並べる（中身は `src/wiring/` にある）。
    始めに `startup-prerequisite.ts` が**即時終了する前提**を4つ確かめる — ポート番号として読めるか（`port-resolution.ts`）、
@@ -36,8 +38,8 @@
    （要求が届くたびにレジストリから宛先の件を引くので、あとから加わった件にも届く。
    `--dev` のときは `src/browser/` の見張りもここで始め、中身が変わったら Vite の開発サーバを差し込む。`docs/architecture/build.md`「作り直しを押す仕組み」）
 5. 開発用のインスタンスは、打った cwd のセッションを1件起こす。常駐のサーバは、4 の前に保存した件の番号を塞いでおき、6 のあとに
-   並びの順で戻す（`docs/architecture/session-restore.md`「レジストリの保存と復帰」）。戻し終えるのを待たずに、`POST /resident` と手続き `sessionRegistry.add` のたびに
-   1件加える。どれも `session-addition.ts` の `addSession` を通り、`session-start.ts` が `session-manager.ts` にセッションを1つ作ってレジストリに加える
+   並びの順で戻す（`docs/architecture/session-restore.md`「レジストリの保存と復帰」）。戻し終えるのを待たずに、手続き `sessionRegistry.add` のたびと、
+   `POST /resident` でセッションを始めるとき（1 の条件）に1件加える。どれも `session-addition.ts` の `addSession` を通り、`session-start.ts` が `session-manager.ts` にセッションを1つ作ってレジストリに加える
    （占有の共有の `join` と、番号の迎えの覚えの `forSlot` を渡す）。駆動は `TSUKUMO_DRIVER` が
    `fake` なら fake driver、それ以外は SDK。加えた件は常に新規のセッションで始まる（「セッションの復元と複数化」）
    （どちらも起こす組み立ての `src/wiring/session-launch.ts`）。会話のアーカイブの project 名を取る git の問い合わせは

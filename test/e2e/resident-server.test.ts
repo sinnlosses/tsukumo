@@ -10,6 +10,7 @@ import type { E2eRegion } from "../../scripts/dev/lib/e2e-watch.ts"
 import { isProcessAlive } from "../../src/server/adapter/lib/process-alive.ts"
 import { TSUKUMO_HOME_PLACES } from "../../src/server/adapter/tsukumo-home.ts"
 import { writeBeadsConfig } from "../fixture/beads-repository.ts"
+import { initGitRepository } from "../fixture/git-repository.ts"
 import { runSubprocess, type SubprocessResult } from "../fixture/subprocess.ts"
 import { REPOSITORY_ROOT } from "./artifact.ts"
 import { VIEWPORTS } from "./scenario-viewport.ts"
@@ -17,7 +18,8 @@ import { makeTempDirectory } from "./tsukumo-process.ts"
 
 export const WATCHED_REGIONS = ["session-sidebar"] as const satisfies readonly E2eRegion[]
 
-// 流れ: 端末から打つと常駐のサーバが1つだけ動き、打つたびに同じサーバへ打った cwd のセッションが加わる
+// 流れ: 端末から打つと常駐のサーバが1つだけ動き、git の外で打つたびに同じサーバへ打った cwd のセッションが加わる
+//       と、git のリポジトリで打つと、セッションがあれば加えずに、打った場所のプロジェクトだけを一覧に加える
 //       と、`--stop` と「止めて終わる」（件数を言う確認を断れば何も止まらず、受ければサーバが終わり、次に打つと新しいサーバが起動する）
 //       と、止めても落ちても、次に打つと前の全件が同じ番号で戻る
 //       と、「起こし直す」（ページを読み込み直さずに、同じ URL の新しいサーバへ繋がり直す）
@@ -157,6 +159,40 @@ test("同時に打っても、サーバは1つで、どちらのセッション�
   expect(new Set(entered.map(({ stdout }) => new URL(readUrl(stdout)).origin)).size).toBe(1)
   await expect(await openRows(readLocation().url)).toHaveCount(2)
   await waitForStarts(readLogs)
+})
+
+test("git のリポジトリで打つと、同時でも止めたあとでもセッションは1件のままで、プロジェクトだけが加わる", async ({
+  resident,
+  page,
+}) => {
+  const { cwd, enter, stop, readLocation, readRegistry, openRows } = resident
+  const [opened, other] = [path.join(cwd, "opened"), path.join(cwd, "other")]
+  await Promise.all([initGitRepository(opened), initGitRepository(other)])
+
+  expect(await Promise.all([enter(opened), enter(opened)])).toMatchObject([
+    { exitCode: 0, stderr: "" },
+    { exitCode: 0, stderr: "" },
+  ])
+  await waitForStarts(resident.readLogs)
+  const before = readRegistry()
+  expect(before).toMatchObject([{ slot: 1, cwd: opened }])
+
+  expect(await stop("yes")).toMatchObject({ exitCode: 0 })
+  const next = await enter(other)
+
+  expect(next).toMatchObject({ exitCode: 0, stderr: "" })
+  expect(readUrl(next.stdout)).toBe(readLocation().url)
+  await openRows(readUrl(next.stdout))
+  const projectOf = (directory: string): Locator =>
+    page.getByRole("region", { name: path.basename(directory), exact: true })
+  await expect(projectOf(opened).getByRole("listitem").getByRole("button").first()).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  )
+  await expect(
+    projectOf(other).getByRole("button", { name: "本体でセッションを始める" }),
+  ).toBeVisible()
+  expect(readRegistry()).toEqual(before)
 })
 
 test("無いディレクトリを頼むと、理由を出して 1 で終わる", async ({ resident }) => {

@@ -28,8 +28,13 @@ function receiver(overrides: Partial<ResidentCommandPorts> = {}) {
     selectSlot: (slot) => {
       calls.push(`select ${String(slot)}`)
     },
-    present: (slot, env) => {
-      calls.push(`present ${String(slot)} ${JSON.stringify(env)}`)
+    hasSession: () => false,
+    enlistProject: (cwd) => {
+      calls.push(`enlist ${cwd}`)
+      return Promise.resolve(true)
+    },
+    present: (env, slot) => {
+      calls.push(`present ${slot === undefined ? "番号なし" : String(slot)} ${JSON.stringify(env)}`)
       return Promise.resolve(PRESENTED)
     },
     census: () => ({ working: 2, awaiting: 1, intake: 0 }),
@@ -60,6 +65,63 @@ describe("createResidentReceiver", () => {
       `present 3 ${env}`,
       "release",
     ])
+  })
+
+  it("add は、セッションがあれば、加えも選ばせもせずに、プロジェクトを一覧に加えて前に出す", async () => {
+    const { receive, calls } = receiver({ hasSession: () => true })
+
+    expect(await receive(ADD)).toEqual({ kind: "kept", ...PRESENTED })
+
+    expect(calls).toEqual([`enlist ${ADD.cwd}`, `present 番号なし ${JSON.stringify(ADD.env)}`])
+  })
+
+  it("add は、セッションがあっても、プロジェクトを引けない場所なら加える", async () => {
+    const { receive } = receiver({
+      hasSession: () => true,
+      enlistProject: () => Promise.resolve(false),
+    })
+
+    expect(await receive(ADD)).toEqual({ kind: "added", slot: SLOT, ...PRESENTED })
+  })
+
+  it.each([
+    { port: "isStopping", isEnlisted: true },
+    { port: "isStopping", isEnlisted: false },
+    { port: "isSealed", isEnlisted: true },
+    { port: "isSealed", isEnlisted: false },
+  ] as const)(
+    "add は、プロジェクトを引くあいだに $port が真になれば、引けたか（$isEnlisted）によらず、終わる途中だと答えるだけにする",
+    async ({ port, isEnlisted }) => {
+      const server = { closing: false }
+      const { receive, calls } = receiver({
+        hasSession: () => true,
+        [port]: () => server.closing,
+        enlistProject: () => {
+          server.closing = true
+          return Promise.resolve(isEnlisted)
+        },
+      })
+
+      expect(await receive(ADD)).toEqual({ kind: "stopping" })
+      expect(calls).toEqual([])
+    },
+  )
+
+  it("同時に届いた add は順に受け、先の1件が加わってから、次の1件のセッションの有無を見る", async () => {
+    const sessions: string[] = []
+    const { receive } = receiver({
+      hasSession: () => sessions.length > 0,
+      addSession: async ({ cwd }) => {
+        await Promise.resolve()
+        sessions.push(cwd)
+        return SLOT
+      },
+    })
+
+    const answers = await Promise.all([receive(ADD), receive(ADD)])
+
+    expect(answers.map(({ kind }) => kind)).toEqual(["added", "kept"])
+    expect(sessions).toEqual([ADD.cwd])
   })
 
   it.each([
