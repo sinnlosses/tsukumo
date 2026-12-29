@@ -25,6 +25,14 @@ import { ShareBar } from "../../ui/share-bar/share-bar.tsx"
 import { SmallIconButton } from "../../ui/small-icon-button/small-icon-button.tsx"
 import { StatusDot } from "../../ui/status-dot/status-dot.tsx"
 import { StatusIcon } from "../../ui/status-icon/status-icon.tsx"
+import {
+  CommandFrame,
+  ConditionBox,
+  Flash,
+  RaisedPanel,
+  StepNumber,
+  StepRail,
+} from "../../ui/step-face/step-face.tsx"
 import { Step, Stepper } from "../../ui/stepper/stepper.tsx"
 import { Surface } from "../../ui/surface/surface.tsx"
 import {
@@ -377,6 +385,19 @@ export function UiGallery(): ReactElement {
           </Step>
           <Step step={2} label="架空の記録" alwaysNumbered />
         </Stepper>
+      </Group>
+      <Group title="StepFace（番号つきの手順の顔）" parts={["step-face"]}>
+        <StepRail value={1} connected={false} className="" />
+        <StepNumber value={2} size="sm" />
+        <Flash count={0} onEnd={() => {}}>
+          架空の手順の題
+        </Flash>
+        <ConditionBox>架空の条件のときだけ</ConditionBox>
+        <CommandFrame
+          text="kagami init ~/work"
+          action={<CopyIconButton text="kagami init ~/work" />}
+        />
+        <RaisedPanel className="">架空の対処</RaisedPanel>
       </Group>
       <Group title="Collapsible（開いた形・閉じた形）" parts={["collapsible"]}>
         <Collapsible trigger="開いた形" defaultOpen>
