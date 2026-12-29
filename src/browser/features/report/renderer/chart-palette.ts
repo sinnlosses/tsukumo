@@ -1,6 +1,7 @@
 // グラフの系列・データ点に配る色を決める。色の並びは呼び出し側が読んで渡す。
 
 import type { ReportChartTone } from "../../../../shared/report/report-block-diagram.ts"
+import { isBeforeOf } from "../domain/before-after-pair.ts"
 
 export type ChartPalette = {
   readonly series: readonly string[]
@@ -9,6 +10,8 @@ export type ChartPalette = {
   readonly dimmedSeries: readonly string[]
   readonly dimmedOther: string
   readonly muted: string
+  /** 前後の対の前の系列で、強調しない項目に使う、`muted` より薄い灰。 */
+  readonly dimmedMuted: string
   /** 色を持たない部分が隣り合っても見分けるための、`muted` から順に濃くした灰の並び（share と pie の部分が使う）。 */
   readonly mutedParts: readonly string[]
   readonly states: Readonly<Record<Exclude<ReportChartTone, "none">, string>>
@@ -24,6 +27,33 @@ type DatasetShape = {
   readonly data?: readonly unknown[]
   readonly backgroundColor?: unknown
   readonly borderColor?: unknown
+}
+
+/**
+ * 系列名が前後の対の2つなら、前の系列を `muted`、後の系列を先頭の系列色にしたパレットを返す。対でなければ `palette` のまま。
+ */
+export function pairedPaletteOf(palette: ChartPalette, names: readonly string[]): ChartPalette {
+  const [first, second] = names
+  if (first === undefined || second === undefined || names.length !== 2) {
+    return palette
+  }
+  const before = [palette.muted, palette.dimmedMuted] as const
+  const after = [
+    palette.series[0] ?? palette.other,
+    palette.dimmedSeries[0] ?? palette.dimmedOther,
+  ] as const
+  const pair = isBeforeOf(first, second)
+    ? [before, after]
+    : isBeforeOf(second, first)
+      ? [after, before]
+      : undefined
+  return pair === undefined
+    ? palette
+    : {
+        ...palette,
+        series: pair.map(([color]) => color),
+        dimmedSeries: pair.map(([, dimmed]) => dimmed),
+      }
 }
 
 /**

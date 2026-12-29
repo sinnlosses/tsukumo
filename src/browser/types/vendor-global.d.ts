@@ -107,6 +107,7 @@ declare global {
           readonly options?: unknown
           readonly data?: {
             readonly datasets?: {
+              readonly label?: string
               type?: string
               data?: readonly unknown[]
               backgroundColor?: unknown

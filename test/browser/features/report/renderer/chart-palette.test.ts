@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest"
 import {
   colorsForDataset,
   emphasisColorsForDataset,
+  pairedPaletteOf,
   tonedColorsForDataset,
 } from "../../../../../src/browser/features/report/renderer/chart-palette.ts"
 
@@ -12,6 +13,7 @@ const PALETTE = {
   dimmedSeries: ["#550001", "#550002"],
   dimmedOther: "#111111",
   muted: "#777777",
+  dimmedMuted: "#333333",
   mutedParts: ["#777777", "#888888"],
   states: { ok: "#00aa01", warn: "#00aa02", ng: "#00aa03", info: "#00aa04" },
 }
@@ -33,6 +35,41 @@ describe("colorsForDataset", () => {
 
   it("書き手が色を指定した系列は上書きしない", () => {
     expect(colorsForDataset({ backgroundColor: "red" }, "bar", 0, PALETTE)).toBeUndefined()
+  })
+})
+
+describe("pairedPaletteOf", () => {
+  const colorsOf = (names: readonly string[]): readonly unknown[] => {
+    const palette = pairedPaletteOf(PALETTE, names)
+    return names.map((_, index) => colorsForDataset({}, "bar", index, palette)?.backgroundColor)
+  }
+
+  it("前後の対は、並びの順に関わらず前を muted、後を先頭の系列色にする", () => {
+    expect(colorsOf(["変更前", "変更後"])).toEqual(["#777777", "#aa0001"])
+    expect(colorsOf(["After", "Before"])).toEqual(["#aa0001", "#777777"])
+  })
+
+  it.each([
+    ["対でない2系列", ["スマホ", "PC"], ["#aa0001", "#aa0002"]],
+    ["対を含む3系列", ["前", "後", "目安"], ["#aa0001", "#aa0002", "#000000"]],
+    ["系列が1つ", ["変更前"], ["#aa0001"]],
+  ])("%sの色は変えない", (_, names, colors) => {
+    expect(colorsOf(names)).toEqual(colors)
+  })
+
+  it("強調があれば、強調する項目は対の色のまま、ほかは各系列の暗い色にする", () => {
+    const palette = pairedPaletteOf(PALETTE, ["変更前", "変更後"])
+    const barsOf = (index: number): unknown =>
+      emphasisColorsForDataset({ data: [1, 2] }, index, palette, {
+        positions: [1],
+        axis: "point",
+        seriesCount: 2,
+      })?.backgroundColor
+
+    expect([barsOf(0), barsOf(1)]).toEqual([
+      ["#333333", "#777777"],
+      ["#550001", "#aa0001"],
+    ])
   })
 })
 
