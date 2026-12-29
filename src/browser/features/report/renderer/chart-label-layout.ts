@@ -299,7 +299,7 @@ export function barValueFormatOf(
 }
 
 /**
- * share の割合の数だけを返す。整数に丸めると 0 になる正の値は小数 1 桁で書き、それも 0.0 なら「<0.1」と書く。
+ * share の割合と funnel の率の数だけを返す。整数に丸めると 0 になる正の値は小数 1 桁で書き、それも 0.0 なら「<0.1」と書く。
  */
 export function sharePercentText(percent: number): string {
   const rounded = Math.round(percent)
@@ -308,6 +308,21 @@ export function sharePercentText(percent: number): string {
   }
   const tenth = percent.toFixed(1)
   return tenth === "0.0" ? "<0.1" : tenth
+}
+
+/**
+ * 段ごとの残った数から、前の段から進んだ率の字（「45%」）を返す。最初の段と、前の段が 0 の段は率を持たない。
+ * 1つでも減った段は、整数に丸めて 100% になっても 99% と書く。
+ */
+export function stageRateTexts(values: readonly unknown[]): (string | undefined)[] {
+  return values.map((value, index) => {
+    const previous = index === 0 ? undefined : values[index - 1]
+    if (typeof value !== "number" || typeof previous !== "number" || previous <= 0) {
+      return undefined
+    }
+    const percent = (value / previous) * 100
+    return `${sharePercentText(percent < 100 ? Math.min(percent, 99) : percent)}%`
+  })
 }
 
 export type BarEndPlace = {

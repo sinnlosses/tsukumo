@@ -24,6 +24,7 @@ import {
   shareRowLayoutOf,
   shiftIntoArea,
   spreadLabels,
+  stageRateTexts,
   type TextBox,
   truncateToWidth,
   wrapItems,
@@ -313,6 +314,20 @@ describe("sharePercentText", () => {
   it("0 は 0、42.4 は 42", () => {
     expect(sharePercentText(0)).toBe("0")
     expect(sharePercentText(42.4)).toBe("42")
+  })
+})
+
+describe("stageRateTexts", () => {
+  it("2段目から、前の段に対する割合を書く", () => {
+    expect(stageRateTexts([200, 90, 90, 0])).toEqual([undefined, "45%", "100%", "0%"])
+  })
+
+  it("少しでも減った段を 100% と書かず、わずかに残った段を 0% と書かない", () => {
+    expect(stageRateTexts([10000, 9999, 4])).toEqual([undefined, "99%", "<0.1%"])
+  })
+
+  it("前の段が 0 の段は率を持たない", () => {
+    expect(stageRateTexts([5, 0, 0])).toEqual([undefined, "0%", undefined])
   })
 })
 

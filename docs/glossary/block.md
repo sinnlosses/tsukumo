@@ -50,7 +50,7 @@
   `verdict`（`options` の候補の判定）・`claim` / `certainty` / `basis` / `howToVerify` / `question` / `source`（`claims` の項目。下の「確度つきの主張」）・`descriptionList`（名前と値の対の並びの `kind`）の項目の `term`（名前）/ `description`（値。質問の選択肢の `description` とは別）・
   `trace`（作業でした手の並びの `kind`）の行の `title`（した手の1行）/ `status`（`ok` 通過 / `ng` 失敗 / `notStarted` 未着手）/ `supplement`（題の下に添える所要・差分の行数・場所）/ `output`（開いて見るコマンドの出力やコードの字）・
   `path`（`image` の画像のファイル）・`caption`（`image` の何が見えるかの1行）・`notes`（`image` の番号つきの説明の並び）・
-  `chartKind`（`chart` の種類。`bar` / `line` / `pie` / `arrow` / `slope` / `span` / `share`）・`labels`（`chart` の横軸・扇形・項目・部分の名前）・
+  `chartKind`（`chart` の種類。`bar` / `line` / `pie` / `arrow` / `slope` / `span` / `share` / `funnel`〔段階ごとに残った数と、前の段からの率〕）・`labels`（`chart` の横軸・扇形・項目・部分の名前）・
   `series`（`chart` の系列。`name` と `values`）・`horizontal`（`chart` の `bar` を横棒にする真偽値）・`emphasis`（`chart` で差し色にする項目の名前の並び。`labels` の部分集合で、`line` は系列名も書ける。`svg` の `rect` の `emphasis` とは別。`timeline` では差し色にする行の `name` の並びで、`tone` を書いた行には効かない）・`estimated`（`chart` の `bar`・`line` で、計測していない見込みの値の項目の名前の並び。`labels` の部分集合）・
   `rows`（`timeline` の行の並び。`name`・`start`・`end`〔省くと一点〕・`extra`・`uncertain`・`after`・`lane`・`tone`）・
   `tone`（`timeline` の行の状態の語。`ok`・`warn`・`ng` で、省くと `none`。凡例の語は「正常」「注意」「異常」）・`start` / `end`（`timeline` の行の開始と終了。`HH:MM`・ISO の日時・分の数のどれかで、1つの部品の中で混ぜない）・

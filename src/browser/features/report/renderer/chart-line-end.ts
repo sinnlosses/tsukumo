@@ -16,9 +16,14 @@ import { drawReferences, referenceLabelsOf, referenceLinesOf } from "./chart-ref
 
 export const LABEL_GAP = 14
 const FONT_SIZE = 12
+const STRONG_WEIGHT = 600
 
 export function labelFont(): string {
   return `${String(FONT_SIZE)}px ${Chart.defaults.font.family}`
+}
+
+export function strongLabelFont(): string {
+  return `${String(STRONG_WEIGHT)} ${labelFont()}`
 }
 
 const valueScopeSchema = z.object({ values: z.array(z.number()) })

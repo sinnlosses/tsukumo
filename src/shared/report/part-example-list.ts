@@ -356,6 +356,18 @@ const LEAF_EXAMPLES = mapValues(LEAF_COMPONENT_KINDS, (kind, component) => [
 /** 部品の名前ごとの `components` の例。根と節と配置の部品は、子の ID が例の中で閉じるように内容部品を添える。 */
 export const PART_EXAMPLES = {
   ...LEAF_EXAMPLES,
+  Chart: [
+    ...LEAF_EXAMPLES.Chart,
+    {
+      id: "p2",
+      component: "Chart",
+      title: "架空の申し込みは確認の返事の段で半分以上が止まる",
+      chartKind: "funnel",
+      labels: ["案内を開いた", "申し込んだ", "確認に返事をした", "利用を始めた"],
+      series: [{ name: "残った人数（人）", values: [1200, 800, 340, 300] }],
+      emphasis: ["確認に返事をした"],
+    },
+  ],
   Samples: [
     ...LEAF_EXAMPLES.Samples,
     {

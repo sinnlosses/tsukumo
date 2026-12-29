@@ -3,7 +3,7 @@
 export const DIRECT_LABEL_PLUGIN_ID = "tsukumo-direct-label"
 
 export type DirectLabelOption = {
-  readonly mode: "arrow" | "slope" | "span" | "share" | "values"
+  readonly mode: "arrow" | "slope" | "span" | "share" | "values" | "funnel"
   readonly names: readonly string[]
 }
 
@@ -23,7 +23,8 @@ export function directLabelOptionOf(chart: ChartInstance): DirectLabelOption | u
       mode !== "slope" &&
       mode !== "span" &&
       mode !== "share" &&
-      mode !== "values") ||
+      mode !== "values" &&
+      mode !== "funnel") ||
     !Array.isArray(names) ||
     !names.every((name): name is string => typeof name === "string")
   ) {
