@@ -41,6 +41,7 @@ describe("partCardOf", () => {
     { name: "Svg", note: "a〜e は区別の色、ok・warn・ng は状態の色" },
     { name: "ParameterSlider", note: "読み手が振る数のつまみ。" },
     { name: "Stats", note: "目標の値（value と同じ単位の数だけ。" },
+    { name: "Chart", note: "単位の違う指標は、" },
   ] as const)(
     "$name の欄の書き方は、定義の JSON Schema に無くカードにだけ載る",
     ({ name, note }) => {

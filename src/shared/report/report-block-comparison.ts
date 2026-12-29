@@ -26,7 +26,7 @@ const cellSchema = z.union([
   statusCellSchema,
   partCardNote(
     z.object({ from: inlineText, to: inlineText }),
-    "変わったセル（A → B と書かず前と後に分ける。状態は隣の列に置く）",
+    "変わったセル（A → B と書かず前と後に分ける。状態は隣の列に置く）。単位の違う指標の前後は換算せず元の値で書き、単位は行の項目名に添える",
   ),
   z.object({
     tag: inlineText,
