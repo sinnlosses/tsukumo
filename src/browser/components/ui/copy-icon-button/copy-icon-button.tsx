@@ -10,12 +10,16 @@ import { SmallIconButton } from "../small-icon-button/small-icon-button.tsx"
 /** Astryx の CodeBlock のコピーのボタンが ja-JP で出す文言と同じ。 */
 const COPIED_LABEL = "コピーしました"
 
-export function CopyIconButton(props: { readonly text: string }): ReactElement {
+export function CopyIconButton(props: {
+  readonly text: string
+  /** 読み上げの名前。同じ場所にボタンが並ぶときに見分けられるように渡す。既定は「コピー」。 */
+  readonly label?: string
+}): ReactElement {
   const { copy, isCopied } = useClipboard({ announce: COPIED_LABEL })
 
   return (
     <SmallIconButton
-      label={isCopied ? COPIED_LABEL : "コピー"}
+      label={isCopied ? COPIED_LABEL : (props.label ?? "コピー")}
       tooltip="コピー"
       onClick={() => {
         void copy(props.text)
