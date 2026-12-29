@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>左サイドバーのリデザインの見本</title>
+<style>
+:root { color-scheme: dark; --ink: #eceaf2; --soft: #b5b1c2; --line: #45424f; --ground: #17151d; --panel: #211f29; --accent: #d9d9df; }
+* { box-sizing: border-box; }
+body { margin: 0; padding: 28px clamp(16px, 3vw, 48px) 60px; background: var(--ground); color: var(--ink); font: 15px/1.7 system-ui, sans-serif; }
+h1 { margin: 0 0 4px; font-size: 24px; } h2 { margin: 40px 0 6px; font-size: 19px; } p { max-width: 76ch; margin: 0 0 12px; color: var(--soft); }
+.row { display: grid; grid-template-columns: repeat(auto-fit, 322px); gap: 24px; }
+figure { margin: 0; } figcaption { min-height: 9.4em; margin-bottom: 8px; color: var(--soft); font-size: 14px; } figcaption b { display: block; color: var(--ink); font-size: 16px; }
+.row iframe { display: block; width: 322px; height: 900px; border: 1px solid var(--line); border-radius: 10px; }
+form { display: flex; flex-wrap: wrap; gap: 10px 14px; margin: 12px 0; }
+fieldset { display: flex; flex-wrap: wrap; gap: 4px; margin: 0; padding: 6px 10px 8px; border: 1px solid var(--line); border-radius: 10px; } fieldset:disabled { opacity: 0.45; }
+legend { padding: 0 4px; color: var(--soft); font-size: 13px; }
+label { padding: 3px 11px; border-radius: 999px; cursor: pointer; } label:has(:checked) { background: var(--accent); color: #1c1a22; font-weight: 600; } label:has(:focus-visible) { outline: 2px solid var(--ink); outline-offset: 1px; }
+input { position: absolute; opacity: 0; }
+#reset { align-self: center; padding: 6px 14px; border: 1px solid var(--line); border-radius: 999px; background: var(--panel); color: var(--ink); font: inherit; cursor: pointer; }
+#stage { position: relative; overflow: hidden; border: 1px solid var(--line); border-radius: 12px; background: #000; }
+#stage iframe { position: absolute; top: 0; left: 0; border: 0; transform-origin: 0 0; }
+output { display: block; margin: 8px 0; color: var(--soft); }
+.scroll { overflow-x: auto; } table { border-collapse: collapse; } th, td { padding: 8px 18px 8px 0; border-bottom: 1px solid var(--line); text-align: start; vertical-align: top; } th { color: var(--soft); font-weight: 500; }
+</style>
+</head>
+<body>
+<h1>左サイドバーのリデザインの見本</h1>
+<p>同じ架空のセッション8件を、今の形と3つの案で並べた。ボタンは実際に押せる。根拠は <code>docs/research/sidebar-ux-survey-2026-12-29.md</code>。</p>
+
+<h2>行の形</h2>
+<div class="row">
+<figure><figcaption><b>静かな一覧（採用）</b>答え待ち・失敗・まだ見ていない完了だけを強く見せ、見終わった行は2段にする。枠の色は状態だけに使う。並び・答え方・見出しの決定は変えない。</figcaption><iframe title="静かな一覧" src="sidebar.html?bare=1&design=quiet"></iframe></figure>
+<figure><figcaption><b>仕事の題が主役</b>最も目立つ字を、部屋の名前から仕事の題に替える。題を作って配る処理をサーバに追加する必要がある。1行が1段高い。</figcaption><iframe title="仕事の題が主役" src="sidebar.html?bare=1&design=job"></iframe></figure>
+<figure><figcaption><b>対応の欄を上に置く</b>答え待ち・失敗・完了を頭の下に集め、答えはそこで返す。下の行は伸びない。同じセッションが欄と一覧の2か所に出るので、「同じ情報は1か所」の決定を変える。</figcaption><iframe title="対応の欄を上に置く" src="sidebar.html?bare=1&design=shelf"></iframe></figure>
+<figure><figcaption><b>今の形</b>全部の行に差し色の吹き出しが付き、受付の欄を常に開いておく。</figcaption><iframe title="今の形" src="sidebar.html?bare=1&design=now"></iframe></figure>
+</div>
+
+<h2>画面全体で組み合わせる</h2>
+<p>幅 1440 では、サイドバーを畳むと 56px の列になる。列の顔の輪は、区切りの数がフェーズの数、色が状態を示す。</p>
+<form id="controls">
+<fieldset><legend>行の形</legend><label><input type="radio" name="design" value="quiet" checked>静かな一覧（採用）</label><label><input type="radio" name="design" value="job">仕事の題が主役</label><label><input type="radio" name="design" value="shelf">対応の欄を上に置く</label><label><input type="radio" name="design" value="now">今の形</label></fieldset>
+<fieldset class="option"><legend>作業中のセリフ</legend><label><input type="radio" name="voice" value="all" checked>出す（採用）</label><label><input type="radio" name="voice" value="ask">出さない</label></fieldset>
+<fieldset class="option"><legend>字の大きさ</legend><label><input type="radio" name="font" value="small" checked>9〜12px（採用）</label><label><input type="radio" name="font" value="read">11〜12px</label></fieldset>
+<fieldset class="option"><legend>受付の欄</legend><label><input type="radio" name="intake" value="row" checked>押すと開く（採用）</label><label><input type="radio" name="intake" value="open">常に開く</label></fieldset>
+<fieldset class="option"><legend>空の作業ツリー</legend><label><input type="radio" name="vacant" value="fold" checked>1行に畳む（採用）</label><label><input type="radio" name="vacant" value="inline">1件ずつ並べる</label></fieldset>
+<fieldset><legend>サイドバー</legend><label><input type="radio" name="open" value="1" checked>開く</label><label><input type="radio" name="open" value="0">畳む</label></fieldset>
+<fieldset><legend>画面の幅</legend><label><input type="radio" name="view" value="1920" checked>1920</label><label><input type="radio" name="view" value="1440">1440</label><label><input type="radio" name="view" value="390">390</label></fieldset>
+<fieldset><legend>サイドバーの幅</legend><label><input type="radio" name="width" value="320" checked>320</label><label><input type="radio" name="width" value="240">240</label></fieldset>
+<fieldset><legend>セッション</legend><label><input type="radio" name="data" value="many" checked>8件・3プロジェクト</label><label><input type="radio" name="data" value="one">1件</label></fieldset>
+<fieldset><legend>新しい版</legend><label><input type="radio" name="version" value="0" checked>なし</label><label><input type="radio" name="version" value="1">あり</label></fieldset>
+<button type="button" id="reset">最初の状態に戻す</button>
+</form>
+<output id="info"></output>
+<div id="stage"><iframe title="画面全体の見本"></iframe></div>
+
+<h2>計測</h2>
+<p>幅 320px・画面 1440×900 で一覧を開いた状態。架空の8件での値。今の形は受付の欄に依頼を書ける状態で、実際の画面を「受付を使えない」状態で計測した値は6件。</p>
+<div class="scroll"><table>
+<thead><tr><th>項目</th><th>静かな一覧</th><th>仕事の題が主役</th><th>対応の欄を上に置く</th><th>今の形</th></tr></thead>
+<tbody>
+<tr><td>全体が見える行（字 11〜12px）</td><td>8件</td><td>6件</td><td>5件と、欄の4件</td><td>対象外</td></tr>
+<tr><td>全体が見える行（字 9〜12px）</td><td>8件</td><td>7件</td><td>6件と、欄の4件</td><td>5件</td></tr>
+<tr><td>作業中のセリフも出したとき（字 11〜12px）</td><td>6件</td><td>5件</td><td>4件と、欄の4件</td><td>対象外</td></tr>
+<tr><td>作業中のセリフも出したとき（字 9〜12px。採用した組み合わせ）</td><td>7件</td><td>6件</td><td>4件と、欄の4件</td><td>5件</td></tr>
+<tr><td>許可を返す操作</td><td>1回</td><td>1回</td><td>1回</td><td>1回</td></tr>
+<tr><td>質問に答える操作</td><td>2回</td><td>2回</td><td>2回</td><td>2回</td></tr>
+<tr><td>失敗したセッションへ移る操作</td><td>1回（頭の件数）</td><td>1回（頭の件数）</td><td>1回（欄の行）</td><td>スクロールして1回</td></tr>
+<tr><td>一辺が 24px 未満のボタン</td><td>0個</td><td>0個</td><td>0個</td><td>16個</td></tr>
+</tbody></table></div>
+
+<script>
+const form = document.getElementById("controls"), stage = document.getElementById("stage"), frame = stage.firstElementChild, info = document.getElementById("info")
+const value = (n) => form.elements[n].value
+const state = () => ({ design: value("design"), voice: value("voice"), font: value("font"), intake: value("intake"), vacant: value("vacant"), data: value("data"), width: Number(value("width")), version: value("version") === "1", open: value("open") === "1" })
+const height = { 1920: 1080, 1440: 900, 390: 844 }
+function fit() {
+  const w = Number(value("view")), h = height[w], scale = Math.min(1, document.querySelector("h1").clientWidth / w)
+  Object.assign(frame.style, { width: `${w}px`, height: `${h}px`, transform: `scale(${scale})` })
+  stage.style.width = `${w * scale}px`; stage.style.height = `${h * scale}px`
+}
+const send = (reset) => frame.contentWindow.postMessage({ to: "sidebar-ux", state: state(), reset }, "*")
+function sync() { for (const f of form.querySelectorAll(".option")) f.disabled = value("design") === "now" }
+form.onchange = (e) => { sync(); if (e.target.name === "view") fit(); send(e.target.name === "data") }
+document.getElementById("reset").onclick = () => send(true)
+addEventListener("resize", fit)
+addEventListener("message", (e) => {
+  if (e.source !== frame.contentWindow || e.data?.from !== "sidebar-ux") return
+  const { open, seen, total, beside, narrow } = e.data
+  form.elements.open.value = open ? "1" : "0"
+  info.textContent = open ? `${beside ? "会話の画面と並ぶ" : "会話の画面に重なる"}・${total}件中${seen}件の全体が見える` : narrow ? "左上のボタンで開く" : "56px の列だけが残る"
+})
+sync(); fit()
+frame.onload = () => send(false)
+frame.src = "sidebar.html"
+</script>
+</body>
+</html>
