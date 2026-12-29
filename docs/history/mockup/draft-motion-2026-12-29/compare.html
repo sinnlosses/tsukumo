@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>レポートの生成中と完了時の画面の動きの見本</title>
+<!-- 題材・数値はすべて架空。画面は疑似セッションを写した page-*.html で、動きは motion.js が付ける。 -->
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #131119; color: #e8e3ea; font: 15px/1.75 Figtree, -apple-system, "Hiragino Sans", sans-serif; }
+  main { max-width: 1840px; margin: 0 auto; padding: 20px 24px 64px; }
+  h1 { margin: 0 0 4px; font-size: 22px; line-height: 1.4; }
+  h2 { margin: 0 0 8px; font-size: 14px; }
+  p { max-width: 84ch; margin: 0 0 12px; color: #c6c0cb; }
+  .controls { display: grid; gap: 10px; margin: 0 0 14px; padding: 12px 0; border-block: 1px solid #35313e; }
+  .controls > div { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 26px; }
+  fieldset { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin: 0; padding: 0; border: 0; min-width: 0; }
+  legend { float: left; margin-right: 8px; color: #c6c0cb; font-size: 13px; }
+  label { position: relative; padding: 4px 12px; border-radius: 8px; background: #26232f; font-size: 14px; cursor: pointer; }
+  label:has(:checked) { background: #f2b0a0; color: #1b1720; font-weight: 700; }
+  label:has(:disabled) { opacity: 0.45; cursor: default; }
+  label:has(:focus-visible), button:focus-visible { outline: 2px solid #f2b0a0; outline-offset: 2px; }
+  label input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+  button { padding: 6px 22px; border: 1px solid #f2b0a0; border-radius: 8px; background: none; color: #f2b0a0; font: inherit; font-weight: 700; cursor: pointer; }
+  .views { display: flex; flex-wrap: wrap; gap: 28px 24px; align-items: flex-start; }
+  .view { min-width: 0; }
+  .view.w1440 { flex: 1 1 640px; }
+  .view.w390 { flex: 0 1 390px; }
+  .frame { position: relative; overflow: hidden; border: 1px solid #3b3645; border-radius: 12px; background: #191720; }
+  .frame iframe { display: block; border: 0; transform-origin: 0 0; }
+  .stat { margin: 6px 0 0; color: #c6c0cb; font-size: 13px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>レポートの生成中と完了時の画面の動きの見本</h1>
+  <p>案を選ぶと最初から再生します。再生中に画面の上でスクロールすると、本物と同じく追従が止まります。</p>
+  <div class="controls" id="controls">
+    <div>
+      <fieldset><legend>案</legend>
+        <label><input type="radio" name="plan" value="jump,jump" />今の動き</label>
+        <label><input type="radio" name="plan" value="smooth,fade" checked />A 滑らかに追従し、フェードで頭へ（採用）</label>
+        <label><input type="radio" name="plan" value="pin,none" />B 頭を固定する</label>
+        <label><input type="radio" name="plan" value="smooth,end" />C 滑らかに追従し、末尾に留まる</label>
+        <label><input type="radio" name="plan" value="custom" />細目を選ぶ</label>
+      </fieldset>
+      <button type="button" id="replay">もう一度再生</button>
+    </div>
+    <div>
+      <fieldset><legend>1. 書いているあいだ</legend>
+        <label><input type="radio" name="follow" value="jump" />部品ごとに瞬時に寄せる</label>
+        <label><input type="radio" name="follow" value="smooth" checked />部品ごとに滑らかに寄せる</label>
+        <label><input type="radio" name="follow" value="slide" />スライドがそろうごとに進む</label>
+        <label><input type="radio" name="follow" value="pin" />頭を固定</label>
+      </fieldset>
+      <fieldset><legend>2. 完了したとき</legend>
+        <label><input type="radio" name="finish" value="jump" />瞬時に頭へ</label>
+        <label><input type="radio" name="finish" value="smooth" />滑らかに頭へ</label>
+        <label><input type="radio" name="finish" value="fade" checked />フェードで頭へ</label>
+        <label><input type="radio" name="finish" value="end" />末尾に留まる</label>
+      </fieldset>
+    </div>
+    <div>
+      <fieldset><legend>途中で上へ戻って読む</legend>
+        <label><input type="radio" name="reading" value="off" checked />しない</label>
+        <label><input type="radio" name="reading" value="on" />する</label>
+      </fieldset>
+      <fieldset><legend>3. そのまま完了したとき</legend>
+        <label><input type="radio" name="above" value="stay" checked />動かさない</label>
+        <label><input type="radio" name="above" value="top" />頭へ移す（今の動き）</label>
+      </fieldset>
+      <fieldset><legend>部品が届く間隔</legend>
+        <label><input type="radio" name="gap" value="600" checked />0.6秒</label>
+        <label><input type="radio" name="gap" value="2000" />2秒</label>
+      </fieldset>
+      <fieldset><legend>動きを減らす設定</legend>
+        <label><input type="radio" name="still" value="off" checked />オフ</label>
+        <label><input type="radio" name="still" value="on" />オン</label>
+      </fieldset>
+      <fieldset><legend>画面</legend>
+        <label><input type="radio" name="size" value="pair" checked />1440 と 390</label>
+        <label><input type="radio" name="size" value="four" />390 で4つを並べる</label>
+      </fieldset>
+    </div>
+  </div>
+  <div class="views" id="views"></div>
+</main>
+<script>
+  const PLANS = [["jump,jump", "今の動き"], ["smooth,fade", "A 滑らかに追従し、フェードで頭へ"], ["pin,none", "B 頭を固定する"], ["smooth,end", "C 滑らかに追従し、末尾に留まる"]]
+  const controls = document.getElementById("controls")
+  const views = document.getElementById("views")
+  const valueOf = (name) => controls.querySelector(`[name="${name}"]:checked`).value
+  const check = (name, value) => { const input = controls.querySelector(`[name="${name}"][value="${value}"]`); if (input !== null) input.checked = true }
+  let frames = []
+  function build() {
+    views.replaceChildren()
+    const four = valueOf("size") === "four"
+    const sizes = four ? PLANS.map(([plan, title]) => ({ w: 390, h: 844, plan, title })) : [{ w: 1440, h: 900, title: "1440px" }, { w: 390, h: 844, title: "390px" }]
+    frames = sizes.map((size, index) => {
+      const element = document.createElement("div")
+      element.className = `view w${size.w}`
+      element.innerHTML = `<h2>${size.title}</h2><div class="frame"><iframe width="${size.w}" height="${size.h}" title="見本 ${size.title}"></iframe></div><p class="stat" role="status"></p>`
+      views.append(element)
+      const [follow, finish] = size.plan === undefined ? [valueOf("follow"), valueOf("finish")] : size.plan.split(",")
+      const query = new URLSearchParams({ id: String(index), follow, finish, reading: valueOf("reading"), above: valueOf("above"), gap: valueOf("gap"), still: valueOf("still") })
+      const page = element.querySelector("iframe")
+      page.src = `page-${size.w}.html?${query}`
+      return { ...size, element, box: element.querySelector(".frame"), page }
+    })
+    fit()
+  }
+  function fit() {
+    for (const frame of frames) {
+      const scale = Math.min(1, frame.box.clientWidth / frame.w) || 1
+      frame.page.style.transform = `scale(${scale})`
+      frame.box.style.height = `${frame.h * scale}px`
+    }
+  }
+  controls.addEventListener("change", (event) => {
+    if (event.target.name === "plan" && event.target.value !== "custom") {
+      const [follow, finish] = event.target.value.split(",")
+      check("follow", follow)
+      check("finish", finish)
+    }
+    if (event.target.name === "follow" || event.target.name === "finish") {
+      const pair = `${valueOf("follow")},${valueOf("finish")}`
+      check("plan", valueOf("follow") === "pin" ? "pin,none" : PLANS.some(([plan]) => plan === pair) ? pair : "custom")
+    }
+    build()
+  })
+  document.getElementById("replay").addEventListener("click", build)
+  addEventListener("resize", fit)
+  addEventListener("message", (event) => {
+    const frame = frames[Number(event.data?.id)]
+    if (event.data?.kind !== "motion-stat" || frame === undefined) return
+    const { moves, arrived, total, finish, done } = event.data.stat
+    frame.element.querySelector(".stat").textContent = `部品 ${arrived}/${total}・書いているあいだの移動 ${moves}回${done ? `・完了時に見える移動 ${finish.toLocaleString("ja-JP")}px` : ""}`
+  })
+  const asked = new URLSearchParams(location.search)
+  for (const [name, value] of asked) check(name, value)
+  if (asked.has("plan") && asked.get("plan") !== "custom") {
+    const [follow, finish] = asked.get("plan").split(",")
+    check("follow", follow)
+    check("finish", finish)
+  }
+  build()
+</script>
+</body>
+</html>
