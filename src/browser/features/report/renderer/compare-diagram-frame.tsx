@@ -1,4 +1,5 @@
-// `Compare` の図の側を並べる枠。側の mermaid の図は側の幅に収めて段を当てないので、側どうしの縮尺をそろえるのと、縦に積む判定、縮んだ図の拡大の印はここが受け持つ。
+// `Compare` の図の側を並べる枠。側の mermaid の図は側の幅に収めて段を当てないので、側どうしの縮尺をそろえるのと、縦に積む判定はここが受け持つ。
+// 帯の `graph` の図も同じ判定に入る。縮んだ図の拡大の印は、mermaid の図はここ、帯の図は `ZoomableSvgFigure` が付ける。
 
 import { type ReactElement, type ReactNode, useRef } from "react"
 

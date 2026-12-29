@@ -17,7 +17,7 @@ import {
 } from "../../../domain/report/report-image-source.ts"
 import type { LeafValue } from "../../../domain/report/report-leaf-value.ts"
 import { comparisonImageAltOf } from "../domain/comparison-image-alt.ts"
-import { graphSource } from "../domain/graph-mermaid-source.ts"
+import { compareGraphDrawingsOf, type GraphDrawing } from "../domain/graph-drawing.ts"
 import {
   CodeFence,
   compareLeafClassNames,
@@ -79,9 +79,17 @@ export function CompareLeaf(props: {
   }
   const lineDiffs = lineDiffsOf(part.relation, before, after)
   const shown = only === undefined ? POSITIONS : [only]
+  // 片側だけを見せても描き方が変わらないように、両側から決める。
+  const graphDrawings = compareGraphDrawingsOf(
+    part.relation,
+    before.kind === "graph" ? before : undefined,
+    after.kind === "graph" ? after : undefined,
+  )
   const legendEntries = uniqueBy(
     [
-      ...shown.flatMap((position) => sideLegendEntriesOf({ before, after }[position])),
+      ...shown.flatMap((position) =>
+        sideLegendEntriesOf({ before, after }[position], graphDrawings[position]),
+      ),
       ...(lineDiffs === undefined ? [] : codeDiffLegendEntriesOf(lineDiffs, shown)),
     ],
     (entry) => entry.key,
@@ -134,6 +142,7 @@ export function CompareLeaf(props: {
               imageName={imageNameOf(part.relation, "before", labels[0] ?? "")}
               content={before}
               lineDiff={lineDiffs?.before}
+              graphDrawing={graphDrawings.before}
               title={part.title}
               imageSource={props.imageSource}
             />
@@ -150,6 +159,7 @@ export function CompareLeaf(props: {
               imageName={imageNameOf(part.relation, "after", labels[1] ?? "")}
               content={after}
               lineDiff={lineDiffs?.after}
+              graphDrawing={graphDrawings.after}
               title={part.title}
               imageSource={props.imageSource}
             />
@@ -229,10 +239,13 @@ function lineDiffsOf(
       }
 }
 
-function sideLegendEntriesOf(content: CompareSide): readonly FigureLegendEntry[] {
+function sideLegendEntriesOf(
+  content: CompareSide,
+  graphDrawing?: GraphDrawing,
+): readonly FigureLegendEntry[] {
   switch (content.kind) {
     case "graph":
-      return graphLegendEntriesOf(content, "mermaid")
+      return graphLegendEntriesOf(content, graphDrawing?.kind ?? "mermaid")
     case "svg":
       return svgLegendEntriesOf(content)
     case "image":
@@ -359,6 +372,8 @@ function SideView(props: {
   readonly content: CompareSide
   /** 前後の両側が code のときの、この側の行の並び。 */
   readonly lineDiff?: SideLineDiff
+  /** この側が `graph` のときの描き方。 */
+  readonly graphDrawing?: GraphDrawing
   readonly title: string
   readonly imageSource: ReportImageSource
 }): ReactElement {
@@ -373,6 +388,7 @@ function SideView(props: {
         <SideContent
           content={props.content}
           lineDiff={props.lineDiff}
+          graphDrawing={props.graphDrawing}
           imageLabel={props.imageName}
           title={props.title}
           imageSource={props.imageSource}
@@ -385,6 +401,7 @@ function SideView(props: {
 function SideContent(props: {
   readonly content: CompareSide
   readonly lineDiff?: SideLineDiff
+  readonly graphDrawing?: GraphDrawing
   readonly imageLabel: string
   readonly title: string
   readonly imageSource: ReportImageSource
@@ -425,10 +442,10 @@ function SideContent(props: {
     case "mermaid":
       return <MermaidFigure source={content.source} />
     case "graph":
-      // 前後の向きと縮尺をそろえるため、`Graph` の描き分けを通さず常に mermaid で描く（カードの連鎖は紙が広いと横に並ぶ）。
+      // 前後の向きと縮尺をそろえるため、描き方は `Graph` の描き分けでなく両側から決める（カードの連鎖は紙が広いと横に並ぶ）。
       return (
         <>
-          <GraphFigure drawing={{ kind: "mermaid", source: graphSource(content) }} />
+          {props.graphDrawing !== undefined && <GraphFigure drawing={props.graphDrawing} />}
           <GraphBrokenLineNote source={content.source} />
         </>
       )

@@ -44,11 +44,15 @@ export function isSvgTextShrunk(svg: SVGSVGElement): boolean {
     return false
   }
   const scale = Math.min(box.width / naturalWidth, box.height / naturalHeight)
+  return !isReadableTextPx(smallestSvgFontPx(svg) * scale)
+}
+
+/** svg の中の最も小さい字の、自然な大きさ。字が無い svg は 16px。 */
+export function smallestSvgFontPx(svg: SVGSVGElement): number {
   const sizes = Array.from(svg.querySelectorAll("text"))
     .map((text) => Number.parseFloat(getComputedStyle(text).fontSize))
     .filter((size) => size > 0)
-  const smallest = sizes.length > 0 ? Math.min(...sizes) : DEFAULT_SVG_TEXT_PX
-  return !isReadableTextPx(smallest * scale)
+  return sizes.length > 0 ? Math.min(...sizes) : DEFAULT_SVG_TEXT_PX
 }
 
 /** 画像の描画幅が原寸の幅の 0.75 倍を下回るか。原寸が分からない（読み込み前）ときは縮んでいない。 */

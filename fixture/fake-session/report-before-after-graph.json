@@ -33,7 +33,37 @@
               "text": "書けたよ！",
               "expression": "proud"
             },
-            "children": ["section-1", "section-2", "section-3"]
+            "children": ["section-1", "section-4", "section-2", "section-3"]
+          },
+          {
+            "id": "section-4",
+            "component": "Section",
+            "heading": "箱が5つと6つの前後",
+            "children": ["section-4-1"]
+          },
+          {
+            "id": "section-4-1",
+            "component": "Compare",
+            "title": "架空の返品の流れの前後",
+            "relation": "before-after",
+            "sides": [
+              {
+                "kind": "graph",
+                "direction": "LR",
+                "source": "架空の返品の受付 -> 架空の理由の確認\n架空の理由の確認 -> 架空の回収の手配\n架空の回収の手配 -> 架空の返金の処理\n架空の返金の処理 -> 架空の完了の通知",
+                "legend": [],
+                "heading": ""
+              },
+              {
+                "kind": "graph",
+                "direction": "LR",
+                "source": "架空の返品の受付 -> 架空の理由の確認\n架空の理由の確認 -> 架空の回収の手配\n架空の回収の手配 -> 架空の現物の検品\n架空の現物の検品 -> 架空の返金の処理\n架空の返金の処理 -> 架空の完了の通知",
+                "legend": [],
+                "heading": ""
+              }
+            ],
+            "fold": "",
+            "aside": ""
           },
           {
             "id": "section-1",

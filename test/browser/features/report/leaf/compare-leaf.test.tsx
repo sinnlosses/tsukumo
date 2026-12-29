@@ -221,6 +221,21 @@ describe("Compare の部品", () => {
     },
   )
 
+  it("片側の主経路が6段なら、5段の側も帯で描く", () => {
+    const chain = (count: number): string =>
+      Array.from(
+        { length: count - 1 },
+        (_, at) => `架空${String(at)} -> 架空${String(at + 1)}`,
+      ).join("\n")
+
+    const { container } = renderPart(
+      codePart("before-after", graphSide(chain(5), []), graphSide(chain(6), [])),
+    )
+
+    expect(container.querySelectorAll("[data-side] svg[data-graph]")).toHaveLength(2)
+    expect(container.querySelector("[data-side] pre")).toBeNull()
+  })
+
   it("読めない行が残った側の graph にだけ、その行数を側の中に出す", () => {
     const { container } = renderPart(
       codePart("before-after", graphSide("甲 -> 乙", []), graphSide("甲 -> 乙\n甲 => 丙", [])),

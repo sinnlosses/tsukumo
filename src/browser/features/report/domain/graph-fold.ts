@@ -65,14 +65,18 @@ const COLUMN_GAP_MAX = 132
 /** 結合子の文字（A〜Z）。切れ目がこれより多い候補は採らない。 */
 const CONNECTOR_LETTERS = 26
 
-/** 主経路が長く、置ける図の座標。当たらなければ `undefined`。 */
-export function graphFoldFigure(source: string): GraphFoldFigure | undefined {
+/** 主経路が `minMainNodes` 以上で、置ける図の座標。当たらなければ `undefined`。`fitWidth` は図を収める器の幅。 */
+export function graphFoldFigure(
+  source: string,
+  minMainNodes: number = FOLD_MIN_MAIN_NODES,
+  fitWidth: number = FIT_WIDTH,
+): GraphFoldFigure | undefined {
   const reading = readGraphSource(source)
   const main = mainPathOf(reading)
   if (
     reading.groups.some((group) => group.inner.length > 0) ||
     main === undefined ||
-    main.length < FOLD_MIN_MAIN_NODES ||
+    main.length < minMainNodes ||
     reading.groups.some((group) => group.nodes.every((at) => !main.includes(at)))
   ) {
     return undefined
@@ -95,8 +99,9 @@ export function graphFoldFigure(source: string): GraphFoldFigure | undefined {
       }),
     ),
   )
-  const bestScale = Math.max(0, ...candidates.map(fitScale))
-  return candidates.find((figure) => fitScale(figure) === bestScale)
+  const scaleOf = (figure: GraphFoldFigure) => fitScale(figure, fitWidth)
+  const bestScale = Math.max(0, ...candidates.map(scaleOf))
+  return candidates.find((figure) => scaleOf(figure) === bestScale)
 }
 
 /** 箱の字の幅の候補の上限を越える片は、どの候補でも割れるので数えない。 */
@@ -124,8 +129,8 @@ function keepsPieces(
 }
 
 /** 図を器に縦横比を保って収めたときの縮尺。図は等倍より拡大しないので、1 を上限にする。 */
-function fitScale({ width, height }: GraphFoldFigure): number {
-  return Math.min(1, FIT_WIDTH / width, FIT_HEIGHT / height)
+function fitScale({ width, height }: GraphFoldFigure, fitWidth: number): number {
+  return Math.min(1, fitWidth / width, FIT_HEIGHT / height)
 }
 
 /**

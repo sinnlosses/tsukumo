@@ -83,8 +83,9 @@
   側はちょうど2つ。3つ以上の並びは `table`）。側は `kind` で判別する合併型で、`image`〔`path`と任意の `region`〕/ `code`〔`language`・
   `source`。`diff` にせずその側の中身をそのまま書く〕/ `points`〔短い1行の並び〕/ `mermaid`〔`source` だけ。
   `sequenceDiagram`・`stateDiagram-v2` で、時間の順の前後に使う。種類の外なら差し戻し、位置は `mermaid` のソースの出現順で言う〕/
-  `graph`〔`graph` の部品と同じ `direction`・`source`・`legend`。名前のつながりの前後に使う。検査は `graph` の部品と同じ。描くのは、前後の向きと縮尺をそろえるため
-  常に `direction` の指定どおりの mermaid にする（`graph` の部品のカードの連鎖と帯の配置は使わない。連鎖は紙が広いと `TD` でも横に並ぶ）。
+  `graph`〔`graph` の部品と同じ `direction`・`source`・`legend`。名前のつながりの前後に使う。検査は `graph` の部品と同じ。描き方は、前後の向きと縮尺をそろえるため両側から決める。
+  `before-after` で両側が `graph`、どちらかの主経路が 6 ノード以上、両側とも帯に置けるときは両側を段の帯の配置で描き（5 ノード以下の側も帯。`direction` は効かない）、
+  それ以外は `direction` の指定どおりの mermaid にする（`graph` の部品のカードの連鎖は使わない。連鎖は紙が広いと `TD` でも横に並ぶ）。条件の細目は `figure-caption.md` の主経路の長い `graph` の項。
   位置は `graph` の部品と側を合わせた出現順で言う。見本の場面は `report-compare-graph`〕/ `svg`〔`svg` の部品と同じ欄〕のどれか。**左右で種類が違ってよい**（設定の文言 → 画面のような前後を書ける）。
   左に前・右に後のカードを同じ幅で並べ、間に `aria-hidden` の「→」を置く。カードは画像の側も含めて全種類で同じ箱（地・枠・角・内側の余白）にし、
   頭の札は箱の中の左上に置く小さな灰の字で、前と後で同じ字にする。札の中身は、側に `heading` があればその見出しだけ

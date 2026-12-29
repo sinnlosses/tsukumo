@@ -82,7 +82,7 @@ tsukumo を空きポートで自分で起こし、配信 URL を待って撮り�
 **ノードの多い `graph`（12 ノード・囲み 3 つの LR）の幅の段と TD への差し替えは、場面 `report-graph-wide`**（`--until-step 99 --wait-for '[class*="is-final_"]'`。`--paper-metric` で図の文字の最小 px を数える）。
 **入れ子の囲み（2 階層）と複数行の箱を持つ `graph` は場面 `report-graph-nested`、箱に件数を書いた LR の状態の流れ（戻りのエッジは点線）が横 1 行に収まるかは場面 `report-graph-states`**（どちらも `--until-step 99 --wait-for '[class*="is-final_"]'`。`--paper-metric` で図の文字の最小 px を数える）。
 **自然幅が読む面を超える `graph`（1 つの起点から 10 本に分かれる TD）の収まり方は、場面 `report-graph-scroll`**（`--until-step 99 --wait-for '[class*="is-final_"]'`。`pre.mermaid-figure` が `data-measure="full"` と `data-figure-shrunk` を持ち、横にスクロールせず、頭の帯の右端に「拡大」の印が出て、押すと拡大が開く）。
-**前後の `graph` の並び方は、場面 `report-before-after-graph`**（`--until-step 99 --wait-for '[class*="is-final_"]'`。箱が6つと3つの組は縦に積まれ、2つの組は横に並ぶ。`--paper-metric` で図の文字の最小 px を数える）。
+**前後の `graph` の並び方は、場面 `report-before-after-graph`**（`--until-step 99 --wait-for '[class*="is-final_"]'`。箱が6つの組と5つ・6つの組は段の帯で縦に積まれ、3つの組は mermaid で縦に積まれ、2つの組は横に並ぶ。`--paper-metric` で図の文字の最小 px を数える）。
 **`graph`・mermaid の箱のラベルが箱から切れないかは、16 字のカタカナの箱（「グローバルストレージゲートウェイ」など）を持つ TD の `graph` を置いた疑似セッション（`--session` の索引と場面を `/tmp` に作る）を、Chromium と WebKit の両方で開いて測る。**
 箱の大きさと行の折り返しは mermaid が描く瞬間に canvas で測った字の幅で SVG に焼かれるので、描いたあとの字の幅が測った幅より広がると字が箱を超える。字の幅はエンジンで違う（cmux の格子とタブは WebKit）。
 Chromium は `capture-view.ts --session <索引> --scene <場面> --wait-for 'pre.mermaid-figure[data-processed]' --measure 'pre.mermaid-figure g.node > text' --measure 'pre.mermaid-figure g.node > rect'` で、同じ番号の2つの「幅」を比べる（字が箱より広ければ切れている）。

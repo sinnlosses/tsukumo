@@ -1,3 +1,4 @@
+import { smallestSvgFontPx } from "./figure-shrunk.ts"
 import { isReadableTextPx, pickMeasure } from "./mermaid-figure-measure.ts"
 import styles from "./report-notation.module.css"
 
@@ -40,56 +41,96 @@ export function shrinkToFull(node: HTMLPreElement): void {
 }
 
 /**
- * `frame` の中の描き終えた図を、いちばん縮む図の縮尺にそろえる。そろえた字が下限を下回れば全部に拡大の印を付ける。
+ * `frame` の中の描き終えた図を、いちばん縮む図の縮尺にそろえる。そろえた字が下限を下回れば mermaid の図の全部に拡大の印を付ける。
+ * 帯の図の拡大の印は `ZoomableSvgFigure` が付けるので、ここでは付け外ししない。
  * 呼ぶたびに幅の指定を外して測り直すので、見せる側が減れば残りの図は大きく戻る。
  */
 export function fitCompareDiagrams(frame: HTMLElement): void {
-  const nodes = [...frame.querySelectorAll<HTMLPreElement>("pre.mermaid-figure[data-processed]")]
-  for (const node of nodes) {
-    node.querySelector("svg")?.style.removeProperty("width")
+  const diagrams = compareDiagramsOf(frame)
+  for (const { svg } of diagrams) {
+    svg.style.removeProperty("width")
   }
-  const textPx = chooseStacking(frame, nodes)
+  const { scale, textPx } = chooseStacking(frame, diagrams)
   // 図が無い・まだ配置されていない（畳んだ中など）は測れない。
-  if (!Number.isFinite(textPx)) {
+  if (!Number.isFinite(scale)) {
     return
   }
-  for (const node of nodes) {
-    const width = (naturalSizeOf(node)[0] * textPx) / SVG_TEXT_PX
-    node.querySelector("svg")?.style.setProperty("width", `min(100%, ${width}px)`)
+  for (const { svg, pre } of diagrams) {
+    svg.style.setProperty("width", `min(100%, ${naturalSizeOf(svg)[0] * scale}px)`)
+    if (pre === undefined) {
+      continue
+    }
     if (isReadableTextPx(textPx)) {
-      delete node.dataset["figureShrunk"]
+      delete pre.dataset["figureShrunk"]
     } else {
-      node.dataset["figureShrunk"] = ""
+      pre.dataset["figureShrunk"] = ""
     }
   }
 }
 
-/**
- * 箱の縦横比が `viewBox` と違うとき、絵は箱に収まる大きい側で縮む（高さの上限で幅が縦横比に従わないときがある）ので、縮尺は幅と高さの小さいほうで測る。
- */
 export function diagramTextPx(node: HTMLPreElement): number {
-  const box = node.querySelector("svg")?.getBoundingClientRect()
-  const [naturalWidth, naturalHeight] = naturalSizeOf(node)
-  return box !== undefined && naturalWidth > 0 && box.width > 0 && box.height > 0
-    ? SVG_TEXT_PX * Math.min(box.width / naturalWidth, box.height / naturalHeight)
-    : Infinity
+  return SVG_TEXT_PX * scaleOf(node.querySelector("svg"))
+}
+
+/** 前後の枠の中の図1枚。`fontPx` は最も小さい字の自然な大きさで、`pre` は mermaid の図だけが持つ。 */
+type CompareDiagram = {
+  readonly svg: SVGSVGElement
+  readonly fontPx: number
+  readonly pre?: HTMLPreElement
+}
+
+function compareDiagramsOf(frame: HTMLElement): readonly CompareDiagram[] {
+  const mermaid = [
+    ...frame.querySelectorAll<HTMLPreElement>("pre.mermaid-figure[data-processed]"),
+  ].flatMap((pre): CompareDiagram[] => {
+    const svg = pre.querySelector("svg")
+    return svg === null ? [] : [{ svg, fontPx: SVG_TEXT_PX, pre }]
+  })
+  const folded = [...frame.querySelectorAll<SVGSVGElement>("svg[data-graph]")].map(
+    (svg): CompareDiagram => ({ svg, fontPx: smallestSvgFontPx(svg) }),
+  )
+  return [...mermaid, ...folded]
 }
 
 /**
- * 横に並べると字が下限を下回る前後は、縦に積んで字が大きくなるときだけ積む（`data-stacked`）。戻り値は選んだ並びで最も小さい字。
+ * 描いた大きさの、自然な大きさに対する縮尺。測れなければ `Infinity`。
+ * 箱の縦横比が `viewBox` と違うとき、絵は箱に収まる大きい側で縮む（高さの上限で幅が縦横比に従わないときがある）ので、幅と高さの小さいほうで測る。
  */
-function chooseStacking(frame: HTMLElement, nodes: readonly HTMLPreElement[]): number {
+function scaleOf(svg: SVGSVGElement | null): number {
+  const box = svg?.getBoundingClientRect()
+  const [naturalWidth, naturalHeight] = naturalSizeOf(svg)
+  return box !== undefined && naturalWidth > 0 && box.width > 0 && box.height > 0
+    ? Math.min(box.width / naturalWidth, box.height / naturalHeight)
+    : Infinity
+}
+
+/** 並べた図の、いちばん縮む縮尺と、その縮尺にそろえたときの最も小さい字。 */
+function arrangedSizeOf(diagrams: readonly CompareDiagram[]): {
+  readonly scale: number
+  readonly textPx: number
+} {
+  const scale = Math.min(...diagrams.map(({ svg }) => scaleOf(svg)))
+  return { scale, textPx: Math.min(...diagrams.map(({ fontPx }) => fontPx)) * scale }
+}
+
+/**
+ * 横に並べると字が下限を下回る前後は、縦に積んで字が大きくなるときだけ積む（`data-stacked`）。戻り値は選んだ並びの寸法。
+ */
+function chooseStacking(
+  frame: HTMLElement,
+  diagrams: readonly CompareDiagram[],
+): ReturnType<typeof arrangedSizeOf> {
   delete frame.dataset["stacked"]
-  const sideBySide = Math.min(...nodes.map(diagramTextPx))
+  const sideBySide = arrangedSizeOf(diagrams)
   if (
-    isReadableTextPx(sideBySide) ||
+    isReadableTextPx(sideBySide.textPx) ||
     frame.classList.contains(styles["report-compare-versus"] ?? "")
   ) {
     return sideBySide
   }
   frame.dataset["stacked"] = ""
-  const stacked = Math.min(...nodes.map(diagramTextPx))
-  if (stacked > sideBySide) {
+  const stacked = arrangedSizeOf(diagrams)
+  if (stacked.textPx > sideBySide.textPx) {
     return stacked
   }
   delete frame.dataset["stacked"]
@@ -117,11 +158,8 @@ function releaseFigureWidth(node: HTMLPreElement): void {
 }
 
 /** `viewBox="x y 幅 高さ"` の幅と高さ。読めなければ 0。 */
-function naturalSizeOf(node: HTMLPreElement): readonly [number, number] {
-  const [width, height] = (node.querySelector("svg")?.getAttribute("viewBox") ?? "")
-    .split(/\s+/)
-    .slice(2)
-    .map(Number)
+function naturalSizeOf(svg: SVGSVGElement | null): readonly [number, number] {
+  const [width, height] = (svg?.getAttribute("viewBox") ?? "").split(/\s+/).slice(2).map(Number)
   return [
     width !== undefined && width > 0 ? width : 0,
     height !== undefined && height > 0 ? height : 0,

@@ -88,6 +88,10 @@
     height: auto;
     margin-inline: auto;
   }
+  /* 帯の配置の `graph` も、mermaid の図と同じく側の中央に置く。 */
+  & .report-compare-figure-side .report-svg-figure:has(> svg[data-graph]) {
+    justify-content: center;
+  }
   & .report-compare-arrow {
     align-self: center;
     font-size: var(--font-heading);

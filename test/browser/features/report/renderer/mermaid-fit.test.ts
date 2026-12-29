@@ -38,4 +38,32 @@ describe("前後の図の並び方", () => {
     expect(frame.hasAttribute("data-stacked")).toBe(isStacked)
     expect(shrunk(frame)).toBe(isShrunk)
   })
+
+  it("帯の図も、小さい字で積む判定をして同じ縮尺にそろえ、印は付けない", () => {
+    const frame = document.createElement("div")
+    frame.className = "report-compare-figure"
+    const svgs = [600, 500].map((natural) => {
+      const figure = document.createElement("div")
+      figure.innerHTML = `<svg data-graph="" viewBox="0 0 ${String(natural)} 200"><text style="font-size: 14px">架空</text></svg>`
+      const svg = typedElement(figure.querySelector("svg"), SVGElement, "図が <svg>")
+      vi.spyOn(svg, "getBoundingClientRect").mockImplementation(() => {
+        const width = frame.hasAttribute("data-stacked") ? natural : natural / 2
+        return new DOMRect(0, 0, width, width === natural ? 200 : 100)
+      })
+      frame.append(figure)
+      // happy-dom は `min()` の幅を持てないので、指定した値は呼び出しで見る。
+      return vi.spyOn(svg.style, "setProperty")
+    })
+    document.body.append(frame)
+
+    fitCompareDiagrams(frame)
+
+    expect(frame.hasAttribute("data-stacked")).toBe(true)
+    expect(svgs.map((setProperty) => setProperty.mock.calls)).toEqual([
+      [["width", "min(100%, 600px)"]],
+      [["width", "min(100%, 500px)"]],
+    ])
+    expect(frame.querySelector("[data-figure-shrunk]")).toBeNull()
+    frame.remove()
+  })
 })
