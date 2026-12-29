@@ -1,0 +1,79 @@
+.step-number {
+  display: grid;
+  flex: none;
+  place-items: center;
+  inline-size: 24px;
+  block-size: 24px;
+  border: 1px solid var(--rule-control);
+  border-radius: var(--radius-round);
+  color: var(--ink-bright);
+  font-size: var(--font-label);
+  font-weight: 600;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+.step-number-sm {
+  inline-size: 20px;
+  block-size: 20px;
+}
+.step-rail {
+  position: relative;
+}
+/* 丸の下から、手順の下の余白をまたいで次の丸の手前まで引く。 */
+.step-rail-connected::after {
+  content: "";
+  position: absolute;
+  inset: 28px auto -12px 50%;
+  border-inline-start: 1px solid var(--rule);
+}
+.condition-box {
+  max-inline-size: 100%;
+  padding: 0 var(--inline-control);
+  border: 1px solid var(--rule-control);
+  border-radius: var(--radius-pill);
+  font-size: var(--font-label);
+  overflow-wrap: anywhere;
+}
+.command-frame {
+  display: flex;
+  align-items: center;
+  gap: var(--inline-tight);
+  min-inline-size: 0;
+  padding-inline-end: var(--inline-tight);
+  border: 1px solid var(--rule-quiet);
+  border-radius: var(--radius-md);
+}
+/* 本文の inline code の顔（地・余白）を打ち消すので、詳細度を上げる。 */
+.command-frame > code.command-text {
+  flex: 1;
+  min-inline-size: 0;
+  padding: var(--inset-control);
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font-family: var(--font-mono);
+  font-size: var(--font-label);
+  line-height: 20px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.command-word {
+  display: inline-block;
+  max-inline-size: 100%;
+}
+.raised-panel {
+  padding: var(--inset-control);
+  border-radius: var(--radius-md);
+  background: var(--surface-raised);
+}
+.flash {
+  animation: flash-emphasis 1.2s ease-out;
+}
+@keyframes flash-emphasis {
+  from {
+    background: color-mix(in srgb, var(--accent) 55%, transparent);
+  }
+  to {
+    background: transparent;
+  }
+}

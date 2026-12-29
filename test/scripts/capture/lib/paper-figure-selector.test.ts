@@ -20,7 +20,7 @@ describe("FIGURE_SELECTOR", () => {
     ).toEqual(["mermaid", "timeline", "chain"])
   })
 
-  test("主役の部品8種の根に当たり、子の class には当たらない", () => {
+  test("主役の部品9種の根に当たり、子の class には当たらない", () => {
     const roots = [
       "option-compare",
       "decisions",
@@ -29,6 +29,7 @@ describe("FIGURE_SELECTOR", () => {
       "cause-chain",
       "report-claims",
       "halt-point",
+      "procedure",
       "task-graph",
     ]
 

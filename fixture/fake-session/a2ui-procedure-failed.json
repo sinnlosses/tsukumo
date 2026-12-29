@@ -1,0 +1,100 @@
+{
+  "name": "a2ui-procedure-failed",
+  "steps": [
+    {
+      "afterMs": 0,
+      "event": {
+        "kind": "request",
+        "text": "予約データベースの移行をお願い（架空の依頼）",
+        "images": [],
+        "documents": []
+      }
+    },
+    {
+      "afterMs": 1500,
+      "event": {
+        "kind": "report",
+        "toolUseId": "fake-a2ui-procedure-failed",
+        "components": [
+          {
+            "id": "root",
+            "component": "Report",
+            "task": {
+              "id": "GH-9012",
+              "name": "予約データベースの移行（架空）",
+              "outcome": "stopped",
+              "genre": "work"
+            },
+            "conclusion": [
+              "架空の移行は 5 手順の 3 番目「列を追加する」で止まった。集計が終わる 3:00 以降にやり直せる。"
+            ],
+            "notDone": ["4 番目「件数を照合する」と 5 番目「書き込みを再開する」"],
+            "figure": "proc",
+            "children": ["s1"],
+            "closing": {
+              "text": "3 時を過ぎたら、続きから進めようね。",
+              "expression": "default"
+            }
+          },
+          {
+            "id": "proc",
+            "component": "Procedure",
+            "steps": [
+              { "title": "書き込みを止める", "result": "ok", "command": "yoyaku maintenance on" },
+              {
+                "title": "バックアップを取る",
+                "result": "ok",
+                "duration": "4分12秒",
+                "command": "yoyaku db dump --out before.sql",
+                "expected": "`before.sql` ができる"
+              },
+              {
+                "title": "列を追加する",
+                "result": "ng",
+                "irreversible": true,
+                "command": "yoyaku db migrate --to 42",
+                "failures": [
+                  {
+                    "symptom": "`lock timeout (30s)`",
+                    "remedy": "夜間の集計が表を使っている。集計が終わる 3:00 以降に、この手順をやり直す",
+                    "command": "yoyaku db migrate --to 42 --lock-timeout 120"
+                  }
+                ]
+              },
+              {
+                "title": "件数を照合する",
+                "command": "yoyaku db count --table booking",
+                "expected": "移行の前と同じ 482,310 件になる"
+              },
+              { "title": "書き込みを再開する", "command": "yoyaku maintenance off" }
+            ]
+          },
+          { "id": "s1", "component": "Section", "heading": "ここまでの状態", "children": ["p1"] },
+          {
+            "id": "p1",
+            "component": "Paragraph",
+            "text": "書き込みは止めたままで、データは移行の前から変えていない。"
+          }
+        ]
+      }
+    },
+    {
+      "afterMs": 1550,
+      "event": {
+        "kind": "tool-finished",
+        "toolUseId": "fake-a2ui-procedure-failed",
+        "content": "ok",
+        "isError": false
+      }
+    },
+    {
+      "afterMs": 2300,
+      "event": {
+        "kind": "turn-finished",
+        "outcome": {
+          "kind": "completed"
+        }
+      }
+    }
+  ]
+}

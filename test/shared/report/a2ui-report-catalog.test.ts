@@ -164,6 +164,92 @@ describe("A2UI のカタログ文書", () => {
     ).toBe(true)
   })
 
+  describe("Procedure", () => {
+    type Step = Readonly<Record<string, unknown>>
+    const step = (title: string, rest: Step = {}): Step => ({ title, ...rest })
+    const accepts = (steps: readonly Step[]) =>
+      REPORT_COMPONENT_SCHEMAS.Procedure.safeParse({ id: "p", component: "Procedure", steps })
+        .success
+    const failure = (rest: Step = {}): Step => ({
+      symptom: "架空の症状",
+      remedy: "架空の対処",
+      ...rest,
+    })
+    const stepsOf = (count: number) =>
+      Array.from({ length: count }, (_, index) => step(`架空の手順${String(index + 1)}`))
+
+    it.each([
+      [1, false],
+      [2, true],
+      [12, true],
+      [13, false],
+    ] as const)("手順が %s 件なら受理は %s", (count, accepted) => {
+      expect(accepts(stepsOf(count))).toBe(accepted)
+    })
+
+    it.each([
+      [3, true],
+      [4, false],
+    ] as const)("対処が %s 件なら受理は %s", (count, accepted) => {
+      const failures = Array.from({ length: count }, () => failure())
+
+      expect(accepts([step("甲", { failures }), step("乙")])).toBe(accepted)
+    })
+
+    it.each([
+      ["title", [step(" "), step("乙")]],
+      ["symptom", [step("甲", { failures: [failure({ symptom: " " })] }), step("乙")]],
+      ["remedy", [step("甲", { failures: [failure({ remedy: " " })] }), step("乙")]],
+      ["backTo", [step("甲"), step("乙", { failures: [failure({ backTo: " " })] })]],
+      ["全角空白の backTo", [step("甲"), step("乙", { failures: [failure({ backTo: "　" })] })]],
+    ] as const)("%s が空白だけなら落ちる", (_, steps) => {
+      expect(accepts(steps)).toBe(false)
+    })
+
+    it.each([
+      ["ヒアドキュメント", "cat <<EOF > akari.conf\nport = 1\nEOF", false],
+      ["引用符つきのヒアドキュメント", "cat <<-'EOF'\nakari\nEOF", false],
+      ["`#` で始まる行", "# apt install akari", false],
+      ["for 文の中の `#` の行", "for f in *; do\n  # 架空の注釈\n  echo $f\ndone", false],
+      ["行の後ろの注釈", "echo a # 注釈", true],
+      ["ヒアストリング", 'cat <<< "$x"', true],
+      ["URL の `#`", "curl https://example.com/#top", true],
+    ] as const)("command が%sなら受理は %s", (_, command, accepted) => {
+      expect(accepts([step("甲", { command }), step("乙")])).toBe(accepted)
+      expect(accepts([step("甲", { failures: [failure({ command })] }), step("乙")])).toBe(accepted)
+    })
+
+    // 欄を省いて検証した値は、描く側がもう一度同じ schema に通す。
+    it("省ける欄を省いた対処は、検証した値をもう一度検証しても受理する", () => {
+      const parsed = REPORT_COMPONENT_SCHEMAS.Procedure.parse({
+        id: "p",
+        component: "Procedure",
+        steps: [step("甲", { failures: [failure()] }), step("乙")],
+      })
+
+      expect(REPORT_COMPONENT_SCHEMAS.Procedure.safeParse(parsed).success).toBe(true)
+    })
+
+    it.each([
+      ["前の手順の題", ["甲", "乙"], "甲", true],
+      ["自分の題", ["甲", "乙"], "乙", false],
+      ["無い題", ["甲", "乙"], "丙", false],
+      ["2つある題", ["甲", "甲", "乙"], "甲", false],
+    ] as const)("backTo が%sなら受理は %s", (_, titles, backTo, accepted) => {
+      const steps = titles.map((title, index) =>
+        step(title, index === titles.length - 1 ? { failures: [failure({ backTo })] } : {}),
+      )
+
+      expect(accepts(steps)).toBe(accepted)
+    })
+
+    it("backTo が後ろの手順の題なら落ちる", () => {
+      expect(accepts([step("甲", { failures: [failure({ backTo: "乙" })] }), step("乙")])).toBe(
+        false,
+      )
+    })
+  })
+
   it("Table は sortable・filterable・filterColumn・emphasisColumn・行の best を任意で受け、数の欄は 0 以上の整数だけ", () => {
     const base = {
       id: "t",
@@ -395,6 +481,7 @@ describe("A2UI のカタログ文書", () => {
         "CauseChain",
         "Claims",
         "HaltPoint",
+        "Procedure",
         "TaskGraph",
         "ReviewFindings",
       ].toSorted(),

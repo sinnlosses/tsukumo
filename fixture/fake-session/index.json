@@ -195,6 +195,8 @@
     "a2ui-cause-chain",
     "a2ui-findings",
     "a2ui-halt-point",
+    "a2ui-procedure",
+    "a2ui-procedure-failed",
     "a2ui-review-findings",
     "a2ui-task-graph",
     "a2ui-task-graph-unlisted",

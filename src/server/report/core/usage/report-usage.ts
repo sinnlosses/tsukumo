@@ -172,6 +172,8 @@ const IMAGE_FILE_EXTENSIONS: readonly string[] = [".png", ".jpg", ".jpeg", ".gif
  * - haltPointSteps: `haltPoint` に `steps` を書いた
  * - decisionsReasonOmitted: `decisions` の項目に `reason` を省いたものがある
  * - timelineTone: `timeline` の行に `tone` を書いた部品
+ * - procedureResult: `procedure` の手順に `result` を書いた
+ * - procedureDuration: `procedure` の手順に `duration` を書いた
  */
 export const LEAF_COMPONENT_FIELDS = [
   "tableChange",
@@ -194,6 +196,8 @@ export const LEAF_COMPONENT_FIELDS = [
   "haltPointSteps",
   "decisionsReasonOmitted",
   "timelineTone",
+  "procedureResult",
+  "procedureDuration",
 ] as const satisfies readonly string[]
 
 export type LeafComponentField = (typeof LEAF_COMPONENT_FIELDS)[number]
@@ -468,5 +472,9 @@ function hasField(leaf: ReportOutlineLeaf, field: LeafComponentField): boolean {
       return leaf.component === "Decisions" && leaf.items.some((item) => item.reason === "")
     case "timelineTone":
       return leaf.component === "Timeline" && leaf.rows.some((row) => row.tone !== "none")
+    case "procedureResult":
+      return leaf.component === "Procedure" && leaf.steps.some((step) => step.result !== undefined)
+    case "procedureDuration":
+      return leaf.component === "Procedure" && leaf.steps.some((step) => step.duration !== "")
   }
 }

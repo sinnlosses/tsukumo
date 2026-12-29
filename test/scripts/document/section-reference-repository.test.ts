@@ -20,13 +20,13 @@ import {
 import { REPOSITORY_ROOT } from "../../../scripts/shared/repository-root.ts"
 import { useTempDir } from "../../fixture/temp-dir.ts"
 import { FROZEN_HUB_REFERENCE_COUNTS } from "./lib/frozen-hub-reference.ts"
-import { FROZEN_STRAY_REFERENCES, FROZEN_STRAY_TARGET } from "./lib/frozen-stray-reference.ts"
+import { FROZEN_STRAY_REFERENCES } from "./lib/frozen-stray-reference.ts"
 
 type FrozenStray = (typeof FROZEN_STRAY_REFERENCES)[number]
 
 function isFrozenStrayOf(frozen: FrozenStray, stray: StrayReference): boolean {
   return (
-    stray.targetPath === FROZEN_STRAY_TARGET &&
+    stray.targetPath === frozen.target &&
     frozen.source === stray.sourcePath &&
     frozen.line === stray.line &&
     frozen.phrase === stray.phrase

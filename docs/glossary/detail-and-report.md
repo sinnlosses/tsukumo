@@ -70,7 +70,7 @@
 
 - **英語識別子**: `ReportPattern`（型）、`REPORT_PATTERNS`（値の一覧）、`reportPatternOf`（導出の関数）、`pattern`（使用記録の欄）。
   値は `change`（変更）・`diagnosis`（診断）・`proposal`（提案）・`research`（調査）・`measurement`（計測）・
-  `decision`（決定の記録）・`tasks`（タスクの登録）・`halt`（中断）・`review`（レビュー）・`answer`（短い答え）の 10 種と、`structure`（構成の説明）・`timeline`（時間の内訳）・`none`（主役なし）
+  `decision`（決定の記録）・`tasks`（タスクの登録）・`halt`（中断）・`review`（レビュー）・`procedure`（手順）・`answer`（短い答え）の 11 種と、`structure`（構成の説明）・`timeline`（時間の内訳）・`none`（主役なし）
 - **定義**: **読み手が読了後に取る行動で分けた報告の型**。書き手は書かず、主役の欄に置かれた部品の種類・終わり方・図を置かない理由から
   tsukumo が導出して、使用記録にだけ記録する。選択肢の比較だけは、採用か不採用の印を持つ案があるかも導出の材料にする。
   描画と差し戻しはこの値で分岐しない（導出の表は `docs/architecture/adr/0112-report-lead-part-and-derived-pattern.md` 論点 4）

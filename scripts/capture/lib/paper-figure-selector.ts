@@ -11,6 +11,7 @@ const LEAD_PART_ROOT_CLASSES = {
   causeChain: "cause-chain",
   claims: "report-claims",
   haltPoint: "halt-point",
+  procedure: "procedure",
   taskGraph: "task-graph",
   reviewFindings: "review-findings",
 } as const satisfies Record<(typeof NON_DIAGRAM_PLACED_KINDS)[number], string>

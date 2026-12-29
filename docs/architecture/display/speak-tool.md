@@ -157,7 +157,7 @@
     記録を読み戻す側は、欄が無いものも読める。
     `report` の記録に写り、transcript から組み直しても同じ値が戻る。
   - **任意の引数 `figure` にはレポートの主役の部品を1つ置く。置かないときは省く**（ADR 0036・ADR 0112）。
-    形は主役の部品1つ（図の部品 `image`・`mermaid`・`graph`・`svg`・`compare`・`chart`・`timeline`・`stats`・`plot` か、旧い図の部品の一覧に入れず部品名で指す主役の部品 `optionCompare`・`decisions`・`shots`・`samples`・`causeChain`・`haltPoint`・`taskGraph`・`reviewFindings`。
+    形は主役の部品1つ（図の部品 `image`・`mermaid`・`graph`・`svg`・`compare`・`chart`・`timeline`・`stats`・`plot` か、旧い図の部品の一覧に入れず部品名で指す主役の部品 `optionCompare`・`decisions`・`shots`・`samples`・`causeChain`・`haltPoint`・`procedure`・`taskGraph`・`reviewFindings`。
     一覧は `PLACED_FIGURE_KINDS`。`sections` の同じ部品と同じ形）。
     旧い形の `{ kind: "none", reason }`（`reason` は `short-answer`・`no-shape`・`single-value`・`no-material` の4つ）も受け、書き手には理由を言わせない。
     図を置く条件は引数の説明だけが持ち、図を置くかの既定（図派 `chart`／文派 `text`）は新しいセッションの既定の4つ目（`figurePreference`）で、
@@ -174,7 +174,7 @@
 
 **部品の書き方は MCP ツール `report_part_card(component)` で引ける**（仕事のセッションだけ載り、雑談では載らない）。
 
-- カタログの部品の名前（`component` の値。30 種）を1つ渡すと、その部品の**文法カード**（JSON Schema と、架空の値で書いた `components` の例1つ）を返す。
+- カタログの部品の名前（`component` の値。31 種）を1つ渡すと、その部品の**文法カード**（JSON Schema と、架空の値で書いた `components` の例1つ）を返す。
   知らない名前には、引ける名前の一覧を `isError` 付きで返す。返すのはこの2つだけで、tsukumo の内部の状態は返さない。
   組むのは `partCardOf`（`src/server/report/core/prompt/part-card.ts`）。
 - JSON Schema は `report` の定義の部品と同じ zod から出す（`z.toJSONSchema`）。欄の説明は全部残り、手で二重に書かない。

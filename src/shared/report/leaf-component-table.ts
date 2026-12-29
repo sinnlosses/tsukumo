@@ -36,6 +36,7 @@ import {
   listBlockSchema,
   markdownBlockSchema,
   noteBlockSchema,
+  procedureBlockSchema,
   quoteBlockSchema,
   reviewFindingsBlockSchema,
   textBlockSchema,
@@ -109,6 +110,7 @@ export const LEAF_COMPONENTS = {
   Decisions: leafComponent("Decisions", decisionsBlockSchema, TABLE),
   CauseChain: leafComponent("CauseChain", causeChainBlockSchema, NUMBERED_FIGURE),
   HaltPoint: leafComponent("HaltPoint", haltPointBlockSchema, PROSE),
+  Procedure: leafComponent("Procedure", procedureBlockSchema, PROSE),
   ReviewFindings: leafComponent("ReviewFindings", reviewFindingsBlockSchema, NUMBERED_FIGURE),
   TaskGraph: refinedLeafComponent("TaskGraph", taskGraphBlockSchema, DIAGRAM, (schema) =>
     schema.superRefine(addTaskGraphIssues),

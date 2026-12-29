@@ -44,6 +44,7 @@ describe("報告のパターンの集計", () => {
       "measurement",
       "tasks",
       "review",
+      "procedure",
       "change",
       "structure",
       "timeline",

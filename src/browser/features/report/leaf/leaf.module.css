@@ -8,6 +8,7 @@
 @import "./review-findings-leaf.css";
 @import "./cause-chain-leaf.css";
 @import "./halt-point-leaf.css";
+@import "./procedure-leaf.css";
 @import "./task-graph-leaf.css";
 @import "./shots-leaf.css";
 @import "./samples-leaf.css";

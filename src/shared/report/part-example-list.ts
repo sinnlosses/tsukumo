@@ -224,6 +224,27 @@ const LEAF_BLOCK_EXAMPLES = {
       { name: "索引", state: "todo" },
     ],
   },
+  procedure: {
+    kind: "procedure",
+    steps: [
+      { title: "架空の取り込みを止める", command: "intake stop", result: "ok" },
+      {
+        title: "上限を 120 に上げる",
+        irreversible: true,
+        command: "intake config set limit 120",
+        expected: "`limit=120` と出る",
+        duration: "約1分",
+        failures: [
+          {
+            symptom: "`config locked`",
+            remedy: "取り込みが動いているので止め直す",
+            command: "intake stop --force",
+            backTo: "架空の取り込みを止める",
+          },
+        ],
+      },
+    ],
+  },
   reviewFindings: {
     kind: "reviewFindings",
     title: "架空の取り込みのレビュー",

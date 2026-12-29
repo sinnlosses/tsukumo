@@ -24,6 +24,7 @@ const PLACED_FIGURE_CASES = {
   causeChain: "diagnosis",
   claims: "research",
   haltPoint: "halt",
+  procedure: "procedure",
   taskGraph: "tasks",
   reviewFindings: "review",
   table: "measurement",

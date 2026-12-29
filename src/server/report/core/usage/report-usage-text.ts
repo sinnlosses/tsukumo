@@ -55,6 +55,13 @@ function writtenTextsOf(leaf: ReportOutlineLeaf): readonly string[] {
     case "CauseChain":
     case "Claims":
       return citableTexts(leaf)
+    case "Procedure":
+      return leaf.steps.flatMap((step) => [
+        step.title,
+        step.detail,
+        step.expected,
+        ...step.failures.flatMap((failure) => [failure.symptom, failure.remedy]),
+      ])
     default:
       return []
   }

@@ -181,6 +181,26 @@ export const NOTATION_A2UI_ENTRIES: readonly CatalogEntry[] = [
     settle: SCENE_END_SETTLE,
   },
   {
+    name: "a2ui-procedure",
+    scene: "a2ui-procedure",
+    label: "条件・戻せない操作・失敗時の対処を持つ 8 手順の手順書を主の図にした作業の報告",
+    homeSetup: { kind: "default" },
+    workspaceSetup: { kind: "repository" },
+    prepare: [],
+    skipReveal: true,
+    settle: SCENE_END_SETTLE,
+  },
+  {
+    name: "a2ui-procedure-failed",
+    scene: "a2ui-procedure-failed",
+    label: "5 手順の 3 番目で失敗した実行の記録を主の図にした中断の報告",
+    homeSetup: { kind: "default" },
+    workspaceSetup: { kind: "repository" },
+    prepare: [],
+    skipReveal: true,
+    settle: SCENE_END_SETTLE,
+  },
+  {
     name: "a2ui-review-findings",
     scene: "a2ui-review-findings",
     label:

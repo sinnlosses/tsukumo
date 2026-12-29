@@ -18,7 +18,7 @@ export function reportSourcesOf(
 
 /** {@link citableTexts} が読む欄を、書き手への文に並べた句。 */
 export const CITABLE_FIELDS_PHRASE =
-  "Paragraph の text・Table のセルと行の詳細・ItemList の項目の text・Claims の claim・basis・source・CauseChain の症状・段・対処の text と evidence"
+  "Paragraph の text・Table のセルと行の詳細・ItemList の項目の text・Claims の claim・basis・source・CauseChain の症状・段・対処の text と evidence・Procedure の手順の detail と対処の remedy"
 
 /** 内容部品のうち `cite` を置ける欄の文字を、欄の順に並べる。置けない部品は空。 */
 export function citableTexts(leaf: ReportOutlineLeaf): readonly string[] {
@@ -39,6 +39,11 @@ export function citableTexts(leaf: ReportOutlineLeaf): readonly string[] {
       return [leaf.symptom, ...leaf.links, ...(leaf.fix === undefined ? [] : [leaf.fix])].flatMap(
         (row) => [row.text, row.evidence],
       )
+    case "Procedure":
+      return leaf.steps.flatMap((step) => [
+        step.detail,
+        ...step.failures.map((failure) => failure.remedy),
+      ])
     default:
       return []
   }
@@ -79,6 +84,8 @@ export function citableFieldPaths(component: string): readonly string[] {
       return ["items"]
     case "CauseChain":
       return ["symptom", "links", "fix"]
+    case "Procedure":
+      return ["steps.detail", "steps.failures.remedy"]
     default:
       return []
   }

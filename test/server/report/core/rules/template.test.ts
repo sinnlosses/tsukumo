@@ -263,6 +263,19 @@ describe("依頼の型の雛形", () => {
     ).toEqual([])
   })
 
+  it("主役が手順なら、figure の外れに数えない", () => {
+    const components = reportInput({
+      figure: { kind: "procedure", steps: [{ title: "架空の手順1" }, { title: "架空の手順2" }] },
+    }).components
+
+    expect(
+      missesOf({
+        task: taskOf("decision"),
+        components: z.array(a2uiReportComponentSchema).parse(components),
+      }),
+    ).toEqual([])
+  })
+
   it("主役がレビューの指摘なら、figure の外れに数えない", () => {
     const components = reportInput({
       figure: {

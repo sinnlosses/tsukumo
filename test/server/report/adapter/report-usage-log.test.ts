@@ -489,6 +489,7 @@ describe("createReportUsageLog", () => {
     "samples",
     "causeChain",
     "haltPoint",
+    "procedure",
     "taskGraph",
     "reviewFindings",
     "table",

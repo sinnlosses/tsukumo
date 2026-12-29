@@ -83,6 +83,7 @@ function templateMissesOf(
   if (
     figureKind !== "none" &&
     figureKind !== "haltPoint" &&
+    figureKind !== "procedure" &&
     figureKind !== "reviewFindings" &&
     !template.figures.some((figure) => figure === figureKind)
   ) {

@@ -1,10 +1,11 @@
-// 文・並び・注記・ファイル・コード・フェーズ・確度つきの主張・原因の連鎖・停止の状況・逃げ道の部品の形。
+// 文・並び・注記・ファイル・コード・フェーズ・確度つきの主張・原因の連鎖・停止の状況・手順・逃げ道の部品の形。
 
 import { sortBy } from "remeda"
 import { z } from "zod"
 
 import { partCardNote } from "./part-card-note.ts"
 import { aside, fold, inlineText, nonEmpty, omittable } from "./report-block-field.ts"
+import { REPORT_CHECK_STATUSES } from "./report-check-view.ts"
 import { MAX_ITEM_LABEL } from "./report-limit.ts"
 
 export const textBlockSchema = z.object({
@@ -340,6 +341,118 @@ function addHaltPointStepIssues(
         path: [index, "state"],
       })
     }
+  })
+}
+
+const PROCEDURE_STEP_COUNT_MESSAGE =
+  "steps は 2〜12 件にする（超えるなら段階ごとにスライドを分ける）"
+
+const MAX_PROCEDURE_STEPS = 12
+
+const MAX_PROCEDURE_FAILURES = 3
+
+// 描く側はコマンドに切った結果だけを出すので、切ると落ちる行のある字は入力で差し戻す。
+const procedureCommandSchema = z
+  .string()
+  .trim()
+  .refine((text) => !/^[ \t]*(?:\$ )?[ \t]*#/m.test(text), {
+    message: "command に `#` で始まる行は書けない（描かれない）。注釈は detail に書く",
+  })
+  // `<<<`（ヒアストリング）は1行で済むので通す。
+  .refine((text) => !/(?<!<)<<(?!<)-?[ \t]*\\?["']?[A-Za-z_]/.test(text), {
+    message: "command にヒアドキュメントは書けない。複数行の構文は Code に書く",
+  })
+
+// 省略と `""` は通し、書いた字が空白だけのものは落とす（`trim` は検査の後に掛かる）。
+const procedureBackToSchema = z
+  .string()
+  .refine((text) => text === "" || text.trim() !== "", {
+    message: "backTo を空白だけにしない。戻り先が無ければ省く",
+  })
+  .trim()
+
+const procedureFailureSchema = z.object({
+  symptom: partCardNote(nonEmpty(z.string().trim()), "読み手に見える症状（エラー文など）"),
+  remedy: nonEmpty(z.string().trim()),
+  command: partCardNote(
+    omittable(procedureCommandSchema, ""),
+    "対処のコマンド。書き方は手順の command",
+  ),
+  backTo: partCardNote(
+    omittable(procedureBackToSchema, ""),
+    "対処のあとに戻る、前の手順の title と同じ字。その手順からやり直すなら省く",
+  ),
+})
+
+export const procedureBlockSchema = z
+  .object({
+    kind: z.literal("procedure"),
+    steps: z
+      .array(
+        z.object({
+          title: partCardNote(nonEmpty(z.string().trim()), "何をするかの1文。番号は書かない"),
+          when: partCardNote(
+            omittable(z.string().trim(), ""),
+            "この手順を行う条件（「1.x が入っているときだけ」）。必ず行うなら省く",
+          ),
+          irreversible: partCardNote(omittable(z.boolean(), false), "true は実行すると戻せない"),
+          detail: partCardNote(omittable(inlineText, ""), "実行の前に読む説明"),
+          command: partCardNote(
+            omittable(procedureCommandSchema, ""),
+            "シェルのコマンド。`$` を付けず1行に1つ（行末の `\\` で続けてよい）。`#` で始まる行とヒアドキュメントは落とされる（注釈は detail、複数行の構文と設定ファイルの中身は Code）",
+          ),
+          expected: partCardNote(omittable(inlineText, ""), "成功したときの見え方"),
+          failures: partCardNote(
+            omittable(
+              z
+                .array(procedureFailureSchema)
+                .max(
+                  MAX_PROCEDURE_FAILURES,
+                  `failures は ${String(MAX_PROCEDURE_FAILURES)} 件まで`,
+                ),
+              [],
+            ),
+            "失敗時の対処",
+          ),
+          duration: partCardNote(
+            omittable(z.string().trim(), ""),
+            "所要（「約3分」）。待つ手順にだけ書く",
+          ),
+          result: partCardNote(
+            z.enum(REPORT_CHECK_STATUSES).optional(),
+            "もう実行した手順の結果。まだの手順では省く",
+          ),
+        }),
+      )
+      .min(2, PROCEDURE_STEP_COUNT_MESSAGE)
+      .max(MAX_PROCEDURE_STEPS, PROCEDURE_STEP_COUNT_MESSAGE)
+      .superRefine(addProcedureBackToIssues),
+    fold,
+    aside,
+  })
+  .describe(
+    "読み手が実行する手順を、条件・コマンド・成功時・失敗時の対処ごと1か所に並べる。番号は描く側が振る。順番だけの並びは ItemList、実行し終えた手の成否は Trace、道筋の分かれる手順は Graph",
+  )
+
+// 戻り先は番号でなく題で指すので、前の手順のうち同じ題がちょうど1つであることを確かめる。
+function addProcedureBackToIssues(
+  steps: readonly {
+    readonly title: string
+    readonly failures: readonly { readonly backTo: string }[]
+  }[],
+  context: z.core.$RefinementCtx,
+): void {
+  steps.forEach((step, index) => {
+    step.failures.forEach((failure, failureIndex) => {
+      const targets = steps.slice(0, index).filter((previous) => previous.title === failure.backTo)
+      if (failure.backTo !== "" && targets.length !== 1) {
+        context.addIssue({
+          code: "custom",
+          message: `steps の${String(index + 1)}件目の backTo は、それより前にあるちょうど1つの手順の title と同じ字にする`,
+          path: [index, "failures", failureIndex, "backTo"],
+        })
+      }
+    })
   })
 }
 

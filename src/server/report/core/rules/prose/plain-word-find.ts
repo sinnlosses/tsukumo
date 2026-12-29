@@ -143,7 +143,7 @@ function cut(segment: string, word: WordMatcher): readonly string[] {
   }
 }
 
-/** `proseTexts` が数えない、利用者が読む地の文（`note`・`markdown`・`list` の項目の本文と題・`descriptionList` の名前と値・`trace` の行の題と補足）。 */
+/** `proseTexts` が数えない、利用者が読む地の文（`note`・`markdown`・`list` の項目の本文と題・`descriptionList` の名前と値・`trace` の行の題と補足・`procedure` の手順と対処の文）。 */
 function ownProseTexts(leaf: ReportOutlineLeaf): readonly string[] {
   switch (leaf.component) {
     case "Note":
@@ -156,6 +156,13 @@ function ownProseTexts(leaf: ReportOutlineLeaf): readonly string[] {
       return leaf.items.flatMap((item) => [item.term, item.description])
     case "Trace":
       return leaf.items.flatMap((item) => [item.title, item.supplement])
+    case "Procedure":
+      return leaf.steps.flatMap((step) => [
+        step.title,
+        step.detail,
+        step.expected,
+        ...step.failures.flatMap((failure) => [failure.symptom, failure.remedy]),
+      ])
     default:
       return []
   }

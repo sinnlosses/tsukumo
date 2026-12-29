@@ -1,0 +1,82 @@
+/* 手順の部品の並べ方。番号の丸の列と本文の列の1列組みで、失敗時の対処は本文の列に開いたまま置く。見た目は ui/ の step-face と Text が持つ。
+   本文の段落・箇条書きの規則に勝つ詳細度で、余白を打ち消す。 */
+[data-report-region] .procedure {
+  inline-size: 100%;
+  max-inline-size: min(100%, var(--report-measure-wide));
+}
+[data-report-region] .procedure .procedure-list,
+[data-report-region] .procedure p {
+  padding: 0;
+  margin: 0;
+}
+[data-report-region] .procedure .procedure-list {
+  list-style: none;
+}
+[data-report-region] .procedure .procedure-list > .procedure-step {
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr);
+  column-gap: var(--gutter-region);
+  padding-block-end: var(--stack-group);
+  margin: 0;
+  break-inside: avoid;
+}
+[data-report-region] .procedure .procedure-list > .procedure-step:last-child {
+  padding-block-end: 0;
+}
+[data-report-region] .procedure-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--stack-block);
+  min-inline-size: 0;
+}
+[data-report-region] .procedure-main,
+[data-report-region] .procedure-failure {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  row-gap: var(--stack-tight);
+  align-content: start;
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+[data-report-region] .procedure-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--stack-tight) var(--inline-control);
+}
+/* 所要と結果は、行の残りを占めて右端に寄せる。 */
+[data-report-region] .procedure-side {
+  display: flex;
+  flex: 1;
+  justify-content: flex-end;
+  align-items: center;
+  gap: var(--inline-control);
+}
+[data-report-region] .procedure-key {
+  padding-inline-end: var(--inline-control);
+}
+[data-report-region] .procedure-failures {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  row-gap: var(--stack-block);
+}
+[data-report-region] .procedure .procedure-symptom {
+  display: flex;
+  align-items: baseline;
+}
+[data-report-region] .procedure-back {
+  display: flex;
+  align-items: center;
+  justify-self: start;
+  gap: var(--inline-tight);
+  inline-size: auto;
+  max-inline-size: 100%;
+  padding: var(--stack-tight) var(--inline-control) var(--stack-tight) var(--inline-tight);
+}
+/* 書き出した写しでは `span` になるので、押せる見た目を出さない。 */
+[data-report-region] span.procedure-back {
+  cursor: default;
+}
+[data-report-region] span.procedure-back::after {
+  content: none;
+}

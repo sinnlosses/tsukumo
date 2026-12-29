@@ -1,0 +1,136 @@
+{
+  "name": "a2ui-procedure",
+  "steps": [
+    {
+      "afterMs": 0,
+      "event": {
+        "kind": "request",
+        "text": "kagami を入れて動くか確かめる手順を教えて（架空の依頼）",
+        "images": [],
+        "documents": []
+      }
+    },
+    {
+      "afterMs": 1500,
+      "event": {
+        "kind": "report",
+        "toolUseId": "fake-a2ui-procedure",
+        "components": [
+          {
+            "id": "root",
+            "component": "Report",
+            "task": {
+              "id": "GH-9011",
+              "name": "kagami の導入手順の案内（架空）",
+              "outcome": "finished",
+              "genre": "work"
+            },
+            "conclusion": ["架空の kagami は 8 手順で入る。古い版がある場合だけ、先に削除する。"],
+            "figure": "proc",
+            "children": ["s1"],
+            "closing": {
+              "text": "詰まったところがあれば、表示された文をそのまま教えてね。",
+              "expression": "default"
+            }
+          },
+          {
+            "id": "proc",
+            "component": "Procedure",
+            "steps": [
+              {
+                "title": "社内 VPN に接続する",
+                "detail": "最後の動作確認が終わるまで、接続したままにする。"
+              },
+              {
+                "title": "古い版を削除する",
+                "when": "1.x が入っているときだけ",
+                "irreversible": true,
+                "detail": "1.x の設定も同時に消える。",
+                "command": "brew uninstall kagami@1"
+              },
+              {
+                "title": "Homebrew に配布元を追加する",
+                "command": "brew tap example/kagami",
+                "failures": [
+                  {
+                    "symptom": "`Permission denied (publickey)`",
+                    "remedy": "SSH 鍵を作り、公開鍵を社内 GitHub の設定画面に登録してから、この手順をやり直す",
+                    "command": "ssh-keygen -t ed25519"
+                  }
+                ]
+              },
+              {
+                "title": "本体をインストールする",
+                "duration": "約3分",
+                "command": "brew install kagami"
+              },
+              {
+                "title": "ログインする",
+                "command": "kagami login",
+                "expected": "ブラウザが開き、社内アカウントの認証画面が出る",
+                "failures": [
+                  {
+                    "symptom": "ブラウザが開かない",
+                    "remedy": "表示されるコードを手で入力する",
+                    "command": "kagami login --device"
+                  }
+                ]
+              },
+              {
+                "title": "作業フォルダを登録する",
+                "detail": "`~/work` は使うフォルダに置き換える。",
+                "command": "kagami init ~/work"
+              },
+              {
+                "title": "サンプルを取り込む",
+                "when": "初めて使うときだけ",
+                "command": "$ kagami sample pull --into ~/work/sample --include-templates --include-fixtures \\\n  --overwrite-existing"
+              },
+              {
+                "title": "動作を確認する",
+                "command": "kagami doctor",
+                "expected": "5 項目がすべて `OK` になる",
+                "failures": [
+                  {
+                    "symptom": "`proxy: NG`",
+                    "remedy": "VPN が切れているので、接続し直す",
+                    "backTo": "社内 VPN に接続する"
+                  },
+                  {
+                    "symptom": "`token: NG`",
+                    "remedy": "認証の期限が切れているので、ログインし直す",
+                    "backTo": "ログインする"
+                  }
+                ]
+              }
+            ]
+          },
+          { "id": "s1", "component": "Section", "heading": "手順の前提", "children": ["p1"] },
+          {
+            "id": "p1",
+            "component": "Paragraph",
+            "text": "macOS と Homebrew がある架空の端末を前提にする。"
+          }
+        ]
+      }
+    },
+    {
+      "afterMs": 1550,
+      "event": {
+        "kind": "tool-finished",
+        "toolUseId": "fake-a2ui-procedure",
+        "content": "ok",
+        "isError": false
+      }
+    },
+    {
+      "afterMs": 2300,
+      "event": {
+        "kind": "turn-finished",
+        "outcome": {
+          "kind": "completed"
+        }
+      }
+    }
+  ]
+}

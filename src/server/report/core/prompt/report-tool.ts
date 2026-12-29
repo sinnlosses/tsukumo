@@ -101,6 +101,7 @@ export const LEAD_PART_USES = {
   causeChain: "症状から根本の原因への連鎖は CauseChain",
   claims: "問いごとの所見と出どころは、全部の項目に question を書いた Claims",
   haltPoint: "途中で停止した位置・原因・残したものと戻したもの・再開の条件は HaltPoint",
+  procedure: "読み手が実行する手順と失敗時の対処は Procedure",
   reviewFindings: "レビューの指摘と再現は ReviewFindings",
   taskGraph:
     "登録したタスクの依存と着手の順は TaskGraph（題と状態は保存先から描く。書くのは ID と依存の対だけ）",

@@ -23,7 +23,7 @@
   互いに独立した区画を見渡させる `cols` / `card`・区画の状態のバッジ `badge`）だけを置く（板の型が効くかを書かれ方と画で見てから、欄にするかを決める。`docs/research/dashboard-layout-proposal.md` 5.1）。
   同じことを両方に書くと毎ターンの文脈に2回載る。
 - 本文を A2UI のカタログと部品の平らな一覧（`components`）で受けて描くことは、`docs/architecture/adr/0039-report-via-a2ui-catalog.md` が決める。
-  部品の切り方（`Report` の props と内容部品 29 種、基本カタログから取る 6 部品）は同「論点 2」、変換と `ReportEvent` の形は「論点 3」、ブラウザの描き方は「論点 4」が正典。
+  部品の切り方（`Report` の props と内容部品 31 種、基本カタログから取る 6 部品）は同「論点 2」、変換と `ReportEvent` の形は「論点 3」、ブラウザの描き方は「論点 4」が正典。
   `report` が受け付けるのはこの `components` だけで、旧い型の渡し方の引数（`sections`・`body` の形）は、受け付けも過去のセッションの読み戻しもしない（`docs/architecture/adr/0168-drop-legacy-report-argument-restore.md`）。
 - `components` の `Section` は形の名前（`docs/glossary.md`「形の名前」）を持たず、使われ方の記録のセクションの欄 `shapeTag` は常に `unspecified` になる。
   形の名前と部品の照合は外した。過去の行の扱いは「部品を足す・外す基準」の「形の名前の照合」。
@@ -149,10 +149,9 @@
   終わり方が `stopped` のレポートに停止の状況を必須にする差し戻しは足さない。
   主役の欄（`Report.figure`）にもセクションにも置ける。題を持たないので図の通し番号に入らない。
   主役の欄に置いたレポートの報告のパターン（`pattern`）は、終わり方によらず `halt` になる
-- **実装待ち（ADR 0189）: 読み手が実行する手順は `Procedure`（手順）の部品で見せる**。コードはまだ無い。
-  書き手は手順の並び `steps`（2〜12 件）を渡す。1件に題 `title`（必須）と、省ける条件 `when`・戻せない印 `irreversible`・説明 `detail`・コマンド `command`・成功時の見え方 `expected`・
-  失敗時の対処 `failures`（3 件まで）・所要 `duration`・結果 `result` を持つ。欄ごとの形と入力の検査は `docs/architecture/adr/0189-procedure-part.md` の論点 2。
-  番号は書かない。使い分けは `block-criteria.md`「作業の手順の部品」、描き方は `block-field.md`「実装待ちの形（ADR 0189）」。実装の課題がこの項を書き直す
+- **読み手が実行する手順は `Procedure`（手順）の部品で見せる**（ADR 0189）。
+  欄と入力の検査は `docs/architecture/adr/0189-procedure-part.md` の論点 2、使い分けは `block-criteria.md`「作業の手順の部品」、描き方は `block-field.md` の `procedure` の項。
+  主役の欄（`Report.figure`）にもセクションにも置け、図の通し番号には入らない。主役に置くと報告のパターン（`pattern`）は `procedure` になる
 - **登録したタスクの依存と着手できるものは `TaskGraph`（タスクの依存図）の部品で見せる**（ADR 0112 論点 6・10）。
   書き手は題 `title`・タスク ID の並び `tasks`（2〜12 件）・依存の対の並び `edges`（省ける。`[前, 後]` で、前が済むと後に着手できる）を渡す。
   ID が 1 件以下か 13 件以上の形、重複した ID、並びに無い ID を指す対、自分自身への対、循環する依存は入力の検査で落とす。検査の条は足さない。

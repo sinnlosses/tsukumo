@@ -14,6 +14,7 @@ const REPORT_PART_CHOICE_GUIDE =
   "主体間のやり取りの順序だけ `Mermaid`、" +
   "数値の大小と変更前後は `Chart`・`keyFigures`、完了・未完了の一覧は `ItemList` の check、" +
   "試行した手段の成否は `Trace`、" +
+  "実行する手順にコマンドか失敗時の対処があれば `Procedure`、" +
   "名前と値の対は `DescriptionList`、" +
   "複数の観点で整列する 3 行以上だけ `Table`、文で十分な説明は `Paragraph`。" +
   "題材が適合すれば: 事象の発生時刻と遅延箇所は `Timeline`（区間の長さの比較だけなら `Chart` の span）、" +

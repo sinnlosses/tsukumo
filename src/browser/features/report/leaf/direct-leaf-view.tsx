@@ -24,6 +24,7 @@ import { OptionsLeaf } from "./options-leaf.tsx"
 import { ParagraphLeaf } from "./paragraph-leaf.tsx"
 import { PictureLeaf } from "./picture-leaf.tsx"
 import { PlotLeaf } from "./plot-leaf.tsx"
+import { ProcedureLeaf } from "./procedure-leaf.tsx"
 import { QuoteLeaf } from "./quote-leaf.tsx"
 import { ReviewFindingsLeaf } from "./review-findings-leaf.tsx"
 import { SamplesLeaf } from "./samples-leaf.tsx"
@@ -73,6 +74,8 @@ export function directLeafElement(props: {
       return <CauseChainLeaf part={part} value={value} />
     case "HaltPoint":
       return <HaltPointLeaf part={part} value={value} />
+    case "Procedure":
+      return <ProcedureLeaf part={part} value={value} />
     case "ReviewFindings":
       return <ReviewFindingsLeaf part={part} value={value} />
     case "TaskGraph":

@@ -211,6 +211,15 @@ describe("スライドで組んだ本文の図への逃げ", () => {
     expect(escapeOf(report)).toBeUndefined()
   })
 
+  it("1枚目のスライドの visual が手順なら、図を主に読む設定でも差し戻さない", () => {
+    const report = slidesDraftOf({
+      component: "Procedure",
+      steps: [{ title: "架空の手順1" }, { title: "架空の手順2" }],
+    })
+
+    expect(escapeOf(report)).toBeUndefined()
+  })
+
   it("1枚目のスライドの visual が表なら、その表も材料に数え、差し戻し文はスライドの位置と visual を名指して figureNone を言わない", () => {
     const violation = escapeOf(slidesDraftOf(NAME_TABLE_PART))
     const text = reportRejectionText(violation === undefined ? [] : [violation])

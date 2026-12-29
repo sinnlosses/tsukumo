@@ -313,8 +313,30 @@ describe("reportUsageEntryOf", () => {
       fold: "",
       aside: "",
     })
+    const procedure = (rest: {
+      readonly duration?: string
+      readonly result?: "ok"
+    }): LeafComponent => ({
+      kind: "procedure",
+      steps: ["架空の手順1", "架空の手順2"].map((title) => ({
+        title,
+        when: "",
+        irreversible: false,
+        detail: "",
+        command: "",
+        expected: "",
+        failures: [],
+        duration: "",
+        ...rest,
+      })),
+      fold: "",
+      aside: "",
+    })
 
     it.each([
+      ["procedureResult", procedure({ result: "ok" }), ["procedureResult"]],
+      ["procedureDuration", procedure({ duration: "約1分" }), ["procedureDuration"]],
+      ["procedure（result も duration もなし）", procedure({}), []],
       ["compareRegion（前の側）", compareFigure(framed, plain), ["compareRegion"]],
       ["compareRegion（後の側）", compareFigure(plain, framed), ["compareRegion"]],
       ["compareRegion（region なし）", compareFigure(plain, plain), []],
