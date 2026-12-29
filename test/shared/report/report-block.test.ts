@@ -263,7 +263,7 @@ describe("parseLeafComponents", () => {
     ])
   })
 
-  it("chart の chartKind は arrow・slope・span・share を受け、未知の種類は受けない", () => {
+  it("chart の chartKind は arrow・slope・span・share・funnel を受け、未知の種類は受けない", () => {
     const chart = {
       kind: "chart",
       labels: ["架空の一"],
@@ -274,7 +274,9 @@ describe("parseLeafComponents", () => {
     }
     const parsed = (chartKind: string) => parseLeafComponents([{ ...chart, chartKind }]).length
 
-    expect(["arrow", "slope", "span", "share", "radar"].map(parsed)).toEqual([1, 1, 1, 1, 0])
+    expect(["arrow", "slope", "span", "share", "funnel", "radar"].map(parsed)).toEqual([
+      1, 1, 1, 1, 1, 0,
+    ])
   })
 
   it("chart の tones は5つの色の語を受け、省けば欄が無く、ほかの語は受けない", () => {

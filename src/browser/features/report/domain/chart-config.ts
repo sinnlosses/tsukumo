@@ -90,7 +90,7 @@ export type SeriesPlugins = {
 
 export type DirectLabelPlugins = {
   readonly "tsukumo-direct-label": {
-    readonly mode: "arrow" | "slope" | "span" | "share" | "values"
+    readonly mode: "arrow" | "slope" | "span" | "share" | "values" | "funnel"
     readonly names: readonly string[]
   }
 }
@@ -150,6 +150,7 @@ const CHART_GRID_HEIGHT = 220
  * どれも項目名・部分の名前は plugin が書くので、縦の軸（`y`）は出さない。
  * `annotation.values` は `plot` 由来の印で、line は線端に終点の値も plugin に書かせる。
  * line・bar の基準線（`references`）と点の注記（`annotations`）、系列が1つのときの値の軸の題も plugin に描かせる。
+ * `funnel` は `series` の先頭を系列が1つの横棒と同じ形で描き、前の段からの率の列を plugin に描かせる。
  */
 export function chartConfigOf(
   block: Extract<LeafComponent, { readonly kind: "chart" }>,
@@ -225,7 +226,8 @@ export function chartConfigOf(
           options: { scales: { y: { display: false } }, plugins },
         }
   }
-  const series = block.chartKind === "pie" ? block.series.slice(0, 1) : block.series
+  const isFunnel = block.chartKind === "funnel"
+  const series = block.chartKind === "pie" || isFunnel ? block.series.slice(0, 1) : block.series
   const data = {
     labels: [...block.labels],
     datasets: series.map(({ name, values }) => ({ label: name, data: [...values] })),
@@ -233,11 +235,11 @@ export function chartConfigOf(
   const integers = hasOnlyIntegers(block)
   const integerY: Partial<VerticalIntegerScale> = integers ? { scales: { y: INTEGER_AXIS } } : {}
   const plugins = pluginsOf(block, annotation.values)
-  if (block.chartKind === "bar" && block.horizontal) {
+  if (isFunnel || (block.chartKind === "bar" && block.horizontal)) {
     const annotations = plugins.plugins?.["tsukumo-chart-marks"]?.annotations ?? []
     const rowHeight = horizontalBarRowHeightOf(series.length, annotations.length > 0)
     return {
-      type: block.chartKind,
+      type: "bar",
       data,
       options: {
         indexAxis: "y",
@@ -395,7 +397,7 @@ function marksPluginsOf(
 
 /**
  * `emphasis` の名前を、`labels`（line は `series`）の何番目かの並びにして描く側の plugin に渡す。
- * 効くのは bar・pie・share と、系列を名指した line だけで、当たる名前が無ければなにも足さない。
+ * 効くのは bar・pie・share・funnel と、系列を名指した line だけで、当たる名前が無ければなにも足さない。
  * share と bar に `tones` があれば、`emphasis` の代わりに部分ごとの色の語を渡す。
  */
 function seriesPluginsOf(
@@ -418,6 +420,7 @@ function emphasizableNamesOf(
     case "bar":
     case "pie":
     case "share":
+    case "funnel":
       return block.labels
     case "line":
       return block.series.map(({ name }) => name)
@@ -426,14 +429,14 @@ function emphasizableNamesOf(
   }
 }
 
-/** 題は系列名をそのまま使う。系列が2つ以上なら量の名前を1つに決められず、`pie` は値の軸を持たないので渡さない。 */
+/** 題は系列名をそのまま使う。系列が2つ以上なら量の名前を1つに決められず、`pie` は値の軸を持たないので渡さない。`funnel` は先頭の系列だけを描くので、いつも渡す。 */
 function axisTitlePluginsOf(
   block: Extract<LeafComponent, { readonly kind: "chart" }>,
 ): { readonly plugins: AxisTitlePlugins } | Record<string, never> {
   const [only, ...others] = block.series
   const titled =
-    (block.chartKind === "bar" || block.chartKind === "line") &&
-    others.length === 0 &&
+    (block.chartKind === "funnel" ||
+      ((block.chartKind === "bar" || block.chartKind === "line") && others.length === 0)) &&
     only !== undefined &&
     only.name !== ""
   return titled ? { plugins: { "tsukumo-axis-title": { text: only.name } } } : {}
@@ -457,6 +460,9 @@ function pluginsOf(
   const plugins: PluginOptions["plugins"] = {
     ...(withValues && block.chartKind === "line"
       ? { "tsukumo-direct-label": { mode: "values", names: [] } }
+      : {}),
+    ...(block.chartKind === "funnel"
+      ? { "tsukumo-direct-label": { mode: "funnel", names: [] } }
       : {}),
     ...seriesPluginsOf(block).plugins,
     ...marksPluginsOf(block).plugins,

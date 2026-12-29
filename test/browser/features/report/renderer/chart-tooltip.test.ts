@@ -54,6 +54,20 @@ describe("tooltipControlOf", () => {
     expect(announce).toHaveBeenLastCalledWith("A\nx 1")
   })
 
+  it("funnel は値の次に前の段からの率を読み上げ、最初の段には添えない", () => {
+    const announce = vi.fn<(text: string) => void>()
+    const chart = {
+      ...fakeChart([{ label: "残った人数", data: [200, 90] }]),
+      options: { plugins: { "tsukumo-direct-label": { mode: "funnel", names: [] } } },
+    }
+    const control = tooltipControlOf(chart, announce)
+
+    control.show(1)
+    expect(announce).toHaveBeenLastCalledWith("B\n残った人数 90\n前の段から 45%")
+    control.show(0)
+    expect(announce).toHaveBeenLastCalledWith("A\n残った人数 200")
+  })
+
   it("範囲外の show は何もしない", () => {
     const chart = fakeChart(TWO_SERIES)
     const announce = vi.fn<(text: string) => void>()

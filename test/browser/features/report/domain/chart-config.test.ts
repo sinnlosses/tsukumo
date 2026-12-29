@@ -376,6 +376,38 @@ describe("chartConfigOf", () => {
     },
   )
 
+  it("funnel は先頭の系列を、系列が1つの横棒と同じ形・高さに率の列の印を足して描く", () => {
+    const stages = ["架空A", "架空B", "架空C"]
+    const series = [
+      { name: "残った人数（人）", values: [90, 60, 20] },
+      { name: "描かない系列", values: [1, 1, 1] },
+    ]
+    const bar = chartConfigOf(chartOf("bar", series.slice(0, 1), true, stages, ["架空C"]))
+
+    const funnel = chartConfigOf(chartOf("funnel", series, false, stages, ["架空C"]))
+
+    expect(funnel).toEqual({
+      ...bar,
+      options: {
+        ...bar.options,
+        plugins: {
+          ...bar.options.plugins,
+          "tsukumo-direct-label": { mode: "funnel", names: [] },
+        },
+      },
+    })
+    expect(funnel).toMatchObject({
+      options: {
+        indexAxis: "y",
+        plugins: {
+          "tsukumo-series": { emphasis: [2] },
+          "tsukumo-axis-title": { text: "残った人数（人）" },
+        },
+      },
+      tsukumo: { height: 136 },
+    })
+  })
+
   it("line の emphasis は系列名を series の何番目かにして plugin へ渡す", () => {
     const series = ["架空1", "架空2", "架空3"].map((name) => ({ name, values: [1, 2] }))
     const config = chartConfigOf(chartOf("line", series, false, labels, ["架空2"]))

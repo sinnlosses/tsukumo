@@ -46,7 +46,7 @@ export function blockViolationMessage(violation: BlockViolation): string {
         )
         .join("・")}）。2〜4 項目に限定して全項目に題を付けるか、\`bullet\` / \`flow\` に直す`
     case "ragged-chart":
-      return `\`series\` の \`values\` の数が \`labels\` と揃わない、\`arrow\`・\`slope\`・\`span\` の \`series\` が前と後（span は開始と終了）の2つでない、または \`share\` の \`series\` が${String(MAX_CHART_SHARE_ROWS + 1)}つ以上の \`Chart\` が${violation.count}個ある。数を一致させ、\`share\` は${String(MAX_CHART_SHARE_ROWS)}行までにする`
+      return `\`series\` の \`values\` の数が \`labels\` と揃わない、\`arrow\`・\`slope\`・\`span\` の \`series\` が前と後（span は開始と終了）の2つでない、\`share\` の \`series\` が${String(MAX_CHART_SHARE_ROWS + 1)}つ以上、または \`funnel\` の \`series\` が1つでないか後の段の値が前の段より多い \`Chart\` が${violation.count}個ある。数を一致させ、\`share\` は${String(MAX_CHART_SHARE_ROWS)}行までにする。\`funnel\` は段階の順に残った数の系列を1つだけ書き、途中で増加する題材は \`bar\` にする`
     case "chart-grid-shape":
       return `\`panels\` が${String(MIN_CHART_GRID_PANELS)}〜${String(MAX_CHART_GRID_PANELS)}個の外、\`values\` の数が \`labels\` と揃わない系列がある、または \`panels\` の間で系列の \`name\` の組が違う \`ChartGrid\` が${violation.count}個ある。図を${String(MIN_CHART_GRID_PANELS)}〜${String(MAX_CHART_GRID_PANELS)}個にし、どの図も同じ名前の系列を \`labels\` と同じ数の値で書く`
     case "chart-annotation-range":

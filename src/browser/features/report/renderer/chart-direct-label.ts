@@ -6,6 +6,7 @@
 import { horizontalBarRowHeightOf } from "../domain/chart-config.ts"
 import { axisTitleHeight, drawAxisTitle } from "./chart-axis-title.ts"
 import { DIRECT_LABEL_PLUGIN_ID, directLabelOptionOf } from "./chart-direct-label-option.ts"
+import { drawStageRates, rateColumnWidth, rateHeadingHeight } from "./chart-funnel.ts"
 import {
   ARROW_HEAD,
   barEndPadding,
@@ -36,6 +37,7 @@ import {
   labelFont,
   LABEL_GAP,
   lineEndSeriesPadding,
+  strongLabelFont,
   widestText,
 } from "./chart-line-end.ts"
 import { arrowExtent, drawArrows, drawSpans } from "./chart-pair.ts"
@@ -54,7 +56,6 @@ import { drawSeriesLegend, seriesLegendHeight } from "./chart-series-legend.ts"
 import { drawShare, fitShareHeight, sharePadding } from "./chart-share.ts"
 import { resolveColor } from "./theme-color.ts"
 
-const BAR_VALUE_WEIGHT = 600
 const VALUE_HALO_WIDTH = 5
 const LIFT_STEPS = 2
 const OMITTED_ROW_HEIGHT = 18
@@ -127,6 +128,7 @@ export const directLabelPlugin = {
     } else if (chart.config.type === "bar") {
       drawBarReferences(chart)
       drawBarEnds(chart)
+      drawStageRates(chart, (stage) => emphasizedAt(chart, stage))
       drawSeriesLegend(chart, firstEmphasized(chart) ?? 0, omittedRowHeight(chart))
     }
     drawAnnotations(chart, omittedRowHeight(chart) + seriesLegendHeight(chart))
@@ -172,7 +174,12 @@ function paddingFor(chart: ChartInstance): Padding {
       const title = axisTitleHeight(chart)
       const bottom = seriesLegendHeight(chart) + omittedRowHeight(chart)
       const withNotes = horizontal
-        ? { ...base, bottom: title + bottom }
+        ? {
+            ...base,
+            top: rateHeadingHeight(chart),
+            right: base.right + rateColumnWidth(chart),
+            bottom: title + bottom,
+          }
         : {
             ...base,
             top: title + liftRoom(chart) + base.top,
@@ -221,15 +228,11 @@ function referenceRightPadding(chart: ChartInstance): number {
   return lineEndPadding(widths, SERIES_SIDE_PADDING)
 }
 
-function barValueFont(): string {
-  return `${String(BAR_VALUE_WEIGHT)} ${labelFont()}`
-}
-
 // 棒の端の字の位置と、重なりを避ける縦のずれ（`offset` が無いものは省く）。`final` は棒が伸びきった位置で置く。
 function barEndLabels(chart: ChartInstance, final: boolean) {
   const horizontal = chart.options.indexAxis === "y"
   chart.ctx.save()
-  chart.ctx.font = barValueFont()
+  chart.ctx.font = strongLabelFont()
   const format = chartValueFormatOf(chart)
   const labels = chart.data.datasets.flatMap((dataset, index) =>
     chart.getDatasetMeta(index).data.map((bar, point) => {
@@ -264,7 +267,7 @@ function drawBarEnds(chart: ChartInstance): void {
   const quietColor = Chart.defaults.color
   const groundColor = resolveColor(chart.canvas, "--ground")
   const withReferences = chartMarksOf(chart).references.length > 0
-  chart.ctx.font = barValueFont()
+  chart.ctx.font = strongLabelFont()
   barEndLabels(chart, false).forEach(({ text, point, place, x, y, offset }) => {
     if (offset === undefined) {
       return
@@ -449,7 +452,7 @@ function barEndTextWidth(chart: ChartInstance): number {
   const format = chartValueFormatOf(chart)
   const texts = chart.data.datasets.flatMap((dataset) => dataset.data.map(format))
   chart.ctx.save()
-  chart.ctx.font = barValueFont()
+  chart.ctx.font = strongLabelFont()
   const width = widestText(chart.ctx, texts)
   chart.ctx.restore()
   return width

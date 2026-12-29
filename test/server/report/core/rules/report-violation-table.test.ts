@@ -318,7 +318,7 @@ describe("reportViolations", () => {
 
   describe("chart の series の値の数は labels と揃える", () => {
     const chartOf = (
-      chartKind: "bar" | "share" | "arrow" | "slope" | "span",
+      chartKind: "bar" | "share" | "arrow" | "slope" | "span" | "funnel",
       seriesValues: readonly (readonly number[])[],
     ): LeafComponent => ({
       kind: "chart",
@@ -347,6 +347,18 @@ describe("reportViolations", () => {
       ["span の series が1つ", "span", [pair], ["ragged-chart"]],
       ["span の series が3つ", "span", [pair, pair, pair], ["ragged-chart"]],
       ["span の series が2つ", "span", [pair, pair], []],
+      ["funnel の後の段が前の段より少ない", "funnel", [[2, 1]], []],
+      ["funnel の後の段が前の段と同じ", "funnel", [[2, 2]], []],
+      ["funnel の後の段が前の段より多い", "funnel", [[1, 2]], ["ragged-chart"]],
+      [
+        "funnel の series が2つ",
+        "funnel",
+        [
+          [2, 1],
+          [2, 1],
+        ],
+        ["ragged-chart"],
+      ],
     ] as const)("%s", (_, chartKind, seriesValues, expected) => {
       expect(kinds(draft([chartOf(chartKind, seriesValues)]))).toEqual(expected)
     })

@@ -295,7 +295,16 @@ export const graphBlockSchema = z
 
 export type ReportGraph = DeepReadonly<z.infer<z.ZodObject<typeof graphFields>>>
 
-const REPORT_CHART_KINDS = ["bar", "line", "pie", "arrow", "slope", "span", "share"] as const
+const REPORT_CHART_KINDS = [
+  "bar",
+  "line",
+  "pie",
+  "arrow",
+  "slope",
+  "span",
+  "share",
+  "funnel",
+] as const
 
 export const REPORT_CHART_TONES = ["ok", "warn", "ng", "info", "none"] as const
 
@@ -324,14 +333,14 @@ export const chartBlockSchema = z
     title: partCardNote(omittable(inlineText, ""), "数と向きで主張を言う1文。評価語なし"),
     chartKind: partCardNote(
       z.enum(REPORT_CHART_KINDS),
-      `bar は棒・line は折れ線・pie は円（series の先頭だけを描く）。単位の違う指標は、目標を100とした比などに換算して1枚にまとめず、元の値のまま Stats（before・target）か Table の from/to のセルに書く。前後の差が主役なら arrow（項目ごとの前→後の矢印）、2時点の多項目は slope（項目ごとの2点の線）。arrow・slope は series を前と後の2つにし、labels を項目にする。フェーズの所要と重なりのように項目ごとの始まり〜終わりの区間は span（series は始まりと終わりの2つ、labels が項目。時刻の目盛り・延び・出来事が要るなら timeline）、全体に占める割合の内訳は share（100% の横棒。labels が部分の名前。series 1つが1行で name が行の名前。質問ごとの回答や前後の内訳は series を並べて比べる。${String(MAX_CHART_SHARE_ROWS)}行まで）`,
+      `bar は棒・line は折れ線・pie は円（series の先頭だけを描く）。単位の違う指標は、目標を100とした比などに換算して1枚にまとめず、元の値のまま Stats（before・target）か Table の from/to のセルに書く。前後の差が主役なら arrow（項目ごとの前→後の矢印）、2時点の多項目は slope（項目ごとの2点の線）。arrow・slope は series を前と後の2つにし、labels を項目にする。フェーズの所要と重なりのように項目ごとの始まり〜終わりの区間は span（series は始まりと終わりの2つ、labels が項目。時刻の目盛り・延び・出来事が要るなら timeline）、全体に占める割合の内訳は share（100% の横棒。labels が部分の名前。series 1つが1行で name が行の名前。質問ごとの回答や前後の内訳は series を並べて比べる。${String(MAX_CHART_SHARE_ROWS)}行まで）、申し込みから利用までのように段階ごとに数が減る題材は funnel（labels が段階の順、series は1つで段階ごとに残った数。前の段から進んだ率は描く側が計算して横に並べるので、率の表や別のグラフを足さない。後の段が前の段より多くなる題材は bar）`,
     ),
     labels: inlineText.array().min(1),
     series: z.array(chartSeriesSchema).min(1),
     horizontal: omittable(z.boolean(), false),
     emphasis: partCardNote(
       omittable(inlineText.array(), []),
-      "題の主語だけ。bar・pie・share は labels の一部、line は series の name を書くと差し色",
+      "題の主語だけ。bar・pie・share・funnel は labels の一部、line は series の name を書くと差し色",
     ),
     estimated: partCardNote(
       inlineText.array().optional(),

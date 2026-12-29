@@ -196,7 +196,7 @@ export function hasShortSeries(leaf: ReportOutlineLeaf): boolean {
 
 /**
  * 系列の値の数が labels の数と揃わない、arrow・slope・span の系列が2つでない、
- * または share の系列が {@link MAX_CHART_SHARE_ROWS} を超える Chart か。
+ * share の系列が {@link MAX_CHART_SHARE_ROWS} を超える、または funnel の系列が1つでないか後の段が前の段より多い Chart か。
  */
 export function isRaggedChart(leaf: ReportOutlineLeaf): boolean {
   return (
@@ -204,7 +204,9 @@ export function isRaggedChart(leaf: ReportOutlineLeaf): boolean {
     (leaf.series.some((series) => series.values.length !== leaf.labels.length) ||
       ((leaf.chartKind === "arrow" || leaf.chartKind === "slope" || leaf.chartKind === "span") &&
         leaf.series.length !== 2) ||
-      (leaf.chartKind === "share" && leaf.series.length > MAX_CHART_SHARE_ROWS))
+      (leaf.chartKind === "share" && leaf.series.length > MAX_CHART_SHARE_ROWS) ||
+      (leaf.chartKind === "funnel" &&
+        (leaf.series.length !== 1 || leaf.series.some(({ values }) => hasIncrease(values)))))
   )
 }
 
@@ -253,6 +255,10 @@ export function hasBadChartTones(leaf: ReportOutlineLeaf): boolean {
     leaf.tones.length !== leaf.labels.length ||
     leaf.emphasis.length > 0
   )
+}
+
+function hasIncrease(values: readonly number[]): boolean {
+  return values.some((value, index) => value > (values[index - 1] ?? value))
 }
 
 function cellLength(cell: TableCell): number {

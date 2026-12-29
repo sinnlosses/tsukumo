@@ -1,6 +1,7 @@
 // Chart.js のツールチップを項目の番号で出し入れする。Chart.js の型はこのファイルの中に閉じる。
 
 import { ESTIMATED_TEXT, estimatedPointsOf } from "./chart-estimated.ts"
+import { stageRateLine } from "./chart-funnel.ts"
 
 export type ChartTooltipControl = {
   readonly show: (index: number) => void
@@ -59,5 +60,8 @@ function tooltipTextOf(chart: TooltipChart, labels: readonly unknown[], index: n
     `${dataset.label ?? ""} ${String(dataset.data[index])}`.trim(),
   )
   const marks = estimatedPointsOf(chart.options).includes(index) ? [ESTIMATED_TEXT] : []
-  return [String(labels[index]), ...marks, ...lines].join("\n")
+  const rate = stageRateLine(chart, index)
+  return [String(labels[index]), ...marks, ...lines, ...(rate === undefined ? [] : [rate])].join(
+    "\n",
+  )
 }

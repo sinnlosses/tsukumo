@@ -21,6 +21,7 @@ import {
   estimatedTooltipLine,
   hatchFill,
 } from "./chart-estimated.ts"
+import { stageRateTooltipLine } from "./chart-funnel.ts"
 import {
   colorsForDataset,
   emphasisColorsForDataset,
@@ -114,7 +115,10 @@ export function themeChart(element: HTMLElement): void {
   Chart.defaults.scale.border.color = resolveColor(element, "--rule")
   Chart.defaults.scale.ticks.color = resolveColor(element, "--ink-quiet")
   Chart.defaults.plugins.legend.display = false
-  Chart.defaults.set("plugins.tooltip.callbacks", { afterTitle: estimatedTooltipLine })
+  Chart.defaults.set("plugins.tooltip.callbacks", {
+    afterTitle: estimatedTooltipLine,
+    afterLabel: stageRateTooltipLine,
+  })
   Chart.defaults.scale.grid.display = false
   Chart.defaults.set("scales.linear", { grid: { display: true } })
   Chart.defaults.set("datasets.bar", {
