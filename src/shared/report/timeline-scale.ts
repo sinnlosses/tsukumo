@@ -28,6 +28,7 @@ export type TimelineFault = { readonly place: TimelinePlace; readonly reason: Ti
 /**
  * 値は軸の上の分。読めない・尺度の割れた値は `undefined`。
  * `end` は一点の行でも、`uncertain` は区間を省いた行でも `undefined`。
+ * `dateOnly` の図の `end`・`extra`・`uncertain` は、書かれた日の翌日の 0 時（その日の終わりまでを含む）。
  */
 export type TimelineRowReading = {
   readonly start?: number
@@ -55,7 +56,7 @@ export type TimelineTick = {
 /** 目盛りの数（区間の数）の上限。 */
 export const MAX_TICK_SPANS = 8
 
-const MINUTES_PER_DAY = 1440
+export const MINUTES_PER_DAY = 1440
 
 /** 1日より先は1日の 2・5・10・20・50… 倍。100万日で打ち切る（分の値はそこまで広がらない）。 */
 const INTERVAL_CANDIDATES: readonly number[] = [
@@ -71,6 +72,13 @@ const INTERVAL_CANDIDATES: readonly number[] = [
     [2, 5, 10].map((multiplier) => MINUTES_PER_DAY * multiplier * 10 ** power),
   ).flat(),
 ]
+
+/** 日付だけの図の間隔。1日・2日の先は週の倍数（7日・14日・28日…）で、100万日の手前で打ち切る。 */
+const DATE_ONLY_INTERVAL_CANDIDATES: readonly number[] = [
+  1,
+  2,
+  ...Array.from({ length: 18 }, (_, power) => 7 * 2 ** power),
+].map((days) => days * MINUTES_PER_DAY)
 
 const CLOCK_PATTERN = /^(\d{1,2}):(\d{2})$/
 
@@ -99,12 +107,17 @@ export function readTimeline(block: ReportTimeline): TimelineReading {
     if (read.kind !== scaleKind) return { kind: "fault", fault: "mixed-scale" }
     return { kind: "placed", minutes: read.minutes }
   }
+  const endShift = dateOnly ? MINUTES_PER_DAY : 0
+  const endValueAt = (value: string | number): PlacedValue => {
+    const placed = valueAt(value)
+    return placed.kind === "placed" ? { ...placed, minutes: placed.minutes + endShift } : placed
+  }
 
   const rowValues = block.rows.map((row) => ({
     start: valueAt(row.start),
-    end: valueAt(row.end),
-    extra: row.extra.map(valueAt),
-    uncertain: valueAt(row.uncertain.until),
+    end: endValueAt(row.end),
+    extra: row.extra.map(endValueAt),
+    uncertain: endValueAt(row.uncertain.until),
   }))
   const rows = rowValues.map((values): TimelineRowReading => ({
     start: minutesOf(values.start),
@@ -128,7 +141,9 @@ export function readTimeline(block: ReportTimeline): TimelineReading {
         "not-ascending",
       ),
       ...reasonIf(
-        reading.start !== undefined && reading.end !== undefined && reading.end < reading.start,
+        reading.start !== undefined &&
+          reading.end !== undefined &&
+          reading.end - endShift < reading.start,
         "end-before-start",
       ),
       ...reasonIf(!extraAscends(row.end, reading), "not-ascending"),
@@ -170,7 +185,7 @@ export function readTimeline(block: ReportTimeline): TimelineReading {
 /**
  * 最小〜最大の範囲の目盛り。間隔は区間の数が {@link MAX_TICK_SPANS} 以下になる最小の候補で、
  * 軸の端は最小を切り下げ・最大を切り上げた間隔の倍数（1日以上の間隔の ISO は最小の日の 0 時から数える）。
- * 範囲が0なら区間は1つ。`dateOnly` なら間隔は1日以上。
+ * 範囲が0なら区間は1つ。`dateOnly` なら間隔は1日・2日か、週の倍数。
  * 区間の数を `maxSpans` 以下に間引くときは、その間隔の整数倍にして、軸の右端を倍数の位置まで延ばす
  * （目盛りは常に等間隔に並ぶ）。
  */
@@ -181,9 +196,7 @@ export function timelineTicks(
   dateOnly = false,
   maxSpans = MAX_TICK_SPANS,
 ): { readonly interval: number; readonly ticks: readonly TimelineTick[] } {
-  const candidates = dateOnly
-    ? INTERVAL_CANDIDATES.filter((candidate) => candidate >= MINUTES_PER_DAY)
-    : INTERVAL_CANDIDATES
+  const candidates = dateOnly ? DATE_ONLY_INTERVAL_CANDIDATES : INTERVAL_CANDIDATES
   const base =
     candidates.find((candidate) => spanCount(min, max, candidate, scale) <= MAX_TICK_SPANS) ??
     candidates.at(-1) ??

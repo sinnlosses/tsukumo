@@ -234,6 +234,38 @@ describe("readTimeline", () => {
       readTimeline(timeline([{ start: "", uncertain: { until: "2026-11-04", label: "" } }])).scale,
     ).toBe("iso")
   })
+
+  it("日付だけの図は end・extra・uncertain をその日の終わりまでと読み、同じ日に始まり終わる行を誤りにしない", () => {
+    const reading = readTimeline(
+      timeline([
+        {
+          start: "2026-03-01",
+          end: "2026-03-01",
+          extra: ["2026-03-02"],
+          uncertain: { until: "2026-03-04", label: "" },
+        },
+      ]),
+    )
+    const row = reading.rows[0]
+    const daysFromStart = [row?.end, ...(row?.extra ?? []), row?.uncertain].map(
+      (at) => ((at ?? 0) - (row?.start ?? 0)) / 1440,
+    )
+
+    expect(reading.faults).toEqual([])
+    expect(daysFromStart).toEqual([1, 2, 4])
+  })
+
+  it("日付だけの図でも、end が start の前の日なら end-before-start", () => {
+    expect(reasons(timeline([{ start: "2026-03-04", end: "2026-03-03" }]))).toEqual([
+      [{ kind: "row", row: 1 }, "end-before-start"],
+    ])
+  })
+
+  it("時刻を含む図では、日付だけで書いた end をその日の 0 時と読む", () => {
+    const row = readTimeline(timeline([{ start: "2026-03-01T12:00", end: "2026-03-03" }])).rows[0]
+
+    expect((row?.end ?? 0) - (row?.start ?? 0)).toBe(1440 + 720)
+  })
 })
 
 describe("timelineTicks", () => {
@@ -284,6 +316,7 @@ describe("timelineTicks", () => {
       "10/25",
       "10/26",
       "10/27",
+      "10/28",
     ])
   })
 
@@ -315,6 +348,24 @@ describe("timelineTicks", () => {
 
     expect(ticks.interval).toBe(1440)
     expect(ticks.ticks.map((tick) => tick.label)).toEqual(["10/24", "10/25"])
+  })
+
+  it.each([
+    [8, 1],
+    [16, 2],
+    [17, 7],
+    [32, 7],
+    [45, 7],
+    [57, 14],
+    [113, 28],
+    [365, 56],
+  ])("日付だけの %i 日の図の間隔は %i 日", (days, interval) => {
+    expect(timelineTicks(0, days * 1440, "iso", true).interval).toBe(interval * 1440)
+  })
+
+  it("時刻を含む ISO の図の1日以上の間隔は、週の倍数にしない", () => {
+    expect(timelineTicks(0, 32 * 1440, "iso").interval).toBe(5 * 1440)
+    expect(timelineTicks(0, 45 * 1440, "iso").interval).toBe(10 * 1440)
   })
 
   it("分の尺度で1日以上の間隔の目盛りは n日 と書き、n時間 と書かない", () => {
