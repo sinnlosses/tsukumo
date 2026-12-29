@@ -24,6 +24,7 @@ import {
 import {
   colorsForDataset,
   emphasisColorsForDataset,
+  pairedPaletteOf,
   tonedColorsForDataset,
   type ChartPalette,
   type EmphasisAxis,
@@ -47,6 +48,13 @@ const seriesOptionsSchema = z.object({
       z.object({ tones: z.array(z.enum(REPORT_CHART_TONES)) }),
     ]),
     "tsukumo-direct-label": z.object({ mode: z.string() }).optional(),
+  }),
+})
+
+/** 系列が項目や部分で、系列名の比べに意味が無い種類。 */
+const seriesAsItemsSchema = z.object({
+  plugins: z.object({
+    "tsukumo-direct-label": z.object({ mode: z.enum(["slope", "share"]) }),
   }),
 })
 
@@ -126,6 +134,7 @@ export function themeChart(element: HTMLElement): void {
     ),
     dimmedOther: resolveHexDimmed(element, "--chart-series-other", DIMMED_SERIES_LIGHTNESS),
     muted: resolveColorMix(element, "--ink", MUTED_BAR_PERCENT),
+    dimmedMuted: resolveColorMix(element, "--ink", MUTED_BAR_PERCENT * DIMMED_SERIES_LIGHTNESS),
     mutedParts: MUTED_PART_PERCENTS.map((percent) => resolveColorMix(element, "--ink", percent)),
     states: {
       ok: resolveColor(element, "--state-ok"),
@@ -242,16 +251,24 @@ function registerSeriesPlugin(palette: ChartPalette): void {
       const coloring = seriesColoringOf(chart.config.options, chart.config.type)
       const estimated = estimatedPointsOf(chart.config.options)
       const datasets = chart.config.data?.datasets ?? []
+      const seriesPalette = seriesAsItemsSchema.safeParse(chart.config.options).success
+        ? current
+        : pairedPaletteOf(
+            current,
+            datasets.map(({ label }) => label ?? ""),
+          )
       datasets.forEach((dataset, index) => {
         const colors =
           coloring === undefined
-            ? colorsForDataset(dataset, chart.config.type ?? "", index, current)
+            ? colorsForDataset(dataset, chart.config.type ?? "", index, seriesPalette)
             : coloring.kind === "tones"
               ? tonedColorsForDataset(dataset, index, current, coloring)
-              : emphasisColorsForDataset(dataset, index, current, {
-                  ...coloring,
-                  seriesCount: datasets.length,
-                })
+              : emphasisColorsForDataset(
+                  dataset,
+                  index,
+                  coloring.axis === "point" ? seriesPalette : current,
+                  { ...coloring, seriesCount: datasets.length },
+                )
         if (colors === undefined) {
           return
         }

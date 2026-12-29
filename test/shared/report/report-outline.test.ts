@@ -165,21 +165,33 @@ describe("reportFigureOf", () => {
       expect(reportOutline(slides(figure)).figure).toEqual([])
     })
 
-    it("1枚目の visual が表か、visual が無ければ、2枚目に図があっても unrecorded の none を返す", () => {
-      const table: A2uiReportComponent = {
-        id: "v1",
-        component: "Table",
-        title: "架空の表",
-        columns: ["名前", "値"],
-        rows: [["甲", "1"]],
-        rest: "",
-        legend: [],
-        fold: "",
-        aside: "",
-      }
+    const table: A2uiReportComponent = {
+      id: "v1",
+      component: "Table",
+      title: "架空の表",
+      columns: ["名前", "値"],
+      rows: [["甲", "1"]],
+      rest: "",
+      legend: [],
+      fold: "",
+      aside: "",
+    }
+    const heatTable: A2uiReportComponent = { ...table, heat: { from: 1, to: 1 } }
 
+    it("1枚目の visual が heat の無い表か、visual が無ければ、2枚目に図があっても unrecorded の none を返す", () => {
       expect(reportFigureOf(slides(table))).toEqual({ kind: "none", reason: "unrecorded" })
       expect(reportFigureOf(slides())).toEqual({ kind: "none", reason: "unrecorded" })
+    })
+
+    it("1枚目の visual が heat つきの表なら table を返す", () => {
+      expect(reportFigureOf(slides(heatTable))).toEqual({ kind: "table" })
+    })
+
+    it("heat つきの表でも、Report の figure に置いたものは主役に数えない", () => {
+      expect(reportFigureOf([report({ figure: "v1" }, []), heatTable])).toEqual({
+        kind: "none",
+        reason: "unrecorded",
+      })
     })
   })
 })

@@ -183,6 +183,30 @@ describe("つまみ（ParameterSlider・ParameterCheckBox）", () => {
     expect(statValue()).toContain("8")
   })
 
+  it("「詳しく」の中で開いて始まった図の畳みは、図が評価の誤りの「—」に替わっても開いている", () => {
+    const parts = PARTS.flatMap((part): readonly object[] => {
+      if (part.id === "s2") {
+        return [
+          { id: "s2", component: "Slide", heading: "架空の1枚", text: "long", details: ["c"] },
+        ]
+      }
+      if (part.id === "s1") {
+        return [{ ...part, children: ["k", "e", "st", "p"] }]
+      }
+      return part.id === "c" ? [{ ...part, fold: "架空の図の畳み" }] : [part]
+    })
+    renderReport(regionsOfParts(parts))
+    const chartFold = () => screen.getByText("架空の図の畳み").closest("button[aria-expanded]")
+    fireEvent.click(screen.getByText("詳しく"))
+    expect(chartFold()?.getAttribute("aria-expanded")).toBe("true")
+
+    press("End")
+    fireEvent.click(checkbox())
+
+    expect(document.querySelector("[data-chart-failed]")?.textContent).toBe("—")
+    expect(chartFold()?.getAttribute("aria-expanded")).toBe("true")
+  })
+
   it("演出の最中は操作できず、演出は初期値の DOM に掛かり、出し切ると操作できる", () => {
     renderReport(regionsOfParts(PARTS), true)
 

@@ -230,4 +230,30 @@ describe("スライドで組んだ本文の図への逃げ", () => {
     expect(text).not.toContain("`figure`")
     expect(text).not.toContain("セクション")
   })
+
+  const GRID_TABLE_PART = {
+    component: "Table",
+    title: "架空の時間帯ごとの件数",
+    columns: ["時間帯", "月", "火"],
+    rows: [
+      ["朝", "3", "5"],
+      ["昼", "8", "2"],
+      ["夜", "1", "9"],
+    ],
+  }
+
+  it("1枚目のスライドの visual が heat つきの表なら、差し戻さない", () => {
+    expect(
+      escapeOf(slidesDraftOf({ ...GRID_TABLE_PART, heat: { from: 1, to: 2 } })),
+    ).toBeUndefined()
+  })
+
+  it("heat の無い数の表は差し戻し、heat を付けて1枚目の visual に置く直し方を言う", () => {
+    const violation = escapeOf(slidesDraftOf(GRID_TABLE_PART))
+
+    expect(violation?.faults).toContainEqual({ material: "number-table", section: 1, part: 1 })
+    expect(reportRejectionText(violation === undefined ? [] : [violation])).toContain(
+      "`heat` を付けて1枚目のスライドの `visual` に置けば図とみなす",
+    )
+  })
 })

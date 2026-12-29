@@ -3,7 +3,7 @@
 // arrow・slope・span・share の種類と系列名は `options.plugins["tsukumo-direct-label"]` から読む。
 // 折れ線・棒の基準線と点の注記も、系列名の札と重ならないよう同じ plugin で描く。
 
-import { horizontalBarHeightOf } from "../domain/chart-config.ts"
+import { horizontalBarRowHeightOf } from "../domain/chart-config.ts"
 import { axisTitleHeight, drawAxisTitle } from "./chart-axis-title.ts"
 import { DIRECT_LABEL_PLUGIN_ID, directLabelOptionOf } from "./chart-direct-label-option.ts"
 import {
@@ -365,10 +365,13 @@ function wrapHorizontalNames(chart: ChartInstance, padding: Padding): void {
   ticks.callback = (_value, index) => linesOf(chart.data.labels[index] ?? "")
   const container = chart.canvas.parentElement
   if (container !== null) {
-    // 起点は項目数から決める。広げたあとの入れ物の高さを起点にすると、幅が戻っても縮まない。
+    // 起点は項目数と系列数から決める。広げたあとの入れ物の高さを起点にすると、幅が戻っても縮まない。
     const height = horizontalBarsHeight(
       chart.data.labels.map((name) => linesOf(name).length),
-      horizontalBarHeightOf(chart.data.labels.length),
+      horizontalBarRowHeightOf(
+        chart.data.datasets.length,
+        chartMarksOf(chart).annotations.length > 0,
+      ),
     )
     // 省いた件数の行の高さは足さない。図の大きさが変わると `omittedLabels` の照合が外れ、配置が往復する
     const frame = padding.top + axisTitleHeight(chart) + seriesLegendHeight(chart)

@@ -219,6 +219,19 @@ describe("最終レポートの写し", () => {
     expect(copy.textContent).toBe(root.textContent)
   })
 
+  it("行ごとのコピーのボタンも落とし、コマンドの全部の行を残す", () => {
+    const { container } = render(
+      <Markdown text={"```bash\npnpm install\npnpm run \\\n  build\n```"} />,
+    )
+    expect(container.querySelectorAll("[data-line] button")).toHaveLength(2)
+
+    const copy = parsed(reportExport(container).html)
+
+    expect(copy.querySelector("button")).toBeNull()
+    const rows = [...copy.querySelectorAll("[data-line]")].map((row) => row.textContent)
+    expect(rows).toEqual(["pnpm install", "pnpm run \\", "  build"])
+  })
+
   it("畳みは保存したときの開き方の details にし、見出しと中身をそのまま移す", () => {
     const { container } = render(
       <>

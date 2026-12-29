@@ -87,10 +87,11 @@
 
 - **英語識別子**: `FIGURE_COMPONENTS`（`Report.figure` に置ける内容部品名の一覧。`src/shared/report/a2ui-report-catalog.ts`）/
   `PLACED_FIGURE_KINDS`（主役の欄に配置できる部品の `kind` の一覧）/ `NON_DIAGRAM_PLACED_KINDS`（そのうち図の部品の形の一覧〔`DIAGRAM_FIGURE_SCHEMAS`〕に入れず、部品名で主役に指す部品）/
-  `PlacedFigureKind`（型）
+  `LEAD_FIGURE_KINDS`（主役として申告・記録される `kind` の一覧。`PLACED_FIGURE_KINDS` に、`slides` でだけ主役になる `table` を足したもの）/ `LeadFigureKind`（その型）
 - **定義**: **主役の欄に置ける内容部品**。置ける種類は識別子の一覧が正典で、図の部品に、部品名で指す部品（選択肢の比較・決定の一覧・確認済みの場面・計測値の分布・原因の連鎖・停止の状況・タスクの依存図・レビューの指摘・問いを持つ確度つきの主張など）を
   足していく（決定は ADR 0112 論点 3・6）。1 つのレポートに 1 つ
-- **注記**: `slides` では1枚目の `Slide` の `visual` に置いた図の部品が主役の部品で、表・配置の部品・`visual` なしは主役の申告なし（`unrecorded`）に数える
+- **注記**: `slides` では1枚目の `Slide` の `visual` に置いた図の部品が主役の部品。濃淡（`heat`）つきの表もそこに置けば主役の部品になる（`Report.figure` には置けない）。
+  `heat` の無い表・配置の部品・`visual` なしは主役の申告なし（`unrecorded`）に数える
 - **避ける言い方**: 主の図（図の部品に限るときは「図の部品」）、メインの部品
 
 ### 変更のラベル

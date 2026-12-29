@@ -8,6 +8,7 @@ import { useRef, type ClipboardEvent, type ReactElement, type ReactNode } from "
 
 import { useBeforePaintSync } from "../../../hooks/use-before-paint-sync.ts"
 import styles from "./code-block.module.css"
+import { CodeLineActions, type CodeLineAction } from "./code-line-action.tsx"
 
 /** 行の上に出す説明。`line` は行番号の列に出る数。 */
 export type CodeLineLabel = {
@@ -26,6 +27,10 @@ export type CodeBlockProps = {
   readonly highlightLines?: readonly number[]
   /** 行の上に出す説明。行番号を出すときだけ効き、同じ行の説明は1つにまとめる。 */
   readonly lineLabels?: readonly CodeLineLabel[]
+  /** 行の右端に置く操作。行番号を出すときだけ渡す。 */
+  readonly lineActions?: readonly CodeLineAction[]
+  /** 頭の帯と行番号を出さず、コードと操作を1行に並べるか。言語名は読み上げの名前に残す。`title` とは併せない。 */
+  readonly isCompact?: boolean
   /** `+`・`-` で始まる行を足した行・消した行として描くか。 */
   readonly isDiff?: boolean
   /** 既定のコピーのボタンを出すか。写す字を替えたいときは `false` にして `endContent` に置く。 */
@@ -41,33 +46,51 @@ export type CodeBlockProps = {
 export function CodeBlock(props: CodeBlockProps): ReactElement {
   const ref = useRef<HTMLPreElement>(null)
   useLineLabels(ref, props.lineLabels)
+  const isCompact = props.isCompact ?? false
+  const lineActions = props.lineActions ?? []
 
   return (
-    <AstryxCodeBlock
-      ref={ref}
-      code={props.code}
-      language={props.language}
-      title={props.title}
-      startLineNumber={props.startLineNumber}
-      highlightLines={props.highlightLines === undefined ? undefined : [...props.highlightLines]}
-      isDiff={props.isDiff}
-      endContent={props.endContent}
-      width="100%"
-      isWrapped={props.isWrapped ?? false}
-      hasLineNumbers={props.hasLineNumbers ?? true}
-      hasLanguageLabel
-      hasCopyButton={props.hasCopyButton ?? true}
-      className={styles["code-block"]}
-      // Astryx の onCopy はコピーのボタンを押したあとの口で、選択を写す DOM の copy は届かない。
-      onCopyCapture={
-        props.isDiff === true
-          ? (event) => {
-              copyDiffSelection(event, props.code)
-            }
-          : undefined
-      }
-    />
+    <>
+      <AstryxCodeBlock
+        ref={ref}
+        role={isCompact ? "group" : undefined}
+        aria-label={isCompact ? codeName(props) : undefined}
+        code={props.code}
+        language={props.language}
+        title={props.title}
+        startLineNumber={props.startLineNumber}
+        highlightLines={props.highlightLines === undefined ? undefined : [...props.highlightLines]}
+        isDiff={props.isDiff}
+        endContent={props.endContent}
+        width="100%"
+        isWrapped={props.isWrapped ?? false}
+        hasLineNumbers={!isCompact && (props.hasLineNumbers ?? true)}
+        hasLanguageLabel={!isCompact}
+        hasCopyButton={props.hasCopyButton ?? true}
+        className={styles["code-block"]}
+        // Astryx の onCopy はコピーのボタンを押したあとの口で、選択を写す DOM の copy は届かない。
+        onCopyCapture={
+          props.isDiff === true
+            ? (event) => {
+                copyDiffSelection(event, props.code)
+              }
+            : undefined
+        }
+      />
+      {lineActions.length > 0 && (
+        <CodeLineActions
+          key={`${String(props.startLineNumber ?? 1)}\n${props.code}`}
+          block={ref}
+          actions={lineActions}
+        />
+      )}
+    </>
   )
+}
+
+function codeName(props: CodeBlockProps): string {
+  const language = props.isDiff === true ? "diff" : props.language
+  return language === undefined ? "コード" : `${language} のコード`
 }
 
 function useLineLabels(

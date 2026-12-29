@@ -37,6 +37,16 @@ function codeTitle(container: HTMLElement): Element | null {
   return container.querySelector("pre > div:not(:has([data-line]))")
 }
 
+/** コードの段より前に帯があるか。帯の無い塊では、操作の場所がコードの段より後ろに来る。 */
+function hasHeader(container: HTMLElement): boolean {
+  return container.querySelector("pre > div:first-child:not(:has([data-line]))") !== null
+}
+
+/** 行の中に置いた写すボタン。 */
+function rowButton(row?: Element): HTMLButtonElement | null {
+  return row?.querySelector("button") ?? null
+}
+
 /** `navigator.clipboard` は happy-dom に無いので、写した字だけ拾う偽物に差し替える。 */
 function stubClipboardWriteText(): { readonly calls: string[] } {
   const calls: string[] = []
@@ -228,6 +238,79 @@ describe("Markdown（shell の塊）", () => {
     ["コマンドが 1 行も無い shell の塊", "```bash\nls -la\ncd /tmp\n```", "ls -la\ncd /tmp"],
   ])("%sは分けず、全文を写す", async (_name, text, copied) => {
     expect(await copiedText(text)).toEqual([copied])
+  })
+
+  it("行の写すボタンは、続きの行をまとめた1つのコマンドだけを写す", async () => {
+    const { calls } = stubClipboardWriteText()
+    const { container } = render(
+      <Markdown text={"```bash\npnpm install\npnpm run \\\n  build\npnpm test\n```"} />,
+    )
+
+    await clickButton(rowButton(codeRows(container)[1]), "2行目のボタン")
+    await clickButton(rowButton(codeRows(container)[3]), "4行目のボタン")
+
+    expect(calls).toEqual(["pnpm run \\\n  build", "pnpm test"])
+    expect(rowButton(codeRows(container)[2])).toBeNull()
+  })
+
+  it("行の写すボタンは、そのコマンドのどの行に触れても見え、離すと隠れる。指では離しても残る", () => {
+    const { container } = render(
+      <Markdown text={"```bash\npnpm run \\\n  build\npnpm test\n```"} />,
+    )
+    const [first, continued, last] = codeRows(container)
+    const block = typedElement(container.querySelector("pre"), HTMLElement, "塊")
+    const shown = (): readonly (string | null)[] =>
+      [...container.querySelectorAll("[data-shown]")].map((box) => box.getAttribute("data-shown"))
+    expect(shown()).toEqual(["false", "false"])
+
+    fireEvent.pointerOver(typedElement(continued ?? null, HTMLElement, "続きの行"))
+    expect(shown()).toEqual(["true", "false"])
+    fireEvent.pointerOver(typedElement(rowButton(first), HTMLButtonElement, "見えたボタン"))
+    expect(shown()).toEqual(["true", "false"])
+    fireEvent(block, new PointerEvent("pointerleave", { pointerType: "mouse" }))
+    expect(shown()).toEqual(["false", "false"])
+
+    fireEvent.pointerOver(typedElement(last ?? null, HTMLElement, "最後の行"))
+    fireEvent(block, new PointerEvent("pointerleave", { pointerType: "touch" }))
+    expect(shown()).toEqual(["false", "true"])
+  })
+
+  it.each([
+    ["shell でない言語", "```ts\nconst a = 1\nconst b = 2\n```"],
+    ["1行だけの shell", "```bash\npnpm install\n```"],
+  ])("%sの行には写すボタンを置かない", (_name, text) => {
+    const { container } = render(<Markdown text={text} />)
+
+    expect(
+      codeRows(container)
+        .map(rowButton)
+        .filter((button) => button !== null),
+    ).toEqual([])
+    expect(container.querySelectorAll("pre button")).toHaveLength(1)
+  })
+})
+
+describe("Markdown（1行だけの塊）", () => {
+  it.each([
+    ["shell", "```bash\npnpm install\n```", "bash のコード"],
+    ["diff", "```diff\n+a\n```", "diff のコード"],
+    ["言語なし", "```\n架空の1行\n```", "コード"],
+  ])("%sは帯を出さず、言語名を読み上げの名前に残す", (_name, text, label) => {
+    const { container } = render(<Markdown text={text} />)
+
+    expect(hasHeader(container)).toBe(false)
+    expect(container.querySelector("pre")?.getAttribute("aria-label")).toBe(label)
+  })
+
+  it.each([
+    ["パスのある塊", "```ts src/a.ts\nconst a = 1\n```"],
+    ["印のある塊", `\`\`\`ts marks=${marksToken([{ lines: "1", label: "架空の印" }])}\na\n\`\`\``],
+    ["方向の制御文字を含む塊", `\`\`\`ts\na${String.fromCodePoint(0x202e)}b\n\`\`\``],
+    ["2行以上の塊", "```ts\na\nb\n```"],
+  ])("%sは帯を出す", (_name, text) => {
+    const { container } = render(<Markdown text={text} />)
+
+    expect(hasHeader(container)).toBe(true)
   })
 })
 

@@ -1,6 +1,6 @@
 // 報告のパターンを、主役の欄の申告（`reportFigureOf` が畳んだ値）・図を置かない理由・終わり方から導く。本文は読まない。
 
-import type { PlacedFigureKind } from "../../../../shared/report/a2ui-report-catalog.ts"
+import type { LeadFigureKind } from "../../../../shared/report/a2ui-report-catalog.ts"
 import type { ReportFigureDeclaration } from "../../../../shared/report/report-outline.ts"
 import type { ReportTaskOutcome } from "../../../../shared/report/report-task.ts"
 
@@ -57,4 +57,5 @@ const PATTERN_OF_FIGURE_KIND = {
   haltPoint: "halt",
   taskGraph: "tasks",
   reviewFindings: "review",
-} as const satisfies Record<Exclude<PlacedFigureKind, "optionCompare">, ReportPattern>
+  table: "measurement",
+} as const satisfies Record<Exclude<LeadFigureKind, "optionCompare">, ReportPattern>

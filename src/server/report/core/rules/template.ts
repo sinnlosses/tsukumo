@@ -1,7 +1,7 @@
 // 依頼の型（`task.genre`）の雛形の検査の家族。違反の型・検出・差し戻し文を持つ。
 // 型ごとの最初の 1 画面の雛形として、数の帯（`keyFigures`）を求めるかと、図1 の第一候補を 1 つの表に置く。
 
-import type { PlacedFigureKind } from "../../../../shared/report/a2ui-report-catalog.ts"
+import type { LeadFigureKind } from "../../../../shared/report/a2ui-report-catalog.ts"
 import { reportFigureOf } from "../../../../shared/report/report-outline.ts"
 import type { ReportGenre } from "../../../../shared/report/report-task.ts"
 import { numberCountOutsideCode, type ReportDraft } from "./draft.ts"
@@ -10,7 +10,7 @@ type RequestTemplate = {
   /** 結論に効く数が 3 つ以上あるとき、数の帯を求めるか。 */
   readonly wantsKeyFigures: boolean
   /** 図1 の第一候補の種類。図を置いたのにここに無い種類なら外れ。 */
-  readonly figures: readonly PlacedFigureKind[]
+  readonly figures: readonly LeadFigureKind[]
 }
 
 type TemplateMiss = "key-figures" | "figure"
@@ -54,8 +54,11 @@ const REQUEST_TEMPLATES = {
     wantsKeyFigures: true,
     figures: ["compare", "graph", "plot", "optionCompare", "decisions", "taskGraph"],
   },
-  research: { wantsKeyFigures: true, figures: ["claims", "chart", "plot", "samples"] },
-  status: { wantsKeyFigures: true, figures: ["claims", "chart", "plot", "samples", "taskGraph"] },
+  research: { wantsKeyFigures: true, figures: ["claims", "chart", "plot", "samples", "table"] },
+  status: {
+    wantsKeyFigures: true,
+    figures: ["claims", "chart", "plot", "samples", "taskGraph", "table"],
+  },
   work: { wantsKeyFigures: false, figures: ["compare", "image", "graph", "shots", "taskGraph"] },
 } as const satisfies Record<ReportGenre, RequestTemplate>
 

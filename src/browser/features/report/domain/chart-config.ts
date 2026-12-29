@@ -29,8 +29,12 @@ export type ChartBody = {
     )[]
   }
   readonly options:
-    | ({ readonly indexAxis: "y"; readonly scales: HorizontalScales } & PluginOptions)
-    | (Partial<VerticalIntegerScale> & PluginOptions)
+    | ({
+        readonly indexAxis: "y"
+        readonly scales: HorizontalScales
+        readonly datasets: BarSizing
+      } & PluginOptions)
+    | (Partial<VerticalIntegerScale> & { readonly datasets?: BarSizing } & PluginOptions)
     | {
         readonly indexAxis: "y"
         readonly scales: { readonly y: { readonly display: false } }
@@ -61,10 +65,15 @@ type PluginOptions = {
   >
 }
 
-/** 横向きの棒の軸。項目の軸（`y`）は目盛りを間引かず、値の軸（`x`）は値が整数だけのときに目盛りを整数に限る。 */
+/** 棒の太さの上限（px）と、1項目の中で棒が使う割合（省くと Chart.js の既定）。 */
+type BarSizing = {
+  readonly bar: { readonly maxBarThickness: number; readonly categoryPercentage?: number }
+}
+
+/** 横向きの棒の軸。項目の軸（`y`）は目盛りを間引かず、値の軸（`x`）は目盛りの数字を回さず（回すと棒の高さが減る）、値が整数だけのときに目盛りを整数に限る。 */
 type HorizontalScales = {
   readonly y: { readonly ticks: { readonly autoSkip: false } }
-  readonly x?: IntegerAxis
+  readonly x: { readonly ticks: { readonly maxRotation: 0; readonly precision?: 0 } }
 }
 
 /** 値が整数だけの縦の棒・折れ線の値の軸。 */
@@ -114,12 +123,24 @@ const SPAN_BAR_THICKNESS = 12
 export const SHARE_BAR_THICKNESS = 36
 /** 行が2つ以上の share の、1行の棒の太さ。下辺に付く注記の輪が、中央の割合の字に掛からない太さにする。 */
 export const SHARE_ROW_BAR_THICKNESS = 28
-const CHART_MIN_HEIGHT = 320
-export const CHART_ROW_HEIGHT = 28
-export const CHART_FRAME_HEIGHT = 48
+const VERTICAL_BAR_HEIGHT = 280
+const VERTICAL_BAR_MAX_THICKNESS = 40
+/** 横棒の、目盛りの数字と図の内側の余白の分の高さ。 */
+const HORIZONTAL_BAR_FRAME_HEIGHT = 40
+/** 横棒の1項目の高さ。系列が1つのとき・それに注記があるとき（棒の下の字が次の棒に重ならない高さ）・系列が2つ以上のときの1系列分。 */
+const SINGLE_BAR_ROW_HEIGHT = 32
+const ANNOTATED_BAR_ROW_HEIGHT = 40
+const GROUPED_BAR_HEIGHT = 25
+const SINGLE_BAR_MAX_THICKNESS = 20
+const GROUPED_BAR_MAX_THICKNESS = 16
+const GROUPED_BAR_CATEGORY_PERCENTAGE = 0.86
 /** arrow・span の1項目の帯の高さと、軸・系列名の分の高さ。 */
 const PAIR_ROW_HEIGHT = 44
 const PAIR_FRAME_HEIGHT = 56
+/** arrow・span の高さの頭打ち（下限の高さと、それを超える項目数での1項目の高さ・外枠の高さ）。 */
+const PAIR_LIMIT_MIN_HEIGHT = 320
+const PAIR_LIMIT_ROW_HEIGHT = 28
+const PAIR_LIMIT_FRAME_HEIGHT = 48
 const CHART_GRID_HEIGHT = 220
 
 /**
@@ -213,15 +234,36 @@ export function chartConfigOf(
   const integerY: Partial<VerticalIntegerScale> = integers ? { scales: { y: INTEGER_AXIS } } : {}
   const plugins = pluginsOf(block, annotation.values)
   if (block.chartKind === "bar" && block.horizontal) {
+    const annotations = plugins.plugins?.["tsukumo-chart-marks"]?.annotations ?? []
+    const rowHeight = horizontalBarRowHeightOf(series.length, annotations.length > 0)
     return {
       type: block.chartKind,
       data,
       options: {
         indexAxis: "y",
-        scales: { y: { ticks: { autoSkip: false } }, ...(integers ? { x: INTEGER_AXIS } : {}) },
+        scales: {
+          y: { ticks: { autoSkip: false } },
+          x: { ticks: { maxRotation: 0, ...(integers ? INTEGER_AXIS.ticks : {}) } },
+        },
+        datasets: barSizingOf(
+          series.length,
+          series.length >= 2 ? GROUPED_BAR_MAX_THICKNESS : SINGLE_BAR_MAX_THICKNESS,
+        ),
         ...plugins,
       },
-      tsukumo: { height: horizontalBarHeightOf(block.labels.length) },
+      tsukumo: { height: horizontalBarHeightOf(block.labels.length, rowHeight) },
+    }
+  }
+  if (block.chartKind === "bar") {
+    return {
+      type: block.chartKind,
+      data,
+      options: {
+        ...plugins,
+        ...integerY,
+        datasets: barSizingOf(series.length, VERTICAL_BAR_MAX_THICKNESS),
+      },
+      tsukumo: { height: VERTICAL_BAR_HEIGHT },
     }
   }
   return {
@@ -289,14 +331,34 @@ const CHART_GRID_TICK_COUNT = 5
 const CHART_LINE_PADDING_RATE = 0.08
 const CHART_GRID_NEGATIVE_LABEL_RATE = 0.12
 
-/** 横棒の入れ物の高さ（項目名が1行ずつのとき）。 */
-export function horizontalBarHeightOf(rows: number): number {
-  return Math.max(CHART_MIN_HEIGHT, rows * CHART_ROW_HEIGHT + CHART_FRAME_HEIGHT)
+/** 横棒の1項目の高さ（項目名が1行のとき）。注記の分は、系列が1つのときだけ広げる。 */
+export function horizontalBarRowHeightOf(seriesCount: number, annotated: boolean): number {
+  if (seriesCount >= 2) {
+    return seriesCount * GROUPED_BAR_HEIGHT
+  }
+  return annotated ? ANNOTATED_BAR_ROW_HEIGHT : SINGLE_BAR_ROW_HEIGHT
 }
 
-/** arrow・span の高さ。項目が少なければ項目数に合わせて詰め、多ければ横棒と同じ高さで頭打ちにする。 */
+/** 横棒の入れ物の高さ。量の名前・基準線の名前・凡例の高さは含まない。 */
+export function horizontalBarHeightOf(rows: number, rowHeight: number): number {
+  return rows * rowHeight + HORIZONTAL_BAR_FRAME_HEIGHT
+}
+
+function barSizingOf(seriesCount: number, maxBarThickness: number): BarSizing {
+  return {
+    bar: {
+      maxBarThickness,
+      ...(seriesCount >= 2 ? { categoryPercentage: GROUPED_BAR_CATEGORY_PERCENTAGE } : {}),
+    },
+  }
+}
+
+/** arrow・span の高さ。項目が少なければ項目数に合わせて詰め、多ければ1項目を低くして頭打ちにする。 */
 function pairHeightOf(rows: number): number {
-  return Math.min(rows * PAIR_ROW_HEIGHT + PAIR_FRAME_HEIGHT, horizontalBarHeightOf(rows))
+  return Math.min(
+    rows * PAIR_ROW_HEIGHT + PAIR_FRAME_HEIGHT,
+    Math.max(PAIR_LIMIT_MIN_HEIGHT, rows * PAIR_LIMIT_ROW_HEIGHT + PAIR_LIMIT_FRAME_HEIGHT),
+  )
 }
 
 function hasOnlyIntegers(block: Extract<LeafComponent, { readonly kind: "chart" }>): boolean {

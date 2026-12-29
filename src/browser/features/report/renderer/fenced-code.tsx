@@ -7,6 +7,7 @@ import { use, type JSX, type ReactElement } from "react"
 import { readMarkLines, type CodeMark } from "../../../../shared/report/code-mark.ts"
 import { Badge } from "../../../components/ui/badge/badge.tsx"
 import { CodeBlock, type CodeLineLabel } from "../../../components/ui/code-block/code-block.tsx"
+import type { CodeLineAction } from "../../../components/ui/code-block/code-line-action.tsx"
 import { countBidiControls, markBidiControls } from "../../../utils/bidi-control.ts"
 import { reportExportMark } from "../report-export-copy.ts"
 import {
@@ -21,7 +22,7 @@ import { codeFileName, codeLanguage, codeMarks, codeSourceText } from "./code-no
 import { CopyButton } from "./copy-button.tsx"
 import type { SideLineDiff } from "./line-diff.ts"
 import styles from "./report-notation.module.css"
-import { shellCommandText, shellLineKinds } from "./shell-line.ts"
+import { shellCommands, shellCommandText, shellLineKinds } from "./shell-line.ts"
 import { useCodeStartLine } from "./use-code-start-line.ts"
 
 /** 前後の見比べの片側は行ごとに描いて空きの行で揃え、それ以外は {@link CodeBlock} で描く。 */
@@ -41,6 +42,7 @@ export function FencedCode(props: {
  * 頭の帯にファイル名、印の行に地、diff の塊に足した行・消した行の地を付ける。
  * 管理下のファイル名は帯の右に開くボタンを置き、始まりの行が分かれば行番号をそこから数える。
  * コマンドの行のある shell の塊は、既定のコピーの代わりにコマンドの行だけを写すボタンを置く。
+ * 1行だけの塊は帯と行番号を出さず、2行以上の shell の塊はコマンド1つずつにも写すボタンを置く。
  */
 function ReportCodeBlock(props: { readonly codeNode: Element }): ReactElement {
   const { codeNode } = props
@@ -54,6 +56,10 @@ function ReportCodeBlock(props: { readonly codeNode: Element }): ReactElement {
   const found = useCodeStartLine({ path: fileName, language: language ?? "", source: original })
   const startLine = isDiff || kinds !== undefined ? undefined : found
   const labels = markLabels(marks, startLine ?? 1)
+  const bidiCount = countBidiControls(original)
+  const isSingleLine = !source.includes("\n")
+  // 方向の警告は長く、1行の右に置くと狭い幅でコードの場所が無くなるので、帯のある形に残す。
+  const isCompact = isSingleLine && fileName === undefined && marks.length === 0 && bidiCount === 0
   return (
     <div {...reportExportMark.controls} className={styles["report-code-block"]}>
       <CodeBlock
@@ -63,11 +69,17 @@ function ReportCodeBlock(props: { readonly codeNode: Element }): ReactElement {
         startLineNumber={startLine}
         highlightLines={markedLines(marks, startLine ?? 1)}
         lineLabels={labels}
+        lineActions={
+          language === undefined || isSingleLine
+            ? []
+            : commandCopyActions(language, source, startLine ?? 1)
+        }
+        isCompact={isCompact}
         isDiff={isDiff}
         hasCopyButton={kinds === undefined}
         endContent={
           <>
-            <BidiWarning count={countBidiControls(original)} />
+            <BidiWarning count={bidiCount} />
             {fileName !== undefined && <FileOpenButton fileName={fileName} />}
             {kinds !== undefined && <CopyButton text={shellCommandText(source, kinds)} />}
           </>
@@ -104,6 +116,22 @@ function markLabels(marks: readonly CodeMark[], startLine: number): readonly Cod
     const end = startLine + range.end - 1
     const lines = start === end ? `${String(start)} 行` : `${String(start)}–${String(end)} 行`
     return [{ line: start, text: `${lines} ${mark.label}` }]
+  })
+}
+
+/** コマンド1つずつの写すボタン。行番号は {@link markedLines} と同じく `startLine` から数える。 */
+function commandCopyActions(
+  language: string,
+  source: string,
+  startLine: number,
+): readonly CodeLineAction[] {
+  return shellCommands(language, source).map((command) => {
+    const line = startLine + command.firstLine - 1
+    return {
+      line,
+      lastLine: startLine + command.lastLine - 1,
+      content: <CopyButton text={command.text} label={`${String(line)} 行目のコマンドをコピー`} />,
+    }
   })
 }
 

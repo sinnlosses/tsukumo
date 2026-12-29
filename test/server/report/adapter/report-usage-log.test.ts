@@ -491,6 +491,7 @@ describe("createReportUsageLog", () => {
     "haltPoint",
     "taskGraph",
     "reviewFindings",
+    "table",
   ] as const)(
     "主役の欄に図でない主役の部品を置いた行は、figureKind が %s のまま行の形の検査を通る",
     async (figureKind) => {
