@@ -26,8 +26,8 @@ const HELP = `夜間のクラウドに渡すタスクをチェーンに組む。
   --force         同じ日付のブランチに違う中身があっても作り直す
   --exclude       候補から外すタスク
   --date          ブランチの日付（既定は今日）
-  --tasks         合計の上限（既定 3）
-  --chains        チェーンの上限（既定 2）
+  --tasks         合計の上限（既定 6）
+  --chains        チェーンの上限（既定 3）
   --chain-length  1チェーンの上限（既定 2）`
 
 const FIRST_CHAIN_LETTER = "a"
@@ -40,8 +40,8 @@ const { values } = parseArgs({
     force: { type: "boolean", default: false },
     exclude: { type: "string", default: "" },
     date: { type: "string" },
-    tasks: { type: "string", default: "3" },
-    chains: { type: "string", default: "2" },
+    tasks: { type: "string", default: "6" },
+    chains: { type: "string", default: "3" },
     "chain-length": { type: "string", default: "2" },
     help: { type: "boolean", default: false },
   },
