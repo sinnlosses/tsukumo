@@ -324,7 +324,7 @@ export const chartBlockSchema = z
     title: partCardNote(omittable(inlineText, ""), "数と向きで主張を言う1文。評価語なし"),
     chartKind: partCardNote(
       z.enum(REPORT_CHART_KINDS),
-      `bar は棒・line は折れ線・pie は円（series の先頭だけを描く）。前後の差が主役なら arrow（項目ごとの前→後の矢印）、2時点の多項目は slope（項目ごとの2点の線）。arrow・slope は series を前と後の2つにし、labels を項目にする。フェーズの所要と重なりのように項目ごとの始まり〜終わりの区間は span（series は始まりと終わりの2つ、labels が項目。時刻の目盛り・延び・出来事が要るなら timeline）、全体に占める割合の内訳は share（100% の横棒。labels が部分の名前。series 1つが1行で name が行の名前。質問ごとの回答や前後の内訳は series を並べて比べる。${String(MAX_CHART_SHARE_ROWS)}行まで）`,
+      `bar は棒・line は折れ線・pie は円（series の先頭だけを描く）。単位の違う指標は、目標を100とした比などに換算して1枚にまとめず、元の値のまま Stats（before・target）か Table の from/to のセルに書く。前後の差が主役なら arrow（項目ごとの前→後の矢印）、2時点の多項目は slope（項目ごとの2点の線）。arrow・slope は series を前と後の2つにし、labels を項目にする。フェーズの所要と重なりのように項目ごとの始まり〜終わりの区間は span（series は始まりと終わりの2つ、labels が項目。時刻の目盛り・延び・出来事が要るなら timeline）、全体に占める割合の内訳は share（100% の横棒。labels が部分の名前。series 1つが1行で name が行の名前。質問ごとの回答や前後の内訳は series を並べて比べる。${String(MAX_CHART_SHARE_ROWS)}行まで）`,
     ),
     labels: inlineText.array().min(1),
     series: z.array(chartSeriesSchema).min(1),
