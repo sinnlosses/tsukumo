@@ -98,12 +98,15 @@ export function workStripOverviewOf(
     view.lane === undefined
       ? { plan, trail: currentWorkPlanTrail(records), settle: OPEN }
       : view.lane
+  const asking = pending[0] !== undefined
+  // 閉じたあとの続きのターンは `working` が偽のまま進むので、中身の姿ではなく結果で済みを決める。
+  const finished = !(working || asking || result === "working" || result === "background")
   const { segments, position } =
     view.lane === undefined
-      ? workSegmentsOf(plan, { asking: working && pending[0] !== undefined, finished: !working })
+      ? workSegmentsOf(plan, { asking, finished })
       : workSegmentsOf(shown.plan, {
           asking: false,
-          finished: !working || shown.settle.kind === "merged",
+          finished: finished || shown.settle.kind === "merged",
         })
   const nowPhase = currentPhaseOf(shown.plan)
   const status = workStripStatusOf({

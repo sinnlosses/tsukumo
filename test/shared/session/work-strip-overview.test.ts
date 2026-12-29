@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest"
 
+import type { TurnResult } from "../../../src/shared/session/conversation-moment.ts"
 import type { SessionRecord } from "../../../src/shared/session/session-record.ts"
 import type { TurnProgress } from "../../../src/shared/session/turn-progress.ts"
 import { currentWorkPlan } from "../../../src/shared/session/work-plan-fold.ts"
@@ -134,6 +135,62 @@ describe("workStripOverviewOf の閉じたあとの続きのターン", () => {
       estimate: { kind: "none" },
     })
   })
+
+  const CLOSED_VIEW = { working: false, narrow: false } as const satisfies WorkStripView
+  const RECORDS = [requestRecord(), planAt(0, 0), planAt(1, 60)]
+  const BACKGROUND_TASKS = [
+    { taskId: checkedTaskId("t1"), kind: "shell", description: "架空のバックグラウンド" },
+  ] as const
+  const PENDING_PERMISSION = [
+    { kind: "permission", id: "p1", toolName: "Bash", input: {}, askedAt: 70_000 },
+  ] as const
+  const LANE = {
+    plan: currentWorkPlan(RECORDS),
+    trail: currentWorkPlanTrail(RECORDS),
+    settle: { kind: "open" },
+  } as const satisfies WorkStripView["lane"]
+
+  it.each<[string, Partial<WorkStripOverviewSource>, WorkStripView, string]>([
+    ["ターンが動いている", { turn: RUNNING }, CLOSED_VIEW, "current"],
+    [
+      "バックグラウンドタスクだけが残る",
+      { turn: ENDED, backgroundTasks: BACKGROUND_TASKS },
+      CLOSED_VIEW,
+      "current",
+    ],
+    [
+      "答え待ちが来ている",
+      { newestResult: "awaiting-answer", pending: PENDING_PERMISSION },
+      CLOSED_VIEW,
+      "asking",
+    ],
+    ["レーンを出している", { turn: RUNNING }, { ...CLOSED_VIEW, lane: LANE }, "current"],
+  ])("%sあいだは、今のフェーズの区間を今にして位置を出す", (_label, overrides, view, state) => {
+    const overview = workStripOverviewOf(sourceOf(RECORDS, overrides), view, 90_000)
+
+    expect(overview).toMatchObject({
+      kind: "shown",
+      segments: [{ state: "done" }, { state }, { state: "upcoming" }],
+      position: { kind: "shown", text: "2/3" },
+    })
+  })
+
+  it.each<TurnResult>(["done", "awaiting-answer", "stopped", "failed"])(
+    "閉じた結果が %s なら、全部の区間を済みにして位置を出さない",
+    (newestResult) => {
+      const overview = workStripOverviewOf(
+        sourceOf(RECORDS, { turn: ENDED, newestResult }),
+        CLOSED_VIEW,
+        90_000,
+      )
+
+      expect(overview).toMatchObject({
+        kind: "shown",
+        segments: [{ state: "done" }, { state: "done" }, { state: "done" }],
+        position: { kind: "none" },
+      })
+    },
+  )
 })
 
 describe("workStripOverviewOf の目安の残り", () => {

@@ -224,7 +224,8 @@
     "loop-renewal-clear",
     "loop-renewal-next",
     "renewed-list",
-    "a2ui-staged-chart"
+    "a2ui-staged-chart",
+    "work-strip-resumed"
   ],
   "pastSessions": [
     {

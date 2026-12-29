@@ -73,6 +73,8 @@ Network タブで `/ws` の upgrade が101を返し、`hello` フレーム（購
 `turn-resumed` が届いてから次の `speech` / `report` が届くまでのあいだも、メインビューは前の
 `report` を出したままで、吹き出しは空にならず前のセリフを保っている
 ことを確かめる（`docs/architecture/screen-design.md` 13.9「バックグラウンドタスク」）。
+続きのターンのあいだのプログレスバーは、場面 `work-strip-resumed` で見る。見出し・下線の区間・位置の3つが同じ今のフェーズを指し、
+最後にターンが閉じると全部の区間が済みになることを確かめる。
 
 **並列のフェーズ（`docs/architecture/display.md`「ワークプラン」）の描き方を確かめるときは、疑似セッションの場面
 `work-strip-parallel`・`work-strip-parallel-ask`・`work-plan-parallel` を使う。** 前の2つはプログレスバーで並列のフェーズの配列が

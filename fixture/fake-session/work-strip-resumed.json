@@ -1,0 +1,121 @@
+{
+  "name": "work-strip-resumed",
+  "steps": [
+    {
+      "afterMs": 0,
+      "event": {
+        "kind": "request",
+        "text": "続きのターンのあいだも、プログレスバーが今のフェーズを指すかを見たい（架空の依頼）",
+        "images": [],
+        "documents": []
+      }
+    },
+    {
+      "afterMs": 200,
+      "event": {
+        "kind": "work-plan",
+        "phaseIds": [],
+        "delegatedRange": { "kind": "none" },
+        "skippedPhases": [],
+        "awaitingSummary": { "kind": "none" },
+        "phases": ["架空の実装", "架空のレビュー", "架空のマージ"],
+        "current": 0,
+        "finishedInGroup": [],
+        "phaseSummary": ""
+      }
+    },
+    {
+      "afterMs": 600,
+      "event": {
+        "kind": "work-plan",
+        "phaseIds": [],
+        "delegatedRange": { "kind": "none" },
+        "skippedPhases": [],
+        "awaitingSummary": { "kind": "none" },
+        "phases": ["架空の実装", "架空のレビュー", "架空のマージ"],
+        "current": 1,
+        "finishedInGroup": [],
+        "phaseSummary": "架空の実装を終えた。"
+      }
+    },
+    {
+      "afterMs": 900,
+      "event": {
+        "kind": "background-tasks-changed",
+        "tasks": [
+          { "taskId": "fake-strip-resumed-task", "kind": "shell", "description": "架空の全件検証" }
+        ]
+      }
+    },
+    {
+      "afterMs": 1200,
+      "event": { "kind": "turn-finished", "outcome": { "kind": "completed" } }
+    },
+    {
+      "afterMs": 4000,
+      "event": { "kind": "background-tasks-changed", "tasks": [] }
+    },
+    {
+      "afterMs": 4100,
+      "event": { "kind": "turn-resumed" }
+    },
+    {
+      "afterMs": 4300,
+      "event": {
+        "kind": "tool-started",
+        "toolUseId": "fake-strip-resumed-1",
+        "name": "Bash",
+        "input": {
+          "command": "dummy-review --targets /tmp/dummy",
+          "run_in_background": false,
+          "description": "架空の指摘の確認"
+        }
+      }
+    },
+    {
+      "afterMs": 12000,
+      "event": {
+        "kind": "tool-finished",
+        "toolUseId": "fake-strip-resumed-1",
+        "content": "ダミーの確認結果（架空・指摘なし）",
+        "isError": false
+      }
+    },
+    {
+      "afterMs": 12300,
+      "event": {
+        "kind": "report",
+        "toolUseId": "fake-report-call-strip-resumed",
+        "components": [
+          {
+            "id": "root",
+            "component": "Report",
+            "conclusion": [
+              "最終の結論（架空）：続きのターンのあいだも、今のフェーズを指していた。"
+            ],
+            "favor": "",
+            "closing": { "text": "終わったよ。", "expression": "default" },
+            "children": ["section-1"]
+          },
+          {
+            "id": "section-1",
+            "component": "Section",
+            "heading": "",
+            "children": ["section-1-1"]
+          },
+          {
+            "id": "section-1-1",
+            "component": "Markdown",
+            "markdown": "- 架空のレビューの途中でターンが一度閉じた\n- 続きのターンで残りを終えた",
+            "fold": "",
+            "aside": ""
+          }
+        ]
+      }
+    },
+    {
+      "afterMs": 12600,
+      "event": { "kind": "turn-finished", "outcome": { "kind": "completed" } }
+    }
+  ]
+}
