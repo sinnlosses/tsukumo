@@ -17,6 +17,7 @@ import {
 import type { LeafComponent } from "../../../../shared/report/report-block.ts"
 import { plainInlineMarkdown } from "../../../../shared/report/report-inline-markdown.ts"
 import { REPORT_STATUS_WORDS } from "../../../domain/report/report-status-word.ts"
+import { isBeforeAfterPair } from "./before-after-pair.ts"
 
 type TableBlock = Extract<LeafComponent, { readonly kind: "table" }>
 type MatrixBlock = Extract<LeafComponent, { readonly kind: "matrix" }>
@@ -379,14 +380,4 @@ function columnBar(
     isBeforeAfterPair(columns[index] ?? "", columns[other] ?? ""),
   )
   return { kind: "bar", max: Math.max(...own, ...paired.flat()) }
-}
-
-/** 一方の見出しの「前」を「後」（`before` を `after`）に読み替えると他方になる2列。 */
-function isBeforeAfterPair(left: string, right: string): boolean {
-  const [first, second] = [left.toLowerCase(), right.toLowerCase()]
-  return first !== second && (asAfterHeader(first) === second || asAfterHeader(second) === first)
-}
-
-function asAfterHeader(header: string): string {
-  return header.replaceAll("前", "後").replaceAll("before", "after")
 }
