@@ -137,6 +137,16 @@ describe("MermaidBlock の描いた SVG の使い回し", () => {
     expect(renderDiagram.mock.calls[0]?.[1]).toBe("sequenceDiagram N1")
   })
 
+  it("sequenceDiagram の長い字は、登場者の間隔に合わせて折り返す設定で描く", async () => {
+    render(<MermaidBlock code="sequenceDiagram W1" />)
+    await finishLoading()
+    await waitFor(() => {
+      expect(renderDiagram).toHaveBeenCalledTimes(1)
+    })
+
+    expect(initialize.mock.calls[0]?.[0]).toMatchObject({ sequence: { wrap: true } })
+  })
+
   it("違うソースは別々に描くが、初期化は1回のまま", async () => {
     const view = render(
       <>

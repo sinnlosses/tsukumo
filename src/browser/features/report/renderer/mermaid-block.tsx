@@ -30,6 +30,7 @@ import {
   forgetTokens,
   resolveFigureTheme,
   resolveTokens,
+  SEQUENCE_SPACING,
   writeTokenColors,
 } from "./mermaid-theme.ts"
 import { onScreenMedia } from "./screen-media.ts"
@@ -202,7 +203,7 @@ function initializeFor(themeVariables: FigureTheme["variables"]): void {
     themeVariables,
     groupTitlePosition: "top-left",
     // 本文から「3 の呼び出し」と指せるように、`sequenceDiagram` の矢印に番号を振る
-    sequence: { showSequenceNumbers: true },
+    sequence: { showSequenceNumbers: true, ...SEQUENCE_SPACING },
     securityLevel: "strict",
     suppressErrorRendering: true,
   })
