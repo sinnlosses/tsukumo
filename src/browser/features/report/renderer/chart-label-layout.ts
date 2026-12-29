@@ -1,7 +1,7 @@
 // グラフの線と棒の端に直接書く字の位置と、字のために取る余白の計算。描かずに数だけを返す。
 
 import { phrasesOf } from "../../../domain/report/phrase.ts"
-import { CHART_FRAME_HEIGHT, CHART_ROW_HEIGHT } from "../domain/chart-config.ts"
+import { horizontalBarHeightOf } from "../domain/chart-config.ts"
 
 export const LABEL_OFFSET = 8
 const BAR_END_GAP = 6
@@ -206,14 +206,14 @@ export function nameColumnLimit(chartWidth: number, sidePadding: number): number
 }
 
 /**
- * 横棒の入れ物の高さ。項目名の行数（`lineCounts`。項目ごと）の最大が全部の帯に入る高さにし、`height` より低くしない。
+ * 横棒の入れ物の高さ。項目名の行数（`lineCounts`。項目ごと）の最大が全部の帯に入る高さにし、1項目を `rowHeight` より低くしない。
  */
-export function horizontalBarsHeight(lineCounts: readonly number[], height: number): number {
+export function horizontalBarsHeight(lineCounts: readonly number[], rowHeight: number): number {
   const band = Math.max(
-    CHART_ROW_HEIGHT,
+    rowHeight,
     Math.max(1, ...lineCounts) * NAME_LINE_HEIGHT + NAME_BAND_PADDING,
   )
-  return Math.max(height, lineCounts.length * band + CHART_FRAME_HEIGHT)
+  return horizontalBarHeightOf(lineCounts.length, band)
 }
 
 /** `head` に続けて `items` を「・」で並べ、幅 `limit` を超える手前の項目の区切りで行を折る。 */

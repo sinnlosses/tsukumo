@@ -47,13 +47,16 @@ describe("注記の折り返し", () => {
 })
 
 describe("横棒の高さ", () => {
-  it("項目名が1行なら元の高さのまま", () => {
-    expect(horizontalBarsHeight([1, 1, 1, 1], 320)).toBe(320)
+  it("項目名が1項目の高さに収まれば、項目数 × 1項目の高さに目盛りの分を足す", () => {
+    expect(horizontalBarsHeight([1, 1, 1, 1, 1], 32)).toBe(200)
+    expect(horizontalBarsHeight([2, 1, 1, 1], 100)).toBe(440)
   })
 
   it("行が多い項目があれば、全部の帯がその行数の入る高さに広がる", () => {
-    expect(horizontalBarsHeight([6, 1, 1, 1], 320)).toBeGreaterThanOrEqual(4 * 6 * 14)
-    expect(horizontalBarsHeight([6, 1, 1, 1], 320)).toBeGreaterThan(320)
+    expect(horizontalBarsHeight([6, 1, 1, 1], 50)).toBeGreaterThanOrEqual(4 * 6 * 14)
+    expect(horizontalBarsHeight([6, 1, 1, 1], 50)).toBeGreaterThan(
+      horizontalBarsHeight([1, 1, 1, 1], 50),
+    )
   })
 })
 

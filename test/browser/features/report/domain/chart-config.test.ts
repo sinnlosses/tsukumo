@@ -20,6 +20,7 @@ describe("chartConfigOf", () => {
     { name: "架空の後", values: [3, 0] },
   ]
   const integerScale = { scales: { y: { ticks: { precision: 0 } } } }
+  const sizing = (maxBarThickness: number) => ({ datasets: { bar: { maxBarThickness } } })
   const title = { "tsukumo-axis-title": { text: "架空系列" } }
   const direct = (mode: "arrow" | "slope" | "span") => ({
     "tsukumo-direct-label": { mode, names: ["架空の前", "架空の後"] },
@@ -59,7 +60,8 @@ describe("chartConfigOf", () => {
       {
         type: "bar",
         data: { labels, datasets: [{ label: "架空系列", data: [1, 2] }] },
-        options: { plugins: title, ...integerScale },
+        options: { plugins: title, ...integerScale, ...sizing(40) },
+        tsukumo: { height: 280 },
       },
     ],
     [
@@ -70,7 +72,8 @@ describe("chartConfigOf", () => {
       {
         type: "bar",
         data: { labels, datasets: [{ label: "架空系列", data: [0.5, 2] }] },
-        options: { plugins: title },
+        options: { plugins: title, ...sizing(40) },
+        tsukumo: { height: 280 },
       },
     ],
     [
@@ -83,10 +86,14 @@ describe("chartConfigOf", () => {
         data: { labels, datasets: [{ label: "架空系列", data: [1, 2] }] },
         options: {
           indexAxis: "y",
-          scales: { y: { ticks: { autoSkip: false } }, x: { ticks: { precision: 0 } } },
+          scales: {
+            y: { ticks: { autoSkip: false } },
+            x: { ticks: { maxRotation: 0, precision: 0 } },
+          },
+          ...sizing(20),
           plugins: title,
         },
-        tsukumo: { height: 320 },
+        tsukumo: { height: 104 },
       },
     ],
     [
@@ -261,34 +268,74 @@ describe("chartConfigOf", () => {
     )
   })
 
-  it.each([
-    [11, 356],
-    [20, 608],
-  ])("横棒 %i 本の高さは %i px", (count, height) => {
+  const horizontalOf = (count: number, seriesCount: number): ChartBlock => {
     const names = Array.from({ length: count }, (_, index) => `架空${String(index)}`)
-    const config = chartConfigOf(
-      chartOf("bar", [{ name: "架空系列", values: names.map(() => 1) }], true, names),
-    )
+    const series = Array.from({ length: seriesCount }, (_, index) => ({
+      name: `架空系列${String(index)}`,
+      values: names.map(() => 1),
+    }))
+    return chartOf("bar", series, true, names)
+  }
 
-    expect(JSON.stringify(config)).toBe(
-      JSON.stringify({
-        type: "bar",
-        data: { labels: names, datasets: [{ label: "架空系列", data: names.map(() => 1) }] },
-        options: {
-          indexAxis: "y",
-          scales: { y: { ticks: { autoSkip: false } }, x: { ticks: { precision: 0 } } },
-          plugins: title,
-        },
-        tsukumo: { height },
-      }),
+  it.each([
+    [1, 1, 72, { maxBarThickness: 20 }],
+    [5, 1, 200, { maxBarThickness: 20 }],
+    [9, 2, 490, { maxBarThickness: 16, categoryPercentage: 0.86 }],
+    [4, 4, 440, { maxBarThickness: 16, categoryPercentage: 0.86 }],
+  ])(
+    "横棒 %i 項目×%i 系列の高さは %i px で、棒の太さに上限を付ける",
+    (count, seriesCount, height, bar) => {
+      const config = chartConfigOf(horizontalOf(count, seriesCount))
+
+      expect(config).toHaveProperty("tsukumo.height", height)
+      expect(config).toHaveProperty("options.datasets", { bar })
+    },
+  )
+
+  it("注記のある横棒は、系列が1つのときだけ1項目を高くする。描かれない注記では変えない", () => {
+    const heightOf = (seriesCount: number, label: string): unknown =>
+      chartConfigOf({
+        ...horizontalOf(5, seriesCount),
+        annotations: [{ label, index: 1, text: "架空の注記" }],
+      })
+
+    expect(heightOf(1, "架空系列0")).toHaveProperty("tsukumo.height", 240)
+    expect(heightOf(2, "架空系列0")).toHaveProperty("tsukumo.height", 290)
+    expect(heightOf(1, "どこにも無い名前")).toHaveProperty("tsukumo.height", 200)
+  })
+
+  it("系列が2つの縦棒は高さを変えず、棒が使う割合を広げる", () => {
+    const config = chartConfigOf(chartOf("bar", two, false))
+
+    expect(config).toHaveProperty("tsukumo.height", 280)
+    expect(config).toHaveProperty("options.datasets", {
+      bar: { maxBarThickness: 40, categoryPercentage: 0.86 },
+    })
+  })
+
+  it("bar 以外の設定と ChartGrid の図には、棒の太さの上限を入れない", () => {
+    const others = (["share", "arrow", "span", "slope", "line", "pie"] as const).map((kind) =>
+      chartConfigOf(chartOf(kind, pair, true)),
     )
+    const grid = chartGridConfigsOf({
+      kind: "chartGrid",
+      title: "",
+      chartKind: "bar",
+      labels,
+      panels: [{ heading: "架空の図", series: two }],
+      fold: "",
+      aside: "",
+    })
+
+    expect(JSON.stringify([others, grid])).not.toMatch(/maxBarThickness|categoryPercentage/)
+    expect(grid[0]?.config.tsukumo.height).toBe(220)
   })
 
   it.each([
     [1, 100],
     [6, 320],
     [20, 608],
-  ])("arrow の項目 %i 件の高さは %i px（横棒の高さで頭打ち）", (count, height) => {
+  ])("arrow の項目 %i 件の高さは %i px（項目が増えると頭打ち）", (count, height) => {
     const names = Array.from({ length: count }, (_, index) => `架空${String(index)}`)
     const series = [
       { name: "架空の前", values: names.map(() => 1) },
@@ -379,9 +426,8 @@ describe("chartConfigOf", () => {
     expect(chartConfigOf({ ...block, estimated: [] })).toEqual(chartConfigOf(block))
   })
 
-  it("縦棒と share には高さを添えない", () => {
-    expect(chartConfigOf(chartOf("bar", one, false))).not.toHaveProperty("tsukumo")
-    expect(chartConfigOf(chartOf("share", one, true))).not.toHaveProperty("tsukumo")
+  it.each(["share", "line", "pie", "slope"] as const)("%s には高さを添えない", (chartKind) => {
+    expect(chartConfigOf(chartOf(chartKind, pair, true))).not.toHaveProperty("tsukumo")
   })
 
   describe("値の軸の題", () => {
