@@ -22,6 +22,7 @@ import { useSeenOnce } from "../hooks/use-seen-once.ts"
 import { printMark } from "../print-mark.ts"
 import { reportExportMark } from "../report-export-copy.ts"
 import { nextChartItem } from "./chart-item-key.ts"
+import { chartOrientationAt, type ChartOrientation } from "./chart-orientation.ts"
 import { tooltipControlOf, type ChartTooltipControl } from "./chart-tooltip.ts"
 import { loadChart, paintChartImage, screenConfig, themeChart } from "./chart.ts"
 import { hasDrawnChart, rememberDrawnChart } from "./drawn-chart.ts"
@@ -30,7 +31,7 @@ import styles from "./report-notation.module.css"
 import { onScreenMedia } from "./screen-media.ts"
 
 type ChartBlockProps = {
-  /** ```chart フェンスの中身（Chart.js の設定を JSON で書いたもの。最上位の `tsukumo` は入れ物の高さで、Chart.js へは渡さない）。 */
+  /** ```chart フェンスの中身（Chart.js の設定を JSON で書いたもの。最上位の `tsukumo` は入れ物の高さと横棒に替える設定で、Chart.js へは渡さない）。 */
   readonly spec: string
   /** 外から項目の札を出す・消すための手続きの受け口。 */
   readonly controlRef?: Ref<ChartTooltipControl>
@@ -87,12 +88,37 @@ export function ChartBlock(props: ChartBlockProps): ReactElement {
   // canvas の ref の中では作らない。ref は再描画のたびに呼び直され、中身が同じでも図が作り直される
   useExternalSync(() => {
     const canvas = canvasRef.current
-    if (canvas === null || !seen) {
+    const block = blockRef.current
+    if (canvas === null || block === null || !seen) {
       return
     }
     return onScreenMedia(() => {
       let cancelled = false
       let chart: { readonly destroy: () => void } | undefined
+      let stopWatching: (() => void) | undefined
+      const draw = (orientation: ChartOrientation): void => {
+        chart?.destroy()
+        // 描くときに図の側が入れ物の高さを書き換えるので、前の中身や向きの高さが残らないよう、描くたびに入れ直す
+        const height = orientation.kind === "fixed" ? heightOf(props.spec) : orientation.height
+        block.style.height = height === undefined ? "" : `${String(height)}px`
+        // 描いたことのある中身は、確定版への入れ替わりでも、`<Activity>` に隠れて戻ったときでも、向きが変わったときでも動かさない。
+        // 付いたあとに中身が変わったとき（つまみの操作）は、前に描いた中身へ戻るときも動かす
+        const lastSpec = lastDrawnSpecRef.current
+        const changed = lastSpec !== undefined && lastSpec !== props.spec
+        const redrawn = !changed && hasDrawnChart(props.spec)
+        const created = new Chart(
+          canvas,
+          screenConfig(orientation.config, prefersReducedMotionNow() || redrawn),
+        )
+        lastDrawnSpecRef.current = props.spec
+        rememberDrawnChart(props.spec)
+        chart = created
+        controlRef.current = tooltipControlOf(created, (text) => announceRef.current?.(text))
+        const image = printImageRef.current
+        if (image !== null) {
+          holdPrintImage(block, image, props.spec)
+        }
+      }
       loadChart()
         .then(() => {
           if (cancelled) {
@@ -100,23 +126,13 @@ export function ChartBlock(props: ChartBlockProps): ReactElement {
           }
 
           themeChart(canvas)
-          // 描いたことのある中身は、確定版への入れ替わりでも、`<Activity>` に隠れて戻ったときでも動かさない。
-          // 付いたあとに中身が変わったとき（つまみの操作）は、前に描いた中身へ戻るときも動かす
-          const lastSpec = lastDrawnSpecRef.current
-          const changed = lastSpec !== undefined && lastSpec !== props.spec
-          const redrawn = !changed && hasDrawnChart(props.spec)
-          const created = new Chart(
-            canvas,
-            screenConfig(JSON.parse(props.spec), prefersReducedMotionNow() || redrawn),
-          )
-          lastDrawnSpecRef.current = props.spec
-          rememberDrawnChart(props.spec)
-          chart = created
-          controlRef.current = tooltipControlOf(created, (text) => announceRef.current?.(text))
-          const block = blockRef.current
-          const image = printImageRef.current
-          if (block !== null && image !== null) {
-            holdPrintImage(block, image, props.spec)
+          const orientation = orientationOf(block, props.spec)
+          draw(orientation)
+          if (orientation.kind !== "fixed") {
+            stopWatching = watchOrientation(block, props.spec, orientation.kind, (next) => {
+              themeChart(canvas)
+              draw(next)
+            })
           }
         })
         .catch(() => {
@@ -129,6 +145,7 @@ export function ChartBlock(props: ChartBlockProps): ReactElement {
       return () => {
         cancelled = true
         controlRef.current = undefined
+        stopWatching?.()
         chart?.destroy()
       }
     })
@@ -176,6 +193,39 @@ function ChartAnnouncer(props: {
       {text}
     </VisuallyHidden>
   )
+}
+
+function orientationOf(block: HTMLDivElement, spec: string): ChartOrientation {
+  return chartOrientationAt(block, JSON.parse(spec), block.getBoundingClientRect().width)
+}
+
+/**
+ * 入れ物の幅が変わるたびに向きを決め直し、今の向きと違えば `onTurn` を呼ぶ。返す関数で見張りをやめる。
+ * 印刷のあいだは紙の幅になるので決め直さない（画面へ戻れば幅が戻る）。
+ */
+function watchOrientation(
+  block: HTMLDivElement,
+  spec: string,
+  drawn: ChartOrientation["kind"],
+  onTurn: (orientation: ChartOrientation) => void,
+): () => void {
+  let kind = drawn
+  let width = block.clientWidth
+  const observer = new ResizeObserver(() => {
+    if (block.clientWidth === width || window.matchMedia("print").matches) {
+      return
+    }
+    width = block.clientWidth
+    const orientation = orientationOf(block, spec)
+    if (orientation.kind !== kind) {
+      kind = orientation.kind
+      onTurn(orientation)
+    }
+  })
+  observer.observe(block)
+  return () => {
+    observer.disconnect()
+  }
 }
 
 /**

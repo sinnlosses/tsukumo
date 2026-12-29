@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { ChartBlock } from "../../../../../src/browser/features/report/renderer/chart-block.tsx"
 import type { ChartTooltipControl } from "../../../../../src/browser/features/report/renderer/chart-tooltip.ts"
 import { FenceFigure } from "../../../../../src/browser/features/report/renderer/fence-figure.tsx"
+import { FakeResizeObserver } from "../../../../fixture/fake-resize-observer.ts"
 import { stubIntersectionObserver } from "../../../../fixture/intersection.ts"
 import { stubMediaQuery } from "../../../phone-width.ts"
 
@@ -172,6 +173,133 @@ describe("ChartBlock の入れ物", () => {
     })
 
     expect(created[0]).toHaveProperty("options.animation", false)
+  })
+})
+
+describe("ChartBlock の棒の向き", () => {
+  const NARROW = 300
+  const WIDE = 700
+  const SPEC_TURNABLE = JSON.stringify({
+    type: "bar",
+    data: { labels: ["架空の項目"], datasets: [] },
+    options: {},
+    tsukumo: { height: 280, horizontal: { options: { indexAxis: "y" }, height: 104 } },
+  })
+
+  /** 狭い canvas では項目名が斜めになる図。確かめるだけの図（`animation: false`）は控えない。 */
+  function stubTurnableChart(): string[] {
+    const drawn: string[] = []
+    vi.stubGlobal(
+      "Chart",
+      class extends FakeChart {
+        readonly scales: { readonly x: { readonly labelRotation: number } }
+        readonly options = { plugins: {} }
+        readonly chartArea = { left: 0, right: 0, top: 0, bottom: 0 }
+        readonly ctx = { save: vi.fn<() => void>(), restore: vi.fn<() => void>() }
+
+        constructor(
+          canvas: HTMLCanvasElement,
+          config: {
+            data?: FakeChart["data"]
+            options: { indexAxis?: string; responsive?: boolean }
+          },
+        ) {
+          super(canvas, config)
+          this.scales = { x: { labelRotation: canvas.width < 400 ? 30 : 0 } }
+          if (config.options.responsive !== false) {
+            drawn.push(config.options.indexAxis === "y" ? "横" : "縦")
+          }
+        }
+      },
+    )
+    return drawn
+  }
+
+  function stubWidth(initial: number): (next: number) => void {
+    let width = initial
+    vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockImplementation(() => width)
+    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(
+      () => new DOMRect(0, 0, width, 0),
+    )
+    return (next) => {
+      width = next
+      act(() => {
+        for (const observer of FakeResizeObserver.instances) {
+          observer.callback()
+        }
+      })
+    }
+  }
+
+  beforeEach(() => {
+    FakeResizeObserver.instances.length = 0
+    vi.stubGlobal("ResizeObserver", FakeResizeObserver)
+  })
+
+  async function drawAt(width: number) {
+    const drawn = stubTurnableChart()
+    const resize = stubWidth(width)
+    const view = render(<ChartBlock spec={SPEC_TURNABLE} />)
+    finishLoading()
+    await waitFor(() => {
+      expect(drawn).toHaveLength(1)
+    })
+    const height = () => view.container.querySelector<HTMLElement>(".chart-block")?.style.height
+    return { drawn, resize, height, view }
+  }
+
+  it.each([
+    ["縦の高さを持つ図", { height: 280 }, "280px"],
+    ["高さを持たない図", undefined, ""],
+  ])("横棒で描いたあとに中身が%sへ替わると、横棒の高さを残さない", async (_, tsukumo, expected) => {
+    const { drawn, height, view } = await drawAt(NARROW)
+    expect(height()).toBe("104px")
+
+    view.rerender(
+      <ChartBlock
+        spec={JSON.stringify({ type: "bar", data: { datasets: [] }, options: {}, tsukumo })}
+      />,
+    )
+    await waitFor(() => {
+      expect(drawn).toEqual(["横", "縦"])
+    })
+
+    expect(height()).toBe(expected)
+  })
+
+  it("縦では項目名が斜めになる幅なら横棒で描き、幅が戻れば縦に描き直して高さも戻す", async () => {
+    const { drawn, resize, height } = await drawAt(NARROW)
+    expect(drawn).toEqual(["横"])
+    expect(height()).toBe("104px")
+
+    resize(WIDE)
+
+    expect(drawn).toEqual(["横", "縦"])
+    expect(height()).toBe("280px")
+  })
+
+  it("向きが変わらない幅の変化では描き直さない", async () => {
+    const { drawn, resize } = await drawAt(WIDE)
+
+    resize(WIDE - 100)
+
+    expect(drawn).toEqual(["縦"])
+  })
+
+  it("印刷のあいだに幅が変わっても向きを替えない", async () => {
+    const print = stubMediaQuery(false)
+    const { drawn, resize } = await drawAt(WIDE)
+
+    print.change(true)
+    resize(NARROW)
+
+    expect(drawn).toEqual(["縦"])
+  })
+
+  it("閉じた畳みの中（幅が 0）では縦で描く", async () => {
+    const { drawn } = await drawAt(0)
+
+    expect(drawn).toEqual(["縦"])
   })
 })
 

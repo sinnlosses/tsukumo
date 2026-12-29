@@ -137,6 +137,14 @@ export const directLabelPlugin = {
   },
 }
 
+/** 縦棒の図の、項目名が斜めになっているか、値の字を上へずらすか省いているか。 */
+export function hasCrowdedBarText(chart: ChartInstance): boolean {
+  return (
+    chart.scales["x"]?.labelRotation !== 0 ||
+    barEndLabels(chart, true).some(({ offset }) => offset !== 0)
+  )
+}
+
 function paddingFor(chart: ChartInstance): Padding {
   const none = { left: 0, right: 0, top: 0, bottom: 0 }
   const option = directLabelOptionOf(chart)

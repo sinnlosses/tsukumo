@@ -50,17 +50,12 @@ declare global {
   const Chart: (new (
     target: Element,
     config: unknown,
-  ) => {
+  ) => ChartInstance & {
     /**
      * 描いたものを捨てて `<canvas>` を明け渡す。
      * 同じ `<canvas>` に描き直す前に必ず呼ぶ（Chart.js は使用中の canvas に二度目を描こうとすると例外を投げる）。
      */
     readonly destroy: () => void
-    readonly options: unknown
-    readonly data: {
-      readonly labels?: readonly unknown[]
-      readonly datasets: readonly { readonly label?: string; readonly data: readonly unknown[] }[]
-    }
     readonly tooltip?: {
       readonly setActiveElements: (
         active: readonly { datasetIndex: number; index: number }[],
@@ -68,7 +63,6 @@ declare global {
       ) => void
     }
     readonly setActiveElements: (active: readonly { datasetIndex: number; index: number }[]) => void
-    readonly update: () => void
   }) & {
     readonly defaults: {
       color: string
@@ -131,7 +125,7 @@ declare global {
     }) => void
   }
 
-  /** プラグインの描画フックが受け取る `chart` のうち、読む分。 */
+  /** 作った図と、プラグインの描画フックが受け取る `chart` のうち、読む分。 */
   type ChartInstance = {
     readonly ctx: CanvasRenderingContext2D
     readonly canvas: HTMLCanvasElement
@@ -176,7 +170,7 @@ declare global {
         }
       }
     }
-    /** `left`・`right`・`bottom` は、目盛りの字を含む軸の箱の辺の座標。 */
+    /** `left`・`right`・`bottom` は、目盛りの字を含む軸の箱の辺の座標。`labelRotation` は目盛りの字の傾き（度）。 */
     readonly scales: Readonly<
       Record<
         string,
@@ -184,6 +178,7 @@ declare global {
           readonly left: number
           readonly right: number
           readonly bottom: number
+          readonly labelRotation: number
           readonly getPixelForValue: (value: number) => number
         }
       >

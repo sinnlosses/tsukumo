@@ -5,10 +5,17 @@ import { round, sumBy } from "remeda"
 import type { ReportChartTone } from "../../../../shared/report/report-block-diagram.ts"
 import type { LeafComponent } from "../../../../shared/report/report-block.ts"
 import { niceStep, roundedTick } from "../../../../shared/utils/nice-step.ts"
+import { areTimeLabels } from "./chart-time-label.ts"
 
+/** `tsukumo` は入れ物の高さと、縦棒の字が収まらない幅で横棒に替えるときの設定。どちらも Chart.js には渡さない。 */
 export type ChartConfig =
   | ChartBody
-  | (ChartBody & { readonly tsukumo: { readonly height: number } })
+  | (ChartBody & {
+      readonly tsukumo: { readonly height: number; readonly horizontal?: HorizontalBar }
+    })
+
+/** 同じ値を横棒で描くときの、縦棒と違う分。 */
+type HorizontalBar = { readonly options: ChartBody["options"]; readonly height: number }
 
 export type ChartBody = {
   readonly type: string
@@ -235,37 +242,29 @@ export function chartConfigOf(
   const integers = hasOnlyIntegers(block)
   const integerY: Partial<VerticalIntegerScale> = integers ? { scales: { y: INTEGER_AXIS } } : {}
   const plugins = pluginsOf(block, annotation.values)
-  if (isFunnel || (block.chartKind === "bar" && block.horizontal)) {
-    const annotations = plugins.plugins?.["tsukumo-chart-marks"]?.annotations ?? []
-    const rowHeight = horizontalBarRowHeightOf(series.length, annotations.length > 0)
+  if (isFunnel || block.chartKind === "bar") {
+    const horizontal = horizontalBarOf(block.labels.length, series.length, integers, plugins)
+    if (isFunnel || block.horizontal) {
+      return {
+        type: "bar",
+        data,
+        options: horizontal.options,
+        tsukumo: { height: horizontal.height },
+      }
+    }
     return {
       type: "bar",
-      data,
-      options: {
-        indexAxis: "y",
-        scales: {
-          y: { ticks: { autoSkip: false } },
-          x: { ticks: { maxRotation: 0, ...(integers ? INTEGER_AXIS.ticks : {}) } },
-        },
-        datasets: barSizingOf(
-          series.length,
-          series.length >= 2 ? GROUPED_BAR_MAX_THICKNESS : SINGLE_BAR_MAX_THICKNESS,
-        ),
-        ...plugins,
-      },
-      tsukumo: { height: horizontalBarHeightOf(block.labels.length, rowHeight) },
-    }
-  }
-  if (block.chartKind === "bar") {
-    return {
-      type: block.chartKind,
       data,
       options: {
         ...plugins,
         ...integerY,
         datasets: barSizingOf(series.length, VERTICAL_BAR_MAX_THICKNESS),
       },
-      tsukumo: { height: VERTICAL_BAR_HEIGHT },
+      tsukumo: {
+        height: VERTICAL_BAR_HEIGHT,
+        // 日付と時刻の並びは、狭くても時間が左から右へ流れる向きを保つ
+        ...(areTimeLabels(block.labels) ? {} : { horizontal }),
+      },
     }
   }
   return {
@@ -344,6 +343,33 @@ export function horizontalBarRowHeightOf(seriesCount: number, annotated: boolean
 /** 横棒の入れ物の高さ。量の名前・基準線の名前・凡例の高さは含まない。 */
 export function horizontalBarHeightOf(rows: number, rowHeight: number): number {
   return rows * rowHeight + HORIZONTAL_BAR_FRAME_HEIGHT
+}
+
+function horizontalBarOf(
+  rows: number,
+  seriesCount: number,
+  integers: boolean,
+  plugins: PluginOptions,
+): HorizontalBar {
+  const annotations = plugins.plugins?.["tsukumo-chart-marks"]?.annotations ?? []
+  return {
+    options: {
+      indexAxis: "y",
+      scales: {
+        y: { ticks: { autoSkip: false } },
+        x: { ticks: { maxRotation: 0, ...(integers ? INTEGER_AXIS.ticks : {}) } },
+      },
+      datasets: barSizingOf(
+        seriesCount,
+        seriesCount >= 2 ? GROUPED_BAR_MAX_THICKNESS : SINGLE_BAR_MAX_THICKNESS,
+      ),
+      ...plugins,
+    },
+    height: horizontalBarHeightOf(
+      rows,
+      horizontalBarRowHeightOf(seriesCount, annotations.length > 0),
+    ),
+  }
 }
 
 function barSizingOf(seriesCount: number, maxBarThickness: number): BarSizing {
