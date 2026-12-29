@@ -6,6 +6,7 @@ import { REPORT_CELL_STATUSES } from "../../../shared/report/report-block-field.
 import type { ReportTimeline } from "../../../shared/report/timeline-block.ts"
 import {
   MAX_TICK_SPANS,
+  MINUTES_PER_DAY,
   readTimeline,
   type TimelineRowReading,
   type TimelineScale,
@@ -155,9 +156,15 @@ export function timelineLayoutOf(
   axisPx: number = TIMELINE_DEFAULT_AXIS_PX,
 ): TimelineLayout {
   const reading = readTimeline(block)
+  const reversedRows = new Set(
+    reading.faults.flatMap(({ place, reason }) =>
+      place.kind === "row" && reason === "end-before-start" ? [place.row - 1] : [],
+    ),
+  )
   const drawn = block.rows.flatMap((row, index) => {
     const values = reading.rows[index]
-    const shape = values === undefined ? undefined : rowShapeOf(row.end, values)
+    const shape =
+      values === undefined || reversedRows.has(index) ? undefined : rowShapeOf(row.end, values)
     return shape === undefined ? [] : [{ row, shape, index }]
   })
   const events = block.events.flatMap((event, index) => {
@@ -176,6 +183,15 @@ export function timelineLayoutOf(
     max: Math.max(...range),
     dateOnly: reading.dateOnly,
   }
+  // 日付だけの帯は終わりの日の翌日の 0 時まで延びるので、12/31 に終わる図の出来事に年が付かないよう、書かれた日の範囲で判定する
+  const writtenEndShift = reading.dateOnly ? MINUTES_PER_DAY : 0
+  const writtenMax = Math.max(
+    rangeBounds.min,
+    ...drawn.map(({ shape }) =>
+      shape.kind === "point" ? shape.start : lastAtOf(shape) - writtenEndShift,
+    ),
+    ...events.map(({ at }) => at),
+  )
   const { interval, ticks } = fittedTicks(rangeBounds, reading.scale, axisPx)
   const from = ticks[0]?.at ?? 0
   const width = (ticks.at(-1)?.at ?? from) - from
@@ -232,7 +248,7 @@ export function timelineLayoutOf(
     lanes,
     events: eventsOf(
       events.map(({ event, at }) => ({
-        time: timelineInstantLabel(at, reading.scale, rangeBounds),
+        time: timelineInstantLabel(at, reading.scale, { ...rangeBounds, max: writtenMax }),
         label: event.label,
         title: `${written(event.at)} ${event.label}`,
         marginLeft: percent(at),
@@ -331,7 +347,7 @@ function rowShapeOf(writtenEnd: string | number, values: TimelineRowReading): Ro
   const { start, end, extra, uncertain } = values
   if (start === undefined) return undefined
   if (written(writtenEnd) === "") return { kind: "point", start }
-  if (end === undefined || end < start) return undefined
+  if (end === undefined) return undefined
   const extraEnds = extra.filter((value) => value !== undefined)
   const ascending =
     extraEnds.length === extra.length &&

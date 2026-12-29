@@ -263,6 +263,13 @@ describe("timelineLayoutOf の出来事の時刻の字", () => {
       timesOf([{ start: "2026-01-02T22:00" }], ["2026-01-02T23:30", "2026-01-03T01:15"]),
     ).toEqual(["1/2 23:30", "1/3 01:15"])
   })
+
+  it("日付だけの図は、12/31 に終わっても出来事に年を添えず、書かれた日が年をまたげば添える", () => {
+    const december = { start: "2026-12-01", end: "2026-12-31" }
+
+    expect(timesOf([december], ["2026-12-24"])).toEqual(["12/24"])
+    expect(timesOf([december], ["2026-12-24", "2027-01-01"])).toEqual(["2026/12/24", "2027/1/1"])
+  })
 })
 
 describe("timelineLayoutOf の待つ行の矢印と止まりうる区間", () => {
@@ -304,12 +311,12 @@ describe("timelineLayoutOf の待つ行の矢印と止まりうる区間", () =>
     expect(rows.map((row) => row.arrows)).toEqual([
       [],
       [],
-      [{ from: 36.67, to: 40, rowSpan: 2, laneSpan: 0, labelSpan: 1 }],
+      [{ from: 34.29, to: 34.29, rowSpan: 2, laneSpan: 0, labelSpan: 1 }],
       [
-        { from: 60, to: 63.33, rowSpan: 1, laneSpan: 0, labelSpan: 0 },
-        { from: 60, to: 63.33, rowSpan: 2, laneSpan: 0, labelSpan: 1 },
+        { from: 54.29, to: 54.29, rowSpan: 1, laneSpan: 0, labelSpan: 0 },
+        { from: 54.29, to: 54.29, rowSpan: 2, laneSpan: 0, labelSpan: 1 },
       ],
-      [{ from: 86.67, to: 90, rowSpan: 1, laneSpan: 0, labelSpan: 0 }],
+      [{ from: 77.14, to: 77.14, rowSpan: 1, laneSpan: 0, labelSpan: 0 }],
     ])
   })
 
@@ -317,12 +324,9 @@ describe("timelineLayoutOf の待つ行の矢印と止まりうる区間", () =>
     const uncertain = rows[1]?.track.kind === "bar" ? rows[1].track.uncertain : undefined
 
     expect(uncertain?.kind === "shown" && uncertain.label).toBe("架空の承認待ち")
-    expect(uncertain?.kind === "shown" && uncertain.width).toBeCloseTo(13.33)
-    expect(plan.axis.at(-1)?.label).toBe("12/4")
-    expect(plan.legend).toEqual([
-      { swatch: "uncertain", label: "止まりうる分" },
-      { swatch: "wait", label: "待ち" },
-    ])
+    expect(uncertain?.kind === "shown" && uncertain.width).toBeCloseTo(11.43)
+    expect(plan.axis.at(-1)?.label).toBe("12/9")
+    expect(plan.legend).toEqual([{ swatch: "uncertain", label: "止まりうる分" }])
   })
 
   it("レーンを跨ぐ矢印は見出しの数を数え、待たれる行が下なら負の向きにする", () => {
@@ -472,6 +476,25 @@ describe("timelineLayoutOf の所要の字", () => {
     ])
   })
 
+  it("日付だけの図は終わりの日を数え、延びた分も最後の日までを数える", () => {
+    expect(
+      durationsOf([
+        { name: "甲", start: "2026-03-01", end: "2026-03-03" },
+        { name: "乙", start: "2026-03-15", end: "2026-03-19", extra: ["2026-03-20"] },
+        { name: "丙", start: "2026-03-31", end: "2026-03-31" },
+      ]),
+    ).toEqual(["3日", "6日", "1日"])
+  })
+
+  it("日付だけの図で終わりが開始の前の日の行は、帯にせず飛ばす", () => {
+    expect(
+      durationsOf([
+        { name: "甲", start: "2026-03-04", end: "2026-03-03" },
+        { name: "乙", start: "2026-03-05", end: "2026-03-05" },
+      ]),
+    ).toEqual(["1日"])
+  })
+
   it("延びた分があれば最後までの長さにし、一点の行には付けない", () => {
     expect(
       durationsOf([
@@ -506,6 +529,20 @@ describe("timelineLayoutOf の待ちの区間", () => {
     ).toEqual([
       ["甲", "30分"],
       ["乙", undefined],
+    ])
+  })
+
+  it("日付だけの図は終わりの日の翌日から数え、翌日に始まる行の前には出ない", () => {
+    expect(
+      waitsOf([
+        { name: "甲", start: "2026-03-01", end: "2026-03-03" },
+        { name: "乙", start: "2026-03-04", end: "2026-03-05", after: ["甲"] },
+        { name: "丙", start: "2026-03-08", end: "2026-03-08", after: ["乙"] },
+      ]),
+    ).toEqual([
+      ["甲", undefined],
+      ["乙", "2日"],
+      ["丙", undefined],
     ])
   })
 

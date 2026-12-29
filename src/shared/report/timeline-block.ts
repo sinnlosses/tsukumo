@@ -10,7 +10,10 @@ const timeValue = z.union([z.string(), z.number()])
 const timelineRowSchema = z.object({
   name: inlineText,
   start: timeValue,
-  end: omittable(timeValue, ""),
+  end: partCardNote(
+    omittable(timeValue, ""),
+    "日付だけなら、その日を含む（extra と uncertain.until も同じ）",
+  ),
   extra: partCardNote(omittable(timeValue.array(), []), "end より後へ延びた区切りの時刻"),
   uncertain: partCardNote(
     omittable(z.object({ until: timeValue, label: inlineText }), { until: "", label: "" }),
