@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>スマホ幅の表の見本</title>
+<!-- 題材と数値はすべて架空。字の大きさ・余白・色は、疑似セッションの実画面（390px の幅。表の枠は 346px）で計測した値。 -->
+<style>
+  :root {
+    color-scheme: dark;
+    --ink: #e8e3ea; --ink-bright: #f7f6f8; --ink-soft: rgb(232 227 234 / 72%); --ink-quiet: rgb(232 227 234 / 60%);
+    --ground: #221f2b; --raised: #35323d; --rule-quiet: #2e2b36; --rule: #4a4652; --accent: #f2b0a0;
+    --ok: #5fd38a; --warn: #f2b544; --ng: #ef6b6b; --series: 135 186 253;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #131119; color: var(--ink); font: 14px/1.7 Figtree, -apple-system, "Hiragino Sans", sans-serif; }
+  main { padding: 24px; }
+  h1 { margin: 0 0 4px; font-size: 22px; line-height: 1.4; }
+  main > p { max-width: 74ch; margin: 0 0 12px; color: #c6c0cb; }
+  .controls { position: sticky; top: 0; z-index: 5; display: flex; flex-wrap: wrap; gap: 8px 26px; margin: 0 0 18px; padding: 12px 0; border-block: 1px solid #35313e; background: #131119; }
+  fieldset { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin: 0; padding: 0; border: 0; }
+  legend { float: left; margin-right: 8px; color: #c6c0cb; font-size: 13px; }
+  .controls label { position: relative; padding: 4px 12px; border-radius: 8px; background: #26232f; cursor: pointer; }
+  .controls label:has(:checked) { background: var(--accent); color: #1b1720; font-weight: 700; }
+  .controls label:has(:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .controls input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+  .views { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 28px; }
+  .view { flex: none; inline-size: min(var(--w), 100%); padding: 16px 22px; border-radius: 12px; background: var(--ground); font-size: 13px; line-height: 22.1px; }
+  .view[data-width="745"] { font-size: 14px; line-height: 23.8px; }
+  .view > h2 { margin: 0 0 14px; color: var(--accent); font-size: 14px; }
+
+  /* 今の形 */
+  .caption { margin: 0 0 4px; color: var(--ink-soft); text-align: center; }
+  .caption b { color: var(--ink-quiet); font-weight: 600; }
+  .scroll { overflow-x: auto; }
+  table { inline-size: max-content; margin-inline: auto; border-spacing: 0; }
+  th, td { min-inline-size: calc(4em + 16px); padding: 4px 8px; border-bottom: 1px solid var(--rule-quiet); text-align: start; vertical-align: middle; }
+  th { color: var(--ink-soft); font-weight: 600; line-height: 20px; white-space: nowrap; }
+  tbody:last-child tr:last-child td { border-bottom: 0; }
+  th button { position: relative; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: inherit; cursor: pointer; }
+  .mark { position: absolute; inset-inline-start: 100%; font-size: 12px; scale: .55 1; transform-origin: left; }
+  .num .mark { inset-inline: auto 100%; transform-origin: right; }
+  .short { white-space: nowrap; }
+  .long { inline-size: calc(12em + 16px); min-inline-size: calc(12em + 16px); word-break: auto-phrase; }
+  .num { text-align: end; font-variant-numeric: tabular-nums; }
+  .bar { position: relative; display: block; }
+  .bar i { position: absolute; inset-block: 2px; inset-inline-end: 0; border-radius: 6px; background: rgb(232 227 234 / 10%); }
+  .bar span { position: relative; }
+  .status { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
+  .status svg { flex: none; inline-size: 14px; block-size: 14px; }
+  .heat :is(th, td):not(:first-child) { min-inline-size: 52px; }
+  .heat td.num { background: rgb(232 227 234 / 4%); }
+  .heat td.h1 { background: rgb(var(--series) / 20%); } .heat td.h2 { background: rgb(var(--series) / 32%); }
+  .heat td.h3 { background: rgb(var(--series) / 66%); color: #221f2b; } .heat td.h4 { background: rgb(var(--series) / 82%); color: #221f2b; }
+  .heat td.h5 { background: rgb(var(--series)); color: #221f2b; box-shadow: inset 0 0 0 2px var(--ink-bright); }
+  .heat td.num.sum { background: none; font-weight: 600; }
+  tfoot td { border-bottom: 0; }
+  .hint { color: var(--ink-quiet); font-size: 11px; }
+
+  /* 1列目を固定して横に送る */
+  .pin :is(th, td):first-child { position: sticky; inset-inline-start: 0; z-index: 1; background: var(--ground); box-shadow: 1px 0 0 var(--rule); }
+  .view[data-opt="C"] .texts td:first-child { max-inline-size: 7em; white-space: normal; word-break: auto-phrase; }
+
+  /* PC の幅で、文の列の下限を 12em から 10em に下げる（1列目の固定と組にする） */
+  .slim .long { inline-size: calc(10em + 16px); min-inline-size: calc(10em + 16px); }
+
+  /* 余白を詰める（1列目の固定と組にする） */
+  .tight :is(th, td), .tight.heat :is(th, td):not(:first-child) { min-inline-size: 0; padding-inline: 4px; }
+  .tight th { font-size: 11px; white-space: normal; }
+  .tight .mark { position: static; display: block; line-height: 14px; scale: none; }
+  .tight th { vertical-align: top; }
+  .tight th:first-child, .tight .short { white-space: nowrap; }
+  .tight.nums .bar { min-inline-size: 3.5em; }
+
+  /* 1行を1つのまとまりにする */
+  .records { margin: 0; padding: 0; list-style: none; }
+  .records > li { padding: 10px 0 12px; border-top: 1px solid var(--rule); }
+  .records > li:last-child { border-bottom: 1px solid var(--rule); }
+  .records h3 { display: flex; align-items: center; gap: 4px; margin: 0 0 4px; color: var(--ink-bright); font-size: 14px; line-height: 22px; }
+  .records dl { margin: 0; }
+  .records dt { color: var(--ink-soft); font-size: 12px; }
+  .records dd { margin: 0; word-break: auto-phrase; }
+  .records[data-label="side"] dl { display: grid; grid-template-columns: fit-content(6em) minmax(0, 1fr); gap: 4px 12px; }
+  .records[data-label="side"] dt { line-height: 22.1px; }
+  .records[data-label="top"] dl > div + div { margin-top: 6px; }
+  .records[data-label="top"] dt { line-height: 18px; }
+  .records button { display: inline-flex; align-items: center; gap: 4px; min-block-size: 24px; margin: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; }
+  .records button svg { inline-size: 16px; block-size: 16px; transition: rotate .15s; }
+  .records button[aria-expanded="true"] svg { rotate: 90deg; }
+  .records .detail { margin: 6px 0 0; padding: 4px 10px; border-inline-start: 2px solid var(--rule); color: var(--ink-soft); font-size: 12px; }
+  .sorts { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 14px; margin: 4px 0 8px; color: var(--ink-soft); font-weight: 600; }
+  .sorts button { min-block-size: 24px; padding: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; }
+  .sorts button[aria-pressed="true"] { color: var(--accent); }
+  button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>スマホ幅の表の見本</h1>
+  <p>採用した形は、スマホ幅の文の表が「案A」、数の表と濃淡の表が「詰める」、PC の幅が「狭める」です。</p>
+  <p>表は指かトラックパッドで横に送れます。⇅ の付いた列の名前と、› の付いた行の名前は押せます。</p>
+  <div class="controls">
+    <fieldset id="kind"><legend>題材</legend>
+      <label><input type="radio" name="kind" value="texts" checked />文の列が3つ</label>
+      <label><input type="radio" name="kind" value="work" />並べ替えと詳細</label>
+      <label><input type="radio" name="kind" value="nums" />数だけ</label>
+      <label><input type="radio" name="kind" value="heat" />濃淡つき</label>
+    </fieldset>
+    <fieldset id="width"><legend>画面の幅</legend>
+      <label><input type="radio" name="width" value="390" checked />390px</label>
+      <label><input type="radio" name="width" value="745" />PC（表の枠が 701px）</label>
+    </fieldset>
+  </div>
+  <div class="views" id="views"></div>
+</main>
+<script src="table.js"></script>
+</body>
+</html>
