@@ -1,6 +1,6 @@
 // 狭い画面（760px 以下）の頭の2段目のロジック。1段目（名乗り・門・歯車）は広い画面の帯の部品がそのまま並ぶ。
 //
-// 仕事の会話の画面は、差し込まれた進み具合のプログレスバーと ≡ の1行（`work`）。過去のやり取りを見ているあいだだけ、プログレスバーの左に「‹ 会話へ」を置く。
+// 仕事の会話の画面は、差し込まれた進み具合のプログレスバーと ≡ の1行（`work`）。
 // 雑談は、状態の語と経過・≡ の1行（`chat`）。
 // ほかの画面は、「‹ 会話へ」・状態の語と経過・画面の名前・≡ の1行（`screen`）。
 
@@ -15,9 +15,7 @@ import {
   readingSectionOf,
   useReadingSection,
 } from "../../../../stores/reading-section.ts"
-import { LATEST_CONVERSATION_HREF } from "../../../../stores/screen.tsx"
 import { useSession } from "../../../../stores/session.ts"
-import { useTurnSelection } from "../../../../stores/turn-selection.ts"
 
 /** 状態の印。作業中と振り返り中は回る輪、ほかは「いまの作業」の印と同じ字。 */
 type PhoneHeadMark = "spinner" | "○" | "●"
@@ -38,13 +36,9 @@ export type PhoneHeadShownStatus = {
 /** 会話の画面でないときは、状態の語と経過を答え待ちのときだけ出す。 */
 type PhoneHeadStatus = { readonly kind: "none" } | PhoneHeadShownStatus
 
-/** 仕事の画面の「‹ 会話へ」。過去のやり取りを見ているあいだだけ出し、押すといちばん新しいやり取りへ戻る。 */
-type PhoneHeadBack = { readonly kind: "none" } | { readonly kind: "shown"; readonly href: string }
-
 export type PhoneHead =
   | {
       readonly kind: "work"
-      readonly back: PhoneHeadBack
       /** 迎える場面（依頼を待つ局面）。プログレスバーが無いので、代わりに状態のピルを出す。 */
       readonly greeting: boolean
     }
@@ -70,19 +64,13 @@ export function usePhoneHead(source: PhoneHeadSource): PhoneHead {
   const backgroundTaskCount = useSession((session) => session.state.backgroundTasks.length)
   const chatMode = useSession((session) => session.state.chatMode)
   const greeting = useSession((session) => conversationMoment(session.state) === "greet")
-  const { activeTurnId, newestTurnId } = useTurnSelection()
   const counting = isTurnCounting(turn, backgroundTaskCount)
   const now = useNowWhile(counting)
   const readingLabel = useReadingSection((state) => readingLabelOf(readingSectionOf(state)))
   const { work } = source
 
   if (source.current === "conversation" && !chatMode) {
-    const viewingPast = activeTurnId !== undefined && activeTurnId !== newestTurnId
-    return {
-      kind: "work",
-      back: viewingPast ? { kind: "shown", href: LATEST_CONVERSATION_HREF } : { kind: "none" },
-      greeting,
-    }
+    return { kind: "work", greeting }
   }
 
   const status: PhoneHeadShownStatus = {

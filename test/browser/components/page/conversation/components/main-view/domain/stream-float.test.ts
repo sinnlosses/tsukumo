@@ -4,7 +4,7 @@ import {
   streamFloatOf,
   type StreamFloat,
   type StreamFloatInput,
-} from "../../../../../../../../src/browser/components/page/conversation/components/main-view/domain/head-notice.ts"
+} from "../../../../../../../../src/browser/components/page/conversation/components/main-view/domain/stream-float.ts"
 
 describe("streamFloatOf", () => {
   it.each<[string, StreamFloatInput, StreamFloat]>([

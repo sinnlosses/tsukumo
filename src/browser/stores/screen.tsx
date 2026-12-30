@@ -31,15 +31,6 @@ import {
   type ViewedTurn,
 } from "./location-hash.ts"
 
-/** 会話の画面のいちばん新しいやり取りへ入る `<a href>`（見ているやり取りを運ばない）。 */
-export const LATEST_CONVERSATION_HREF = formatHash({
-  screen: "conversation",
-  turn: "newest",
-  pack: IN_USE,
-  achievementDate: TODAY,
-  reportArchive: UNSPECIFIED,
-})
-
 export function useScreen(): Screen {
   return useHashRoute((route) => route.screen)
 }

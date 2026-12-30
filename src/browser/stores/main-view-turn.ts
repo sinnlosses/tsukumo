@@ -100,7 +100,7 @@ export function conversationStreamRowCountOf(state: SessionState, turnId: number
 }
 
 /**
- * 選んだやり取りの、会話の流れの行（選んだ1件だけを姿1つにつき1回だけ区切る）。セレクタの中から呼んでよい。
+ * やり取り1件の、会話の流れの行（姿1つにつき1回だけ区切る）。セレクタの中から呼んでよい。
  * ツールの記録が届くだけの更新では中身が変わらず、参照も保たれるので、出ているやり取りは描き直されない。
  */
 export function conversationStreamRowsOf(

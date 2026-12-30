@@ -67,7 +67,7 @@ const PAST = { kind: "past" } as const satisfies TurnPlace
 const UNKNOWN_SPAN = { kind: "unknown" } as const satisfies TurnSpan
 
 export function MainView(): ReactElement {
-  const { activeTurnId, newestTurnId } = useTurnSelection()
+  const { activeTurnId } = useTurnSelection()
   const turns = useShownSession(mainViewTurnsOf)
   const held = useMainViewContent((state) => state.content)
   const releaseBefore = useMainViewContent((state) => state.releaseBefore)
@@ -87,8 +87,7 @@ export function MainView(): ReactElement {
   const carriedFocusRef = useRef(false)
   usePaperBeforePrint(rootRef)
 
-  const viewingPast = activeTurnId !== undefined && activeTurnId !== newestTurnId
-  const view: ShownView = generation === 0 ? { kind: "waiting" } : shownView(content, viewingPast)
+  const view: ShownView = generation === 0 ? { kind: "waiting" } : shownView(content)
   const working = view.kind === "work"
   const foldedIds = useFoldedTurnIds(generation, turns)
   const items =
@@ -232,10 +231,10 @@ function drawnContentOf(content: MainViewContent): MainViewContent {
     : content
 }
 
-function shownView(content: MainViewContent, viewingPast: boolean): ShownView {
+function shownView(content: MainViewContent): ShownView {
   switch (content.kind) {
     case "welcome":
-      return viewingPast ? { kind: "report", fresh: false } : content
+      return content
     case "work":
       return { kind: "work", fresh: false }
     case "report":

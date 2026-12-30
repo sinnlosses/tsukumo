@@ -1,4 +1,4 @@
-// いま選んでいるターン。やり取りの列・声の帯・狭い画面の頭が同じ選択を読むので、画面全体で共有する。
+// いま選んでいるターン。メインビュー・やり取りの列・声の帯が同じ選択を読む。
 //
 // 正典は `location.hash` の `turn` で、自分では状態を持たない（書くのは `travelToTurn` と `travelToNewest`）。
 // リロードしても同じターンを開いたまま戻り、ブラウザの「戻る」で1つ前に見ていたターンへ移る。
@@ -13,7 +13,7 @@ import { useSession } from "./session.ts"
 
 type TurnSelectionValue = {
   /**
-   * いま見ているターンの通し番号（`mainViewTurns` が振るもの）。
+   * hash で選んだターンの通し番号（`mainViewTurns` が振るもの）。
    * hash が指すターンが集計期間に無ければ今回に戻る。ターンが1つも無ければ undefined。
    */
   readonly activeTurnId?: number

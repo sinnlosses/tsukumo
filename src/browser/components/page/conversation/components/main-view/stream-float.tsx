@@ -14,7 +14,7 @@ import { RoundButton } from "../../../../ui/round-button/round-button.tsx"
 import { useInquiryCardVisibility } from "../../stores/inquiry-card-visibility.ts"
 import { followNewestTurn, travelToNewest } from "../../stores/turn-travel.ts"
 import { useInquiryAnswer } from "../hooks/use-inquiry-answer.ts"
-import { streamFloatOf } from "./domain/head-notice.ts"
+import { streamFloatOf } from "./domain/stream-float.ts"
 import type { TailReturn } from "./domain/tail-return.ts"
 import styles from "./main-view.module.css"
 

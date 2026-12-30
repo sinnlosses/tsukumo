@@ -10,11 +10,7 @@ import {
 } from "../../../../../../src/shared/session/session-state.ts"
 import { setPageUrl } from "../../../../../dom-setup.ts"
 import { characterInfo } from "../../../../../fixture/character.ts"
-import {
-  detailRecord,
-  requestRecord,
-  workPlanRecord,
-} from "../../../../../fixture/session-record.ts"
+import { requestRecord, workPlanRecord } from "../../../../../fixture/session-record.ts"
 import { typedElement } from "../../../../../typed-element.ts"
 import { EMPTY_NAV_DRAWER_SLOTS } from "../../../../nav-drawer-slot.tsx"
 import { stubPhoneWidth } from "../../../../phone-width.ts"
@@ -92,23 +88,6 @@ describe("PhoneHead（仕事の画面）", () => {
     expect(word()).toBeUndefined()
     expect(title()).toBeUndefined()
     expect(within(head).queryByRole("link", { name: "‹ 会話へ" })).toBeNull()
-  })
-
-  it("過去のやり取りを見ているあいだは、プログレスバーの前に、いちばん新しいやり取りへ戻る「‹ 会話へ」を出す", () => {
-    window.location.hash = "#?turn=0"
-    const head = renderHead({
-      records: [
-        requestRecord({ turnId: 0, text: "架空の依頼0" }),
-        detailRecord("架空のレポート0"),
-        requestRecord({ turnId: 1, text: "架空の依頼1" }),
-        detailRecord("架空のレポート1"),
-      ],
-    })
-
-    const back = within(head).getByRole("link", { name: "‹ 会話へ" })
-    expect(back.getAttribute("href")).toBe("#")
-    const strip = within(head).getByRole("region", { name: STRIP_LABEL })
-    expect(back.compareDocumentPosition(strip) & Node.DOCUMENT_POSITION_FOLLOWING).not.toBe(0)
   })
 })
 

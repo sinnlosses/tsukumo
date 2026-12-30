@@ -135,7 +135,7 @@ export function PresentationalReportOutline({
   )
 }
 
-/** やり取りが1件も無い帯（始め方の一覧）と、始め方の一覧を出したまま過去を見ていない帯。切り替えの1行だけを出す。 */
+/** やり取りが1件も無い帯と、始め方の一覧を出しているあいだの帯。切り替えの1行だけを出す。 */
 export function OutlineBand(props: {
   readonly turnCount: number
   readonly sessionCount: number

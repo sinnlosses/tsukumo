@@ -9,8 +9,8 @@ import { onSessionSwitch } from "../../../../stores/session-overview.ts"
 
 /**
  * `follow` は選んでいない（最も新しく手順が始まったレーンに追随する）。
- * `main` は選んだやり取りの「メイン」（今の依頼のメインのワークプラン）を選んだ形。
- * `picked` は選んだやり取り（`MainViewContent` の `exchange`）とレーンのタスク ID・実行と、選んだ時点でそのレーンが決着していたか。
+ * `main` は最新のやり取りの「メイン」（今の依頼のメインのワークプラン）を選んだ形。
+ * `picked` は最新のやり取り（`MainViewContent` の `exchange`）とレーンのタスク ID・実行と、選んだ時点でそのレーンが決着していたか。
  * 止めたレーンの再開は新しい実行になるので、実行が替わった選択は使わない。
  */
 export type LanePick =

@@ -1,4 +1,4 @@
-// 選んだやり取り1つの記録を、会話の流れの行の並びに変える。
+// やり取り1件の記録を、会話の流れの行の並びに変える。
 // 並べる鍵は記録の位置で、時刻では並べ直さない。時刻は行の脇に出すためだけに添える。
 
 import { recordTimeAt, type SessionRecord } from "../../../shared/session/session-record.ts"

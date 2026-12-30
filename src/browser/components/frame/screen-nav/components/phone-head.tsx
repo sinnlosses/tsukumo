@@ -33,23 +33,16 @@ export function PhoneHead(props: PhoneHeadProps): ReactElement {
   return (
     <div className={styles["phone-head"]} ref={headRef} data-phone-head={head.kind}>
       {head.kind === "work" && (
-        <>
-          {head.back.kind === "shown" && (
-            <a className={styles["phone-head-back"]} href={head.back.href}>
-              {BACK_LABEL}
-            </a>
+        <div className={styles["phone-head-strip"]}>
+          {head.greeting ? (
+            <div className={styles["phone-head-waiting"]} role="status">
+              <span className={styles["phone-head-waiting-mark"]} aria-hidden="true" />
+              依頼を待っています
+            </div>
+          ) : (
+            props.workStrip
           )}
-          <div className={styles["phone-head-strip"]}>
-            {head.greeting ? (
-              <div className={styles["phone-head-waiting"]} role="status">
-                <span className={styles["phone-head-waiting-mark"]} aria-hidden="true" />
-                依頼を待っています
-              </div>
-            ) : (
-              props.workStrip
-            )}
-          </div>
-        </>
+        </div>
       )}
       {head.kind === "chat" && (
         <div className={styles["phone-head-main"]}>
