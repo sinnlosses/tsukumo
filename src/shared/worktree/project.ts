@@ -17,6 +17,15 @@ export const addProjectReplySchema = z.discriminatedUnion("kind", [
 
 export type AddProjectReply = Readonly<z.infer<typeof addProjectReplySchema>>
 
+/** フォルダを選ぶダイアログの結果。`path` は末尾に `/` の無い絶対パス、`reason` は定型文。 */
+export const chooseProjectFolderReplySchema = z.discriminatedUnion("kind", [
+  z.object({ kind: z.literal("chosen"), path: z.string() }),
+  z.object({ kind: z.literal("cancelled") }),
+  z.object({ kind: z.literal("unavailable"), reason: z.string() }),
+])
+
+export type ChooseProjectFolderReply = Readonly<z.infer<typeof chooseProjectFolderReplySchema>>
+
 export const removeProjectReplySchema = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("removed") }),
   z.object({ kind: z.literal("refused"), reason: z.string() }),

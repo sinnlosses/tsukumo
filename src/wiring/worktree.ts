@@ -8,6 +8,7 @@ import {
   type WorkplaceOccupation,
 } from "../server/session/core/session-registry-command.ts"
 import type { SessionRegistry } from "../server/session/core/session-registry.ts"
+import { createFolderDialog } from "../server/worktree/adapter/folder-dialog.ts"
 import {
   readSavedProjects,
   writeSavedProjects,
@@ -66,7 +67,7 @@ export type WiredWorktree = {
   readonly attachSessionAdder: (add: SessionAdder) => void
   /** 保存したレジストリの cwd のリポジトリを、記録に無ければ加える。戻せなかった件の分も拾うために起動時に呼ぶ。 */
   readonly noteSavedSessions: (cwds: readonly string[]) => void
-  /** 作業ツリーを作っているコマンドを止める。サーバの終了のときに呼ぶ。 */
+  /** 作業ツリーを作っているコマンドと、開いているフォルダ選択のダイアログを止める。サーバの終了のときに呼ぶ。 */
   readonly stopCommands: () => void
 }
 
@@ -154,6 +155,7 @@ export function wireWorktree(options: {
               ),
           resolve: readRepositoryPath,
         }),
+      chooseProjectFolder: createFolderDialog({ env: tools.env, signal: stopping.signal }),
       readRecentProjects: () => readRecentProjects(projects),
       readWorktreeStates: shareRead(async () => {
         const paths = (await readRepositories()).flatMap(({ worktrees }) =>

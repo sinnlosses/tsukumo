@@ -68,6 +68,7 @@ const emptyViewServerOptions: ViewServerOptions = {
     readWorktreeStates: () => Promise.resolve([]),
     addProject: () => Promise.resolve({ kind: "refused", reason: "架空の断り" }),
     removeProject: () => Promise.resolve({ kind: "refused", reason: "架空の断り" }),
+    chooseProjectFolder: () => Promise.resolve({ kind: "cancelled" }),
     readRecentProjects: () => Promise.resolve([]),
     hasNewVersion: () => Promise.resolve(false),
     readCreationChoices: () => Promise.resolve([]),

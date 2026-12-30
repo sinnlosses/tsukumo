@@ -5,6 +5,7 @@ import { implement } from "@orpc/server"
 import { worktreeContract } from "../../../shared/contract/worktree.ts"
 import type {
   AddProjectReply,
+  ChooseProjectFolderReply,
   RecentProjects,
   RemoveProjectReply,
 } from "../../../shared/worktree/project.ts"
@@ -26,6 +27,7 @@ export type WorktreeProcedurePorts = {
   readonly readWorktreeList: () => Promise<WorktreeList>
   readonly addProject: (path: string) => Promise<AddProjectReply>
   readonly removeProject: (path: string) => Promise<RemoveProjectReply>
+  readonly chooseProjectFolder: () => Promise<ChooseProjectFolderReply>
   readonly readRecentProjects: () => Promise<RecentProjects>
   readonly readWorktreeStates: () => Promise<readonly WorktreeState[]>
   readonly hasNewVersion: () => Promise<boolean>
@@ -42,6 +44,7 @@ export function worktreeProcedure(ports: WorktreeProcedurePorts) {
     list: procedure.list.handler(() => ports.readWorktreeList()),
     addProject: procedure.addProject.handler(({ input }) => ports.addProject(input.path)),
     removeProject: procedure.removeProject.handler(({ input }) => ports.removeProject(input.path)),
+    chooseProjectFolder: procedure.chooseProjectFolder.handler(() => ports.chooseProjectFolder()),
     recentProjects: procedure.recentProjects.handler(() => ports.readRecentProjects()),
     states: procedure.states.handler(() => ports.readWorktreeStates()),
     hasNewVersion: procedure.hasNewVersion.handler(() => ports.hasNewVersion()),

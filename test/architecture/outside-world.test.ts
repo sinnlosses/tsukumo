@@ -63,6 +63,7 @@ const ALLOWED_COMMANDS = [
   "claude",
   "caffeinate",
   "sysctl",
+  "osascript",
 ] as const
 
 /**
@@ -98,9 +99,9 @@ const DYNAMIC_COMMAND_SITES = [
   },
   {
     file: "src/server/worktree/adapter/command-run.ts",
-    commands: ["git", "pnpm", "tw"],
+    commands: ["git", "pnpm", "tw", "osascript"],
     reason:
-      "作業ツリーの読みと操作が打つ git（fetch・worktree add・worktree remove・branch -d・merge-base）・pnpm（install）と、設定から受ける `tw` のパスか名前。コマンド名を受ける1つの起こし手から起こす",
+      "作業ツリーの読みと操作が打つ git（fetch・worktree add・worktree remove・branch -d・merge-base）・pnpm（install）と、設定から受ける `tw` のパスか名前と、フォルダを選ぶダイアログの osascript。コマンド名を受ける1つの起こし手から起こす",
   },
   {
     file: "src/server/resident/adapter/resident-launch.ts",

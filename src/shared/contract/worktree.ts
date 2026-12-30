@@ -6,6 +6,7 @@ import { z } from "zod"
 
 import {
   addProjectReplySchema,
+  chooseProjectFolderReplySchema,
   projectRequestSchema,
   recentProjectsSchema,
   removeProjectReplySchema,
@@ -30,6 +31,8 @@ export const worktreeContract = {
   addProject: oc.input(projectRequestSchema).output(addProjectReplySchema),
   /** プロジェクトを一覧から外す。セッションがあれば断り、リポジトリのファイルと作業ツリーは変えない。 */
   removeProject: oc.input(projectRequestSchema).output(removeProjectReplySchema),
+  /** サーバの Mac の画面にフォルダを選ぶダイアログを出し、閉じるまで待つ。一覧は変えない。 */
+  chooseProjectFolder: oc.output(chooseProjectFolderReplySchema),
   /** 前に一覧から外したプロジェクト。 */
   recentProjects: oc.output(recentProjectsSchema),
   /** 一覧にある作業ツリーごとの様子。レーンの作業ツリーは入らない。 */

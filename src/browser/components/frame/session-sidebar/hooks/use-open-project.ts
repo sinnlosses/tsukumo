@@ -13,12 +13,17 @@ export type OpenProjectModel = {
   readonly sending: boolean
   readonly onPathChange: (path: string) => void
   readonly onSubmit: () => void
+  /** フォルダを選ぶダイアログの結果を待っている。 */
+  readonly choosing: boolean
+  readonly onChooseFolder: () => void
 }
 
 export function useOpenProject(options: {
   readonly onAdded: (path: string) => void
   /** 断られた・届かなかったとき。 */
   readonly onRefused: () => void
+  /** 選んだフォルダのパスを欄に入れたとき。 */
+  readonly onChosen: () => void
 }): OpenProjectModel {
   const queryClient = useQueryClient()
   const [path, setPath] = useState("")
@@ -36,13 +41,35 @@ export function useOpenProject(options: {
     setReason(notice)
     options.onRefused()
   }
+  const choice = useMutation({ mutationFn: () => rpc.worktree.chooseProjectFolder.call() })
+  const changePath = (value: string): void => {
+    setPath(value)
+    setReason("")
+  }
   return {
     path,
     reason,
     sending: submission.isPending,
-    onPathChange: (value) => {
-      setPath(value)
+    onPathChange: changePath,
+    choosing: choice.isPending,
+    onChooseFolder: () => {
+      if (choice.isPending) {
+        return
+      }
       setReason("")
+      choice.mutate(undefined, {
+        onSuccess: (reply) => {
+          if (reply.kind === "chosen") {
+            changePath(reply.path)
+            options.onChosen()
+          } else if (reply.kind === "unavailable") {
+            setReason(reply.reason)
+          }
+        },
+        onError: () => {
+          setReason("サーバに届かなかった")
+        },
+      })
     },
     onSubmit: () => {
       if (submission.isPending) {

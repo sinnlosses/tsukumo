@@ -32,7 +32,11 @@ export function OpenProjectDialog(props: {
       gcTime: 0,
     }),
   ).data
-  const model = useOpenProject({ onAdded: props.onAdded, onRefused: focusPath })
+  const model = useOpenProject({
+    onAdded: props.onAdded,
+    onRefused: focusPath,
+    onChosen: focusPath,
+  })
   const unavailable = !connected || model.sending
   const onKeyDown = (event: KeyboardEvent<HTMLInputElement>): void => {
     if (event.key === "Enter" && !isComposingKey(event.nativeEvent)) {
@@ -86,6 +90,18 @@ export function OpenProjectDialog(props: {
               onChange={model.onPathChange}
               onInputKeyDown={onKeyDown}
             />
+            <Button
+              variant="secondary"
+              size="secondary"
+              pressed="none"
+              disabled={!connected || model.choosing}
+              disclosure={{ kind: "none" }}
+              title={connected ? undefined : LINK_LOST_TITLE}
+              className={styles["action"]}
+              onClick={model.onChooseFolder}
+            >
+              フォルダを選ぶ…
+            </Button>
             <span className={styles["field-hint"]}>
               git のリポジトリのフォルダ。上の候補を選ぶとここに入る。
             </span>

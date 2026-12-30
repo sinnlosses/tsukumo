@@ -9,7 +9,10 @@ import { useInquiryJump } from "../../../../../src/browser/stores/inquiry-jump.t
 import { useSessionSidebar } from "../../../../../src/browser/stores/session-sidebar.ts"
 import { useSession } from "../../../../../src/browser/stores/session.ts"
 import { FRAME_ERROR_REASON } from "../../../../../src/shared/frame-error-reason.ts"
-import { projectRequestSchema } from "../../../../../src/shared/worktree/project.ts"
+import {
+  type ChooseProjectFolderReply,
+  projectRequestSchema,
+} from "../../../../../src/shared/worktree/project.ts"
 import type {
   CreateWorktreeReply,
   CreationChoice,
@@ -579,7 +582,16 @@ describe("SessionSidebar のセッションを始める・作業ツリーを作�
  */
 function projectServer(
   projects: readonly string[],
-  { refusal, recent = [] }: { readonly refusal?: string; readonly recent?: readonly string[] } = {},
+  {
+    refusal,
+    recent = [],
+    folder = { kind: "cancelled" },
+  }: {
+    readonly refusal?: string
+    readonly recent?: readonly string[]
+    /** フォルダを選ぶダイアログの結果。 */
+    readonly folder?: ChooseProjectFolderReply
+  } = {},
 ) {
   const server: { projects: readonly string[] } = { projects }
   return (call: RpcCall): RpcStubReply => {
@@ -594,6 +606,8 @@ function projectServer(
       case "worktree/removeProject":
         server.projects = server.projects.filter((project) => project !== path)
         return rpcOutput({ kind: "removed" })
+      case "worktree/chooseProjectFolder":
+        return rpcOutput(folder)
       case "worktree/recentProjects":
         return rpcOutput(recent.map((project) => ({ name: "架空の外したもの", path: project })))
       case "worktree/states":
@@ -664,6 +678,58 @@ describe("SessionSidebar のプロジェクト", () => {
     expect(within(dialog).getByRole<HTMLInputElement>("textbox", { name: "場所" }).value).toBe(
       "/架空/外したもの",
     )
+  })
+
+  it("フォルダを選ぶと、パスを欄に入れてフォーカスを移し、「開く」までは加えない", async () => {
+    const sidebar = renderSessionSidebar([], {
+      rpcReply: projectServer([], { folder: { kind: "chosen", path: "/架空/選んだ先" } }),
+    })
+    const dialog = await openProjectDialog()
+    const input = within(dialog).getByRole<HTMLInputElement>("textbox", { name: "場所" })
+
+    fireEvent.click(within(dialog).getByRole("button", { name: "フォルダを選ぶ…" }))
+
+    await waitFor(() => {
+      expect(input.value).toBe("/架空/選んだ先")
+    })
+    expect(document.activeElement).toBe(input)
+    expect(callCountOf(sidebar, "worktree/addProject")).toBe(0)
+
+    fireEvent.click(within(dialog).getByRole("button", { name: "開く" }))
+
+    expect(await screen.findByRole("button", { name: "本体でセッションを始める" })).toBeTruthy()
+  })
+
+  it.each([
+    { title: "取り消すと、何も出さない", folder: { kind: "cancelled" }, alerts: [] },
+    {
+      title: "開けなければ、理由を欄の下に出す",
+      folder: { kind: "unavailable", reason: "架空の開けない理由" },
+      alerts: ["架空の開けない理由"],
+    },
+  ] satisfies readonly {
+    title: string
+    folder: ChooseProjectFolderReply
+    alerts: readonly string[]
+  }[])("フォルダの選択を$title。入力した値は残る", async ({ folder, alerts }) => {
+    renderSessionSidebar([], { rpcReply: projectServer([], { folder }) })
+    const dialog = await openProjectDialog()
+    const input = within(dialog).getByRole<HTMLInputElement>("textbox", { name: "場所" })
+    fireEvent.change(input, { target: { value: "/架空/手で入力" } })
+    const button = within(dialog).getByRole("button", { name: "フォルダを選ぶ…" })
+
+    fireEvent.click(button)
+    expect(button.getAttribute("aria-disabled")).toBe("true")
+
+    await waitFor(() => {
+      expect(button.getAttribute("aria-disabled")).not.toBe("true")
+    })
+    expect(
+      within(dialog)
+        .queryAllByRole("alert")
+        .map((alert) => alert.textContent),
+    ).toEqual(alerts)
+    expect(input.value).toBe("/架空/手で入力")
   })
 
   it("「⋯」の「一覧から外す」は、セッションの無いプロジェクトを外し、あれば押せない", async () => {
