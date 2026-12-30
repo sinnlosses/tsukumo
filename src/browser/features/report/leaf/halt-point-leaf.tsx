@@ -27,7 +27,7 @@ export function HaltPointLeaf(props: {
   return (
     <ReportLeafFrame value={value} title="" fit={false}>
       <LeafFold fold={part.fold} empty={false}>
-        <div ref={rowRef} className={styles["halt-point"]}>
+        <div ref={rowRef} className={styles["halt-point"]} data-report-flow>
           {part.steps.length > 0 && <StepBand steps={part.steps} fitsRow={fitsRow} />}
           <MetadataList>
             <MetadataListItem label="停止位置">
