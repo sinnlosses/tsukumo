@@ -1,5 +1,6 @@
-// 最終レポートの見出しの行。右上の「広げる」を押すと、同じレポートを画面いっぱいの板で出す。
+// 最終レポートと書きかけのレポートの見出しの行。最終レポートは右上の「広げる」を押すと、同じレポートを画面いっぱいの板で出す。
 
+import clsx from "clsx"
 import { type ReactElement, useRef, useState } from "react"
 
 import type { MainViewStepBody } from "../../../../../domain/main-view/main-view-shape.ts"
@@ -8,7 +9,7 @@ import { Report } from "../../../../../features/report/report.tsx"
 import { Button } from "../../../../ui/button/button.tsx"
 import { Dialog } from "../../../../ui/dialog/dialog.tsx"
 import { ExpandButton } from "../../../../ui/expand-button/expand-button.tsx"
-import { SaveButton } from "../../../../ui/expand-button/save-button.tsx"
+import { SaveButton, type SaveState } from "../../../../ui/expand-button/save-button.tsx"
 import { useReportExport } from "./hooks/use-report-export.ts"
 import styles from "./main-view.module.css"
 import { ReportExportNotice } from "./report-export-notice.tsx"
@@ -25,6 +26,27 @@ type ExpandableHeadProps = {
     readonly revealClassName: string
     readonly blockClassName: string
   }
+}
+
+/**
+ * 書きかけのレポートの頭。最終レポートと同じ枠に置き、ボタンの位置には語を出す。
+ * 見えないボタンで幅を取るので、作業の名前の折り返す位置が書き終えても変わらない。
+ */
+export function DraftHead(props: {
+  readonly head: ReactElement
+  readonly label: string
+}): ReactElement {
+  return (
+    <div className={styles["report-head-frame"]}>
+      {props.head}
+      <div className={clsx(styles["report-head-actions"], styles["is-draft"])}>
+        <div className={styles["report-head-sizer"]} aria-hidden="true" inert>
+          <HeadButtons saveState="idle" onSave={ignore} onExpand={ignore} />
+        </div>
+        <span className={styles["report-meta"]}>{props.label}</span>
+      </div>
+    </div>
+  )
 }
 
 /** 最終レポートの見出しの行の右上に「広げる」を置き、押すと同じレポートを画面いっぱいの板で出す。板に書き上げの演出は掛けない。 */
@@ -49,14 +71,11 @@ export function ExpandableHead(props: ExpandableHeadProps): ReactElement {
       <div className={styles["report-head-frame"]} ref={frameRef}>
         {props.head}
         <div className={styles["report-head-actions"]} {...reportExportMark.drop}>
-          <SaveButton
-            placement="head"
-            state={exporting.state}
-            className={styles["report-save"]}
-            onClick={saveFromPaper}
+          <HeadButtons
+            saveState={exporting.state}
+            onSave={saveFromPaper}
+            onExpand={() => setExpanded(true)}
           />
-          <span className={styles["report-head-rule"]} aria-hidden="true" />
-          <ExpandButton className={styles["report-expand"]} onClick={() => setExpanded(true)} />
         </div>
       </div>
       {!expanded && <ReportExportNotice model={exporting} onRetry={saveFromPaper} />}
@@ -108,3 +127,24 @@ export function ExpandableHead(props: ExpandableHeadProps): ReactElement {
     </>
   )
 }
+
+function HeadButtons(props: {
+  readonly saveState: SaveState
+  readonly onSave: () => void
+  readonly onExpand: () => void
+}): ReactElement {
+  return (
+    <>
+      <SaveButton
+        placement="head"
+        state={props.saveState}
+        className={styles["report-save"]}
+        onClick={props.onSave}
+      />
+      <span className={styles["report-head-rule"]} aria-hidden="true" />
+      <ExpandButton className={styles["report-expand"]} onClick={props.onExpand} />
+    </>
+  )
+}
+
+function ignore(): void {}

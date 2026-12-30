@@ -180,7 +180,9 @@ describe("Turn（report の草稿）", () => {
     const head = renderDraft(tasked).container.querySelector(`${DRAFT_SELECTOR} header`)
     expect(head?.textContent).toContain("fictional-task")
     expect(head?.textContent).toContain("架空の作業")
-    expect(head?.textContent).toContain("書きかけのレポート")
+    // 書きかけの語は頭の下の行ではなく、作業の名前の右に置く。
+    expect(head?.textContent).not.toContain("書きかけのレポート")
+    expect(head?.nextElementSibling?.textContent).toContain("書きかけのレポート")
     expect(head?.textContent).not.toContain("完了")
   })
 

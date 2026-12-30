@@ -1,5 +1,5 @@
 /* レポートの結論部の頭。タスクの見出しの行（ID・作業の名前・状態の札）と、その下のメタの行。
-   結論の一文との12pxのあきは `.report-head` の下の余白が持つ。 */
+   結論の一文とのあきは `.report-head` の下の余白と、結論の欄の上の余白が持つ。 */
 .report-head {
   display: flex;
   flex-direction: column;
@@ -10,8 +10,12 @@
 .report-title-row {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-md);
+  align-items: baseline;
+  gap: 0 var(--space-md);
+}
+/* 頭の下の結論とのあき。 */
+:is(.report-head, .report-head-frame) ~ * [data-report-region="head"] {
+  padding-top: var(--stack-block);
 }
 
 .report-meta {
@@ -45,10 +49,10 @@
   font-family: var(--font-mono);
 }
 
-/* 最終レポートの見出しの行の右上に「広げる」を置く枠。見出しが伸び、ボタンは右端の上に付く。 */
+/* 最終レポートの見出しの行の右上に「広げる」を置く枠。見出しが伸び、ボタンは右端で頭の高さの中央に来る。 */
 .report-head-frame {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   gap: var(--space-md);
 }
 .report-head-frame > .report-head {
@@ -56,14 +60,34 @@
   min-width: 0;
 }
 /* 「HTML で保存」・縦線・「広げる」の組。見出しが2行になっても、縦線はボタンの高さの中央に来る。
-   下の余白は結論とのあき。見出しの下の余白だけでは、見出しの無い紙とボタンより低い見出しで結論がボタンに付く。 */
+   結論とのあきは、結論の欄の上の余白が持つ。
+   最小の幅は書きかけの語（9字）より広くする。狭い画面ではボタンより語が広く、書きかけと確定版で名前の幅が食い違う。 */
 .report-head-actions {
   display: flex;
   flex: 0 0 auto;
   align-items: center;
+  justify-content: flex-end;
   gap: var(--inline-control);
+  min-width: 10em;
   margin-left: auto;
-  padding-block-end: var(--stack-block);
+  font-size: var(--font-action);
+}
+/* 書きかけは、幅を取るだけの見えないボタンに語を重ねる。 */
+.report-head-actions.is-draft {
+  display: grid;
+  justify-items: end;
+}
+.report-head-actions.is-draft > * {
+  grid-area: 1 / 1;
+}
+.report-head-actions.is-draft > .report-meta {
+  white-space: nowrap;
+}
+.report-head-sizer {
+  display: flex;
+  align-items: center;
+  gap: var(--inline-control);
+  visibility: hidden;
 }
 .report-save {
   flex: 0 0 auto;
@@ -195,16 +219,17 @@
 .report-headline {
   min-width: 0;
   margin: 0;
-  font-size: var(--font-body);
+  font-size: var(--font-secondary);
   line-height: 1.5;
-  font-weight: 600;
-  color: var(--ink-bright);
+  font-weight: 400;
+  color: var(--ink-soft);
   overflow-wrap: anywhere;
   word-break: auto-phrase;
 }
 .report-headline-code {
   font-family: var(--font-mono);
-  font-size: 0.86em;
+  --inline-code-size: max(0.86em, var(--font-label));
+  font-size: var(--inline-code-size);
   background: var(--report-code-surface);
   color: var(--ink);
   padding: var(--space-2xs) var(--space-xs);

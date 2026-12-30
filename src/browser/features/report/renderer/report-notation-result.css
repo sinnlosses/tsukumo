@@ -159,12 +159,140 @@
     font-size: var(--font-secondary);
     color: var(--ink-quiet);
   }
-  /* 結論の直下の数のカード（`report` の `keyFigures`）。札の格子は `.report-stats` のままで、ここは外側のあきだけを持つ。 */
+  /* 結論の直下の数の帯（`report` の `keyFigures`）。列数は `.report-stats` のまま、枠と地を外して上下と区切りの罫だけにする。
+   下のあきは、続く計測条件や検証の行が持つ。 */
   & .report-key-figures {
-    margin: var(--space-md) 0;
+    margin: var(--space-md) 0 0;
   }
   & .report-key-figures .report-stats {
+    gap: 0;
     margin: 0;
+    padding-block: var(--stack-block);
+    border-block: 1px solid var(--rule-quiet);
+  }
+  /* 1列の幅の下の `@container` は、`--key-stat-*` で「名前を左、数を右」の1行に切り替える。 */
+  & .report-key-figures .report-stat {
+    display: var(--key-stat-display, grid);
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    column-gap: var(--gutter-region);
+    padding-block: 0;
+    padding-inline: var(--key-stat-pad, var(--gutter-region));
+    border: 0;
+    border-inline-start: var(--key-stat-rule, 1px) solid var(--rule-quiet);
+    border-radius: 0;
+    background: none;
+  }
+  & .report-key-figures .report-stat:first-child {
+    --key-stat-rule: 0;
+
+    padding-inline-start: 0;
+  }
+  & .report-key-figures .report-stat-name {
+    padding: 0;
+    border: 0;
+    font-weight: 400;
+    color: var(--ink-soft);
+  }
+  & .report-key-figures .report-stat b,
+  & .report-key-figures .report-stat strong {
+    --report-stat-size: max(
+      var(--font-subheading),
+      min(var(--font-size-lg), calc(100cqi / (var(--report-stat-width, 1) * 0.68)))
+    );
+  }
+  & .report-key-figures .report-stat-before {
+    font-size: var(--font-secondary);
+    margin-inline-end: 0.35em;
+  }
+  /* 足の行と目標の行は、1列のときも次の行に全幅で置く。 */
+  & .report-key-figures .report-stat-foot,
+  & .report-key-figures .report-stat-target {
+    flex-basis: 100%;
+  }
+  & .report-key-figures .report-stat-target {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 var(--inline-control);
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+  & .report-key-figures .report-stat-target > .report-stat-verdict {
+    margin: 0;
+  }
+  /* 境目は `.report-stats` の列数の `@container` と同じ。
+   2列の幅では各行の先頭（奇数番目）の縦罫を引かず、1列の幅では全部の縦罫を外す。 */
+  @container report-body (width >= calc(2 * 10rem + 0.75rem)) and (width < calc(4 * 10rem + 3 * 0.75rem)) {
+    & .report-key-figures .report-stats-of-4:not(.report-stats-wide) {
+      row-gap: var(--stack-block);
+    }
+    & .report-key-figures .report-stats-of-4:not(.report-stats-wide) .report-stat:nth-child(odd) {
+      --key-stat-rule: 0;
+
+      padding-inline-start: 0;
+    }
+  }
+  @container report-body (width >= calc(2 * 14rem + 0.75rem)) and (width < calc(4 * 14rem + 3 * 0.75rem)) {
+    & .report-key-figures .report-stats-of-4.report-stats-wide {
+      row-gap: var(--stack-block);
+    }
+    & .report-key-figures .report-stats-of-4.report-stats-wide .report-stat:nth-child(odd) {
+      --key-stat-rule: 0;
+
+      padding-inline-start: 0;
+    }
+  }
+  & .report-key-figures .report-stats:not(.report-stats-of-3, .report-stats-of-4) {
+    --key-stat-display: flex;
+    --key-stat-pad: 0;
+    --key-stat-rule: 0;
+
+    row-gap: var(--stack-tight);
+  }
+  @container report-body (width < calc(2 * 10rem + 0.75rem)) {
+    & .report-key-figures .report-stats-of-4:not(.report-stats-wide) {
+      --key-stat-display: flex;
+      --key-stat-pad: 0;
+      --key-stat-rule: 0;
+
+      row-gap: var(--stack-tight);
+    }
+  }
+  @container report-body (width < calc(3 * 10rem + 2 * 0.75rem)) {
+    & .report-key-figures .report-stats-of-3:not(.report-stats-wide) {
+      --key-stat-display: flex;
+      --key-stat-pad: 0;
+      --key-stat-rule: 0;
+
+      row-gap: var(--stack-tight);
+    }
+  }
+  @container report-body (width < calc(2 * 14rem + 0.75rem)) {
+    & .report-key-figures .report-stats-of-4.report-stats-wide {
+      --key-stat-display: flex;
+      --key-stat-pad: 0;
+      --key-stat-rule: 0;
+
+      row-gap: var(--stack-tight);
+    }
+  }
+  @container report-body (width < calc(3 * 14rem + 2 * 0.75rem)) {
+    & .report-key-figures .report-stats-of-3.report-stats-wide {
+      --key-stat-display: flex;
+      --key-stat-pad: 0;
+      --key-stat-rule: 0;
+
+      row-gap: var(--stack-tight);
+    }
+  }
+  /* 作業の名前の無いレポートは帯の直後が検証の1行になるので、帯の下の罫を上の罫に兼ねる。 */
+  & .report-key-figures + .report-status:has(.report-checks) {
+    margin-top: 0;
+  }
+  & .report-key-figures + .report-status .report-checks {
+    border-top: 0;
   }
   /* 結論と本文のあいだの、合図の行のまとまり（`report` から tsukumo が組む）。
    上下の margin は隣の段落や見出しの margin と相殺されるので、ここに書いた値がそのままあきになる。 */

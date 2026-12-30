@@ -7,8 +7,7 @@
           "架空の札に段が1つでも",
           { "tag": "code", "children": ["1/1"] },
           "のように位置を出す"
-        ] },
-        { "tag": "p", "children": ["最終レポート"] }
+        ] }
       ] },
       { "tag": "div", "attributes": { "data-report-body": "" } }
     ] }

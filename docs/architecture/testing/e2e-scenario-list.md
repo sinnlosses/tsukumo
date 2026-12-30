@@ -191,8 +191,8 @@
   - 場面: `report-task-finished`（架空のタスクを終える `report` が1件保存される）
   - 残す理由: 流れ（4.1）。保存から手続き越しの読み出しまでは実サーバでしか通らない
 - `test/e2e/report-draft-position.test.ts`
-  - 流れ: 草稿から確定版への切り替えで紙の上端が動かない
-  - 場面: `report-draft-held`
+  - 流れ: 草稿から確定版への切り替えで紙の上端と結論の欄の上端が動かない
+  - 場面: `report-draft-held`・`report-draft-held-wrap`（作業の名前が折り返す）
   - 残す理由: 実寸（位置は実ブラウザでしか測れない。期待値は撮らず、2時点の上端の差を1px以下で見る）
 - `test/e2e/report-draft-width.test.ts`
   - 流れ: 草稿の紙と最終レポートの紙の幅が等しい

@@ -158,6 +158,7 @@
     "report-map-changed",
     "report-map-drift",
     "report-draft-held",
+    "report-draft-held-wrap",
     "report-task-verdict",
     "session-resume",
     "ended-ready",

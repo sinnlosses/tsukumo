@@ -7,6 +7,7 @@ import type { MainViewDraft } from "../../../../../domain/main-view/main-view-sh
 import { PendingPaper, Report } from "../../../../../features/report/report.tsx"
 import { REPORT_DRAFT_ATTRIBUTE } from "../../domain/report-heading.ts"
 import { reportMarkOf } from "./domain/reading-mark.ts"
+import { DraftHead } from "./expandable-head.tsx"
 import { useDraftPop } from "./hooks/use-draft-pop.ts"
 import styles from "./main-view.module.css"
 import { ReportHead } from "./report-head.tsx"
@@ -27,7 +28,8 @@ const NO_ARRIVALS: readonly unknown[] = []
 
 /**
  * 書いている途中のレポート。届いた塊をポンと出す（`useDraftPop`）。
- * 見出しの行は最終レポートと同じ条件（`task` があるか、中間レポートのあるやり取り）で出し、書き終えたときに行が増減しないようにする。
+ * 頭は `task` があるか中間レポートのあるやり取りで出し、書きかけの語を載せる。
+ * `task` があれば頭は最終レポートと同じ枠に置く（`DraftHead`）。
  * 引数を書いている途中のあいだは、読み上げに書いている途中だと言う（`aria-busy`）。
  */
 export function DraftReport(props: DraftReportProps): ReactElement {
@@ -50,12 +52,21 @@ export function DraftReport(props: DraftReportProps): ReactElement {
           <PendingPaper blink={motion} blockClassName={styles["detail-block"]} />
         ) : (
           <>
-            <ReportHead
-              label={draft.task.kind === "task" || props.hasInterimReport ? "draft" : "none"}
-              task={draft.task}
-              phase={{ kind: "none" }}
-              latest
-            />
+            {draft.task.kind === "task" ? (
+              <DraftHead
+                label={DRAFT_NAME}
+                head={
+                  <ReportHead label="draft" task={draft.task} phase={{ kind: "none" }} latest />
+                }
+              />
+            ) : (
+              <ReportHead
+                label={props.hasInterimReport ? "draft" : "none"}
+                task={draft.task}
+                phase={{ kind: "none" }}
+                latest
+              />
+            )}
             <Report
               body={draft.regions}
               outcome={draft.task.kind === "task" ? draft.task.outcome : undefined}

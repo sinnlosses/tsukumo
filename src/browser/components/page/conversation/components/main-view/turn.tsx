@@ -349,7 +349,6 @@ function StreamItemView(props: StreamItemViewProps): ReactNode {
           turnId={turn.id}
           reveal={props.isRevealed(item.step.id)}
           latest={props.isLatest(item.step.id)}
-          hasInterimReport={turn.hasInterimReport}
           printHead={printHeadOf(turn, localTimeZoneId())}
         />
       )
@@ -363,8 +362,6 @@ type StepProps = {
   readonly reveal: boolean
   /** いちばん新しいやり取りの最後のレポートか。そのお願いの選択肢だけを押せる形にする。 */
   readonly latest: boolean
-  /** このステップが載っているやり取りに中間レポートがあるか（`MainViewTurn.hasInterimReport`）。 */
-  readonly hasInterimReport: boolean
   /** 最終レポートを紙にしたときの頭の1行。 */
   readonly printHead: PrintHead
 }
@@ -374,7 +371,7 @@ type StepProps = {
  *
  * 中間レポート（`step.mark` が `interim-kept` か `interim-folded`）は話が途中の本文なので、タスク見出し行にラベルを載せて地と枠を変える（`.main-step.is-interim`）。
  *
- * 最終レポート（`step.mark` が `final`）は箱を外し（`.main-step.is-final`）、タスク見出し行にラベルを載せる。
+ * 最終レポート（`step.mark` が `final`）は箱を外す（`.main-step.is-final`）。
  *
  * 中間レポートは全部 `<details>`（`FoldedStep`）にして、利用者が1行に畳めるようにする。既定は開いている。
  * `<section>` で描くのは最終レポートと、どちらでもないステップだけ。
@@ -386,9 +383,7 @@ function Step(props: StepProps): ReactElement | undefined {
     return undefined
   }
   if (isInterimStep(step)) {
-    return (
-      <FoldedStep step={step} turnId={props.turnId} hasInterimReport={props.hasInterimReport} />
-    )
+    return <FoldedStep step={step} turnId={props.turnId} />
   }
   return (
     <section
@@ -406,7 +401,6 @@ function Step(props: StepProps): ReactElement | undefined {
           turnId={props.turnId}
           reveal={props.reveal}
           latest={props.latest}
-          hasInterimReport={props.hasInterimReport}
           folded={false}
         />
       </StepFace>

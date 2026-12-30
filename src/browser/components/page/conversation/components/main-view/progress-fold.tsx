@@ -104,7 +104,6 @@ export function ProgressFold(props: ProgressFoldProps): ReactElement {
                 <FoldedStep
                   step={item.step}
                   turnId={turn.id}
-                  hasInterimReport={turn.hasInterimReport}
                   key={`body:${String(item.step.id)}`}
                 />
               )

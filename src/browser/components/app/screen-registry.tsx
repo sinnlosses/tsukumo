@@ -39,7 +39,7 @@ const Achievement = deferredScreen(
 // 見直しの紙は、会話の画面の最終レポートの顔と頭の行を使う。
 const renderArchiveSheet: RenderArchiveSheet = (task, body) => (
   <StepFace>
-    <ReportHead label="final" task={task} phase={{ kind: "none" }} latest={false} plainTaskId />
+    <ReportHead label="none" task={task} phase={{ kind: "none" }} latest={false} plainTaskId />
     {body}
   </StepFace>
 )

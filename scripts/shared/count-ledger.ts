@@ -60,6 +60,11 @@ export const COUNT_LEDGERS = {
           "区画の格子のセル・パネルの中で、欄外注の手前の塊に置く下の余白。自前の margin を持つ塊と相殺させるので、親の gap では二重になる（report-notation-body.css）",
       },
       {
+        count: 2,
+        reason:
+          "数の帯（keyFigures）の中で、カードの目標の行が持つ上の余白を打ち消す2件。帯は .report-stats のカードの余白を上書きする側で、親の gap では消せない（report-notation-result.css。ADR 0187）",
+      },
+      {
         count: 1,
         reason:
           "仕事のメインビューの上の余白。スクロールする面の内側に置くと、貼り付いたプログレスバーの上に前のレポートの縁が見える。同じ升にサイドシートと地図を重ねるので、親の padding では一緒に下がる（conversation-layout/breakpoint/wide.css。ADR 0185 論点 12）",

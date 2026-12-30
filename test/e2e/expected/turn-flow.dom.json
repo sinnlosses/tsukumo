@@ -961,20 +961,6 @@
                                           },
                                           "children": [
                                             {
-                                              "tag": "header",
-                                              "attributes": {
-                                                "data-latest": "true"
-                                              },
-                                              "children": [
-                                                {
-                                                  "tag": "p",
-                                                  "children": [
-                                                    "最終レポート"
-                                                  ]
-                                                }
-                                              ]
-                                            },
-                                            {
                                               "tag": "div",
                                               "attributes": {
                                                 "data-report-export": "drop"

@@ -79,7 +79,7 @@ describe("Turn（タスク見出し行と見出し）", () => {
     expect(screen.queryByRole("button", { name: "X-7" })).toBeNull()
   })
 
-  it("変更のラベルが数を持っても、タスク見出し行のメタの行に「変更」は出ない", () => {
+  it("変更のラベルが数を持っても、頭の行に「最終レポート」も「変更」も出ない", () => {
     putSession(INITIAL_SESSION_STATE)
     const body = taskBody("架空の本文", {
       kind: "counted",
@@ -93,7 +93,10 @@ describe("Turn（タスク見出し行と見出し）", () => {
       <Turn turn={turn([step({ id: 0, body, mark: "final" })])} newest freshReport={false} />,
     )
 
-    expect(container.querySelector("header > p")?.textContent).toBe("最終レポート")
+    const head = container.querySelector("header")?.textContent
+    expect(head).toContain("架空の作業")
+    expect(head).not.toContain("最終レポート")
+    expect(head).not.toContain("変更")
   })
 
   it("一覧にあるタスクの ID を押すと、そのタスクを選んでタスクのモーダルを開くよう頼む", () => {

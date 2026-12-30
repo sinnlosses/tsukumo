@@ -17,7 +17,7 @@ import { Text } from "../../../../ui/text/text.tsx"
 import styles from "./main-view.module.css"
 
 /** タスク見出し行の頭に置く、何のレポートかの語。`draft` は書いている途中のレポート。 */
-export type ReportLabel = "none" | "interim" | "final" | "draft"
+export type ReportLabel = "none" | "interim" | "draft"
 
 type ReportHeadProps = {
   readonly label: ReportLabel
@@ -32,12 +32,10 @@ type ReportHeadProps = {
 
 export function ReportHead(props: ReportHeadProps): ReactElement | undefined {
   const { label, task, phase, latest } = props
-  if (label === "none" && task.kind === "none" && phase.kind === "none") {
-    return undefined
-  }
-
+  // 作業の名前がある書きかけの語は、頭の右（`DraftHead`）が持つ。
+  const labelElsewhere = label === "draft" && task.kind !== "none"
   const meta = [
-    ...(label === "none" || (label === "interim" && phase.kind === "phase")
+    ...(label === "none" || labelElsewhere || (label === "interim" && phase.kind === "phase")
       ? []
       : [<span key="label">{LABEL_TEXT[label]}</span>]),
     ...(phase.kind === "none"
@@ -50,6 +48,9 @@ export function ReportHead(props: ReportHeadProps): ReactElement | undefined {
           <span key="phase-time">所要 {formatMeasured(phase.duration)}</span>,
         ]),
   ]
+  if (task.kind === "none" && meta.length === 0) {
+    return undefined
+  }
 
   return (
     <header className={styles["report-head"]} data-latest={latest ? "true" : undefined}>
@@ -84,7 +85,6 @@ export function ReportHead(props: ReportHeadProps): ReactElement | undefined {
 
 const LABEL_TEXT = {
   interim: "中間レポート",
-  final: "最終レポート",
   draft: "書きかけのレポート",
 } as const satisfies Record<Exclude<ReportLabel, "none">, string>
 

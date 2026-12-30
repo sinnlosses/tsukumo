@@ -2,7 +2,6 @@
 
 import { useState, type ReactElement } from "react"
 
-import type { ReportTask } from "../../../../../../shared/report/report-task.ts"
 import { formatMeasured } from "../../../../../../shared/utils/elapsed-time.ts"
 import { withoutPhaseTimes } from "../../../../../domain/main-view/main-view-report-body.ts"
 import {
@@ -31,7 +30,6 @@ const REPORT_CLASS_NAMES = {
 type FoldedStepProps = {
   readonly step: MainViewStep
   readonly turnId: number
-  readonly hasInterimReport: boolean
 }
 
 /** 中間レポートを `<summary>` の1行に畳める形。既定は開いている。 */
@@ -51,14 +49,7 @@ export function FoldedStep(props: FoldedStepProps): ReactElement {
         attributes={{ [REPORT_STEP_ATTRIBUTE]: "", ...stepMarkOf(props.turnId, props.step) }}
         summary={<InterimSummary body={props.step.body} />}
       >
-        <StepReport
-          step={props.step}
-          turnId={props.turnId}
-          reveal={false}
-          latest={false}
-          hasInterimReport={props.hasInterimReport}
-          folded
-        />
+        <StepReport step={props.step} turnId={props.turnId} reveal={false} latest={false} folded />
       </Disclosure>
     </InterimStepFace>
   )
@@ -69,7 +60,6 @@ type StepReportProps = {
   readonly turnId: number
   readonly reveal: boolean
   readonly latest: boolean
-  readonly hasInterimReport: boolean
   readonly folded: boolean
 }
 
@@ -86,7 +76,7 @@ export function StepReport(props: StepReportProps): ReactElement | undefined {
   const body = props.latest
     ? { ...step.body, report: withoutPhaseTimes(step.body.report) }
     : step.body
-  const label = reportLabel(step, step.body.task, props.hasInterimReport, props.folded)
+  const label = reportLabel(step, props.folded)
   const head = (
     <ReportHead
       label={label}
@@ -123,20 +113,10 @@ export function StepReport(props: StepReportProps): ReactElement | undefined {
 }
 
 /**
- * タスク見出し行の頭に置くラベル。
- * 畳んだ中間レポートは `<summary>` がラベルを持つので置かない。
- * 最終レポートのラベルは、中間レポートのあるやり取りか、`task` があるときだけ。
+ * タスク見出し行の頭に置くラベル。中間レポートだけが持ち、畳んだものは `<summary>` がラベルを持つので置かない。
  */
-function reportLabel(
-  step: MainViewStep,
-  task: ReportTask,
-  hasInterimReport: boolean,
-  folded: boolean,
-): ReportLabel {
-  if (isInterimStep(step)) {
-    return folded ? "none" : "interim"
-  }
-  return step.mark === "final" && (hasInterimReport || task.kind === "task") ? "final" : "none"
+function reportLabel(step: MainViewStep, folded: boolean): ReportLabel {
+  return isInterimStep(step) && !folded ? "interim" : "none"
 }
 
 function laneOf(body: MainViewStepBody): MainViewLaneMark | undefined {

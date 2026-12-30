@@ -68,7 +68,7 @@ describe("ReportHead のタスクID", () => {
     )
     render(
       <ReportHead
-        label="final"
+        label="none"
         task={{
           kind: "task",
           id: reportId,
