@@ -25,16 +25,7 @@ describe("readConfig", () => {
     ["明示の browser", { TSUKUMO_HOST: "browser" }, "browser"],
     ["空白だけならブラウザ", { TSUKUMO_HOST: "  " }, "browser"],
     ["知らない値ならブラウザ", { TSUKUMO_HOST: "emacs" }, "browser"],
-    [
-      "廃止した値の cmux も、cmux の中で起こしてもブラウザ",
-      { CMUX_WORKSPACE_ID: "00000000-0000-0000-0000-000000000000", TSUKUMO_HOST: "cmux" },
-      "browser",
-    ],
-    [
-      "cmux の中で未設定でもブラウザ",
-      { CMUX_WORKSPACE_ID: "00000000-0000-0000-0000-000000000000" },
-      "browser",
-    ],
+    ["廃止した値の cmux もブラウザ", { TSUKUMO_HOST: "cmux" }, "browser"],
   ] as const)("ホスト: %s", (_name, env, expected) => {
     expect(readConfig(env).host).toBe(expected)
   })

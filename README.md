@@ -88,13 +88,12 @@ macOS の zsh を前提に書いています（bash なら `~/.zshrc` を `~/.ba
 
 ### 0. 前もって用意するもの
 
-| 用意するもの                                      | 何に使うか                                                                                                                                | 確かめ方                     |
-| ------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------- |
-| [mise](https://mise.jdx.dev/getting-started.html) | Node 26 と pnpm 12 と D2 を、リポジトリの `mise.toml` が固定した版で入れる（D2 は書き手が図を撮るときだけ使う）                           | `mise --version`             |
-| Claude Code へのログイン                          | tsukumo は Claude Code を子プロセスとして起こす。実行ファイルは `pnpm install` で入る Agent SDK に同梱されている                          | 普段どおり `claude` が使える |
-| [cmux](https://cmux.com/)（無くても起動する）     | 画面を出すホストの1つ。cmux の中で起こすと、起動時に cmux の埋め込みブラウザのタブが自動で開く。外で起こすと macOS の既定のブラウザで開く | `which cmux`                 |
+| 用意するもの                                      | 何に使うか                                                                                                       | 確かめ方                     |
+| ------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- | ---------------------------- |
+| [mise](https://mise.jdx.dev/getting-started.html) | Node 26 と pnpm 12 と D2 を、リポジトリの `mise.toml` が固定した版で入れる（D2 は書き手が図を撮るときだけ使う）  | `mise --version`             |
+| Claude Code へのログイン                          | tsukumo は Claude Code を子プロセスとして起こす。実行ファイルは `pnpm install` で入る Agent SDK に同梱されている | 普段どおり `claude` が使える |
 
-cmux の外では macOS の `open` で既定のブラウザに開きます。`open` が失敗したときや `TSUKUMO_HOST=none` のときはタブが自動で開かないだけで、配信は続きます。起動時に表示される URL を手で
+画面は macOS の `open` で既定のブラウザに開きます。`open` が失敗したときや `TSUKUMO_HOST=none` のときはタブが自動で開かないだけで、配信は続きます。起動時に表示される URL を手で
 ブラウザに開いてください。`tsukumo` コマンド自身は mise の `node`（手順1で入れた版）を自分で
 見つけて起こすので、`mise activate` などのシェル連携は要りません。
 
@@ -129,7 +128,7 @@ cd ~/path/to/your-project
 tsukumo
 ```
 
-次の表示が出れば起動できています。最初は打ったディレクトリの新しいセッションが始まり、この URL のページが、cmux の中なら cmux のタブで、外なら既定のブラウザで前に出ます。
+次の表示が出れば起動できています。最初は打ったディレクトリの新しいセッションが始まり、この URL のページが既定のブラウザの新しいタブで前に出ます。
 
 ```
 tsukumo is running
@@ -268,7 +267,7 @@ pnpm run lint                  # oxlint（lint:fix で直す）
 pnpm run format                # ADR の一覧表と用語集の索引を見出しから書き直し、oxlint の fix（型情報なし）を当てて、oxfmt で自動整形（--check は format:check）
 pnpm run build                 # ブラウザ側（src/browser/）を dist/browser/ に組み立てる（入力が前回と同じなら飛ばす）。起動時には組み立てない
                               #   ので、pnpm install のあとと src/browser/ を直したあとに打つ
-pnpm run start                 # 開発用のインスタンスを前面で起こし、ページをホスト（cmux か既定のブラウザ）に開く（Ctrl-C で止める。
+pnpm run start                 # 開発用のインスタンスを前面で起こし、ページをホスト（既定のブラウザ）に開く（Ctrl-C で止める。
                               #   TSUKUMO_OPEN_VIEW=0 で自動オープンを止める。本物の claude を子プロセスで起こす。
                               #   成果物か vendor/tsukumo-plugins が無ければ前提不足で止まり、ソースの指紋が組み立て時と違えば1行知らせて古いまま配る）
 pnpm run dev                   # pnpm run build のあと、start と同じ経路を --dev で起こす。src/browser/ を変えて保存すると

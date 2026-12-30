@@ -7,7 +7,7 @@ import { MAX_REPOSITORY_PATH_LENGTH } from "../repository/repository-file-list.t
 
 export const hostContract = {
   /**
-   * レポートに書かれたパス（inline code・フェンスのファイル名・相対リンクの3か所）をホストで開く（cmux はファイルのプレビューのタブ、browser は OS の既定のアプリ）。
+   * レポートに書かれたパス（inline code・フェンスのファイル名・相対リンクの3か所）をホストで開く（browser は OS の既定のアプリ、none は何も開かない）。
    * `path` は cwd 相対で、git 管理下の一覧にあるものだけを渡す。
    * サーバ側でも同じ一覧と照合してからホストのコマンドを呼ぶ（任意の文字列を外部コマンドへ渡さない）。
    * 行番号は運ばない（ホストに口が無い。表示の `:12` は残るが、開くのは裸のパスだけ）。

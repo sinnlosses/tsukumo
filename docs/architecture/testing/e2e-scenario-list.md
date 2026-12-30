@@ -92,7 +92,7 @@
   - 流れ: 補完のあとの元に戻す（`composer-undo-chromium` の素の `<textarea>` の2つを WebKit で流す。
     WebKit は打鍵をまとめて1手にするので、手数でなく入らない字で判定する）
   - 場面: 名指し無し（`opening` のコマンド一覧に打つ・送ると `report`）。期待値は撮らず、入力欄の字で判定する
-  - 残す理由: 入力（WebKit の元に戻す履歴。cmux の中身）
+  - 残す理由: 入力（WebKit の元に戻す履歴。Safari のエンジン）
 - `test/e2e/conversation-moment.test.ts`
   - 流れ: 会話の画面の局面（依頼の前・送ったあと・閉じたあとのメインビューの中身〔`data-main-view-content`〕の入れ替えの順・4領域の寸法）
   - 場面: 名指し無し（`opening` → 送ると `report`。1440x900 と 1024x768 で寸法を測り、dom の写しは 1440x900 だけ）

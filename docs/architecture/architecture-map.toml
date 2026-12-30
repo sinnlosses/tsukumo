@@ -482,9 +482,9 @@ links = { adr = ["docs/architecture/adr/0023-local-diagnostic-log.md"] }
 [[boxes.children]]
 id = "server/host"
 title = "ホスト"
-summary = "ホストの口を定義し、cmux・既定のブラウザ・何もしない実装を切り替える"
+summary = "ホストの口を定義し、既定のブラウザの実装と何もしない実装を切り替える"
 purpose = "起動先のホストの違いを1つの契約の裏へ隠し、判断がホストを知らなくて済むようにする"
-overview = "契約と、cmux の実装と、既定のブラウザの実装と、何もしない実装を持つ。ホストへ渡す前に内容を検査する門番もここに置く。"
+overview = "契約と、既定のブラウザの実装と、何もしない実装を持つ。ホストへ渡す前に内容を検査する門番もここに置く。"
 paths = ["src/server/host/**"]
 links = { adr = [
   "docs/architecture/adr/0011-separate-shell-and-app.md",

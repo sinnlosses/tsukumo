@@ -84,7 +84,7 @@ tsukumo を空きポートで自分で起こし、配信 URL を待って撮り�
 **自然幅が読む面を超える `graph`（1 つの起点から 10 本に分かれる TD）の収まり方は、場面 `report-graph-scroll`**（`--until-step 99 --wait-for '[class*="is-final_"]'`。`pre.mermaid-figure` が `data-measure="full"` と `data-figure-shrunk` を持ち、横にスクロールせず、頭の帯の右端に「拡大」の印が出て、押すと拡大が開く）。
 **前後の `graph` の並び方は、場面 `report-before-after-graph`**（`--until-step 99 --wait-for '[class*="is-final_"]'`。箱が6つの組と5つ・6つの組は段の帯で縦に積まれ、3つの組は mermaid で縦に積まれ、2つの組は横に並ぶ。`--paper-metric` で図の文字の最小 px を数える）。
 **`graph`・mermaid の箱のラベルが箱から切れないかは、16 字のカタカナの箱（「グローバルストレージゲートウェイ」など）を持つ TD の `graph` を置いた疑似セッション（`--session` の索引と場面を `/tmp` に作る）を、Chromium と WebKit の両方で開いて測る。**
-箱の大きさと行の折り返しは mermaid が描く瞬間に canvas で測った字の幅で SVG に焼かれるので、描いたあとの字の幅が測った幅より広がると字が箱を超える。字の幅はエンジンで違う（cmux の格子とタブは WebKit）。
+箱の大きさと行の折り返しは mermaid が描く瞬間に canvas で測った字の幅で SVG に焼かれるので、描いたあとの字の幅が測った幅より広がると字が箱を超える。字の幅はエンジンで違う（Safari は WebKit）。
 Chromium は `capture-view.ts --session <索引> --scene <場面> --wait-for 'pre.mermaid-figure[data-processed]' --measure 'pre.mermaid-figure g.node > text' --measure 'pre.mermaid-figure g.node > rect'` で、同じ番号の2つの「幅」を比べる（字が箱より広ければ切れている）。
 WebKit は `capture-view.ts` では開けないので、`scripts/capture/lib/fake-scene-launch.ts` の `launchFakeScene` で起こした URL を Playwright の `webkit` で開き、同じ2つの幅を比べる。
 **縦に長い図の収まり方と拡大の印は場面 `report-tall-figure`**（mermaid・svg・画像。`--reveal-at 30000`。縦にスクロールせず高さの上限に収まり、字が読めない大きさまで縮んだ図にだけ印が出る。拡大は `--click 'pre.mermaid-figure'`）、**中間レポートの箱の中の部品の枠は場面 `report-interim-nested`**（`--click summary` で畳みを開く）。

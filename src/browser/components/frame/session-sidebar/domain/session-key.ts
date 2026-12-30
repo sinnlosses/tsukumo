@@ -1,5 +1,5 @@
 // セッションを移るキー（⌃⌥ と数字・⌃⌥A）の読み取りと行き先。
-// ⌃ だけと数字は cmux がペインの中のタブの切り替えに使うので、⌥ を足した押し方にする。
+// ⌃ だけと数字は macOS が操作スペースの切り替えに使うので、⌥ を足した押し方にする。
 
 import type { SessionOverview } from "../../../../../shared/session/session-overview.ts"
 import type { SessionSlot } from "../../../../../shared/session/session-slot.ts"

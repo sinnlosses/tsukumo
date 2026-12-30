@@ -40,7 +40,7 @@
 - **注記**: Beads の印・成果・地図・ワークフローの設定・`HEAD`・アーカイブの `project`・着手中のタスクの読み手と、起動先のパック（`characters/local`）の読みは、この cwd から作る。
   サーバに1つの値（時計・駆動の種類・会話のアーカイブの口・使い捨ての問い合わせの足跡）は `WiringContext` が持ち、ここには入れない
   （`docs/architecture/adr/0174-resident-server-holds-all-sessions.md`「論点 3」）
-- **避ける言い方**: セッションのコンテキスト（コンテキストウィンドウと紛れる）、ワークスペース（cmux と Beads の workspace と紛れる）
+- **避ける言い方**: セッションのコンテキスト（コンテキストウィンドウと紛れる）、ワークスペース（Beads の workspace と紛れる）
 
 ### セッションの概況
 
