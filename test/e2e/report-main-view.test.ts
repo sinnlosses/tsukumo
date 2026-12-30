@@ -26,7 +26,7 @@ export const WATCHED_REGIONS = ["main", "dispatch"] as const satisfies readonly 
 //   移ったあとにレポートが描かれて伸びても、依頼の位置に留まる）・
 //   `reply-next`（本文の字を選ぶと「引いて聞く」が出て、押すと入力欄の頭に `> ` つきの引用と空行が入りフォーカスが移る。
 //   「次の一手」のカードを押すと入力欄に下書きが入ってフォーカスが移り、会話へは送られない）・
-//   `report-favor-options-two`（お願いの選択肢の札を押すと入力欄に下書きが入り、会話へは送られない）・
+//   `report-favor-options-two`（お願いの選択肢は数字キーでも札を押しても入力欄に下書きが入り、会話へは送られない）・
 //   `reading-position`・`reading-position-next`（依頼を2件続けて送ると1件目が残り、完了後に2件目の依頼がバーのすぐ下にある。
 //   ほかの画面へ移って戻ると読んでいた見出しが同じ位置にあり、列の行を押すとそのやり取りの依頼へ移る）・
 //   `report-caption`（閉じた畳みの中の語にページ内検索が当たる。期待値は撮らず window.find の当たりで判定する）・
@@ -185,9 +185,14 @@ test.describe("report → メインビュー", () => {
     await room.waitForEvent("turn-finished")
     const choice = room.page.getByRole("button", { name: /表形式/ })
     await choice.waitFor()
-    await choice.click()
 
     const textArea = room.page.locator("textarea")
+    await room.page.locator("body").click()
+    await room.page.keyboard.press("2")
+    await expect.poll(() => textArea.inputValue()).toBe("書き出しは文章形式で進めて。")
+    await textArea.fill("")
+
+    await choice.click()
     await expect.poll(() => textArea.inputValue()).toBe("書き出しは表形式で進めて。")
     await expect(choice).toHaveAttribute("aria-pressed", "true")
     await expect(

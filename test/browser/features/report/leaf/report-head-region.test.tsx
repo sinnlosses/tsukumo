@@ -1,5 +1,5 @@
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react"
-import { afterEach, describe, expect, it } from "vitest"
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react"
+import { afterEach, beforeEach, describe, expect, it } from "vitest"
 
 import { useComposerDraft } from "../../../../../src/browser/components/page/conversation/stores/composer-draft.ts"
 import type { MainViewSurfaceHead } from "../../../../../src/browser/domain/main-view/main-view-surface-shape.ts"
@@ -8,6 +8,14 @@ import {
   HeadRegion,
 } from "../../../../../src/browser/features/report/leaf/report-head-region.tsx"
 import { ReplyPortContext } from "../../../../../src/browser/features/report/reply-port.ts"
+import { acquireOverlay } from "../../../../../src/browser/lib/open-overlay.ts"
+import { useSession } from "../../../../../src/browser/stores/session.ts"
+import { INITIAL_SESSION_STATE } from "../../../../../src/shared/session/session-state.ts"
+import { putSession, putState } from "../../../session-store.ts"
+
+beforeEach(() => {
+  putSession(INITIAL_SESSION_STATE)
+})
 
 afterEach(() => {
   cleanup()
@@ -54,13 +62,9 @@ describe("FavorRegion の札", () => {
     expect(screen.getByRole("button", { name: "乙の案" })).toBeTruthy()
   })
 
-  it("戻せない印があるときだけ注意の行が1つ立つ", () => {
-    renderFavor(OPTIONS, true)
-    expect(screen.queryAllByRole("note")).toHaveLength(0)
-    cleanup()
-
+  it("戻せない印があっても、札の上に注意の行は立たない", () => {
     renderFavor([FIRST, { ...SECOND, irreversible: true }], true)
-    expect(screen.getAllByRole("note")).toHaveLength(1)
+    expect(screen.queryAllByRole("note")).toHaveLength(0)
   })
 
   it.each([true, false])("戻せない印のある札にだけ「⚠ 戻せない」が付く（%s）", (pressable) => {
@@ -95,6 +99,123 @@ describe("FavorRegion の札", () => {
     expect(screen.queryAllByRole("button")).toHaveLength(0)
     expect(screen.getByText("甲の案")).toBeTruthy()
     expect(screen.getByText("架空の結果")).toBeTruthy()
+  })
+})
+
+/** 番号の印。押せるボタンの、幅を予約する見えない写しの中は数えない。 */
+function numberMarks(): string[] {
+  return screen
+    .queryAllByRole("img")
+    .filter((mark) => mark.closest('[aria-hidden="true"]') === null)
+    .map((mark) => mark.getAttribute("aria-label") ?? "")
+}
+
+function pressDigit(
+  key: string,
+  target: Element = document.body,
+  modifiers: KeyboardEventInit = {},
+): void {
+  act(() => {
+    fireEvent.keyDown(target, { key, ...modifiers })
+  })
+}
+
+function draftText(): string {
+  return useComposerDraft.getState().draft.text
+}
+
+describe("FavorRegion の札の足とキー", () => {
+  it("押せる札にだけ番号の印が付き、押せないレポートの札には付かない", () => {
+    renderFavor(OPTIONS, true)
+    expect(numberMarks()).toEqual(["1", "2"])
+    cleanup()
+
+    renderFavor(OPTIONS, false)
+    expect(numberMarks()).toEqual([])
+  })
+
+  it("数字キーで表示位置の札の下書きが入り、その札が押された形になる", () => {
+    renderFavor(OPTIONS, true)
+
+    pressDigit("2")
+
+    expect(draftText()).toBe("乙でお願いします")
+    expect(screen.getByRole("button", { name: /乙の案/ }).getAttribute("aria-pressed")).toBe("true")
+  })
+
+  it("札の数を超える数字は何もしない", () => {
+    renderFavor(OPTIONS, true)
+
+    pressDigit("3")
+
+    expect(draftText()).toBe("")
+  })
+
+  it("書ける要素の上と修飾キー付きでは押さない", () => {
+    renderFavor(OPTIONS, true)
+    const textArea = document.body.appendChild(document.createElement("textarea"))
+
+    pressDigit("1", textArea)
+    pressDigit("1", document.body, { metaKey: true })
+    textArea.remove()
+
+    expect(draftText()).toBe("")
+  })
+
+  it("確認を出しているあいだと、ダイアログを開いているあいだは押さない", () => {
+    putState({
+      ...INITIAL_SESSION_STATE,
+      pending: [{ kind: "permission", id: "ask-1", toolName: "Bash", input: {}, askedAt: 0 }],
+    })
+    renderFavor(OPTIONS, true)
+    pressDigit("1")
+    expect(draftText()).toBe("")
+
+    act(() => {
+      putState(INITIAL_SESSION_STATE)
+    })
+    const release = acquireOverlay()
+    pressDigit("1")
+    release()
+
+    expect(draftText()).toBe("")
+  })
+
+  it("押せないレポートでは数字キーが効かない", () => {
+    renderFavor(OPTIONS, false)
+
+    pressDigit("1")
+
+    expect(draftText()).toBe("")
+  })
+
+  it.each([
+    {
+      name: "切断",
+      block: (): void => {
+        useSession.getState().setConnection("closed")
+      },
+      reason: "サーバとつながっていません",
+    },
+    {
+      name: "終了",
+      block: (): void => {
+        putState({ ...INITIAL_SESSION_STATE, endedReason: "架空の理由" })
+      },
+      reason: "会話が終了しました",
+    },
+  ])("$name のあいだは、数字キーでも押しても入らず、理由を持つ", ({ block, reason }) => {
+    renderFavor(OPTIONS, true)
+    act(block)
+    const card = screen.getByRole("button", { name: /甲の案/ })
+
+    fireEvent.click(card)
+    pressDigit("1")
+
+    expect(card.getAttribute("aria-disabled")).toBe("true")
+    expect(card.getAttribute("title")).toBe(reason)
+    expect(numberMarks()).toEqual(["1", "2"])
+    expect(draftText()).toBe("")
   })
 })
 

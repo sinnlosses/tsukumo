@@ -9,13 +9,20 @@ import { isBlankText } from "../../../../shared/utils/blank-text.ts"
 import { groupDigits } from "../../../../shared/utils/digit-group.ts"
 import { Badge } from "../../../components/ui/badge/badge.tsx"
 import { Button } from "../../../components/ui/button/button.tsx"
+import { ArrowRightIcon } from "../../../components/ui/icon/icon.tsx"
+import { Kbd } from "../../../components/ui/kbd/kbd.tsx"
 import { Text } from "../../../components/ui/text/text.tsx"
+import { welcomeKeyOf } from "../../../domain/card-key.ts"
+import { pressableOf } from "../../../domain/card-pressable.ts"
 import { IRREVERSIBLE_LABEL } from "../../../domain/irreversible-label.ts"
 import type { MainViewSurfaceHead } from "../../../domain/main-view/main-view-surface-shape.ts"
 import type { ReportNotDoneView } from "../../../domain/report/report-not-done.ts"
 import { REPORT_NOTE_KINDS } from "../../../domain/report/report-notation.ts"
 import { splitConclusion } from "../../../domain/report/split-conclusion.ts"
-import { type FavorOption, hasIrreversibleOption } from "../domain/favor-option-list.ts"
+import { useEventListener } from "../../../hooks/use-event-listener.ts"
+import { isOverlayOpen } from "../../../lib/open-overlay.ts"
+import { useSession } from "../../../stores/session.ts"
+import type { FavorOption } from "../domain/favor-option-list.ts"
 import type { ReportProofView } from "../domain/report-proof.ts"
 import {
   checksClassName,
@@ -151,17 +158,47 @@ function FavorChoices(props: {
   readonly pressable: boolean
 }): ReactElement {
   const slot = use(ReplyPortContext)
+  const linkLost = useSession((session) => session.linkLost)
+  const endedReason = useSession((session) => session.state.endedReason)
+  const asking = useSession((session) => session.state.pending.length > 0)
   const [chosen, setChosen] = useState("")
   const port = props.pressable && slot.kind === "open" ? slot.port : undefined
+  const pressable = pressableOf(linkLost, endedReason)
+
+  const press = (option: FavorOption): void => {
+    port?.appendDraft(option.draft)
+    setChosen(option.name)
+  }
+
+  useEventListener(
+    document,
+    "keydown",
+    (event) => {
+      if (asking || isOverlayOpen()) {
+        return
+      }
+      const key = welcomeKeyOf({
+        key: event.key,
+        metaKey: event.metaKey,
+        ctrlKey: event.ctrlKey,
+        altKey: event.altKey,
+        isComposing: event.isComposing,
+        target: event.target ?? undefined,
+      })
+      const option = key?.kind === "card" ? props.options[key.index] : undefined
+      if (option === undefined) {
+        return
+      }
+      event.preventDefault()
+      press(option)
+    },
+    { enabled: port !== undefined && pressable.kind === "pressable" },
+  )
+
   return (
     <div className={favorStyles["favor-options"]}>
-      {hasIrreversibleOption(props.options) && (
-        <p role="note" className={favorStyles.warn}>
-          戻せない操作を含む選択肢があります。わけは上のお願いの本文に書いてあります。
-        </p>
-      )}
       <ul className={favorStyles.choices} {...reportExportMark.themed}>
-        {props.options.map((option) => (
+        {props.options.map((option, index) => (
           <li key={option.name} className={favorStyles.item}>
             {port === undefined ? (
               <div className={favorStyles.choice}>
@@ -172,16 +209,16 @@ function FavorChoices(props: {
                 variant="outline"
                 size="body"
                 pressed={chosen === option.name ? "on" : "off"}
-                disabled={false}
+                disabled={pressable.kind === "blocked"}
+                {...(pressable.kind === "blocked" ? { title: pressable.reason } : {})}
                 ariaLabel={choiceName(option)}
                 disclosure={{ kind: "none" }}
                 className={favorStyles["choice-button"]}
                 onClick={() => {
-                  port.appendDraft(option.draft)
-                  setChosen(option.name)
+                  press(option)
                 }}
               >
-                <ChoiceBody option={option} />
+                <ChoiceBody option={option} footNumber={index + 1} />
               </Button>
             )}
           </li>
@@ -203,21 +240,35 @@ function choiceName(option: FavorOption): string {
     .join(" ")
 }
 
-function ChoiceBody(props: { readonly option: FavorOption }): ReactElement {
+/** `footNumber` は押せる札の足に出す、押す数字キー。 */
+function ChoiceBody(props: {
+  readonly option: FavorOption
+  readonly footNumber?: number
+}): ReactElement {
   const { option } = props
   return (
     <span className={favorStyles["choice-body"]}>
-      <span className={favorStyles.name}>
-        {option.name}
-        {option.recommended === true && <ChoiceBadge choice="recommend" />}
-        {option.irreversible === true && (
-          <Badge tone="ng" className="">
-            {IRREVERSIBLE_LABEL}
-          </Badge>
+      <span className={favorStyles["choice-text"]}>
+        <span className={favorStyles.name}>
+          {option.name}
+          {option.recommended === true && <ChoiceBadge choice="recommend" />}
+          {option.irreversible === true && (
+            <Badge tone="ng" className="">
+              {IRREVERSIBLE_LABEL}
+            </Badge>
+          )}
+        </span>
+        {option.result !== undefined && option.result !== "" && (
+          <span className={favorStyles.result}>{option.result}</span>
         )}
       </span>
-      {option.result !== undefined && option.result !== "" && (
-        <span className={favorStyles.result}>{option.result}</span>
+      {props.footNumber !== undefined && (
+        <span className={favorStyles["choice-foot"]} {...reportExportMark.drop}>
+          <span className={favorStyles["choice-key"]}>
+            <Kbd keys={String(props.footNumber)} />
+          </span>
+          <ArrowRightIcon />
+        </span>
       )}
     </span>
   )

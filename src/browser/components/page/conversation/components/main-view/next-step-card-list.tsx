@@ -4,6 +4,8 @@
 
 import { useState, type KeyboardEvent, type ReactElement } from "react"
 
+import { welcomeKeyOf } from "../../../../../domain/card-key.ts"
+import { pressableOf } from "../../../../../domain/card-pressable.ts"
 import { characterFaceInfo } from "../../../../../domain/character-face.ts"
 import { codeSpanParts } from "../../../../../domain/code-span.ts"
 import type { NextStep } from "../../../../../features/report/next-step.ts"
@@ -30,7 +32,6 @@ import {
   shownNextStepCards,
   type NextStepCard,
 } from "./domain/next-step-card.ts"
-import { welcomeKeyOf } from "./domain/welcome-key.ts"
 import styles from "./main-view.module.css"
 
 const TITLE = "次の一手"
@@ -162,21 +163,6 @@ export function NextStepCards(props: { readonly steps: readonly NextStep[] }): R
       </ul>
     </section>
   )
-}
-
-type Pressable =
-  | { readonly kind: "pressable" }
-  | { readonly kind: "blocked"; readonly reason: string }
-
-/** 切断・終了のあいだは、カードを押せない形にする。 */
-function pressableOf(linkLost: boolean, endedReason?: string): Pressable {
-  if (linkLost) {
-    return { kind: "blocked", reason: "サーバとつながっていません" }
-  }
-  if (endedReason !== undefined) {
-    return { kind: "blocked", reason: "会話が終了しました" }
-  }
-  return { kind: "pressable" }
 }
 
 function actionOf(

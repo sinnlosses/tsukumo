@@ -1,17 +1,8 @@
-/* お願いの選択肢の札と、戻せない操作の注意の行。札は狭い画面でも縦に積む。間は親の gap で決める。 */
+/* お願いの選択肢の札。札は狭い画面でも縦に積む。間は親の gap で決める。 */
 .favor-options {
   display: flex;
   flex-direction: column;
   gap: var(--stack-block);
-}
-
-.warn {
-  margin: 0;
-  padding: var(--inset-control);
-  border-radius: var(--radius-sm);
-  background: color-mix(in srgb, var(--state-warn) 11%, transparent);
-  color: var(--ink-bright);
-  font-size: var(--font-secondary);
 }
 
 .choices {
@@ -51,12 +42,28 @@
 
 .choice-button {
   height: auto;
-  align-items: start;
+  align-items: stretch;
 }
 
 .choice-body {
-  display: grid;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
   gap: var(--stack-tight);
+}
+
+/* 足の矢印（svg）があると `Button` が中身の包みを箱から外し（`button.module.css`）、札の中身が中央に寄るので、包みを戻して札いっぱいに広げる。 */
+.choice-button > span > span:has(svg) {
+  display: inline-flex;
+
+  & > span {
+    flex: 1;
+
+    & > span:first-child {
+      display: flex;
+      flex: 1;
+    }
+  }
 }
 
 .name {
@@ -72,4 +79,26 @@
 .result {
   color: var(--ink-soft);
   font-size: var(--font-secondary);
+}
+
+/* 名前と結果。札の高さがそろうので、余りをここが取って足を下端に寄せる。 */
+.choice-text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--stack-tight);
+}
+
+/* 押せる札の足。左が番号の印、右が矢印。 */
+.choice-foot {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding-top: var(--stack-tight);
+}
+
+.choice-key {
+  @media (max-width: 760px) {
+    visibility: hidden;
+  }
 }

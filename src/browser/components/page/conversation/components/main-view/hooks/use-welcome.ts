@@ -4,6 +4,7 @@
 
 import { useState } from "react"
 
+import { welcomeKeyOf } from "../../../../../../domain/card-key.ts"
 import {
   characterFaceInfo,
   type CharacterFaceInfo,
@@ -18,7 +19,6 @@ import { useTaskBoardRequest } from "../../../../../../stores/task-board-request
 import { nowEpochMilliseconds } from "../../../../../../utils/clock.ts"
 import type { WelcomeCard } from "../../../domain/welcome-entry-list.ts"
 import { useWelcomeCards } from "../../hooks/use-welcome-card-list.ts"
-import { welcomeKeyOf } from "../domain/welcome-key.ts"
 
 /** 開いている確認。 */
 export type WelcomeConfirm =

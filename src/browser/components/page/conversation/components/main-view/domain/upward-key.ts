@@ -1,8 +1,8 @@
 // ブラウザが上へ送るキーの読み取り。
 
-import { yieldsToInput, type TurnStepKeyEvent } from "./turn-step-key.ts"
+import { yieldsToInput, type KeyStrokeEvent } from "../../../../../../domain/card-key.ts"
 
-type ScrollKeyEvent = Pick<TurnStepKeyEvent, "key" | "isComposing" | "target"> & {
+type ScrollKeyEvent = Pick<KeyStrokeEvent, "key" | "isComposing" | "target"> & {
   readonly shiftKey: boolean
 }
 

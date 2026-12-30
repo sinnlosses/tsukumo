@@ -108,7 +108,7 @@ describe("NextStepCards（並び）", () => {
       "「架空の案A」で進めて。",
       "次の点を確かめて。",
     ])
-    expect(notes).toEqual([undefined, undefined, "1. 架空の主張\n   確かめ方: 架空の手順"])
+    expect(notes).toEqual([undefined, undefined, "1. 架空の主張"])
 
     fireEvent.click(screen.getByRole("button", { name: "確かめる: 推測 1 件 を入力欄へ" }))
 

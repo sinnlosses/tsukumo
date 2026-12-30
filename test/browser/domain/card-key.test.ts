@@ -1,11 +1,8 @@
 import { describe, expect, it } from "vitest"
 
-import {
-  welcomeKeyOf,
-  type WelcomeKeyEvent,
-} from "../../../../../../../../src/browser/components/page/conversation/components/main-view/domain/welcome-key.ts"
+import { welcomeKeyOf, type KeyStrokeEvent } from "../../../src/browser/domain/card-key.ts"
 
-function press(key: string, rest: Partial<WelcomeKeyEvent> = {}): WelcomeKeyEvent {
+function press(key: string, rest: Partial<KeyStrokeEvent> = {}): KeyStrokeEvent {
   return {
     key,
     metaKey: false,
@@ -17,7 +14,7 @@ function press(key: string, rest: Partial<WelcomeKeyEvent> = {}): WelcomeKeyEven
   }
 }
 
-describe("始め方の一覧と次の一手のキー", () => {
+describe("カードのキー", () => {
   it("1〜9 はカードの位置、← は前のやり取り", () => {
     expect(welcomeKeyOf(press("1"))).toEqual({ kind: "card", index: 0 })
     expect(welcomeKeyOf(press("3"))).toEqual({ kind: "card", index: 2 })

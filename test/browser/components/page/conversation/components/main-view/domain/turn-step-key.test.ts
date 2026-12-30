@@ -4,10 +4,10 @@ import {
   headingStepOf,
   neighborTurnId,
   turnStepOf,
-  type TurnStepKeyEvent,
 } from "../../../../../../../../src/browser/components/page/conversation/components/main-view/domain/turn-step-key.ts"
+import type { KeyStrokeEvent } from "../../../../../../../../src/browser/domain/card-key.ts"
 
-function keyEvent(overrides: Partial<TurnStepKeyEvent>): TurnStepKeyEvent {
+function keyEvent(overrides: Partial<KeyStrokeEvent>): KeyStrokeEvent {
   return {
     key: "[",
     metaKey: false,

@@ -168,20 +168,40 @@ describe("buildNextSteps", () => {
     })
   })
 
-  it("お願いの選択肢があるレポートには「続ける」を足さない", () => {
+  it("お願いの選択肢があるレポートは、止めたレポートでも次の一手を1つも作らない", () => {
+    const root: A2uiReportComponent = {
+      id: "root",
+      component: "Report",
+      children: ["options-1", "claims-1"],
+      favor: "架空のお願い",
+      favorOptions: [{ name: "架空の選択肢", draft: "架空の選択肢で進めて" }],
+      nextSteps: [{ name: "架空の勧め", draft: "架空の隣も直して。" }],
+    }
+    const stepsOf = (outcome: "finished" | "stopped") =>
+      buildNextSteps({
+        components: [root, options, claims([claim("inferred", "架空の手順")])],
+        sessionRemaining: { kind: "remaining", text: "架空の残り" },
+        outcome,
+        nextTasks: [{ id: "T-1", summary: "架空のタスク1", followUp: true }],
+      })
+
+    expect(stepsOf("finished")).toEqual([])
+    expect(stepsOf("stopped")).toEqual([])
+  })
+
+  it("選択肢の無いお願いのレポートは、次の一手を今の並びで作る", () => {
     const root: A2uiReportComponent = {
       id: "root",
       component: "Report",
       children: ["options-1"],
       favor: "架空のお願い",
-      favorOptions: [{ name: "架空の選択肢", draft: "架空の選択肢で進めて" }],
     }
     const steps = buildNextSteps({
       components: [root, options],
       sessionRemaining: { kind: "remaining", text: "架空の残り" },
     })
 
-    expect(steps.map((step) => step.kind)).toEqual(["alternative"])
+    expect(steps.map((step) => step.kind)).toEqual(["continue", "alternative"])
   })
 
   it("推測と未確認が混じれば件数だけ、レポートと同じく推測を先に並べ、howToVerify の無い主張は確かめ方の行を持たない", () => {
@@ -194,9 +214,7 @@ describe("buildNextSteps", () => {
       kind: "verify",
       kindLabel: "確かめる: 2 件",
       label: "次の点を確かめて。",
-      note: ["1. 架空の主張 inferred", "   確かめ方: 架空の手順", "2. 架空の主張 unverified"].join(
-        "\n",
-      ),
+      note: ["1. 架空の主張 inferred", "2. 架空の主張 unverified"].join("\n"),
       draft: [
         "次の点を確かめて。",
         "1. 架空の主張 inferred",
@@ -379,7 +397,10 @@ describe("buildNextSteps の書き手の勧め（根の nextSteps）", () => {
     })
 
     expect(steps.map((step) => step.kind)).toEqual(["suggestion", "verify"])
-    expect(steps[1]).toMatchObject({ note: "1. 架空の主張 unverified\n   確かめ方: 架空の手順" })
+    expect(steps[1]).toMatchObject({
+      note: "1. 架空の主張 unverified",
+      draft: "次の点を確かめて。\n1. 架空の主張 unverified\n   確かめ方: 架空の手順",
+    })
   })
 
   it("種類の語か依頼の文が空の勧めは出さない", () => {

@@ -205,7 +205,7 @@ export const REPORT_ENTRIES: readonly CatalogEntry[] = [
   {
     name: "report-favor-options-irreversible",
     scene: "report-favor-options-irreversible",
-    label: "お願いの選択肢（戻せない印つき。札の上に注意の行）",
+    label: "お願いの選択肢（戻せない印つき）",
     homeSetup: { kind: "default" },
     workspaceSetup: { kind: "repository" },
     prepare: [],

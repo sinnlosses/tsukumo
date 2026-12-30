@@ -28,6 +28,9 @@ export type NextTaskCandidate = {
 /** 依頼の文（`sessionRemaining.request`）が無いときの「再開する」の下書き。 */
 const RESUME_REQUEST = "止めたところから再開して。"
 
+/** 「確かめる」の下書きの1行目。 */
+const VERIFY_REQUEST = "次の点を確かめて。"
+
 /** タスクを終えたあとに並べる後続のタスクの上限。 */
 const MAX_FOLLOW_UP_TASKS = 3
 
@@ -43,7 +46,7 @@ export type NextStepAlternative = {
 /**
  * `alternative` は押すと案を選ぶ欄を開き、選んだ案の下書きを入れる。ほかは押すとそのまま `draft` を入れる。
  * `suggestion` は書き手が根の `nextSteps` で勧めた依頼で、種類の語は書き手が付けた `name`。
- * 札の字は `kindLabel`（種類の語）・`label`（主の字。`draft` の1行目）・`note`（添え書き。下書きの2行目以降、または続ける対象。無ければ空）。
+ * 札の字は `kindLabel`（種類の語）・`label`（主の字。`draft` の1行目）・`note`（添え書き。下書きの2行目以降、または続ける対象。無ければ空。「確かめる」は番号と確かめる点だけで、確かめ方は `draft` にだけ載せる）。
  */
 export type NextStep =
   | {
@@ -88,13 +91,16 @@ type Suggestion = NonNullable<
 
 /**
  * `suggestion` と `next-task` 以外は種類ごとに最大1つ。並びは 再開する → 続ける → 書き手の勧め（書いた順） → 確かめる → 別の案で進める → 後続のタスク・次のタスク（タスクを終えたときだけ。件数は {@link nextTasksOf}）。元の欄が無い種類は出さない。
- * お願いの選択肢（`favorOptions`）があるレポートは、書き手が次の依頼を札で並べているので「続ける」を足さない。
+ * お願いの選択肢（`favorOptions`）があるレポートは、書き手が次の依頼を札で並べているので、次の一手を1つも作らない。
  * 止めたレポートに残りの作業があれば、「続ける」は「再開する」と同じ意味なので「再開する」の1枚にまとめ、下書きは依頼の文（`request`）があればその文、添え書きは残りにする。
  * 書き手の勧めのうち下書きが「続ける」（まとめた「再開する」）と同じものは、その札の代わりにその位置へ置く。
  * 書き手の勧めが `taskId` で指すタスクは、勧めがそのタスクの札の代わりになるので、後続のタスク・次のタスクに出さない。
  * 確かめていない検証の行は札にしない（確かめた結果を知らせるだけの依頼は、作業を進めない）。
  */
 export function buildNextSteps(source: NextStepSource): readonly NextStep[] {
+  if (favorOptionsOf(source.components).length > 0) {
+    return []
+  }
   const options = source.components.flatMap((component) =>
     component.component === "Options" ? component.items : [],
   )
@@ -106,10 +112,7 @@ export function buildNextSteps(source: NextStepSource): readonly NextStep[] {
   const steps: NextStep[] = []
 
   const remainingVoiced = source.remainingVoiced ?? false
-  const continued =
-    favorOptionsOf(source.components).length === 0
-      ? continueStepOf(source.sessionRemaining, remainingVoiced, options)
-      : undefined
+  const continued = continueStepOf(source.sessionRemaining, remainingVoiced, options)
   const stopped = source.outcome === "stopped"
   const resumedWork =
     stopped && continued !== undefined
@@ -148,16 +151,20 @@ export function buildNextSteps(source: NextStepSource): readonly NextStep[] {
         : unverified === 0
           ? `推測 ${inferred} 件`
           : `未確認 ${unverified} 件`
-    const lines = uncertain
-      .map((claim) => ({ text: claim.claim, how: claim.howToVerify }))
-      .flatMap((line, index) => {
-        const head = `${index + 1}. ${line.text}`
-        const how = line.how.trim()
-        return how === "" ? [head] : [head, `   確かめ方: ${how}`]
-      })
-    steps.push(
-      draftStep("verify", `確かめる: ${count}`, ["次の点を確かめて。", ...lines].join("\n"), ""),
+    const points = uncertain.map((claim, index) => ({
+      head: `${index + 1}. ${claim.claim}`,
+      how: claim.howToVerify.trim(),
+    }))
+    const lines = points.flatMap(({ head, how }) =>
+      how === "" ? [head] : [head, `   確かめ方: ${how}`],
     )
+    steps.push({
+      kind: "verify",
+      kindLabel: `確かめる: ${count}`,
+      label: VERIFY_REQUEST,
+      note: points.map((point) => point.head).join("\n"),
+      draft: [VERIFY_REQUEST, ...lines].join("\n"),
+    })
   }
 
   const alternatives = options
@@ -269,7 +276,7 @@ function resumedWorkOf(
 }
 
 function draftStep(
-  kind: "resume" | "continue" | "verify",
+  kind: "resume" | "continue",
   kindLabel: string,
   draft: string,
   extra: string,

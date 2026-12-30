@@ -350,6 +350,7 @@ describe("最終レポートの写し", () => {
     ])
     expect(themed[0]?.querySelector("button")).toBeNull()
     expect(themed[0]?.textContent).toContain("甲の案")
+    expect(copy.querySelector("kbd")).toBeNull()
     expect(copy.hasAttribute("data-astryx-theme")).toBe(false)
     expect(copy.querySelector("[data-report-export]")).toBeNull()
   })

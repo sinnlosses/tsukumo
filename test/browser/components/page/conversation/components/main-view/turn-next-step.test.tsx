@@ -20,8 +20,10 @@ import { putSession } from "../../../../../session-store.ts"
 
 // 本物の `Report`（react-markdown 一式と演出の配線を持つ）ではなく、本文だけを描く代役に差し替える。
 vi.mock("../../../../../../../src/browser/features/report/report.tsx", () => ({
-  Report: (props: { readonly body: MainViewReportBody }) => (
-    <div data-report-stub="yes">{bodyTextOf(props.body)}</div>
+  Report: (props: { readonly body: MainViewReportBody; readonly favorPressable?: boolean }) => (
+    <div data-report-stub="yes" data-favor-pressable={String(props.favorPressable ?? false)}>
+      {bodyTextOf(props.body)}
+    </div>
   ),
 }))
 
@@ -76,6 +78,23 @@ describe("Turn（区画「次の一手」）", () => {
 
     expect(section()).toBeNull()
     expect(useNextStepCards.getState().shownKey).toBeUndefined()
+  })
+
+  it("お願いの札を押せるのは、いちばん新しいやり取りの最終レポートだけ", () => {
+    putSession(INITIAL_SESSION_STATE)
+    const marks = (newest: boolean): (string | undefined)[] => {
+      const { container, unmount } = render(
+        <Turn turn={turn(steps)} newest={newest} freshReport={false} />,
+      )
+      const found = [...container.querySelectorAll<HTMLElement>("[data-report-stub]")].map(
+        (report) => report.dataset["favorPressable"],
+      )
+      unmount()
+      return found
+    }
+
+    expect(marks(true)).toEqual(["false", "true"])
+    expect(marks(false)).toEqual(["false", "false"])
   })
 
   it("依頼を送って消すと区画が消える", () => {

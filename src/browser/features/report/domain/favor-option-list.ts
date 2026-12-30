@@ -14,7 +14,3 @@ export function favorOptionsOf(components: readonly A2uiReportComponent[]): read
   const root = components.find((part) => part.component === "Report")
   return root?.component === "Report" ? (root.favorOptions ?? []) : []
 }
-
-export function hasIrreversibleOption(options: readonly FavorOption[]): boolean {
-  return options.some((option) => option.irreversible === true)
-}

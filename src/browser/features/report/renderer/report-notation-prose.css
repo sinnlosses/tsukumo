@@ -68,6 +68,7 @@
   /* お願い（レポートのいちばん最後に置く、利用者にしか決められない・できないこと）。
    枠と地を持たず、上の罫と、題の前の state-warn の点で他の5種と見分ける。 */
   & .report-note-favor {
+    padding-inline: 0;
     padding-top: var(--stack-section);
     border: 0;
     border-top: 1px solid var(--rule);
