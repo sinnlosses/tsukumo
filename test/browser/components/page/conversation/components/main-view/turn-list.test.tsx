@@ -2,6 +2,10 @@ import { act, cleanup, fireEvent, render, screen, within } from "@testing-librar
 import { afterEach, describe, expect, it } from "vitest"
 
 import { TurnList } from "../../../../../../../src/browser/components/page/conversation/components/main-view/turn-list.tsx"
+import {
+  useReadingTurnStore,
+  writeReadingTurn,
+} from "../../../../../../../src/browser/components/page/conversation/stores/reading-turn.ts"
 import { readHashRoute } from "../../../../../../../src/browser/stores/location-hash.ts"
 import { useNavDrawer } from "../../../../../../../src/browser/stores/nav-drawer.ts"
 import type { SessionEvent } from "../../../../../../../src/shared/session/session-event.ts"
@@ -23,6 +27,7 @@ import { putSession } from "../../../../../session-store.ts"
 
 afterEach(() => {
   cleanup()
+  useReadingTurnStore.setState(useReadingTurnStore.getInitialState(), true)
   useNavDrawer.setState(useNavDrawer.getInitialState(), true)
   window.location.hash = ""
 })
@@ -74,6 +79,16 @@ describe("TurnList", () => {
     ])
     expect(rows()[1]?.getAttribute("aria-current")).toBe("true")
     expect(rows().map((row) => row.getAttribute("data-result"))).toEqual(["done", "done"])
+  })
+
+  it("印は読んでいるやり取りに付き、位置が移れば移る", () => {
+    renderTurnList({ records: TWO_DONE_TURNS })
+
+    act(() => {
+      writeReadingTurn(() => ({ turnId: 0, folded: false }))
+    })
+
+    expect(rows().map((row) => row.getAttribute("aria-current"))).toEqual(["true", null])
   })
 
   describe("経過を数えているあいだの最新の行", () => {

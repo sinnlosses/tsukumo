@@ -4,10 +4,8 @@
 // 表情は `state.speechExpression`（直近の `speak` の引数）か、反応を出しているあいだはその行の表情。
 // 時間経過で顔が変わるのは、依頼を待つ間に待ちの一言（反応）を出し始めたときだけ。
 //
-// 過去のターンのタブを選んでいる間は、そのターンの最後のセリフの表情に戻す（`useTurnSelection`）。
+// 読み返しているやり取りには従わない。流れの行か声の器の行を押して留めたときだけ、そのセリフの表情へ立ち絵が遡る。
 // 立ち絵の「動き」は時間相対のアニメーションなので遡らない。
-//
-// 流れの行か声の器の行を押して留めると、そのセリフの表情へ立ち絵が遡る。
 // 留めた状態（`ViewedSpeech`）はページの `useViewedSpeech` が持ち、ここは読むだけ。
 
 import { useState } from "react"
@@ -41,7 +39,6 @@ import {
   smoothScrollBehavior,
 } from "../../../../../../stores/gear-preference-seed.ts"
 import { useSession } from "../../../../../../stores/session.ts"
-import { useTurnSelection } from "../../../../../../stores/turn-selection.ts"
 import { nowEpochMilliseconds } from "../../../../../../utils/clock.ts"
 import type { PinnedSpeech } from "../../../domain/pinned-speech.ts"
 import { SPEECH_ARRIVALS, type SpeechManpu, type VoiceAt } from "../../../domain/speech-arrival.ts"
@@ -88,7 +85,6 @@ export type CharacterViewModel = {
 }
 
 export function useCharacterView(): CharacterViewModel {
-  const { activeTurnId, newestTurnId } = useTurnSelection()
   const records = useSession((session) => session.state.records)
   const speechExpression = useSession((session) => session.state.speechExpression)
   const character = useSession((session) => session.state.character)
@@ -121,6 +117,7 @@ export function useCharacterView(): CharacterViewModel {
 
   // 留めた行（ターンの番号と位置）は、どのターンも `turnSpeeches(records)` の並びで引く（流れの行の `speechIndex` と同じ並び）。
   const turns = turnSpeeches(records)
+
   const speechesOfTurn = (turnId: number): readonly Speech[] | undefined =>
     turns.find((t) => t.id === turnId)?.speeches
 
@@ -143,9 +140,6 @@ export function useCharacterView(): CharacterViewModel {
   const now = useCharacterClock({ ...motionBase, sentAt, arrival }, waitingDueAt)
   const latestReaction = useShownReaction(welcomeHead, now)
   const { expression, pinnedSpeech, pinned } = viewedSpeechOf({
-    turns,
-    activeTurnId,
-    newestTurnId,
     speechExpression,
     latestReaction,
     viewed,

@@ -24,34 +24,30 @@ describe("expiredViewedSpeech", () => {
   const turns = turnSpeeches(records)
 
   function pinnedAt(turnId: number): ViewedSpeech {
-    return toggledViewedSpeech(LATEST_VIEWED_SPEECH, turnId, 0, pinAnchorOf(turns, "newest"))
+    return toggledViewedSpeech(LATEST_VIEWED_SPEECH, turnId, 0, pinAnchorOf(turns))
   }
 
   it("何も変わらなければ留めたまま", () => {
     const viewed = pinnedAt(1)
 
-    expect(expiredViewedSpeech(viewed, turns, "newest")).toBe(viewed)
+    expect(expiredViewedSpeech(viewed, turns)).toBe(viewed)
   })
 
   it("いちばん新しいやり取りにセリフか反応が届くと最新へ戻る", () => {
     const grown = turnSpeeches([...records, reactionRecord({ text: "反応" })])
 
-    expect(expiredViewedSpeech(pinnedAt(1), grown, "newest")).toBe(LATEST_VIEWED_SPEECH)
+    expect(expiredViewedSpeech(pinnedAt(1), grown)).toBe(LATEST_VIEWED_SPEECH)
   })
 
   it("過去のやり取りの行を留めていても、いちばん新しいやり取りに1件届けば最新へ戻る", () => {
     const grown = turnSpeeches([...records, speechRecord({ text: "2件目" })])
 
-    expect(expiredViewedSpeech(pinnedAt(0), grown, "newest")).toBe(LATEST_VIEWED_SPEECH)
+    expect(expiredViewedSpeech(pinnedAt(0), grown)).toBe(LATEST_VIEWED_SPEECH)
   })
 
   it("新しいやり取りが始まって番号が替わると最新へ戻る", () => {
     const next = turnSpeeches([...records, requestRecord({ text: "次の依頼", turnId: 2 })])
 
-    expect(expiredViewedSpeech(pinnedAt(0), next, "newest")).toBe(LATEST_VIEWED_SPEECH)
-  })
-
-  it("見ているやり取りが替わると最新へ戻る", () => {
-    expect(expiredViewedSpeech(pinnedAt(0), turns, 0)).toBe(LATEST_VIEWED_SPEECH)
+    expect(expiredViewedSpeech(pinnedAt(0), next)).toBe(LATEST_VIEWED_SPEECH)
   })
 })

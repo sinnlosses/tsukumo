@@ -1,6 +1,10 @@
 import { beforeEach, describe, expect, it } from "vitest"
 
 import { useAwaySeam } from "../../../../../../src/browser/components/page/conversation/stores/away-seam.ts"
+import {
+  travelToNewest,
+  travelToTurn,
+} from "../../../../../../src/browser/components/page/conversation/stores/turn-travel.ts"
 
 const HIDDEN = {
   generation: 1,
@@ -41,6 +45,18 @@ describe("useAwaySeam", () => {
     useAwaySeam.getState().markVisible(HIDDEN.hiddenAt + 60_000, 2)
     useAwaySeam.getState().markHidden({ ...HIDDEN, hiddenAt: HIDDEN.hiddenAt + 90_000 })
 
+    expect(useAwaySeam.getState().away).toBeUndefined()
+  })
+
+  it("別のやり取りへ移ると外し、同じやり取りへの移動と下端への移動では外さない", () => {
+    useAwaySeam.getState().markHidden(HIDDEN)
+    useAwaySeam.getState().markVisible(HIDDEN.hiddenAt + 60_000, 2)
+
+    travelToTurn(HIDDEN.turnId, { folded: "open", focus: "stay" })
+    travelToNewest()
+    expect(useAwaySeam.getState().away).toBeDefined()
+
+    travelToTurn(HIDDEN.turnId - 1, { folded: "open", focus: "stay" })
     expect(useAwaySeam.getState().away).toBeUndefined()
   })
 

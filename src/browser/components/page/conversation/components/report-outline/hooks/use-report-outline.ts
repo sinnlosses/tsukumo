@@ -1,5 +1,5 @@
 // `<ReportOutline>` のロジック。
-// 上の段に集計期間の中のやり取りを並べ、見ているやり取りの行の下に、そのレポートに描かれた見出し（`##` と `###`）を DOM から拾って並べる。
+// 上の段に集計期間の中のやり取りを並べ、読んでいるやり取りの行の下に、そのレポートに描かれた見出し（`##` と `###`）を DOM から拾って並べる。
 //
 // 見出しの出どころを Markdown の文字ではなく描いた DOM にするのは、押したときに転がす先と、いま読んでいる見出しを決める位置が、どちらも DOM の要素そのものだから。
 // 畳んだ `<details>` の中の見出しはスクロールしても見えないので拾わない。
@@ -17,11 +17,13 @@ import {
   type ReportOutlineEntry,
 } from "../../../../../../stores/reading-section.ts"
 import { subscribeScrollFrame } from "../../../../../../utils/scroll-frame.ts"
+import { scrollerOf } from "../../../../../../utils/scroller.ts"
 import { MAIN_VIEW_ATTRIBUTE } from "../../../domain/main-view-focus.ts"
 import { outlineReportHeadOf } from "../../../domain/outline-report-head.ts"
 import { isReportTitleHeading } from "../../../domain/outline-report-row.ts"
 import { readableOutlineItems, type OutlineItem } from "../../../domain/report-heading.ts"
 import { turnElementOf } from "../../../domain/turn-mark.ts"
+import { chooseReadingTurn } from "../../../stores/reading-turn.ts"
 import type { ReportOutlineTurnEntry } from "../../hooks/use-report-outline-turn-list.ts"
 import {
   activeLineOf,
@@ -35,13 +37,15 @@ import { isScrolledToEnd, readHeadingIndexOf } from "../domain/reading-section.t
 export type ReportOutlineProps = {
   /** 集計期間の中のやり取り。古い順（末尾が最新）。 */
   readonly turns: readonly ReportOutlineTurnEntry[]
-  readonly activeTurnId: number
+  readonly readingTurnId: number
+  /** 読んでいるやり取りが畳んであるあいだは、レポートの行も見出しの行も出さない。 */
+  readonly folded: boolean
   readonly onSelectTurn: (turnId: number) => void
 }
 
 /** 上の段の1行ぶん。 */
 export type ReportOutlineTurnRow = ReportOutlineTurnEntry & {
-  /** 見ているやり取りか。この行の下にだけ見出しの行を出す。 */
+  /** 読んでいるやり取りか。この行の下にだけ見出しの行を出す。 */
   readonly isActive: boolean
 }
 
@@ -55,7 +59,7 @@ export type ReportOutlineRow = ReportOutlineEntry & {
   readonly inActiveSection: boolean
 }
 
-/** 見ているやり取りの行の下、見出しの行の上に出すレポートの行。 */
+/** 読んでいるやり取りの行の下、見出しの行の上に出すレポートの行。 */
 export type ReportOutlineReportRow =
   | { readonly kind: "none" }
   | {
@@ -72,7 +76,7 @@ export type ReportOutlineModel = {
   readonly onSelectTurn: (turnId: number) => void
   readonly reportRow: ReportOutlineReportRow
   readonly onSelectReport: () => void
-  /** 見ているやり取りの見出しの行。 */
+  /** 読んでいるやり取りの見出しの行。 */
   readonly rows: readonly ReportOutlineRow[]
   /** 見出しを探す本文の器。呼ぶ側が結ばなければ、画面にあるメインビューの根へ結ぶ。 */
   readonly contentRef: RefObject<HTMLDivElement | null>
@@ -97,9 +101,9 @@ export function useReportOutline(props: ReportOutlineProps): ReportOutlineModel 
   const navRef = useRef<HTMLElement>(null)
   const listRef = useRef<HTMLDivElement>(null)
   const itemsRef = useRef<readonly OutlineItem[]>([])
-  const readHeadingsRef = useRef<(turnId: number, headedIds: readonly number[]) => void>(
-    () => undefined,
-  )
+  const readHeadingsRef = useRef<(read: HeadingRead) => void>(() => undefined)
+  /** 見出しを最後に読んだやり取り。購読の中から引く。 */
+  const headedTurnRef = useRef(props.readingTurnId)
   const pinnedRef = useRef<{ readonly index: number; readonly top: number } | undefined>(undefined)
 
   const entries = useReadingSection((state) => state.headings)
@@ -129,18 +133,26 @@ export function useReportOutline(props: ReportOutlineProps): ReportOutlineModel 
     }
   }, [])
 
-  // 見ているやり取りの節の欄の ID は、描き直しで配列の identity が変わるので、字の鍵で変わったことだけ拾う。
+  // 読んでいるやり取りの節の欄の ID は、描き直しで配列の identity が変わるので、字の鍵で変わったことだけ拾う。
   // 購読の effect より先に宣言し、最初の読み取りが ID を持った状態で走るようにする。
-  const activeTurnId = props.activeTurnId
+  const { readingTurnId, folded } = props
   const headedKey = (
-    props.turns.find((turn) => turn.id === activeTurnId)?.headedSectionIds ?? []
+    props.turns.find((turn) => turn.id === readingTurnId)?.headedSectionIds ?? []
   ).join(",")
   const readLatestHeadings = useEffectEvent((): void => {
-    readHeadingsRef.current(activeTurnId, headedIdsOf(headedKey))
+    readHeadingsRef.current({
+      turnId: readingTurnId,
+      folded,
+      headedIds: headedIdsOf(headedKey),
+    })
   })
   useBeforePaintSync(() => {
-    readHeadingsRef.current(activeTurnId, headedIdsOf(headedKey))
-  }, [activeTurnId, headedKey])
+    readHeadingsRef.current({
+      turnId: readingTurnId,
+      folded,
+      headedIds: headedIdsOf(headedKey),
+    })
+  }, [readingTurnId, folded, headedKey])
 
   // 本文の DOM（React の外）を購読する。
   // 本文は書き上げる演出や畳みの開閉で React を通らずに変わるので、描き直しの合図では拾えない。
@@ -223,10 +235,12 @@ export function useReportOutline(props: ReportOutlineProps): ReportOutlineModel 
       }
     }
 
-    function readHeadings(turnId: number, headedIds: readonly number[]): void {
-      const turn = turnElementOf(content, turnId)
-      // 演出がまだ出していない節は並べない。
-      const items = turn === undefined ? [] : readableOutlineItems(turn, headedIds)
+    function readHeadings(read: HeadingRead): void {
+      headedTurnRef.current = read.turnId
+      const turn = turnElementOf(content, read.turnId)
+      // 演出がまだ出していない節と、畳んだやり取りの中身は並べない。
+      const items =
+        turn === undefined || read.folded ? [] : readableOutlineItems(turn, read.headedIds)
       itemsRef.current = items
       showHeadings(
         items.map((item): ReportOutlineEntry => ({ level: item.level, text: item.text })),
@@ -279,12 +293,19 @@ export function useReportOutline(props: ReportOutlineProps): ReportOutlineModel 
         return
       }
       heading.scrollIntoView({ block: "start" })
+      // 利用者のスクロールとみなされないように、読んでいるやり取りを今の位置で置き直す。
+      // 末尾の近くでは頭が線に届かず、置き直さないと印が別のやり取りへ移る。
+      if (contentRef.current !== null) {
+        chooseReadingTurn(headedTurnRef.current, scrollerOf(contentRef.current).scrollTop)
+      }
       pinnedRef.current = { index, top: topOf(heading) }
     }),
   )
 
-  const activeReport =
-    props.turns.find((turn) => turn.id === activeTurnId)?.report ?? ({ kind: "none" } as const)
+  const noReport = { kind: "none" } as const
+  const activeReport = folded
+    ? noReport
+    : (props.turns.find((turn) => turn.id === readingTurnId)?.report ?? noReport)
 
   // 題が先頭の見出しと同じ字なら、レポートの行がその見出しの行を兼ねる。
   const firstHeading = entries[0]
@@ -296,13 +317,14 @@ export function useReportOutline(props: ReportOutlineProps): ReportOutlineModel 
 
   function selectReport(): void {
     const content = contentRef.current
-    const turn = content === null ? undefined : turnElementOf(content, activeTurnId)
+    const turn = content === null ? undefined : turnElementOf(content, readingTurnId)
     if (turn === undefined || activeReport.kind === "none") {
       return
     }
     outlineReportHeadOf(turn, activeReport.label === "final").scrollIntoView({
       block: "start",
     })
+    chooseReadingTurn(readingTurnId, scrollerOf(turn).scrollTop)
     pinnedRef.current = undefined
     readAt(0, false)
   }
@@ -319,8 +341,8 @@ export function useReportOutline(props: ReportOutlineProps): ReportOutlineModel 
     [clear],
   )
 
-  // 見ているやり取りの行を、列の中の転がり（DOM）で見える位置へ寄せる。
-  // 開いたときと、見ているやり取りが替わったとき・やり取りが増えたときに寄せる。
+  // 読んでいるやり取りの行を、列の中の転がり（DOM）で見える位置へ寄せる。
+  // 開いたときと、読んでいるやり取りが替わったとき・やり取りが増えたときに寄せる。
   // `scrollIntoView` は転がる祖先まで動かすので、一覧の `scrollTop` だけを動かす。
   const turnCount = props.turns.length
   useBeforePaintSync(() => {
@@ -328,12 +350,14 @@ export function useReportOutline(props: ReportOutlineProps): ReportOutlineModel 
     if (list === null || turnCount < 1 || collapsed) {
       return
     }
-    const row = list.querySelector<HTMLElement>(`[${TURN_ROW_ATTRIBUTE}="${String(activeTurnId)}"]`)
+    const row = list.querySelector<HTMLElement>(
+      `[${TURN_ROW_ATTRIBUTE}="${String(readingTurnId)}"]`,
+    )
     if (row === null) {
       return
     }
     scrollRowIntoView(list, row)
-  }, [activeTurnId, turnCount, collapsed])
+  }, [readingTurnId, turnCount, collapsed])
 
   function focusRow(step: 1 | -1): void {
     const rows = [...(listRef.current?.querySelectorAll<HTMLButtonElement>("button") ?? [])]
@@ -345,7 +369,7 @@ export function useReportOutline(props: ReportOutlineProps): ReportOutlineModel 
   return {
     turnRows: props.turns.map((turn) => ({
       ...turn,
-      isActive: turn.id === activeTurnId,
+      isActive: turn.id === readingTurnId,
     })),
     onSelectTurn: props.onSelectTurn,
     reportRow:
@@ -374,6 +398,12 @@ export function useReportOutline(props: ReportOutlineProps): ReportOutlineModel 
       commitPanel((current) => ({ ...current, collapse: collapsed ? "open" : "collapsed" }))
     },
   }
+}
+
+type HeadingRead = {
+  readonly turnId: number
+  readonly folded: boolean
+  readonly headedIds: readonly number[]
 }
 
 function headedIdsOf(headedKey: string): readonly number[] {

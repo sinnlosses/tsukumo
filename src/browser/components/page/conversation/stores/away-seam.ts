@@ -1,6 +1,6 @@
 // 離れていたあいだの記録。ページが隠れた時点の最新のやり取りの流れの行の数と時刻を覚え、表に戻ったときに「離れていた」記録へ移す。
 // タブのメモリだけに持つ（`localStorage` にもサーバにも書かない。開き直したあとは線を出さない）。
-// 読み込み時に `visibilitychange` の購読を1回だけ始める。
+// 読み込み時に `visibilitychange` と `useTurnTravel`（別のやり取りへの移動で線を外す）の購読を1回だけ始める。
 
 import { create } from "zustand"
 
@@ -10,6 +10,7 @@ import { conversationStreamRowCountOf, mainViewTurnsOf } from "../../../../store
 import { useSession } from "../../../../stores/session.ts"
 import { nowEpochMilliseconds } from "../../../../utils/clock.ts"
 import { awayLongEnough, type Away } from "../domain/away-seam.ts"
+import { useTurnTravel } from "./turn-travel.ts"
 
 type Hidden = {
   readonly generation: number
@@ -27,7 +28,7 @@ type AwaySeamState = {
 type AwaySeamActions = {
   readonly markHidden: (hidden: Hidden) => void
   readonly markVisible: (now: number, visibleDoneSegments: number) => void
-  /** 依頼か補足を送ったとき・別のやり取りを選んだときに、線を外す。 */
+  /** 依頼か補足を送ったとき・別のやり取りへ移ったときに、線を外す。 */
   readonly dismiss: () => void
 }
 
@@ -80,6 +81,14 @@ function hideNow(now: number): void {
     hiddenAt: now,
   })
 }
+
+// スクロールと、同じやり取りへの移動・下端の口では外さない。
+useTurnTravel.subscribe(({ travel }) => {
+  const { away, dismiss } = useAwaySeam.getState()
+  if (away !== undefined && travel.kind === "turn" && travel.turnId !== away.turnId) {
+    dismiss()
+  }
+})
 
 document.addEventListener("visibilitychange", () => {
   if (document.hidden) {

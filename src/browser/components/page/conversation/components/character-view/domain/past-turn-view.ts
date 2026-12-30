@@ -1,10 +1,9 @@
 // 立ち絵が見せる表情を選ぶ。
-// 過去のターンのタブを選んでいる間は、そのターンの最後のセリフの表情に戻す。
-// 留めた行があれば、その行の表情を当てる。
+// 留めた行があれば、その行の表情を当てる。無ければ最新のやり取りの表情。
 
 import type { Expression } from "../../../../../../../shared/character-pack/expression.ts"
 import type { ShownReaction } from "../../../../../../../shared/session/shown-reaction.ts"
-import type { Speech, TurnSpeech } from "../../../../../../../shared/session/turn-speech.ts"
+import type { Speech } from "../../../../../../../shared/session/turn-speech.ts"
 import {
   pinnedSpeechOf,
   resolvePinnedSpeech,
@@ -12,13 +11,7 @@ import {
   type ViewedSpeech,
 } from "../../../domain/pinned-speech.ts"
 
-/** そのターンにセリフが1件も無かったときに当てる表情（`INITIAL_SESSION_STATE` と同じ既定）。 */
-const DEFAULT_PAST_TURN_EXPRESSION = "default"
-
 export type ViewedSpeechInput = {
-  readonly turns: readonly TurnSpeech[]
-  readonly activeTurnId?: number
-  readonly newestTurnId?: number
   readonly speechExpression: Expression
   readonly latestReaction: ShownReaction
   readonly viewed: ViewedSpeech
@@ -34,36 +27,15 @@ export type ViewedSpeechResult = {
 }
 
 export function viewedSpeechOf(input: ViewedSpeechInput): ViewedSpeechResult {
-  const { turns, activeTurnId, newestTurnId, speechExpression, latestReaction, viewed } = input
-  const pastTurn =
-    activeTurnId === undefined || newestTurnId === undefined
-      ? undefined
-      : pastTurnSpeech(turns, activeTurnId, newestTurnId)
-  // 過去のターンでは、記録に残った表情（そのターンの最後のセリフのもの）をそのまま当てる。
+  const { speechExpression, latestReaction, viewed } = input
   const currentExpression =
     latestReaction.kind === "shown" ? latestReaction.line.expression : speechExpression
-  const fallbackExpression =
-    pastTurn === undefined
-      ? currentExpression
-      : (pastTurn.expression ?? DEFAULT_PAST_TURN_EXPRESSION)
   const pinnedSpeech = resolvePinnedSpeech(viewed, input.speechesOfTurn)
   // 失効した印を古い行に残すと、表情（最新に戻る）と印の位置が食い違う。
   const pinned = pinnedSpeech === undefined ? undefined : pinnedSpeechOf(viewed)
   return {
-    expression: pinnedSpeech?.expression ?? fallbackExpression,
+    expression: pinnedSpeech?.expression ?? currentExpression,
     pinnedSpeech,
     pinned,
   }
-}
-
-/** 過去のターンを見ているときだけ、そのターンのセリフ（出し始めた反応を含む）と表情を返す（今回を見ていれば undefined）。 */
-function pastTurnSpeech(
-  turns: readonly TurnSpeech[],
-  activeTurnId: number,
-  newestTurnId: number,
-): TurnSpeech | undefined {
-  if (activeTurnId === newestTurnId) {
-    return undefined
-  }
-  return turns.find((turn) => turn.id === activeTurnId)
 }

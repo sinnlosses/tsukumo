@@ -11,11 +11,8 @@ import styles from "./main-view.module.css"
 import { NowLine } from "./now-line.tsx"
 import { Turn } from "./turn.tsx"
 
-/**
- * 並びの中の位置。最新のやり取りにだけ従うものは `newest` が持つ。
- * `followed` は立ち絵が従うやり取りか。真にするのは画面に1件まで。
- */
-export type TurnPlace = { readonly followed: boolean } & (
+/** 並びの中の位置。最新のやり取りにだけ従うものは `newest` が持つ。 */
+export type TurnPlace =
   | {
       readonly kind: "newest"
       /** 働くあいだの中身から入れ替えたばかりのレポートか。 */
@@ -26,7 +23,6 @@ export type TurnPlace = { readonly followed: boolean } & (
       readonly working: boolean
     }
   | { readonly kind: "past" }
-)
 
 export function TurnCardBody(props: {
   readonly turn: MainViewTurn
@@ -45,17 +41,10 @@ export function TurnCardBody(props: {
             newest
             freshReport={place.freshReport}
             voice={place.voice}
-            followed={place.followed}
             requestInRow={requestInRow}
           />
         ) : (
-          <Turn
-            turn={turn}
-            newest={false}
-            freshReport={false}
-            followed={place.followed}
-            requestInRow={requestInRow}
-          />
+          <Turn turn={turn} newest={false} freshReport={false} requestInRow={requestInRow} />
         )}
       </MarkerScopeContext>
       {/* 草稿が出たらいまの行を外す。確定で消える行を草稿のあいだも置くと、確定で紙が行の高さだけ跳ねる。 */}

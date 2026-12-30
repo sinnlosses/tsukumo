@@ -87,7 +87,7 @@ describe("セリフが届いた瞬間の吹き出しの出方", () => {
     expect(arrivals()).toEqual([])
   })
 
-  it("届いた直後に過去のやり取りを選ぶと、過去の行には付かない", () => {
+  it("過去のやり取りを選んでいても、出方は最新の行に付き、過去の行には付かない", () => {
     const old = [
       requestRecord({ text: "古い依頼", turnId: 0 }),
       speechRecord({ text: "古いセリフ" }),
@@ -107,7 +107,8 @@ describe("セリフが届いた瞬間の吹き出しの出方", () => {
       )
     })
 
-    expect(arrivals()).toEqual([])
+    expect(row("新しいセリフ").getAttribute("data-arrival")).toBe("swell")
+    expect(row("古いセリフ").hasAttribute("data-arrival")).toBe(false)
   })
 
   it("最終レポートのあるやり取りで声が届いたあと経過の畳みを開いても、畳みの中の行には付かない", () => {

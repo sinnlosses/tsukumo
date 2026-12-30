@@ -15,6 +15,7 @@
 | `SessionState`                                                         | `browser/stores/session.ts` の zustand の store `useSession`（`applySessionEvent` で `events` を畳み、`hello` で置き換える）。部品はセレクタで**自分が読む値だけ**を購読する                                                                                                                                                                                           |
 | 接続中 / 切断中、プロトコルの版違い                                    | 同じ store に相乗りさせる（`SessionState` には入れない）。接続は `<Root>` が `useSessionConnection()` で張る                                                                                                                                                                                                                                                           |
 | 選んでいるターン（`turnId`）                                           | `location.hash` の `turn`（`#?turn=3`。最新を選んでいるあいだは書かない）。`browser/stores/turn-selection.ts` の `useTurnSelection()` が hash と姿から導く（自分では状態を持たない）                                                                                                                                                                                   |
+| 読んでいるやり取り                                                     | `components/page/conversation/stores/reading-turn.ts` の zustand の store。位置から決めて書くのは `usePaperPosition` で、読むのは `useReadingTurn()`                                                                                                                                                                                                                   |
 | 入力欄の下書き                                                         | `browser/components/page/conversation/stores/composer-draft.ts` の zustand の store（**失敗の表示の「同じ依頼を入れ直す」も末尾へ足す**ので `<Composer>` のローカル状態にしない）                                                                                                                                                                                      |
 | 前後の部品（両側が画像）の見せ方（並べる・切り替え・重ねる）           | `CompareSwap` のローカル状態。`localStorage` に**選び方だけ**保存（`renderer/compare-view.ts`。読めない値は並べる）                                                                                                                                                                                                                                                    |
 | 紙の見せ方（並べる・後だけ・前だけ。`before-after` の対の全部が読む）  | `A2uiReport` のローカル状態（`PairViewContext`）。保存しない（読み込み直すと並べる）                                                                                                                                                                                                                                                                                   |
@@ -109,7 +110,7 @@ react-markdown
 - **セリフが届いた瞬間に、表情に合った立ち絵の1回の動きと吹き出しの出方を掛ける**（対応は `SPEECH_ARRIVALS`）。
   掛けるのは、画面が開いているあいだに、いちばん新しいやり取りの声（流れのセリフ・反応の行・定位置の声）が1件増えたときだけ。
   数えは `useSpeechArrival` が `useSession` の購読で持ち、迎えの挨拶は出した時点で1件に数える。
-  復元・過去のやり取りを選んだとき・畳みを開いたとき・開いた直後・雑談・動きを減らす設定では掛けない。
+  復元・畳みを開いたとき・開いた直後・雑談・動きを減らす設定では掛けない。
   吹き出しの出方は従っているセリフ1件に `data-arrival` で渡す。
 
   | 表情               | 立ち絵の動き           | 吹き出しの出方       |

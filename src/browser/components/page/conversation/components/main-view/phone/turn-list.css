@@ -17,6 +17,11 @@
   border-radius: var(--radius-lg);
   color: var(--ink-soft);
 }
+/* 読んでいるやり取りの行。作業中の行でもあるときは、後ろに置いた下の地が勝つ。 */
+.turn-list-row[aria-current="true"] {
+  background: var(--surface-raised);
+  color: var(--ink);
+}
 .turn-list-row[data-state="working"] {
   background: var(--surface-accent);
   color: var(--ink);
@@ -50,6 +55,7 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+.turn-list-row[aria-current="true"] .turn-list-title,
 .turn-list-row[data-state="working"] .turn-list-title {
   font-weight: 600;
 }

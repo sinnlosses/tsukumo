@@ -4,23 +4,20 @@
 // 過去のやり取りは記録から不変に導けるので、番号が指す先がずれることが無い。
 // 違うやり取りを留めているあいだは、表情だけがそのセリフに合わせて変わる。
 //
-// 解ける条件は、いちばん新しいやり取りのセリフ（反応を含む）の件数か番号が留めた時点から変わったとき（`expiredViewedSpeech`）と、見ているやり取り（hash の `turn`）が替わったとき。
-// どのやり取りの行を留めていても同じ規則で解く。
+// 記録で解ける条件は、いちばん新しいやり取りのセリフ（反応を含む）の件数か番号が留めた時点から変わったとき（`expiredViewedSpeech`）。
+// 移動と畳みで解くのは `useViewedSpeech`。どのやり取りの行を留めていても同じ規則で解く。
 
 import type { Speech, TurnSpeech } from "../../../../../shared/session/turn-speech.ts"
-import type { ViewedTurn } from "../../../../stores/location-hash.ts"
 
 /** 留めている行（やり取りの番号と、そのやり取りの並びの中の位置）。 */
 export type PinnedSpeech = { readonly turnId: number; readonly index: number }
 
-/** 留めた時点の「いちばん新しいやり取り」と、見ていたやり取り（失効の判定に使う）。 */
+/** 留めた時点の「いちばん新しいやり取り」（失効の判定に使う）。 */
 export type PinAnchor = {
   /** いちばん新しいやり取りの番号。やり取りが無ければ無い。 */
   readonly newestTurnId?: number
   /** いちばん新しいやり取りのセリフ（反応を含む）の件数。 */
   readonly newestSpeechCount: number
-  /** 留めたときに hash が指していたやり取り。 */
-  readonly viewedTurn: ViewedTurn
 }
 
 /** 立ち絵がいま従っているセリフの状態。既定は「最新」（何も押していない）。 */
@@ -60,30 +57,24 @@ export function resolvePinnedSpeech(
 }
 
 /** いまの記録の並びから、留めるときに記録する {@link PinAnchor} を作る。 */
-export function pinAnchorOf(turns: readonly TurnSpeech[], viewedTurn: ViewedTurn): PinAnchor {
+export function pinAnchorOf(turns: readonly TurnSpeech[]): PinAnchor {
   const newest = turns.at(-1)
   return {
     newestTurnId: newest?.id,
     newestSpeechCount: newest?.speeches.length ?? 0,
-    viewedTurn,
   }
 }
 
-/**
- * 留めた状態の失効。いちばん新しいやり取りの番号か件数、または見ているやり取りが留めた時点と違えば「最新」を返し、そうでなければ受けた状態をそのまま返す。
- */
+/** 留めた状態の失効。いちばん新しいやり取りの番号か件数が留めた時点と違えば「最新」を返し、そうでなければ受けた状態をそのまま返す。 */
 export function expiredViewedSpeech(
   viewed: ViewedSpeech,
   turns: readonly TurnSpeech[],
-  viewedTurn: ViewedTurn,
 ): ViewedSpeech {
   if (viewed.kind === "latest") {
     return viewed
   }
-  const now = pinAnchorOf(turns, viewedTurn)
+  const now = pinAnchorOf(turns)
   const unchanged =
-    now.newestTurnId === viewed.newestTurnId &&
-    now.newestSpeechCount === viewed.newestSpeechCount &&
-    now.viewedTurn === viewed.viewedTurn
+    now.newestTurnId === viewed.newestTurnId && now.newestSpeechCount === viewed.newestSpeechCount
   return unchanged ? viewed : LATEST_VIEWED_SPEECH
 }

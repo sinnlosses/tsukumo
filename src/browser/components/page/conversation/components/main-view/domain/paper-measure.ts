@@ -1,8 +1,30 @@
 // メインビューの位置を決めるために、描いた面の寸法と行の番号を DOM から読む。
 
 import { scrollerOf } from "../../../../../../utils/scroller.ts"
-import { TURN_ATTRIBUTE } from "../../../domain/turn-mark.ts"
+import { TURN_ATTRIBUTE, turnElementOf } from "../../../domain/turn-mark.ts"
+import type { PaperStage } from "./position-move.ts"
+import type { ReaderPlace } from "./reader-place.ts"
 import type { ReadingBand } from "./reading-anchor.ts"
+import { readingTurnIdOf } from "./reading-turn.ts"
+
+export function readingTurnIn(
+  root: HTMLElement,
+  input: {
+    readonly chosenTurnId?: number
+    readonly stage: PaperStage
+    readonly reader: ReaderPlace["kind"]
+  },
+): { readonly turnId: number; readonly folded: boolean } | undefined {
+  const turns = [...root.querySelectorAll<HTMLElement>(`[${TURN_ATTRIBUTE}]`)].map((element) => ({
+    turnId: Number(element.getAttribute(TURN_ATTRIBUTE)),
+    headGapPx: headGapOf(root, element),
+  }))
+  const turnId = readingTurnIdOf({ ...input, turns })
+  return turnId === undefined
+    ? undefined
+    : { turnId, folded: turnElementOf(root, turnId)?.dataset["turnForm"] === "folded" }
+}
+
 /** ほかの画面を出しているあいだ、面は大きさを持たない。 */
 export function isHiddenPaper(root: HTMLElement): boolean {
   return scrollerOf(root).clientHeight === 0

@@ -61,12 +61,11 @@ function AllTurnBodies(): ReactElement {
               turn === turns.at(-1)
                 ? {
                     kind: "newest",
-                    followed: true,
                     freshReport: false,
                     voice: NO_VOICE_SLOT,
                     working: false,
                   }
-                : { kind: "past", followed: false }
+                : { kind: "past" }
             }
             requestInRow={false}
           />

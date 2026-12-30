@@ -16,12 +16,13 @@ afterEach(() => {
 /** 列は左の列、本文はメインビューに置くので、本文の器を `contentRef` で結んだ兄弟として描く。 */
 function Outline(props: {
   readonly turns: ReportOutlineProps["turns"]
-  readonly activeTurnId: number
+  readonly readingTurnId: number
   readonly children: ReactNode
 }): ReactElement {
   const { contentRef, ...model } = useReportOutline({
     turns: props.turns,
-    activeTurnId: props.activeTurnId,
+    readingTurnId: props.readingTurnId,
+    folded: false,
     onSelectTurn: () => undefined,
   })
   return (
@@ -62,7 +63,7 @@ describe("やり取りの列のやり取りの行", () => {
             report: { kind: "none" },
           },
         ]}
-        activeTurnId={1}
+        readingTurnId={1}
       >
         <p>架空の本文</p>
       </Outline>,

@@ -36,10 +36,10 @@ export function headingStepOf(event: TurnStepKeyEvent): TurnStep | undefined {
 /** `turnIds` は古い順。端では `undefined`。 */
 export function neighborTurnId(
   turnIds: readonly number[],
-  activeTurnId: number,
+  readingTurnId: number,
   step: TurnStep,
 ): number | undefined {
-  const index = turnIds.indexOf(activeTurnId)
+  const index = turnIds.indexOf(readingTurnId)
   if (index < 0) {
     return undefined
   }

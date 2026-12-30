@@ -2,7 +2,16 @@ import { act } from "@testing-library/react"
 import { afterEach, beforeEach, describe, expect, it } from "vitest"
 
 import { LATEST_VIEWED_SPEECH } from "../../../../../../src/browser/components/page/conversation/domain/pinned-speech.ts"
+import { useFoldedTurns } from "../../../../../../src/browser/components/page/conversation/stores/folded-turn.ts"
+import { useOpenedTurns } from "../../../../../../src/browser/components/page/conversation/stores/opened-turn.ts"
+import {
+  followNewestTurn,
+  travelToNewest,
+  travelToTurn,
+} from "../../../../../../src/browser/components/page/conversation/stores/turn-travel.ts"
 import { useViewedSpeech } from "../../../../../../src/browser/components/page/conversation/stores/viewed-speech.ts"
+import { useInquiryJump } from "../../../../../../src/browser/stores/inquiry-jump.ts"
+import { useSession } from "../../../../../../src/browser/stores/session.ts"
 import type { SessionRecord } from "../../../../../../src/shared/session/session-record.ts"
 import {
   reactionRecord,
@@ -55,28 +64,40 @@ describe("useViewedSpeech", () => {
     expect(useViewedSpeech.getState().viewed).toBe(LATEST_VIEWED_SPEECH)
   })
 
-  it("見ているやり取りが替わる hashchange で最新へ戻り、元へ戻しても留まっていない", async () => {
+  it("やり取りへの移動と下端への移動で解ける", () => {
     act(() => useViewedSpeech.getState().toggle(0, 0))
-
-    await changeHash("#?turn=0")
+    act(() => travelToTurn(0, { folded: "open", focus: "stay" }))
     expect(useViewedSpeech.getState().viewed).toBe(LATEST_VIEWED_SPEECH)
 
-    await changeHash("")
+    act(() => useViewedSpeech.getState().toggle(0, 0))
+    act(() => travelToNewest())
     expect(useViewedSpeech.getState().viewed).toBe(LATEST_VIEWED_SPEECH)
   })
 
-  it("画面だけが替わる hash では解けない", async () => {
+  it("お伺いまで送ると解ける", () => {
     act(() => useViewedSpeech.getState().toggle(0, 0))
 
-    await changeHash("#character")
+    act(() => useInquiryJump.getState().requestJump({ focus: false }))
+
+    expect(useViewedSpeech.getState().viewed).toBe(LATEST_VIEWED_SPEECH)
+  })
+
+  it("留めた行のやり取りが畳まれると解け、ほかのやり取りの開閉では解けない", () => {
+    const { generation } = useSession.getState()
+    act(() => useViewedSpeech.getState().toggle(0, 0))
+
+    act(() => useOpenedTurns.getState().toggle(generation, 1))
+    expect(pinnedTurnIndex()).toEqual([0, 0])
+
+    act(() => useFoldedTurns.getState().fold(generation, [0]))
+    expect(useViewedSpeech.getState().viewed).toBe(LATEST_VIEWED_SPEECH)
+  })
+
+  it("hash の `turn` が替わるだけでは解けない", () => {
+    act(() => useViewedSpeech.getState().toggle(0, 0))
+
+    act(() => followNewestTurn())
 
     expect(pinnedTurnIndex()).toEqual([0, 0])
   })
 })
-
-function changeHash(hash: string): Promise<void> {
-  return act(async () => {
-    window.location.hash = hash
-    await new Promise((resolve) => setTimeout(resolve, 0))
-  })
-}

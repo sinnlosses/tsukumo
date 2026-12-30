@@ -75,8 +75,6 @@ type TurnProps = {
    * 渡さないやり取りは声の器へ何も描かず、セリフを全部流れに置く。
    */
   readonly voice?: VoiceSlot
-  /** 立ち絵がこのやり取りの直近のセリフに従うか（尾を付けるのは画面に1件だけ）。省けば最新のやり取りだけが従う。 */
-  readonly followed?: boolean
   /** 閉じる行が依頼を全部見せているか。流れには出さない。 */
   readonly requestInRow?: boolean
 }
@@ -125,7 +123,7 @@ export function Turn(props: TurnProps): ReactElement {
   const arrivingBubble = useArrivingBubble()
   const presentations = streamPresentationOf(items, {
     live: props.newest && (moment === "work" || moment === "ask"),
-    follow: (props.followed ?? props.newest) && props.voice?.kind !== "voice",
+    follow: props.newest && props.voice?.kind !== "voice",
     pinned: pinnedPlaceOf(items, turn.id, viewed),
     ...(props.newest && arrivingBubble.kind === "arriving" && arrivingBubble.turnId === turn.id
       ? { arriving: { index: arrivingBubble.index, bubble: arrivingBubble.bubble } }

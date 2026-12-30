@@ -6,6 +6,7 @@ import {
   useReportOutline,
   type ReportOutlineProps,
 } from "../../../../../../../../src/browser/components/page/conversation/components/report-outline/hooks/use-report-outline.ts"
+import { useReadingTurnStore } from "../../../../../../../../src/browser/components/page/conversation/stores/reading-turn.ts"
 import { detailBlockClassName } from "../../../../../../../../src/browser/features/report/markdown.tsx"
 import {
   readingSectionOf,
@@ -26,7 +27,8 @@ const ONE_TURN = {
       report: { kind: "none" },
     },
   ],
-  activeTurnId: 0,
+  readingTurnId: 0,
+  folded: false,
   onSelectTurn: () => undefined,
 } as const satisfies ReportOutlineProps
 
@@ -312,6 +314,78 @@ describe("useReportOutline（経過の畳みのある札）", () => {
     await waitFor(() => {
       expect(outlineTexts()).toEqual(["最終の節A", "最終の小節", "最終の節B", "中間の節"])
     })
+  })
+})
+
+const TWO_TURNS = [ONE_TURN.turns[0], { ...ONE_TURN.turns[0], id: 1 }] as const
+
+function ReadingProbe(props: {
+  readonly readingTurnId: number
+  readonly folded: boolean
+}): ReactElement {
+  const { rows, contentRef, onSelect } = useReportOutline({
+    ...ONE_TURN,
+    turns: TWO_TURNS,
+    ...props,
+  })
+  const form = (turnId: number): string =>
+    turnId === props.readingTurnId && props.folded ? "folded" : "open"
+  return (
+    <div>
+      {rows.map((entry, index) => (
+        <button
+          // oxlint-disable-next-line react/no-array-index-key -- 位置で引く検査用の描画
+          key={index}
+          data-testid="reading-row"
+          onClick={() => {
+            onSelect(entry.headingIndex)
+          }}
+        >
+          {entry.text}
+        </button>
+      ))}
+      <div ref={contentRef}>
+        {TWO_TURNS.map(({ id }) => (
+          <div key={id} className={detailBlockClassName} data-turn={id} data-turn-form={form(id)}>
+            <h3>{`やり取り${String(id)}の節`}</h3>
+          </div>
+        ))}
+      </div>
+    </div>
+  )
+}
+
+function readingRowTexts(): readonly string[] {
+  return screen.queryAllByTestId("reading-row").map((node) => node.textContent)
+}
+
+describe("useReportOutline（読んでいるやり取り）", () => {
+  it("番号が替わると見出しが入れ替わり、別のやり取りの見出しは混ざらない", () => {
+    const { rerender } = render(<ReadingProbe readingTurnId={0} folded={false} />)
+    expect(readingRowTexts()).toEqual(["やり取り0の節"])
+
+    rerender(<ReadingProbe readingTurnId={1} folded={false} />)
+
+    expect(readingRowTexts()).toEqual(["やり取り1の節"])
+  })
+
+  it("畳んであるあいだは見出しの行を出さず、開くと出す", () => {
+    const { rerender } = render(<ReadingProbe readingTurnId={0} folded />)
+    expect(readingRowTexts()).toEqual([])
+
+    rerender(<ReadingProbe readingTurnId={0} folded={false} />)
+
+    expect(readingRowTexts()).toEqual(["やり取り0の節"])
+  })
+
+  it("見出しへ送ったら、同じやり取りを読んでいる1件に置き直す", () => {
+    stubScrollIntoView()
+    render(<ReadingProbe readingTurnId={1} folded={false} />)
+
+    fireEvent.click(screen.getByTestId("reading-row"))
+
+    expect(useReadingTurnStore.getState().chosen?.turnId).toBe(1)
+    useReadingTurnStore.setState({ chosen: undefined })
   })
 })
 

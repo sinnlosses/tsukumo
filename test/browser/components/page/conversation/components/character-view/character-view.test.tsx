@@ -10,25 +10,11 @@ import {
   WRITTEN_REACTIONS,
 } from "../../../../../../fixture/character-view.tsx"
 import { characterInfo, shownPortraits } from "../../../../../../fixture/character.ts"
-import {
-  reactionRecord,
-  requestRecord,
-  speechRecord,
-} from "../../../../../../fixture/session-record.ts"
+import { requestRecord, speechRecord } from "../../../../../../fixture/session-record.ts"
 
 const CHARACTER_WITH_THINKING: NonNullable<SessionState["character"]> = {
   ...FIXTURE_CHARACTER,
   ...shownPortraits({ default: "/character/default.png", thinking: "/character/thinking.png" }),
-}
-
-/** 迎えの挨拶が書けた姿。 */
-const WRITTEN_GREETING: SessionState["welcomeGreeting"] = {
-  kind: "written",
-  greeting: {
-    withCard: "架空の挨拶 {札}",
-    withoutCard: "架空の挨拶",
-    expression: "default",
-  },
 }
 
 afterEach(() => {
@@ -54,29 +40,6 @@ describe("CharacterView", () => {
     expect(document.querySelector(".portrait")).toBeNull()
   })
 
-  it("(3) セリフが1件も無い過去のターンでも壊れず、既定の表情になる", () => {
-    const records: readonly SessionRecord[] = [
-      requestRecord({ text: "1つ目の依頼" }),
-      requestRecord({ turnId: 1, text: "2つ目の依頼" }),
-      speechRecord({ text: "2つ目のセリフ" }),
-    ]
-
-    expect(() =>
-      renderCharacterView(
-        {
-          records,
-          speeches: [],
-          turn: { kind: "running", startedAt: 0 },
-          character: CHARACTER_WITH_THINKING,
-          welcomeGreeting: WRITTEN_GREETING,
-        },
-        0,
-      ),
-    ).not.toThrow()
-
-    expect(document.querySelector(".portrait")?.getAttribute("data-expression")).toBe("default")
-  })
-
   it("今のターンで反応を出しているあいだは、反応の行の表情になる", () => {
     renderCharacterView({
       records: [requestRecord({ text: "架空の依頼" })],
@@ -99,7 +62,7 @@ describe("CharacterView", () => {
     expect(document.querySelector(".portrait")?.getAttribute("data-expression")).toBe("thinking")
   })
 
-  it("過去のターンでは、そのターンの最後のセリフの表情になる", () => {
+  it("過去のやり取りを選んでいても、最新のセリフの表情のまま", () => {
     renderCharacterView(
       {
         records: TWO_TURN_RECORDS,
@@ -120,36 +83,7 @@ describe("CharacterView", () => {
       0,
     )
 
-    expect(document.querySelector(".portrait")?.getAttribute("data-expression")).toBe("flustered")
-    expect(document.querySelector(".portrait-image")?.getAttribute("src")).toBe(
-      "/character/flustered.png",
-    )
-  })
-
-  it("過去のターンが登録した反応で終わっていれば、その反応の表情になる", () => {
-    renderCharacterView(
-      {
-        records: [
-          requestRecord({ text: "1つ目の依頼" }),
-          speechRecord({ text: "1つ目のセリフ", expression: "default" }),
-          reactionRecord({ reaction: "failed", text: "架空の失敗の反応", expression: "sad" }),
-          requestRecord({ turnId: 1, text: "2つ目の依頼" }),
-          speechRecord({ text: "2つ目のセリフ" }),
-        ],
-        speeches: [speech("2つ目のセリフ")],
-        character: {
-          ...FIXTURE_CHARACTER,
-          expressions: [
-            { name: "default", role: "通常", label: "通常" },
-            { name: "sad", role: "悲しみ", label: "しょんぼり" },
-          ],
-          ...shownPortraits({ default: "/character/default.png", sad: "/character/sad.png" }),
-        },
-      },
-      0,
-    )
-
-    expect(document.querySelector(".portrait")?.getAttribute("data-expression")).toBe("sad")
+    expect(document.querySelector(".portrait")?.getAttribute("data-expression")).toBe("default")
   })
 })
 

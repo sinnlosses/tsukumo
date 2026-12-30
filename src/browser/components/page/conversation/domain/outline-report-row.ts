@@ -1,4 +1,4 @@
-// やり取りの列のレポートの行（見ているやり取りの行の下、節の行の上）に出すラベルと題。
+// やり取りの列のレポートの行（読んでいるやり取りの行の下、節の行の上）に出すラベルと題。
 
 import { clipWithEllipsis } from "../../../../../shared/utils/clip-text.ts"
 import type { MainViewTurn } from "../../../../domain/main-view/main-view-shape.ts"

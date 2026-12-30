@@ -10,6 +10,7 @@ import {
 } from "../../../../../../../../src/browser/components/page/conversation/components/main-view/hooks/use-paper-position.ts"
 import { useFoldedTurns } from "../../../../../../../../src/browser/components/page/conversation/stores/folded-turn.ts"
 import { useOpenedTurns } from "../../../../../../../../src/browser/components/page/conversation/stores/opened-turn.ts"
+import { useReadingTurnStore } from "../../../../../../../../src/browser/components/page/conversation/stores/reading-turn.ts"
 import {
   travelToNewest,
   travelToTurn,
@@ -38,6 +39,7 @@ afterEach(() => {
     unsubscribe()
   }
   unsubscribes = []
+  useReadingTurnStore.setState(useReadingTurnStore.getInitialState(), true)
   paper.remove()
   window.location.hash = ""
 })
@@ -701,5 +703,80 @@ describe("ほかの画面から戻ったとき", () => {
     view.show({ hidden: false })
 
     expect(paper.topOf(first)).toBe(0)
+  })
+})
+
+const reading = () => useReadingTurnStore.getState().reading
+
+describe("読んでいるやり取り", () => {
+  it("スクロールで、依頼の上端が線を越えた最後の1件へ移る", () => {
+    addTurn(0, [300])
+    addTurn(1, [300])
+    addTurn(2, [900])
+    open("resting")
+    expect(reading()?.turnId).toBe(2)
+
+    userScrollTo(400)
+    expect(reading()?.turnId).toBe(1)
+    userScrollTo(0)
+    expect(reading()?.turnId).toBe(0)
+  })
+
+  it("選んで移った1件は、次に自分でスクロールするまで保ち、自分の位置の補正では外さない", () => {
+    const first = addTurn(0, [900])
+    addTurn(1, [50])
+    const view = open("resting")
+    // 短い最新は線に届かないが、頭へ合わせた1件として持つ。
+    expect(reading()?.turnId).toBe(1)
+
+    view.show({ count: 2 }, () => first.firstElementChild?.prepend(paperRow(100)))
+    act(() => {
+      paper.deliverScroll()
+    })
+    expect(reading()?.turnId).toBe(1)
+
+    userScrollTo(400)
+    expect(reading()?.turnId).toBe(0)
+  })
+
+  it("作業中に下端を見ていれば最新で、上へ送ると位置に従う", () => {
+    addTurn(0, [600])
+    addTurn(1, [100])
+    const view = open("following")
+    view.show({ count: 2 }, () => paper.root.lastElementChild?.append(paperRow(100)))
+    act(() => {
+      paper.glideStep(1000)
+    })
+    expect(reading()?.turnId).toBe(1)
+
+    userScrollTo(0)
+    expect(reading()?.turnId).toBe(0)
+  })
+
+  it("同じやり取りを開くと、番号はそのままで形だけが替わる", () => {
+    const card = addCard(0, 900)
+    addTurn(1, [900])
+    const view = open("resting")
+    view.show({ forms: { 0: "folded" } })
+    act(() => {
+      travelToTurn(0, { folded: "keep", focus: "stay" })
+    })
+    expect(reading()).toEqual({ turnId: 0, folded: true })
+
+    toggle(view, 0)
+
+    expect(card.getAttribute("data-turn-form")).toBe("opened")
+    expect(reading()).toEqual({ turnId: 0, folded: false })
+  })
+
+  it("閉じる直前の姿を描いているあいだは、動かさない", () => {
+    addTurn(0, [600])
+    addTurn(1, [900])
+    const view = open("following")
+    view.show({ stage: "leaving" })
+
+    userScrollTo(0)
+
+    expect(reading()?.turnId).toBe(1)
   })
 })

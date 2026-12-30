@@ -4,6 +4,7 @@ import { afterEach, beforeAll, describe, expect, it, vi } from "vitest"
 import { useAwaySeam } from "../../../../../../../src/browser/components/page/conversation/stores/away-seam.ts"
 import { useInquiryCardVisibility } from "../../../../../../../src/browser/components/page/conversation/stores/inquiry-card-visibility.ts"
 import { useInquiryDraft } from "../../../../../../../src/browser/components/page/conversation/stores/inquiry-draft.ts"
+import { useReadingTurnStore } from "../../../../../../../src/browser/components/page/conversation/stores/reading-turn.ts"
 import { loadMarkdown } from "../../../../../../../src/browser/features/report/markdown.tsx"
 import { useInquiryJump } from "../../../../../../../src/browser/stores/inquiry-jump.ts"
 import type { SessionState } from "../../../../../../../src/shared/session/session-state.ts"
@@ -27,6 +28,7 @@ afterEach(() => {
   cleanup()
   // 組み立て中の答えはモジュール単位で残るので、次のテストへ持ち越さない。
   useInquiryDraft.setState(useInquiryDraft.getInitialState(), true)
+  useReadingTurnStore.setState({ reading: undefined, chosen: undefined })
   // 過去のターンを選ぶと hash に乗る（`useTurnSelection`）ので、次のテストへ持ち越さない。
   window.location.hash = ""
 })
@@ -76,6 +78,17 @@ describe("MainView（やり取りの移動）", () => {
     expect(title()).toBe("1つ目")
     stepTurn("]")
     expect(title()).toBe("2つ目")
+  })
+
+  it("[ は選んだやり取りではなく、読んでいるやり取りの隣へ移る", () => {
+    renderMainView(threeTurns())
+    act(() => {
+      useReadingTurnStore.setState({ reading: { turnId: 1, folded: false } })
+    })
+
+    stepTurn("[")
+
+    expect(window.location.hash).toContain("turn=0")
   })
 
   it("過去を見ているときに最新のやり取りの行を押すと、追従に戻る", () => {

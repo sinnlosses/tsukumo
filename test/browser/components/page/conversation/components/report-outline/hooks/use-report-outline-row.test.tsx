@@ -23,7 +23,8 @@ const TITLED_TURN = {
       report: { kind: "report", label: "final", title: "架空のレポートの題" },
     },
   ],
-  activeTurnId: 0,
+  readingTurnId: 0,
+  folded: false,
   onSelectTurn: () => undefined,
 } as const satisfies ReportOutlineProps
 
@@ -174,6 +175,12 @@ describe("useReportOutline（レポートの行）", () => {
     expect(reportRow.textContent).toBe("架空のレポートの題")
     expect(reportRow.dataset["label"]).toBe("final")
     expect(screen.getByTestId("heading-count").textContent).toBe("2")
+  })
+
+  it("畳んであるやり取りではレポートの行を出さない", () => {
+    render(<ReportRowProbe outline={{ ...TITLED_TURN, folded: true }} />)
+
+    expect(screen.queryByTestId("report-row")).toBeNull()
   })
 
   it("最初の見出しより上では読んでいる印がレポートの行に付き、見出しを通り過ぎると外れる", () => {

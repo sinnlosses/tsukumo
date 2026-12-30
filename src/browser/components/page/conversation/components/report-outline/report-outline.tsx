@@ -10,6 +10,7 @@ import { useMainViewTurns } from "../../../../../stores/main-view-turn.ts"
 import { useSession } from "../../../../../stores/session.ts"
 import { useTurnSelection } from "../../../../../stores/turn-selection.ts"
 import { useMainViewContent } from "../../stores/main-view-content.ts"
+import { useReadingTurn } from "../../stores/reading-turn.ts"
 import { travelToTurn } from "../../stores/turn-travel.ts"
 import { useHiddenTurnCount, useReportOutlineTurns } from "../hooks/use-report-outline-turn-list.ts"
 import { useReportOutline } from "./hooks/use-report-outline.ts"
@@ -23,12 +24,15 @@ export function ReportOutline(): ReactElement {
   const welcome = useMainViewContent((state) => state.content.kind === "welcome")
   const awaitingHello = useSession((session) => session.generation === 0)
   const viewingPast = activeTurnId !== undefined && activeTurnId !== newestTurnId
+  const reading = useReadingTurn()
   const shown = !awaitingHello && (!welcome || viewingPast) && turns.length >= 1
   const banded = !awaitingHello && !shown
   return (
     <>
       {banded && <BandedReportOutline turnCount={turns.length} />}
-      {shown && activeTurnId !== undefined && <ShownReportOutline activeTurnId={activeTurnId} />}
+      {shown && reading.turnId !== undefined && (
+        <ShownReportOutline readingTurnId={reading.turnId} folded={reading.folded} />
+      )}
     </>
   )
 }
@@ -45,10 +49,14 @@ function BandedReportOutline(props: { readonly turnCount: number }): ReactElemen
   )
 }
 
-function ShownReportOutline(props: { readonly activeTurnId: number }): ReactElement {
+function ShownReportOutline(props: {
+  readonly readingTurnId: number
+  readonly folded: boolean
+}): ReactElement {
   const outline = useReportOutline({
     turns: useReportOutlineTurns(),
-    activeTurnId: props.activeTurnId,
+    readingTurnId: props.readingTurnId,
+    folded: props.folded,
     onSelectTurn: (turnId) => {
       travelToTurn(turnId, { folded: "open", focus: "stay" })
     },

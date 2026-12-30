@@ -10,12 +10,12 @@ import { isTurnCounting, turnElapsedClock } from "../../../../../../shared/sessi
 import { useNowWhile } from "../../../../../stores/clock.ts"
 import { useNavDrawer } from "../../../../../stores/nav-drawer.ts"
 import { useSession } from "../../../../../stores/session.ts"
-import { useTurnSelection } from "../../../../../stores/turn-selection.ts"
 import { localTimeZoneId } from "../../../../../utils/clock.ts"
 import { RowButton } from "../../../../ui/row-button/row-button.tsx"
 import { Spinner } from "../../../../ui/spinner/spinner.tsx"
 import { Text } from "../../../../ui/text/text.tsx"
 import { TURN_RESULT_MARKS } from "../../domain/turn-result-mark.ts"
+import { useReadingTurn } from "../../stores/reading-turn.ts"
 import { travelToTurn } from "../../stores/turn-travel.ts"
 import { useHiddenTurnCount, useReportOutlineTurns } from "../hooks/use-report-outline-turn-list.ts"
 import { turnSpanLabel, turnSpans, type TurnSpan } from "./domain/turn-span.ts"
@@ -31,7 +31,7 @@ export function TurnList(): ReactElement {
   const hiddenTurnCount = useHiddenTurnCount()
   const records = useSession((session) => session.state.records)
   const spans = turnSpans(records)
-  const { activeTurnId } = useTurnSelection()
+  const { turnId: readingTurnId } = useReadingTurn()
   const turn = useSession((session) => session.state.turn)
   const backgroundTaskCount = useSession((session) => session.state.backgroundTasks.length)
   const closeDrawer = useNavDrawer((state) => state.close)
@@ -73,7 +73,7 @@ export function TurnList(): ReactElement {
                   "data-result": entry.result,
                   ...(working && { "data-state": "working" }),
                 }}
-                current={entry.id === activeTurnId ? true : undefined}
+                current={entry.id === readingTurnId ? true : undefined}
                 ariaLabel={`${working ? WORKING_LABEL : result.label}: ${entry.title}`}
                 onClick={() => {
                   closeDrawer()

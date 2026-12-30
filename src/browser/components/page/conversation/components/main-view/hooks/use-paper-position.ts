@@ -7,7 +7,6 @@ import { isDeepEqual } from "remeda"
 
 import { hasInquiry } from "../../../../../../../shared/session/conversation-moment.ts"
 import { useBeforePaintSync } from "../../../../../../hooks/use-before-paint-sync.ts"
-import { useMountEffect } from "../../../../../../hooks/use-mount-effect.ts"
 import {
   prefersReducedMotionNow,
   smoothScrollBehavior,
@@ -19,12 +18,25 @@ import { turnElementOf } from "../../../domain/turn-mark.ts"
 import { useFoldedTurns } from "../../../stores/folded-turn.ts"
 import { useOpenedTurns } from "../../../stores/opened-turn.ts"
 import {
+  chooseReadingTurn,
+  followChosenTurn,
+  releaseChosenTurn,
+  releaseMovedTurn,
+  writeReadingTurn,
+} from "../../../stores/reading-turn.ts"
+import {
   followNewestTurn,
   settleTravel,
   type TurnTravel,
   useTurnTravel,
 } from "../../../stores/turn-travel.ts"
-import { headGapOf, isHiddenPaper, readingBandOf, turnIdAround } from "../domain/paper-measure.ts"
+import {
+  headGapOf,
+  isHiddenPaper,
+  readingBandOf,
+  readingTurnIn,
+  turnIdAround,
+} from "../domain/paper-measure.ts"
 import {
   positionMoveOf,
   type PaperStage,
@@ -56,6 +68,7 @@ import { foldableTurnIds } from "../domain/turn-fold.ts"
 import type { TurnStreamItem } from "../domain/turn-stream.ts"
 import { useInputYield } from "./use-input-yield.ts"
 import { usePaperInput } from "./use-paper-input.ts"
+import { usePaperWatch } from "./use-paper-watch.ts"
 import { foldCandidatesOf, useTurnFoldWait } from "./use-turn-fold.ts"
 
 const AT_TAIL = { kind: "tail" } as const satisfies ReaderPlace
@@ -154,9 +167,22 @@ export function usePaperPosition(
     glideRef.current = "none"
     scroller.scrollTo({ top, behavior: "instant" })
     topRef.current = scroller.scrollTop
+    followChosenTurn(topRef.current)
+  }
+
+  /** 消えている途中の姿と、隠れた画面の寸法では印を動かさない。 */
+  function markReading(): void {
+    const root = rootRef.current
+    const shown = shownRef.current
+    if (root !== null && shown !== undefined && shown.stage !== "leaving" && !isHiddenPaper(root)) {
+      writeReadingTurn((chosen) =>
+        readingTurnIn(root, { ...chosen, stage: shown.stage, reader: readerRef.current.kind }),
+      )
+    }
   }
 
   function glideToTail(scroller: Element, glide: Exclude<Glide, "none">): void {
+    releaseChosenTurn()
     const last = lastTopOf(scroller)
     const behavior = smoothScrollBehavior()
     if (behavior === "instant") {
@@ -191,6 +217,7 @@ export function usePaperPosition(
       keepAnchor(root)
     } else {
       anchorRef.current = { anchor: turnAnchorOf(turn, turnId, readingBandOf(root)) }
+      chooseReadingTurn(turnId, scroller.scrollTop)
     }
   }
 
@@ -252,6 +279,7 @@ export function usePaperPosition(
     switch (position.kind) {
       case "follow-tail":
         putReader(AT_TAIL)
+        releaseChosenTurn()
         if (position.pace === "instant") {
           scrollInstantly(scroller, lastTopOf(scroller))
         } else {
@@ -271,7 +299,7 @@ export function usePaperPosition(
     move(root, positionMoveOf(cause, readerRef.current, motionNow()))
   }
 
-  function onScroll(): void {
+  function readScroll(): void {
     const root = rootRef.current
     const shown = shownRef.current
     if (root === null || shown === undefined || isHiddenPaper(root)) {
@@ -285,6 +313,7 @@ export function usePaperPosition(
     if (top === previousTop) {
       return
     }
+    releaseMovedTurn(top)
     seekingRef.current = false
     if (last - top < 1) {
       glideRef.current = "none"
@@ -311,7 +340,12 @@ export function usePaperPosition(
     }
   }
 
-  function onLayoutChange(root: HTMLElement, kind: "grew" | "resized"): void {
+  function onScroll(): void {
+    readScroll()
+    markReading()
+  }
+
+  function applyLayoutChange(root: HTMLElement, kind: "grew" | "resized"): void {
     const shown = shownRef.current
     if (shown === undefined || shown.stage === "leaving" || isHiddenPaper(root)) {
       return
@@ -320,7 +354,7 @@ export function usePaperPosition(
     const atTail = readerRef.current.kind === "tail"
     if ((shown.stage === "resting" || !atTail) && scroller.scrollTop > topRef.current) {
       // 瞬時の送りの `scroll` は次のフレームで届く。先に読まないと、送る前の位置へ戻す。
-      onScroll()
+      readScroll()
     }
     const top = Math.min(topRef.current, lastTopOf(scroller))
     const following = shown.stage === "following" && atTail
@@ -347,6 +381,11 @@ export function usePaperPosition(
     }
     // 滑らかな追従の最中に面の大きさが変わったら、瞬時に送って動きを切らずに行き先だけを替える。
     respond(root, { kind: glideRef.current === "none" ? kind : "grew" })
+  }
+
+  function onLayoutChange(root: HTMLElement, kind: "grew" | "resized"): void {
+    applyLayoutChange(root, kind)
+    markReading()
   }
 
   function onScrollEnd(): void {
@@ -473,6 +512,7 @@ export function usePaperPosition(
     respond(root, { kind: "toggled" })
     topRef.current = scroller.scrollTop
     putReader(placeAfterToggle(readerRef.current, scroller, paperNow(root)))
+    markReading()
   }
 
   /** 読んでいる行を基準に、読む範囲の外へ出た古い全文を畳む。できないときは次の出来事を待つ。 */
@@ -502,6 +542,7 @@ export function usePaperPosition(
     })
     hold(root)
     topRef.current = scroller.scrollTop
+    markReading()
   }
 
   useTurnFoldWait(items, stage, foldPassedTurns)
@@ -520,6 +561,11 @@ export function usePaperPosition(
     } else {
       onStarted(root, previous === undefined, turnId)
     }
+    markReading()
+  })
+
+  const travelled = useEffectEvent((): void => {
+    markReading()
   })
 
   const beforeTravel = useEffectEvent((): void => {
@@ -593,6 +639,7 @@ export function usePaperPosition(
       glideToTail(scrollerOf(root), "returning")
     }
     settleTravel()
+    travelled()
   }, [travel, travelling, items, stage, newestId, rootRef, onLeft])
 
   useBeforePaintSync(() => {
@@ -605,36 +652,14 @@ export function usePaperPosition(
 
   usePaperInput(rootRef, onReaderInput)
 
-  useMountEffect(() => {
-    const root = rootRef.current
-    if (root === null) {
-      return undefined
-    }
-    const scroller = scrollerOf(root)
-    const mutations = new MutationObserver(() => {
-      onLayoutChange(root, "grew")
-    })
-    mutations.observe(root, { subtree: true, childList: true })
-    const sizes = new ResizeObserver((entries) => {
-      if (entries.some((entry) => entry.target === scroller)) {
-        onLayoutChange(root, "resized")
-      } else if (readerRef.current.kind === "above" || shownRef.current?.stage === "resting") {
-        // 末尾を見ているあいだは根の大きさで追従しない。追従すると、利用者が畳みを開いただけで末尾へ送る。
-        onLayoutChange(root, "grew")
-      }
-    })
-    sizes.observe(scroller)
-    sizes.observe(root)
-    const listening = new AbortController()
-    const passive = { capture: true, passive: true, signal: listening.signal }
-    document.addEventListener("scroll", onScroll, passive)
-    document.addEventListener("scrollend", onScrollEnd, passive)
-    return () => {
-      listening.abort()
-      stopYielding()
-      mutations.disconnect()
-      sizes.disconnect()
-    }
+  usePaperWatch(rootRef, {
+    onLayoutChange,
+    // 末尾を見ているあいだは根の大きさで追従しない。追従すると、利用者が畳みを開いただけで末尾へ送る。
+    watchesRootSize: () =>
+      readerRef.current.kind === "above" || shownRef.current?.stage === "resting",
+    onScroll,
+    onScrollEnd,
+    onUnmount: stopYielding,
   })
 
   return {

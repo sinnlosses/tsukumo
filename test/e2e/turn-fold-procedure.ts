@@ -113,6 +113,26 @@ export async function foldOnlyAfterLeaving(room: ScenarioRoom): Promise<void> {
   await expectTop(visible, seen)
 }
 
+/** 上へ送るとやり取り欄の印が読んでいるやり取りへ移り、下端へ戻すと最新へ戻る。 */
+export async function markFollowsReading(room: ScenarioRoom): Promise<void> {
+  const page = await openFolded(room)
+  await room.waitForEvent("turn-finished", 10)
+  await rest(page)
+  const mark = page.getByRole("navigation", { name: "やり取り" }).locator('[aria-current="true"]')
+  await moveOverPaper(page)
+  await page.mouse.wheel(0, 10_000)
+  await rest(page)
+  await expect(mark).toHaveAccessibleName(/架空の依頼10(?!\d)/)
+
+  await page.mouse.wheel(0, -100_000)
+  await rest(page)
+  await expect(mark).toHaveAccessibleName(/架空の依頼1(?!\d)/)
+
+  await page.mouse.wheel(0, 100_000)
+  await rest(page)
+  await expect(mark).toHaveAccessibleName(/架空の依頼10(?!\d)/)
+}
+
 /** キーだけでカードへ移って開き、送って読んで閉じる。フォーカスは同じボタンに残る。 */
 export async function toggleByKeyboard(
   room: ScenarioRoom,

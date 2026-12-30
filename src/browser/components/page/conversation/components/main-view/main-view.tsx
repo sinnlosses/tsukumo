@@ -1,7 +1,7 @@
 // メインビュー本体。始め方の一覧か、記録にあるやり取りを古い順に続けた並びを出す。
 //
 // 並びは直近 `MAX_MAIN_VIEW_TURNS` 件で、やり取りの列の行と `[` `]` のキーで行き来する。
-// 選んでいるやり取り（`activeTurnId`）は `useTurnSelection` から読む（キャラビューの吹き出しも同じ選択に従うため、領域のローカル状態にしない）。
+// 選んでいるやり取り（`activeTurnId`）は `useTurnSelection` から読む（列と帯も同じ選択を読むため、領域のローカル状態にしない）。
 // 進み具合のプログレスバー・声の帯・お伺いは、見ている場所によらず最新のやり取りのものを出す。
 //
 // レポートに書かれたパスを押せる部品にする一覧・依頼は `<RepositoryFileLinkProvider>` が配る。
@@ -20,20 +20,19 @@ import { printMark } from "../../../../../features/report/print-mark.ts"
 import { RepositoryFileLinkProvider } from "../../../../../features/report/repository-link.tsx"
 import { UserWordPortContext } from "../../../../../features/report/user-word-port.ts"
 import { useCloseOnPhoneWidthChange } from "../../../../../hooks/use-close-on-phone-width-change.ts"
-import { useExternalSync } from "../../../../../hooks/use-external-sync.ts"
 import { usePhoneWidth } from "../../../../../hooks/use-phone-width.ts"
 import { mainViewTurnsOf } from "../../../../../stores/main-view-turn.ts"
 import { useReadingSection } from "../../../../../stores/reading-section.ts"
 import { useSession } from "../../../../../stores/session.ts"
 import { useTurnSelection } from "../../../../../stores/turn-selection.ts"
 import { useShownSession } from "../../hooks/use-shown-session.ts"
-import { useAwaySeam } from "../../stores/away-seam.ts"
 import {
   beforeOf,
   type MainViewContent,
   useMainViewContent,
 } from "../../stores/main-view-content.ts"
 import { openedTurnIdsOf, useOpenedTurns } from "../../stores/opened-turn.ts"
+import { useReadingTurnStore } from "../../stores/reading-turn.ts"
 import { travelToTurn } from "../../stores/turn-travel.ts"
 import { useWorkStripSteps } from "../../stores/work-strip-step-list.ts"
 import { Inquiry } from "../inquiry/inquiry.tsx"
@@ -63,8 +62,7 @@ type ShownView =
   | { readonly kind: "welcome" }
   | { readonly kind: "work" | "report"; readonly fresh: boolean }
 
-const PAST = { kind: "past", followed: false } as const satisfies TurnPlace
-const PAST_FOLLOWED = { kind: "past", followed: true } as const satisfies TurnPlace
+const PAST = { kind: "past" } as const satisfies TurnPlace
 
 const UNKNOWN_SPAN = { kind: "unknown" } as const satisfies TurnSpan
 
@@ -92,15 +90,6 @@ export function MainView(): ReactElement {
   const carriedFocusRef = useRef(false)
   usePaperBeforePrint(rootRef)
 
-  // 別のやり取りを選んだら線を外す（見ているやり取りが、線を出したやり取りと違うあいだ）。
-  const awayTurnId = useAwaySeam((state) => state.away?.turnId)
-  const dismissAwaySeam = useAwaySeam((state) => state.dismiss)
-  useExternalSync(() => {
-    if (awayTurnId !== undefined && activeTurnId !== undefined && activeTurnId !== awayTurnId) {
-      dismissAwaySeam()
-    }
-  }, [awayTurnId, activeTurnId, dismissAwaySeam])
-
   const viewingPast = activeTurnId !== undefined && activeTurnId !== newestTurnId
   const view: ShownView = generation === 0 ? { kind: "waiting" } : shownView(content, viewingPast)
   const working = view.kind === "work"
@@ -120,7 +109,6 @@ export function MainView(): ReactElement {
   const voice = useVoiceSlot()
   const newestPlace: TurnPlace = {
     kind: "newest",
-    followed: !viewingPast,
     freshReport: view.kind === "report" && view.fresh,
     voice,
     working,
@@ -154,7 +142,7 @@ export function MainView(): ReactElement {
     event.preventDefault()
     const target = neighborTurnId(
       turns.map((turn) => turn.id),
-      activeTurnId,
+      useReadingTurnStore.getState().reading?.turnId ?? activeTurnId,
       step,
     )
     if (target !== undefined) {
@@ -218,13 +206,7 @@ export function MainView(): ReactElement {
                     <TurnStreamRow
                       key={item.turn.id}
                       item={item}
-                      place={
-                        item.turn.id === newest.id
-                          ? newestPlace
-                          : item.turn.id === activeTurnId
-                            ? PAST_FOLLOWED
-                            : PAST
-                      }
+                      place={item.turn.id === newest.id ? newestPlace : PAST}
                       span={spans.get(item.turn.id) ?? UNKNOWN_SPAN}
                       onToggle={toggleTurn}
                     />
