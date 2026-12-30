@@ -11,13 +11,13 @@ import { useSession } from "../../../../stores/session.ts"
 import { PlusIcon } from "../../../ui/icon/icon.tsx"
 import { Menu, type MenuItem, type MenuSection } from "../../../ui/menu/menu.tsx"
 import { RowButton } from "../../../ui/row-button/row-button.tsx"
-import { CharacterFace } from "../../character-face.tsx"
 import { sessionFaceViewOf } from "../domain/session-row-view.ts"
 import type { RenderSettingsEntry } from "../domain/settings-entry.ts"
 import { headingLabelOf, overviewsInRowOrder, type SidebarGroup } from "../domain/sidebar-group.ts"
 import { useNewVersion } from "../hooks/use-new-version.ts"
 import type { SessionSelection } from "../hooks/use-session-selection.ts"
 import styles from "./session-dock.module.css"
+import { SessionFace } from "./session-face/session-face.tsx"
 import { SidebarToggle } from "./sidebar-toggle.tsx"
 import { startPlaceActionsOf } from "./start-place-action.ts"
 
@@ -144,25 +144,24 @@ function DockFace(props: {
   readonly onSelect: SessionSelection
 }): ReactElement {
   const { slot } = props.overview
-  const view = sessionFaceViewOf(props.overview, { selected: props.selected })
+  const face = sessionFaceViewOf(props.overview)
   const name = roomName(slot)
-  const awaiting = view.status === "awaiting-answer"
+  const awaiting = face.status === "awaiting-answer"
   return (
     <RowButton
       hover="self"
       className={styles["dock-face"]}
-      pressed={view.opened}
+      pressed={props.selected}
       ariaLabel={awaiting ? `${name}（${ROOM_STATUS_MARKS["awaiting-answer"].label}）` : name}
       title={name}
       onClick={() => {
         props.onSelect({ slot, arrival: "composer" })
       }}
     >
-      <CharacterFace url={view.face.url} alt={view.face.alt} className={styles["face-image"]} />
-      <span className={styles["face-number"]} aria-hidden="true">
-        {view.number}
+      <span className={styles["dock-portrait"]}>
+        <SessionFace {...face} />
+        {awaiting && <span className={styles["awaiting-dot"]} aria-hidden="true" />}
       </span>
-      {awaiting && <span className={styles["awaiting-dot"]} aria-hidden="true" />}
     </RowButton>
   )
 }

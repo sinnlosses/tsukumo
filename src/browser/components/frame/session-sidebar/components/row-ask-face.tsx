@@ -18,8 +18,29 @@ type RowAskProps<Ask extends RowAsk> = {
   readonly onReturnFocus: () => void
 }
 
-export function RowFailure(props: { readonly reason: string }): ReactElement {
-  return <div className={styles["ask-detail"]}>{props.reason}</div>
+/** 止まった理由と、会話の画面を開くボタン。 */
+export function RowFailure(props: {
+  readonly reason: string
+  readonly name: string
+  readonly onOpen: () => void
+}): ReactElement {
+  return (
+    <div className={styles["row-failure"]}>
+      <span className={styles["failure-reason"]}>{props.reason}</span>
+      <Button
+        variant="ghost"
+        size="label"
+        pressed="none"
+        disabled={false}
+        disclosure={{ kind: "none" }}
+        ariaLabel={`${props.name}を開く`}
+        className={styles["answer-button"]}
+        onClick={props.onOpen}
+      >
+        開く
+      </Button>
+    </div>
+  )
 }
 
 /** 許可の要求と自動判定の拒否。 */
@@ -131,7 +152,7 @@ export function RowQuestion(
         <span className={styles["foot-start"]}>
           {fold !== undefined && (
             <Button
-              variant="text-link"
+              variant="ghost"
               size="label"
               pressed="none"
               disabled={false}
@@ -139,7 +160,7 @@ export function RowQuestion(
               className={styles["ask-toggle"]}
               onClick={fold.onToggle}
             >
-              {opened ? "たたむ" : "問いを見る"}
+              {opened ? "たたむ" : "質問を見る"}
             </Button>
           )}
           {opened && chosen.length > 0 && (

@@ -10,7 +10,7 @@
   --color-accent: var(--accent);
   /* 見本の寸法のうち、余白と角丸の段に当たらないもの。 */
   --session-sidebar-space: 6px;
-  --session-sidebar-row-gap: 1px;
+  --session-sidebar-row-gap: 2px;
   --session-sidebar-inset: 10px;
   display: flex;
   flex-direction: column;

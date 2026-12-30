@@ -1,53 +1,46 @@
-// セッション1つの行（顔と3段）と、行の右上の ⋯、会話の画面がまだ無い行（起動中・起動に失敗）。
-// 値と呼び先だけを受け、store を読まない。
-// 行の器の `data-status` が状態の色 `--room-tone` を決め、顔の枠と状態の図柄が同じ色を読む。
+// セッション1つの行（顔と、名前と状態・フェーズ・吹き出しの段）と、行の右上の ⋯、会話の画面がまだ無い行（起動中・起動に失敗）。
+// 値と呼び先だけを受け、store を読まない。何を出すかは受けた値で決まり、状態ごとの条件を持たない。
 // 差し色は行の器の `--room-accent` に流し、吹き出しと「続き」の地が読む。
 // 押せる面は行いっぱいに敷き、中身はその上に重ねる（中身にボタンを置いても入れ子にならない）。
 
+import clsx from "clsx"
 import { type ReactElement, type Ref, useId, useState } from "react"
 
-import type { RoomStatus } from "../../../../../../shared/session/conversation-moment.ts"
-import type { WorkSegmentState } from "../../../../../../shared/session/work-segment.ts"
 import { ROOM_STATUS_MARKS } from "../../../../../domain/room-status-mark.ts"
 import { useResizeObservedRef } from "../../../../../hooks/use-observed-ref.ts"
 import { Menu, type MenuSection } from "../../../../ui/menu/menu.tsx"
 import { RowButton } from "../../../../ui/row-button/row-button.tsx"
 import { Spinner } from "../../../../ui/spinner/spinner.tsx"
-import { CharacterFace } from "../../../character-face.tsx"
+import { VisuallyHidden } from "../../../../ui/visually-hidden/visually-hidden.tsx"
+import type { RowEmphasis, RowStatusFace } from "../../domain/row-standing.ts"
+import { SessionFace, type SessionFaceProps } from "../session-face/session-face.tsx"
+import toneStyles from "./room-tone.module.css"
 import styles from "./session-row.module.css"
 
-/** 行に出す状態の語。`hidden` は語を出さず、顔の枠を行の地に戻す。 */
-export type SessionRowStatus = Exclude<RoomStatus, "none"> | "hidden"
-
-export type SessionRowProgress =
-  | { readonly kind: "none" }
-  | {
-      readonly kind: "shown"
-      readonly segments: readonly WorkSegmentState[]
-      readonly position: string
-      readonly phase: string
-      readonly time: string
-    }
-
 export type SessionRowProps = {
-  readonly number: number
+  readonly face: SessionFaceProps
   readonly name: string
+  /** 部屋の名前の字の強弱。 */
+  readonly emphasis: RowEmphasis
   /** 空なら出さない。 */
   readonly place: string
   /** 空なら出さない。 */
   readonly worktreeState: string
-  readonly status: SessionRowStatus
+  readonly status: RowStatusFace
+  /** 空でも、⋯ を重ねる場所だけは残す。 */
+  readonly time: string
+  /** 位置は空なら出さない。 */
+  readonly phase?: { readonly position: string; readonly name: string }
   readonly opened: boolean
-  /** 顔の無いパックは `url` を持たない。`alt` は話し手。 */
-  readonly face: { readonly url?: string; readonly alt?: string }
   readonly accent?: string
   /** 出さないあいだは無い。 */
   readonly speech?: string
   readonly speechExpanded: boolean
   readonly onSpeechExpanded: (speech: string, expanded: boolean) => void
-  /** 吹き出しのセリフの下に置く中身。答え待ちの行では吹き出しの枠を答え待ちの色にする。 */
+  /** 吹き出しのセリフの下に置く、答え待ちの問い。渡すと吹き出しに答え待ちの色の枠を付ける。 */
   readonly bubbleContent?: ReactElement
-  readonly progress: SessionRowProgress
+  /** 吹き出しの代わりに置く、止まった理由。 */
+  readonly reason?: ReactElement
   readonly onOpen: () => void
   /** 行いっぱいに敷いた押せる面。 */
   readonly surfaceRef?: Ref<HTMLButtonElement>
@@ -58,13 +51,12 @@ export type SessionRowProps = {
   readonly notice?: string
 }
 
-/** ⋯ は押せる面の外に重ね、乗せたとき・フォーカスしたとき・開いているあいだだけ出す。 */
 export function SessionRow(props: SessionRowProps): ReactElement {
-  const { status, progress, speech, bubbleContent } = props
+  const { phase, speech, bubbleContent } = props
   const faceId = useId()
   const headId = useId()
+  const phaseId = useId()
   const speechId = useId()
-  const progressId = useId()
   const [overflowing, setOverflowing] = useState(false)
   const expanded = speech !== undefined && props.speechExpanded
   // セリフが替わっても測り直せるよう、測る関数を speech にも依らせる（依らないと ref が付け直されない）。
@@ -78,8 +70,8 @@ export function SessionRow(props: SessionRowProps): ReactElement {
   )
   return (
     <div
-      className={styles["session-row"]}
-      data-status={status}
+      className={clsx(toneStyles["room-tone"], styles["session-row"])}
+      data-status={props.face.status}
       data-menu-host={props.menu.length > 0}
       {...(props.accent === undefined ? {} : { style: { "--room-accent": props.accent } })}
     >
@@ -88,36 +80,33 @@ export function SessionRow(props: SessionRowProps): ReactElement {
         className={styles["row-surface"]}
         buttonRef={props.surfaceRef}
         pressed={props.opened}
-        ariaLabelledBy={[faceId, headId, speechId, progressId].join(" ")}
+        ariaLabelledBy={[faceId, headId, phaseId, speechId].join(" ")}
         onClick={props.onOpen}
       />
       <div className={styles["row-body"]}>
-        <span id={faceId} className={styles.face}>
-          <CharacterFace
-            url={props.face.url}
-            alt={props.face.alt}
-            className={styles["face-image"]}
-          />
+        <span id={faceId}>
+          <SessionFace {...props.face} />
         </span>
         <div className={styles["row-main"]}>
-          <span id={headId} className={styles["row-head"]}>
-            <span className={styles["head-text"]}>
-              <span className={styles["room-title"]}>
-                <span className={styles["number-slot"]}>
-                  <span className={styles["room-number"]}>{props.number}</span>
+          <span className={styles["row-lead"]}>
+            <span id={headId} className={styles["row-head"]}>
+              <span className={styles["head-text"]}>
+                <span className={styles["room-name"]} data-emphasis={props.emphasis}>
+                  {props.name}
                 </span>
-                <span className={styles["room-name"]}>{props.name}</span>
+                {props.place !== "" && <span className={styles["room-place"]}>{props.place}</span>}
+                {props.worktreeState !== "" && (
+                  <span className={styles["worktree-state"]}>{props.worktreeState}</span>
+                )}
               </span>
-              {props.place !== "" && <span className={styles["room-place"]}>{props.place}</span>}
-              {props.worktreeState !== "" && (
-                <span className={styles["worktree-state"]}>{props.worktreeState}</span>
-              )}
+              <RowStatus {...props.status} />
+              <span className={styles.time}>{props.time}</span>
             </span>
-            {status !== "hidden" && (
-              <RowStatus
-                mark={ROOM_STATUS_MARKS[status].mark}
-                label={ROOM_STATUS_MARKS[status].label}
-              />
+            {phase !== undefined && (
+              <span id={phaseId} className={styles["row-phase"]}>
+                {phase.position !== "" && <span className={styles.position}>{phase.position}</span>}
+                <span className={styles.phase}>{phase.name}</span>
+              </span>
             )}
           </span>
           {(speech !== undefined || bubbleContent !== undefined) && (
@@ -134,26 +123,7 @@ export function SessionRow(props: SessionRowProps): ReactElement {
               {bubbleContent}
             </div>
           )}
-          {progress.kind === "shown" && (
-            <span id={progressId} className={styles["row-progress"]}>
-              <span className={styles["progress-lead"]}>
-                <span className={styles.segments}>
-                  {progress.segments.map((segment, index) => (
-                    <span
-                      key={`${String(index)}-${segment}`}
-                      className={styles.segment}
-                      data-segment={segment}
-                    />
-                  ))}
-                </span>
-                {progress.position !== "" && (
-                  <span className={styles.position}>{progress.position}</span>
-                )}
-                <span className={styles.phase}>{progress.phase}</span>
-              </span>
-              <span className={styles.time}>{progress.time}</span>
-            </span>
-          )}
+          {props.reason}
           {props.notice !== undefined && (
             <span role="alert" className={styles["row-notice"]}>
               {props.notice}
@@ -209,7 +179,7 @@ export function SlotRow(props: {
 }): ReactElement {
   return (
     <div
-      className={styles["slot-row"]}
+      className={clsx(toneStyles["room-tone"], styles["slot-row"])}
       data-status={props.status}
       data-menu-host={props.menu.length > 0}
       title={props.cwd}
@@ -226,7 +196,8 @@ export function SlotRow(props: {
       <span className={styles["row-main"]}>
         <span className={styles["row-head"]}>
           <span className={styles["slot-name"]}>{props.name}</span>
-          <RowStatus mark="" label={props.label} />
+          <RowStatus mark={{ kind: "none" }} label={props.label} word="shown" />
+          <span className={styles.time} />
         </span>
         <span className={styles["slot-note"]}>{props.note}</span>
       </span>
@@ -236,15 +207,21 @@ export function SlotRow(props: {
 }
 
 /** 状態の図柄は色で、語は地の字で出す。 */
-function RowStatus(props: { readonly mark: string; readonly label: string }): ReactElement {
+function RowStatus(props: RowStatusFace): ReactElement {
+  const { mark } = props
   return (
     <span className={styles["row-status"]}>
-      {props.mark !== "" && (
+      {mark.kind === "glyph" && (
         <span className={styles["status-mark"]} aria-hidden="true">
-          {props.mark}
+          {mark.text}
         </span>
       )}
-      {props.label}
+      {mark.kind === "spinner" && <span className={styles["status-spinner"]} aria-hidden="true" />}
+      {props.word === "shown" ? (
+        props.label
+      ) : (
+        <VisuallyHidden element="span">{props.label}</VisuallyHidden>
+      )}
     </span>
   )
 }

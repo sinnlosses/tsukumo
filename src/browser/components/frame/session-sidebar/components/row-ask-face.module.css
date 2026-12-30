@@ -1,23 +1,45 @@
-/* 行の吹き出しに出す答え待ちの問いと、答えるボタン。字の段と字の色は吹き出し（`.speech`）から受け継ぐ。
+/* 行の吹き出しに出す答え待ちの問いと答えるボタン、吹き出しの代わりに出す止まった理由。字の段と字の色は、問いは吹き出し（`.speech`）から受け継ぐ。
    行の中身は押下を下の押せる面へ通すので、ボタンだけが自分で受ける。
    高さは行に合わせて詰め、指で押す狭い画面では広げる。 */
-.row-ask {
-  --ask-control-height: 22px;
+.row-ask,
+.row-failure {
+  --ask-control-height: 24px;
+  --ask-option-height: 26px;
   --ask-option-radius: 6px;
   --ask-gap: 6px;
+  --ask-actions-gap: 12px;
   --ask-button-inset: 10px;
   display: flex;
-  flex-direction: column;
-  gap: var(--stack-tight);
   min-width: 0;
 }
+.row-ask {
+  flex-direction: column;
+  gap: var(--stack-tight);
+}
+.row-failure {
+  flex-wrap: wrap;
+  gap: var(--room-row-line-gap) var(--ask-gap);
+  align-items: center;
+  justify-content: flex-end;
+  color: var(--ink);
+  font-size: var(--font-size-xs);
+  line-height: 14.5px;
+}
+.failure-reason {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
 @media (max-width: 760px) and (pointer: coarse) {
-  .row-ask {
-    --ask-control-height: 36px;
-    --ask-button-inset: 18px;
+  .row-ask,
+  .row-failure {
+    --ask-control-height: 32px;
+    --ask-option-height: 36px;
+    --ask-button-inset: 16px;
   }
 }
-.row-ask button {
+.row-ask button,
+.row-failure button {
   pointer-events: auto;
 }
 
@@ -51,6 +73,10 @@
   gap: var(--ask-gap);
   align-items: center;
 }
+/* 許可と拒否は押し間違えると戻せないので、間を広く空ける。 */
+.ask-actions {
+  column-gap: var(--ask-actions-gap);
+}
 .answer-button {
   --size-element-sm: var(--ask-control-height);
   padding-block: 0;
@@ -75,7 +101,7 @@
   gap: var(--ask-gap);
   align-items: center;
   box-sizing: border-box;
-  min-height: var(--ask-control-height);
+  min-height: var(--ask-option-height);
   padding: var(--room-row-line-gap) var(--ask-gap);
   border: 1px solid var(--rule);
   border-radius: var(--ask-option-radius);
@@ -119,13 +145,15 @@
 .ask-toggle {
   --size-element-sm: var(--ask-control-height);
   padding: 0 var(--inline-tight);
+  color: var(--ink-soft);
   font-size: var(--font-size-xs);
   font-weight: normal;
 }
-.foot-button {
-  color: var(--ink-soft);
-}
-.ask-toggle {
-  padding-inline-start: 0;
-  color: var(--state-warn);
+/* 畳んでいるあいだは、許可と同じ、答えるための枠つきのボタンに見せる。 */
+.ask-toggle[aria-expanded="false"] {
+  padding-inline: var(--ask-button-inset);
+  border: 1px solid var(--state-warn);
+  border-radius: var(--radius-pill);
+  background: var(--surface);
+  color: var(--ink);
 }

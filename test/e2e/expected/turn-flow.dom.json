@@ -88,18 +88,18 @@
                       },
                       "children": [
                         {
-                          "tag": "img",
-                          "attributes": {
-                            "alt": "つくもの精霊",
-                            "src": "/character/tsukumo-spirit/face.svg"
-                          }
-                        },
-                        {
                           "tag": "span",
                           "attributes": {
-                            "aria-hidden": "true"
+                            "data-status": "done"
                           },
                           "children": [
+                            {
+                              "tag": "img",
+                              "attributes": {
+                                "alt": "つくもの精霊",
+                                "src": "/character/tsukumo-spirit/face.svg"
+                              }
+                            },
                             "1"
                           ]
                         }

@@ -6,7 +6,6 @@ import { type ReactElement, useState } from "react"
 import { tildePath } from "../../../../shared/utils/tilde-path.ts"
 import { roomName } from "../../../domain/room.ts"
 import { TaskIntakePanel } from "../../../features/task-intake/task-intake-panel.tsx"
-import { useNowWhile } from "../../../stores/clock.ts"
 import { shownSlotOf, useSessionOverview } from "../../../stores/session-overview.ts"
 import { useSessionSidebar } from "../../../stores/session-sidebar.ts"
 import { Dialog } from "../../ui/dialog/dialog.tsx"
@@ -23,9 +22,9 @@ import { SidebarGroupSection, vacantStartId } from "./components/sidebar-group-s
 import { SidebarHead } from "./components/sidebar-head.tsx"
 import { SidebarResizer } from "./components/sidebar-resizer.tsx"
 import { SidebarRow } from "./components/sidebar-row.tsx"
-import { countsElapsed } from "./domain/session-row-view.ts"
 import type { RenderSettingsEntry } from "./domain/settings-entry.ts"
 import { overviewsInRowOrder, type SidebarGroup, sidebarGroupsOf } from "./domain/sidebar-group.ts"
+import { useListOccupancy } from "./hooks/use-held-speech.ts"
 import { useServerRestart } from "./hooks/use-server-restart.ts"
 import { useServerStop } from "./hooks/use-server-stop.ts"
 import { type SessionClose, useSessionClose } from "./hooks/use-session-close.ts"
@@ -219,8 +218,8 @@ function SessionList(props: {
 }): ReactElement {
   const overviews = useSessionOverview((state) => state.overviews) ?? []
   const shownSlot = useSessionOverview((state) => shownSlotOf(state.shown))
-  const now = useNowWhile(countsElapsed(overviews))
   const worktreeStateOf = useWorktreeRefresh(overviews)
+  const { occupied, listRef, ...occupancy } = useListOccupancy(props.groups)
   return (
     <div className={styles["sidebar-frame"]}>
       <SidebarHead
@@ -228,7 +227,7 @@ function SessionList(props: {
         onSelect={props.onSelect}
         onOpenProject={props.onOpenProject}
       />
-      <div className={styles["sidebar-body"]}>
+      <div ref={listRef} className={styles["sidebar-body"]} {...occupancy}>
         {props.empty && (
           <Text
             element="p"
@@ -258,7 +257,7 @@ function SessionList(props: {
                 name={roomName(row.overview.slot)}
                 worktreeState={worktreeStateOf(row.worktree?.path)}
                 selected={row.overview.slot === shownSlot}
-                now={now}
+                speechHeld={occupied}
                 onSelect={props.onSelect}
                 close={props.close}
                 onRemoveWorktree={props.onRemoveWorktree}

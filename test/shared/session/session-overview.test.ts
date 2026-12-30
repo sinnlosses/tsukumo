@@ -128,6 +128,63 @@ describe("sessionOverviewOf", () => {
     })
   })
 
+  const COMPLETED = {
+    kind: "turn-finished",
+    outcome: { kind: "completed" },
+  } as const satisfies SessionEvent
+  const reported = (outcome: "finished" | "stopped"): SessionEvent =>
+    reportEvent({
+      task: { kind: "task", id: "T-架空", name: "架空のタスク", outcome, genre: "unspecified" },
+    })
+  const STOPPED_AT_B = {
+    heading: "架空のフェーズB",
+    position: { kind: "shown", text: "2/3" },
+    segments: ["done", "current", "upcoming"],
+  } as const
+  const FINISHED = {
+    heading: "",
+    position: { kind: "none" },
+    segments: ["done", "done", "done"],
+  } as const
+
+  it.each([
+    [
+      "答え待ち",
+      [requestEvent(), plan(1), { kind: "pending-changed", pending: [permissionAsk({})] }],
+      "awaiting-answer",
+      { ...STOPPED_AT_B, segments: ["done", "asking", "upcoming"] },
+    ],
+    [
+      "失敗",
+      [
+        requestEvent(),
+        plan(1),
+        { kind: "turn-finished", outcome: { kind: "failed", cause: { kind: "max-turns" } } },
+      ],
+      "failed",
+      STOPPED_AT_B,
+    ],
+    ["停止", [requestEvent(), plan(1), reported("stopped"), COMPLETED], "stopped", STOPPED_AT_B],
+    ["完了", [requestEvent(), plan(1), reported("finished"), COMPLETED], "done", FINISHED],
+    [
+      "完了のあとに自動判定の拒否だけが残る答え待ち",
+      [requestEvent(), plan(1), DENIED, reported("finished"), COMPLETED],
+      "awaiting-answer",
+      FINISHED,
+    ],
+    [
+      "ワークプランの無い作業中",
+      [requestEvent()],
+      "working",
+      { heading: "", position: { kind: "none" }, segments: ["current"] },
+    ],
+  ] as const satisfies readonly (readonly [string, readonly SessionEvent[], string, object])[])(
+    "%sの進みは、固定の文でなくフェーズの名前と実際の位置を持つ",
+    (_name, events, status, progress) => {
+      expect(overviewAfter(events)).toMatchObject({ status, progress })
+    },
+  )
+
   it("雑談中は進みを出さず、差し色は雑談の色にする", () => {
     const overview = overviewAfter([
       characterChangedEvent({ accent: "#123456", chatAccent: "#abcdef" }),

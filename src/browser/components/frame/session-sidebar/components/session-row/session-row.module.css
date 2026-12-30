@@ -1,69 +1,58 @@
-/* サイドバーの行（顔と3段）と、起動中・失敗の行。寸法と字の段は見本の値（`docs/architecture/screen-design/session-sidebar.md`「行」）。
+/* サイドバーの行（顔と、名前と状態・フェーズ・吹き出しの段）と、起動中・失敗の行。寸法と字の段は見本の値（`docs/architecture/screen-design/session-sidebar.md`「行」）。
    押せる面（`.row-surface`）を行いっぱいに敷き、中身（`.row-body`）はその上に重ねて押下を通す（中身の中のボタンだけが自分で受ける）。
-   状態の色は行の器の `data-status` から `--room-tone` に引き、顔の枠・状態の図柄・完了の部屋の済みの区間が読む。
-   語を出さない部屋（`hidden`）は `--room-tone` を持たず、顔の枠は行の地に戻る。 */
+   状態の色は `room-tone` が行の器に置く `--room-tone` を読む。 */
 .session-row,
 .slot-row {
   /* 見本の寸法のうち、余白と角丸の段に当たらないもの。 */
-  --room-row-space: 6px;
-  --room-row-space-end: 7px;
+  --room-row-pad-start: 5px;
+  --room-row-pad-end: 6px;
+  --room-row-pad-lead: 7px;
+  --room-row-face-gap: 9px;
+  --room-row-block-gap: 5px;
   --room-row-line-gap: 3px;
-  --room-row-item-gap: 5px;
+  --room-row-item-gap: 6px;
   --room-row-radius: 8px;
-  --room-badge-radius: 4px;
-  --room-bubble-radius: 9px;
-  --room-bubble-tail-radius: 2px;
-  --room-segment-gap: 2px;
-  --room-segment-radius: 2px;
   --room-fine-print-size: calc(var(--font-size-xs) * 0.9);
   position: relative;
   border-radius: var(--room-row-radius);
 }
 
-/* 吹き出しは会話の画面のキャラクターの吹き出しと同じく、差し色の枠と差し色 12% の地で描く。
-   差し色を渡さない部屋は、枠を出さず字の色 12% の地で描く。 */
+/* 差し色は吹き出しの地に混ぜる色にだけ使う。差し色を渡さない部屋は、字の色を混ぜる。 */
 .session-row {
-  --room-bubble-edge: var(--room-accent, transparent);
-  --room-bubble-fill: color-mix(in srgb, var(--surface), var(--room-accent, var(--ink)) 12%);
+  --room-bubble-radius: 10px;
+  --room-bubble-tail-radius: 3px;
+  --room-bubble-fill: color-mix(in srgb, var(--surface), var(--room-accent, var(--ink)) 14%);
   --speech-toggle-height: 14px;
   --speech-toggle-inset-end: 6px;
   --speech-toggle-inset-bottom: 4px;
   anchor-scope: --room-speech;
 }
 
-.session-row[data-status="working"],
-.slot-row[data-status="starting"] {
-  --room-tone: var(--accent);
-}
-.session-row[data-status="awaiting-answer"] {
-  --room-tone: var(--state-warn);
-}
-.session-row[data-status="done"] {
-  --room-tone: var(--state-ok);
-}
-.session-row[data-status="failed"],
-.slot-row[data-status="failed"] {
-  --room-tone: var(--state-ng);
-}
-.session-row[data-status="stopped"] {
-  --room-tone: var(--ink-quiet);
-}
-
 .session-row:hover {
-  background: var(--surface-raised);
+  background: color-mix(in srgb, var(--ink) 5%, transparent);
 }
 .session-row:has([aria-pressed="true"]) {
   background: var(--surface-accent);
-  box-shadow: inset var(--shadow-ring-thin);
+}
+.session-row:has([aria-pressed="true"])::before {
+  --room-selected-radius: 2px;
+  content: "";
+  position: absolute;
+  inset-block: 8px;
+  inset-inline-start: 0;
+  width: 3px;
+  border-radius: var(--room-selected-radius);
+  background: var(--accent);
 }
 
 .row-body,
 .slot-row {
   display: flex;
-  gap: var(--inline-control);
+  gap: var(--room-row-face-gap);
   width: 100%;
   box-sizing: border-box;
-  padding: var(--room-row-space) var(--room-row-space) var(--room-row-space-end);
+  padding: var(--room-row-pad-start) var(--room-row-pad-end) var(--room-row-pad-end)
+    var(--room-row-pad-lead);
 }
 .row-surface {
   position: absolute;
@@ -76,41 +65,29 @@
   pointer-events: none;
 }
 
-/* 顔の無いパックと様子の未着でも、円（状態の枠）を残して本文の左端をそろえる。 */
-.face {
-  flex: none;
-  box-sizing: border-box;
-  width: 30px;
-  height: 30px;
-  overflow: hidden;
-  border: 2px solid var(--room-tone, transparent);
-  border-radius: var(--radius-round);
-  background: var(--surface-raised);
-}
-.face-image {
-  display: block;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-
 .row-main {
   flex: 1;
   display: flex;
   flex-direction: column;
-  gap: var(--room-row-line-gap);
+  gap: var(--room-row-block-gap);
+  min-width: 0;
+}
+.row-lead {
+  --room-lead-gap: 1px;
+  display: flex;
+  flex-direction: column;
+  gap: var(--room-lead-gap);
   min-width: 0;
 }
 
 /* 字は省かない。作業ツリー名と様子は、収まらなければ状態の左の幅のまま次の行へ送り、1行に収まらない字は行の中で折り返す。
-   番号の札と部屋の名前は離さない。状態は1行目の右端に置き、縮めない。 */
+   状態と時間は1行目の右端に置き、縮めない。 */
 .row-head {
-  --room-head-line: 16px;
   display: flex;
   gap: var(--room-row-item-gap);
   align-items: baseline;
   min-width: 0;
-  line-height: var(--room-head-line);
+  line-height: 16px;
 }
 .head-text {
   flex: 1 1 0;
@@ -119,36 +96,6 @@
   column-gap: var(--room-row-item-gap);
   align-items: baseline;
   min-width: 0;
-}
-.room-title {
-  flex: 0 1 auto;
-  display: flex;
-  gap: var(--room-row-item-gap);
-  align-items: baseline;
-  min-width: 0;
-}
-/* 番号の札を名前の1行目の中ほどに置く。名前が折り返しても下がらない。 */
-.number-slot {
-  flex: none;
-  align-self: flex-start;
-  display: grid;
-  place-items: center;
-  height: var(--room-head-line);
-}
-.room-number {
-  display: inline-grid;
-  place-items: center;
-  box-sizing: border-box;
-  min-width: 13px;
-  height: 13px;
-  padding: 0 0.2em;
-  border-radius: var(--room-badge-radius);
-  background: var(--surface-raised);
-  color: var(--ink);
-  font-size: var(--room-fine-print-size);
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-  line-height: 1;
 }
 .room-name,
 .room-place,
@@ -161,41 +108,87 @@
   font-size: var(--font-label);
   font-weight: 600;
 }
-.room-place {
+.room-name[data-emphasis="weak"] {
   color: var(--ink-soft);
-  font-size: var(--font-size-xs);
+  font-weight: 500;
 }
+.room-place,
 .worktree-state {
   color: var(--ink-quiet);
   font-size: var(--room-fine-print-size);
+}
+.worktree-state {
   font-variant-numeric: tabular-nums;
 }
-/* 図柄と語を1行目の右端へ送る。 */
 .row-status {
   flex: none;
   display: inline-flex;
-  gap: 0.2em;
+  gap: var(--room-row-line-gap);
   align-items: baseline;
-  padding-inline-start: var(--inline-tight);
   color: var(--ink);
-  font-size: var(--font-size-xs);
+  font-size: var(--room-fine-print-size);
   white-space: nowrap;
 }
 .status-mark {
   color: var(--room-tone);
   font-weight: 700;
 }
+.status-spinner {
+  --status-spinner-size: 9px;
+  align-self: center;
+  box-sizing: border-box;
+  width: var(--status-spinner-size);
+  height: var(--status-spinner-size);
+  border: 1.5px solid var(--room-tone);
+  border-block-start-color: transparent;
+  border-radius: var(--radius-round);
+  animation: var(--spinner-animation);
+}
+.time {
+  flex: none;
+  color: var(--ink-quiet);
+  font-size: var(--room-fine-print-size);
+  font-variant-numeric: tabular-nums;
+  text-align: end;
+  white-space: nowrap;
+}
+.time:empty {
+  display: none;
+}
+
+/* フェーズの名前は省かず折り返し、位置は名前の1行目にそろえる。 */
+.row-phase {
+  --room-phase-gap: 5px;
+  display: flex;
+  gap: var(--room-phase-gap);
+  align-items: baseline;
+  min-width: 0;
+  color: var(--ink-soft);
+  font-size: var(--room-fine-print-size);
+  line-height: 13px;
+}
+.position {
+  flex: none;
+  color: var(--ink-quiet);
+  font-variant-numeric: tabular-nums;
+}
+.phase {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
 
 .speech {
+  --room-bubble-space: 5px;
+  --room-bubble-inset: 9px;
   box-sizing: border-box;
-  padding: var(--room-row-line-gap) var(--inline-control) var(--stack-tight);
-  border: 1px solid var(--room-bubble-edge);
+  padding: var(--stack-tight) var(--room-bubble-inset) var(--room-bubble-space);
   border-radius: var(--room-bubble-tail-radius) var(--room-bubble-radius) var(--room-bubble-radius)
     var(--room-bubble-radius);
   background: var(--room-bubble-fill);
   color: var(--ink);
   font-size: var(--font-size-xs);
-  line-height: 14px;
+  line-height: 14.5px;
   anchor-name: --room-speech;
 }
 /* 畳む行は内側の字で数える。吹き出しの余白に3行目が覗かないようにするため。 */
@@ -218,18 +211,19 @@
   overflow: visible;
 }
 
-/* セリフの下に中身がある吹き出しでは、「続き」をセリフの字の右下に重ねる。 */
+/* セリフの下に問いがある吹き出しでは、枠を答え待ちの色にし、「続き」をセリフの字の右下に重ねる。 */
 .speech[data-with-content="true"] {
   display: flex;
   flex-direction: column;
   gap: var(--stack-tight);
+  box-shadow: inset 0 0 0 1px var(--state-warn);
   anchor-name: none;
 }
 .speech[data-with-content="true"] .speech-text {
   anchor-name: --room-speech;
 }
 .speech[data-with-content="true"][data-expanded="true"] {
-  padding-bottom: var(--stack-tight);
+  padding-bottom: var(--room-bubble-space);
 }
 .speech[data-with-content="true"][data-expanded="true"] .speech-text {
   padding-bottom: var(--speech-toggle-height);
@@ -238,12 +232,9 @@
   --speech-toggle-inset-end: 0px;
   --speech-toggle-inset-bottom: 0px;
 }
-.session-row[data-status="awaiting-answer"] .speech[data-with-content="true"] {
-  --room-bubble-edge: color-mix(in srgb, var(--state-warn) 55%, transparent);
-}
 
 /* 「続き」は押せる本体の外で行の器の子に置き、吹き出し（`.speech` の `--room-speech`）をアンカーにして右下へ重ねる。
-   1段目と進行の段は折り返して高さが変わるので、行の端からは測らない。 */
+   ほかの段は折り返して高さが変わるので、行の端からは測らない。 */
 .speech-toggle {
   --speech-toggle-size: 9px;
   --speech-toggle-pad-start: 18px;
@@ -285,72 +276,6 @@
   background: none;
 }
 
-/* フェーズの名前は省かず折り返し、帯・位置は名前の1行目にそろえる。
-   帯・位置・名前の器と時間が1行に収まらないときだけ、時間が次の行の右端へ移る。 */
-.row-progress {
-  --room-progress-line: 12px;
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--room-row-item-gap);
-  align-items: baseline;
-  min-width: 0;
-  color: var(--ink-soft);
-  font-size: var(--room-fine-print-size);
-  line-height: var(--room-progress-line);
-}
-/* 帯・位置・フェーズの名前の器。基準の幅は中身の幅で、足りなければ縮んで名前を折り返す。 */
-.progress-lead {
-  flex: 1 1 auto;
-  display: flex;
-  gap: var(--room-row-item-gap);
-  align-items: baseline;
-  min-width: 0;
-}
-/* 帯は1行目の中ほどに置く。フェーズの名前が折り返しても下がらない。 */
-.segments {
-  flex: none;
-  align-self: flex-start;
-  display: flex;
-  gap: var(--room-segment-gap);
-  align-items: center;
-  width: 36px;
-  height: var(--room-progress-line);
-}
-.segment {
-  flex: 1;
-  height: 3px;
-  border-radius: var(--room-segment-radius);
-  background: var(--surface-raised);
-}
-.segment[data-segment="done"] {
-  background: var(--accent);
-}
-.segment[data-segment="current"] {
-  background: linear-gradient(90deg, var(--accent) 45%, var(--surface-raised) 45%);
-}
-.segment[data-segment="asking"] {
-  background: var(--state-warn);
-}
-.session-row[data-status="done"] .segment[data-segment="done"] {
-  background: var(--room-tone);
-}
-.position {
-  flex: none;
-  font-variant-numeric: tabular-nums;
-}
-/* 器の残りの幅を取って折り返す。 */
-.phase {
-  flex: 1;
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
-.time {
-  flex: 1 0 auto;
-  text-align: end;
-  color: var(--ink-quiet);
-  font-variant-numeric: tabular-nums;
-}
-
 .row-notice {
   color: var(--state-ng);
   font-size: var(--font-size-xs);
@@ -358,26 +283,32 @@
   overflow-wrap: anywhere;
 }
 
-/* ⋯ は行の右上に重ね、行の右に場所を空けない。出ているあいだは1段目の状態を隠す（読み上げからは消さない）。
-   Menu の className は開いた面に付くので、口の置き方と枠はこの器が持つ。口の高さは器の中に収める。
+/* ⋯ は1段目の時間の場所に重ねる。出ているあいだは時間だけを隠し、状態の図柄と語は残す。
+   時間が無くても ⋯ の幅を空けておくので、乗せても1段目の折り返しは変わらない。
+   Menu の className は開いた面に付くので、口の置き方はこの器が持つ。口の高さは器の中に収める。
    出す条件は、⋯ を持つ器の `data-menu-host` で読む（部屋の無い作業ツリーの行はサイドバーの部品が描く）。
    上端は、⋯ を持つ器が `--row-menu-top` で動かせる。 */
 .row-menu {
-  --size-element-md: 16px;
-  --room-menu-radius: 5px;
+  --size-element-md: 18px;
   position: absolute;
   top: var(--row-menu-top, var(--stack-tight));
   right: var(--inline-tight);
   display: grid;
   place-items: center;
-  box-sizing: border-box;
   width: 20px;
   height: 18px;
-  border: 1px solid var(--rule);
-  border-radius: var(--room-menu-radius);
-  background: var(--surface);
+}
+.session-row .row-menu,
+.slot-row .row-menu {
+  right: var(--room-row-pad-end);
 }
 @media (hover: hover) {
+  [data-menu-host="true"] .time {
+    min-width: 20px;
+  }
+  [data-menu-host="true"] .time:empty {
+    display: block;
+  }
   .row-menu {
     opacity: 0;
   }
@@ -386,16 +317,16 @@
   [data-menu-host="true"]:has(.row-menu [aria-expanded="true"]) .row-menu {
     opacity: 1;
   }
-  [data-menu-host="true"]:hover .row-status,
-  [data-menu-host="true"]:has(:focus-visible) .row-status,
-  [data-menu-host="true"]:has(.row-menu [aria-expanded="true"]) .row-status {
-    opacity: 0;
+  [data-menu-host="true"]:hover .time,
+  [data-menu-host="true"]:has(:focus-visible) .time,
+  [data-menu-host="true"]:has(.row-menu [aria-expanded="true"]) .time {
+    visibility: hidden;
   }
 }
-/* 乗せられない画面では ⋯ をいつも出し、1段目の右に場所を空けて状態と並べる。 */
+/* 乗せられない画面では ⋯ をいつも出し、時間の右に場所を空けて並べる。 */
 @media (hover: none) {
   [data-menu-host="true"] .row-head {
-    --room-menu-space: 22px;
+    --room-menu-space: 24px;
     padding-inline-end: var(--room-menu-space);
   }
 }
@@ -412,8 +343,8 @@
   flex: none;
   display: grid;
   place-items: center;
-  width: 30px;
-  height: 30px;
+  width: 34px;
+  height: 34px;
 }
 .slot-spinner {
   color: var(--room-tone);

@@ -23,7 +23,9 @@ import { type SessionRestoration, sessionRestorationSchema } from "./session-res
 import { isSessionSlot, type SessionSlot, sessionSlotSchema } from "./session-slot.ts"
 import type { SessionState } from "./session-state.ts"
 import { latestSpeechOf } from "./turn-speech.ts"
-import type { WorkSegmentState, WorkStripPosition } from "./work-segment.ts"
+import { currentWorkPlan } from "./work-plan-fold.ts"
+import { currentPhaseOf } from "./work-plan.ts"
+import { type WorkSegmentState, workSegmentsOf, type WorkStripPosition } from "./work-segment.ts"
 import { type WorkStripElapsed, workStripOverviewOf } from "./work-strip-overview.ts"
 
 export type SessionOverview = {
@@ -45,11 +47,15 @@ export type SessionOverview = {
   readonly claude: "running" | "dormant" | "ended"
 }
 
-/** 進み具合のプログレスバーに出ているぶん。雑談中と、プログレスバーを出さない場面は `none`。 */
+/**
+ * ワークプランの進み。雑談中と、進み具合のプログレスバーを出さない場面は `none`。
+ * プログレスバーと違い、答え待ち・失敗・停止でも、止まったフェーズの名前と位置を持つ。
+ */
 export type SessionOverviewProgress =
   | { readonly kind: "none" }
   | {
       readonly kind: "shown"
+      /** 今のフェーズの名前。ワークプランが無いときと完了したときは空。 */
       readonly heading: string
       readonly position: WorkStripPosition
       readonly segments: readonly WorkSegmentState[]
@@ -203,11 +209,18 @@ function progressOf(
   if (state.chatMode || strip.kind === "hidden") {
     return { kind: "none" }
   }
+  const plan = currentWorkPlan(state.records)
+  const phase = currentPhaseOf(plan)
+  const finished = newestResult === "done"
+  const { segments, position } = workSegmentsOf(plan, {
+    asking: state.pending[0] !== undefined,
+    finished,
+  })
   return {
     kind: "shown",
-    heading: strip.status.heading,
-    position: strip.position,
-    segments: strip.segments.map((segment) => segment.state),
+    heading: phase.kind === "phase" && !finished ? phase.name : "",
+    position,
+    segments: segments.map((segment) => segment.state),
     elapsed: strip.elapsed,
   }
 }

@@ -1,6 +1,6 @@
 // 画面の1秒の時計。購読者がいるあいだだけ `setInterval` を1本立て、次の秒の境目から刻む。
 
-import { useState } from "react"
+import { useEffectEvent, useState } from "react"
 
 import { useExternalSync } from "../hooks/use-external-sync.ts"
 import { nowEpochMilliseconds } from "../utils/clock.ts"
@@ -27,6 +27,33 @@ export function useNowWhile(active: boolean): number {
   }, [active])
 
   return now
+}
+
+/**
+ * 時計から組む字。`active` のあいだだけ刻み、字が変わる刻みでだけ描き直す。
+ * `textAt` が別の起点を読むようになった描画では、最後に描き直した時刻から組んだ字を出し、次の刻みで追いつく。
+ */
+export function useClockText(active: boolean, textAt: (now: number) => string): string {
+  const [now, setNow] = useState(() => nowEpochMilliseconds())
+  const text = textAt(now)
+  const follow = useEffectEvent((next: number) => {
+    if (textAt(next) !== text) {
+      setNow(next)
+    }
+  })
+
+  useExternalSync(() => {
+    if (!active) {
+      return undefined
+    }
+    // 購読していなかったあいだに古くなった `now` を、最初の刻みを待たずに進める。
+    follow(nowEpochMilliseconds())
+    return subscribeClock((next) => {
+      follow(next)
+    })
+  }, [active])
+
+  return text
 }
 
 /** 刻みを受け取る。戻り値で購読をやめ、最後の購読者がやめると時計も止まる。 */

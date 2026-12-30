@@ -169,7 +169,7 @@ describe("選んでいない行の質問", () => {
     expect(sidebarRowAt(1).textContent).toContain("架空のセリフ")
     expect(secondRow().queryByRole("button", { name: "A案" })).toBeNull()
 
-    pressInSecondRow("問いを見る")
+    pressInSecondRow("質問を見る")
 
     expect(sidebarRowAt(1).textContent).toContain("架空の問い")
     expect(sidebarRowAt(1).textContent).not.toContain("架空のセリフ")
@@ -194,12 +194,18 @@ describe("選んでいない行の質問", () => {
 })
 
 describe("選んでいない行の失敗", () => {
-  it("止まった理由を吹き出しに出す", () => {
-    renderSessionSidebar([
+  it("止まった理由を出し、「開く」でその件を選んで入力欄へフォーカスを移す", () => {
+    const { selected } = renderSessionSidebar([
       fakeSessionOverview(1),
       fakeSessionOverview(2, { status: "failed", failure: { kind: "max-turns" } }),
     ])
 
     expect(sidebarRowAt(1).textContent).toContain("往復の上限に当たった")
+
+    fireEvent.click(secondRow().getByRole("button", { name: /を開く$/u }))
+    drawSlot(2)
+
+    expect(selected).toEqual([2])
+    expect(useComposerFocus.getState().signal).toBe(1)
   })
 })

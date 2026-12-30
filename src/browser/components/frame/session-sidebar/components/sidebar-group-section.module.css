@@ -200,7 +200,7 @@
 
 /* 左端を、セッションの行の本文（顔の右）にそろえる。 */
 .lane-row {
-  --lane-indent: 40px;
+  --lane-indent: 50px;
   display: flex;
   flex-wrap: wrap;
   gap: 0 var(--inline-tight);

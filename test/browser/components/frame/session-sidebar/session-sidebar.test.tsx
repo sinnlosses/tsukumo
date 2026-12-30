@@ -9,7 +9,7 @@ import { useInquiryJump } from "../../../../../src/browser/stores/inquiry-jump.t
 import { useSessionSidebar } from "../../../../../src/browser/stores/session-sidebar.ts"
 import { useSession } from "../../../../../src/browser/stores/session.ts"
 import { FRAME_ERROR_REASON } from "../../../../../src/shared/frame-error-reason.ts"
-import { fakeSessionOverview } from "../../../../fixture/session-overview.ts"
+import { fakeSessionOverview, shownProgress } from "../../../../fixture/session-overview.ts"
 import { checkedSessionSlot } from "../../../../fixture/session-slot.ts"
 import { rpcError, rpcOutput } from "../../../rpc-fetch-stub.ts"
 import {
@@ -30,8 +30,8 @@ import {
 describe("SessionSidebar の行", () => {
   it("届いた並びのまま並べ、選んだ件の行だけセリフを出さない", () => {
     renderSessionSidebar([
-      fakeSessionOverview(3, { latestSpeech: "3件目の架空のセリフ" }),
-      fakeSessionOverview(1, { latestSpeech: "1件目の架空のセリフ" }),
+      fakeSessionOverview(3, { status: "working", latestSpeech: "3件目の架空のセリフ" }),
+      fakeSessionOverview(1, { status: "working", latestSpeech: "1件目の架空のセリフ" }),
       fakeSessionOverview(2, { status: "working", latestSpeech: "2件目の架空のセリフ" }),
     ])
 
@@ -44,6 +44,91 @@ describe("SessionSidebar の行", () => {
     expect(second).toContain("作業中")
     expect(second).toContain("2件目の架空のセリフ")
   })
+
+  it.each<{
+    readonly standing: string
+    readonly patch: Parameters<typeof fakeSessionOverview>[1]
+    readonly emphasis: string
+    readonly word: string
+    readonly phase: boolean
+    readonly speech: boolean
+  }>([
+    {
+      standing: "答え待ち",
+      patch: { status: "awaiting-answer", progress: shownProgress() },
+      emphasis: "strong",
+      word: "●答え待ち",
+      phase: true,
+      speech: true,
+    },
+    {
+      standing: "失敗",
+      patch: { status: "failed", failure: { kind: "max-turns" }, progress: shownProgress() },
+      emphasis: "strong",
+      word: "✕失敗",
+      phase: true,
+      speech: false,
+    },
+    {
+      standing: "完了",
+      patch: { status: "done", progress: shownProgress() },
+      emphasis: "strong",
+      word: "✓完了",
+      phase: false,
+      speech: true,
+    },
+    {
+      standing: "見終わった完了",
+      patch: { status: "done" },
+      emphasis: "weak",
+      word: "✓完了",
+      phase: false,
+      speech: false,
+    },
+    {
+      standing: "作業中",
+      patch: { status: "working", progress: shownProgress() },
+      emphasis: "weak",
+      word: "作業中",
+      phase: true,
+      speech: true,
+    },
+    {
+      standing: "停止",
+      patch: { status: "stopped", progress: shownProgress() },
+      emphasis: "weak",
+      word: "‖止めた",
+      phase: true,
+      speech: false,
+    },
+    {
+      standing: "待機中",
+      patch: { status: "none" },
+      emphasis: "weak",
+      word: "待機中",
+      phase: false,
+      speech: false,
+    },
+  ])(
+    "$standing の行は、名前の強弱・状態・フェーズ・セリフを状態に合わせ、選ぶと名前を強くしてセリフを出さない",
+    ({ patch, emphasis, word, phase, speech }) => {
+      const shown = { ...patch, latestSpeech: "架空のセリフ" }
+      renderSessionSidebar([fakeSessionOverview(1, shown), fakeSessionOverview(2, shown)])
+
+      const [selected, row] = [sidebarRowAt(0), sidebarRowAt(1)].map((element) => ({
+        emphasis: element.querySelector("[data-emphasis]")?.getAttribute("data-emphasis"),
+        text: element.textContent,
+      }))
+      expect(row?.emphasis).toBe(emphasis)
+      expect(row?.text).toContain(word)
+      expect(row?.text.includes("2/3架空のフェーズB")).toBe(phase)
+      expect(row?.text.includes("架空のセリフ")).toBe(speech)
+      expect(selected?.emphasis).toBe("strong")
+      expect(selected?.text).toContain(word)
+      expect(selected?.text.includes("2/3架空のフェーズB")).toBe(phase)
+      expect(selected?.text).not.toContain("架空のセリフ")
+    },
+  )
 
   it("戻す途中の行は操作を持たず、戻せなかった行は理由を出して「行を消す」でその番号を頼む", () => {
     const { sent } = renderSessionSidebar([fakeSessionOverview(1)])

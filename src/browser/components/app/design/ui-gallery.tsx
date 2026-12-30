@@ -2,6 +2,7 @@
 
 import type { ReactElement } from "react"
 
+import { Avatar } from "../../ui/avatar/avatar.tsx"
 import { Badge } from "../../ui/badge/badge.tsx"
 import { Button } from "../../ui/button/button.tsx"
 import { ClickableCard } from "../../ui/clickable-card/clickable-card.tsx"
@@ -130,6 +131,10 @@ export function UiGallery(): ReactElement {
             {tone}
           </Badge>
         ))}
+      </Group>
+      <Group title="Avatar（頭文字）" parts={["avatar"]}>
+        <Avatar name="つくもの精霊" />
+        <Avatar name="tsukumo" />
       </Group>
       <Group title="ClickableCard（縁）" parts={["clickable-card"]}>
         {CLICKABLE_CARD_TONES.map((tone) => (

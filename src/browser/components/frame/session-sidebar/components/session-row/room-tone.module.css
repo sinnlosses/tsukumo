@@ -1,0 +1,20 @@
+/* 状態の色 `--room-tone`。`data-status` を持つ器に付け、顔の輪と状態の図柄が読む。
+   値は `RowStanding` と、会話の画面がまだ無い行の `starting`・`failed`。 */
+.room-tone[data-status="working"],
+.room-tone[data-status="starting"] {
+  --room-tone: var(--accent);
+}
+.room-tone[data-status="awaiting-answer"] {
+  --room-tone: var(--state-warn);
+}
+.room-tone[data-status="done"] {
+  --room-tone: var(--state-ok);
+}
+.room-tone[data-status="failed"] {
+  --room-tone: var(--state-ng);
+}
+.room-tone[data-status="stopped"],
+.room-tone[data-status="done-quiet"],
+.room-tone[data-status="idle"] {
+  --room-tone: var(--ink-quiet);
+}
