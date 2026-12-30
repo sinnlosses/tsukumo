@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>左サイドバーの頭のロゴの見本</title>
+<style>
+:root { color-scheme: dark; --ink: #eceaf2; --soft: #b5b1c2; --line: #45424f; --ground: #17151d; --panel: #211f29; --accent: #d9d9df; }
+* { box-sizing: border-box; }
+body { margin: 0; padding: 28px clamp(16px, 3vw, 48px) 60px; background: var(--ground); color: var(--ink); font: 15px/1.7 system-ui, sans-serif; }
+h1 { margin: 0 0 4px; font-size: 24px; } h2 { margin: 36px 0 6px; font-size: 19px; } p { max-width: 76ch; margin: 0 0 12px; color: var(--soft); }
+form { display: flex; flex-wrap: wrap; gap: 10px 14px; margin: 12px 0 20px; }
+fieldset { display: flex; flex-wrap: wrap; gap: 4px; margin: 0; padding: 6px 10px 8px; border: 1px solid var(--line); border-radius: 10px; }
+legend { padding: 0 4px; color: var(--soft); font-size: 13px; }
+fieldset label { padding: 3px 11px; border-radius: 999px; cursor: pointer; } fieldset label:has(:checked) { background: var(--accent); color: #1c1a22; font-weight: 600; } fieldset label:has(:focus-visible) { outline: 2px solid var(--ink); outline-offset: 1px; }
+input[type="radio"] { position: absolute; opacity: 0; }
+.row { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 28px 24px; }
+figure { margin: 0; } figcaption { margin-bottom: 8px; color: var(--soft); font-size: 14px; } figcaption b { display: block; color: var(--ink); font-size: 16px; }
+/* 以下は実際の頭の値（sidebar-head.module.css）。 */
+.side { width: var(--side, 320px); overflow: hidden; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); }
+.head { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; justify-content: flex-end; min-height: 40px; padding: 4px 10px; border-bottom: 1px solid var(--line); line-height: 1.4; }
+.name { flex: 1 1 auto; display: inline-flex; gap: 6px; align-items: center; font-size: 12px; font-weight: 700; }
+.mark { flex: none; display: inline-grid; place-items: center; width: var(--size); height: var(--size); border-radius: var(--round); background: var(--image) center / cover no-repeat; font-size: 12px; line-height: 1; }
+.mark.now { background: var(--accent); color: var(--ground); }
+.actions { display: inline-flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; font-size: 12px; font-weight: 600; }
+.actions span { display: inline-grid; place-items: center; min-width: 32px; height: 24px; padding: 0 6px; border-radius: 999px; background: #37343f; }
+.actions .icon { min-width: 24px; padding: 0; background: none; color: var(--soft); font-size: 15px; }
+.body { height: 72px; padding: 12px 10px; color: var(--soft); font-size: 12px; } .body b { color: var(--ink); }
+</style>
+</head>
+<body>
+<h1>左サイドバーの頭のロゴの見本</h1>
+<p>今の「t」を <code>assets/logo.png</code> を元にした画像に替える案を、実寸で並べた。右のボタンとセッションの行は架空。頭の右端のボタンは記号で代用している。</p>
+<form id="controls">
+<fieldset><legend>サイドバーの幅</legend><label><input type="radio" name="side" value="320" checked>320</label><label><input type="radio" name="side" value="240">240</label></fieldset>
+<fieldset><legend>右の件数</legend><label><input type="radio" name="count" value="0">なし</label><label><input type="radio" name="count" value="2">2種類</label><label><input type="radio" name="count" value="3" checked>3種類</label></fieldset>
+</form>
+<div class="row" id="row"></div>
+<script>
+const FACE = 'url("face.png")', FULL = 'url("full.png")', MARK = 'url("mark.svg")'
+const plans = [
+  ["今の形", "18px の四角に「t」。", null, 18, "5px"],
+  ["ロゴ全体を今の大きさのまま", "18px。顔も文字も判別できない。", FULL, 18, "50%"],
+  ["案A 顔を切り抜く（推奨）", "28px の角丸。頭の高さ 40px は変わらない。丸いセッションの顔と形で区別できる。", FACE, 28, "7px"],
+  ["案B ロゴ全体を丸く", "32px。絵の中の「tsukumo」は読めず、隣の字と重複する。頭が 1px 高くなる。", FULL, 32, "50%"],
+  ["案C 図柄を描き起こす", "22px。耳のある端末と「>_」。小さくても輪郭が残るが、ロゴの絵とは別物になる。", MARK, 22, "0"],
+  ["案D ロゴ全体を大きく", "64px。絵の中の字まで読めるが、頭が高くなり、右の帯の罫線とそろわない。", FULL, 64, "50%"],
+]
+const actions = ["● 1", "✕ 1", "✓ 1"], tone = ["#f5b041", "#ef5f6b", "#58d68d"]
+const form = document.getElementById("controls"), row = document.getElementById("row")
+function draw() {
+  const count = Number(form.elements.count.value)
+  row.style.setProperty("--side", `${form.elements.side.value}px`)
+  row.innerHTML = plans.map(([title, note, image, size, round]) => `<figure><figcaption><b>${title}</b>${note}</figcaption><div class="side"><div class="head"><span class="name"><span class="mark${image ? "" : " now"}" style='--size:${size}px;--round:${round};${image ? `--image:${image}` : ""}'>${image ? "" : "t"}</span>tsukumo</span><span class="actions">${actions.slice(0, count).map((a, i) => `<span style="color:${tone[i]}">${a}</span>`).join("")}<span class="icon">⊞</span><span class="icon">◧</span></span></div><div class="body"><b>tsukumo</b>　セッション 4</div></div></figure>`).join("")
+}
+form.addEventListener("change", draw)
+draw()
+</script>
+</body>
+</html>
