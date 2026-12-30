@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest"
 
-import { MAX_SESSION_CHOICES } from "../../../../../src/shared/session/session-choice.ts"
 import {
   catalogOf,
   CHAT_TAG,
@@ -88,23 +87,8 @@ describe("createSessionCatalog の切り替え先の一覧", () => {
     ])
   })
 
-  it("いまの作業ツリーに上限以上あっても、別の作業ツリーの新しい行が上位に並び、古いものが落ちる", async () => {
-    const here = Array.from({ length: MAX_SESSION_CHOICES + 1 }, (_unused, index) =>
-      sessionRecord({ sessionId: `s-here-${String(index)}`, lastModified: index, tag: TAG }),
-    )
-    const sessions = [
-      sessionRecord({ sessionId: "s-other", lastModified: 10_000, tag: TAG, cwd: OTHER_CWD }),
-      ...here,
-    ]
-
-    const listed = await listChoicesOf(sessions, TAG)
-    expect(listed).toHaveLength(MAX_SESSION_CHOICES)
-    expect(listed[0]?.sessionId).toBe("s-other")
-    expect(listed.map((choice) => choice.sessionId)).not.toContain("s-here-0")
-  })
-
-  it("作業ツリーを問わず新しい順の上限件数で切り、いまの作業ツリーの古い行は入らない", async () => {
-    const others = Array.from({ length: MAX_SESSION_CHOICES + 2 }, (_unused, index) =>
+  it("20件を超えても、作業ツリーを問わず全部を返す", async () => {
+    const others = Array.from({ length: 22 }, (_unused, index) =>
       sessionRecord({
         sessionId: `s-other-${String(index)}`,
         lastModified: 1_000 + index,
@@ -117,9 +101,9 @@ describe("createSessionCatalog の切り替え先の一覧", () => {
     )
 
     const listed = await listChoicesOf([...others, ...here], TAG)
-    expect(listed).toHaveLength(MAX_SESSION_CHOICES)
-    expect(listed[0]?.sessionId).toBe(`s-other-${String(MAX_SESSION_CHOICES + 1)}`)
-    expect(listed.every((choice) => !choice.inCurrentWorktree)).toBe(true)
+    expect(listed).toHaveLength(25)
+    expect(listed[0]?.sessionId).toBe("s-other-21")
+    expect(listed.at(-1)?.sessionId).toBe("s-here-0")
   })
 
   it("印を付けた一覧に無いセッションは、いまの作業ツリーの行として並ぶ", async () => {
@@ -157,17 +141,6 @@ describe("createSessionCatalog の切り替え先の一覧", () => {
     ]
 
     expect(await listChoicesOf(sessions, TAG)).toEqual([choiceOf("s-legacy", 500)])
-  })
-
-  // 印は使うほど増え続ける（実測: このリポジトリで120件）。`<select>` に全部は並べない。
-  it("新しいほうから上限の件数までしか返さない", async () => {
-    const many = Array.from({ length: MAX_SESSION_CHOICES + 5 }, (_unused, index) =>
-      sessionRecord({ sessionId: `s-${String(index)}`, lastModified: index, tag: TAG }),
-    )
-
-    const listed = await listChoicesOf(many, TAG)
-    expect(listed).toHaveLength(MAX_SESSION_CHOICES)
-    expect(listed[0]?.sessionId).toBe(`s-${String(MAX_SESSION_CHOICES + 4)}`)
   })
 
   it("一覧が空・形が壊れているときは空（落ちない）", async () => {

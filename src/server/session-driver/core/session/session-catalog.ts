@@ -5,7 +5,6 @@
 import { isPlainObject, omit } from "remeda"
 
 import {
-  MAX_SESSION_CHOICES,
   type SessionChoice,
   type SessionPin,
   sessionPinAvailability,
@@ -31,7 +30,7 @@ export type TaggedSession = SessionChoice & {
 export type SessionCatalog = {
   /**
    * 渡した印と同じパック・同じモードの、切り替え先として選べるセッション。目印では絞らない。
-   * 作業ツリーを問わず新しい順に並べ、先頭から {@link MAX_SESSION_CHOICES} 件と、それより古いピンの行を返す。
+   * 作業ツリーを問わず全件を新しい順に並べる。
    * ピンの行には `pin` が付く。最初に読み終わるまでは待つ。
    */
   readonly listChoices: (tag: string) => Promise<readonly SessionChoice[]>
@@ -56,6 +55,8 @@ export type SessionCatalog = {
    * 重ねは、読み直した一覧の行の最終更新が書いた時刻に追いつくまで残す。
    */
   readonly rename: (sessionId: SessionId, title: string, tag: string) => Promise<SessionRename>
+  /** transcript に書けた題を、書かずに一覧の見出しへ重ねる。重ねを残す期間は {@link SessionCatalog.rename} と同じ。 */
+  readonly noteTitled: (sessionId: SessionId, title: string) => void
 }
 
 /** 読み直した一覧を採ったか（`refreshed`）、持っている一覧のままか（`kept`）。 */
@@ -122,7 +123,7 @@ export function createSessionCatalog(options: {
   let marks: ReadonlyMap<SessionId, Marked> = new Map()
   // セッションのID → 挿した時刻。読みを採るたびに保存先から読み直す。
   let pins: ReadonlyMap<SessionId, number> = new Map()
-  // セッションのID → 利用者が付けた題と、書き始めた時刻。
+  // セッションのID → 一覧に重ねる題（利用者か Claude が付けたもの）と、その時刻。
   let titles: ReadonlyMap<SessionId, { readonly title: string; readonly at: number }> = new Map()
   let refreshCount = 0
 
@@ -222,6 +223,9 @@ export function createSessionCatalog(options: {
       }
       titles = new Map(titles).set(sessionId, { title, at })
       return { kind: "renamed", choices: choicesOf(await loaded, tag) }
+    },
+    noteTitled: (sessionId, title) => {
+      titles = new Map(titles).set(sessionId, { title, at: options.now() })
     },
   }
 }
@@ -348,9 +352,6 @@ function withSessionMark(
  * 切り替え先として選べるセッションを一覧にする（印そのものがセッションの一覧で、別に持つのはピンの時刻だけ）。
  * 渡した `tag` と同じパック・同じモード（目印を除いた印）のものだけを、作業ツリーを問わず新しい順に並べる。
  * 印は目印まで揃えてあるので、目印の無い印も同じパック・モードの一覧に並ぶ。
- *
- * 返すのは先頭から {@link MAX_SESSION_CHOICES} 件と、それより古いピンの行（印は使うほど増え続ける）。
- * 作業ツリーを問わず新しい順で切るので、いまの作業ツリーのピンでない行が上限の件数に入らないことがある。
  */
 function listMarkedSessions(
   sessions: readonly TaggedSession[],
@@ -362,7 +363,6 @@ function listMarkedSessions(
   return sessions
     .filter((session) => family !== undefined && session.family === family)
     .toSorted((left, right) => right.lastModified - left.lastModified)
-    .filter((session, index) => index < MAX_SESSION_CHOICES || pins.has(session.sessionId))
     .map((session) => choiceOf(session, pins, cleanupPeriodDays))
 }
 

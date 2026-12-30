@@ -7,13 +7,6 @@ import { countGraphemes } from "../utils/grapheme.ts"
 import type { SessionId } from "./session-id.ts"
 
 /**
- * 画面に並べる切り替え先の上限。
- * 同じリポジトリで作業を続けるほど印の付いたセッションは際限なく増える（実測: このリポジトリで120件）ので、新しいほうから切って渡す。
- * 一覧は切り替え画面の中で転がるので、値は画面の高さではなく遡りたい件数で決める。
- */
-export const MAX_SESSION_CHOICES = 20
-
-/**
  * tsukumo が題を付けるとき（`decideSessionTitle`）に切り詰める文字数。
  * モデルに指示する長さ（`REPORT_FIELD_DESCRIPTIONS` の `title`）と、利用者が付ける題の上限（{@link userSessionTitle}）も同じ値を指す。
  */

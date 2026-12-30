@@ -305,6 +305,15 @@ describe("createSessionCatalog の rename", () => {
     expect((await catalog.listChoices(TAG))[1]?.heading).toBe("架空の付けた題")
   })
 
+  it("書けた題を受け取ったら、書かずにその行の見出しへ重ねる", async () => {
+    const { catalog, written } = renameCatalog([READ], () => Promise.resolve("written"))
+
+    catalog.noteTitled(checkedSessionId("s-b"), "架空の Claude の題")
+
+    expect((await catalog.listChoices(TAG))[1]?.heading).toBe("架空の Claude の題")
+    expect(written).toEqual([])
+  })
+
   it("書けなければ見出しを重ねずに failed", async () => {
     const { catalog } = renameCatalog([READ], () => Promise.resolve("failed"))
 

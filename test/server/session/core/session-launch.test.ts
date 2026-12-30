@@ -573,3 +573,38 @@ describe("createSessionLaunch の印が付いたときの流し直し", () => {
     expect(after).toEqual([])
   })
 })
+
+describe("createSessionLaunch の題を書けたときの流し直し", () => {
+  it("題を一覧へ重ねてから、その代の一覧を current 無しで流し直す", async () => {
+    const TITLED = checkedSessionId("prev-work-session")
+    const noted: string[] = []
+    let listed: readonly SessionChoice[] = CHOICES
+    let titleSession: (sessionId: SessionId, title: string) => void = () => {}
+    const harness = createHarness({
+      listSessions: () => Promise.resolve(listed),
+      noteSessionTitled: (sessionId, title) => {
+        noted.push(`${sessionId}:${title}`)
+        listed = [{ ...CHOICES[1], heading: title }]
+      },
+      startDriver: (_seed, _onEvent, _restored, _onSessionMarked, onSessionTitled) => {
+        titleSession = onSessionTitled
+        return createStubDriver().driver
+      },
+    })
+    await createSessionLaunch(harness.ports)(harness.receive, harness.receiveRestored, {
+      selection: { by: "initial" },
+      chat: false,
+      resume: PREVIOUS_WORK,
+    })
+    await settle()
+    const before = harness.driverEvents.length
+
+    titleSession(TITLED, "架空の Claude の題")
+    await settle()
+
+    const after = harness.driverEvents.slice(before)
+    expect(noted).toEqual(["prev-work-session:架空の Claude の題"])
+    expect(after).toEqual([{ kind: "sessions-changed", sessions: listed }])
+    expect(after[0]).not.toHaveProperty("current")
+  })
+})

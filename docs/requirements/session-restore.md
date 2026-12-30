@@ -110,10 +110,8 @@ tsukumo 側のキャッシュ・スナップショットは作らない。**仕�
   （「いまの部屋の印を持つものだけ」を覆した。理由は
   `docs/history/decision.md`）。絞る鍵は目印を除いた印（`SessionMark.family`）で、**目印では絞らない**。
   **行は作業ツリーの名前**（SDK の `cwd` の末尾のディレクトリ名。取れなければ `gitBranch`。どちらも無い
-  セッションは載せない）**で見分け**、**作業ツリーを問わず新しい順**に並べて上限（`MAX_SESSION_CHOICES`）で
-  切る（いまの作業ツリー〔`cwd` が起動した作業ディレクトリと同じ〕の行を先に数える
-  取り決めを覆した。ピンの行は上限の外でも残す）。新しい20件にいまの作業ツリーの行が無いときは、始め方の一覧の「前回の続き」のカードと
-  挨拶は出ない（利用者が許した）。
+  セッションは載せない）**で見分け**、**作業ツリーを問わず新しい順**に全件を並べる（件数では切らない。
+  `docs/architecture/adr/0198-session-title-card-and-session-browser.md`）。
   別の作業ツリーの行を選んでも、いまの作業ツリーで `resume` する。印の書き込み（`@<番号>` の目印）は
   残す。**部屋の名前は一覧の行には出さない**（`docs/architecture/screen-design.md` 13.9「部屋の名前」）
 - **切り替え画面の行の見出しは SDK の `summary` にする**（`customTitle` →
@@ -124,9 +122,10 @@ tsukumo 側のキャッシュ・スナップショットは作らない。**仕�
   （それぞれに中身の分かる見出しが付けば足りる）、前後をつなぐ仕組みは作らない。行の形
   （短縮ID・見出し・時刻・見出しが無いときの見え方）は `docs/architecture/screen-design.md`「切り替え画面」
   が正典。**画面から新しいセッションを起こすボタン**（切り替え画面の「＋ 新しいセッション」。
-  `session.startNewSession`）は新規で起こす（ユーザー決定。起動・切り替えも同じ）
+  `session.startNewSession`）は新規で起こす（ユーザー決定。起動・切り替えも同じ）。
+  Claude が `report` で付けた題は、書けた時点で一覧に反映する（利用者が付けた題は上書きしない）
 - **ピン留め**（`docs/architecture/adr/0122-session-pin-expiry-and-custom-title.md`）。利用者がピンを挿したセッションは、
-  Claude Code が transcript を消すまで、上限の外でも同じパック・モードの一覧に載る（行の `SessionChoice.pin`）。
+  Claude Code が transcript を消すまで、同じパック・モードの一覧に載る（行の `SessionChoice.pin`）。
   ピンは `$TSUKUMO_HOME/session-pin/<sessionId>.json` に1件1ファイルで、中身は挿した時刻だけ
   （会話の中身は書かない）。transcript は延命しない。行の `pin.expiresAt` は transcript の最終更新に
   `cleanupPeriodDays`（SDK の `resolveSettings` の実効値。読めなければ 30）日を足した、消える見込みの時刻。

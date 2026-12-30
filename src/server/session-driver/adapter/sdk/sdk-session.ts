@@ -209,6 +209,7 @@ export function createSessionTitleWriter(): SessionTitleWriter {
       if (action.kind === "write") {
         await renameSession(sessionId, action.title, { dir: options.cwd })
         state = { ...state, lastWritten: action.title }
+        options.onSessionTitled(sessionId, action.title)
       }
     } catch {
       // 題が書けなかっただけなので、何も流さずに諦める。

@@ -18,6 +18,7 @@ export function sessionDriverOptions(
     start: { kind: "new" },
     tag: "tsukumo-test",
     onSessionMarked: () => {},
+    onSessionTitled: () => {},
     mode: WORK_MODE,
     disallowedTools: [],
     turnStepLimit: 200,

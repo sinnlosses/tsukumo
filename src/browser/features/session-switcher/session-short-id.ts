@@ -1,7 +1,7 @@
 // セッションの短縮ID。セッションID（UUID）の先頭2字を大文字にし、並べる中で重なったときだけ3字に伸ばす。
 // 3字でも重なるものはそのまま（見分けは見出しと時刻に任せる）。
 
-import { unique } from "remeda"
+import { countBy, unique } from "remeda"
 
 const SHORT_ID_LENGTH = 2
 const EXTENDED_SHORT_ID_LENGTH = 3
@@ -12,12 +12,11 @@ const EXTENDED_SHORT_ID_LENGTH = 3
  */
 export function shortSessionIds(sessionIds: readonly string[]): ReadonlyMap<string, string> {
   const distinct = unique(sessionIds)
+  const counts = countBy(distinct, (sessionId) => prefixOf(sessionId, SHORT_ID_LENGTH))
   return new Map(
     distinct.map((sessionId) => {
       const short = prefixOf(sessionId, SHORT_ID_LENGTH)
-      const collides = distinct.some(
-        (other) => other !== sessionId && prefixOf(other, SHORT_ID_LENGTH) === short,
-      )
+      const collides = (counts[short] ?? 0) > 1
       return [sessionId, collides ? prefixOf(sessionId, EXTENDED_SHORT_ID_LENGTH) : short]
     }),
   )

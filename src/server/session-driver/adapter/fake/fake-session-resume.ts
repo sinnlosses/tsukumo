@@ -101,6 +101,9 @@ export function createFakeSessionCatalog(
       titles = new Map(titles).set(target, title)
       return Promise.resolve({ kind: "renamed", choices: choicesOf(tag) })
     },
+    noteTitled: (target, title) => {
+      titles = new Map(titles).set(target, title)
+    },
   }
 }
 

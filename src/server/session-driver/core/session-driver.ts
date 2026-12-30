@@ -89,6 +89,8 @@ export type SessionDriverOptions = {
   readonly tag: string
   /** {@link SessionDriverOptions.tag} の印が付いたセッションのID を受け取る口。ここで例外を投げないこと。 */
   readonly onSessionMarked: (sessionId: SessionId) => void
+  /** Claude の題を transcript に書けたときに、セッションのIDと書いた題を受け取る口。ここで例外を投げないこと。 */
+  readonly onSessionTitled: (sessionId: SessionId, title: string) => void
   readonly mode: SessionMode
   /** 仕事の会話の `query()` から外す組み込みツールの名前（`Config.disallowedTools`）。 */
   readonly disallowedTools: readonly string[]

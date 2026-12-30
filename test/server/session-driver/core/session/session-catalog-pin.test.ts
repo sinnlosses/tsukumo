@@ -5,7 +5,6 @@ import {
   type SessionCatalog,
   type TranscriptPresence,
 } from "../../../../../src/server/session-driver/core/session/session-catalog.ts"
-import { MAX_SESSION_CHOICES } from "../../../../../src/shared/session/session-choice.ts"
 import {
   CHAT_TAG,
   choiceOf,
@@ -48,8 +47,8 @@ function pinCatalog(options: {
 }
 
 describe("createSessionCatalog のピン", () => {
-  it("ピンのセッションは上限の件数より古くても同じパック・モードの一覧に載り、挿した時刻と消える見込みの時刻が付く", async () => {
-    const recent = Array.from({ length: MAX_SESSION_CHOICES + 1 }, (_unused, index) =>
+  it("ピンのセッションは同じパック・モードの一覧に、挿した時刻と消える見込みの時刻が付いて載る", async () => {
+    const recent = Array.from({ length: 2 }, (_unused, index) =>
       sessionRecord({ sessionId: `s-${String(index)}`, lastModified: 10_000 + index, tag: TAG }),
     )
     const { catalog } = pinCatalog({
@@ -66,7 +65,7 @@ describe("createSessionCatalog のピン", () => {
     })
 
     const listed = await catalog.listChoices(TAG)
-    expect(listed).toHaveLength(MAX_SESSION_CHOICES + 1)
+    expect(listed).toHaveLength(2)
     expect(listed.at(-1)).toEqual(
       choiceOf("s-0", 10_000, {
         pin: { pinnedAt: 500, expiresAt: 10_000 + DEFAULT_DAYS * DAY_MS },
@@ -78,17 +77,6 @@ describe("createSessionCatalog のピン", () => {
     expect((await catalog.listChoices(CHAT_TAG)).map((choice) => choice.pin)).toEqual([
       { pinnedAt: 600, expiresAt: 300 + DEFAULT_DAYS * DAY_MS },
     ])
-  })
-
-  it("上限の件数より古いピンでない行は載らない", async () => {
-    const recent = Array.from({ length: MAX_SESSION_CHOICES + 2 }, (_unused, index) =>
-      sessionRecord({ sessionId: `s-${String(index)}`, lastModified: 10_000 + index, tag: TAG }),
-    )
-    const { catalog } = pinCatalog({ sessions: recent, pins: [["s-0", 500]] })
-
-    const ids = (await catalog.listChoices(TAG)).map((choice) => choice.sessionId)
-    expect(ids).toContain("s-0")
-    expect(ids).not.toContain("s-1")
   })
 
   it("消える見込みの時刻は、最終更新に SDK の実効の日数を足した時刻", async () => {

@@ -86,13 +86,17 @@ export type SessionLaunchPorts<Pack extends NamedCharacterPack> = {
    * 駆動を1つ起こす（本物か偽物かはここが選ぶ）。
    * `restored` は、その代で組み直して流し終えた履歴で解ける（新規で起こした・読めなかったときは空）。
    * `onSessionMarked` は、その代のセッションに印が付くたびに駆動が呼ぶ。
+   * `onSessionTitled` は、Claude の題を書けるたびに駆動が呼ぶ。
    */
   readonly startDriver: (
     seed: SessionLaunchSeed<Pack>,
     onEvent: (event: SessionEvent) => EventReception,
     restored: Promise<readonly RestoredEvent[]>,
     onSessionMarked: (sessionId: SessionId) => void,
+    onSessionTitled: (sessionId: SessionId, title: string) => void,
   ) => SessionDriver
+  /** 書けた題を、メモリに持っている一覧へ重ねる（`SessionCatalog.noteTitled`）。 */
+  readonly noteSessionTitled: (sessionId: SessionId, title: string) => void
   /**
    * 印が付いたことを、メモリに持っている一覧へ写す（`SessionCatalog.noteMarked`）。
    * 一覧に新しく行が載ったときだけ `listed`。
@@ -130,7 +134,7 @@ export type SessionLaunchPorts<Pack extends NamedCharacterPack> = {
  * 続きのセッションを決める → 駆動を起こす（切り替え先の一覧は読み終えたときに流す） →
  * 続きから始まったなら履歴を組み直して流し終える → 一覧の読み直しを始める → 駆動を返す。
  * 読み直しは起こし直し（2代目以降）だけで、読み直した一覧を採ったときだけ切り替え先の一覧をもう一度流す。
- * 駆動を返したあとも、印で新しい行が一覧に載ったときは切り替え先の一覧を流し直す。
+ * 駆動を返したあとも、印で新しい行が一覧に載ったとき・Claude の題を書けたときは切り替え先の一覧を流し直す。
  *
  * 受け口は2つ。`onEvent` は駆動から新しく届くイベント、`onRestoredEvents` は前のセッションの記録を組み直した再生だけを、まとめて1回で渡す。
  * 分けるのは「どちらの口から来たか」を呼び出し側が知れるようにするためだけ。
@@ -198,6 +202,12 @@ export function createSessionLaunch<Pack extends NamedCharacterPack>(
         }
       })()
     }
+    const onSessionTitled = (sessionId: SessionId, title: string): void => {
+      ports.noteSessionTitled(sessionId, title)
+      void (async () => {
+        onEvent({ kind: "sessions-changed", sessions: await ports.listSessions(pack, chat) })
+      })()
+    }
     // 一覧の読みは最初の代では transcript の全件を読み終えるまで解けない。駆動はそれを待たずに起こす。
     const listed = ports.listSessions(pack, chat)
     const restored = Promise.withResolvers<readonly RestoredEvent[]>()
@@ -213,6 +223,7 @@ export function createSessionLaunch<Pack extends NamedCharacterPack>(
       onEvent,
       restored.promise,
       onSessionMarked,
+      onSessionTitled,
     )
     void (async () => announceSessions(await listed))()
 

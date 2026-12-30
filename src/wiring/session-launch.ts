@@ -138,7 +138,8 @@ export function wireSessionLaunch(options: {
         refreshSessions: () => sessionCatalog.refresh(),
         noteSessionMarked: (sessionId, pack, chat) =>
           sessionCatalog.noteMarked(sessionId, sessionTag(pack.name, chat, slot)),
-        startDriver: (seed, onEvent, restored, onSessionMarked) => {
+        noteSessionTitled: (sessionId, title) => sessionCatalog.noteTitled(sessionId, title),
+        startDriver: (seed, onEvent, restored, onSessionMarked, onSessionTitled) => {
           const observeClaim = sessionClaim.noteLaunched(seed.start)
           const observe = options.onLaunch(seed, onEvent, restored)
           const watched = (event: SessionEvent): void => {
@@ -160,6 +161,7 @@ export function wireSessionLaunch(options: {
             ...options.plugins,
             firstViewer: options.firstViewer,
             onSessionMarked,
+            onSessionTitled,
             onEvent: watched,
             presentSceneSource: () => presentSceneSource,
             reportFailure,
@@ -225,6 +227,8 @@ function startDriver(options: {
   readonly firstViewer: Promise<void>
   /** 印が付いたセッションのIDを受け取る口。 */
   readonly onSessionMarked: (sessionId: SessionId) => void
+  /** Claude の題を書けたときに受け取る口。 */
+  readonly onSessionTitled: (sessionId: SessionId, title: string) => void
   readonly onEvent: (event: SessionEvent) => void
   /** いまの様子の駆動の外の材料を読む口を作る（本物の駆動で仕事のときだけ作る）。 */
   readonly presentSceneSource: () => PresentSceneSource
@@ -322,6 +326,7 @@ function sdkLauncher(
       start,
       tag,
       onSessionMarked: options.onSessionMarked,
+      onSessionTitled: options.onSessionTitled,
       mode,
       disallowedTools: options.disallowedTools,
       turnStepLimit: options.turnStepLimit,
