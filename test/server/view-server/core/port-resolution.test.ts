@@ -14,6 +14,7 @@ import {
 import { UNREADABLE_FILE_EXCERPT } from "../../../../src/shared/repository/file-excerpt.ts"
 import { foldGearPreferences } from "../../../../src/shared/session/gear-preference.ts"
 import { UNAVAILABLE_SESSION_DIGEST } from "../../../../src/shared/session/session-digest.ts"
+import { UNAVAILABLE_SESSION_TURN_LIST } from "../../../../src/shared/session/session-turn-list.ts"
 import { UNAVAILABLE_CONTEXT_USAGE } from "../../../../src/shared/usage/context-usage.ts"
 import { UNAVAILABLE_PLAN_USAGE } from "../../../../src/shared/usage/plan-usage.ts"
 import { EMPTY_TOKEN_USAGE_SUMMARY } from "../../../../src/shared/usage/token-usage-summary.ts"
@@ -54,6 +55,7 @@ const emptyViewServerOptions: ViewServerOptions = {
     readAutoMemoryDirectory: () => Promise.resolve({ kind: "missing" }),
     readPlanUsage: () => Promise.resolve(UNAVAILABLE_PLAN_USAGE),
     readSessionDigest: () => Promise.resolve(UNAVAILABLE_SESSION_DIGEST),
+    readSessionTurns: () => Promise.resolve(UNAVAILABLE_SESSION_TURN_LIST),
     readOccupiedSessionIds: () => Promise.resolve([]),
     readAchievementDay: () => Promise.resolve({ kind: "ok", achievement: { kind: "unknown" } }),
     readAchievementCalendar: () => Promise.resolve({ kind: "ok", calendar: { kind: "unknown" } }),

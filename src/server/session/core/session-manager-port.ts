@@ -5,6 +5,7 @@ import type { UserPlainWordSpelling } from "../../../shared/report/user-plain-wo
 import type { SessionDigest } from "../../../shared/session/session-digest.ts"
 import type { RestoredEvent, SessionEvent } from "../../../shared/session/session-event.ts"
 import type { SessionId } from "../../../shared/session/session-id.ts"
+import type { SessionTurnList } from "../../../shared/session/session-turn-list.ts"
 import type { ContextUsageReport } from "../../../shared/usage/context-usage.ts"
 import type { PlanUsageReport } from "../../../shared/usage/plan-usage.ts"
 import type { PreviousUsageReview } from "../../../shared/usage/usage-review.ts"
@@ -164,6 +165,8 @@ export type SessionManager = {
    * それ以外と、取れなかったときは「読めない」。
    */
   readonly readSessionDigest: (sessionId: SessionId) => Promise<SessionDigest>
+  /** 依頼と結論の並びを駆動から取る。読んでよいIDは {@link readSessionDigest} と同じ。 */
+  readonly readSessionTurns: (sessionId: SessionId) => Promise<SessionTurnList>
   /** 接続を購読に加える。まず `hello` を1つ送ってから加え、外すための関数を返す。 */
   readonly subscribe: (send: (frame: ServerFrame) => void) => () => void
   /**

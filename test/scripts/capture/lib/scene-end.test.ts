@@ -36,6 +36,7 @@ function sessionOf(
     turns: [{ name: "場面", resume: undefined, steps: scene }],
     pastSessions: [],
     sessionDigests: {},
+    sessionTurnLists: {},
     usageReview: { review: [], proposal: [] },
   }
 }

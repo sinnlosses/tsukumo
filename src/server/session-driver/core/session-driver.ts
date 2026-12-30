@@ -21,6 +21,7 @@ import type { FigurePreference, ReportBodyForm } from "../../../shared/session/s
 import type { SessionDigest } from "../../../shared/session/session-digest.ts"
 import type { SessionEvent } from "../../../shared/session/session-event.ts"
 import type { SessionId } from "../../../shared/session/session-id.ts"
+import type { SessionTurnList } from "../../../shared/session/session-turn-list.ts"
 import type { ProgressNudgeSilence } from "../../../shared/session/speaking-pace.ts"
 import type { ContextUsageReport } from "../../../shared/usage/context-usage.ts"
 import type { PlanUsageReport } from "../../../shared/usage/plan-usage.ts"
@@ -198,6 +199,11 @@ export type SessionDriver = {
    * 読めなかったときは「読めない」を返し、例外を投げない。
    */
   readonly readSessionDigest: (sessionId: SessionId) => Promise<SessionDigest>
+  /**
+   * セッション1件の依頼と結論の並びを transcript から読む。ID の絞り方と失敗の扱いは {@link readSessionDigest} と同じ。
+   * 休止中は「読めない」を返す。
+   */
+  readonly readSessionTurns: (sessionId: SessionId) => Promise<SessionTurnList>
   /** モデルを切り替える。 */
   readonly setModel: (model: ModelAlias) => Promise<void>
   /**

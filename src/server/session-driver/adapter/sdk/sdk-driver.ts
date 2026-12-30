@@ -119,7 +119,7 @@ export function startSdkDriver(given: SessionDriverOptions): AwakeDriver {
   const externalToolMark = createExternalToolMark()
   const toolHookClock = createToolHookClock(options.now)
   const reportGate = createReportGate(callReview.nothingNewRejected, callReview.backgroundRunning)
-  const readSessionDigest = createSessionDigestReader(options.expressions)
+  const digestReader = createSessionDigestReader(options.expressions)
   const titleIntake = createSessionTitleIntake()
   const titleWriter = createSessionTitleWriter()
 
@@ -251,7 +251,8 @@ export function startSdkDriver(given: SessionDriverOptions): AwakeDriver {
       presentScene.notePlanUsage(report)
       return report
     },
-    readSessionDigest,
+    readSessionDigest: digestReader.read,
+    readSessionTurns: digestReader.turns,
     setModel: async (model) => {
       await session.setModel(model)
       // サイドバーの `<select>` は `state.model` をそのまま出すので、ここで確認の合図を出さないと次のターンの `init` まで古い値に居座る。

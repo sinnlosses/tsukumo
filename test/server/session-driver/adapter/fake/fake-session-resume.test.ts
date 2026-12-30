@@ -85,6 +85,7 @@ function session(): FakeSession {
       },
     ],
     sessionDigests: {},
+    sessionTurnLists: {},
     usageReview: { review: [], proposal: [] },
   }
 }

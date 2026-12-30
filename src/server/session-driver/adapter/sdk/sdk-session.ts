@@ -23,13 +23,17 @@ import {
 } from "../../../../shared/session/session-digest.ts"
 import type { RestoredEvent } from "../../../../shared/session/session-event.ts"
 import type { SessionId } from "../../../../shared/session/session-id.ts"
+import {
+  type SessionTurnList,
+  UNAVAILABLE_SESSION_TURN_LIST,
+} from "../../../../shared/session/session-turn-list.ts"
 import type { SessionDriverOptions } from "../../core/session-driver.ts"
 import type { TranscriptPresence } from "../../core/session/session-catalog.ts"
 import {
   createSessionDigestCache,
   type TranscriptStamp,
 } from "../../core/session/session-digest-cache.ts"
-import { toSessionDigest } from "../../core/session/session-digest.ts"
+import { type SessionReading, toSessionReading } from "../../core/session/session-digest.ts"
 import { toRestoredEvents } from "../../core/session/session-restore.ts"
 import {
   decideSessionTitle,
@@ -98,8 +102,14 @@ export async function readRestoredEvents(
   }
 }
 
+/** セッション1件を transcript から読む2つの口。 */
+export type SessionDigestReader = {
+  readonly read: (sessionId: SessionId) => Promise<SessionDigest>
+  readonly turns: (sessionId: SessionId) => Promise<SessionTurnList>
+}
+
 /**
- * セッション1件の中身（依頼の数・要約・最後のセリフ）を transcript から読む口を1つ作る。駆動1つに1つ。
+ * セッション1件の中身（依頼の数・要約・最後のセリフ）と、依頼と結論の並びを transcript から読む口を作る。駆動1つに1つ。
  * `dir` を渡さない理由と `includeSystemMessages` を入れる理由は {@link readRestoredEvents}。
  * 読めなければ「読めない」（切り替え画面の右が空になるだけ）。
  *
@@ -108,10 +118,10 @@ export async function readRestoredEvents(
  */
 export function createSessionDigestReader(
   expressions: readonly ExpressionChoice[],
-): (sessionId: SessionId) => Promise<SessionDigest> {
+): SessionDigestReader {
   const cache = createSessionDigestCache()
 
-  return async (sessionId) => {
+  const readBoth = async (sessionId: SessionId): Promise<SessionReading> => {
     try {
       const stamp = await readTranscriptStamp(sessionId)
       const cached = stamp === undefined ? undefined : cache.get(sessionId, stamp)
@@ -119,18 +129,23 @@ export function createSessionDigestReader(
         return cached
       }
 
-      const digest = toSessionDigest(
+      const reading = toSessionReading(
         await getSessionMessages(sessionId, { includeSystemMessages: true }),
         toExpressionNames(expressions),
       )
       if (stamp !== undefined) {
-        cache.set(sessionId, stamp, digest)
+        cache.set(sessionId, stamp, reading)
       }
-      return digest
+      return reading
     } catch {
       // 要約が読めないことは UNAVAILABLE の値で返す
-      return UNAVAILABLE_SESSION_DIGEST
+      return { digest: UNAVAILABLE_SESSION_DIGEST, turnList: UNAVAILABLE_SESSION_TURN_LIST }
     }
+  }
+
+  return {
+    read: async (sessionId) => (await readBoth(sessionId)).digest,
+    turns: async (sessionId) => (await readBoth(sessionId)).turnList,
   }
 }
 

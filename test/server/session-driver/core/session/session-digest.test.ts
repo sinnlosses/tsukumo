@@ -1,10 +1,14 @@
 import { describe, expect, it } from "vitest"
 
 import { EMPTY_INPUT_LEDGER } from "../../../../../src/server/session-driver/core/session/input-ledger.ts"
-import { toSessionDigest } from "../../../../../src/server/session-driver/core/session/session-digest.ts"
+import { toSessionReading } from "../../../../../src/server/session-driver/core/session/session-digest.ts"
 import { toRestoredEvents } from "../../../../../src/server/session-driver/core/session/session-restore.ts"
 import type { Expression } from "../../../../../src/shared/character-pack/expression.ts"
 import { MAX_SESSION_SUMMARY_LENGTH } from "../../../../../src/shared/session/session-digest.ts"
+import {
+  MAX_SESSION_TURN_COUNT,
+  MAX_SESSION_TURN_TEXT_LENGTH,
+} from "../../../../../src/shared/session/session-turn-list.ts"
 import {
   assistantMessage,
   REPORT_TOOL_FULL_NAME,
@@ -28,6 +32,100 @@ function toolResult(id: string, isError: boolean): unknown {
     },
   ])
 }
+
+function toSessionDigest(messages: unknown, expressions: readonly Expression[]) {
+  return toSessionReading(messages, expressions).digest
+}
+
+describe("やり取りの並び", () => {
+  const turnListOf = (messages: unknown) => toSessionReading(messages, EXPRESSIONS).turnList
+
+  it("依頼の1行目と、そのやり取りで最後に通った report の結論の1文目を古い順に並べる", () => {
+    const messages = [
+      userMessage("\n架空の依頼その1\n架空の2行目"),
+      reportCall("r-1", { conclusion: ["架空の途中の結論。"] }),
+      toolResult("r-1", false),
+      reportCall("r-2", { conclusion: ["架空の結論。", "架空の2文目。"] }),
+      toolResult("r-2", false),
+      userMessage("架空の依頼その2"),
+    ]
+
+    expect(turnListOf(messages)).toEqual({
+      kind: "known",
+      turns: [
+        { request: "架空の依頼その1", conclusion: "架空の結論。" },
+        { request: "架空の依頼その2" },
+      ],
+      omittedCount: 0,
+    })
+  })
+
+  it("差し戻された report の結論は拾わない", () => {
+    const messages = [
+      userMessage("架空の依頼その1"),
+      reportCall("r-1", { conclusion: ["架空の通った結論。"] }),
+      toolResult("r-1", false),
+      reportCall("r-2", { conclusion: ["架空の差し戻した結論。"] }),
+      toolResult("r-2", true),
+      userMessage("架空の依頼その2"),
+      reportCall("r-3", { conclusion: ["架空の差し戻した結論。"] }),
+      toolResult("r-3", true),
+    ]
+
+    expect(turnListOf(messages)).toMatchObject({
+      turns: [
+        { request: "架空の依頼その1", conclusion: "架空の通った結論。" },
+        { request: "架空の依頼その2" },
+      ],
+    })
+    expect(JSON.stringify(turnListOf(messages))).not.toContain("架空の差し戻した結論")
+  })
+
+  it("結果の届かないまま次の依頼が来た report の結論は、呼んだやり取りに付ける", () => {
+    const messages = [
+      userMessage("架空の依頼その1"),
+      reportCall("r-1", { conclusion: ["架空の結論。"] }),
+      userMessage("架空の依頼その2"),
+    ]
+
+    expect(turnListOf(messages)).toMatchObject({
+      turns: [{ conclusion: "架空の結論。" }, { request: "架空の依頼その2" }],
+    })
+  })
+
+  it("依頼も結論も、切った印の … を含めて上限の字数に収める", () => {
+    const long = "架".repeat(MAX_SESSION_TURN_TEXT_LENGTH + 1)
+    const fits = "空".repeat(MAX_SESSION_TURN_TEXT_LENGTH)
+    const messages = [
+      userMessage(long),
+      reportCall("r-1", { conclusion: [fits] }),
+      toolResult("r-1", false),
+    ]
+
+    expect(turnListOf(messages)).toMatchObject({
+      turns: [{ request: `${"架".repeat(MAX_SESSION_TURN_TEXT_LENGTH - 1)}…`, conclusion: fits }],
+    })
+  })
+
+  it("新しいほうの上限の件数だけを残し、それより前は件数にする", () => {
+    const messages = Array.from({ length: MAX_SESSION_TURN_COUNT + 3 }, (_, index) =>
+      userMessage(`架空の依頼${String(index)}`),
+    )
+    const turnList = turnListOf(messages)
+
+    expect(turnList).toMatchObject({ omittedCount: 3 })
+    expect(turnList.kind === "known" && turnList.turns.map((turn) => turn.request)).toEqual(
+      Array.from(
+        { length: MAX_SESSION_TURN_COUNT },
+        (_, index) => `架空の依頼${String(index + 3)}`,
+      ),
+    )
+  })
+
+  it("列でなければ読めなかったものとして扱う", () => {
+    expect(turnListOf(undefined)).toEqual({ kind: "unavailable" })
+  })
+})
 
 describe("toSessionDigest", () => {
   it("依頼の数・最後に通った report の要約・最後のセリフを拾う", () => {

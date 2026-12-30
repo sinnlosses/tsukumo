@@ -10,6 +10,7 @@ import type { EffortLevel, PermissionMode } from "../../../../shared/session/run
 import { UNAVAILABLE_SESSION_DIGEST } from "../../../../shared/session/session-digest.ts"
 import type { SessionEvent, SessionInfoEvent } from "../../../../shared/session/session-event.ts"
 import { sessionIdSchema } from "../../../../shared/session/session-id.ts"
+import { UNAVAILABLE_SESSION_TURN_LIST } from "../../../../shared/session/session-turn-list.ts"
 import { createCallReview } from "../../core/call-review.ts"
 import type { LaunchSettings } from "../../core/hibernation.ts"
 import { reportEvents } from "../../core/message/sdk-report-message.ts"
@@ -310,6 +311,8 @@ function startFakeSession(options: FakeDriverOptions): FakeDriver {
     // 本物は transcript を読む。fake driver は疑似セッションに書いた架空の中身を返す。
     readSessionDigest: (sessionId) =>
       Promise.resolve(options.session.sessionDigests[sessionId] ?? UNAVAILABLE_SESSION_DIGEST),
+    readSessionTurns: (sessionId) =>
+      Promise.resolve(options.session.sessionTurnLists[sessionId] ?? UNAVAILABLE_SESSION_TURN_LIST),
     setModel: (next) => {
       model = next
       emit({ kind: "session-info", ...sessionInfo(), ...carried })

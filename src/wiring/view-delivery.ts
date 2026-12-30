@@ -50,6 +50,7 @@ import {
 } from "../server/view-server/core/ui-dev-server-lifecycle.ts"
 import type { RefreshTarget, ServerFrame } from "../shared/frame.ts"
 import { UNAVAILABLE_SESSION_DIGEST } from "../shared/session/session-digest.ts"
+import { UNAVAILABLE_SESSION_TURN_LIST } from "../shared/session/session-turn-list.ts"
 import { UNAVAILABLE_CONTEXT_USAGE } from "../shared/usage/context-usage.ts"
 import { UNAVAILABLE_PLAN_USAGE } from "../shared/usage/plan-usage.ts"
 import { failureDiagnostic } from "./failure-diagnostic.ts"
@@ -152,6 +153,7 @@ export async function startViewDelivery(options: ViewDeliveryOptions): Promise<V
         readContextUsage: () => Promise.resolve(UNAVAILABLE_CONTEXT_USAGE),
         readPlanUsage: () => Promise.resolve(UNAVAILABLE_PLAN_USAGE),
         readSessionDigest: () => Promise.resolve(UNAVAILABLE_SESSION_DIGEST),
+        readSessionTurns: () => Promise.resolve(UNAVAILABLE_SESSION_TURN_LIST),
       }),
       receiveResidentRequest: async (request) => (await residentReceiver.promise)(request),
       token,

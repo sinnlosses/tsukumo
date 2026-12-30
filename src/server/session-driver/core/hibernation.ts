@@ -6,6 +6,7 @@ import type { EffortLevel, PermissionMode } from "../../../shared/session/run-se
 import { UNAVAILABLE_SESSION_DIGEST } from "../../../shared/session/session-digest.ts"
 import type { SessionEvent } from "../../../shared/session/session-event.ts"
 import type { SessionId } from "../../../shared/session/session-id.ts"
+import { UNAVAILABLE_SESSION_TURN_LIST } from "../../../shared/session/session-turn-list.ts"
 import {
   type ContextUsageReport,
   HIBERNATING_CONTEXT_USAGE,
@@ -223,6 +224,11 @@ export function createHibernatingDriver(options: {
         ),
       ),
     readSessionDigest: (sessionId) => readSessionDigest(sessionId),
+    readSessionTurns: (sessionId) =>
+      whenAwake(
+        (inner) => inner.readSessionTurns(sessionId),
+        Promise.resolve(UNAVAILABLE_SESSION_TURN_LIST),
+      ),
     setModel: (model) =>
       changeSetting(
         (inner) => inner.setModel(model),

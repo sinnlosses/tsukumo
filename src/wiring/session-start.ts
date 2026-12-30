@@ -94,7 +94,7 @@ export type SessionStartOptions = {
 /** `/rpc` の読み口のうち、起こしたセッションから引くもの。 */
 export type SessionReadPorts = Pick<
   SessionManager,
-  "refreshTasks" | "readContextUsage" | "readPlanUsage" | "readSessionDigest"
+  "refreshTasks" | "readContextUsage" | "readPlanUsage" | "readSessionDigest" | "readSessionTurns"
 >
 
 /** 起こしたセッションと、開いたタブがそれを触る手続きの受け口。 */
@@ -244,6 +244,7 @@ export async function startSession(options: SessionStartOptions): Promise<Starte
         readContextUsage: manager.readContextUsage,
         readPlanUsage: manager.readPlanUsage,
         readSessionDigest: manager.readSessionDigest,
+        readSessionTurns: manager.readSessionTurns,
       }),
     ),
   }

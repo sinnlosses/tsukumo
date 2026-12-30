@@ -8,12 +8,14 @@ import { PROTOCOL_VERSION, type ServerFrame } from "../../../../src/shared/frame
 import { UNAVAILABLE_SESSION_DIGEST } from "../../../../src/shared/session/session-digest.ts"
 import type { SessionEvent } from "../../../../src/shared/session/session-event.ts"
 import { INITIAL_SESSION_STATE } from "../../../../src/shared/session/session-state.ts"
+import { UNAVAILABLE_SESSION_TURN_LIST } from "../../../../src/shared/session/session-turn-list.ts"
 import { readyContextUsage } from "../../../fixture/context-usage.ts"
 import { reportEvent } from "../../../fixture/report-event.ts"
 import { knownRestored } from "../../../fixture/restored-event.ts"
 import {
   createStubDriver,
   FAKE_SESSION_DIGEST,
+  FAKE_SESSION_TURN_LIST,
   type StubDriver,
 } from "../../../fixture/session-driver.ts"
 import { requestEvent } from "../../../fixture/session-event.ts"
@@ -112,6 +114,14 @@ describe("createSessionManager", () => {
       UNAVAILABLE_SESSION_DIGEST,
     )
     expect(stub.calls).not.toContain("readSessionDigest:fake-elsewhere")
+
+    expect(await manager.readSessionTurns(checkedSessionId("fake-listed"))).toEqual(
+      FAKE_SESSION_TURN_LIST,
+    )
+    expect(await manager.readSessionTurns(checkedSessionId("fake-elsewhere"))).toEqual(
+      UNAVAILABLE_SESSION_TURN_LIST,
+    )
+    expect(stub.calls).not.toContain("readSessionTurns:fake-elsewhere")
   })
 
   it("hello の snapshot は、それまでのイベントをサーバ側でも畳んだ姿", async () => {

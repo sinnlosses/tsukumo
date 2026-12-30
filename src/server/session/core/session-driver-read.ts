@@ -1,10 +1,11 @@
-// 駆動へ引きに行く3つの問い合わせ（コンテキストの内訳・プラン使用量・セッション1件の中身）。
+// 駆動へ引きに行く4つの問い合わせ（コンテキストの内訳・プラン使用量・セッション1件の中身・依頼と結論の並び）。
 // 押すのではなく引くので、状態にもフレームにも乗らない。駆動への問い合わせが失敗したときは足跡を残して「取れない」を返す。
 
 import { swallowedFailureFootprint } from "../../../shared/diagnostic/swallowed-failure.ts"
 import { UNAVAILABLE_SESSION_DIGEST } from "../../../shared/session/session-digest.ts"
 import type { SessionId } from "../../../shared/session/session-id.ts"
 import type { SessionState } from "../../../shared/session/session-state.ts"
+import { UNAVAILABLE_SESSION_TURN_LIST } from "../../../shared/session/session-turn-list.ts"
 import { UNAVAILABLE_CONTEXT_USAGE } from "../../../shared/usage/context-usage.ts"
 import { type PlanUsageReport, UNAVAILABLE_PLAN_USAGE } from "../../../shared/usage/plan-usage.ts"
 import type { DiagnosticBuffer } from "../../diagnostic/core/diagnostic.ts"
@@ -21,7 +22,10 @@ type DriverReadPorts = {
 
 export function createDriverRead(
   ports: DriverReadPorts,
-): Pick<SessionManager, "readContextUsage" | "readPlanUsage" | "readSessionDigest"> {
+): Pick<
+  SessionManager,
+  "readContextUsage" | "readPlanUsage" | "readSessionDigest" | "readSessionTurns"
+> {
   // プラン使用量はアカウント単位なので、代をまたいで最後に読めた値を持つ。
   let lastReadyPlanUsage: PlanUsageReport | undefined
   return {
@@ -81,6 +85,24 @@ export function createDriverRead(
           ),
         )
         return UNAVAILABLE_SESSION_DIGEST
+      }
+    },
+    readSessionTurns: async (sessionId) => {
+      if (!isReadableSession(ports.state(), sessionId)) {
+        return UNAVAILABLE_SESSION_TURN_LIST
+      }
+      try {
+        const started = await ports.driver()
+        return await started.readSessionTurns(sessionId)
+      } catch (error) {
+        ports.diagnostic.add(
+          swallowedFailureFootprint(
+            ports.now(),
+            { feature: "session", place: "read-session-digest" },
+            error,
+          ),
+        )
+        return UNAVAILABLE_SESSION_TURN_LIST
       }
     },
   }

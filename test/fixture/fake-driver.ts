@@ -42,6 +42,7 @@ export const FAKE_SESSION = {
     },
   ],
   pastSessions: [],
+  sessionTurnLists: {},
   sessionDigests: {
     "fake-other": {
       kind: "known",
@@ -92,6 +93,7 @@ export function sessionOfOnly(
     turns,
     pastSessions: [],
     sessionDigests: {},
+    sessionTurnLists: {},
     usageReview: { review: [], proposal: [] },
   }
 }

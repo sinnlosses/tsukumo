@@ -13,6 +13,10 @@ import {
 } from "../../../../shared/session/session-digest.ts"
 import { type SessionEvent, sessionEventSchema } from "../../../../shared/session/session-event.ts"
 import { type SessionId, sessionIdSchema } from "../../../../shared/session/session-id.ts"
+import {
+  type SessionTurnList,
+  sessionTurnListSchema,
+} from "../../../../shared/session/session-turn-list.ts"
 
 /** 既定の疑似セッションの索引。tsukumo 自身の場所から解く（cwd に依存させない）。 */
 const DEFAULT_SESSION_URL = new URL(
@@ -63,6 +67,7 @@ const fakeSessionIndexSchema = z.object({
   turns: z.array(sceneNameSchema),
   pastSessions: z.array(fakePastSessionSchema).default([]),
   sessionDigests: z.record(z.string(), sessionDigestSchema).default({}),
+  sessionTurnLists: z.record(z.string(), sessionTurnListSchema).default({}),
   usageReview: z
     .object({
       review: z
@@ -108,6 +113,8 @@ export type FakeSession = {
    * キーはセッションのID で、一覧に載せるのは場面が流す `sessions-changed`。無いIDは「読めない」になる。
    */
   readonly sessionDigests: Readonly<Record<string, SessionDigest>>
+  /** 選んだセッションの依頼と結論の並び（`readSessionTurns` が返す）。キーと無いIDの扱いは `sessionDigests` と同じ。 */
+  readonly sessionTurnLists: Readonly<Record<string, SessionTurnList>>
   /**
    * トークン消費の画面から頼んだ見直し（`review`）と提案の実行（`proposal`）で、問い合わせを起こさずに流す手順。
    * `afterMs` はその走りの始まりからの経過で、`waitForAnswer` は見ない。

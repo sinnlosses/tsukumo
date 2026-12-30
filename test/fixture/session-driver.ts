@@ -8,6 +8,7 @@ import type {
 } from "../../src/server/session-driver/core/session-driver.ts"
 import type { SessionDigest } from "../../src/shared/session/session-digest.ts"
 import type { RestoredEvent, SessionEvent } from "../../src/shared/session/session-event.ts"
+import type { SessionTurnList } from "../../src/shared/session/session-turn-list.ts"
 import { readyContextUsage } from "./context-usage.ts"
 import { readyPlanUsage } from "./plan-usage.ts"
 
@@ -42,6 +43,13 @@ export const FAKE_SESSION_DIGEST: SessionDigest = {
   lastLine: "架空のセリフ",
 }
 
+/** 駆動が返す依頼と結論の並び。 */
+export const FAKE_SESSION_TURN_LIST: SessionTurnList = {
+  kind: "known",
+  turns: [{ request: "架空の依頼", conclusion: "架空の結論。" }],
+  omittedCount: 0,
+}
+
 export function createStubDriver(): StubDriver {
   const calls: string[] = []
   let onEvent: (event: SessionEvent) => void = () => {}
@@ -71,6 +79,10 @@ export function createStubDriver(): StubDriver {
       readSessionDigest: (sessionId: string) => {
         calls.push(`readSessionDigest:${sessionId}`)
         return Promise.resolve(FAKE_SESSION_DIGEST)
+      },
+      readSessionTurns: (sessionId: string) => {
+        calls.push(`readSessionTurns:${sessionId}`)
+        return Promise.resolve(FAKE_SESSION_TURN_LIST)
       },
       setModel: (model: string) => {
         calls.push(`setModel:${model}`)
