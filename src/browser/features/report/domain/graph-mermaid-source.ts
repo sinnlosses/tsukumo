@@ -117,7 +117,7 @@ const GRAPH_CHANGES = [
 
 const GRAPH_RETURN_COLOR = "--graph-return"
 
-/** 線の破線の型。凡例の見本（report-notation-body.css）も同じ型で描く。 */
+/** 線の破線の型。凡例の見本（report-notation-legend.css）も同じ型で描く。 */
 const GRAPH_DASHES = {
   removed: "10 5",
   returns: "10 4 2 4",

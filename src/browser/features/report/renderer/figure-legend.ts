@@ -124,7 +124,7 @@ function entryOf(item: Element, context: CanvasRenderingContext2D | null): reado
   ]
 }
 
-/** 見本の幅（px）。`report-notation-body.css` の見本の寸法（rem は 16px）と `svg` の凡例の見本の幅。 */
+/** 見本の幅（px）。`report-notation-legend.css` の見本の寸法（rem は 16px）と `svg` の凡例の見本の幅。 */
 function markWidthOf(kind: string | null): number {
   if (kind === "decision") {
     return 12

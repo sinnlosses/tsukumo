@@ -1,0 +1,86 @@
+.detail-block {
+  /* 図の下の凡例（`FigureLegend`）。`graph` の見本の色は図に当てるテーマの状態の色と同じ。 */
+  & .report-figure-legend {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    max-inline-size: var(--report-measure);
+    gap: var(--space-xs) var(--space-lg);
+    margin: var(--space-xs) auto 0;
+    font-size: var(--font-label);
+    color: var(--ink-quiet);
+  }
+  & .report-figure-legend-item {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-xs);
+  }
+  & .report-graph-legend-swatch {
+    width: 1.25rem;
+    height: 0;
+    border-top: 3px solid var(--graph-legend-color);
+  }
+  & .report-graph-legend-shape {
+    box-sizing: border-box;
+    width: 1.25rem;
+    height: 0.75rem;
+    border: 1px solid var(--rule);
+  }
+  & .report-graph-legend-shape-box {
+    border-radius: var(--radius-sm);
+  }
+  & .report-graph-legend-shape-round {
+    border-radius: 999px;
+  }
+  & .report-graph-legend-shape-decision {
+    width: 0.75rem;
+    transform: rotate(45deg) scale(0.9);
+  }
+  /* 帯の配置の分岐の見本（図と同じ六角形）。`svg` の `polygon` で描くので、枠は線で引く。 */
+  & .report-graph-legend-shape-hexagon {
+    width: 1.25rem;
+    height: 0.75rem;
+    fill: none;
+    stroke: var(--rule);
+    stroke-width: 1px;
+  }
+  & .report-graph-legend-added {
+    --graph-legend-color: var(--state-ok);
+  }
+  /* 破線の見本は、図の線と同じ型（`GRAPH_DASHES`）を背景で描く。 */
+  & .report-graph-legend-removed,
+  & .report-graph-legend-return {
+    height: 3px;
+    border-top: 0;
+    background: repeating-linear-gradient(90deg, var(--graph-legend-dash));
+    print-color-adjust: exact;
+  }
+  & .report-graph-legend-removed {
+    --graph-legend-color: var(--state-ng);
+    --graph-legend-dash: var(--graph-legend-color) 0 10px, transparent 10px 15px;
+  }
+  & .report-graph-legend-changed {
+    --graph-legend-color: var(--state-warn);
+  }
+  & .report-graph-legend-return {
+    --graph-legend-color: var(--graph-return);
+    --graph-legend-dash:
+      var(--graph-legend-color) 0 10px, transparent 10px 14px, var(--graph-legend-color) 14px 16px,
+      transparent 16px 20px;
+  }
+  & .report-graph-legend-tone-a {
+    --graph-legend-color: var(--chart-series-1);
+  }
+  & .report-graph-legend-tone-b {
+    --graph-legend-color: var(--chart-series-2);
+  }
+  & .report-graph-legend-tone-c {
+    --graph-legend-color: var(--chart-series-3);
+  }
+  & .report-graph-legend-tone-d {
+    --graph-legend-color: var(--chart-series-4);
+  }
+  & .report-graph-legend-tone-e {
+    --graph-legend-color: var(--chart-series-5);
+  }
+}
