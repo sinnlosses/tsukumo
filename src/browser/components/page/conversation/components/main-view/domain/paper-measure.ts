@@ -7,14 +7,20 @@ import type { ReaderPlace } from "./reader-place.ts"
 import type { ReadingBand } from "./reading-anchor.ts"
 import { readingTurnIdOf } from "./reading-turn.ts"
 
+/** 印刷の組みのあいだは読まない。紙でないやり取りは寸法が 0 になり、読んでいるやり取りが移る。 */
 export function readingTurnIn(
   root: HTMLElement,
   input: {
     readonly chosenTurnId?: number
     readonly stage: PaperStage
     readonly reader: ReaderPlace["kind"]
+    /** 画面が印刷の組みか。 */
+    readonly printing: boolean
   },
 ): { readonly turnId: number; readonly folded: boolean } | undefined {
+  if (input.printing) {
+    return undefined
+  }
   const turns = [...root.querySelectorAll<HTMLElement>(`[${TURN_ATTRIBUTE}]`)].map((element) => ({
     turnId: Number(element.getAttribute(TURN_ATTRIBUTE)),
     headGapPx: headGapOf(root, element),

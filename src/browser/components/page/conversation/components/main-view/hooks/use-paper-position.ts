@@ -176,7 +176,12 @@ export function usePaperPosition(
     const shown = shownRef.current
     if (root !== null && shown !== undefined && shown.stage !== "leaving" && !isHiddenPaper(root)) {
       writeReadingTurn((chosen) =>
-        readingTurnIn(root, { ...chosen, stage: shown.stage, reader: readerRef.current.kind }),
+        readingTurnIn(root, {
+          ...chosen,
+          stage: shown.stage,
+          reader: readerRef.current.kind,
+          printing: window.matchMedia("print").matches,
+        }),
       )
     }
   }

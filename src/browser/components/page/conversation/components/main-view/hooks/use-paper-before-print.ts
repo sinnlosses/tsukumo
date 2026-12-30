@@ -10,7 +10,7 @@ import { setReportPrinting } from "../../../../../../features/report/report-prin
 import { revealUnseen } from "../../../../../../features/report/seen-reveal.ts"
 import { useEventListener } from "../../../../../../hooks/use-event-listener.ts"
 
-/** @param rootRef メインビューの根（中の紙を全部準備する） */
+/** @param rootRef メインビューの根（中の紙1件を準備する） */
 export function usePaperBeforePrint(rootRef: RefObject<HTMLElement | null>): void {
   useEventListener(window, "afterprint", () => {
     setReportPrinting(false)

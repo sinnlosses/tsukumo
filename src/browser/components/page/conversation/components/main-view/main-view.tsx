@@ -16,7 +16,6 @@ import {
   CONVERSATION_PRINT_CSS,
   CONVERSATION_PRINT_STYLE_HREF,
 } from "../../../../../features/report/conversation-print.ts"
-import { printMark } from "../../../../../features/report/print-mark.ts"
 import { RepositoryFileLinkProvider } from "../../../../../features/report/repository-link.tsx"
 import { UserWordPortContext } from "../../../../../features/report/user-word-port.ts"
 import { useCloseOnPhoneWidthChange } from "../../../../../hooks/use-close-on-phone-width-change.ts"
@@ -49,6 +48,7 @@ import { useFoldedTurnIds } from "./hooks/use-turn-fold.ts"
 import { useUserWordPort } from "./hooks/use-user-word-port.ts"
 import { useVoiceSlot } from "./hooks/use-voice-slot.ts"
 import styles from "./main-view.module.css"
+import { PrintAbsentLine } from "./print-absent-line.tsx"
 import { VoiceSlotRow } from "./stream-card.tsx"
 import { StreamFloat } from "./stream-float.tsx"
 import type { TurnPlace } from "./turn-card-body.tsx"
@@ -65,9 +65,6 @@ type ShownView =
 const PAST = { kind: "past" } as const satisfies TurnPlace
 
 const UNKNOWN_SPAN = { kind: "unknown" } as const satisfies TurnSpan
-
-const PRINT_ABSENT_TEXT =
-  "印刷できる最終レポートがない。最終レポートのあるやり取りを選んでから印刷する"
 
 export function MainView(): ReactElement {
   const { activeTurnId, newestTurnId } = useTurnSelection()
@@ -165,9 +162,7 @@ export function MainView(): ReactElement {
         <style href={CONVERSATION_PRINT_STYLE_HREF} precedence={CONVERSATION_PRINT_STYLE_HREF}>
           {CONVERSATION_PRINT_CSS}
         </style>
-        <p hidden {...printMark.absent}>
-          {PRINT_ABSENT_TEXT}
-        </p>
+        <PrintAbsentLine />
         {/* 中身の種類が替わったときだけ作り直し、そのときだけ現れる動きが1回掛かる。
             働くあいだの中身からレポートへの入れ替えは同じ器のまま描き替える。作り直すと、描き終えた本文・図・表を閉じた瞬間に全部描き直す。 */}
         <ContentFrame

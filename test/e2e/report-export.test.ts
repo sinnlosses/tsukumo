@@ -11,12 +11,14 @@ import { relativeLuminance } from "../../src/browser/utils/relative-luminance.ts
 import { TSUKUMO_HOME_PLACES } from "../../src/server/adapter/tsukumo-home.ts"
 import { expect, test, VIEWPORTS, type ScenarioRun } from "./room-fixture.ts"
 import type { ScenarioRoom } from "./scenario-open.ts"
+import { reopenAllTurns, TURN_FOLD_ROOM } from "./turn-fold-procedure.ts"
 
 export const WATCHED_REGIONS = ["main"] as const satisfies readonly E2eRegion[]
 
 // 流れ: 最終レポートの「HTML で保存」で外部の読み込みの無い HTML が1つ書かれ、知らせの1行に保存先のパスが出る・
-//   書き出した採否の札「採る」は明るい環境・印刷でも地に対して読め、暗い環境では画面と同じ色になる
-// 場面: `report-export`
+//   書き出した採否の札「採る」は明るい環境・印刷でも地に対して読め、暗い環境では画面と同じ色になる・
+//   複数のやり取りが並ぶ画面の「HTML で保存」と「広げる」は、押したやり取りのレポートだけを扱う
+// 場面: `report-export`・`turn-fold`
 // 残す理由: `expect` に書いた判定（書かれたファイルと DOM の写しは実ブラウザでしか確かめられない。期待値は撮らない）
 //
 // 「ブラウザで開く」「Finder で表示」は押さない（`open` を起こさない）。
@@ -106,6 +108,45 @@ test.describe("最終レポートの HTML での書き出し", () => {
       .map(({ view, ratio }) => `${view.name} ${ratio.toFixed(2)}:1`)
     expect(lowContrast).toEqual([])
     expect(views.find(({ view }) => view.name === "暗い環境の画面")?.ink).toBe(screenInk)
+  })
+})
+
+test.describe("複数のやり取りが並ぶ画面の書き出しと広げる", () => {
+  const turnFoldRoom = {
+    ...TURN_FOLD_ROOM,
+    scenario: "report-export-turn-fold",
+    viewport: "wide",
+  } as const
+
+  test("「HTML で保存」は押したやり取りのレポートだけを書き、知らせもそこに出る", async ({
+    run,
+  }) => {
+    const room = await run.open(turnFoldRoom)
+    const page = await reopenAllTurns(room)
+    const turn = page.locator('[data-turn="8"]')
+    await turn.getByRole("button", { name: "HTML で保存" }).click()
+
+    const saved = page.getByRole("status").filter({ hasText: "✓ 保存した" })
+    await saved.waitFor()
+    await expect(saved).toHaveCount(1)
+    await expect(turn.getByRole("status").filter({ hasText: "✓ 保存した" })).toHaveCount(1)
+
+    const exported = join(room.home, TSUKUMO_HOME_PLACES.fakeReportExport)
+    const files = await readdir(exported)
+    expect(files).toHaveLength(1)
+    // 本文の語の区切りには `<wbr>` が入る。
+    const html = (await readFile(join(exported, files[0] ?? ""), "utf8")).replaceAll("<wbr>", "")
+    expect(html).toContain("架空の9番目")
+    expect(html).not.toContain("架空の10番目")
+  })
+
+  test("「広げる」は押したやり取りのレポートだけを板に出す", async ({ run }) => {
+    const page = await reopenAllTurns(await run.open(turnFoldRoom))
+    await page.locator('[data-turn="8"]').getByRole("button", { name: "広げる" }).click()
+
+    const dialog = page.getByRole("dialog")
+    await expect(dialog).toContainText("架空の9番目")
+    await expect(dialog).not.toContainText("架空の10番目")
   })
 })
 

@@ -29,6 +29,7 @@ import { printHeadOf, type PrintHead } from "../../domain/print-head.ts"
 import { useShownSession } from "../../hooks/use-shown-session.ts"
 import { useAwaySeam } from "../../stores/away-seam.ts"
 import { useDraftedReports } from "../../stores/drafted-report.ts"
+import { useIsReadingTurn } from "../../stores/reading-turn.ts"
 import { useViewedSpeech } from "../../stores/viewed-speech.ts"
 import { VoiceBandPortal } from "../voice-band/voice-band.tsx"
 import { AnswerPost } from "./answer-post.tsx"
@@ -380,6 +381,7 @@ type StepProps = {
  */
 function Step(props: StepProps): ReactElement | undefined {
   const { step } = props
+  const reading = useIsReadingTurn(props.turnId)
   if (step.body.kind !== "text") {
     return undefined
   }
@@ -393,7 +395,7 @@ function Step(props: StepProps): ReactElement | undefined {
       className={stepClassName(step)}
       {...{ [REPORT_STEP_ATTRIBUTE]: step.mark === "final" ? REPORT_STEP_FINAL_VALUE : "" }}
       {...stepMarkOf(props.turnId, step)}
-      {...(step.mark === "final" ? printMark.paper : {})}
+      {...(step.mark === "final" && reading ? printMark.paper : {})}
     >
       {step.mark === "final" && props.printHead.kind === "head" && (
         <PrintHeadLine head={props.printHead} />

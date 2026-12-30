@@ -1,4 +1,4 @@
-// 読んでいるやり取り。やり取り欄の印・見出しの行・キーの起点が従う。
+// 読んでいるやり取り。やり取り欄の印・見出しの行・キーの起点・印刷の紙が従う。
 // 書くのはメインビューの位置の担当（`usePaperPosition`）と、見出しへ送ったやり取りの列。
 
 import { create } from "zustand"
@@ -70,4 +70,13 @@ export function useReadingTurn(): { readonly turnId?: number; readonly folded: b
     mainViewTurnsOf(session.state).some((turn) => turn.id === reading?.turnId),
   )
   return reading !== undefined && shown ? reading : { turnId: activeTurnId, folded: false }
+}
+
+/** 読んでいるやり取りがこの番号か。印が移るとき、描き直すのは移る前後の2件だけ。 */
+export function useIsReadingTurn(turnId: number): boolean {
+  const { activeTurnId } = useTurnSelection()
+  const read = useReadingTurnStore((state) =>
+    state.reading === undefined ? undefined : state.reading.turnId === turnId,
+  )
+  return read ?? activeTurnId === turnId
 }

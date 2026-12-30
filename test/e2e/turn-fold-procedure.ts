@@ -21,6 +21,15 @@ export const TURN_FOLD_ROOM = {
 
 export const TURN_FOLD_VIEWPORTS = ["large", "phone"] as const
 
+/** 全部のターンが届いてから読み直す。全文の3件と畳んだカードの7件が並ぶ。 */
+export async function reopenAllTurns(room: ScenarioRoom): Promise<Page> {
+  const { page } = room
+  await room.waitForEvent("turn-finished", 10)
+  await page.reload({ waitUntil: "domcontentloaded" })
+  await expect(page.locator('[data-turn][data-turn-form="full"]')).toHaveCount(3)
+  return page
+}
+
 /** 下端を見て古いやり取りを開き、本文が続けて届いてから閉じる。押した行は動かない。 */
 export async function openAndCloseAtTail(
   room: ScenarioRoom,
