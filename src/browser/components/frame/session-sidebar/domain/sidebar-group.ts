@@ -24,6 +24,8 @@ export type SidebarGroup = {
   readonly heading: SidebarGroupHeading
   readonly sessionCount: number
   readonly rows: readonly SidebarGroupRow[]
+  /** 「空き n」に畳む、本体を除くセッションの無い作業ツリー。`rows` には含めない。 */
+  readonly vacants: readonly SidebarVacantRow[]
   /** セッションを始められる場所。リポジトリの群だけが持つ。 */
   readonly places: readonly SidebarPlace[]
 }
@@ -116,7 +118,7 @@ export function sidebarGroupsOf(
       ...sessionRowsAt("unknown"),
       ...unlisted.map(restorationRowOf),
     ]),
-  ].filter(({ rows }) => rows.length > 0)
+  ].filter(({ rows, vacants }) => rows.length > 0 || vacants.length > 0)
 }
 
 /** 画面の並びの順の概況。 */
@@ -192,17 +194,21 @@ function repositoryGroupOf(
     ...unlisted.map(creationRowOf),
   ]
   const occupied = rows.some(({ kind }) => kind === "session" || kind === "restoration")
-  return groupOf(
-    path,
-    { kind: "repository", name, path },
-    rows.flatMap((row): readonly SidebarGroupRow[] => {
-      if (row.kind !== "vacant" || row.path !== path) {
-        return [row]
-      }
-      return occupied ? [] : [{ ...row, name: MAIN_WORKTREE_NAME }]
-    }),
-    placesOf({ path, worktrees, creations }, source),
+  const [vacants, shown] = partition(
+    rows,
+    (row): row is SidebarVacantRow => row.kind === "vacant" && row.path !== path,
   )
+  return groupOf(path, { kind: "repository", name, path }, shown.flatMap(mainRowsOf), {
+    vacants,
+    places: placesOf({ path, worktrees, creations }, source),
+  })
+
+  function mainRowsOf(row: SidebarGroupRow): readonly SidebarGroupRow[] {
+    if (row.kind !== "vacant") {
+      return [row]
+    }
+    return occupied ? [] : [{ ...row, name: MAIN_WORKTREE_NAME }]
+  }
 }
 
 function placesOf(
@@ -281,13 +287,14 @@ function groupOf(
   key: string,
   heading: SidebarGroupHeading,
   rows: readonly SidebarGroupRow[],
-  places: readonly SidebarPlace[] = [],
+  { vacants = [], places = [] }: Partial<Pick<SidebarGroup, "vacants" | "places">> = {},
 ): SidebarGroup {
   return {
     key,
     heading,
     sessionCount: rows.filter(({ kind }) => kind === "session").length,
     rows,
+    vacants,
     places,
   }
 }

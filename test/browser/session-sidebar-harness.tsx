@@ -103,6 +103,11 @@ export function drawSlot(slot: number): void {
   })
 }
 
+/** 「空き n」を開いて、畳んだ作業ツリーの行を出す。 */
+export async function openVacantRows(): Promise<void> {
+  fireEvent.click(await screen.findByRole("button", { name: /のセッションの無い作業ツリー/u }))
+}
+
 /** 上から `index` 番目（0 から）の行。 */
 export function sidebarRowAt(index: number): HTMLElement {
   const row = screen.getAllByRole("listitem")[index]

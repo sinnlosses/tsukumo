@@ -13,6 +13,7 @@ import {
   callCountOf,
   openedCloseItem,
   openedMenuItem,
+  openVacantRows,
   renderSessionSidebar,
   worktreeReply,
 } from "../../../../session-sidebar-harness.tsx"
@@ -46,7 +47,7 @@ describe("SessionSidebar の作業ツリーの削除", () => {
         }
       },
     })
-    await screen.findByRole("region", { name: "架空のリポジトリ" })
+    await openVacantRows()
     fireEvent.click(openedMenuItem(1, "作業ツリーを削除…"))
     return { sidebar, dialog: screen.getByRole("dialog", { name: "作業ツリー 作業-2 を削除" }) }
   }

@@ -69,7 +69,7 @@ async function openProjectDialog(): Promise<HTMLElement> {
 describe("SessionSidebar のプロジェクト", () => {
   it("パスを入力して加えると、閉じて本体の「始める」へフォーカスを移し、まだ始めない", async () => {
     const { sent } = renderSessionSidebar([], { rpcReply: projectServer([]) })
-    await screen.findByText("プロジェクトがまだ無い。「＋ プロジェクト」から開く。")
+    await screen.findByText("プロジェクトがまだ無い。上のフォルダのボタンから開く。")
     const dialog = await openProjectDialog()
     const input = within(dialog).getByRole("textbox", { name: "場所" })
 

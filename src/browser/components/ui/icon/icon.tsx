@@ -26,6 +26,7 @@ import {
   Copy,
   ExternalLink,
   FileText,
+  FolderPlus,
   GitBranch,
   Hourglass,
   Inbox,
@@ -70,6 +71,11 @@ export function TrashIcon(): ReactElement {
 /** 足す・作る（十字）。 */
 export function PlusIcon(): ReactElement {
   return <Icon icon={Plus} {...ICON_ATTRIBUTES} />
+}
+
+/** プロジェクトを加える（十字の入ったフォルダ）。 */
+export function FolderPlusIcon(): ReactElement {
+  return <Icon icon={FolderPlus} {...ICON_ATTRIBUTES} />
 }
 
 /** 作業ツリー（枝分かれした線）。 */

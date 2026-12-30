@@ -33,6 +33,7 @@ import { type SessionSelection, useSessionSelection } from "./hooks/use-session-
 import { type SessionStart, useSessionStart } from "./hooks/use-session-start.ts"
 import { useSidebarKey } from "./hooks/use-sidebar-key.ts"
 import { useStartFocus } from "./hooks/use-start-focus.ts"
+import { useVacantFold, type VacantFold } from "./hooks/use-vacant-fold.ts"
 import { useWorktreeList, useWorktreeRefresh } from "./hooks/use-worktree.ts"
 import styles from "./session-sidebar.module.css"
 
@@ -69,6 +70,8 @@ export function SessionSidebar(props: {
   useSidebarKey(overviewsInRowOrder(groups), selectSession)
   const shown = placement.kind === "beside" || placement.open
   const focusStart = useStartFocus({ list: worktreeList, shown, idOf: vacantStartId })
+  // 引き出しを閉じると一覧が外れるので、開閉は一覧の外で持つ。
+  const vacantFold = useVacantFold()
 
   // 概況が届くまでは場所だけを取り、中身は描かない（件数 0 と読める行を出さず、作業ツリーも読まない）。
   const list = arrived && (
@@ -77,6 +80,7 @@ export function SessionSidebar(props: {
       onSelect={selectSession}
       close={close}
       sessionStart={sessionStart}
+      vacantFold={vacantFold}
       foot={
         <SidebarFoot
           serverStop={serverStop}
@@ -114,7 +118,11 @@ export function SessionSidebar(props: {
           repositoryPath={dialog.path}
           pathTextOf={pathTextOf}
           sessionStart={sessionStart}
-          onCreatedOnly={focusStart}
+          onCreatedOnly={(place) => {
+            // 畳んだ中の「始める」にはフォーカスが移らないので、先に開く。
+            vacantFold.setOpen(dialog.path, true)
+            focusStart(place)
+          }}
           onClose={closeDialog}
         />
       )}
@@ -201,6 +209,7 @@ function SessionList(props: {
   readonly onSelect: SessionSelection
   readonly close: SessionClose
   readonly sessionStart: SessionStart
+  readonly vacantFold: VacantFold
   readonly foot: ReactElement
   readonly onAddWorktree: (project: { readonly name: string; readonly path: string }) => void
   readonly onOpenProject: () => void
@@ -228,7 +237,7 @@ function SessionList(props: {
             weight="inherit"
             className={styles["sidebar-empty"] ?? ""}
           >
-            プロジェクトがまだ無い。「＋ プロジェクト」から開く。
+            プロジェクトがまだ無い。上のフォルダのボタンから開く。
           </Text>
         )}
         {props.groups.map((group) => (
@@ -237,6 +246,10 @@ function SessionList(props: {
             group={group}
             worktreeStateOf={worktreeStateOf}
             sessionStart={props.sessionStart}
+            vacantsOpen={props.vacantFold.isOpen(group.key)}
+            onVacantsOpenChange={(open) => {
+              props.vacantFold.setOpen(group.key, open)
+            }}
             onAddWorktree={props.onAddWorktree}
             onRemoveWorktree={props.onRemoveWorktree}
             renderSession={(row) => (

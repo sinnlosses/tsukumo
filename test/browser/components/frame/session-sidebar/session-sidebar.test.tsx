@@ -17,6 +17,7 @@ import {
   drawSlot,
   openedCloseItem,
   openedMenuItem,
+  openVacantRows,
   permissionOverview,
   putOverviews,
   putRestorations,
@@ -165,6 +166,7 @@ describe("SessionSidebar の群", () => {
       rpcReply: worktreeReply({ 1: "/架空/本体", 2: "/架空/本体" }),
     })
     await screen.findByRole("region", { name: "架空のリポジトリ" })
+    await openVacantRows()
     expect(sidebarRowAt(2).textContent).toContain("セッションなし・架空の枝")
 
     drawSlot(2)
@@ -199,6 +201,7 @@ describe("SessionSidebar の群", () => {
       ),
     })
 
+    await openVacantRows()
     await screen.findByText("読めない")
     expect(sidebarRowAt(0).textContent).toContain("↑3・架空のタスク")
     expect(sidebarRowAt(1).textContent).toContain("↑3・架空のタスク")

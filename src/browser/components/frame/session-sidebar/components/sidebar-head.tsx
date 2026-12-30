@@ -1,4 +1,4 @@
-// サイドバーの頭。印と名前、次の答え待ちへ移るボタン、「＋ プロジェクト」、サイドバーを畳む（引き出しでは閉じる）ボタンを並べる。
+// サイドバーの頭。印と名前、次の答え待ちへ移るボタン、プロジェクトを開くボタン、サイドバーを畳む（引き出しでは閉じる）ボタンを並べる。
 
 import type { ReactElement } from "react"
 
@@ -9,6 +9,7 @@ import { hasDrawer } from "../../../../domain/session-sidebar-placement.ts"
 import { shownSlotOf, useSessionOverview } from "../../../../stores/session-overview.ts"
 import { useSessionSidebar } from "../../../../stores/session-sidebar.ts"
 import { Button } from "../../../ui/button/button.tsx"
+import { FolderPlusIcon } from "../../../ui/icon/icon.tsx"
 import type { SessionSelection } from "../hooks/use-session-selection.ts"
 import styles from "./sidebar-head.module.css"
 import { SidebarToggle } from "./sidebar-toggle.tsx"
@@ -62,10 +63,11 @@ export function SidebarHead(props: {
           disabled={false}
           disclosure={{ kind: "opener" }}
           ariaLabel="プロジェクトを開く"
+          title="プロジェクトを開く"
           className={styles["open-project"]}
           onClick={props.onOpenProject}
         >
-          ＋ プロジェクト
+          <FolderPlusIcon />
         </Button>
         <SidebarToggle
           label={inDrawer ? "セッションの一覧を閉じる" : "セッションの一覧を畳む"}

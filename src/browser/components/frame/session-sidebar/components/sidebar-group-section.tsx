@@ -1,5 +1,6 @@
 // サイドバーのリポジトリの群1つ。見出しと、セッション・保存から戻すセッション・セッションの無い作業ツリー・作っている作業ツリー・レーンの行を並べる。
 
+import { clsx } from "clsx"
 import type { ReactElement } from "react"
 
 import type { SessionRestoration } from "../../../../../shared/session/session-restoration.ts"
@@ -7,9 +8,11 @@ import type { WorktreeCreation } from "../../../../../shared/worktree/worktree-c
 import { LINK_LOST_TITLE } from "../../../../domain/link-lost-title.ts"
 import { useSession } from "../../../../stores/session.ts"
 import { Button } from "../../../ui/button/button.tsx"
+import { Collapsible } from "../../../ui/collapsible/collapsible.tsx"
 import { BranchIcon, PlusIcon } from "../../../ui/icon/icon.tsx"
 import { Menu, type MenuSection } from "../../../ui/menu/menu.tsx"
 import { SmallIconButton } from "../../../ui/small-icon-button/small-icon-button.tsx"
+import { VisuallyHidden } from "../../../ui/visually-hidden/visually-hidden.tsx"
 import { creationRowViewOf } from "../domain/creation-row-view.ts"
 import { restorationRowViewOf } from "../domain/restoration-row-view.ts"
 import { worktreeNameOf } from "../domain/session-row-view.ts"
@@ -38,6 +41,9 @@ type SidebarGroupSectionProps = {
   /** 作業ツリーのパスから、行に出す様子の字を引く（空なら出さない）。 */
   readonly worktreeStateOf: (path?: string) => string
   readonly sessionStart: SessionStart
+  /** 「空き n」を開いているか。 */
+  readonly vacantsOpen: boolean
+  readonly onVacantsOpenChange: (open: boolean) => void
   /** プロジェクトの名前とパスを受けて、作業ツリーを作るダイアログを開く。 */
   readonly onAddWorktree: (project: { readonly name: string; readonly path: string }) => void
   /** 作業ツリーのパスを受けて、消すダイアログを開く。 */
@@ -46,13 +52,14 @@ type SidebarGroupSectionProps = {
 }
 
 export function SidebarGroupSection(props: SidebarGroupSectionProps): ReactElement {
-  const { heading, sessionCount, rows, places } = props.group
+  const { heading, sessionCount, rows, vacants, places } = props.group
   const { starting, start } = props.sessionStart
-  // 空いた作業ツリーの行がある場所の理由は、その行の下に出る。
+  // 空いた作業ツリーの行が見えている場所の理由は、その行の下に出る。
+  const visibleRows = props.vacantsOpen ? [...rows, ...vacants] : rows
   const startNotice =
     starting.kind === "refused" &&
     places.some(({ path }) => path === starting.path) &&
-    !rows.some((row) => row.kind === "vacant" && row.path === starting.path)
+    !visibleRows.some((row) => row.kind === "vacant" && row.path === starting.path)
       ? starting.notice
       : ""
   const label = headingLabelOf(heading)
@@ -73,6 +80,38 @@ export function SidebarGroupSection(props: SidebarGroupSectionProps): ReactEleme
           </h2>
           {heading.kind === "repository" && (
             <span className={styles["group-tools"]}>
+              <span className={styles["group-extra-tools"]}>
+                <SmallIconButton
+                  label={`${heading.name}に作業ツリーを追加`}
+                  tooltip="作業ツリーを追加"
+                  onClick={() => {
+                    props.onAddWorktree(heading)
+                  }}
+                >
+                  <BranchIcon />
+                </SmallIconButton>
+                <Menu
+                  triggerLabel={`${heading.name}の操作`}
+                  disabled={false}
+                  className=""
+                  size="sm"
+                  items={[
+                    {
+                      kind: "item",
+                      key: "remove-project",
+                      label: "一覧から外す",
+                      note:
+                        occupying === 0 ? "ファイルは消えない" : `セッションが ${occupying} 件ある`,
+                      tone: "default",
+                      disabled: !connected || occupying > 0,
+                      separatorBefore: false,
+                      onSelect: () => {
+                        removal.remove(heading.path)
+                      },
+                    },
+                  ]}
+                />
+              </span>
               <Menu
                 triggerLabel={`${heading.name}にセッションを追加`}
                 disabled={false}
@@ -85,36 +124,6 @@ export function SidebarGroupSection(props: SidebarGroupSectionProps): ReactEleme
                     key: "start-places",
                     title: "セッションを始める場所",
                     items: startPlaceActionsOf(places, { disabled: !connected, onStart: start }),
-                  },
-                ]}
-              />
-              <SmallIconButton
-                label={`${heading.name}に作業ツリーを追加`}
-                tooltip="作業ツリーを追加"
-                onClick={() => {
-                  props.onAddWorktree(heading)
-                }}
-              >
-                <BranchIcon />
-              </SmallIconButton>
-              <Menu
-                triggerLabel={`${heading.name}の操作`}
-                disabled={false}
-                className=""
-                size="sm"
-                items={[
-                  {
-                    kind: "item",
-                    key: "remove-project",
-                    label: "一覧から外す",
-                    note:
-                      occupying === 0 ? "ファイルは消えない" : `セッションが ${occupying} 件ある`,
-                    tone: "default",
-                    disabled: !connected || occupying > 0,
-                    separatorBefore: false,
-                    onSelect: () => {
-                      removal.remove(heading.path)
-                    },
                   },
                 ]}
               />
@@ -139,6 +148,31 @@ export function SidebarGroupSection(props: SidebarGroupSectionProps): ReactEleme
           </li>
         ))}
       </ol>
+      {vacants.length > 0 && (
+        <div className={styles["vacant-fold"]}>
+          <Collapsible
+            isOpen={props.vacantsOpen}
+            onOpenChange={props.onVacantsOpenChange}
+            textSize="label"
+            trigger={
+              <>
+                <span aria-hidden="true">空き {vacants.length}</span>
+                <VisuallyHidden element="span">
+                  {`${label ?? ""}のセッションの無い作業ツリー ${String(vacants.length)}件`}
+                </VisuallyHidden>
+              </>
+            }
+          >
+            <ol className={clsx(styles["group-rows"], styles["vacant-rows"])}>
+              {vacants.map((row) => (
+                <li key={row.key}>
+                  <GroupRow {...props} row={row} />
+                </li>
+              ))}
+            </ol>
+          </Collapsible>
+        </div>
+      )}
     </section>
   )
 }

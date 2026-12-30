@@ -14,6 +14,7 @@ import {
   callCountOf,
   openedMenu,
   openedMenuItem,
+  openVacantRows,
   permissionOverview,
   putOverviews,
   renderSessionSidebar,
@@ -79,14 +80,17 @@ async function createWorktreeFromHeading(): Promise<void> {
 }
 
 describe("SessionSidebar のセッションを始める・作業ツリーを作る", () => {
-  it("セッションの無い作業ツリーの行で始めると、加わった件が並んでから選ぶ", async () => {
+  it("セッションの無い作業ツリーは「空き n」に畳み、開いて始めると、加わった件が並んでから選ぶ", async () => {
     const { rpcReply } = worktreeServer()
     const { selected, sent } = renderSessionSidebar([fakeSessionOverview(1)], {
       rpcReply,
       reply: () => Promise.resolve(2),
     })
+    await screen.findByRole("button", { name: WORKTREE_BUTTON })
+    expect(screen.queryByRole("button", { name: "作業-2でセッションを始める" })).toBeNull()
 
-    fireEvent.click(await screen.findByRole("button", { name: "作業-2でセッションを始める" }))
+    await openVacantRows()
+    fireEvent.click(screen.getByRole("button", { name: "作業-2でセッションを始める" }))
     await waitFor(() => {
       expect(sent).toEqual([
         { procedure: "sessionRegistry.add", slot: undefined, input: { cwd: "/架空/作業-2" } },
@@ -108,10 +112,26 @@ describe("SessionSidebar のセッションを始める・作業ツリーを作�
         Promise.reject(new ORPCError("REFUSED", { defined: true, status: 400, data: { reason } })),
     })
 
-    fireEvent.click(await screen.findByRole("button", { name: "作業-2でセッションを始める" }))
+    await openVacantRows()
+    fireEvent.click(screen.getByRole("button", { name: "作業-2でセッションを始める" }))
 
     expect((await screen.findByRole("alert")).textContent).toBe(reason)
     expect(sidebarRowAt(1).textContent).toContain(reason)
+  })
+
+  it("畳んだ作業ツリーで始めるのを断られたら、理由を見出しの下に出す", async () => {
+    const reason = FRAME_ERROR_REASON.sessionAddWorktreeBusy
+    renderSessionSidebar([fakeSessionOverview(1)], {
+      rpcReply: worktreeServer().rpcReply,
+      reply: () =>
+        Promise.reject(new ORPCError("REFUSED", { defined: true, status: 400, data: { reason } })),
+    })
+    await screen.findByRole("button", { name: WORKTREE_BUTTON })
+
+    const menu = openedMenu("架空のリポジトリにセッションを追加")
+    fireEvent.click(within(menu).getByRole("menuitem", { name: /作業-2/u }))
+
+    expect((await screen.findByRole("alert")).textContent).toBe(reason)
   })
 
   it("「セッションを追加」は始める場所を並べ、件のある場所を選ぶと2件目が加わる", async () => {
@@ -282,7 +302,7 @@ describe("SessionSidebar のセッションを始める・作業ツリーを作�
     renderSessionSidebar([fakeSessionOverview(1)], { rpcReply })
     await screen.findByText(FAILED_CREATION.state.message)
 
-    fireEvent.click(openedMenuItem(2, "行を消す"))
+    fireEvent.click(openedMenuItem(1, "行を消す"))
 
     await waitFor(() => {
       expect(screen.queryByText(FAILED_CREATION.state.message)).toBeNull()

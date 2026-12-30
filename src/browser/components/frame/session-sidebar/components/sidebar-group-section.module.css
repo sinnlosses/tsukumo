@@ -7,7 +7,7 @@
 }
 /* 狭い幅では、右の操作の組を2行目へ送る。 */
 .group-head {
-  --size-element-sm: 18px;
+  --size-element-sm: 24px;
   display: flex;
   flex-wrap: wrap;
   gap: 0 var(--session-sidebar-space);
@@ -39,19 +39,40 @@
   font-weight: normal;
 }
 
-.group-tools {
+.group-tools,
+.group-extra-tools {
   flex: none;
   display: inline-flex;
   gap: var(--session-sidebar-row-gap);
   align-items: center;
 }
+/* 枝と「⋯」は、見出しの高さと折り返しを変えないように、場所を取ったまま透かす。 */
+.group-extra-tools {
+  opacity: 0;
+}
+.group:hover .group-extra-tools,
+.group-tools:focus-within .group-extra-tools,
+.group-tools:has([aria-expanded="true"]) .group-extra-tools {
+  opacity: 1;
+}
 /* 触れる端末では、Astryx のボタンの見えない押す範囲が 44px まで広がる。
-   32px のボタンは左右に 6px ずつ広がるので、間を 12px より広く空けて隣の範囲と重ねない。 */
+   24px のボタンは左右に 10px ずつ広がるので、間を 20px 空けて隣の範囲と重ねない。 */
+@media (hover: none) {
+  .group-tools,
+  .group-extra-tools {
+    gap: calc(var(--inline-group) + var(--inline-tight));
+  }
+  .group-extra-tools {
+    opacity: 1;
+  }
+}
+/* 狭い画面の 32px のボタンは左右に 6px ずつ広がるので、間は 12px より広ければ足りる。 */
 @media (max-width: 760px) and (pointer: coarse) {
   .group-head {
     --size-element-sm: 32px;
   }
-  .group-tools {
+  .group-tools,
+  .group-extra-tools {
     gap: var(--inline-group);
   }
 }
@@ -63,6 +84,40 @@
   margin: 0;
   padding: 0 var(--session-sidebar-space);
   list-style: none;
+}
+
+/* 「空き n」の1行。開閉の部品の見出しを、行の幅でなく字の幅の小さい段にする。
+   押す中身の行にも ⋯ の開閉があるので、部品の直下の見出しだけを指す。 */
+.vacant-fold {
+  padding: 0 var(--session-sidebar-space);
+}
+.vacant-fold > div > button {
+  display: inline-flex;
+  width: auto;
+  min-height: 24px;
+  padding: 0 var(--inline-control) 0 var(--inline-tight);
+  border-radius: var(--radius-element);
+  color: var(--ink-quiet);
+}
+.vacant-fold > div > button:hover {
+  background: var(--surface-raised);
+}
+.vacant-fold > div > button span {
+  font-size: var(--font-size-xs);
+}
+@media (hover: none) {
+  .vacant-fold > div > button {
+    min-height: 32px;
+  }
+}
+@media (max-width: 760px) {
+  .vacant-fold > div > button {
+    min-height: 32px;
+  }
+}
+.vacant-rows {
+  padding: 0 0 0 var(--inline-group);
+  font-size: var(--font-size-xs);
 }
 
 /* 印と字の1行目は基線でそろえる。印は字を持たないので、下端が基線に乗る。

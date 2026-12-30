@@ -49,15 +49,22 @@
   font-weight: normal;
 }
 .open-project {
-  --size-element-sm: 20px;
-  padding-block: 0;
-  padding-inline: var(--inline-control);
-  border: 1px solid var(--rule);
-  border-radius: var(--radius-pill);
-  font-size: var(--font-size-xs);
-  font-weight: normal;
+  --size-element-sm: 24px;
+  width: var(--size-element-sm);
+  min-width: 0;
+  padding: 0;
+}
+/* 触れる端末では、Astryx のボタンの見えない押す範囲が 44px まで広がる。
+   24px のボタンは左右に 10px ずつ広がるので、間を 20px 空けて隣の範囲と重ねない。 */
+@media (hover: none) {
+  .head-actions {
+    gap: calc(var(--inline-group) + var(--inline-tight));
+  }
 }
 @media (max-width: 760px) and (pointer: coarse) {
+  .head-actions {
+    gap: var(--inline-group);
+  }
   .open-project,
   .jump-awaiting {
     --size-element-sm: 32px;

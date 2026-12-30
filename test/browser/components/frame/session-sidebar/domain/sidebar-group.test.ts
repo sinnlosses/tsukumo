@@ -55,10 +55,11 @@ function groupsOf(
 
 /** 群ごとの見出しの種類と、行の種類と中身の1語。 */
 function outlineOf(groups: readonly SidebarGroup[]) {
-  return groups.map(({ heading, sessionCount, rows }) => ({
+  return groups.map(({ heading, sessionCount, rows, vacants }) => ({
     heading: heading.kind === "repository" ? heading.name : heading.kind,
     sessionCount,
     rows: rows.map(outlineOfRow),
+    ...(vacants.length > 0 && { vacants: vacants.map(outlineOfRow) }),
   }))
 }
 
@@ -84,12 +85,13 @@ function creationAt(place: string, state: WorktreeCreation["state"]): WorktreeCr
 }
 
 describe("sidebarGroupsOf", () => {
-  it("セッションが 0 件でも、作業ツリーの行の群を残す", () => {
+  it("セッションが 0 件でも群を残し、本体の行は出したまま、ほかの空いた作業ツリーを畳む分に分ける", () => {
     expect(outlineOf(groupsOf([], listOf()))).toEqual([
       {
         heading: "本体",
         sessionCount: 0,
-        rows: ["vacant 本体", "lane 架空甲", "vacant 作業-2"],
+        rows: ["vacant 本体", "lane 架空甲"],
+        vacants: ["vacant 作業-2"],
       },
     ])
   })
@@ -133,10 +135,7 @@ describe("sidebarGroupsOf", () => {
       })),
     })
 
-    expect(groups.flatMap(({ rows }) => rows.map(outlineOfRow))).toEqual([
-      "session 1",
-      "vacant 作業-2",
-    ])
+    expect(outlineOf(groups)).toMatchObject([{ rows: ["session 1"], vacants: ["vacant 作業-2"] }])
   })
 
   it("git の外の件は「ほかのディレクトリ」の群、一覧にまだ無い件は見出しの無い末尾に置く", () => {
@@ -149,7 +148,7 @@ describe("sidebarGroupsOf", () => {
     )
 
     expect(outlineOf(groups)).toMatchObject([
-      { heading: "本体", rows: ["session 3", "lane 架空甲", "vacant 作業-2"] },
+      { heading: "本体", rows: ["session 3", "lane 架空甲"], vacants: ["vacant 作業-2"] },
       { heading: "elsewhere", rows: ["session 2"] },
       { heading: "none", rows: ["session 1"] },
     ])
