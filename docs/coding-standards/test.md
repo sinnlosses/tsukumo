@@ -46,7 +46,9 @@
   しないための書き方
 - **CLI やサーバを起こすテストは、マシンの負荷が高いと時間切れで落ちることがある**（1件に
   457秒かかったことがある）。`pnpm run check` は他の重い処理と同時に走らせず、時間切れで落ちたら
-  まず打ち直して、同じテストが続けて落ちるかを見る
+  まず打ち直して、同じテストが続けて落ちるかを見る。外部プロセスの起動やリポジトリ全体の読み出しに
+  要る制限時間は `vitest.config.ts` の project が持ち、テストのファイルに同じ値を書かない
+  （ファイルの中の1件だけに要るときは `test/fixture/` の定数を渡す）
 - **テストの中で子プロセスを同期で待たない**（`execFileSync` / `execSync` / `spawnSync`。
   `.oxlintrc.json` が `test/` で止める）。`test/fixture/subprocess.ts` の `runSubprocess` /
   `runSubprocessOrThrow` を使う。同期で待つと、詰まったときにテストの時間切れが効かず、

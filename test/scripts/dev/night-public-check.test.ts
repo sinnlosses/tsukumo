@@ -11,14 +11,13 @@ import { runSubprocess, runSubprocessOrThrow } from "../../fixture/subprocess.ts
 import { useTempDir } from "../../fixture/temp-dir.ts"
 
 const ENTRY = fileURLToPath(new URL("../../../scripts/dev/night-public-check.ts", import.meta.url))
-const GIT_LOAD_TIMEOUT_MS = 20_000
 // 環境変数 `HOME` としては照合されないように、16字未満にする。
 const HOME = "/home/fake-user"
 const SECRET = "fake-value-0123456789"
 const MULTILINE = "fake-first-line\nfake-second-line"
 const SHORT = "fake-15-letters"
 
-describe("night-public-check", { timeout: GIT_LOAD_TIMEOUT_MS }, () => {
+describe("night-public-check", () => {
   const tempDir = useTempDir("night-public-check")
   const root = () => join(tempDir(), "repo")
   // 実行中の環境の値が判定に混ざらないように、引き継ぐのは PATH だけ。

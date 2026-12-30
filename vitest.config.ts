@@ -4,6 +4,7 @@ import { defineConfig } from "vitest/config"
 
 import { WITHOUT_UNUSED_EXPORT_ENV } from "./scripts/dev/lib/check-stage.ts"
 import { CONVENTION_TEST_PATHS } from "./scripts/dev/lib/convention-test.ts"
+import { PROCESS_SPAWN_TIMEOUT_MS } from "./test/fixture/process-spawn-timeout.ts"
 import { REPOSITORY_SCAN_TIMEOUT_MS } from "./test/fixture/repository-scan-timeout.ts"
 
 // DOM のグローバルを借りるテスト。ほかのテストには happy-dom を読ませない。
@@ -121,12 +122,14 @@ export default defineConfig({
           exclude: [...NODE_TEST_EXCLUDE, ...NODE_ISOLATED_TEST_FILES],
         },
       },
+      // 外部プロセスを何度も起動するので、並べて走る検証の負荷で既定の 5 秒を超える。
       {
         extends: true,
         test: {
           name: "node-isolated",
           include: NODE_ISOLATED_TEST_FILES,
           exclude: NODE_TEST_EXCLUDE,
+          testTimeout: PROCESS_SPAWN_TIMEOUT_MS,
         },
       },
       // リポジトリ全体を読むので、並べて走る検証の負荷で既定の 5 秒を超える。

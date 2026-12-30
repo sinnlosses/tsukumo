@@ -15,10 +15,7 @@ import {
 import { runSubprocessOrThrow } from "../../../fixture/subprocess.ts"
 import { useTempDir } from "../../../fixture/temp-dir.ts"
 
-// 一時リポジトリで git と worktree を何度も走らせるので、既定の 5000ms を超えることがある。
-const GIT_LOAD_TIMEOUT_MS = 20_000
-
-describe("main-worktree", { timeout: GIT_LOAD_TIMEOUT_MS }, () => {
+describe("main-worktree", () => {
   const tempDir = useTempDir("main-worktree")
 
   const GIT_IDENTITY_ENV = {

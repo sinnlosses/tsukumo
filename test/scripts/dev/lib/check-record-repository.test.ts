@@ -14,10 +14,6 @@ import {
 import { EMPTY_CHECK_RECORD } from "../../../../scripts/dev/lib/check-record.ts"
 import { runSubprocessOrThrow } from "../../../fixture/subprocess.ts"
 
-// 一時リポジトリで git を何回も走らせるので、`pnpm run check` の並列の負荷で既定の 5000ms を
-// 超えることがある。
-const GIT_LOAD_TIMEOUT_MS = 20_000
-
 async function withRepository(run: (root: string) => Promise<void>): Promise<void> {
   const root = mkdtempSync(join(tmpdir(), "check-record-"))
   try {
@@ -38,7 +34,7 @@ async function withRepository(run: (root: string) => Promise<void>): Promise<voi
   }
 }
 
-describe("worktreeTree", { timeout: GIT_LOAD_TIMEOUT_MS }, () => {
+describe("worktreeTree", () => {
   test("未コミット・未追跡の変更で木が変わり、.gitignore の対象では変わらず、本物の index は変えない", async () => {
     await withRepository(async (root) => {
       const index = join(root, ".git", "index")

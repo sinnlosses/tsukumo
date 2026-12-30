@@ -10,6 +10,7 @@ import {
   selectE2eFiles,
 } from "../../../../scripts/dev/lib/e2e-selection.ts"
 import { E2E_REGION_ROOTS, readWatchedRegions } from "../../../../scripts/dev/lib/e2e-watch.ts"
+import { REPOSITORY_SCAN_TIMEOUT_MS } from "../../../fixture/repository-scan-timeout.ts"
 
 const ROOT = fileURLToPath(new URL("../../../..", import.meta.url))
 
@@ -261,18 +262,24 @@ describe("領域の根と宣言", () => {
     expect(misread).toEqual([])
   })
 
-  test("dispatch の部品だけを変えると、その部品を読む run-setting の E2E を選ぶ", () => {
-    const plan = planE2eRun(
-      ROOT,
-      ["src/browser/components/page/conversation/components/dispatch/presentational-composer.tsx"],
-      false,
-    )
+  test(
+    "dispatch の部品だけを変えると、その部品を読む run-setting の E2E を選ぶ",
+    { timeout: REPOSITORY_SCAN_TIMEOUT_MS },
+    () => {
+      const plan = planE2eRun(
+        ROOT,
+        [
+          "src/browser/components/page/conversation/components/dispatch/presentational-composer.tsx",
+        ],
+        false,
+      )
 
-    expect(plan).toMatchObject({
-      kind: "run",
-      args: expect.arrayContaining(["test/e2e/run-setting.test.ts"]),
-    })
-  })
+      expect(plan).toMatchObject({
+        kind: "run",
+        args: expect.arrayContaining(["test/e2e/run-setting.test.ts"]),
+      })
+    },
+  )
 
   test("領域の根の部品ファイルがどれも在る", () => {
     const missing = Object.values(E2E_REGION_ROOTS)

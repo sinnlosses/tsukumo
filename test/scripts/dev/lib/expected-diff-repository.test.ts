@@ -7,12 +7,9 @@ import { describe, expect, test } from "vitest"
 import { readExpectedDiffLines } from "../../../../scripts/dev/lib/expected-diff-repository.ts"
 import { git, initGitRepository } from "../../../fixture/git-repository.ts"
 
-// 一時リポジトリで git を何回も走らせるので、`pnpm run check` の並列の負荷で既定の 5000ms を超えることがある。
-const GIT_LOAD_TIMEOUT_MS = 20_000
-
 const EXPECTED = "test/e2e/expected"
 
-describe("readExpectedDiffLines", { timeout: GIT_LOAD_TIMEOUT_MS }, () => {
+describe("readExpectedDiffLines", () => {
   test("コミット済み・未コミットの差分と未追跡のファイルを合わせ、配置先の外は数えない", async () => {
     const root = mkdtempSync(join(tmpdir(), "expected-diff-"))
     try {

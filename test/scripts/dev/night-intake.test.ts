@@ -11,7 +11,6 @@ import { runSubprocess, runSubprocessOrThrow } from "../../fixture/subprocess.ts
 import { useTempDir } from "../../fixture/temp-dir.ts"
 
 const ENTRY = fileURLToPath(new URL("../../../scripts/dev/night-intake.ts", import.meta.url))
-const GIT_LOAD_TIMEOUT_MS = 20_000
 const CHAIN_A = "claude/night-2026-01-02-a"
 const CHAIN_B = "claude/night-2026-01-02-b"
 
@@ -23,7 +22,7 @@ const FAKE_TW = `#!/bin/sh
 cat "$(dirname "$0")/status"
 `
 
-describe("night-intake", { timeout: GIT_LOAD_TIMEOUT_MS }, () => {
+describe("night-intake", () => {
   const tempDir = useTempDir("night-intake")
   const root = () => join(tempDir(), "repo")
   const bin = () => join(tempDir(), "bin")

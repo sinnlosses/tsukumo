@@ -183,5 +183,5 @@ describe("tsukumo CLI", () => {
         await closeNetServer(server)
       }
     }
-  }, 20_000)
+  })
 })

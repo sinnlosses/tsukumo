@@ -14,7 +14,6 @@ import { useTempDir } from "../../fixture/temp-dir.ts"
 const ENTRY = fileURLToPath(new URL("../../../scripts/dev/night-handoff.ts", import.meta.url))
 const DATE = "2026-01-02"
 const BRANCH = `night/${DATE}`
-const GIT_LOAD_TIMEOUT_MS = 20_000
 
 /** 呼ばれた引数を記録し、`status` と `show` にだけ答える。 */
 const FAKE_TW = `#!/bin/sh
@@ -27,7 +26,7 @@ case "$1" in
 esac
 `
 
-describe("night-handoff", { timeout: GIT_LOAD_TIMEOUT_MS }, () => {
+describe("night-handoff", () => {
   const tempDir = useTempDir("night-handoff")
   const root = () => join(tempDir(), "repo")
   const remote = () => join(tempDir(), "remote.git")
