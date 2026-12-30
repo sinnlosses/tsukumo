@@ -256,7 +256,7 @@
 
 - **英語識別子**: `viewNotice`（ポートの型は `ViewNotice`。`src/server/host/core/host.ts`）
 - **定義**: ページが隠れているあいだに、会話の画面のタブへホストの機能で出す知らせ。答え待ち・失敗・完了・止めたの4つの事象で上げ、タブが表に戻ったら外す
-  （`docs/architecture/adr/0123-cmux-view-notice.md`）
+  （`docs/architecture/adr/0123-cmux-view-notice.md` → 0197）
 - **注記**: 知らせるかと事象はページが決め、サーバがホストのポートの任意の操作 `noticeView` で取り次ぐ。文面は事象ごとの固定の語と作業ツリー名だけで、会話の中身を載せない。
   持つホストは cmux だけで、ほかのホストはタブの題の印のまま
 - **避ける言い方**: 通知（OS の通知センターと cmux の通知パネルの語と紛れる）

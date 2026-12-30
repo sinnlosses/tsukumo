@@ -107,7 +107,7 @@
 - **定義**: tsukumo のページを出す相手。cmux（埋め込みブラウザのタブ）・macOS の既定のブラウザのどちらか。
   ページ自体は「どのホストでも動く Web アプリ」として作る。**頼む仕事はビューを見せること
   （`showView`）とファイルを開くこと（`openFile`）、持つホストにだけ頼むタブの知らせ（`noticeView`）とビューを前に出すこと（`bringViewToFront`）だけ**で、それ以外の依存は持たない
-  （`docs/architecture/adr/0011-separate-shell-and-app.md`・`docs/architecture/adr/0123-cmux-view-notice.md`）
+  （`docs/architecture/adr/0011-separate-shell-and-app.md`・`docs/architecture/adr/0123-cmux-view-notice.md` → 0197）
 - **注記**: ホストに依存する操作は1つのポート（`src/server/host/core/host.ts`）の裏に置き、実装は
   アダプタ（`src/server/host/adapter/cmux-host.ts`・`browser-host.ts` と、何も開かない `none-host.ts`）に閉じ込める。
   どれを使うかは `TSUKUMO_HOST`（`cmux` / `browser` / `none`）で選び、未設定・知らない値なら cmux の中（`CMUX_WORKSPACE_ID` がある）は `cmux`、そうでなければ `browser`

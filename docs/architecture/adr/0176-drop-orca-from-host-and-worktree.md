@@ -1,6 +1,10 @@
 # Orca をホストと作業ツリーの前提から外す（2026-12-26）
 
-ステータス: 採用
+ステータス: 一部置き換え（→ 0197）
+
+覆された決定:
+
+- 0197: ホストを cmux・`browser`・`none` の3つにし、`TSUKUMO_HOST` の値に `cmux` を含め、`CMUX_WORKSPACE_ID` で自動の判定をすること（冒頭の決定と、決めたこと 1）
 
 **ホストは cmux・既定のブラウザ（`browser`）・何も開かない `none` の3つにする。`TSUKUMO_HOST` の値から `orca` を外し、`orca` は知らない値と同じく自動の判定に回す。自動の判定は `CMUX_WORKSPACE_ID` が空でなければ `cmux`、そうでなければ `browser` で、`TERM_PROGRAM` は見ない。タブだけを開き直す `scripts/capture/open-view.ts` は `createOrcaHost()` を直に呼ぶのをやめ、`readConfig` と `createHost` で起動と同じ設定のホストに開く。ホストのポート（`Host`）から Orca のためだけにある形（`bringViewToFront` の `cwd`）を外すが、ポートの原則（ホストに何をしてほしいかだけを表す）は変えない。作業ツリーを用意するのは人・ハブ（git）・tw のレーンで、tsukumo 本体は起こしたディレクトリでそのまま動く。`~/.claude/settings.json` の hooks・statusLine を Orca が専有するという前提の規約を外し、既存のエントリを壊さず追記する一般の規則だけ残す。通った `report` のツール結果を結論の1文目から `"ok"` に戻す（差し戻しの戻り値は変えない）。タスクの再試の claude に渡さない環境変数から `ORCA_` を外す。要件の「作者の運用」から Orca を外す。記録（`docs/history/`・`docs/research/`・採用済み ADR の本文・`test/harness-replay/`・見本）は書き換えず、採用済み ADR はステータス行と注だけを直す。**
 

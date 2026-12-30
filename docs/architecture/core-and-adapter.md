@@ -37,7 +37,7 @@ doc コメントが正典で、機能の数え方・契機・上限は `docs/req
   文字送信・キー送信は撤去し、`openFile` は後から足した。見せたビューを閉じる手段と、
   まだ見えているかを問う手段と、見せたタブを前に出す手段（`bringToFront`。ページの中からはホストのタブを前に出せず、
   `showView` の呼び直しはフォーカスを移さない）は `showView` の結果に付く。`noticeView` を持つのは cmux だけ。
-  `docs/architecture/adr/0123-cmux-view-notice.md`）。ここに操作を足す前に、ページ側で完結しない理由があるかを確かめる
+  `docs/architecture/adr/0123-cmux-view-notice.md` → 0197）。ここに操作を足す前に、ページ側で完結しない理由があるかを確かめる
 - **ターミナルへ文字やキーを送る経路（合成入力）には戻らない**。claude の端末には届かなかった
   （理由と実測は `docs/architecture/adr/0008-sdk-instead-of-tui.md`）
 
