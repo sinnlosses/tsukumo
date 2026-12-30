@@ -21,7 +21,7 @@ export const READ_PLACES = {
 } as const satisfies Record<string, string>
 
 /** 副画素の丸め（1px まで）。 */
-const TOLERANCE_PX = 1
+export const TOLERANCE_PX = 1
 
 /** 位置が替わったフレームで許す不透明度。 */
 const HIDDEN_OPACITY = 0.1
@@ -106,7 +106,7 @@ export async function keepReadingPlace(room: ScenarioRoom, text: string): Promis
 }
 
 /** 部品が流れ始める前の間合いで動きを出し、毎フレームの記録を始める。 */
-async function startRecording(room: ScenarioRoom, text = ""): Promise<Page> {
+export async function startRecording(room: ScenarioRoom, text = ""): Promise<Page> {
   const { page } = room
   await page.emulateMedia({ reducedMotion: "no-preference" })
   await page.evaluate((wanted) => {
@@ -147,12 +147,12 @@ async function startRecording(room: ScenarioRoom, text = ""): Promise<Page> {
   return page
 }
 
-function framesOf(page: Page): Promise<readonly Frame[]> {
+export function framesOf(page: Page): Promise<readonly Frame[]> {
   return page.evaluate(() => Reflect.get(window, "reportFollowFrames"))
 }
 
 /** 位置・面の長さ・不透明度・字の位置が 20 フレーム続けて替わらなくなるまで待つ。 */
-async function settle(page: Page): Promise<void> {
+export async function settle(page: Page): Promise<void> {
   await page.waitForFunction(() => {
     const frames: readonly unknown[] = Reflect.get(window, "reportFollowFrames")
     const recent = frames.slice(-20).map((frame) => JSON.stringify(frame))
@@ -160,14 +160,7 @@ async function settle(page: Page): Promise<void> {
   })
 }
 
-function topDrops(frames: readonly Frame[]): readonly (readonly [number, number])[] {
-  return frames.flatMap(({ top }, index) => {
-    const previous = frames[index - 1]?.top ?? top
-    return previous - top > TOLERANCE_PX ? [[previous, top] as const] : []
-  })
-}
-
-async function moveOverPaper(page: Page): Promise<void> {
+export async function moveOverPaper(page: Page): Promise<void> {
   const box = await page.locator('main[data-region="main"]').boundingBox()
   if (box === null) {
     throw new Error("メインビューが見えない")
@@ -176,7 +169,7 @@ async function moveOverPaper(page: Page): Promise<void> {
 }
 
 /** 字が札の頭より下に見え、下端から十分に離れるまで、ホイールで上へ送る。 */
-async function scrollUpTo(page: Page): Promise<void> {
+export async function scrollUpTo(page: Page): Promise<void> {
   const box = await page.locator('main[data-region="main"]').boundingBox()
   const upper = (box?.y ?? 0) + 100
   for (let turned = 0; turned < 80; turned += 1) {
@@ -189,4 +182,11 @@ async function scrollUpTo(page: Page): Promise<void> {
     await page.waitForTimeout(30)
   }
   throw new Error("読む場所まで送れなかった")
+}
+
+function topDrops(frames: readonly Frame[]): readonly (readonly [number, number])[] {
+  return frames.flatMap(({ top }, index) => {
+    const previous = frames[index - 1]?.top ?? top
+    return previous - top > TOLERANCE_PX ? [[previous, top] as const] : []
+  })
 }

@@ -60,14 +60,22 @@ describe("MainView（やり取りの並び）", () => {
     expect(turnElement(0).textContent).toContain("架空のレポート0")
   })
 
-  it("依頼を続けて送っても前のやり取りは残り、4件目が届くと最古の1件が畳まれる", () => {
+  it("依頼を続けて送っても前のやり取りは残り、4件目が届くと、画面の外の最古の1件が少し待って畳まれる", () => {
+    vi.useFakeTimers()
+    // happy-dom は面の高さを持たない。0 のままだと、隠れた面とみなして畳まない。
+    vi.spyOn(HTMLElement.prototype, "clientHeight", "get").mockReturnValue(400)
     renderMainView(turnsOf(3))
-    expect(hasFullText(0)).toBe(true)
 
     putRecords(turnsOf(4))
-
     expect(shownTurnIds()).toEqual(["0", "1", "2", "3"])
+    expect(hasFullText(0)).toBe(true)
+
+    act(() => {
+      vi.advanceTimersByTime(150)
+    })
+
     expect(hasFullText(0)).toBe(false)
+    vi.useRealTimers()
   })
 
   it("カードを押すと全文が開き、残った行を押すと閉じる。押したボタンはそのままフォーカスを保つ", () => {
@@ -109,7 +117,6 @@ describe("MainView（やり取りの並び）", () => {
     putRecords(turnsOf(5))
 
     expect(foldButton(0).getAttribute("aria-expanded")).toBe("true")
-    expect(foldButton(1).getAttribute("aria-expanded")).toBe("false")
   })
 
   it("過去のやり取りを選んでも、進み具合のプログレスバーは最新のものを出したまま", () => {

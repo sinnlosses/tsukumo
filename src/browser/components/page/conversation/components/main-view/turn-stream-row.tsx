@@ -15,6 +15,7 @@ export function TurnStreamRow(props: {
   readonly item: TurnStreamItem
   readonly place: TurnPlace
   readonly span: TurnSpan
+  readonly onToggle: (turnId: number) => void
 }): ReactElement {
   const { turn, form } = props.item
   const { ref: requestRef, clamped } = useClamped<HTMLSpanElement>(0)
@@ -30,6 +31,7 @@ export function TurnStreamRow(props: {
           opened={form === "opened"}
           span={props.span}
           requestRef={requestRef}
+          onToggle={props.onToggle}
         />
       )}
       {form !== "folded" && (

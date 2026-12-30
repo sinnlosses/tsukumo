@@ -69,6 +69,9 @@ test.describe("会話の画面の押す的と字", () => {
       viewport: "large",
       domRoots: [],
     })
+    // 開いたあとに届いた分は時計を止めた上では畳まれないので、読み直して最初から畳んだ形にする。
+    await room.waitForEvent("turn-finished", 4)
+    await room.page.reload({ waitUntil: "domcontentloaded" })
     const folded = room.page.getByRole("button", {
       name: "全文: 起動の手順を見直したい（架空の依頼）",
     })

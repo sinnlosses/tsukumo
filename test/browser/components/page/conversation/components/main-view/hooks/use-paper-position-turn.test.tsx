@@ -1,6 +1,6 @@
 import { act, render } from "@testing-library/react"
 import { Activity, type ReactElement } from "react"
-import { afterEach, beforeEach, describe, expect, it } from "vitest"
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
 import type { PaperStage } from "../../../../../../../../src/browser/components/page/conversation/components/main-view/domain/position-move.ts"
 import type { TurnForm } from "../../../../../../../../src/browser/components/page/conversation/components/main-view/domain/turn-stream.ts"
@@ -8,6 +8,7 @@ import {
   type PaperPosition,
   usePaperPosition,
 } from "../../../../../../../../src/browser/components/page/conversation/components/main-view/hooks/use-paper-position.ts"
+import { useFoldedTurns } from "../../../../../../../../src/browser/components/page/conversation/stores/folded-turn.ts"
 import { useOpenedTurns } from "../../../../../../../../src/browser/components/page/conversation/stores/opened-turn.ts"
 import {
   travelToNewest,
@@ -24,12 +25,19 @@ import { turnItems } from "../../../../../../../fixture/turn-stream-item.ts"
 const PORT = 400
 
 let paper: PaperScroller
+let unsubscribes: (() => void)[] = []
+let grown = 1
 
 beforeEach(() => {
   paper = createPaperScroller(PORT)
+  grown = 1
 })
 
 afterEach(() => {
+  for (const unsubscribe of unsubscribes) {
+    unsubscribe()
+  }
+  unsubscribes = []
   paper.remove()
   window.location.hash = ""
 })
@@ -195,10 +203,10 @@ describe("閉じたやり取りを開いたとき", () => {
     const view = open("resting")
 
     expect(paper.scroller.scrollTop).toBe(800)
-    expect(view.position()).toEqual({ tail: { kind: "none" }, readingPast: false })
+    expect(view.position()).toMatchObject({ tail: { kind: "none" }, readingPast: false })
 
     userScrollTo(700)
-    expect(view.position()).toEqual({ tail: { kind: "newest" }, readingPast: true })
+    expect(view.position()).toMatchObject({ tail: { kind: "newest" }, readingPast: true })
 
     act(travelToNewest)
     expect(paper.scroller.scrollTop).toBe(800)
@@ -211,10 +219,10 @@ describe("閉じたやり取りを開いたとき", () => {
     const view = open("resting")
 
     userScrollTo(800)
-    expect(view.position()).toEqual({ tail: { kind: "none" }, readingPast: false })
+    expect(view.position()).toMatchObject({ tail: { kind: "none" }, readingPast: false })
 
     userScrollTo(799)
-    expect(view.position()).toEqual({ tail: { kind: "newest" }, readingPast: true })
+    expect(view.position()).toMatchObject({ tail: { kind: "newest" }, readingPast: true })
   })
 })
 
@@ -309,6 +317,215 @@ describe("選んで移る", () => {
   })
 })
 
+const CARD = 80
+
+/** カードと、開くと下に出る全文を持つ、畳んだやり取り。開閉の store に従って全文を出し入れする。 */
+function addCard(id: number, bodyHeight: number): HTMLElement {
+  const element = addTurn(id, [])
+  fold(element, CARD)
+  const body = paperRow(bodyHeight, { "data-reading-row": `${String(id)}/say:1` })
+  unsubscribes.push(
+    useOpenedTurns.subscribe(({ turnIds }) => {
+      if (turnIds.has(id)) {
+        element.setAttribute("data-turn-form", "opened")
+        element.append(body)
+      } else {
+        element.setAttribute("data-turn-form", "folded")
+        body.remove()
+      }
+    }),
+  )
+  return element
+}
+
+function toggle(view: View, turnId: number): void {
+  act(() => {
+    view.position().toggleTurn(turnId)
+  })
+}
+
+/** 中身が増えた。 */
+function grow(view: View, mutate: () => void): void {
+  view.show({ count: ++grown }, mutate)
+}
+
+describe("やり取りを開閉したとき", () => {
+  it("作業中に末尾で開くと、行は動かず、中身が増えても追従せず、最新へ移る口を出す", () => {
+    addTurn(0, [600])
+    const card = addCard(1, 500)
+    addTurn(2, [200])
+    const view = open("following")
+    expect(paper.topOf(card)).toBe(120)
+
+    toggle(view, 1)
+    grow(view, () => paper.root.lastElementChild?.append(paperRow(100)))
+
+    expect(paper.topOf(card)).toBe(120)
+    expect(paper.glideTarget()).toBeUndefined()
+    expect(view.position().tail.kind).toBe("away")
+  })
+
+  it("短い全文を開いて末尾との差が 120px に満たなくても、追従をやめる", () => {
+    addTurn(0, [600])
+    const card = addCard(1, 100)
+    addTurn(2, [200])
+    const view = open("following")
+
+    toggle(view, 1)
+    grow(view, () => paper.root.lastElementChild?.append(paperRow(100)))
+
+    expect(paper.topOf(card)).toBe(120)
+    expect(paper.glideTarget()).toBeUndefined()
+  })
+
+  it("滑らかな追従の途中で開くと、追従を止め、押した時点の位置を保つ", () => {
+    addTurn(0, [600])
+    const card = addCard(1, 500)
+    addTurn(2, [200])
+    const view = open("following")
+    grow(view, () => paper.root.lastElementChild?.append(paperRow(300)))
+    act(() => {
+      paper.glideStep(50)
+    })
+    const before = paper.topOf(card)
+
+    toggle(view, 1)
+
+    expect(paper.glideTarget()).toBeUndefined()
+    expect(paper.topOf(card)).toBe(before)
+  })
+
+  it("作業中に上を読んでいれば、開いても閉じても行は動かない", () => {
+    addTurn(0, [600])
+    const card = addCard(1, 500)
+    addTurn(2, [900])
+    const view = open("following")
+    userScrollTo(400)
+
+    toggle(view, 1)
+    expect(paper.topOf(card)).toBe(200)
+    toggle(view, 1)
+    expect(paper.topOf(card)).toBe(200)
+  })
+
+  it("閉じた結果、末尾に着いたら、次に中身が増えたときから追従する", () => {
+    addTurn(0, [600])
+    addCard(1, 500)
+    addTurn(2, [200])
+    const view = open("following")
+    toggle(view, 1)
+
+    toggle(view, 1)
+    expect(view.position().tail).toEqual({ kind: "none" })
+    grow(view, () => paper.root.lastElementChild?.append(paperRow(100)))
+
+    expect(paper.glideTarget()).toBe(580)
+  })
+
+  it.each(["asking", "resting"] as const)(
+    "%s のあいだは、開いても閉じても行は動かない",
+    (stage) => {
+      addTurn(0, [600])
+      const card = addCard(1, 500)
+      addTurn(2, [200])
+      const view = open(stage)
+      userScrollTo(480)
+
+      toggle(view, 1)
+      expect(paper.topOf(card)).toBe(120)
+      toggle(view, 1)
+      expect(paper.topOf(card)).toBe(120)
+    },
+  )
+
+  it("閉じる直前の姿を描いているあいだに開くと、確定版に替わったあとも行は動かない", () => {
+    addTurn(0, [600])
+    const card = addCard(1, 500)
+    addTurn(2, [200])
+    const view = open("following")
+    view.show({ stage: "leaving" })
+
+    toggle(view, 1)
+    view.show({ stage: "resting" })
+
+    expect(paper.topOf(card)).toBe(120)
+  })
+
+  it("行の上端が線より上に隠れたカードを開くと、行の上端が線に来る", () => {
+    addTurn(0, [600])
+    const card = addCard(1, 500)
+    addTurn(2, [900])
+    const view = open("resting")
+    userScrollTo(620)
+
+    toggle(view, 1)
+
+    expect(paper.topOf(card)).toBe(0)
+  })
+
+  it("線に留まった行を閉じると、カードの上端が線に来る", () => {
+    addTurn(0, [600])
+    const card = addCard(1, 500)
+    addTurn(2, [600])
+    const view = open("resting")
+    userScrollTo(600)
+    toggle(view, 1)
+    userScrollTo(700)
+
+    toggle(view, 1)
+
+    expect(paper.topOf(card)).toBe(0)
+  })
+
+  it("先頭の近くで閉じて、上に残る高さが足りないときは、先頭で止まる", () => {
+    addTurn(0, [50])
+    const card = addCard(1, 500)
+    card.style.scrollMarginTop = "100px"
+    paper.root.firstElementChild?.setAttribute("style", "scroll-margin-top: 100px")
+    addTurn(2, [900])
+    const view = open("resting")
+    userScrollTo(0)
+    toggle(view, 1)
+    userScrollTo(300)
+
+    toggle(view, 1)
+
+    expect(paper.scroller.scrollTop).toBe(0)
+    expect(paper.topOf(card)).toBe(50)
+  })
+
+  it.each(["following", "asking"] as const)(
+    "%s のあいだに閉じて、下に残る高さが足りないときは、末尾で止まる",
+    (stage) => {
+      addTurn(0, [600])
+      const card = addCard(1, 500)
+      addTurn(2, [200])
+      const view = open(stage)
+      userScrollTo(480)
+      toggle(view, 1)
+      userScrollTo(700)
+
+      toggle(view, 1)
+
+      expect(paper.scroller.scrollTop).toBe(480)
+      expect(paper.topOf(card)).toBe(120)
+    },
+  )
+
+  it("開いたあとに、上や中の高さが変わっても、行は動かない", () => {
+    addTurn(0, [600])
+    const card = addCard(1, 500)
+    addTurn(2, [200])
+    const view = open("following")
+    toggle(view, 1)
+
+    grow(view, () => paper.root.prepend(paperRow(250)))
+    grow(view, () => card.append(paperRow(300)))
+
+    expect(paper.topOf(card)).toBe(120)
+  })
+})
+
 describe("読んでいたやり取りが畳まれたとき", () => {
   it("カードを、読む面の上端より上に隠さない", () => {
     addTurn(0, [600])
@@ -334,6 +551,107 @@ describe("読んでいたやり取りが畳まれたとき", () => {
 
     view.show({ forms: { 0: "folded" }, count: 2 }, () => {
       fold(first, 80)
+    })
+
+    expect(paper.topOf(second)).toBe(-200)
+  })
+})
+
+/** 全文のやり取りで、畳み終えたら80px のカードになる。 */
+function addWaitingTurn(id: number, heights: readonly number[]): HTMLElement {
+  const element = addTurn(id, heights)
+  unsubscribes.push(
+    useFoldedTurns.subscribe(({ turnIds }) => {
+      if (turnIds.has(id) && element.getAttribute("data-turn-form") === "full") {
+        fold(element, CARD)
+      }
+    }),
+  )
+  return element
+}
+
+function waitFold(): void {
+  act(() => {
+    vi.advanceTimersByTime(150)
+  })
+}
+
+describe("古い全文を畳む", () => {
+  beforeEach(() => {
+    vi.useFakeTimers()
+  })
+
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
+  it("読む面の外に出たものを、少し待ってから、読んでいる行を動かさずに畳む", () => {
+    const first = addWaitingTurn(0, [100, 900])
+    const second = addWaitingTurn(1, [100, 900])
+    for (const id of [2, 3, 4]) {
+      addWaitingTurn(id, [900])
+    }
+    open("resting")
+    userScrollTo(1200)
+
+    expect(first.getAttribute("data-turn-form")).toBe("full")
+    waitFold()
+
+    expect(first.getAttribute("data-turn-form")).toBe("folded")
+    expect(second.getAttribute("data-turn-form")).toBe("full")
+    expect(paper.topOf(second)).toBe(-200)
+  })
+
+  it("中にフォーカスがあるあいだは残り、外れてから畳む", () => {
+    const first = addWaitingTurn(0, [600])
+    for (const id of [1, 2, 3]) {
+      addWaitingTurn(id, [900])
+    }
+    const button = document.createElement("button")
+    first.querySelector("div")?.append(button)
+    button.focus()
+    open("resting")
+    userScrollTo(1200)
+    waitFold()
+    expect(first.getAttribute("data-turn-form")).toBe("full")
+
+    act(() => {
+      button.blur()
+      button.dispatchEvent(new FocusEvent("focusout", { bubbles: true }))
+    })
+    waitFold()
+
+    expect(first.getAttribute("data-turn-form")).toBe("folded")
+  })
+
+  it("消えている途中は畳まず、替わったあとに畳む", () => {
+    const first = addWaitingTurn(0, [600])
+    for (const id of [1, 2, 3]) {
+      addWaitingTurn(id, [900])
+    }
+    const view = open("following")
+    view.show({ stage: "leaving" })
+    userScrollTo(1200)
+    waitFold()
+    expect(first.getAttribute("data-turn-form")).toBe("full")
+
+    view.show({ stage: "resting" })
+    userScrollTo(1201)
+    waitFold()
+
+    expect(first.getAttribute("data-turn-form")).toBe("folded")
+  })
+
+  it("先頭のやり取りが外れても、読んでいる行は動かない", () => {
+    const first = addTurn(0, [100, 900])
+    const second = addTurn(1, [100, 900])
+    addTurn(2, [900])
+    const view = open("resting")
+    userScrollTo(1200)
+    expect(paper.topOf(second)).toBe(-200)
+
+    view.show({ count: 2 }, () => {
+      first.remove()
     })
 
     expect(paper.topOf(second)).toBe(-200)

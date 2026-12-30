@@ -2,6 +2,7 @@
 // 例外は、お伺いの札までの送り（`useInquiryScroll`）。
 
 import { useEffectEvent, useRef, useState, type RefObject } from "react"
+import { flushSync } from "react-dom"
 import { isDeepEqual } from "remeda"
 
 import { hasInquiry } from "../../../../../../../shared/session/conversation-moment.ts"
@@ -14,7 +15,8 @@ import {
 import { useSession } from "../../../../../../stores/session.ts"
 import { fadeOut } from "../../../../../../utils/opacity-fade.ts"
 import { scrollerOf, scrollWithinDocument } from "../../../../../../utils/scroller.ts"
-import { TURN_ATTRIBUTE, turnElementOf } from "../../../domain/turn-mark.ts"
+import { turnElementOf } from "../../../domain/turn-mark.ts"
+import { useFoldedTurns } from "../../../stores/folded-turn.ts"
 import { useOpenedTurns } from "../../../stores/opened-turn.ts"
 import {
   followNewestTurn,
@@ -22,6 +24,7 @@ import {
   type TurnTravel,
   useTurnTravel,
 } from "../../../stores/turn-travel.ts"
+import { headGapOf, isHiddenPaper, readingBandOf, turnIdAround } from "../domain/paper-measure.ts"
 import {
   positionMoveOf,
   type PaperStage,
@@ -34,6 +37,7 @@ import {
   lastTopOf,
   type PaperNow,
   placeAfterScroll,
+  placeAfterToggle,
   placeAtRest,
   type ReaderPlace,
 } from "../domain/reader-place.ts"
@@ -46,11 +50,13 @@ import {
   readingTopOf,
   turnAnchorOf,
   type ReadingAnchor,
-  type ReadingBand,
 } from "../domain/reading-anchor.ts"
 import { tailReturnOf, type TailReturn } from "../domain/tail-return.ts"
+import { foldableTurnIds } from "../domain/turn-fold.ts"
 import type { TurnStreamItem } from "../domain/turn-stream.ts"
+import { useInputYield } from "./use-input-yield.ts"
 import { usePaperInput } from "./use-paper-input.ts"
+import { foldCandidatesOf, useTurnFoldWait } from "./use-turn-fold.ts"
 
 const AT_TAIL = { kind: "tail" } as const satisfies ReaderPlace
 
@@ -64,6 +70,8 @@ export type PaperPosition = {
   readonly tail: TailReturn
   /** 最新のやり取りの依頼の上端より上を読んでいるか。 */
   readonly readingPast: boolean
+  /** 押した行の画面上の位置を保って、やり取りを開閉する。 */
+  readonly toggleTurn: (turnId: number) => void
 }
 
 type ShownPaper = { readonly stage: PaperStage; readonly newestId: number }
@@ -79,14 +87,6 @@ type HeldAnchor = {
 }
 
 const NO_ANCHOR = { anchor: { kind: "none" } } as const satisfies HeldAnchor
-
-/** 上へ送る操作が位置を動かし始めるのを待っているか。`missed` は、待つあいだに中身が増えて追従を見送ったとき。 */
-type Yielding = { readonly kind: "none" | "waiting" | "missed"; readonly frame: number }
-
-const NOT_YIELDING = { kind: "none", frame: 0 } as const satisfies Yielding
-
-/** キーを押してから位置が動き始めるまでは、Chromium で 40 ミリ秒ほど空く。それより長いフレームの数。 */
-const YIELDED_FRAMES = 10
 
 /** 中身の器に付ける、消えている途中の印（`turn-card/layout.css` が読む）。 */
 const LEAVING_ATTRIBUTE = "data-paper-leaving"
@@ -116,15 +116,14 @@ export function usePaperPosition(
   const topRef = useRef(0)
   const glideRef = useRef<Glide>("none")
   const glideTopRef = useRef(0)
-  const yieldingRef = useRef<Yielding>(NOT_YIELDING)
+  const inputYield = useInputYield()
   // 完了のあと、読んでいた場所の要素が描かれるのを待っているか。
   const seekingRef = useRef(false)
   // 完了した時点で決めた動き。消えているあいだに利用者がスクロールしても変えない。
   const closingRef = useRef<PositionMove>({ kind: "hold" })
 
   function stopYielding(): void {
-    cancelAnimationFrame(yieldingRef.current.frame)
-    yieldingRef.current = NOT_YIELDING
+    inputYield.stop()
   }
 
   function putReader(next: ReaderPlace): void {
@@ -230,7 +229,8 @@ export function usePaperPosition(
     const delta = readingTopOf(element) - readingBandOf(root).top - anchor.offsetPx
     if (delta !== 0) {
       const scroller = scrollerOf(root)
-      scrollInstantly(scroller, scroller.scrollTop + delta)
+      // WebKit は端数を切り捨てるので、丸めないと目印が 1px 近くずれる。
+      scrollInstantly(scroller, Math.round(scroller.scrollTop + delta))
     }
   }
 
@@ -327,15 +327,14 @@ export function usePaperPosition(
     // 中身を差し替える途中で面が一度縮むと、位置が切り詰められる。戻してから追従し、上への送りに数えない。
     // 差し替えの途中で呼ばれることもあるので、まだ戻せないぶんは `topRef` に残す。
     if (scroller.scrollTop < top) {
-      if (following && yieldingRef.current.kind === "none") {
+      if (following && !inputYield.isWaiting()) {
         scroller.scrollTo({ top, behavior: "instant" })
         glideTopRef.current = top
       } else {
         topRef.current = scroller.scrollTop
       }
     }
-    if (following && yieldingRef.current.kind !== "none") {
-      yieldingRef.current = { ...yieldingRef.current, kind: "missed" }
+    if (following && inputYield.postpone()) {
       return
     }
     if (shown.stage === "asking" && atTail) {
@@ -377,25 +376,9 @@ export function usePaperPosition(
       const scroller = scrollerOf(root)
       scrollInstantly(scroller, scroller.scrollTop)
     }
-    yieldToInput(root)
-  }
-
-  function yieldToInput(root: HTMLElement): void {
-    stopYielding()
-    let framesLeft = YIELDED_FRAMES
-    const onFrame = (): void => {
-      framesLeft -= 1
-      const { kind } = yieldingRef.current
-      if (framesLeft > 0) {
-        yieldingRef.current = { kind, frame: requestAnimationFrame(onFrame) }
-        return
-      }
-      yieldingRef.current = NOT_YIELDING
-      if (kind === "missed") {
-        onLayoutChange(root, "grew")
-      }
-    }
-    yieldingRef.current = { kind: "waiting", frame: requestAnimationFrame(onFrame) }
+    inputYield.start(() => {
+      onLayoutChange(root, "grew")
+    })
   }
 
   function decideClosing(root: HTMLElement, turnId: number): PositionMove {
@@ -467,6 +450,62 @@ export function usePaperPosition(
     }
   }
 
+  function toggleTurn(turnId: number): void {
+    const root = rootRef.current
+    const row = root === null ? undefined : turnElementOf(root, turnId)?.firstElementChild
+    if (root === null || row === undefined || row === null) {
+      return
+    }
+    const scroller = scrollerOf(root)
+    stopYielding()
+    scrollInstantly(scroller, scroller.scrollTop)
+    // 開いた行は合わせる線に留まるので、線より上には置けない。
+    const offsetPx = Math.max(row.getBoundingClientRect().top - readingBandOf(root).top, 0)
+    // 開閉を描いてから位置を合わせる。あとで描かれると、追従が先に行を動かす。
+    flushSync(() => {
+      useOpenedTurns.getState().toggle(useSession.getState().generation, turnId)
+    })
+    seekingRef.current = false
+    anchorRef.current = { anchor: { kind: "mark", target: { kind: "turn", turnId }, offsetPx } }
+    if (shownRef.current?.stage === "leaving") {
+      closingRef.current = { kind: "hold" }
+    }
+    respond(root, { kind: "toggled" })
+    topRef.current = scroller.scrollTop
+    putReader(placeAfterToggle(readerRef.current, scroller, paperNow(root)))
+  }
+
+  /** 読んでいる行を基準に、読む範囲の外へ出た古い全文を畳む。できないときは次の出来事を待つ。 */
+  function foldPassedTurns(): void {
+    const root = rootRef.current
+    const shown = shownRef.current
+    // 滑らかに送っている途中と、消えている途中は、位置も中身も動かさない。
+    if (root === null || shown === undefined || isHiddenPaper(root)) {
+      return
+    }
+    onScroll()
+    if (shown.stage === "leaving" || glideRef.current !== "none" || seekingRef.current) {
+      return
+    }
+    const scroller = scrollerOf(root)
+    const turnIds = foldableTurnIds(foldCandidatesOf(root, items), {
+      band: readingBandOf(root),
+      scrollTop: scroller.scrollTop,
+      lastTop: lastTopOf(scroller),
+    })
+    if (turnIds.length === 0) {
+      return
+    }
+    keepAnchor(root)
+    flushSync(() => {
+      useFoldedTurns.getState().fold(useSession.getState().generation, turnIds)
+    })
+    hold(root)
+    topRef.current = scroller.scrollTop
+  }
+
+  useTurnFoldWait(items, stage, foldPassedTurns)
+
   const closesWithFade = useEffectEvent((root: HTMLElement, turnId: number): boolean => {
     const position = decideClosing(root, turnId)
     return !travelling && position.kind === "to-head" && position.swap === "fade"
@@ -481,6 +520,10 @@ export function usePaperPosition(
     } else {
       onStarted(root, previous === undefined, turnId)
     }
+  })
+
+  const beforeTravel = useEffectEvent((): void => {
+    stopYielding()
   })
 
   const grew = useEffectEvent((root: HTMLElement): void => {
@@ -530,7 +573,7 @@ export function usePaperPosition(
       onLeft()
       return
     }
-    stopYielding()
+    beforeTravel()
     if (travel.kind === "turn") {
       const folded = items.some(({ turn, form }) => turn.id === travel.turnId && form === "folded")
       if (folded && travel.folded === "open") {
@@ -597,6 +640,7 @@ export function usePaperPosition(
   return {
     tail: tailReturnOf(reader, count, stage !== "resting"),
     readingPast: reader.kind === "above" && reader.newest === "above",
+    toggleTurn,
   }
 }
 
@@ -610,29 +654,4 @@ function isTravelling(travel: TurnTravel, items: readonly TurnStreamItem[]): boo
 
 function motionNow(): PositionMotion {
   return prefersReducedMotionNow() || document.hidden ? "reduced" : "animated"
-}
-
-/** ほかの画面を出しているあいだ、面は大きさを持たない。 */
-function isHiddenPaper(root: HTMLElement): boolean {
-  return scrollerOf(root).clientHeight === 0
-}
-
-function readingBandOf(root: HTMLElement): ReadingBand {
-  const rect = scrollerOf(root).getBoundingClientRect()
-  const turn = root.querySelector(`[${TURN_ATTRIBUTE}]`)
-  const line = turn === null ? NaN : Number.parseFloat(getComputedStyle(turn).scrollMarginTop)
-  return { top: rect.top + (Number.isFinite(line) ? line : 0), bottom: rect.bottom }
-}
-
-/**
- * 合わせる線から依頼の上端までの距離（px）。線より下なら正。
- * スクロール位置は丸められるので、上端へ移ったあとにも 1px 未満の差が残る。その差は 0 とみなす。
- */
-function headGapOf(root: HTMLElement, turn: HTMLElement): number {
-  return Math.trunc(turn.getBoundingClientRect().top - readingBandOf(root).top)
-}
-
-function turnIdAround(element: Element): { readonly turnId?: number } {
-  const turnId = element.closest(`[${TURN_ATTRIBUTE}]`)?.getAttribute(TURN_ATTRIBUTE)
-  return turnId === undefined || turnId === null ? {} : { turnId: Number(turnId) }
 }

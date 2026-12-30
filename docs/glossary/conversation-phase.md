@@ -245,6 +245,13 @@
 - **注記**: 保存しない。リロードか別のセッションへの切り替えで空になる
 - **避ける言い方**: 選んだやり取り（`activeTurnId`。見ているやり取りで、開閉とは別）
 
+### 畳み終えたやり取り
+
+- **英語識別子**: `useFoldedTurns`（`src/browser/components/page/conversation/stores/folded-turn.ts`）
+- **定義**: 最新と直前の2件より古いやり取りのうち、カードに畳んでよくなったものの番号。読む範囲の外に出て、中にフォーカスも選択も無いときに加わる
+  （`docs/architecture/adr/0185-continuous-turns-with-folded-cards.md`）
+- **注記**: 保存しない。リロードか別のセッションへの切り替えの直後は、古いやり取りの全部が入る
+
 ### 移動の要求
 
 - **英語識別子**: `TurnTravel`（`src/browser/components/page/conversation/stores/turn-travel.ts`）

@@ -8,8 +8,15 @@ function turnsOf(count: number): readonly MainViewTurn[] {
   return Array.from({ length: count }, (_unused, id) => ({ ...turn([]), id }))
 }
 
-function formsOf(count: number, openedIds: readonly number[] = []): readonly string[] {
-  return turnStreamOf(turnsOf(count), new Set(openedIds)).map((item) => item.form)
+/** `foldedIds` を省くと、全部を畳み終えたものとする。 */
+function formsOf(
+  count: number,
+  openedIds: readonly number[] = [],
+  foldedIds: readonly number[] = turnsOf(count).map((each) => each.id),
+): readonly string[] {
+  return turnStreamOf(turnsOf(count), new Set(openedIds), new Set(foldedIds)).map(
+    (item) => item.form,
+  )
 }
 
 describe("turnStreamOf", () => {
@@ -35,7 +42,12 @@ describe("turnStreamOf", () => {
     expect(formsOf(4, [2, 99])).toEqual(["folded", "full", "full", "full"])
   })
 
+  it("畳み終えていない古いやり取りは全文で、開いた番号に入っていても閉じる行を付けない", () => {
+    expect(formsOf(5, [1], [0])).toEqual(["folded", "full", "full", "full", "full"])
+  })
+
   it("並びは古い順のまま", () => {
-    expect(turnStreamOf(turnsOf(4), new Set()).map((item) => item.turn.id)).toEqual([0, 1, 2, 3])
+    const items = turnStreamOf(turnsOf(4), new Set(), new Set())
+    expect(items.map((item) => item.turn.id)).toEqual([0, 1, 2, 3])
   })
 })

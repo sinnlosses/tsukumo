@@ -11,7 +11,8 @@ import type { ReaderPlace } from "./reader-place.ts"
 export type PaperStage = "following" | "asking" | "leaving" | "resting"
 
 /**
- * `opened` は作業中の画面を開いたとき、`resumed` は閉じたやり取りで続きのターンが始まったとき、`travelled` は利用者がやり取りを選んだとき。
+ * `opened` は作業中の画面を開いたとき、`resumed` は閉じたやり取りで続きのターンが始まったとき、`travelled` は利用者がやり取りを選んだとき、
+ * `toggled` は利用者がやり取りを開閉したとき（目印は、押した行の位置に置いたそのやり取り）。
  * `started` の `by` は、新しいやり取りをこの画面から送ったか。
  * `headDistancePx` は今の位置から依頼の上端までの距離で、0 なら動かない。
  */
@@ -20,6 +21,7 @@ export type PositionCause =
   | { readonly kind: "started"; readonly by: "here" | "elsewhere" }
   | { readonly kind: "closed"; readonly turnId: number; readonly headDistancePx: number }
   | { readonly kind: "travelled"; readonly turnId: number }
+  | { readonly kind: "toggled" }
 
 /** `reduced` は、動きを減らす設定か、ページが隠れているとき。 */
 export type PositionMotion = "animated" | "reduced"
@@ -60,7 +62,7 @@ export function positionMoveOf(
   if (cause.kind === "travelled") {
     return { kind: "to-head", turnId: cause.turnId, swap: "instant" }
   }
-  if (reader.kind === "above") {
+  if (cause.kind === "toggled" || reader.kind === "above") {
     return { kind: "hold" }
   }
   if (cause.kind === "closed") {

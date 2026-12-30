@@ -44,13 +44,19 @@ export function placeAtRest(
   scroll: PaperScroll,
   now: PaperNow,
 ): ReaderPlace {
-  return isAwayFromTail(scroll)
-    ? {
-        kind: "above",
-        countWhenLeft: previous.kind === "above" ? previous.countWhenLeft : now.count,
-        newest: now.newest,
-      }
-    : AT_TAIL
+  return isAwayFromTail(scroll) ? aboveFrom(previous, now) : AT_TAIL
+}
+
+/**
+ * やり取りを開閉したあとの居場所。`isAwayFromTail` のしきい値は使わない。
+ * 末尾から少しでも離れて追従を続けると、次に中身が増えたときに押した行が動く。
+ */
+export function placeAfterToggle(
+  previous: ReaderPlace,
+  scroll: PaperScroll,
+  now: PaperNow,
+): ReaderPlace {
+  return lastTopOf(scroll) - scroll.scrollTop < 1 ? AT_TAIL : aboveFrom(previous, now)
 }
 
 /**
@@ -65,4 +71,12 @@ export function isAwayFromTail(scroll: PaperScroll): boolean {
 /** いちばん下まで送ったときの `scrollTop`。 */
 export function lastTopOf(scroll: PaperScroll): number {
   return Math.max(scroll.scrollHeight - scroll.clientHeight, 0)
+}
+
+function aboveFrom(previous: ReaderPlace, now: PaperNow): ReaderPlace {
+  return {
+    kind: "above",
+    countWhenLeft: previous.kind === "above" ? previous.countWhenLeft : now.count,
+    newest: now.newest,
+  }
 }

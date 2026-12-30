@@ -46,6 +46,7 @@ import { headingStepOf, neighborTurnId, turnStepOf } from "./domain/turn-step-ke
 import { turnStreamOf } from "./domain/turn-stream.ts"
 import { usePaperBeforePrint } from "./hooks/use-paper-before-print.ts"
 import { usePaperPosition } from "./hooks/use-paper-position.ts"
+import { useFoldedTurnIds } from "./hooks/use-turn-fold.ts"
 import { useUserWordPort } from "./hooks/use-user-word-port.ts"
 import { useVoiceSlot } from "./hooks/use-voice-slot.ts"
 import styles from "./main-view.module.css"
@@ -103,10 +104,12 @@ export function MainView(): ReactElement {
   const viewingPast = activeTurnId !== undefined && activeTurnId !== newestTurnId
   const view: ShownView = generation === 0 ? { kind: "waiting" } : shownView(content, viewingPast)
   const working = view.kind === "work"
-  const items = view.kind === "work" || view.kind === "report" ? turnStreamOf(turns, openedIds) : []
+  const foldedIds = useFoldedTurnIds(generation, turns)
+  const items =
+    view.kind === "work" || view.kind === "report" ? turnStreamOf(turns, openedIds, foldedIds) : []
   const newest = items.at(-1)?.turn
   const spans = turnSpans(records)
-  const { tail, readingPast } = usePaperPosition(
+  const { tail, readingPast, toggleTurn } = usePaperPosition(
     rootRef,
     { stage: paperStageOf({ leaving, moment }), items },
     records.length,
@@ -223,6 +226,7 @@ export function MainView(): ReactElement {
                             : PAST
                       }
                       span={spans.get(item.turn.id) ?? UNKNOWN_SPAN}
+                      onToggle={toggleTurn}
                     />
                   ))}
                 </UserWordPortContext>

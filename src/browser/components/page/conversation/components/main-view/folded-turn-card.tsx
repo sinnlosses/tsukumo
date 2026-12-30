@@ -3,11 +3,9 @@
 import { useId, type ReactElement, type Ref } from "react"
 
 import type { MainViewTurn } from "../../../../../domain/main-view/main-view-shape.ts"
-import { useSession } from "../../../../../stores/session.ts"
 import { localTimeZoneId } from "../../../../../utils/clock.ts"
 import { DisclosureMark } from "../../../../ui/disclosure/disclosure.tsx"
 import { RowButton } from "../../../../ui/row-button/row-button.tsx"
-import { useOpenedTurns } from "../../stores/opened-turn.ts"
 import { type FoldedConclusion, foldedTurnOf, type FoldedTurnCounts } from "./domain/folded-turn.ts"
 import { READING_ROW_ATTRIBUTE, requestMarkOf } from "./domain/reading-mark.ts"
 import { type TurnSpan, turnSpanParts } from "./domain/turn-span.ts"
@@ -24,11 +22,10 @@ export function FoldedTurnCard(props: {
   readonly span: TurnSpan
   /** 依頼の字の要素。1行か2行に切れているかを外から測る。 */
   readonly requestRef: Ref<HTMLSpanElement>
+  readonly onToggle: (turnId: number) => void
 }): ReactElement {
   const { turn, opened } = props
   const conclusionId = useId()
-  const generation = useSession((session) => session.generation)
-  const toggle = useOpenedTurns((state) => state.toggle)
   const folded = foldedTurnOf(turn)
   const facts = [
     ...spanFacts(turnSpanParts(props.span, localTimeZoneId())),
@@ -48,7 +45,7 @@ export function FoldedTurnCard(props: {
         ariaLabel={`全文: ${folded.request}`}
         {...(opened ? {} : { ariaDescribedBy: conclusionId })}
         onClick={() => {
-          toggle(generation, turn.id)
+          props.onToggle(turn.id)
         }}
       >
         <DisclosureMark open={opened} />

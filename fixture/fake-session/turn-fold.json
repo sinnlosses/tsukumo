@@ -1,0 +1,262 @@
+{
+  "name": "turn-fold",
+  "steps": [
+    {
+      "afterMs": 0,
+      "event": { "kind": "request", "text": "架空の依頼1", "images": [], "documents": [] }
+    },
+    {
+      "afterMs": 20,
+      "event": {
+        "kind": "utterance",
+        "text": "架空の1番目の答え。位置を測るための作り物の本文。\n\n架空の1番目の続き。位置を測るための作り物の本文。"
+      }
+    },
+    { "afterMs": 40, "event": { "kind": "turn-finished", "outcome": { "kind": "completed" } } },
+    {
+      "afterMs": 60,
+      "event": { "kind": "request", "text": "架空の依頼2", "images": [], "documents": [] }
+    },
+    {
+      "afterMs": 80,
+      "event": {
+        "kind": "utterance",
+        "text": "架空の2番目の答え。位置を測るための作り物の本文。\n\n架空の2番目の続き。位置を測るための作り物の本文。"
+      }
+    },
+    { "afterMs": 100, "event": { "kind": "turn-finished", "outcome": { "kind": "completed" } } },
+    {
+      "afterMs": 120,
+      "event": { "kind": "request", "text": "架空の依頼3", "images": [], "documents": [] }
+    },
+    {
+      "afterMs": 140,
+      "event": {
+        "kind": "utterance",
+        "text": "架空の3番目の答え。位置を測るための作り物の本文。\n\n架空の3番目の続き。位置を測るための作り物の本文。"
+      }
+    },
+    { "afterMs": 160, "event": { "kind": "turn-finished", "outcome": { "kind": "completed" } } },
+    {
+      "afterMs": 180,
+      "event": { "kind": "request", "text": "架空の依頼4", "images": [], "documents": [] }
+    },
+    {
+      "afterMs": 200,
+      "event": {
+        "kind": "utterance",
+        "text": "架空の4番目の段落1。位置を測るための作り物の本文。\n\n架空の4番目の段落2。位置を測るための作り物の本文。\n\n架空の4番目の段落3。位置を測るための作り物の本文。\n\n架空の4番目の段落4。位置を測るための作り物の本文。\n\n架空の4番目の段落5。位置を測るための作り物の本文。\n\n架空の4番目の段落6。位置を測るための作り物の本文。\n\n架空の4番目の段落7。位置を測るための作り物の本文。\n\n架空の4番目の段落8。位置を測るための作り物の本文。"
+      }
+    },
+    { "afterMs": 220, "event": { "kind": "turn-finished", "outcome": { "kind": "completed" } } },
+    {
+      "afterMs": 240,
+      "event": { "kind": "request", "text": "架空の依頼5", "images": [], "documents": [] }
+    },
+    { "afterMs": 280, "event": { "kind": "turn-finished", "outcome": { "kind": "completed" } } },
+    {
+      "afterMs": 300,
+      "event": { "kind": "request", "text": "架空の依頼6", "images": [], "documents": [] }
+    },
+    { "afterMs": 340, "event": { "kind": "turn-finished", "outcome": { "kind": "completed" } } },
+    {
+      "afterMs": 360,
+      "event": { "kind": "request", "text": "架空の依頼7", "images": [], "documents": [] }
+    },
+    {
+      "afterMs": 400,
+      "event": {
+        "kind": "speech",
+        "text": "架空のセリフ。調べている途中。",
+        "expression": "default"
+      }
+    },
+    {
+      "afterMs": 9800,
+      "event": {
+        "kind": "report",
+        "toolUseId": "fake-turn-fold",
+        "components": [
+          {
+            "id": "root",
+            "component": "Report",
+            "conclusion": ["架空の結論: 調べ終えた。"],
+            "children": [
+              "p1",
+              "p2",
+              "p3",
+              "p4",
+              "p5",
+              "p6",
+              "p7",
+              "p8",
+              "p9",
+              "p10",
+              "p11",
+              "p12",
+              "p13",
+              "p14",
+              "p15",
+              "p16"
+            ]
+          },
+          {
+            "id": "p1",
+            "component": "Paragraph",
+            "fold": "",
+            "aside": "",
+            "text": "架空の長い段落1。位置を測るための作り物の本文。"
+          },
+          {
+            "id": "p2",
+            "component": "Paragraph",
+            "fold": "",
+            "aside": "",
+            "text": "架空の長い段落2。位置を測るための作り物の本文。"
+          },
+          {
+            "id": "p3",
+            "component": "Paragraph",
+            "fold": "",
+            "aside": "",
+            "text": "架空の長い段落3。位置を測るための作り物の本文。"
+          },
+          {
+            "id": "p4",
+            "component": "Paragraph",
+            "fold": "",
+            "aside": "",
+            "text": "架空の長い段落4。位置を測るための作り物の本文。"
+          },
+          {
+            "id": "p5",
+            "component": "Paragraph",
+            "fold": "",
+            "aside": "",
+            "text": "架空の長い段落5。位置を測るための作り物の本文。"
+          },
+          {
+            "id": "p6",
+            "component": "Paragraph",
+            "fold": "",
+            "aside": "",
+            "text": "架空の長い段落6。位置を測るための作り物の本文。"
+          },
+          {
+            "id": "p7",
+            "component": "Paragraph",
+            "fold": "",
+            "aside": "",
+            "text": "架空の長い段落7。位置を測るための作り物の本文。"
+          },
+          {
+            "id": "p8",
+            "component": "Paragraph",
+            "fold": "",
+            "aside": "",
+            "text": "架空の長い段落8。位置を測るための作り物の本文。"
+          },
+          {
+            "id": "p9",
+            "component": "Paragraph",
+            "fold": "",
+            "aside": "",
+            "text": "架空の読む場所。位置を測るための作り物の本文。"
+          },
+          {
+            "id": "p10",
+            "component": "Paragraph",
+            "fold": "",
+            "aside": "",
+            "text": "架空の長い段落10。位置を測るための作り物の本文。"
+          },
+          {
+            "id": "p11",
+            "component": "Paragraph",
+            "fold": "",
+            "aside": "",
+            "text": "架空の長い段落11。位置を測るための作り物の本文。"
+          },
+          {
+            "id": "p12",
+            "component": "Paragraph",
+            "fold": "",
+            "aside": "",
+            "text": "架空の長い段落12。位置を測るための作り物の本文。"
+          },
+          {
+            "id": "p13",
+            "component": "Paragraph",
+            "fold": "",
+            "aside": "",
+            "text": "架空の長い段落13。位置を測るための作り物の本文。"
+          },
+          {
+            "id": "p14",
+            "component": "Paragraph",
+            "fold": "",
+            "aside": "",
+            "text": "架空の長い段落14。位置を測るための作り物の本文。"
+          },
+          {
+            "id": "p15",
+            "component": "Paragraph",
+            "fold": "",
+            "aside": "",
+            "text": "架空の長い段落15。位置を測るための作り物の本文。"
+          },
+          {
+            "id": "p16",
+            "component": "Paragraph",
+            "fold": "",
+            "aside": "",
+            "text": "架空の長い段落16。位置を測るための作り物の本文。"
+          }
+        ]
+      }
+    },
+    {
+      "afterMs": 9850,
+      "event": {
+        "kind": "tool-finished",
+        "toolUseId": "fake-turn-fold",
+        "content": "ok",
+        "isError": false
+      }
+    },
+    { "afterMs": 14000, "event": { "kind": "turn-finished", "outcome": { "kind": "completed" } } },
+    {
+      "afterMs": 14100,
+      "event": { "kind": "request", "text": "架空の依頼8", "images": [], "documents": [] }
+    },
+    {
+      "afterMs": 14120,
+      "event": {
+        "kind": "utterance",
+        "text": "架空の8番目の段落1。位置を測るための作り物の本文。\n\n架空の8番目の段落2。位置を測るための作り物の本文。\n\n架空の8番目の段落3。位置を測るための作り物の本文。\n\n架空の8番目の段落4。位置を測るための作り物の本文。\n\n架空の8番目の段落5。位置を測るための作り物の本文。\n\n架空の8番目の段落6。位置を測るための作り物の本文。\n\n架空の8番目の段落7。位置を測るための作り物の本文。\n\n架空の8番目の段落8。位置を測るための作り物の本文。"
+      }
+    },
+    { "afterMs": 14140, "event": { "kind": "turn-finished", "outcome": { "kind": "completed" } } },
+    {
+      "afterMs": 14200,
+      "event": { "kind": "request", "text": "架空の依頼9", "images": [], "documents": [] }
+    },
+    {
+      "afterMs": 14220,
+      "event": {
+        "kind": "utterance",
+        "text": "架空の9番目の段落1。位置を測るための作り物の本文。\n\n架空の9番目の段落2。位置を測るための作り物の本文。\n\n架空の9番目の段落3。位置を測るための作り物の本文。\n\n架空の9番目の段落4。位置を測るための作り物の本文。\n\n架空の9番目の段落5。位置を測るための作り物の本文。\n\n架空の9番目の段落6。位置を測るための作り物の本文。\n\n架空の9番目の段落7。位置を測るための作り物の本文。\n\n架空の9番目の段落8。位置を測るための作り物の本文。"
+      }
+    },
+    { "afterMs": 14240, "event": { "kind": "turn-finished", "outcome": { "kind": "completed" } } },
+    {
+      "afterMs": 21000,
+      "event": { "kind": "request", "text": "架空の依頼10", "images": [], "documents": [] }
+    },
+    {
+      "afterMs": 21100,
+      "event": { "kind": "utterance", "text": "架空の10番目の答え。位置を測るための作り物の本文。" }
+    },
+    { "afterMs": 22000, "event": { "kind": "turn-finished", "outcome": { "kind": "completed" } } }
+  ]
+}

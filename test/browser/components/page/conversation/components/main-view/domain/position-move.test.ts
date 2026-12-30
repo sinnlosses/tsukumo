@@ -48,6 +48,7 @@ const ROWS: readonly Row[] = [
     HOLD,
   ],
   ["選んで移った", { kind: "travelled", turnId: 7 }, "animated", HEAD, HEAD],
+  ["やり取りを開閉した", { kind: "toggled" }, "animated", HOLD, HOLD],
   ["動きを減らす設定で中身が増えた", { kind: "grew" }, "reduced", JUMP, HOLD],
   ["動きを減らす設定で続きが始まった", { kind: "resumed" }, "reduced", JUMP, HOLD],
   [
