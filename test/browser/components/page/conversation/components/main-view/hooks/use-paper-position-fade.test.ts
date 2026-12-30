@@ -3,11 +3,13 @@ import { afterEach, beforeEach, describe, expect, it, vi, type Mock } from "vite
 
 import type { PaperStage } from "../../../../../../../../src/browser/components/page/conversation/components/main-view/domain/position-move.ts"
 import { usePaperPosition } from "../../../../../../../../src/browser/components/page/conversation/components/main-view/hooks/use-paper-position.ts"
+import { travelToTurn } from "../../../../../../../../src/browser/components/page/conversation/stores/turn-travel.ts"
 import {
   createPaperScroller,
   paperRow,
   type PaperScroller,
 } from "../../../../../../../fixture/paper-scroller.ts"
+import { turnItems } from "../../../../../../../fixture/turn-stream-item.ts"
 import { putGearPreferences } from "../../../../../../session-store.ts"
 
 let paper: PaperScroller
@@ -18,6 +20,7 @@ beforeEach(() => {
 
 afterEach(() => {
   paper.remove()
+  window.location.hash = ""
 })
 
 type Shown = { readonly stage: PaperStage; readonly turnId: number }
@@ -36,13 +39,15 @@ function open(height: number, fades: readonly Fade[], initial: PaperStage = "fol
   const frame = document.createElement("div")
   frame.setAttribute("data-main-view-content", "work")
   Object.defineProperty(frame, "getAnimations", { value: () => fades })
-  frame.append(paperRow(height, { "data-reading-row": "say:0" }))
+  frame.append(paperRow(height, { "data-reading-row": "1/say:0" }))
   paper.root.append(frame)
   const rootRef = { current: paper.root }
   const onLeft = vi.fn<() => void>()
-  const view = renderHook((shown: Shown) => usePaperPosition(rootRef, shown, 1, onLeft), {
-    initialProps: { stage: initial, turnId: 1 },
-  })
+  const view = renderHook(
+    ({ stage, turnId }: Shown) =>
+      usePaperPosition(rootRef, { stage, items: turnItems([0, turnId]) }, 1, onLeft),
+    { initialProps: { stage: initial, turnId: 1 } },
+  )
   return {
     show: view.rerender,
     onLeft,
@@ -135,7 +140,7 @@ describe("完了したときのフェード", () => {
     expect(view.onLeft).toHaveBeenCalledOnce()
   })
 
-  it("消えているあいだに次の依頼を送ったら、すぐ表し、終わった遷移では何もしない", async () => {
+  it("消えているあいだに次のやり取りが始まったら、すぐ表し、終わった遷移では何もしない", async () => {
     const fade = pendingFade()
     const view = open(1000, [fade])
     view.show(LEAVING)
@@ -148,23 +153,25 @@ describe("完了したときのフェード", () => {
     expect(view.onLeft).not.toHaveBeenCalled()
   })
 
-  it("消えているあいだに過去のやり取りを選んだら、すぐ表して替える", () => {
+  it("消えているあいだにやり取りを選んだら、待たずに替える", () => {
     const view = open(1000, [pendingFade()])
     view.show(LEAVING)
 
-    view.show({ stage: "leaving", turnId: 0 })
-
-    expect(view.isLeaving()).toBe(false)
+    act(() => {
+      travelToTurn(0, { folded: "open", focus: "stay" })
+    })
     expect(view.onLeft).toHaveBeenCalledOnce()
+
+    view.show(CLOSED)
+    expect(view.isLeaving()).toBe(false)
   })
 
-  it("過去のやり取りを見ているときと、描き始めた時点で閉じていたときは、すぐ替える", () => {
-    const past = open(1000, [], "resting")
-    past.show(LEAVING)
-    expect(past.onLeft).toHaveBeenCalledOnce()
+  it("描き始めた時点で閉じていたら、すぐ替えて頭を見せる", () => {
+    const view = open(1000, [pendingFade()], "leaving")
+    expect(view.onLeft).toHaveBeenCalledOnce()
 
-    const opened = open(1000, [], "leaving")
-    expect(opened.onLeft).toHaveBeenCalledOnce()
+    view.show(CLOSED)
+    expect(paper.scroller.scrollTop).toBe(0)
   })
 })
 

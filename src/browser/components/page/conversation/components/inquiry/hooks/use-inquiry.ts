@@ -28,6 +28,8 @@ const CHOICE_NOTE = "選択肢を選んでから ⏎"
 export type InquiryProps = {
   /** `none` は狭い画面の板の中に置く形（頭・操作の行・「広げる」を持たない）。 */
   readonly actions: "inline" | "none"
+  /** 答え待ちが届いても、カードまで送らない（前のやり取りを読んでいるあいだ）。 */
+  readonly staysOnArrival?: boolean
 }
 
 export type InquiryView =
@@ -90,7 +92,7 @@ export function useInquiry(props: InquiryProps): InquiryView {
   const [expanded, setExpanded] = useState(false)
   const [needChoice, setNeedChoice] = useState("")
   const askId = inquiry.kind === "none" ? undefined : inquiry.id
-  const cardRef = useInquiryScroll(inquiry, jump)
+  const cardRef = useInquiryScroll(inquiry, jump, props.staysOnArrival === true)
   const boardRef = useRef<HTMLElement>(null)
   const visibilityRef = useInquiryVisibility(askId !== undefined && props.actions === "inline")
   const now = useNowWhile(inquiry.kind !== "none")

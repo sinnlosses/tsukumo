@@ -12,15 +12,17 @@ export const READING_ROW_ATTRIBUTE = "data-reading-row"
 export type ReadingMarkAttributes = Readonly<Record<`data-${string}`, string>>
 
 /** 行を包む要素に付ける値。包まない行（本文は自分の器に付ける）と、完了の前後で対応しない行は `undefined`。 */
-export function rowMarkOf(item: StreamItem | ProgressItem): string | undefined {
+export function rowMarkOf(turnId: number, item: StreamItem | ProgressItem): string | undefined {
   switch (item.kind) {
     case "post":
-      return item.origin === "request" ? "request" : `aside:${String(item.position)}`
+      return item.origin === "request"
+        ? requestMarkOf(turnId)
+        : markIn(turnId, `aside:${String(item.position)}`)
     case "say":
-      return `say:${String(item.speechIndex)}`
+      return markIn(turnId, `say:${String(item.speechIndex)}`)
     case "question":
     case "answer":
-      return `${item.kind}:${item.entry.toolUseId}`
+      return markIn(turnId, `${item.kind}:${item.entry.toolUseId}`)
     case "body":
     case "fold":
     case "plan":
@@ -29,20 +31,30 @@ export function rowMarkOf(item: StreamItem | ProgressItem): string | undefined {
   }
 }
 
+/** 依頼の印。畳んだカードと依頼の吹き出しが同じ値を持つ。 */
+export function requestMarkOf(turnId: number): string {
+  return markIn(turnId, "request")
+}
+
 export function reportMarkOf(toolUseId: string): ReadingMarkAttributes {
   return { [READING_REPORT_ATTRIBUTE]: toolUseId }
 }
 
 /** 本文のステップの器に付ける印。 */
-export function stepMarkOf(step: MainViewStep): ReadingMarkAttributes {
+export function stepMarkOf(turnId: number, step: MainViewStep): ReadingMarkAttributes {
   switch (step.origin.kind) {
     case "tool-report":
       return reportMarkOf(step.origin.toolUseId)
     case "detail":
     case "phase-summary":
-      return { [READING_ROW_ATTRIBUTE]: `body:${String(step.origin.position)}` }
+      return { [READING_ROW_ATTRIBUTE]: markIn(turnId, `body:${String(step.origin.position)}`) }
     case "partial-utterance":
     case "none":
       return {}
   }
+}
+
+/** 行の位置はやり取りの中の添字なので、番号を付けないと並んだやり取りの間で値が重なる。 */
+function markIn(turnId: number, mark: string): string {
+  return `${String(turnId)}/${mark}`
 }

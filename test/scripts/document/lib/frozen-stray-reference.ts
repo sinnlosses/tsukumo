@@ -3,11 +3,18 @@
 // 例外リスト自身が参照として拾われないよう、参照先のパスと句は別の値で持つ。
 
 const TEST_TARGET = ["docs", "coding-standards", "test.md"].join("/")
+const NOTICE_TARGET = ["docs", "architecture", "screen-design", "notice-and-failure.md"].join("/")
 const BLOCK_FIELD_TARGET = ["docs", "architecture", "display", "block-field.md"].join("/")
 
 const ISOLATE_TITLE = "単体の `node` project はファイルごとの隔離を外して走る"
 
 export const FROZEN_STRAY_REFERENCES = [
+  {
+    source: "docs/architecture/adr/0056-report-progress-contract.md",
+    line: 262,
+    target: NOTICE_TARGET,
+    phrase: "知らせの行",
+  },
   {
     source: "docs/architecture/adr/0158-node-project-one-worker-batch.md",
     line: 130,

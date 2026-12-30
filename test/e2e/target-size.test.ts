@@ -14,7 +14,7 @@ export const WATCHED_REGIONS = "every"
 
 // 流れ: 会話の画面の押す的と字（押せるものが 24x24 以上で名前を持つ・字が 12px 以上・コントラストが 4.5:1 以上。
 //   文の中の inline の `<a>` と `role="button"` は大きさを問わない）
-// 場面: `question-multi`・`turn-rail-notice`・`notation`・`work-plan-quick`・`report-task-verdict`・名指し無し（迎える画面とサイドバーとサイドシート）。
+// 場面: `question-multi`・`turn-history`・`notation`・`work-plan-quick`・`report-task-verdict`・名指し無し（迎える画面とサイドバーとサイドシート）。
 //   名指し無しのサイドシートでは、ドラフトの分類の札の3択・却下の理由の欄・下端の「仕分けを戻す」と「頼む」を走査する。
 //   お伺いと迎える画面は 1024x768 で走査してから 1440x900 へビューポートを変えて走査し直す。
 //   失敗の表示の走査は `turn-failure`、進み具合のプログレスバーの手順のボタンの走査は `work-strip` が持つ。
@@ -62,16 +62,21 @@ test.describe("会話の画面の押す的と字", () => {
     await expectReadable(room.page)
   })
 
-  test("過去のやり取りを見るときの知らせの行と「最新」の札が下限を割らない", async ({ run }) => {
+  test("畳んだカードと、開いたあとに残る行が下限を割らない", async ({ run }) => {
     const room = await run.open({
-      scenario: "target-size-head-notice",
-      scene: "turn-rail-notice",
+      scenario: "target-size-folded-turn",
+      scene: "turn-history",
       viewport: "large",
       domRoots: [],
     })
-    await room.waitForEvent("pending-changed")
-    await room.page.getByRole("button", { name: "完了: 枠の色を揃えたい（架空の依頼）" }).click()
-    await room.page.getByRole("button", { name: "お伺いが届いた" }).waitFor()
+    const folded = room.page.getByRole("button", {
+      name: "全文: 起動の手順を見直したい（架空の依頼）",
+    })
+    await expect.poll(() => folded.getAttribute("aria-expanded")).toBe("false")
+    await expectReadable(room.page)
+
+    await folded.click()
+    await expect.poll(() => folded.getAttribute("aria-expanded")).toBe("true")
     await expectReadable(room.page)
   })
 

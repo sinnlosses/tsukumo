@@ -46,7 +46,7 @@ export const FROZEN_HUB_REFERENCE_COUNTS = {
   "docs/architecture/display/conclusion.md": 2,
   "docs/architecture/display/figure-caption.md": 1,
   "docs/architecture/display/input-box.md": 5,
-  "docs/architecture/display/main-view.md": 7,
+  "docs/architecture/display/main-view.md": 6,
   "docs/architecture/display/notation-per-host.md": 1,
   "docs/architecture/display/permission-and-question.md": 3,
   "docs/architecture/display/portrait-and-balloon.md": 3,

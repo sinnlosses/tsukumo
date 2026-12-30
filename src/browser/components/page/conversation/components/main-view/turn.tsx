@@ -77,6 +77,8 @@ type TurnProps = {
   readonly voice?: VoiceSlot
   /** 立ち絵がこのやり取りの直近のセリフに従うか（尾を付けるのは画面に1件だけ）。省けば最新のやり取りだけが従う。 */
   readonly followed?: boolean
+  /** 閉じる行が依頼を全部見せているか。流れには出さない。 */
+  readonly requestInRow?: boolean
 }
 
 export function Turn(props: TurnProps): ReactElement {
@@ -103,7 +105,11 @@ export function Turn(props: TurnProps): ReactElement {
   const allRows = useShownSession((state) => conversationStreamRowsOf(state, turn.id))
   const rows = withoutVoiceRow(allRows, props.voice ?? NO_VOICE_SLOT)
   // 答えの投稿は広い画面だけ。狭い画面は札のまま。
-  const items = streamItemsOf(rows, turn).filter((item) => !phoneWidth || item.kind !== "answer")
+  const items = streamItemsOf(rows, turn)
+    .filter((item) => !phoneWidth || item.kind !== "answer")
+    .filter(
+      (item) => props.requestInRow !== true || item.kind !== "post" || item.origin !== "request",
+    )
   const questionForm = phoneWidth ? "card" : "asked"
   const redoToolUseId = props.newest ? lastQuestionToolUseId(turn) : NO_QUESTION
   const generation = useSession((session) => session.generation)
@@ -186,7 +192,7 @@ export function Turn(props: TurnProps): ReactElement {
                     {seam.kind === "seam" && seam.before === group.start + offset && (
                       <AwaySeamLine label={seam.label} />
                     )}
-                    <ReadingRow item={item}>
+                    <ReadingRow turnId={turn.id} item={item}>
                       <StreamItemView
                         item={item}
                         turn={turn}
@@ -388,7 +394,7 @@ function Step(props: StepProps): ReactElement | undefined {
     <section
       className={stepClassName(step)}
       {...{ [REPORT_STEP_ATTRIBUTE]: step.mark === "final" ? REPORT_STEP_FINAL_VALUE : "" }}
-      {...stepMarkOf(step)}
+      {...stepMarkOf(props.turnId, step)}
       {...(step.mark === "final" ? printMark.paper : {})}
     >
       {step.mark === "final" && props.printHead.kind === "head" && (

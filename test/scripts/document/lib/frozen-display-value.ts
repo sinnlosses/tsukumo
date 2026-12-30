@@ -20,7 +20,7 @@ export const FROZEN_DISPLAY_VALUE_COUNTS = {
   "docs/architecture/display/work-plan-timing.md": 4,
   "docs/architecture/display/work-plan.md": 3,
   "docs/glossary/block.md": 2,
-  "docs/glossary/conversation-phase.md": 6,
+  "docs/glossary/conversation-phase.md": 5,
   "docs/glossary/detail-and-report.md": 1,
   "docs/glossary/runtime-and-claude-code.md": 3,
   "docs/glossary/speech.md": 3,

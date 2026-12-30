@@ -35,7 +35,7 @@ function flushHashChange(): void {
   })
 }
 
-describe("useTurnSelection（hash → 選択）", () => {
+describe("useTurnSelection", () => {
   it("hash に turn が無ければ今回を見る", () => {
     const current = renderSelection(turns(3))
 
@@ -82,33 +82,5 @@ describe("useTurnSelection（hash → 選択）", () => {
       putState({ ...INITIAL_SESSION_STATE, records: turns(5) })
     })
     expect(current().activeTurnId).toBe(1)
-  })
-})
-
-describe("useTurnSelection（選択 → hash）", () => {
-  it("過去のターンを選ぶと hash に乗り、今回を選ぶと外れる", () => {
-    const current = renderSelection(turns(3))
-
-    act(() => {
-      current().selectTurn(0)
-    })
-    expect(window.location.hash).toBe("#?turn=0")
-
-    flushHashChange()
-    act(() => {
-      current().selectTurn(2)
-    })
-    expect(window.location.hash).toBe("")
-  })
-
-  it("画面の部分は消さない", () => {
-    window.location.hash = "#character"
-    const current = renderSelection(turns(3))
-
-    act(() => {
-      current().selectTurn(1)
-    })
-
-    expect(window.location.hash).toBe("#character?turn=1")
   })
 })

@@ -14,9 +14,9 @@ import { IRREVERSIBLE_LABEL } from "../../../domain/irreversible-label.ts"
 import type { MainViewSurfaceHead } from "../../../domain/main-view/main-view-surface-shape.ts"
 import type { ReportNotDoneView } from "../../../domain/report/report-not-done.ts"
 import { REPORT_NOTE_KINDS } from "../../../domain/report/report-notation.ts"
+import { splitConclusion } from "../../../domain/report/split-conclusion.ts"
 import { type FavorOption, hasIrreversibleOption } from "../domain/favor-option-list.ts"
 import type { ReportProofView } from "../domain/report-proof.ts"
-import { splitConclusion } from "../domain/split-conclusion.ts"
 import {
   checksClassName,
   InlineMarkdown,

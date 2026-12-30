@@ -1,17 +1,21 @@
 /* `--turn-card-head-height` は札の頭（進み具合のプログレスバー）の外寸で、貼り付いた帯の真下を指す位置に使う。
    帯を出さないあいだは 0 で、帯があれば `useTurnCardHeadHeight` が実測した高さを同じ名前で書き込む。
-   `--gutter-stream` は広い画面の流れと声の定位置の左右の余白で、左へ最大 `TAIL_LENGTH_MAX`（20px）伸びる吹き出しの尾が領域の縁で切れない幅。 */
+   `--gutter-stream` は広い画面の流れと声の定位置の左右の余白で、左へ最大 `TAIL_LENGTH_MAX`（20px）伸びる吹き出しの尾が領域の縁で切れない幅。
+   `--turn-stream-line` は、読む面の上端から、選んだやり取りの依頼と閉じる行を合わせる線までの距離。 */
 .main-turns {
   --turn-card-head-height: 0px;
   --gutter-stream: calc(2 * var(--gutter-region));
+  --turn-stream-line: 8px;
   display: flex;
   flex-direction: column;
   /* 札が短くても、やり取りの列が領域の下端まで届くよう、領域の内寸を最低の高さにする（札は余白を打ち消して縁まで広がる）。 */
   min-height: 100%;
   position: relative;
-  /* ターンを替えたときの `scrollWithinDocument` で、領域の余白まで転がし切らない。
-     0 だと札の上端が領域の枠に貼り付き、枠が2本重なって見える。 */
-  scroll-margin-top: var(--region-padding, 0px);
+}
+@media (min-width: 761px) {
+  .main-turns {
+    --turn-stream-line: calc(var(--turn-card-head-height) + 10px);
+  }
 }
 /* 狭い画面で立ち絵の段が本文の下端に重なるあいだ、末尾に段の高さ分の余白を取り、最後まで送れば末尾が段より上に出る。
    余白は最低の高さ（100%）の内側に含め、本文が短いときに転がる量を増やさない。 */
@@ -30,8 +34,8 @@
    頭は領域の余白ぶん上に貼り付く（`.turn-card-head`）ので、頭の外寸から余白を引いた位置に貼り、頭の真下に出す。頭が無いときは根の上端。 */
 .main-turns-focus-band {
   position: sticky;
-  top: max(0px, calc(var(--turn-card-head-height) - var(--region-padding, 0px)));
-  z-index: 2;
+  top: max(0px, calc(var(--turn-card-head-height) - var(--region-padding-block-start, 0px)));
+  z-index: 3;
   flex: none;
   block-size: 0;
 }
@@ -63,15 +67,16 @@
     animation: none;
   }
 }
-/* ターン1件ぶんの札。
-   左にやり取りの列、右に進み具合のプログレスバー・依頼の全文・お伺い・レポートを置く（`ReportOutline`）。
+/* 進み具合のプログレスバー・やり取りの並び（`turn-stream.css`）・お伺いを1つずつ持つ札。
    札は枠を持たず、領域の余白を打ち消して領域の縁まで広がる（領域の枠と札の枠が二重に見えないように）。
    `overflow` を付けない（付けると頭の `position: sticky` が札の中で効かなくなる）。 */
 .turn-card {
+  --turn-inquiry-gap: var(--stack-group);
   display: flex;
   flex: 1;
   flex-direction: column;
-  margin: calc(-1 * var(--region-padding));
+  margin: calc(-1 * var(--region-padding-block-start)) calc(-1 * var(--region-padding))
+    calc(-1 * var(--region-padding));
 }
 /* 広い画面では、読む幅の上限を置いた帯・流れ・お伺い・声の定位置の組を、中央の列の中で左右の中央に置く。
    組の外寸は入力欄と同じ `--center-read-width` で、余りを左右の余白に振り分ける。
@@ -87,31 +92,28 @@
 }
 /* お伺いのカードの入れ物。札は領域の縁まで広がらず、領域の余白のぶん内側に置く。 */
 .turn-card-inquiry {
-  padding-top: var(--stack-group);
+  padding-top: var(--turn-inquiry-gap);
   padding-inline: var(--region-padding);
 }
 /* 流れの末尾が聞いたセリフのとき、お伺いの札はそのセリフと1組に見せる（広い画面だけ）。 */
 @media (min-width: 761px) {
-  .turn-card:has([data-ends-with-say]) .turn-card-inquiry {
-    padding-top: var(--stack-tight);
+  .turn-card:has(.turn-stream-row:last-child [data-ends-with-say]) {
+    --turn-inquiry-gap: var(--stack-tight);
   }
 }
-/* レポート本文の余白。 */
+/* やり取り1件の本文の余白。上は、並びの上の空き（`.turn-stream`）と足して読む。 */
 .turn-card-body {
-  padding: var(--space-lg) var(--space-xl) var(--space-md);
+  padding: var(--stack-tight) var(--space-xl) var(--space-md);
 }
-/* 広い画面で、最終レポートの無いやり取り（作業中・答え待ち・失敗）の流れを入力欄の側へ寄せる。
-   声の定位置とお伺いのカードが入力欄の決まった上に来て、内容の量でセリフのたびに動かない。最終レポートのあるやり取りは頭から読むので寄せない。
-   確定を待つ草稿も寄せない（寄せると、確定で紙の上端が頭へ跳ねる）。 */
+/* 広い画面で、作業中の短い並びを入力欄の側へ寄せる。並びが読む面より長ければ、寄せる余りが無いので効かない。
+   声の定位置とお伺いのカードが入力欄の決まった上に来て、内容の量でセリフのたびに動かない。
+   確定を待つ草稿は寄せない（寄せると、確定で紙の上端が頭へ跳ねる）。 */
 @media (min-width: 761px) {
-  /* 最終レポートのあるやり取りも、本文が短いときに声の定位置と入力欄の上の1行を下端へ押し下げる。 */
-  .turn-card > .turn-card-body {
+  /* 寄せないときも、本文が短いときに声の定位置と入力欄の上の1行を下端へ押し下げる。 */
+  .turn-stream {
     flex: 1;
   }
-  .turn-card:not(.has-final-report) > .turn-card-body {
-    display: flex;
-    flex: 1;
-    flex-direction: column;
+  .turn-stream.is-near-composer {
     justify-content: flex-end;
   }
 }
@@ -141,7 +143,7 @@
     textarea,
     [tabindex]
   ):not(.turn-card-head *) {
-  scroll-margin-top: calc(var(--turn-card-head-height) + 0.5rem);
+  scroll-margin-top: calc(var(--turn-card-head-height) + 0.5rem + var(--turn-fold-room, 0px));
 }
 /* ステップは縦に1本で積む（Z字に読ませない）。カードの枠は「ひとかたまり」の区切りを見せるためだけに使い、番号は振らない。 */
 .main-step {

@@ -10,12 +10,13 @@ import { isTurnCounting, turnElapsedClock } from "../../../../../../shared/sessi
 import { useNowWhile } from "../../../../../stores/clock.ts"
 import { useNavDrawer } from "../../../../../stores/nav-drawer.ts"
 import { useSession } from "../../../../../stores/session.ts"
-import { showTurn, useTurnSelection } from "../../../../../stores/turn-selection.ts"
+import { useTurnSelection } from "../../../../../stores/turn-selection.ts"
 import { localTimeZoneId } from "../../../../../utils/clock.ts"
 import { RowButton } from "../../../../ui/row-button/row-button.tsx"
 import { Spinner } from "../../../../ui/spinner/spinner.tsx"
 import { Text } from "../../../../ui/text/text.tsx"
 import { TURN_RESULT_MARKS } from "../../domain/turn-result-mark.ts"
+import { travelToTurn } from "../../stores/turn-travel.ts"
 import { useHiddenTurnCount, useReportOutlineTurns } from "../hooks/use-report-outline-turn-list.ts"
 import { turnSpanLabel, turnSpans, type TurnSpan } from "./domain/turn-span.ts"
 import styles from "./main-view.module.css"
@@ -76,7 +77,7 @@ export function TurnList(): ReactElement {
                 ariaLabel={`${working ? WORKING_LABEL : result.label}: ${entry.title}`}
                 onClick={() => {
                   closeDrawer()
-                  showTurn(entry.id)
+                  travelToTurn(entry.id, { folded: "open", focus: "stay" })
                 }}
               >
                 <span className={styles["turn-list-mark"]} aria-hidden="true">

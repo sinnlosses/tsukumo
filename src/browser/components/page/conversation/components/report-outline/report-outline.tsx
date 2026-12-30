@@ -10,6 +10,7 @@ import { useMainViewTurns } from "../../../../../stores/main-view-turn.ts"
 import { useSession } from "../../../../../stores/session.ts"
 import { useTurnSelection } from "../../../../../stores/turn-selection.ts"
 import { useMainViewContent } from "../../stores/main-view-content.ts"
+import { travelToTurn } from "../../stores/turn-travel.ts"
 import { useHiddenTurnCount, useReportOutlineTurns } from "../hooks/use-report-outline-turn-list.ts"
 import { useReportOutline } from "./hooks/use-report-outline.ts"
 import { useSessionOutline } from "./hooks/use-session-outline.ts"
@@ -45,11 +46,12 @@ function BandedReportOutline(props: { readonly turnCount: number }): ReactElemen
 }
 
 function ShownReportOutline(props: { readonly activeTurnId: number }): ReactElement {
-  const { selectTurn } = useTurnSelection()
   const outline = useReportOutline({
     turns: useReportOutlineTurns(),
     activeTurnId: props.activeTurnId,
-    onSelectTurn: selectTurn,
+    onSelectTurn: (turnId) => {
+      travelToTurn(turnId, { folded: "open", focus: "stay" })
+    },
   })
   const session = useSessionOutline(outline.collapsed)
   const hiddenTurnCount = useHiddenTurnCount()

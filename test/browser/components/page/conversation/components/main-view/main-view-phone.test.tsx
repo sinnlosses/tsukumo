@@ -99,7 +99,7 @@ describe("MainView（狭い画面のいまの行）", () => {
     expect(screen.queryByRole("heading", { name: /^いまのフェーズ/u })).toBeNull()
   })
 
-  it("過去のやり取りを見ているあいだは出さない", () => {
+  it("過去のやり取りを選んでいるあいだも、最新のやり取りの下に出したまま", () => {
     stubPhoneWidth(true)
 
     renderMainView(
@@ -112,11 +112,9 @@ describe("MainView（狭い画面のいまの行）", () => {
       ],
       RUNNING_TURN,
     )
-    expect(nowLine()).not.toBeNull()
-
     stepTurn("[")
 
-    expect(nowLine()).toBeNull()
+    expect(nowLine()?.closest("[data-turn]")?.getAttribute("data-turn")).toBe("1")
   })
 })
 
@@ -215,7 +213,7 @@ describe("MainView（狭い画面の声の1件）", () => {
     expect(bubbleTime()).toBeUndefined()
   })
 
-  it("過去のやり取りを見ているあいだは吹き出しを出さずセリフを全部流れに出し、最新へ戻ると吹き出しに戻る", () => {
+  it("過去のやり取りを選んでいるあいだも、最新の声を吹き出しに出し、過去のセリフは全部流れに出す", () => {
     renderMainView(
       [
         requestRecord({ text: "1つ目", turnId: 0 }),
@@ -226,17 +224,13 @@ describe("MainView（狭い画面の声の1件）", () => {
       ],
       RUNNING_TURN,
     )
-    expect(bubble()?.textContent).toBe("架空の最新の一言")
 
     stepTurn("[")
 
-    expect(bubble()).toBeNull()
+    expect(bubble()?.textContent).toBe("架空の最新の一言")
     expect(streamRow("架空の過去の一言")).toBeDefined()
     expect(streamRow("架空の過去の締め")).toBeDefined()
-
-    stepTurn("]")
-
-    expect(bubble()?.textContent).toBe("架空の最新の一言")
+    expect(streamRow("架空の最新の一言")).toBeUndefined()
   })
 
   it("送った直後から最初のセリフまでは吹き出しを出さない", () => {

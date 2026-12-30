@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest"
 
 import {
-  readableHeadings,
   readableOutlineItems,
   REPORT_DRAFT_ATTRIBUTE,
 } from "../../../../../../src/browser/components/page/conversation/domain/report-heading.ts"
@@ -71,7 +70,7 @@ describe("readableOutlineItems の段", () => {
   })
 })
 
-describe("readableHeadings", () => {
+describe("readableOutlineItems が除く見出し", () => {
   it("草稿の面の中の見出しは拾わない", () => {
     const content = document.createElement("div")
     content.append(
@@ -79,7 +78,7 @@ describe("readableHeadings", () => {
       sectionWith("架空の草稿の見出し", REPORT_DRAFT_ATTRIBUTE),
     )
 
-    expect(readableHeadings(content).map((heading) => heading.textContent)).toEqual([
+    expect(readableOutlineItems(content, []).map((item) => item.text)).toEqual([
       "架空の確定した見出し",
     ])
   })
@@ -91,7 +90,7 @@ describe("readableHeadings", () => {
       sectionWith("架空の隠した見出し", "hidden"),
     )
 
-    expect(readableHeadings(content).map((heading) => heading.textContent)).toEqual([
+    expect(readableOutlineItems(content, []).map((item) => item.text)).toEqual([
       "架空の確定した見出し",
     ])
   })

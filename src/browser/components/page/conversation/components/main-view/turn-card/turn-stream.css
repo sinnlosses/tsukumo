@@ -1,0 +1,143 @@
+/* 続けて並べるやり取りの並びと、畳んだカード・開いたあとに残る行（`FoldedTurnCard`）。 */
+.turn-stream {
+  display: flex;
+  flex-direction: column;
+  gap: var(--stack-block);
+  /* 先頭まで戻したとき、最初の1件の上端がちょうど合わせる線に来る。 */
+  padding-block-start: calc(var(--turn-stream-line) - var(--turn-card-head-height));
+}
+.turn-stream-row {
+  position: relative;
+  flex: none;
+  scroll-margin-top: var(--turn-stream-line);
+}
+/* 短いレポートでも、下端まで送ると依頼の上端がちょうど合わせる線に来る高さ。
+   `100cqh` は `.layout-main` の内寸で、上下の余白を含まない。並びより下にあるお伺いの余白と、狭い画面で立ち絵が重なる分を引く。
+   作業中に付けると、短い流れの下が空白になる。 */
+.main-view-content[data-main-view-content="report"] .turn-stream-row:last-child {
+  min-height: calc(
+    100cqh + var(--region-padding-block-start) + var(--region-padding) - var(--turn-stream-line) -
+      var(--turn-inquiry-gap) - var(--phone-stage-overlap, 0px)
+  );
+}
+/* 動きを減らす規則（`reduced-motion.css`）は全部の要素に 1ms の遷移を掛ける。
+   止めないと、畳んだ直後の高さが変わる前の値で測られて、保つ位置がずれる。 */
+.turn-stream-row,
+.turn-stream-row::after,
+.turn-fold,
+.turn-fold-row {
+  transition: none;
+}
+/* 全文と全文の境目の罫。前の1件の下端に置き、選んで移ったときに線の上へ残す。 */
+.turn-stream-row:not([data-turn-form="folded"]):has(+ [data-turn-form="full"])::after {
+  content: "";
+  display: block;
+  height: 1px;
+  padding-inline: var(--gutter-stream);
+  background: color-mix(in srgb, var(--ink) 22%, transparent) content-box;
+}
+.turn-stream-row[data-turn-form="opened"] > .turn-card-body {
+  --turn-fold-room: 44px;
+  padding-block-start: var(--stack-block);
+  animation: var(--fade-in-name) 160ms ease-out;
+}
+@media (prefers-reduced-motion: reduce) {
+  .turn-stream-row[data-turn-form="opened"] > .turn-card-body {
+    animation: none;
+  }
+}
+.turn-fold {
+  padding-inline: var(--region-padding);
+}
+.turn-fold[data-opened="true"] {
+  position: sticky;
+  /* sticky は転がる器の余白の内側を基準にするので、線から上の余白を引く。 */
+  top: calc(var(--turn-stream-line) - var(--region-padding-block-start, 0px));
+  z-index: 1;
+}
+.turn-fold-row {
+  border: 1px solid color-mix(in srgb, var(--surface), var(--ink) 14%);
+  color: var(--ink);
+  line-height: 1.6;
+}
+.turn-fold[data-opened="false"] > .turn-fold-row {
+  display: grid;
+  grid-template-columns: 22px minmax(0, 1fr) auto;
+  column-gap: var(--inline-control);
+  padding: var(--inset-card);
+  padding-inline-start: var(--inline-control);
+  border-radius: var(--radius-lg);
+  background: color-mix(in srgb, var(--surface) 72%, transparent);
+}
+.turn-fold[data-opened="true"] > .turn-fold-row {
+  display: flex;
+  align-items: center;
+  gap: var(--inline-control);
+  height: 36px;
+  padding: 0 var(--gutter-page) 0 var(--inline-control);
+  border-radius: var(--radius-md);
+  background: color-mix(in srgb, var(--surface), var(--ink) 7%);
+  white-space: nowrap;
+}
+.turn-fold-request {
+  display: -webkit-box;
+  min-width: 0;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  color: var(--ink-soft);
+  font-size: var(--font-secondary);
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}
+.turn-fold[data-opened="true"] .turn-fold-request {
+  display: block;
+  flex: 1;
+  color: var(--ink);
+  text-overflow: ellipsis;
+}
+.turn-fold-conclusion {
+  grid-row: 2;
+  grid-column: 2 / -1;
+  overflow-wrap: anywhere;
+  font-size: var(--font-body);
+  font-weight: 600;
+}
+.turn-fold-absent {
+  color: var(--ink-soft);
+  font-weight: 400;
+}
+.turn-fold-ending {
+  color: var(--ink-soft);
+}
+.turn-fold-ending[data-ending="failed"] {
+  color: var(--state-ng);
+}
+.turn-fold-facts {
+  color: var(--ink-soft);
+  font-size: var(--font-label);
+  font-variant-numeric: tabular-nums;
+}
+.turn-fold-facts > span + span::before {
+  content: " · ";
+}
+@media (min-width: 761px) {
+  .turn-fold {
+    padding-inline: var(--gutter-stream);
+  }
+}
+@media (max-width: 760px) {
+  .turn-fold[data-opened="false"] > .turn-fold-row {
+    grid-template-columns: 22px minmax(0, 1fr);
+    column-gap: var(--inline-tight);
+    padding: var(--gutter-region);
+    padding-inline-start: var(--inline-tight);
+  }
+  .turn-fold[data-opened="false"] .turn-fold-facts {
+    grid-row: 3;
+    grid-column: 2;
+  }
+  .turn-fold[data-opened="true"] .turn-fold-facts {
+    display: none;
+  }
+}

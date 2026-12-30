@@ -1,7 +1,4 @@
 // 読み手がメインビューの末尾を見ているか、上へ送って読んでいるか。
-// 追従・完了の移動・「末尾へ」の口は、この値を読む。
-
-import type { ReadingAnchor } from "./reading-anchor.ts"
 
 /** 下端からこれだけ離れたら、上へ送って読んでいるとみなす（px）。 */
 const TAIL_AWAY_THRESHOLD_PX = 120
@@ -12,30 +9,48 @@ export type PaperScroll = {
   readonly clientHeight: number
 }
 
-/** 末尾から離れているか。`countWhenLeft` は離れた時点の行の件数。 */
-export type TailLeave =
-  | { readonly kind: "tail" }
-  | { readonly kind: "above"; readonly countWhenLeft: number }
+/** 読む面の上端の線が、最新のやり取りの依頼の上端より上（`above`）か、届いている（`reached`）か。 */
+export type NewestRequestReach = "above" | "reached"
 
-/** 読み手の居場所。`anchor` は位置を保つ目印。 */
+/** `countWhenLeft` は離れた時点の行の件数。 */
 export type ReaderPlace =
-  | Extract<TailLeave, { readonly kind: "tail" }>
-  | (Extract<TailLeave, { readonly kind: "above" }> & { readonly anchor: ReadingAnchor })
+  | { readonly kind: "tail" }
+  | {
+      readonly kind: "above"
+      readonly countWhenLeft: number
+      readonly newest: NewestRequestReach
+    }
 
-/** スクロールしたあと、末尾から離れているか。`previousTop` はその前の `scrollTop`、`count` は今の行の件数。 */
-export function leaveAfterScroll(
-  previous: TailLeave,
+export type PaperNow = { readonly count: number; readonly newest: NewestRequestReach }
+
+const AT_TAIL = { kind: "tail" } as const satisfies ReaderPlace
+
+/** 書いているあいだにスクロールしたあとの居場所。`previousTop` はその前の `scrollTop`。 */
+export function placeAfterScroll(
+  previous: ReaderPlace,
   previousTop: number,
   scroll: PaperScroll,
-  count: number,
-): TailLeave {
-  if (!isAwayFromTail(scroll)) {
-    return previous.kind === "tail" ? previous : { kind: "tail" }
-  }
+  now: PaperNow,
+): ReaderPlace {
   // 滑らかな追従の途中も下端から離れているので、距離だけで離れたとみなすと追従が止まる。
-  return previous.kind === "tail" && scroll.scrollTop < previousTop
-    ? { kind: "above", countWhenLeft: count }
-    : previous
+  return previous.kind === "tail" && scroll.scrollTop >= previousTop
+    ? AT_TAIL
+    : placeAtRest(previous, scroll, now)
+}
+
+/** 自分からは動かない場面での居場所。 */
+export function placeAtRest(
+  previous: ReaderPlace,
+  scroll: PaperScroll,
+  now: PaperNow,
+): ReaderPlace {
+  return isAwayFromTail(scroll)
+    ? {
+        kind: "above",
+        countWhenLeft: previous.kind === "above" ? previous.countWhenLeft : now.count,
+        newest: now.newest,
+      }
+    : AT_TAIL
 }
 
 /**

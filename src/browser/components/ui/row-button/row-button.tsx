@@ -47,6 +47,8 @@ export type RowButtonProps = {
   readonly ariaLabel?: string
   /** 名前にする要素の id（空白区切り）。 */
   readonly ariaLabelledBy?: string
+  /** `ariaLabel` で消える中身のうち、説明として読み上げる要素の id。 */
+  readonly ariaDescribedBy?: string
   readonly title?: string
   /** `<button>` へそのまま載せる data 属性。 */
   readonly attributes?: Readonly<Record<`data-${string}`, string>>
@@ -75,6 +77,7 @@ export function RowButton(props: RowButtonProps): ReactElement {
       autoFocus={props.autoFocus}
       aria-label={props.ariaLabel}
       aria-labelledby={props.ariaLabelledBy}
+      aria-describedby={props.ariaDescribedBy}
       title={props.title}
       aria-disabled={props.disabled}
       aria-current={props.current}

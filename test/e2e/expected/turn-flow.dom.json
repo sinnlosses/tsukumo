@@ -795,19 +795,162 @@
                             {
                               "tag": "div",
                               "attributes": {
-                                "data-stream-group": "user"
+                                "data-turn-form": "full",
+                                "data-turn": "0"
                               },
                               "children": [
                                 {
                                   "tag": "div",
                                   "attributes": {
-                                    "data-reading-row": "request"
+                                    "data-stream-group": "user"
                                   },
                                   "children": [
                                     {
                                       "tag": "div",
                                       "attributes": {
-                                        "data-speaker": "user"
+                                        "data-reading-row": "0/request"
+                                      },
+                                      "children": [
+                                        {
+                                          "tag": "div",
+                                          "attributes": {
+                                            "data-speaker": "user"
+                                          },
+                                          "children": [
+                                            {
+                                              "tag": "div",
+                                              "attributes": {
+                                                "data-variant": "default",
+                                                "data-elevation": "none"
+                                              },
+                                              "children": [
+                                                "あなた",
+                                                {
+                                                  "tag": "section",
+                                                  "children": [
+                                                    {
+                                                      "tag": "h2",
+                                                      "attributes": {
+                                                        "data-level": "2",
+                                                        "data-color": "disabled",
+                                                        "data-weight": "normal"
+                                                      },
+                                                      "children": [
+                                                        "依頼"
+                                                      ]
+                                                    },
+                                                    {
+                                                      "tag": "span",
+                                                      "attributes": {
+                                                        "data-type": "inherit",
+                                                        "data-color": "inherit"
+                                                      },
+                                                      "children": [
+                                                        "report ツールの描き方を確かめたい（架空の依頼）"
+                                                      ]
+                                                    }
+                                                  ]
+                                                }
+                                              ]
+                                            }
+                                          ]
+                                        },
+                                        {
+                                          "tag": "time",
+                                          "attributes": {
+                                            "dateTime": "2026-01-15T10:00+09:00"
+                                          },
+                                          "children": [
+                                            "10:00"
+                                          ]
+                                        },
+                                        {
+                                          "tag": "button",
+                                          "attributes": {
+                                            "data-variant": "ghost",
+                                            "data-size": "sm",
+                                            "data-elevation": "none",
+                                            "data-astryx-pressable": "",
+                                            "aria-label": "コピー",
+                                            "data-astryx-edge-comp": "",
+                                            "type": "button"
+                                          },
+                                          "children": [
+                                            {
+                                              "tag": "svg",
+                                              "attributes": {
+                                                "data-size": "sm",
+                                                "data-color": "inherit"
+                                              }
+                                            },
+                                            {
+                                              "tag": "span",
+                                              "attributes": {
+                                                "role": "status",
+                                                "aria-live": "polite"
+                                              }
+                                            }
+                                          ]
+                                        }
+                                      ]
+                                    }
+                                  ]
+                                },
+                                {
+                                  "tag": "div",
+                                  "attributes": {
+                                    "data-stream-group": "other"
+                                  },
+                                  "children": [
+                                    {
+                                      "tag": "details",
+                                      "children": [
+                                        {
+                                          "tag": "summary",
+                                          "children": [
+                                            {
+                                              "tag": "span",
+                                              "attributes": {
+                                                "aria-hidden": "true"
+                                              },
+                                              "children": [
+                                                {
+                                                  "tag": "svg",
+                                                  "attributes": {
+                                                    "data-size": "sm",
+                                                    "data-color": "inherit"
+                                                  }
+                                                }
+                                              ]
+                                            },
+                                            {
+                                              "tag": "span",
+                                              "attributes": {
+                                                "data-type": "supporting",
+                                                "data-color": "disabled"
+                                              },
+                                              "children": [
+                                                "作業の経過 1 件 · セリフ 2 件"
+                                              ]
+                                            }
+                                          ]
+                                        }
+                                      ]
+                                    }
+                                  ]
+                                },
+                                {
+                                  "tag": "div",
+                                  "attributes": {
+                                    "data-stream-group": "other"
+                                  },
+                                  "children": [
+                                    {
+                                      "tag": "section",
+                                      "attributes": {
+                                        "data-report-step": "final",
+                                        "data-reading-report": "fake-report-call-2",
+                                        "data-print": "paper"
                                       },
                                       "children": [
                                         {
@@ -817,766 +960,194 @@
                                             "data-elevation": "none"
                                           },
                                           "children": [
-                                            "あなた",
                                             {
-                                              "tag": "section",
-                                              "children": [
-                                                {
-                                                  "tag": "h2",
-                                                  "attributes": {
-                                                    "data-level": "2",
-                                                    "data-color": "disabled",
-                                                    "data-weight": "normal"
-                                                  },
-                                                  "children": [
-                                                    "依頼"
-                                                  ]
-                                                },
-                                                {
-                                                  "tag": "span",
-                                                  "attributes": {
-                                                    "data-type": "inherit",
-                                                    "data-color": "inherit"
-                                                  },
-                                                  "children": [
-                                                    "report ツールの描き方を確かめたい（架空の依頼）"
-                                                  ]
-                                                }
-                                              ]
-                                            }
-                                          ]
-                                        }
-                                      ]
-                                    },
-                                    {
-                                      "tag": "time",
-                                      "attributes": {
-                                        "dateTime": "2026-01-15T10:00+09:00"
-                                      },
-                                      "children": [
-                                        "10:00"
-                                      ]
-                                    },
-                                    {
-                                      "tag": "button",
-                                      "attributes": {
-                                        "data-variant": "ghost",
-                                        "data-size": "sm",
-                                        "data-elevation": "none",
-                                        "data-astryx-pressable": "",
-                                        "aria-label": "コピー",
-                                        "data-astryx-edge-comp": "",
-                                        "type": "button"
-                                      },
-                                      "children": [
-                                        {
-                                          "tag": "svg",
-                                          "attributes": {
-                                            "data-size": "sm",
-                                            "data-color": "inherit"
-                                          }
-                                        },
-                                        {
-                                          "tag": "span",
-                                          "attributes": {
-                                            "role": "status",
-                                            "aria-live": "polite"
-                                          }
-                                        }
-                                      ]
-                                    }
-                                  ]
-                                }
-                              ]
-                            },
-                            {
-                              "tag": "div",
-                              "attributes": {
-                                "data-stream-group": "other"
-                              },
-                              "children": [
-                                {
-                                  "tag": "details",
-                                  "children": [
-                                    {
-                                      "tag": "summary",
-                                      "children": [
-                                        {
-                                          "tag": "span",
-                                          "attributes": {
-                                            "aria-hidden": "true"
-                                          },
-                                          "children": [
-                                            {
-                                              "tag": "svg",
+                                              "tag": "header",
                                               "attributes": {
-                                                "data-size": "sm",
-                                                "data-color": "inherit"
-                                              }
-                                            }
-                                          ]
-                                        },
-                                        {
-                                          "tag": "span",
-                                          "attributes": {
-                                            "data-type": "supporting",
-                                            "data-color": "disabled"
-                                          },
-                                          "children": [
-                                            "作業の経過 1 件 · セリフ 2 件"
-                                          ]
-                                        }
-                                      ]
-                                    }
-                                  ]
-                                }
-                              ]
-                            },
-                            {
-                              "tag": "div",
-                              "attributes": {
-                                "data-stream-group": "other"
-                              },
-                              "children": [
-                                {
-                                  "tag": "section",
-                                  "attributes": {
-                                    "data-report-step": "final",
-                                    "data-reading-report": "fake-report-call-2",
-                                    "data-print": "paper"
-                                  },
-                                  "children": [
-                                    {
-                                      "tag": "div",
-                                      "attributes": {
-                                        "data-variant": "default",
-                                        "data-elevation": "none"
-                                      },
-                                      "children": [
-                                        {
-                                          "tag": "header",
-                                          "attributes": {
-                                            "data-latest": "true"
-                                          },
-                                          "children": [
-                                            {
-                                              "tag": "p",
-                                              "children": [
-                                                "最終レポート"
-                                              ]
-                                            }
-                                          ]
-                                        },
-                                        {
-                                          "tag": "div",
-                                          "attributes": {
-                                            "data-report-export": "drop"
-                                          },
-                                          "children": [
-                                            {
-                                              "tag": "button",
-                                              "attributes": {
-                                                "data-variant": "secondary",
-                                                "data-size": "sm",
-                                                "data-elevation": "none",
-                                                "data-astryx-pressable": "",
-                                                "aria-label": "HTML で保存",
-                                                "type": "button"
+                                                "data-latest": "true"
                                               },
                                               "children": [
                                                 {
-                                                  "tag": "svg",
-                                                  "attributes": {
-                                                    "data-size": "sm",
-                                                    "data-color": "inherit"
-                                                  }
-                                                },
-                                                "HTML で保存",
-                                                {
-                                                  "tag": "span",
-                                                  "attributes": {
-                                                    "role": "status",
-                                                    "aria-live": "polite"
-                                                  }
+                                                  "tag": "p",
+                                                  "children": [
+                                                    "最終レポート"
+                                                  ]
                                                 }
                                               ]
                                             },
-                                            {
-                                              "tag": "span",
-                                              "attributes": {
-                                                "aria-hidden": "true"
-                                              }
-                                            },
-                                            {
-                                              "tag": "button",
-                                              "attributes": {
-                                                "data-variant": "secondary",
-                                                "data-size": "sm",
-                                                "data-elevation": "none",
-                                                "data-astryx-pressable": "",
-                                                "aria-haspopup": "dialog",
-                                                "aria-label": "広げる",
-                                                "type": "button"
-                                              },
-                                              "children": [
-                                                {
-                                                  "tag": "svg",
-                                                  "attributes": {
-                                                    "data-size": "sm",
-                                                    "data-color": "inherit"
-                                                  }
-                                                },
-                                                "広げる",
-                                                {
-                                                  "tag": "span",
-                                                  "attributes": {
-                                                    "role": "status",
-                                                    "aria-live": "polite"
-                                                  }
-                                                }
-                                              ]
-                                            }
-                                          ]
-                                        },
-                                        {
-                                          "tag": "a2ui-react-report",
-                                          "children": [
                                             {
                                               "tag": "div",
                                               "attributes": {
-                                                "data-report-body": ""
+                                                "data-report-export": "drop"
                                               },
                                               "children": [
                                                 {
-                                                  "tag": "div",
+                                                  "tag": "button",
                                                   "attributes": {
-                                                    "data-report-region": "head"
+                                                    "data-variant": "secondary",
+                                                    "data-size": "sm",
+                                                    "data-elevation": "none",
+                                                    "data-astryx-pressable": "",
+                                                    "aria-label": "HTML で保存",
+                                                    "type": "button"
                                                   },
                                                   "children": [
                                                     {
-                                                      "tag": "p",
-                                                      "children": [
-                                                        "架空の結論: 目盛りを 24 に直し、",
-                                                        {
-                                                          "tag": "code",
-                                                          "children": [
-                                                            "a.ts"
-                                                          ]
-                                                        },
-                                                        "だけで済んだ。"
-                                                      ]
-                                                    },
-                                                    {
-                                                      "tag": "div",
+                                                      "tag": "svg",
                                                       "attributes": {
-                                                        "role": "group",
-                                                        "aria-label": "検証結果"
-                                                      },
-                                                      "children": [
-                                                        "確かめたこと 3件",
-                                                        "通過 1/3・未確認 1/3・失敗 1/3",
-                                                        {
-                                                          "tag": "div",
-                                                          "attributes": {
-                                                            "role": "table",
-                                                            "aria-label": "検証結果の問題"
-                                                          },
-                                                          "children": [
-                                                            {
-                                                              "tag": "div",
-                                                              "attributes": {
-                                                                "role": "row"
-                                                              },
-                                                              "children": [
-                                                                {
-                                                                  "tag": "span",
-                                                                  "attributes": {
-                                                                    "data-variant": "error",
-                                                                    "data-tone": "ng"
-                                                                  },
-                                                                  "children": [
-                                                                    "✕ 失敗"
-                                                                  ]
-                                                                },
-                                                                "目盛りの E2E",
-                                                                "1 / 56",
-                                                                "架空の",
-                                                                "1 件",
-                                                                "が落ちた"
-                                                              ]
-                                                            },
-                                                            {
-                                                              "tag": "div",
-                                                              "attributes": {
-                                                                "role": "row"
-                                                              },
-                                                              "children": [
-                                                                {
-                                                                  "tag": "span",
-                                                                  "attributes": {
-                                                                    "data-variant": "warning",
-                                                                    "data-tone": "warn"
-                                                                  },
-                                                                  "children": [
-                                                                    "？ 未確認"
-                                                                  ]
-                                                                },
-                                                                "狭いビューポートでの見た目",
-                                                                "手で確かめていない",
-                                                                "確かめ方",
-                                                                "ビューポートを 720 幅にして、目盛りの帯が欄からはみ出さないことを見る"
-                                                              ]
-                                                            }
-                                                          ]
-                                                        },
-                                                        {
-                                                          "tag": "div",
-                                                          "attributes": {
-                                                            "data-report-export": "fold"
-                                                          },
-                                                          "children": [
-                                                            {
-                                                              "tag": "button",
-                                                              "attributes": {
-                                                                "aria-expanded": "false",
-                                                                "data-astryx-pressable": "",
-                                                                "data-chevron-position": "start",
-                                                                "type": "button"
-                                                              },
-                                                              "children": [
-                                                                {
-                                                                  "tag": "span",
-                                                                  "attributes": {
-                                                                    "aria-hidden": "true",
-                                                                    "data-size": "sm",
-                                                                    "data-color": "secondary"
-                                                                  },
-                                                                  "children": [
-                                                                    {
-                                                                      "tag": "svg"
-                                                                    }
-                                                                  ]
-                                                                },
-                                                                {
-                                                                  "tag": "span",
-                                                                  "attributes": {
-                                                                    "data-text-size": "label"
-                                                                  },
-                                                                  "children": [
-                                                                    {
-                                                                      "tag": "span",
-                                                                      "attributes": {
-                                                                        "data-variant": "success",
-                                                                        "data-tone": "ok"
-                                                                      },
-                                                                      "children": [
-                                                                        "✓ 通過 1件"
-                                                                      ]
-                                                                    },
-                                                                    "pnpm run check",
-                                                                    {
-                                                                      "tag": "span",
-                                                                      "attributes": {
-                                                                        "aria-description": "「記録あり」は実行の記録と照合できた確認。照合できない行には印を付けない"
-                                                                      },
-                                                                      "children": [
-                                                                        "記録あり・1回"
-                                                                      ]
-                                                                    }
-                                                                  ]
-                                                                }
-                                                              ]
-                                                            }
-                                                          ]
-                                                        }
-                                                      ]
+                                                        "data-size": "sm",
+                                                        "data-color": "inherit"
+                                                      }
+                                                    },
+                                                    "HTML で保存",
+                                                    {
+                                                      "tag": "span",
+                                                      "attributes": {
+                                                        "role": "status",
+                                                        "aria-live": "polite"
+                                                      }
                                                     }
                                                   ]
                                                 },
                                                 {
+                                                  "tag": "span",
+                                                  "attributes": {
+                                                    "aria-hidden": "true"
+                                                  }
+                                                },
+                                                {
+                                                  "tag": "button",
+                                                  "attributes": {
+                                                    "data-variant": "secondary",
+                                                    "data-size": "sm",
+                                                    "data-elevation": "none",
+                                                    "data-astryx-pressable": "",
+                                                    "aria-haspopup": "dialog",
+                                                    "aria-label": "広げる",
+                                                    "type": "button"
+                                                  },
+                                                  "children": [
+                                                    {
+                                                      "tag": "svg",
+                                                      "attributes": {
+                                                        "data-size": "sm",
+                                                        "data-color": "inherit"
+                                                      }
+                                                    },
+                                                    "広げる",
+                                                    {
+                                                      "tag": "span",
+                                                      "attributes": {
+                                                        "role": "status",
+                                                        "aria-live": "polite"
+                                                      }
+                                                    }
+                                                  ]
+                                                }
+                                              ]
+                                            },
+                                            {
+                                              "tag": "a2ui-react-report",
+                                              "children": [
+                                                {
                                                   "tag": "div",
                                                   "attributes": {
-                                                    "data-report-region": "section",
-                                                    "data-report-section": "0"
+                                                    "data-report-body": ""
                                                   },
                                                   "children": [
                                                     {
                                                       "tag": "div",
                                                       "attributes": {
-                                                        "role": "figure"
+                                                        "data-report-region": "head"
                                                       },
                                                       "children": [
-                                                        "表1",
-                                                        "直したファイルと結果（架空の数）",
                                                         {
-                                                          "tag": "table",
+                                                          "tag": "p",
                                                           "children": [
+                                                            "架空の結論: 目盛りを 24 に直し、",
                                                             {
-                                                              "tag": "thead",
+                                                              "tag": "code",
                                                               "children": [
-                                                                {
-                                                                  "tag": "tr",
-                                                                  "children": [
-                                                                    {
-                                                                      "tag": "th",
-                                                                      "attributes": {
-                                                                        "data-density": "compact"
-                                                                      },
-                                                                      "children": [
-                                                                        "ファイル"
-                                                                      ]
-                                                                    },
-                                                                    {
-                                                                      "tag": "th",
-                                                                      "attributes": {
-                                                                        "data-density": "compact"
-                                                                      },
-                                                                      "children": [
-                                                                        "変えたこと"
-                                                                      ]
-                                                                    },
-                                                                    {
-                                                                      "tag": "th",
-                                                                      "attributes": {
-                                                                        "data-density": "compact"
-                                                                      },
-                                                                      "children": [
-                                                                        "状態"
-                                                                      ]
-                                                                    }
-                                                                  ]
-                                                                }
+                                                                "a.ts"
                                                               ]
                                                             },
-                                                            {
-                                                              "tag": "tbody",
-                                                              "children": [
-                                                                {
-                                                                  "tag": "tr",
-                                                                  "children": [
-                                                                    {
-                                                                      "tag": "td",
-                                                                      "attributes": {
-                                                                        "data-density": "compact"
-                                                                      },
-                                                                      "children": [
-                                                                        {
-                                                                          "tag": "code",
-                                                                          "children": [
-                                                                            "a.ts"
-                                                                          ]
-                                                                        }
-                                                                      ]
-                                                                    },
-                                                                    {
-                                                                      "tag": "td",
-                                                                      "attributes": {
-                                                                        "data-density": "compact"
-                                                                      },
-                                                                      "children": [
-                                                                        "目盛りを 12 から 24 へ"
-                                                                      ]
-                                                                    },
-                                                                    {
-                                                                      "tag": "td",
-                                                                      "attributes": {
-                                                                        "data-density": "compact"
-                                                                      },
-                                                                      "children": [
-                                                                        {
-                                                                          "tag": "span",
-                                                                          "attributes": {
-                                                                            "role": "img",
-                                                                            "aria-label": "正常",
-                                                                            "data-size": "sm",
-                                                                            "data-color": "success"
-                                                                          },
-                                                                          "children": [
-                                                                            {
-                                                                              "tag": "svg"
-                                                                            }
-                                                                          ]
-                                                                        },
-                                                                        "OK"
-                                                                      ]
-                                                                    }
-                                                                  ]
-                                                                },
-                                                                {
-                                                                  "tag": "tr",
-                                                                  "children": [
-                                                                    {
-                                                                      "tag": "td",
-                                                                      "attributes": {
-                                                                        "data-density": "compact"
-                                                                      },
-                                                                      "children": [
-                                                                        {
-                                                                          "tag": "code",
-                                                                          "children": [
-                                                                            "b.ts"
-                                                                          ]
-                                                                        }
-                                                                      ]
-                                                                    },
-                                                                    {
-                                                                      "tag": "td",
-                                                                      "attributes": {
-                                                                        "data-density": "compact"
-                                                                      },
-                                                                      "children": [
-                                                                        "読むだけなので変えない"
-                                                                      ]
-                                                                    },
-                                                                    {
-                                                                      "tag": "td",
-                                                                      "attributes": {
-                                                                        "data-density": "compact"
-                                                                      },
-                                                                      "children": [
-                                                                        {
-                                                                          "tag": "span",
-                                                                          "attributes": {
-                                                                            "role": "img",
-                                                                            "aria-label": "注意",
-                                                                            "data-size": "sm",
-                                                                            "data-color": "warning"
-                                                                          },
-                                                                          "children": [
-                                                                            {
-                                                                              "tag": "svg"
-                                                                            }
-                                                                          ]
-                                                                        },
-                                                                        "キャッシュが古いまま"
-                                                                      ]
-                                                                    }
-                                                                  ]
-                                                                },
-                                                                {
-                                                                  "tag": "tr",
-                                                                  "children": [
-                                                                    {
-                                                                      "tag": "td",
-                                                                      "attributes": {
-                                                                        "data-density": "compact"
-                                                                      },
-                                                                      "children": [
-                                                                        {
-                                                                          "tag": "code",
-                                                                          "children": [
-                                                                            "c.ts"
-                                                                          ]
-                                                                        }
-                                                                      ]
-                                                                    },
-                                                                    {
-                                                                      "tag": "td",
-                                                                      "attributes": {
-                                                                        "data-density": "compact"
-                                                                      },
-                                                                      "children": [
-                                                                        "型の食い違いが残る"
-                                                                      ]
-                                                                    },
-                                                                    {
-                                                                      "tag": "td",
-                                                                      "attributes": {
-                                                                        "data-density": "compact"
-                                                                      },
-                                                                      "children": [
-                                                                        {
-                                                                          "tag": "span",
-                                                                          "attributes": {
-                                                                            "role": "img",
-                                                                            "aria-label": "異常",
-                                                                            "data-size": "sm",
-                                                                            "data-color": "error"
-                                                                          },
-                                                                          "children": [
-                                                                            {
-                                                                              "tag": "svg"
-                                                                            }
-                                                                          ]
-                                                                        },
-                                                                        "NG"
-                                                                      ]
-                                                                    }
-                                                                  ]
-                                                                }
-                                                              ]
-                                                            }
-                                                          ]
-                                                        }
-                                                      ]
-                                                    },
-                                                    {
-                                                      "tag": "div",
-                                                      "attributes": {
-                                                        "role": "figure"
-                                                      },
-                                                      "children": [
-                                                        "表2",
-                                                        "目盛りの数（架空の数）",
-                                                        {
-                                                          "tag": "table",
-                                                          "children": [
-                                                            {
-                                                              "tag": "thead",
-                                                              "children": [
-                                                                {
-                                                                  "tag": "tr",
-                                                                  "children": [
-                                                                    {
-                                                                      "tag": "th",
-                                                                      "attributes": {
-                                                                        "data-density": "compact"
-                                                                      },
-                                                                      "children": [
-                                                                        "場所"
-                                                                      ]
-                                                                    },
-                                                                    {
-                                                                      "tag": "th",
-                                                                      "attributes": {
-                                                                        "data-density": "compact"
-                                                                      },
-                                                                      "children": [
-                                                                        "前"
-                                                                      ]
-                                                                    },
-                                                                    {
-                                                                      "tag": "th",
-                                                                      "attributes": {
-                                                                        "data-density": "compact"
-                                                                      },
-                                                                      "children": [
-                                                                        "後"
-                                                                      ]
-                                                                    }
-                                                                  ]
-                                                                }
-                                                              ]
-                                                            },
-                                                            {
-                                                              "tag": "tbody",
-                                                              "children": [
-                                                                {
-                                                                  "tag": "tr",
-                                                                  "children": [
-                                                                    {
-                                                                      "tag": "td",
-                                                                      "attributes": {
-                                                                        "data-density": "compact"
-                                                                      },
-                                                                      "children": [
-                                                                        "帯"
-                                                                      ]
-                                                                    },
-                                                                    {
-                                                                      "tag": "td",
-                                                                      "attributes": {
-                                                                        "data-density": "compact"
-                                                                      },
-                                                                      "children": [
-                                                                        "12"
-                                                                      ]
-                                                                    },
-                                                                    {
-                                                                      "tag": "td",
-                                                                      "attributes": {
-                                                                        "data-density": "compact"
-                                                                      },
-                                                                      "children": [
-                                                                        "24"
-                                                                      ]
-                                                                    }
-                                                                  ]
-                                                                },
-                                                                {
-                                                                  "tag": "tr",
-                                                                  "children": [
-                                                                    {
-                                                                      "tag": "td",
-                                                                      "attributes": {
-                                                                        "data-density": "compact"
-                                                                      },
-                                                                      "children": [
-                                                                        "札"
-                                                                      ]
-                                                                    },
-                                                                    {
-                                                                      "tag": "td",
-                                                                      "attributes": {
-                                                                        "data-density": "compact"
-                                                                      },
-                                                                      "children": [
-                                                                        "6"
-                                                                      ]
-                                                                    },
-                                                                    {
-                                                                      "tag": "td",
-                                                                      "attributes": {
-                                                                        "data-density": "compact"
-                                                                      },
-                                                                      "children": [
-                                                                        "12"
-                                                                      ]
-                                                                    }
-                                                                  ]
-                                                                }
-                                                              ]
-                                                            }
+                                                            "だけで済んだ。"
                                                           ]
                                                         },
-                                                        "ほか",
-                                                        "3 件",
-                                                        "（一覧は省略）"
-                                                      ]
-                                                    },
-                                                    {
-                                                      "tag": "div",
-                                                      "attributes": {
-                                                        "data-report-export": "controls"
-                                                      },
-                                                      "children": [
                                                         {
-                                                          "tag": "pre",
+                                                          "tag": "div",
                                                           "attributes": {
-                                                            "data-size": "md",
-                                                            "data-language": "plaintext",
-                                                            "data-container": "card"
+                                                            "role": "group",
+                                                            "aria-label": "検証結果"
                                                           },
                                                           "children": [
+                                                            "確かめたこと 3件",
+                                                            "通過 1/3・未確認 1/3・失敗 1/3",
                                                             {
                                                               "tag": "div",
                                                               "attributes": {
-                                                                "data-size": "md",
-                                                                "data-language": "plaintext",
-                                                                "data-container": "card"
+                                                                "role": "table",
+                                                                "aria-label": "検証結果の問題"
                                                               },
                                                               "children": [
                                                                 {
-                                                                  "tag": "span",
+                                                                  "tag": "div",
                                                                   "attributes": {
-                                                                    "data-size": "md",
-                                                                    "data-language": "plaintext"
+                                                                    "role": "row"
                                                                   },
                                                                   "children": [
-                                                                    "src/a.ts",
-                                                                    "—",
-                                                                    "diff"
+                                                                    {
+                                                                      "tag": "span",
+                                                                      "attributes": {
+                                                                        "data-variant": "error",
+                                                                        "data-tone": "ng"
+                                                                      },
+                                                                      "children": [
+                                                                        "✕ 失敗"
+                                                                      ]
+                                                                    },
+                                                                    "目盛りの E2E",
+                                                                    "1 / 56",
+                                                                    "架空の",
+                                                                    "1 件",
+                                                                    "が落ちた"
                                                                   ]
                                                                 },
                                                                 {
+                                                                  "tag": "div",
+                                                                  "attributes": {
+                                                                    "role": "row"
+                                                                  },
+                                                                  "children": [
+                                                                    {
+                                                                      "tag": "span",
+                                                                      "attributes": {
+                                                                        "data-variant": "warning",
+                                                                        "data-tone": "warn"
+                                                                      },
+                                                                      "children": [
+                                                                        "？ 未確認"
+                                                                      ]
+                                                                    },
+                                                                    "狭いビューポートでの見た目",
+                                                                    "手で確かめていない",
+                                                                    "確かめ方",
+                                                                    "ビューポートを 720 幅にして、目盛りの帯が欄からはみ出さないことを見る"
+                                                                  ]
+                                                                }
+                                                              ]
+                                                            },
+                                                            {
+                                                              "tag": "div",
+                                                              "attributes": {
+                                                                "data-report-export": "fold"
+                                                              },
+                                                              "children": [
+                                                                {
                                                                   "tag": "button",
                                                                   "attributes": {
-                                                                    "data-variant": "ghost",
-                                                                    "data-size": "sm",
-                                                                    "data-elevation": "none",
+                                                                    "aria-expanded": "false",
                                                                     "data-astryx-pressable": "",
-                                                                    "aria-label": "コードをコピー",
-                                                                    "data-astryx-edge-comp": "",
+                                                                    "data-chevron-position": "start",
                                                                     "type": "button"
                                                                   },
                                                                   "children": [
@@ -1585,7 +1156,7 @@
                                                                       "attributes": {
                                                                         "aria-hidden": "true",
                                                                         "data-size": "sm",
-                                                                        "data-color": "inherit"
+                                                                        "data-color": "secondary"
                                                                       },
                                                                       "children": [
                                                                         {
@@ -1596,71 +1167,27 @@
                                                                     {
                                                                       "tag": "span",
                                                                       "attributes": {
-                                                                        "role": "status",
-                                                                        "aria-live": "polite"
-                                                                      }
-                                                                    }
-                                                                  ]
-                                                                }
-                                                              ]
-                                                            },
-                                                            {
-                                                              "tag": "div",
-                                                              "attributes": {
-                                                                "role": "group",
-                                                                "aria-label": "diff",
-                                                                "data-scroll-axis": "both",
-                                                                "data-scroll-inline-start": "true",
-                                                                "data-scroll-inline-end": "true",
-                                                                "data-scroll-block-start": "true",
-                                                                "data-scroll-block-end": "true"
-                                                              },
-                                                              "children": [
-                                                                {
-                                                                  "tag": "div",
-                                                                  "attributes": {
-                                                                    "data-scroll-content": ""
-                                                                  },
-                                                                  "children": [
-                                                                    {
-                                                                      "tag": "code",
+                                                                        "data-text-size": "label"
+                                                                      },
                                                                       "children": [
                                                                         {
-                                                                          "tag": "div",
+                                                                          "tag": "span",
                                                                           "attributes": {
-                                                                            "data-line": "1",
-                                                                            "data-diff": "removed"
+                                                                            "data-variant": "success",
+                                                                            "data-tone": "ok"
                                                                           },
                                                                           "children": [
-                                                                            {
-                                                                              "tag": "span",
-                                                                              "attributes": {
-                                                                                "data-diff-marker": ""
-                                                                              },
-                                                                              "children": [
-                                                                                "-"
-                                                                              ]
-                                                                            },
-                                                                            "const TICKS = 12"
+                                                                            "✓ 通過 1件"
                                                                           ]
                                                                         },
+                                                                        "pnpm run check",
                                                                         {
-                                                                          "tag": "div",
+                                                                          "tag": "span",
                                                                           "attributes": {
-                                                                            "data-line": "2",
-                                                                            "data-diff": "added"
+                                                                            "aria-description": "「記録あり」は実行の記録と照合できた確認。照合できない行には印を付けない"
                                                                           },
                                                                           "children": [
-                                                                            {
-                                                                              "tag": "span",
-                                                                              "attributes": {
-                                                                                "data-diff-marker": ""
-                                                                              },
-                                                                              "children": [
-                                                                                "+"
-                                                                              ]
-                                                                            },
-                                                                            "const TICKS = 24"
+                                                                            "記録あり・1回"
                                                                           ]
                                                                         }
                                                                       ]
@@ -1674,55 +1201,537 @@
                                                       ]
                                                     },
                                                     {
-                                                      "tag": "span",
+                                                      "tag": "div",
                                                       "attributes": {
-                                                        "data-type": "supporting",
-                                                        "data-color": "disabled"
+                                                        "data-report-region": "section",
+                                                        "data-report-section": "0"
                                                       },
                                                       "children": [
-                                                        "注意"
+                                                        {
+                                                          "tag": "div",
+                                                          "attributes": {
+                                                            "role": "figure"
+                                                          },
+                                                          "children": [
+                                                            "表1",
+                                                            "直したファイルと結果（架空の数）",
+                                                            {
+                                                              "tag": "table",
+                                                              "children": [
+                                                                {
+                                                                  "tag": "thead",
+                                                                  "children": [
+                                                                    {
+                                                                      "tag": "tr",
+                                                                      "children": [
+                                                                        {
+                                                                          "tag": "th",
+                                                                          "attributes": {
+                                                                            "data-density": "compact"
+                                                                          },
+                                                                          "children": [
+                                                                            "ファイル"
+                                                                          ]
+                                                                        },
+                                                                        {
+                                                                          "tag": "th",
+                                                                          "attributes": {
+                                                                            "data-density": "compact"
+                                                                          },
+                                                                          "children": [
+                                                                            "変えたこと"
+                                                                          ]
+                                                                        },
+                                                                        {
+                                                                          "tag": "th",
+                                                                          "attributes": {
+                                                                            "data-density": "compact"
+                                                                          },
+                                                                          "children": [
+                                                                            "状態"
+                                                                          ]
+                                                                        }
+                                                                      ]
+                                                                    }
+                                                                  ]
+                                                                },
+                                                                {
+                                                                  "tag": "tbody",
+                                                                  "children": [
+                                                                    {
+                                                                      "tag": "tr",
+                                                                      "children": [
+                                                                        {
+                                                                          "tag": "td",
+                                                                          "attributes": {
+                                                                            "data-density": "compact"
+                                                                          },
+                                                                          "children": [
+                                                                            {
+                                                                              "tag": "code",
+                                                                              "children": [
+                                                                                "a.ts"
+                                                                              ]
+                                                                            }
+                                                                          ]
+                                                                        },
+                                                                        {
+                                                                          "tag": "td",
+                                                                          "attributes": {
+                                                                            "data-density": "compact"
+                                                                          },
+                                                                          "children": [
+                                                                            "目盛りを 12 から 24 へ"
+                                                                          ]
+                                                                        },
+                                                                        {
+                                                                          "tag": "td",
+                                                                          "attributes": {
+                                                                            "data-density": "compact"
+                                                                          },
+                                                                          "children": [
+                                                                            {
+                                                                              "tag": "span",
+                                                                              "attributes": {
+                                                                                "role": "img",
+                                                                                "aria-label": "正常",
+                                                                                "data-size": "sm",
+                                                                                "data-color": "success"
+                                                                              },
+                                                                              "children": [
+                                                                                {
+                                                                                  "tag": "svg"
+                                                                                }
+                                                                              ]
+                                                                            },
+                                                                            "OK"
+                                                                          ]
+                                                                        }
+                                                                      ]
+                                                                    },
+                                                                    {
+                                                                      "tag": "tr",
+                                                                      "children": [
+                                                                        {
+                                                                          "tag": "td",
+                                                                          "attributes": {
+                                                                            "data-density": "compact"
+                                                                          },
+                                                                          "children": [
+                                                                            {
+                                                                              "tag": "code",
+                                                                              "children": [
+                                                                                "b.ts"
+                                                                              ]
+                                                                            }
+                                                                          ]
+                                                                        },
+                                                                        {
+                                                                          "tag": "td",
+                                                                          "attributes": {
+                                                                            "data-density": "compact"
+                                                                          },
+                                                                          "children": [
+                                                                            "読むだけなので変えない"
+                                                                          ]
+                                                                        },
+                                                                        {
+                                                                          "tag": "td",
+                                                                          "attributes": {
+                                                                            "data-density": "compact"
+                                                                          },
+                                                                          "children": [
+                                                                            {
+                                                                              "tag": "span",
+                                                                              "attributes": {
+                                                                                "role": "img",
+                                                                                "aria-label": "注意",
+                                                                                "data-size": "sm",
+                                                                                "data-color": "warning"
+                                                                              },
+                                                                              "children": [
+                                                                                {
+                                                                                  "tag": "svg"
+                                                                                }
+                                                                              ]
+                                                                            },
+                                                                            "キャッシュが古いまま"
+                                                                          ]
+                                                                        }
+                                                                      ]
+                                                                    },
+                                                                    {
+                                                                      "tag": "tr",
+                                                                      "children": [
+                                                                        {
+                                                                          "tag": "td",
+                                                                          "attributes": {
+                                                                            "data-density": "compact"
+                                                                          },
+                                                                          "children": [
+                                                                            {
+                                                                              "tag": "code",
+                                                                              "children": [
+                                                                                "c.ts"
+                                                                              ]
+                                                                            }
+                                                                          ]
+                                                                        },
+                                                                        {
+                                                                          "tag": "td",
+                                                                          "attributes": {
+                                                                            "data-density": "compact"
+                                                                          },
+                                                                          "children": [
+                                                                            "型の食い違いが残る"
+                                                                          ]
+                                                                        },
+                                                                        {
+                                                                          "tag": "td",
+                                                                          "attributes": {
+                                                                            "data-density": "compact"
+                                                                          },
+                                                                          "children": [
+                                                                            {
+                                                                              "tag": "span",
+                                                                              "attributes": {
+                                                                                "role": "img",
+                                                                                "aria-label": "異常",
+                                                                                "data-size": "sm",
+                                                                                "data-color": "error"
+                                                                              },
+                                                                              "children": [
+                                                                                {
+                                                                                  "tag": "svg"
+                                                                                }
+                                                                              ]
+                                                                            },
+                                                                            "NG"
+                                                                          ]
+                                                                        }
+                                                                      ]
+                                                                    }
+                                                                  ]
+                                                                }
+                                                              ]
+                                                            }
+                                                          ]
+                                                        },
+                                                        {
+                                                          "tag": "div",
+                                                          "attributes": {
+                                                            "role": "figure"
+                                                          },
+                                                          "children": [
+                                                            "表2",
+                                                            "目盛りの数（架空の数）",
+                                                            {
+                                                              "tag": "table",
+                                                              "children": [
+                                                                {
+                                                                  "tag": "thead",
+                                                                  "children": [
+                                                                    {
+                                                                      "tag": "tr",
+                                                                      "children": [
+                                                                        {
+                                                                          "tag": "th",
+                                                                          "attributes": {
+                                                                            "data-density": "compact"
+                                                                          },
+                                                                          "children": [
+                                                                            "場所"
+                                                                          ]
+                                                                        },
+                                                                        {
+                                                                          "tag": "th",
+                                                                          "attributes": {
+                                                                            "data-density": "compact"
+                                                                          },
+                                                                          "children": [
+                                                                            "前"
+                                                                          ]
+                                                                        },
+                                                                        {
+                                                                          "tag": "th",
+                                                                          "attributes": {
+                                                                            "data-density": "compact"
+                                                                          },
+                                                                          "children": [
+                                                                            "後"
+                                                                          ]
+                                                                        }
+                                                                      ]
+                                                                    }
+                                                                  ]
+                                                                },
+                                                                {
+                                                                  "tag": "tbody",
+                                                                  "children": [
+                                                                    {
+                                                                      "tag": "tr",
+                                                                      "children": [
+                                                                        {
+                                                                          "tag": "td",
+                                                                          "attributes": {
+                                                                            "data-density": "compact"
+                                                                          },
+                                                                          "children": [
+                                                                            "帯"
+                                                                          ]
+                                                                        },
+                                                                        {
+                                                                          "tag": "td",
+                                                                          "attributes": {
+                                                                            "data-density": "compact"
+                                                                          },
+                                                                          "children": [
+                                                                            "12"
+                                                                          ]
+                                                                        },
+                                                                        {
+                                                                          "tag": "td",
+                                                                          "attributes": {
+                                                                            "data-density": "compact"
+                                                                          },
+                                                                          "children": [
+                                                                            "24"
+                                                                          ]
+                                                                        }
+                                                                      ]
+                                                                    },
+                                                                    {
+                                                                      "tag": "tr",
+                                                                      "children": [
+                                                                        {
+                                                                          "tag": "td",
+                                                                          "attributes": {
+                                                                            "data-density": "compact"
+                                                                          },
+                                                                          "children": [
+                                                                            "札"
+                                                                          ]
+                                                                        },
+                                                                        {
+                                                                          "tag": "td",
+                                                                          "attributes": {
+                                                                            "data-density": "compact"
+                                                                          },
+                                                                          "children": [
+                                                                            "6"
+                                                                          ]
+                                                                        },
+                                                                        {
+                                                                          "tag": "td",
+                                                                          "attributes": {
+                                                                            "data-density": "compact"
+                                                                          },
+                                                                          "children": [
+                                                                            "12"
+                                                                          ]
+                                                                        }
+                                                                      ]
+                                                                    }
+                                                                  ]
+                                                                }
+                                                              ]
+                                                            },
+                                                            "ほか",
+                                                            "3 件",
+                                                            "（一覧は省略）"
+                                                          ]
+                                                        },
+                                                        {
+                                                          "tag": "div",
+                                                          "attributes": {
+                                                            "data-report-export": "controls"
+                                                          },
+                                                          "children": [
+                                                            {
+                                                              "tag": "pre",
+                                                              "attributes": {
+                                                                "data-size": "md",
+                                                                "data-language": "plaintext",
+                                                                "data-container": "card"
+                                                              },
+                                                              "children": [
+                                                                {
+                                                                  "tag": "div",
+                                                                  "attributes": {
+                                                                    "data-size": "md",
+                                                                    "data-language": "plaintext",
+                                                                    "data-container": "card"
+                                                                  },
+                                                                  "children": [
+                                                                    {
+                                                                      "tag": "span",
+                                                                      "attributes": {
+                                                                        "data-size": "md",
+                                                                        "data-language": "plaintext"
+                                                                      },
+                                                                      "children": [
+                                                                        "src/a.ts",
+                                                                        "—",
+                                                                        "diff"
+                                                                      ]
+                                                                    },
+                                                                    {
+                                                                      "tag": "button",
+                                                                      "attributes": {
+                                                                        "data-variant": "ghost",
+                                                                        "data-size": "sm",
+                                                                        "data-elevation": "none",
+                                                                        "data-astryx-pressable": "",
+                                                                        "aria-label": "コードをコピー",
+                                                                        "data-astryx-edge-comp": "",
+                                                                        "type": "button"
+                                                                      },
+                                                                      "children": [
+                                                                        {
+                                                                          "tag": "span",
+                                                                          "attributes": {
+                                                                            "aria-hidden": "true",
+                                                                            "data-size": "sm",
+                                                                            "data-color": "inherit"
+                                                                          },
+                                                                          "children": [
+                                                                            {
+                                                                              "tag": "svg"
+                                                                            }
+                                                                          ]
+                                                                        },
+                                                                        {
+                                                                          "tag": "span",
+                                                                          "attributes": {
+                                                                            "role": "status",
+                                                                            "aria-live": "polite"
+                                                                          }
+                                                                        }
+                                                                      ]
+                                                                    }
+                                                                  ]
+                                                                },
+                                                                {
+                                                                  "tag": "div",
+                                                                  "attributes": {
+                                                                    "role": "group",
+                                                                    "aria-label": "diff",
+                                                                    "data-scroll-axis": "both",
+                                                                    "data-scroll-inline-start": "true",
+                                                                    "data-scroll-inline-end": "true",
+                                                                    "data-scroll-block-start": "true",
+                                                                    "data-scroll-block-end": "true"
+                                                                  },
+                                                                  "children": [
+                                                                    {
+                                                                      "tag": "div",
+                                                                      "attributes": {
+                                                                        "data-scroll-content": ""
+                                                                      },
+                                                                      "children": [
+                                                                        {
+                                                                          "tag": "code",
+                                                                          "children": [
+                                                                            {
+                                                                              "tag": "div",
+                                                                              "attributes": {
+                                                                                "data-line": "1",
+                                                                                "data-diff": "removed"
+                                                                              },
+                                                                              "children": [
+                                                                                {
+                                                                                  "tag": "span",
+                                                                                  "attributes": {
+                                                                                    "data-diff-marker": ""
+                                                                                  },
+                                                                                  "children": [
+                                                                                    "-"
+                                                                                  ]
+                                                                                },
+                                                                                "const TICKS = 12"
+                                                                              ]
+                                                                            },
+                                                                            {
+                                                                              "tag": "div",
+                                                                              "attributes": {
+                                                                                "data-line": "2",
+                                                                                "data-diff": "added"
+                                                                              },
+                                                                              "children": [
+                                                                                {
+                                                                                  "tag": "span",
+                                                                                  "attributes": {
+                                                                                    "data-diff-marker": ""
+                                                                                  },
+                                                                                  "children": [
+                                                                                    "+"
+                                                                                  ]
+                                                                                },
+                                                                                "const TICKS = 24"
+                                                                              ]
+                                                                            }
+                                                                          ]
+                                                                        }
+                                                                      ]
+                                                                    }
+                                                                  ]
+                                                                }
+                                                              ]
+                                                            }
+                                                          ]
+                                                        },
+                                                        {
+                                                          "tag": "span",
+                                                          "attributes": {
+                                                            "data-type": "supporting",
+                                                            "data-color": "disabled"
+                                                          },
+                                                          "children": [
+                                                            "注意"
+                                                          ]
+                                                        },
+                                                        {
+                                                          "tag": "p",
+                                                          "children": [
+                                                            {
+                                                              "tag": "code",
+                                                              "children": [
+                                                                "b.ts"
+                                                              ]
+                                                            },
+                                                            "のキャッシュは古い目盛りを持ったまま残る。"
+                                                          ]
+                                                        }
                                                       ]
                                                     },
                                                     {
-                                                      "tag": "p",
-                                                      "children": [
-                                                        {
-                                                          "tag": "code",
-                                                          "children": [
-                                                            "b.ts"
-                                                          ]
-                                                        },
-                                                        "のキャッシュは古い目盛りを持ったまま残る。"
-                                                      ]
-                                                    }
-                                                  ]
-                                                },
-                                                {
-                                                  "tag": "div",
-                                                  "attributes": {
-                                                    "data-report-region": "favor"
-                                                  },
-                                                  "children": [
-                                                    {
-                                                      "tag": "span",
+                                                      "tag": "div",
                                                       "attributes": {
-                                                        "data-type": "supporting",
-                                                        "data-color": "disabled"
+                                                        "data-report-region": "favor"
                                                       },
                                                       "children": [
-                                                        "お願い"
-                                                      ]
-                                                    },
-                                                    {
-                                                      "tag": "p",
-                                                      "children": [
                                                         {
-                                                          "tag": "code",
+                                                          "tag": "span",
+                                                          "attributes": {
+                                                            "data-type": "supporting",
+                                                            "data-color": "disabled"
+                                                          },
                                                           "children": [
-                                                            "b.ts"
+                                                            "お願い"
                                                           ]
                                                         },
-                                                        "のキャッシュを消してよいか決めてほしい（架空のお願い）。"
+                                                        {
+                                                          "tag": "p",
+                                                          "children": [
+                                                            {
+                                                              "tag": "code",
+                                                              "children": [
+                                                                "b.ts"
+                                                              ]
+                                                            },
+                                                            "のキャッシュを消してよいか決めてほしい（架空のお願い）。"
+                                                          ]
+                                                        }
                                                       ]
                                                     }
                                                   ]

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 
-import { splitConclusion } from "../../../../../src/browser/features/report/domain/split-conclusion.ts"
+import { splitConclusion } from "../../../../src/browser/domain/report/split-conclusion.ts"
 
 describe("splitConclusion", () => {
   it("最初の句点までを1文目、残りを2文目以降にする", () => {

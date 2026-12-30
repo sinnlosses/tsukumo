@@ -75,11 +75,11 @@
 }
 /* サイドシートの配置先。メインビューと同じ区画（1行目）の右に重ね、上は進行の帯（メインビューの中の `position: sticky` の頭）の下端に合わせる。
    行は入力欄の上で終わるので、入力欄は覆わない。
-   帯はメインビューの領域の上端に貼り付く（`turn-card-head.css`）ので、帯の下端は「帯の高さ（広い幅で最小 40px）＋隙間」の定数で持ち、矩形を測って渡す処理は持たない。
+   帯はメインビューの領域の上端に貼り付く（`turn-card-head.css`）ので、帯の下端は「帯の高さ（広い幅で 55px）＋隙間」の定数で持ち、矩形を測って渡す処理は持たない。
    重なりは進行の帯（`z-index: 1`）より上、柱から開いたサイドバー（`z-index: 3`）より下。
    帯の分は配置先の内側の余白で空け、余白の上はメインビューへ押せるよう素通しにする（押せるのはサイドシートそのものだけ）。 */
 .layout-sheet {
-  --layout-sheet-strip-height: 40px;
+  --layout-sheet-strip-height: 55px;
   position: relative;
   z-index: 2;
   display: flex;
@@ -87,7 +87,10 @@
   box-sizing: border-box;
   width: min(480px, 100%);
   min-height: 0;
-  padding-block-start: calc(var(--layout-sheet-strip-height) + var(--stack-block));
+  /* `--gutter-region` は、メインビューが領域の外側に置いた上の余白。 */
+  padding-block-start: calc(
+    var(--gutter-region) + var(--layout-sheet-strip-height) + var(--stack-block)
+  );
   pointer-events: none;
 }
 .layout-sheet > * {
@@ -128,9 +131,11 @@
   /* 中身の側が「領域の内側の余白」を知るための変数。
      メインビューのカードの頭（`position: sticky`）はこれだけ上へずらして、転がっても余白の帯から本文が覗かないようにする（`main-view.module.css`）。 */
   --region-padding: var(--gutter-region);
+  /* 上の余白だけを領域の外側へ移せるように、分けて持つ。 */
+  --region-padding-block-start: var(--region-padding);
   min-width: 0;
   min-height: 0;
-  padding: var(--region-padding);
+  padding: var(--region-padding-block-start) var(--region-padding) var(--region-padding);
   overflow-x: hidden;
   overflow-y: auto;
 }
@@ -139,6 +144,14 @@
 .layout-main {
   container-type: size;
   overflow-anchor: none;
+}
+/* 内側の上の余白は中身と一緒にスクロールし、貼り付いたプログレスバーの上に前のレポートの縁が見える。広い画面の仕事のメインビューでは、余白を外側に置く。
+   `0px` の単位を落とすと、この値を引く `calc()` が無効になる。 */
+@media (min-width: 761px) {
+  .layout-grid:not([data-collapse-character="true"]) .layout-region.layout-main {
+    --region-padding-block-start: 0px;
+    margin-block-start: var(--region-padding);
+  }
 }
 /* 左の列と中央の列は、それぞれ自分の中で配置を閉じる。
    左の列の高さは、上下の余白・やり取りの列の配置先・左上の席の分・立ち絵で分け合う。

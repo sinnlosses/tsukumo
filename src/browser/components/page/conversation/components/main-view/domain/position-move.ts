@@ -2,40 +2,51 @@
 
 import type { ConversationMoment } from "../../../../../../../shared/session/conversation-moment.ts"
 import type { ReaderPlace } from "./reader-place.ts"
-import type { ReadingAnchor } from "./reading-anchor.ts"
 
 /**
  * 位置を決める場面。
- * `following` は書いているあいだ、`asking` は答え待ち（位置はお伺いの札の送りが決める）、
- * `leaving` は完了して、閉じる直前の姿をまだ描いているあいだ、`resting` は完了のあとと過去のやり取り。
+ * `following` は書いているあいだ（最終レポートのあとの続きのターンを含む）、`asking` は答え待ち（下端を見ている利用者の位置はお伺いの札の送りが決める）、
+ * `leaving` は完了して、閉じる直前の姿をまだ描いているあいだ、`resting` は閉じたあと。
  */
 export type PaperStage = "following" | "asking" | "leaving" | "resting"
 
-/** `opened` は別のやり取りへ替わったとき。`headDistancePx` は今の位置から頭までの距離で、0 なら動かない。 */
+/**
+ * `opened` は作業中の画面を開いたとき、`resumed` は閉じたやり取りで続きのターンが始まったとき、`travelled` は利用者がやり取りを選んだとき。
+ * `started` の `by` は、新しいやり取りをこの画面から送ったか。
+ * `headDistancePx` は今の位置から依頼の上端までの距離で、0 なら動かない。
+ */
 export type PositionCause =
-  | { readonly kind: "opened" | "grew" | "resized" }
-  | { readonly kind: "closed"; readonly headDistancePx: number }
+  | { readonly kind: "opened" | "grew" | "resized" | "resumed" }
+  | { readonly kind: "started"; readonly by: "here" | "elsewhere" }
+  | { readonly kind: "closed"; readonly turnId: number; readonly headDistancePx: number }
+  | { readonly kind: "travelled"; readonly turnId: number }
 
 /** `reduced` は、動きを減らす設定か、ページが隠れているとき。 */
 export type PositionMotion = "animated" | "reduced"
 
+/** `to-head` は、そのやり取りの依頼の上端へ。`hold` は、読んでいる場所の目印を画面上の同じ位置に保つ。 */
 export type PositionMove =
   | { readonly kind: "follow-tail"; readonly pace: "gliding" | "instant" }
-  | { readonly kind: "to-head"; readonly swap: "fade" | "instant" }
-  | { readonly kind: "hold"; readonly anchor: ReadingAnchor }
+  | { readonly kind: "to-head"; readonly turnId: number; readonly swap: "fade" | "instant" }
+  | { readonly kind: "hold" }
 
 export function paperStageOf(input: {
   readonly leaving: boolean
-  readonly working: boolean
   readonly moment: ConversationMoment
 }): PaperStage {
   if (input.leaving) {
     return "leaving"
   }
-  if (!input.working) {
-    return "resting"
+  switch (input.moment) {
+    case "work":
+      return "following"
+    case "ask":
+      return "asking"
+    case "greet":
+    case "deliver":
+    case "stumble":
+      return "resting"
   }
-  return input.moment === "ask" ? "asking" : "following"
 }
 
 export function positionMoveOf(
@@ -43,20 +54,24 @@ export function positionMoveOf(
   reader: ReaderPlace,
   motion: PositionMotion,
 ): PositionMove {
-  if (cause.kind === "opened") {
+  if (cause.kind === "opened" || (cause.kind === "started" && cause.by === "here")) {
     return { kind: "follow-tail", pace: "instant" }
   }
+  if (cause.kind === "travelled") {
+    return { kind: "to-head", turnId: cause.turnId, swap: "instant" }
+  }
   if (reader.kind === "above") {
-    return { kind: "hold", anchor: reader.anchor }
+    return { kind: "hold" }
   }
   if (cause.kind === "closed") {
     return {
       kind: "to-head",
+      turnId: cause.turnId,
       swap: motion === "animated" && cause.headDistancePx > 0 ? "fade" : "instant",
     }
   }
   return {
     kind: "follow-tail",
-    pace: motion === "animated" && cause.kind === "grew" ? "gliding" : "instant",
+    pace: motion === "animated" && cause.kind !== "resized" ? "gliding" : "instant",
   }
 }

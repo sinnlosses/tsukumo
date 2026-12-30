@@ -3,7 +3,7 @@
 import { type RefObject, useRef } from "react"
 
 import { useInquiryJump } from "../../../../../../stores/inquiry-jump.ts"
-import { useTurnSelection } from "../../../../../../stores/turn-selection.ts"
+import { followNewestTurn } from "../../../stores/turn-travel.ts"
 import { useWorkStripSteps } from "../../../stores/work-strip-step-list.ts"
 
 export type WorkStripStepsSheet = {
@@ -16,7 +16,6 @@ export type WorkStripStepsSheet = {
 
 export function useWorkStripStepsSheet(): WorkStripStepsSheet {
   const closeSteps = useWorkStripSteps((state) => state.closeSteps)
-  const { activeTurnId, newestTurnId, selectTurn } = useTurnSelection()
   const requestInquiryJump = useInquiryJump((state) => state.requestJump)
   const toggleRef = useRef<HTMLButtonElement>(null)
 
@@ -28,9 +27,7 @@ export function useWorkStripStepsSheet(): WorkStripStepsSheet {
     },
     onGoToInquiry: () => {
       closeSteps()
-      if (newestTurnId !== undefined && activeTurnId !== newestTurnId) {
-        selectTurn(newestTurnId)
-      }
+      followNewestTurn()
       requestInquiryJump({ focus: false })
     },
   }

@@ -55,9 +55,14 @@ function receive(...events: readonly SessionEvent[]): void {
   })
 }
 
-/** 頭から離れた位置で末尾を見ていて、器の不透明度の遷移が動いていることにする。返す関数で遷移を終える。 */
+/** やり取りの頭が線より上へ離れた位置で末尾を見ていて、器の不透明度の遷移が動いていることにする。返す関数で遷移を終える。 */
 function stubFade(): () => Promise<void> {
   vi.spyOn(Element.prototype, "scrollTop", "get").mockReturnValue(500)
+  vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(function rectOf(
+    this: Element,
+  ) {
+    return new DOMRect(0, this.matches("[data-turn]") ? -500 : 0, 0, 0)
+  })
   const { promise, resolve } = Promise.withResolvers<undefined>()
   Object.defineProperty(Element.prototype, "getAnimations", {
     configurable: true,

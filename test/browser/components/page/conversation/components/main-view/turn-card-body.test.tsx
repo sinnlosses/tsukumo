@@ -59,9 +59,16 @@ function AllTurnBodies(): ReactElement {
             turn={turn}
             place={
               turn === turns.at(-1)
-                ? { kind: "newest", freshReport: false, voice: NO_VOICE_SLOT, working: false }
+                ? {
+                    kind: "newest",
+                    followed: true,
+                    freshReport: false,
+                    voice: NO_VOICE_SLOT,
+                    working: false,
+                  }
                 : { kind: "past", followed: false }
             }
+            requestInRow={false}
           />
         </section>
       ))}

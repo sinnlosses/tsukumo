@@ -2,7 +2,7 @@
 // 合図は4つで、新しい答え待ちが来たとき（`askId` が変わる）と、フォーカスした選択肢が替わったとき（詳細が出入りして札の高さが変わる）と、`useInquiryJump` の合図が変わったときと、札か札を転がす区画の大きさが変わって、頭が見えたまま足が区画の下に出たとき。
 // 詳細の中身は読み込みを待って遅れて描かれるので、選択肢が替わった時点では札はまだ伸びておらず、伸びるのは送ったあとになる。
 
-import { useRef, type RefObject } from "react"
+import { type RefObject, useEffectEvent, useRef } from "react"
 
 import { useExternalSync } from "../../../../../../hooks/use-external-sync.ts"
 import { smoothScrollBehavior } from "../../../../../../stores/gear-preference-seed.ts"
@@ -19,10 +19,12 @@ const FIRST_CHOICE_SELECTOR = "input"
  * @param inquiry いまの答え待ち。別の答え待ちに変わるたびと、フォーカスした選択肢が替わるたびに連れてくる
  * @param jump `useInquiryJump` の合図。`signal` が付いたときから変わったときだけ連れてくる。
  *   `focus` のときは最初の選択肢へフォーカスを移す
+ * @param staysOnArrival 新しい答え待ちが届いても連れてこない
  */
 export function useInquiryScroll(
   inquiry: InquiryModel,
   jump: InquiryJump,
+  staysOnArrival: boolean,
 ): RefObject<HTMLElement | null> {
   const cardRef = useRef<HTMLElement>(null)
   // 札が付く前に呼ばれた合図は、あとから付いた札では拾わない（勝手にフォーカスを移さない）。
@@ -33,9 +35,10 @@ export function useInquiryScroll(
       ? inquiry.focusedLabel.label
       : undefined
 
-  // 中身が入れ替わって先頭へ戻すスクロール（`useActiveTurnScroll`。親の effect なので札より後に走る）に打ち消されないよう、次の描画で連れてくる。
+  const staysNow = useEffectEvent(() => staysOnArrival)
+  // 同じ描画で `usePaperPosition` が瞬時に送ると、滑らかな送りは打ち消されるので、次の描画で連れてくる。
   useExternalSync(() => {
-    if (askId === undefined) {
+    if (askId === undefined || staysNow()) {
       return undefined
     }
     const frame = requestAnimationFrame(() => {

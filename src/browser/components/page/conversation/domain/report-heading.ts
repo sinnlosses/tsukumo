@@ -1,5 +1,4 @@
 // 本文の DOM から読める見出し（`REPORT_HEADING_TAG` の節と小節）を拾う。
-// 見出しの一覧と読み位置が同じ見出しの並びを数えるために、拾い方を1か所に置く。
 
 import { REVEAL_PENDING_ATTRIBUTE } from "../../../../domain/reveal/start-pop.ts"
 import { detailBlockClassName } from "../../../../features/report/markdown.tsx"
@@ -10,7 +9,7 @@ const HEADING_SELECTOR = `.${detailBlockClassName} :is(${REPORT_HEADING_TAG.sect
 /** 節の欄の入れ物が欄の ID を持つ属性（`Report` が付ける）。 */
 const SECTION_ATTRIBUTE = "data-report-section"
 
-/** 草稿の面の入れ物が付ける属性。草稿の見出しは目次にも読み位置にも数えない。 */
+/** 草稿の面の入れ物が付ける属性。草稿の見出しは目次に数えない。 */
 export const REPORT_DRAFT_ATTRIBUTE = "data-report-draft"
 
 /** 目次の見出し1つ。`section` は `##`、`sub` は `###` と、節の中で書かれた余分な `##`。 */
@@ -18,17 +17,6 @@ export type OutlineItem = {
   readonly element: HTMLElement
   readonly level: "section" | "sub"
   readonly text: string
-}
-
-/** 畳んだ `<details>` の中と、演出がまだ出していない節の中と、草稿の面の中と、`hidden` の中を除いた見出し。 */
-export function readableHeadings(content: HTMLElement): readonly HTMLElement[] {
-  return [...content.querySelectorAll<HTMLElement>(HEADING_SELECTOR)].filter(
-    (heading) =>
-      heading.closest("details:not([open])") === null &&
-      heading.closest(`[${REVEAL_PENDING_ATTRIBUTE}="pending"]`) === null &&
-      heading.closest(`[${REPORT_DRAFT_ATTRIBUTE}]`) === null &&
-      heading.closest("[hidden]") === null,
-  )
 }
 
 /**
@@ -55,4 +43,15 @@ export function readableOutlineItems(
     items.push({ element, level: isFirst && isSection ? "section" : "sub", text })
   }
   return items
+}
+
+/** 畳んだ `<details>` の中と、演出がまだ出していない節の中と、草稿の面の中と、`hidden` の中を除いた見出し。 */
+function readableHeadings(content: HTMLElement): readonly HTMLElement[] {
+  return [...content.querySelectorAll<HTMLElement>(HEADING_SELECTOR)].filter(
+    (heading) =>
+      heading.closest("details:not([open])") === null &&
+      heading.closest(`[${REVEAL_PENDING_ATTRIBUTE}="pending"]`) === null &&
+      heading.closest(`[${REPORT_DRAFT_ATTRIBUTE}]`) === null &&
+      heading.closest("[hidden]") === null,
+  )
 }

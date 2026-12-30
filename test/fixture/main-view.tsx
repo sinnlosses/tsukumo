@@ -1,10 +1,11 @@
 import { QueryClientProvider } from "@tanstack/react-query"
-import { act, fireEvent, render, screen, type RenderResult } from "@testing-library/react"
+import { act, fireEvent, render, screen, within, type RenderResult } from "@testing-library/react"
 
 import { PhoneVoiceSeat } from "../../src/browser/components/page/conversation/components/character-view/phone-voice-seat.tsx"
 import { MainView } from "../../src/browser/components/page/conversation/components/main-view/main-view.tsx"
 import { ReportOutline } from "../../src/browser/components/page/conversation/components/report-outline/report-outline.tsx"
 import { VoiceBand } from "../../src/browser/components/page/conversation/components/voice-band/voice-band.tsx"
+import { readHashRoute } from "../../src/browser/stores/location-hash.ts"
 import { useSession } from "../../src/browser/stores/session.ts"
 import type { SessionRecord } from "../../src/shared/session/session-record.ts"
 import { INITIAL_SESSION_STATE, type SessionState } from "../../src/shared/session/session-state.ts"
@@ -111,9 +112,24 @@ export function threeTurns(): readonly SessionRecord[] {
   ]
 }
 
+/** 並んだやり取りの要素。`turnId` を省くと、選んでいるやり取り。 */
+export function turnElement(turnId?: number): HTMLElement {
+  const { turn } = readHashRoute()
+  const viewed = turnId ?? (turn === "newest" ? undefined : turn)
+  const elements = [...document.querySelectorAll<HTMLElement>("[data-main-view] [data-turn]")]
+  const found =
+    viewed === undefined
+      ? elements.at(-1)
+      : elements.find((element) => element.dataset["turn"] === String(viewed))
+  if (found === undefined) {
+    throw new Error("やり取りの要素が見つからない")
+  }
+  return found
+}
+
 /** 見ているターンの依頼の1行目（地の文の最初の行。切るのは CSS なので、DOM には全行ある）。 */
 export function title(): string | undefined {
-  return screen
+  return within(turnElement())
     .getByRole("heading", { level: 2, name: "依頼" })
     .closest("section")
     ?.querySelector("div > span")

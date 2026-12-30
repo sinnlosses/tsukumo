@@ -42,15 +42,6 @@ export function plannedPhaseNumber(
   return phaseNumberOf(plan.delegatedRange, [phase.index], phaseCount(plan.phases))
 }
 
-/** 番号の字「後 1/3」（並び全体の群なら「1/3」）。番号を持たないフェーズは空の文字列。 */
-export function phaseNumberText(number: PhaseNumber): string {
-  if (number.kind === "named") {
-    return ""
-  }
-  const name = PHASE_SPAN_NAMES[number.span]
-  return name === "" ? number.text : `${name} ${number.text}`
-}
-
 /** 群の名を前に付けた番号「後1」「2–3」（並び全体の群なら番号だけ）。番号を持たないフェーズは空の文字列。 */
 export function phaseOrdinalText(number: PhaseNumber): string {
   return number.kind === "named" ? "" : `${PHASE_SPAN_NAMES[number.span]}${number.ordinals}`
@@ -92,6 +83,15 @@ export function phaseLabel(phase: Extract<WorkPhase, { readonly kind: "phase" }>
 
 export function phasePosition(phase: Extract<WorkPhase, { readonly kind: "phase" }>): PhaseNumber {
   return phaseNumberOf(phase.range, phase.indexes, phase.count)
+}
+
+/** 番号の字「後 1/3」（並び全体の群なら「1/3」）。番号を持たないフェーズは空の文字列。 */
+function phaseNumberText(number: PhaseNumber): string {
+  if (number.kind === "named") {
+    return ""
+  }
+  const name = PHASE_SPAN_NAMES[number.span]
+  return name === "" ? number.text : `${name} ${number.text}`
 }
 
 /** 並列のフェーズの中のフェーズは平らにした並びで隣り合うので、2つ以上なら先頭と末尾の番号を「–」でつなぐ。 */

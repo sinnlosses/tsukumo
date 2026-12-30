@@ -22,7 +22,7 @@ export const WATCHED_REGIONS = ["sidebar", "task-board"] as const satisfies read
 const ELAPSED_MS = 60_000
 
 /** 進行の帯の高さ（広い幅）。`conversation-layout.module.css` の `--layout-sheet-strip-height`。 */
-const STRIP_HEIGHT = 40
+const STRIP_HEIGHT = 55
 
 test.describe("タスクの一覧", () => {
   test("サイドシートの「<名前>に頼む」から確認の「頼む」を押すと既定の文面で依頼が送られて確認とサイドシートが閉じる", async ({
@@ -68,7 +68,7 @@ test.describe("タスクの一覧", () => {
       const main = await boxOf(room.page.locator('[data-region="main"]'))
       const dispatch = await boxOf(room.page.locator('[data-region="dispatch"]'))
       const sidebar = await boxOf(room.page.locator('[data-region="sidebar"]'))
-      // 進行の帯はメインビューの上端に貼り付く高さ 40px の帯。帯の無い場面でも、その分は空けておく。
+      // 進行の帯はメインビューの上端に貼り付く帯。帯の無い場面でも、その分は空けておく。
       expect(box.y).toBeGreaterThanOrEqual(main.y + STRIP_HEIGHT)
       expect(box.y + box.height).toBeLessThanOrEqual(dispatch.y)
       expect(box.x + box.width).toBeLessThanOrEqual(sidebar.x)

@@ -69,8 +69,6 @@ describe("MainView（やり取りの移動）", () => {
     expect(title()).toBe("3つ目")
     stepTurn("[")
     expect(title()).toBe("2つ目")
-    expect(screen.getByText("2つ目のレポート")).toBeDefined()
-    expect(screen.queryByText("3つ目のレポート")).toBeNull()
     stepTurn("[", { metaKey: true })
     expect(title()).toBe("2つ目")
     stepTurn("[")
@@ -96,7 +94,7 @@ describe("MainView（やり取りの移動）", () => {
     renderMainView(threeTurns())
 
     stepTurn("[")
-    expect(screen.getByText("2つ目のレポート")).toBeDefined()
+    expect(title()).toBe("2つ目")
 
     rerenderMainView([
       ...threeTurns(),
@@ -105,22 +103,6 @@ describe("MainView（やり取りの移動）", () => {
     ])
 
     expect(title()).toBe("2つ目")
-    expect(screen.getByText("2つ目のレポート")).toBeDefined()
-    expect(screen.queryByText("4つ目のレポート")).toBeNull()
-  })
-
-  it("最新が答え待ちのとき過去を見ると、会話の流れの下端の口に「お伺いが届いた」が出て、押すと最新へ移りお伺いへの転がしを頼む", () => {
-    chooseOutlineOpen()
-    renderMainView(threeTurns(), ASKING_TURN, PERMISSION)
-    expect(screen.queryByRole("button", { name: "お伺いが届いた" })).toBeNull()
-
-    stepTurn("[")
-    const signal = useInquiryJump.getState().jump.signal
-    press("お伺いが届いた")
-
-    expect(title()).toBe("3つ目")
-    expect(useInquiryJump.getState().jump).toEqual({ signal: signal + 1, focus: false })
-    expect(screen.queryByRole("button", { name: "お伺いが届いた" })).toBeNull()
   })
 
   it("最新が答え待ちのとき、お伺いのカードは本文より後ろに出る", () => {
@@ -161,16 +143,17 @@ describe("MainView（やり取りの移動）", () => {
       expect(screen.queryByRole("button", { name: "お伺い ↓" })).toBeNull()
     })
 
-    it("過去のやり取りを見ているあいだは出ない", () => {
+    it("前のやり取りを選んでいても出し、押すと選んでいたやり取りから離れる", () => {
       renderMainView(threeTurns(), ASKING_TURN, PERMISSION)
+      stepTurn("[")
+      expect(window.location.hash).toContain("turn=1")
       act(() => {
         useInquiryCardVisibility.getState().setVisible(false)
       })
-      expect(screen.queryByRole("button", { name: "お伺い ↓" })).not.toBeNull()
 
-      stepTurn("[")
+      fireEvent.click(screen.getByRole("button", { name: "お伺い ↓" }))
 
-      expect(screen.queryByRole("button", { name: "お伺い ↓" })).toBeNull()
+      expect(window.location.hash).not.toContain("turn=")
     })
 
     it("押すと札まで送る合図が1つ増え、フォーカスは移さない", () => {
@@ -186,30 +169,17 @@ describe("MainView（やり取りの移動）", () => {
     })
   })
 
-  it("最新が答え待ちでも、過去のやり取りを見ているあいだはお伺いのカードを出さない", () => {
+  it("過去のやり取りを選んでいるあいだも、答え待ちのお伺いのカードを出したまま", () => {
     renderMainView(threeTurns(), ASKING_TURN, PERMISSION)
+
+    stepTurn("[")
+
     expect(screen.queryByRole("region", { name: "お伺い" })).not.toBeNull()
-
-    stepTurn("[")
-
-    expect(screen.queryByRole("region", { name: "お伺い" })).toBeNull()
-  })
-
-  it("最新が作業中のとき過去を見ると下端の口に「作業中」が出て、押すと最新へ移るだけ", () => {
-    chooseOutlineOpen()
-    renderMainView(threeTurns(), ASKING_TURN)
-
-    stepTurn("[")
-    const signal = useInquiryJump.getState().jump.signal
-    press("作業中")
-
-    expect(title()).toBe("3つ目")
-    expect(useInquiryJump.getState().jump.signal).toBe(signal)
   })
 })
 
-describe("MainView（ターン切り替えでレポートの先頭へ戻す）", () => {
-  it("前後へ移ると、先頭へ戻す送りが1回走る", () => {
+describe("MainView（選んだやり取りの頭へ送る）", () => {
+  it("前後へ移ると、頭への送りが1回走る", () => {
     renderMainView([
       requestRecord({ text: "1つ目", turnId: 0 }),
       detailRecord("1つ目のレポート"),

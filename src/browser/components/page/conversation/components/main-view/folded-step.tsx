@@ -48,7 +48,7 @@ export function FoldedStep(props: FoldedStepProps): ReactElement {
         summarySize="label"
         className={`${styles["main-step"]} ${styles["is-interim"]}`}
         summaryClassName={styles["step-heading"]}
-        attributes={{ [REPORT_STEP_ATTRIBUTE]: "", ...stepMarkOf(props.step) }}
+        attributes={{ [REPORT_STEP_ATTRIBUTE]: "", ...stepMarkOf(props.turnId, props.step) }}
         summary={<InterimSummary body={props.step.body} />}
       >
         <StepReport

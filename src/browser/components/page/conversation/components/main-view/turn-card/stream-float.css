@@ -16,11 +16,12 @@
 .stream-float-body.is-warn {
   background: color-mix(in srgb, var(--surface), var(--state-warn) 12%);
 }
-/* 「末尾へ」は幅の中央に置く丸い口。地の上でも埋もれないよう面の色で塗る。 */
+/* 「末尾へ」は幅の中央に置く丸い口。地の上でも埋もれないよう面の色で塗る。
+   狭い画面では、下端に重なる立ち絵の段の上に置く（段の中に置くと、吹き出しに隠れて押せない）。 */
 .stream-float-tail {
   position: absolute;
   left: 50%;
-  bottom: 0.75rem;
+  bottom: calc(var(--phone-stage-overlap, 0px) + 0.75rem);
   translate: -50% 0;
 }
 .stream-float-tail-button {

@@ -1,40 +1,33 @@
-import { cleanup, fireEvent, render, screen } from "@testing-library/react"
-import { afterEach, describe, expect, it } from "vitest"
+import { fireEvent, render, screen } from "@testing-library/react"
+import { describe, expect, it } from "vitest"
 
-import type { TailReturnModel } from "../../../../../../../src/browser/components/page/conversation/components/main-view/hooks/use-paper-position.ts"
+import type { TailReturn } from "../../../../../../../src/browser/components/page/conversation/components/main-view/domain/tail-return.ts"
 import { StreamFloat } from "../../../../../../../src/browser/components/page/conversation/components/main-view/stream-float.tsx"
+import { useTurnTravel } from "../../../../../../../src/browser/components/page/conversation/stores/turn-travel.ts"
 import { INITIAL_SESSION_STATE } from "../../../../../../../src/shared/session/session-state.ts"
 import { putSession } from "../../../../../session-store.ts"
 
-afterEach(cleanup)
-
-function renderFloat(tail: TailReturnModel): void {
+function renderFloat(tail: TailReturn): void {
   putSession(INITIAL_SESSION_STATE)
-  render(<StreamFloat viewingPast={false} tail={tail} />)
+  render(<StreamFloat tail={tail} />)
 }
 
-describe("StreamFloat の「末尾へ」", () => {
-  it("上へ送って読んでいるあいだ、新しい行の件数つきで出し、押すと末尾へ戻す", () => {
-    let returned = 0
-    renderFloat({
-      tail: { kind: "away", unseen: 3 },
-      onReturn: () => {
-        returned += 1
-      },
-    })
+describe("StreamFloat の矢印の口", () => {
+  it.each<[string, TailReturn]>([
+    ["末尾へ（新しい行 3件）", { kind: "away", unseen: 3 }],
+    ["末尾へ", { kind: "away", unseen: 0 }],
+    ["最新へ", { kind: "newest" }],
+  ])("「%s」を押すと、最新へ移る要求になる", (name, tail) => {
+    renderFloat(tail)
 
-    const button = screen.getByRole("button", { name: "末尾へ（新しい行 3件）" })
-    fireEvent.click(button)
+    fireEvent.click(screen.getByRole("button", { name }))
 
-    expect(returned).toBe(1)
+    expect(useTurnTravel.getState().travel).toEqual({ kind: "newest" })
   })
 
-  it("新しい行がまだ無ければ件数を出さず、末尾にいるあいだは口を出さない", () => {
-    renderFloat({ tail: { kind: "away", unseen: 0 }, onReturn: () => {} })
-    expect(screen.getByRole("button", { name: "末尾へ" })).toBeTruthy()
-    cleanup()
+  it("末尾にいるあいだは口を出さない", () => {
+    renderFloat({ kind: "none" })
 
-    renderFloat({ tail: { kind: "none" }, onReturn: () => {} })
-    expect(screen.queryByRole("button", { name: /末尾へ/ })).toBeNull()
+    expect(screen.queryByRole("button")).toBeNull()
   })
 })

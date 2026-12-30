@@ -78,13 +78,15 @@ function ReportRowProbe({
         </span>
       </nav>
       <div ref={contentRef}>
-        <section data-report-step="" data-testid="report-step">
-          <div className={detailBlockClassName}>
-            <h3>節0</h3>
-            <p>本文0</p>
-            <h3>節1</h3>
-          </div>
-        </section>
+        <div data-turn="0">
+          <section data-report-step="" data-testid="report-step">
+            <div className={detailBlockClassName}>
+              <h3>節0</h3>
+              <p>本文0</p>
+              <h3>節1</h3>
+            </div>
+          </section>
+        </div>
       </div>
     </div>
   )

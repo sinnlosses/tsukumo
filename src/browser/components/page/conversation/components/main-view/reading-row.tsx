@@ -7,10 +7,11 @@ import type { ProgressItem, StreamItem } from "./domain/stream-item-list.ts"
 
 /** 印の無い行は包まずに描く。本文を包むと、流れの組の中の間隔を決める `stream.css` の規則から外れる。 */
 export function ReadingRow(props: {
+  readonly turnId: number
   readonly item: StreamItem | ProgressItem
   readonly children: ReactNode
 }): ReactElement {
-  const mark = rowMarkOf(props.item)
+  const mark = rowMarkOf(props.turnId, props.item)
   if (mark === undefined) {
     return <>{props.children}</>
   }

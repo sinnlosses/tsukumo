@@ -36,6 +36,37 @@
       }
     },
     {
+      "afterMs": 170,
+      "event": {
+        "kind": "report",
+        "toolUseId": "fake-turn-outline-report-0",
+        "components": [
+          {
+            "id": "root",
+            "component": "Report",
+            "conclusion": ["架空の途中の結論。打ち直しはまだ通っていない。"],
+            "children": ["paragraph-1"]
+          },
+          {
+            "id": "paragraph-1",
+            "component": "Paragraph",
+            "text": "架空の本文。",
+            "fold": "",
+            "aside": ""
+          }
+        ]
+      }
+    },
+    {
+      "afterMs": 180,
+      "event": {
+        "kind": "tool-finished",
+        "toolUseId": "fake-turn-outline-report-0",
+        "content": "ok",
+        "isError": false
+      }
+    },
+    {
       "afterMs": 200,
       "event": {
         "kind": "turn-finished",

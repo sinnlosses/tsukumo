@@ -38,7 +38,8 @@ export function redoDraftOf(entry: MainViewQuestion): string {
     .join("\n")
 }
 
-function answerText(answer: QuestionAnswer): string {
+/** 選んだ案の名前か書いた字。答えなかった問いは空。 */
+export function answerText(answer: QuestionAnswer): string {
   return answer.kind === "entrusted"
     ? ENTRUSTED_STAMP
     : answer.labels.map(markBidiControls).join(LABEL_SEPARATOR)

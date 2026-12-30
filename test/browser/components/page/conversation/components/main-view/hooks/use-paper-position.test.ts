@@ -4,11 +4,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import type { PaperStage } from "../../../../../../../../src/browser/components/page/conversation/components/main-view/domain/position-move.ts"
 import type { TailReturn } from "../../../../../../../../src/browser/components/page/conversation/components/main-view/domain/tail-return.ts"
 import { usePaperPosition } from "../../../../../../../../src/browser/components/page/conversation/components/main-view/hooks/use-paper-position.ts"
+import { travelToNewest } from "../../../../../../../../src/browser/components/page/conversation/stores/turn-travel.ts"
 import {
   createPaperScroller,
   paperRow,
   type PaperScroller,
 } from "../../../../../../../fixture/paper-scroller.ts"
+import { turnItems } from "../../../../../../../fixture/turn-stream-item.ts"
 import { putGearPreferences } from "../../../../../../session-store.ts"
 
 const PORT = 400
@@ -49,7 +51,7 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
-type Shown = { readonly stage: PaperStage; readonly turnId: number; readonly count: number }
+type Shown = { readonly stage: PaperStage; readonly count: number }
 
 type View = {
   /** 中身を書き換えてから、その場面で描き直す。 */
@@ -57,20 +59,19 @@ type View = {
   /** 完了させ、確定版の中身に書き換えて描く。中身の器が無いのでフェードはしない。 */
   readonly close: (mutate?: () => void) => void
   readonly tail: () => TailReturn
-  readonly returnToTail: () => void
 }
 
 /** 高さ 300 の行を3つ積んだやり取りを、作業中として開く（末尾は 500）。 */
-function open(initial: Partial<Shown> = {}): View {
+function open(): View {
   for (const index of [0, 1, 2]) {
-    paper.root.append(paperRow(300, { "data-reading-row": `say:${String(index)}` }))
+    paper.root.append(paperRow(300, { "data-reading-row": `1/say:${String(index)}` }))
   }
-  let shown: Shown = { stage: "following", turnId: 1, count: 3, ...initial }
+  let shown: Shown = { stage: "following", count: 3 }
+  const items = turnItems([1])
   const rootRef = { current: paper.root }
   const onLeft = vi.fn<() => void>()
   const view = renderHook(
-    (props: Shown) =>
-      usePaperPosition(rootRef, { stage: props.stage, turnId: props.turnId }, props.count, onLeft),
+    ({ stage, count }: Shown) => usePaperPosition(rootRef, { stage, items }, count, onLeft),
     { initialProps: shown },
   )
   const show = (change: Partial<Shown>, mutate?: () => void): void => {
@@ -86,11 +87,6 @@ function open(initial: Partial<Shown> = {}): View {
       show({ stage: "resting" }, mutate)
     },
     tail: () => view.result.current.tail,
-    returnToTail: () => {
-      act(() => {
-        view.result.current.onReturn()
-      })
-    },
   }
 }
 
@@ -294,7 +290,7 @@ describe("書いているあいだの追従", () => {
 
   it("末尾を見ているあいだ、根の大きさだけが変わっても動かさない", () => {
     open()
-    row("say:0").setAttribute("data-height", "500")
+    row("1/say:0").setAttribute("data-height", "500")
 
     act(() => resized?.(paper.root))
 
@@ -305,7 +301,7 @@ describe("書いているあいだの追従", () => {
   it("中身が縮んで位置が切り詰められても、上へ送ったとはみなさない", () => {
     const view = open()
     view.show({}, () => {
-      row("say:2").setAttribute("data-height", "100")
+      row("1/say:2").setAttribute("data-height", "100")
     })
     act(() => resized?.(paper.scroller))
     userScrollTo(300)
@@ -331,17 +327,17 @@ describe("上へ送って読んでいるあいだ", () => {
   it("上に行が増えても、遅れて伸びても、読んでいる行の画面上の位置を保つ", () => {
     const view = open()
     userScrollTo(200)
-    expect(paper.topOf(row("say:1"))).toBe(100)
+    expect(paper.topOf(row("1/say:1"))).toBe(100)
 
     const above = paperRow(65)
     view.show({ count: 4 }, () => {
       paper.root.prepend(above)
     })
-    expect(paper.topOf(row("say:1"))).toBe(100)
+    expect(paper.topOf(row("1/say:1"))).toBe(100)
 
     above.setAttribute("data-height", "105")
     act(() => resized?.(paper.root))
-    expect(paper.topOf(row("say:1"))).toBe(100)
+    expect(paper.topOf(row("1/say:1"))).toBe(100)
   })
 
   it("上端の隠れた行を読んでいるとき、その次に行が増えても動かさない", () => {
@@ -349,10 +345,10 @@ describe("上へ送って読んでいるあいだ", () => {
     userScrollTo(200)
 
     view.show({ count: 4 }, () => {
-      row("say:0").after(paperRow(65))
+      row("1/say:0").after(paperRow(65))
     })
 
-    expect(paper.topOf(row("say:0"))).toBe(-200)
+    expect(paper.topOf(row("1/say:0"))).toBe(-200)
   })
 
   it("書きかけの節の先頭に図が入って番号がずれても、読んでいた節を追い、確定版でも同じ節を出す", () => {
@@ -408,19 +404,19 @@ describe("上へ送って読んでいるあいだ", () => {
       paper.root.prepend(paperRow(65))
     })
 
-    expect(paper.topOf(row("say:1"))).toBe(100)
+    expect(paper.topOf(row("1/say:1"))).toBe(100)
   })
 
   it("利用者が畳みを閉じて目印が隠れたら、動かさずに目印を選び直す", () => {
     const view = open()
     const details = document.createElement("details")
     details.open = true
-    details.append(paperRow(300, { "data-reading-row": "body:0" }))
+    details.append(paperRow(300, { "data-reading-row": "1/body:0" }))
     view.show({ count: 4 }, () => {
-      row("say:0").after(details)
+      row("1/say:0").after(details)
     })
     userScrollTo(250)
-    expect(paper.topOf(row("body:0"))).toBe(50)
+    expect(paper.topOf(row("1/body:0"))).toBe(50)
 
     details.open = false
     act(() => resized?.(paper.root))
@@ -429,16 +425,16 @@ describe("上へ送って読んでいるあいだ", () => {
     view.show({ count: 5 }, () => {
       paper.root.prepend(paperRow(65))
     })
-    expect(paper.topOf(row("say:1"))).toBe(50)
+    expect(paper.topOf(row("1/say:1"))).toBe(50)
   })
 
-  it("離れてから増えた行を数え、「末尾へ」で滑らかに戻ったら追従に戻る", () => {
+  it("離れてから増えた行を数え、最新へ移る要求で滑らかに末尾へ戻ったら追従に戻る", () => {
     const view = open()
     userScrollTo(200)
     view.show({ count: 5 }, append(200))
     expect(view.tail()).toEqual({ kind: "away", unseen: 2 })
 
-    view.returnToTail()
+    act(travelToNewest)
     expect(view.tail()).toEqual({ kind: "none" })
     expect(paper.glideTarget()).toBe(700)
 
@@ -506,7 +502,7 @@ describe("完了したとき", () => {
     expect(topOfRegion(regions[1])).toBe(100)
   })
 
-  it("畳まれた行を読んでいたら畳みを開いて同じ位置に出し、次の操作まで高さの変化に合わせ直す", () => {
+  it("畳まれた行を読んでいたら畳みを開いて同じ位置に出し、あとから高さが変わっても、読んでいる行を保つ", () => {
     const view = open()
     userScrollTo(200)
     const fold = document.createElement("details")
@@ -515,17 +511,18 @@ describe("完了したとき", () => {
       paper.root.append(paperRow(40), fold, paperRow(900))
     })
     expect(fold.open).toBe(true)
-    expect(paper.topOf(row("say:1"))).toBe(100)
+    expect(paper.topOf(row("1/say:1"))).toBe(100)
     act(paper.deliverScroll)
 
     paper.root.prepend(paperRow(50))
     act(() => resized?.(paper.root))
-    expect(paper.topOf(row("say:1"))).toBe(100)
+    expect(paper.topOf(row("1/say:1"))).toBe(100)
 
     userScrollTo(500)
+    const reading = paper.topOf(row("1/say:1"))
     paper.root.prepend(paperRow(50))
     act(() => resized?.(paper.root))
-    expect(paper.scroller.scrollTop).toBe(500)
+    expect(paper.topOf(row("1/say:1"))).toBe(reading)
   })
 
   it("目印が見つからなければ頭へ移す", () => {
@@ -537,30 +534,5 @@ describe("完了したとき", () => {
     })
 
     expect(paper.scroller.scrollTop).toBe(0)
-  })
-})
-
-describe("過去のやり取り", () => {
-  it("過去のやり取りへ替わったら動かさず、中身が増えても動かさない", () => {
-    const view = open()
-    userScrollTo(200)
-
-    view.show({ stage: "resting", turnId: 0 })
-    view.show({ count: 4 }, () => {
-      paper.root.prepend(paperRow(65))
-    })
-
-    expect(paper.scroller.scrollTop).toBe(200)
-    expect(view.tail()).toEqual({ kind: "none" })
-  })
-
-  it("上を読んだまま次の依頼を送ったら、瞬時に新しいやり取りの末尾を見せる", () => {
-    const view = open()
-    userScrollTo(200)
-
-    view.show({ turnId: 2, count: 4 }, append(100))
-
-    expect(paper.scroller.scrollTop).toBe(600)
-    expect(view.tail()).toEqual({ kind: "none" })
   })
 })

@@ -17,7 +17,6 @@ import {
   renderMainView,
   renderMainViewBeforeHello,
   rerenderMainView,
-  stepTurn,
 } from "../../../../../../fixture/main-view.tsx"
 import { componentsOfSections } from "../../../../../../fixture/report-event.ts"
 import {
@@ -82,21 +81,6 @@ describe("MainView（依頼の全文）", () => {
     press("全文")
     expect(requestBlockText()).toContain("1. 起こす")
     expect(screen.getByRole("button", { name: "畳む" }).getAttribute("aria-expanded")).toBe("true")
-  })
-
-  it("別のターンへ移ると、開いた状態は持ち越されない", () => {
-    renderMainView([
-      requestRecord({ text: "見出し\n続き1", turnId: 0 }),
-      detailRecord("本文"),
-      requestRecord({ text: "2つ目\nA", turnId: 1 }),
-      detailRecord("2つ目の本文"),
-    ])
-
-    press("全文")
-    stepTurn("[")
-    stepTurn("]")
-
-    expect(screen.queryByRole("button", { name: "全文" })).not.toBeNull()
   })
 })
 

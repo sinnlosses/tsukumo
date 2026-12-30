@@ -17,11 +17,13 @@ export const WATCHED_REGIONS = ["main", "dispatch"] as const satisfies readonly 
 //   `a2ui-interactive-sample`（`Table` の種別のバッジで行が絞られ、列名のボタンで並べ替わる）・
 //   `a2ui-parameter-sample`（つまみを振ると `Stats` の値・`Paragraph` の文・`Chart` の強調が変わり、開き直すと初期値に戻る）・
 //   `long-report-quick`（800x768 ではやり取りの列が既定で開き、畳むの選択が読み込み直しても残り、狭いビューポートでは列を出さない）・
-//   `turn-outline`（5件のやり取りが結果の印つきで並び、やり取りの行で Enter を押すとそのやり取りへ移る）・
+//   `turn-outline`（5件のやり取りが結果の印つきで並び、やり取りの行で Enter を押すと、畳んだやり取りが開いてその依頼へ移る。
+//   移ったあとにレポートが描かれて伸びても、依頼の位置に留まる）・
 //   `reply-next`（本文の字を選ぶと「引いて聞く」が出て、押すと入力欄の頭に `> ` つきの引用と空行が入りフォーカスが移る。
 //   「次の一手」のカードを押すと入力欄に下書きが入ってフォーカスが移り、会話へは送られない）・
 //   `report-favor-options-two`（お願いの選択肢の札を押すと入力欄に下書きが入り、会話へは送られない）・
-//   `reading-position`（別のやり取りへ移って戻ると、読んでいた見出しが同じ位置にあり、初めて開くやり取りは先頭から見える）・
+//   `reading-position`・`reading-position-next`（依頼を2件続けて送ると1件目が残り、完了後に2件目の依頼がバーのすぐ下にある。
+//   ほかの画面へ移って戻ると読んでいた見出しが同じ位置にあり、列の行を押すとそのやり取りの依頼へ移る）・
 //   `report-caption`（閉じた畳みの中の語にページ内検索が当たる。期待値は撮らず window.find の当たりで判定する）
 // 残す理由: 流れ（4.1）。実寸（ベンダの描画・コンテナクエリ）。画像の部品は `markdown-renderer` の単体が持つ（格納先の経路はお伺いの preview の画像）
 // 流れ: レポートで選んだ語を「読みにくい語」に登録して外す（結果は帯の中の1行・保存先は語と日時だけ）
@@ -268,7 +270,7 @@ test.describe("report → メインビュー", () => {
     await room.page.locator('nav[aria-label="やり取り"]').waitFor({ state: "hidden" })
   })
 
-  test("やり取りの列の上の段にやり取りが結果の印つきで並び、やり取りの行で Enter を押すとそのやり取りへ移る", async ({
+  test("やり取りの列の上の段にやり取りが結果の印つきで並び、やり取りの行で Enter を押すと、畳んだやり取りが開いてその依頼へ移る", async ({
     run,
   }) => {
     const room = await run.open({
@@ -285,6 +287,8 @@ test.describe("report → メインビュー", () => {
     const firstRow = room.page.getByRole("button", {
       name: "完了: 指示をタスクにする（架空の依頼）",
     })
+    const card = room.page.getByRole("button", { name: "全文: 指示をタスクにする（架空の依頼）" })
+    await expect(card).toHaveAttribute("aria-expanded", "false")
     await firstRow.focus()
     await room.page.keyboard.press("Enter")
     await room.page
@@ -292,13 +296,20 @@ test.describe("report → メインビュー", () => {
         hasText: "指示をタスクにする（架空の依頼）",
       })
       .waitFor()
+    await expect(card).toHaveAttribute("aria-expanded", "true")
+    await expect.poll(() => isRightUnderBar(room.page, 0)).toBe(true)
+
+    // レポートの本文は移ったあとに描かれて伸びるので、描かれるのを待ってから測る。
+    await room.page.getByRole("button", { name: "失敗: 打ち直して通す（架空の依頼）" }).click()
     await room.page
-      .locator("section", { has: room.page.getByRole("heading", { level: 2, name: "依頼" }) })
-      .getByText("指示をタスクにする（架空の依頼）")
+      .locator('[data-turn="1"] [data-report-body]')
+      .getByText("架空の本文。")
       .waitFor()
+    await nextAnimationFrame(room.page)
+    await expect.poll(() => isRightUnderBar(room.page, 1)).toBe(true)
   })
 
-  test("別のやり取りへ移って戻ると、読んでいた見出しが同じ位置にあり、初めて開くやり取りは先頭から見える", async ({
+  test("依頼を2件続けて送ると1件目が残り、完了後に2件目の依頼がバーのすぐ下にある。ほかの画面から戻ると、読んでいた見出しが同じ位置にある", async ({
     run,
   }) => {
     const room = await run.open({
@@ -308,43 +319,55 @@ test.describe("report → メインビュー", () => {
       domRoots: ["main"],
     })
 
+    await room.waitForEvent("turn-finished")
+    const textArea = room.page.locator("textarea")
+    await textArea.fill("読み位置の二つ目（架空の依頼）")
+    await textArea.press("Meta+Enter")
     await room.waitForEvent("turn-finished", 2)
     const heading = room.page.locator("h3", { hasText: "二の見出し2（架空）" }).filter({
       visible: true,
     })
     await heading.waitFor()
+    await expect(room.page.locator("h3", { hasText: "一の見出し1（架空）" })).toBeAttached()
+    await expect.poll(() => isRightUnderBar(room.page, 1)).toBe(true)
+
     await heading.evaluate((element) => {
       element.scrollIntoView({ block: "start" })
     })
     const topOf = (): Promise<number> =>
       heading.evaluate((element) => element.getBoundingClientRect().top)
-    // 転がり終えて落ち着いた位置を記録する（Scroll Anchoring で動くことがあるので値が止まるまで待つ）。
-    await expect
-      .poll(async () => {
-        const first = await topOf()
-        await room.page.waitForTimeout(100)
-        return Math.abs((await topOf()) - first)
-      })
-      .toBeLessThan(1)
     const before = await topOf()
-    // 凍らせた時計では rAF が進まないので、読み位置を測るフレームを進める。
-    await room.page.clock.runFor(50)
+    await nextAnimationFrame(room.page)
+
+    await room.page.evaluate(() => {
+      window.location.hash = "#character"
+    })
+    await heading.waitFor({ state: "hidden" })
+    await room.page.goBack()
+    await heading.waitFor()
+    await expect.poll(async () => Math.abs((await topOf()) - before)).toBeLessThanOrEqual(1)
 
     await room.page.getByRole("button", { name: "完了: 読み位置の一つ目（架空の依頼）" }).click()
-    await room.page
-      .locator("h3", { hasText: "一の見出し1（架空）" })
-      .filter({ visible: true })
-      .waitFor()
-    const firstHeadingTop = await room.page
-      .locator("h3", { hasText: "一の見出し1（架空）" })
-      .filter({ visible: true })
-      .evaluate((element) => element.getBoundingClientRect().top)
-    expect(firstHeadingTop).toBeGreaterThan(0)
-
-    await room.page.getByRole("button", { name: "完了: 読み位置の二つ目（架空の依頼）" }).click()
-    await expect.poll(async () => Math.abs((await topOf()) - before)).toBeLessThanOrEqual(2)
+    await expect.poll(() => isRightUnderBar(room.page, 0)).toBe(true)
   })
 })
+
+/** やり取りの依頼の上端が、進み具合のプログレスバーのすぐ下にあるか。 */
+function isRightUnderBar(page: Page, turnId: number): Promise<boolean> {
+  return page.evaluate((id) => {
+    const root = document.querySelector("[data-main-view]")
+    const turn = root?.querySelector(`[data-turn="${String(id)}"]`)
+    const paper = root?.closest('main[data-region="main"]')
+    if (root === null || !turn || !paper) {
+      return false
+    }
+    const barHeight = Number.parseFloat(
+      getComputedStyle(root).getPropertyValue("--turn-card-head-height"),
+    )
+    const gap = turn.getBoundingClientRect().top - (paper.getBoundingClientRect().top + barHeight)
+    return gap >= 0 && gap <= 12
+  }, turnId)
+}
 
 /** レポートの本文の中で `word` の字の左端から右端までをマウスで引いて選ぶ（利用者と同じく pointerup で終わる）。 */
 async function dragOverWord(page: Page, word: string): Promise<void> {

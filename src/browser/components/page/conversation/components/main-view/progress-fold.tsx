@@ -64,7 +64,7 @@ export function ProgressFold(props: ProgressFoldProps): ReactElement {
               return <PlanCard record={item.record} key={`plan:${String(index)}`} />
             case "say":
               return (
-                <ReadingRow item={item} key={`say:${String(index)}`}>
+                <ReadingRow turnId={turn.id} item={item} key={`say:${String(index)}`}>
                   <SayRow
                     row={item}
                     turnId={turn.id}
@@ -75,14 +75,14 @@ export function ProgressFold(props: ProgressFoldProps): ReactElement {
               )
             case "post":
               return (
-                <ReadingRow item={item} key={`post:${String(index)}`}>
+                <ReadingRow turnId={turn.id} item={item} key={`post:${String(index)}`}>
                   <PostRow turn={turn} tasks={props.tasks} row={item} presentation={presentation} />
                 </ReadingRow>
               )
             case "question":
               return (
                 <Fragment key={`question:${item.entry.toolUseId}`}>
-                  <ReadingRow item={item}>
+                  <ReadingRow turnId={turn.id} item={item}>
                     <QuestionRecord
                       entry={item.entry}
                       form={props.questionForm}
@@ -90,7 +90,7 @@ export function ProgressFold(props: ProgressFoldProps): ReactElement {
                     />
                   </ReadingRow>
                   {props.questionForm === "asked" && (
-                    <ReadingRow item={{ kind: "answer", entry: item.entry }}>
+                    <ReadingRow turnId={turn.id} item={{ kind: "answer", entry: item.entry }}>
                       <AnswerPost
                         entry={item.entry}
                         redo={item.entry.toolUseId === props.redoToolUseId}

@@ -57,13 +57,15 @@ function Probe(): ReactElement {
           />
         ))}
       </nav>
-      <div className={detailBlockClassName} ref={contentRef}>
-        <h3>見出し0</h3>
-        <p>本文0</p>
-        <h3>見出し1</h3>
-        <p>本文1</p>
-        <h3>見出し2</h3>
-        <p>本文2</p>
+      <div ref={contentRef}>
+        <div className={detailBlockClassName} data-turn="0">
+          <h3>見出し0</h3>
+          <p>本文0</p>
+          <h3>見出し1</h3>
+          <p>本文1</p>
+          <h3>見出し2</h3>
+          <p>本文2</p>
+        </div>
       </div>
     </div>
   )
@@ -222,10 +224,12 @@ function PendingProbe(): ReactElement {
   return (
     <div>
       <span data-testid="row-count">{rows.length}</span>
-      <div className={detailBlockClassName} ref={contentRef}>
-        <h3>見出し0</h3>
-        <div data-testid="later" data-reveal="pending">
-          <h3>見出し1</h3>
+      <div ref={contentRef}>
+        <div className={detailBlockClassName} data-turn="0">
+          <h3>見出し0</h3>
+          <div data-testid="later" data-reveal="pending">
+            <h3>見出し1</h3>
+          </div>
         </div>
       </div>
     </div>
@@ -264,20 +268,22 @@ function ProgressFoldProbe(): ReactElement {
         ))}
       </ul>
       <div ref={contentRef}>
-        <div className={detailBlockClassName}>
-          <h3>最終の節A</h3>
-          <h4>最終の小節</h4>
-          <h3>最終の節B</h3>
-        </div>
-        <details data-testid="progress-fold">
-          <summary>経過 1 件</summary>
-          <details data-testid="interim">
-            <summary>中間レポート: 架空のフェーズ</summary>
-            <div className={detailBlockClassName}>
-              <h3>中間の節</h3>
-            </div>
+        <div data-turn="0">
+          <div className={detailBlockClassName}>
+            <h3>最終の節A</h3>
+            <h4>最終の小節</h4>
+            <h3>最終の節B</h3>
+          </div>
+          <details data-testid="progress-fold">
+            <summary>経過 1 件</summary>
+            <details data-testid="interim">
+              <summary>中間レポート: 架空のフェーズ</summary>
+              <div className={detailBlockClassName}>
+                <h3>中間の節</h3>
+              </div>
+            </details>
           </details>
-        </details>
+        </div>
       </div>
     </div>
   )
@@ -316,11 +322,13 @@ function StoreProbe(): ReactElement {
       <nav ref={navRef}>
         <button data-testid="toggle" onClick={onToggleCollapse} />
       </nav>
-      <div className={detailBlockClassName} ref={contentRef}>
-        <h3>節0</h3>
-        <h4>小節0</h4>
-        <h3>節1</h3>
-        <h3>節2</h3>
+      <div ref={contentRef}>
+        <div className={detailBlockClassName} data-turn="0">
+          <h3>節0</h3>
+          <h4>小節0</h4>
+          <h3>節1</h3>
+          <h3>節2</h3>
+        </div>
       </div>
     </div>
   )

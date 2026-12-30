@@ -42,13 +42,21 @@ export function turnSpans(records: readonly SessionRecord[]): ReadonlyMap<number
 
 /** 引き出しの「やり取り」の行の2行目（「19:10」と「6分」を全角の空白でつなぐ）。始まりが分からなければ空。 */
 export function turnSpanLabel(span: TurnSpan, timeZone: string): string {
+  return turnSpanParts(span, timeZone).join(SPAN_SEPARATOR)
+}
+
+/** 開始の時刻と所要。分かるものだけを、この順に並べる。 */
+export function turnSpanParts(span: TurnSpan, timeZone: string): readonly string[] {
   switch (span.kind) {
     case "unknown":
-      return ""
+      return []
     case "started":
-      return clockTime(zonedDateTime(span.startedAt, timeZone))
+      return [clockTime(zonedDateTime(span.startedAt, timeZone))]
     case "spanned":
-      return `${clockTime(zonedDateTime(span.startedAt, timeZone))}${SPAN_SEPARATOR}${coarseDuration(span.endedAt - span.startedAt)}`
+      return [
+        clockTime(zonedDateTime(span.startedAt, timeZone)),
+        coarseDuration(span.endedAt - span.startedAt),
+      ]
   }
 }
 
