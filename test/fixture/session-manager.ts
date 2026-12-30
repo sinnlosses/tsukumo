@@ -98,7 +98,6 @@ function defaultSessionManagerOptions() {
     now: () => 1_000,
     firstLaunch: { selection: { by: "initial" }, chat: false, resume: { by: "new" } },
     openFile: () => Promise.resolve(true),
-    noticeView: () => Promise.resolve(true),
     readAchievementDay: () => Promise.resolve(undefined),
     batchIntervalMs: BATCH_MS,
     chatConsolidation: NO_CHAT_CONSOLIDATION,
@@ -180,7 +179,6 @@ export function createSessionManager(
     adoptUsageProposal,
     runner,
     openFile,
-    noticeView,
     ...rest
   } = options
   const manager = createSessionManagerWithoutCommands(rest)
@@ -220,7 +218,7 @@ export function createSessionManager(
       },
       chat: { forgetRememberedLine },
       usageReview: { dismissUsageProposal, adoptUsageProposal, runner },
-      host: { openFile, noticeView },
+      host: { openFile },
       reportExport: UNUSED_REPORT_EXPORT_PORTS,
       reportArchive: UNUSED_REPORT_ARCHIVE_PORTS,
       userPlainWord: UNUSED_USER_PLAIN_WORD_PORTS,

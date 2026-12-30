@@ -23,12 +23,7 @@ import type { SessionWorkplace } from "./session-workplace.ts"
 import type { StartupAssembly } from "./startup-assembly.ts"
 import type { SessionPlugins, StartupPrerequisites } from "./startup-prerequisite.ts"
 import { wireTaskIntake } from "./task-intake.ts"
-import {
-  type ServedView,
-  startViewDelivery,
-  type ViewDeliveryResult,
-  type ViewListening,
-} from "./view-delivery.ts"
+import { startViewDelivery, type ViewDeliveryResult, type ViewListening } from "./view-delivery.ts"
 import { wireWorkflowSetting } from "./workflow-setting.ts"
 
 /** 新規のセッションの最初の代。パックを覚えると、その回だけの指定（`TSUKUMO_CHARACTER`）や同梱の既定が次の起動の初期値として残る。 */
@@ -107,7 +102,6 @@ export function serveView(options: {
             startup,
             assembleSession(config, startup, workplace, plugins),
             plugins,
-            served,
           ),
         )
         return added.slot
@@ -175,7 +169,6 @@ export function addSession(
   startup: StartupAssembly,
   sessionAssembly: SessionAssembly,
   plugins: SessionPlugins,
-  view: ServedView,
 ): Promise<SessionRegistryEntry<StartedSession>> {
   return startup.sessions.add((slot) =>
     startSessionAt(slot, NEW_SESSION_LAUNCH, {
@@ -183,7 +176,6 @@ export function addSession(
       startup,
       sessionAssembly,
       plugins,
-      view,
     }),
   )
 }
@@ -197,10 +189,9 @@ export function startSessionAt(
     readonly startup: StartupAssembly
     readonly sessionAssembly: SessionAssembly
     readonly plugins: SessionPlugins
-    readonly view: ServedView
   },
 ): Promise<StartedSession> {
-  const { config, startup, sessionAssembly, plugins, view } = options
+  const { config, startup, sessionAssembly, plugins } = options
   return startSession({
     slot,
     firstLaunch,
@@ -211,7 +202,6 @@ export function startSessionAt(
     promptImageShelf: startup.promptImageShelf,
     reportImageShelf: startup.reportImageShelf,
     reportArchive: startup.reportArchive,
-    viewUrl: view.url,
     plugins,
     claimStore: startup.sessionClaimShare.join(),
     welcomeKeeper: startup.welcomeKeeper.forSlot(slot),

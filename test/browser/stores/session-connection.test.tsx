@@ -2,19 +2,15 @@
 // 日記が書き上がったとき（`diary-written`）、成果の画面のクエリが取り直し対象になる。
 // `events` は描画の手前（rAF）まで溜めて1回で store へ渡し、ページが隠れている間は表に戻るまで溜める。
 
-import { QueryClientProvider } from "@tanstack/react-query"
 import { act, cleanup, render, renderHook } from "@testing-library/react"
-import { isPlainObject } from "remeda"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
 import { TabTitle } from "../../../src/browser/components/app/tab-title.tsx"
-import { Dispatch } from "../../../src/browser/components/page/conversation/components/dispatch/dispatch.tsx"
 import { queryClient } from "../../../src/browser/lib/query-client.ts"
 import type { connectSessionSocket } from "../../../src/browser/lib/socket.ts"
 import { rpc } from "../../../src/browser/stores/rpc.ts"
 import { useSessionOverview } from "../../../src/browser/stores/session-overview.ts"
 import { useSession, useSessionConnection } from "../../../src/browser/stores/session.ts"
-import type { NoticeEvent } from "../../../src/shared/contract/host.ts"
 import { PROTOCOL_VERSION, type ServerFrame } from "../../../src/shared/frame.ts"
 import type { StampedPendingAsk } from "../../../src/shared/session-driver/pending-ask.ts"
 import type { SessionEvent } from "../../../src/shared/session/session-event.ts"
@@ -25,15 +21,11 @@ import { dateKey } from "../../fixture/date-key.ts"
 import { reportEvent } from "../../fixture/report-event.ts"
 import { requestEvent } from "../../fixture/session-event.ts"
 import { checkedSessionSlot } from "../../fixture/session-slot.ts"
-import { createTestQueryClient } from "../query-client.tsx"
 import { putSession, stateWith } from "../session-store.ts"
 
 type SessionSocketHandlers = Parameters<typeof connectSessionSocket>[1]
 
-type SentCall = { readonly procedure: string; readonly input: unknown }
-
 let handlers: SessionSocketHandlers | undefined = undefined
-let sentCalls: SentCall[] = []
 let selectedSlots: number[] = []
 
 vi.mock("../../../src/browser/lib/socket.ts", () => ({
@@ -44,10 +36,7 @@ vi.mock("../../../src/browser/lib/socket.ts", () => ({
         selectedSlots.push(slot)
       },
       commandLink: {
-        call: (path: readonly string[], input: unknown) => {
-          sentCalls.push({ procedure: path.join("."), input })
-          return Promise.resolve(undefined)
-        },
+        call: () => Promise.resolve(undefined),
       },
       close: () => {},
     }
@@ -65,7 +54,6 @@ const unsubscribers: (() => void)[] = []
 beforeEach(() => {
   queryClient.setQueryData(ACHIEVEMENT_DAY_KEY, { kind: "unknown" })
   animationFrames = new Map()
-  sentCalls = []
   selectedSlots = []
   window.sessionStorage.clear()
   pageHidden = false
@@ -141,13 +129,6 @@ function countSets(): () => number {
 
 function recordKinds(): readonly string[] {
   return useSession.getState().state.records.map((record) => record.kind)
-}
-
-/** 繋いだ接続へ送られたタブの知らせの中身（送った順）。 */
-function viewNotices(): readonly unknown[] {
-  return sentCalls.flatMap(({ procedure, input }) =>
-    procedure === "host.noticeView" && isPlainObject(input) ? [input["notice"]] : [],
-  )
 }
 
 const REQUEST = requestEvent()
@@ -431,9 +412,8 @@ describe("useSessionConnection（ページが隠れている間）", () => {
     readonly ended: string
     readonly report: SessionEvent
     readonly title: string
-    readonly notice: NoticeEvent
   }>([
-    { ended: "完了", report: reportEvent(), title: "✓ tsukumo", notice: "done" },
+    { ended: "完了", report: reportEvent(), title: "✓ tsukumo" },
     {
       ended: "止めた",
       report: reportEvent({
@@ -446,33 +426,23 @@ describe("useSessionConnection（ページが隠れている間）", () => {
         },
       }),
       title: "‖ tsukumo",
-      notice: "stopped",
     },
-  ])(
-    "隠れてから始まったターンが「$ended」で終わると、題に印が付き $notice の知らせを1回上げる",
-    ({ report, title, notice }) => {
-      document.title = "tsukumo"
-      putSession(INITIAL_SESSION_STATE)
-      render(
-        <QueryClientProvider client={createTestQueryClient()}>
-          <TabTitle />
-          <Dispatch />
-        </QueryClientProvider>,
-      )
-      const connected = connect()
+  ])("隠れてから始まったターンが「$ended」で終わると、題に印が付く", ({ report, title }) => {
+    document.title = "tsukumo"
+    putSession(INITIAL_SESSION_STATE)
+    render(<TabTitle />)
+    const connected = connect()
 
-      setPageHidden(true)
-      act(() => {
-        connected.onFrame(eventsFrame(REQUEST))
-      })
-      act(() => {
-        connected.onFrame(eventsFrame(report, COMPLETED))
-      })
+    setPageHidden(true)
+    act(() => {
+      connected.onFrame(eventsFrame(REQUEST))
+    })
+    act(() => {
+      connected.onFrame(eventsFrame(report, COMPLETED))
+    })
 
-      expect(document.title).toBe(title)
-      expect(viewNotices()).toEqual([{ kind: "raise", event: notice }])
-    },
-  )
+    expect(document.title).toBe(title)
+  })
 
   it("隠れている間に届いた多数の events は、表に戻ると今の形（まとめて1回）で畳んだ姿と等しい", () => {
     putSession(INITIAL_SESSION_STATE)

@@ -114,7 +114,7 @@ export async function run(config: Config, launch: Launch): Promise<number> {
   }
   predecessor?.reportListening()
   if (launch.kind === "development") {
-    await addSession(config, startup, sessionAssembly, prerequisites.plugins, view)
+    await addSession(config, startup, sessionAssembly, prerequisites.plugins)
   }
 
   await registerExitAndOpenView({
@@ -128,7 +128,7 @@ export async function run(config: Config, launch: Launch): Promise<number> {
     opensView: launch.kind === "development" && config.openView,
   })
   if (launch.kind === "resident") {
-    await restoreResidentSessions({ config, startup, plugins: prerequisites.plugins, view })
+    await restoreResidentSessions({ config, startup, plugins: prerequisites.plugins })
   }
   return 0
 }

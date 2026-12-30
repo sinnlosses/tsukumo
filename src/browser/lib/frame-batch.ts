@@ -3,7 +3,7 @@
 import type { ServerFrame } from "../../shared/frame.ts"
 import type { SessionEvent, StampedEvent } from "../../shared/session/session-event.ts"
 
-/** 隠れていてもすぐ渡すイベント。ターンの始まり・続き・終わりと答え待ちの変化で、タブの題の印と知らせはこの境目の前後で決まる。 */
+/** 隠れていてもすぐ渡すイベント。ターンの始まり・続き・終わりと答え待ちの変化で、タブの題の印はこの境目の前後で決まる。 */
 const DELIVERED_WHILE_HIDDEN_EVENT_KINDS: ReadonlySet<SessionEvent["kind"]> = new Set([
   "request",
   "turn-started",

@@ -82,8 +82,6 @@ export type SessionStartOptions = {
   /** `image` の部品の画像の格納先。ビューの配信が引く格納先と同じ1つを渡す。 */
   readonly reportImageShelf: ReportImageShelf
   readonly reportArchive: ReportArchiveStore
-  /** ホストに見せるビューの URL（`showView` に渡すのと同じ値）。タブの知らせの送り先。 */
-  readonly viewUrl: string
   readonly plugins: SessionPlugins
   /** このセッション1件ぶんの占有の書き置き（`SessionClaimShare` の `join`）。 */
   readonly claimStore: SessionClaimStore
@@ -164,7 +162,7 @@ export async function startSession(options: SessionStartOptions): Promise<Starte
     },
   })
   const chat = wireChat(context, workplace, character)
-  const host = wireHost(workplace, createHost(readConfig(workplace.inheritedEnv)), options.viewUrl)
+  const host = wireHost(workplace, createHost(readConfig(workplace.inheritedEnv)))
   const characterPack = wireCharacterPack(context, workplace, character, diagnosticLog)
 
   const project = await archiveProject
