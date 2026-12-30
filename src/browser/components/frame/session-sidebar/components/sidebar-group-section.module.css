@@ -45,6 +45,16 @@
   gap: var(--session-sidebar-row-gap);
   align-items: center;
 }
+/* 触れる端末では、Astryx のボタンの見えない押す範囲が 44px まで広がる。
+   32px のボタンは左右に 6px ずつ広がるので、間を 12px より広く空けて隣の範囲と重ねない。 */
+@media (max-width: 760px) and (pointer: coarse) {
+  .group-head {
+    --size-element-sm: 32px;
+  }
+  .group-tools {
+    gap: var(--inline-group);
+  }
+}
 
 .group-rows {
   display: flex;

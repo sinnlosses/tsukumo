@@ -11,8 +11,9 @@ export const WATCHED_REGIONS = ["session-sidebar"] as const satisfies readonly E
 //       そこで始めたセッションの行がリポジトリの群に加わって選ばれ、⋯ から作業ツリーを削除すると、行と作業ツリーが消える）
 //       と、開いていないプロジェクトを加えてセッションを始める（「＋ プロジェクト」でパスを入れると群が増え、
 //       フォーカスの移った「始める」で、その本体のセッションの行が加わって選ばれる）
-// 場面: 1件目 `turn-interrupted`。cwd を一時のリポジトリにする。期待値は撮らず、行の並びと選ばれた行、作業ツリーの有無で判定する
-// 残す理由: 往復（本物の `git worktree` での作成と削除、プロジェクトの保存、作ったあとのセッションの追加、削除の前のセッションの終了）
+//       と、触れる画面の見出しの「＋」（図柄の中心を押すと、隣のボタンでなくセッションを追加するメニューが開く）
+// 場面: 1件目 `turn-interrupted`。cwd を一時のリポジトリにする。期待値は撮らず、行の並びと選ばれた行、作業ツリーの有無、開いたメニューで判定する
+// 残す理由: 往復（本物の `git worktree` での作成と削除、プロジェクトの保存、作ったあとのセッションの追加、削除の前のセッションの終了）・実寸（見えない押す範囲の重なり）
 
 test("作業ツリーを作ってセッションを始め、その作業ツリーを削除すると行が消える", async ({
   run,
@@ -78,6 +79,48 @@ test("作業ツリーを作ってセッションを始め、その作業ツリ�
   } finally {
     rmSync(worktree, { recursive: true, force: true })
   }
+})
+
+// Astryx は広がった範囲へのタップを指の下の図柄へ回すので、タップの結果だけでは重なりを検出できない。当たり先も見る。
+test("触れる画面で見出しの「＋」の中心を押すと、セッションを追加するメニューが開く", async ({
+  run,
+}) => {
+  const room = await run.open({
+    scenario: "session-sidebar-group-touch",
+    scene: "turn-interrupted",
+    showsSessionSidebar: true,
+    viewport: "phone",
+    touch: true,
+    domRoots: [],
+  })
+  const { page } = room
+  await initGitRepository(room.cwd)
+  await git(room.cwd, "commit", "--quiet", "--allow-empty", "-m", "init")
+
+  await page.getByRole("button", { name: /^セッションの一覧を開く/u }).click()
+  const add = page.getByRole("button", { name: `${basename(room.cwd)}にセッションを追加` })
+  // cwd はセッションを始めたあとで git にしたので、プロジェクトの群は30秒おきの読み直しで出る。
+  await room.revealAfterResponse(add, {
+    response: "worktree/list",
+    baseline: { kind: "after-act", act: () => page.clock.runFor(30_000) },
+  })
+  const box = await add.boundingBox()
+  expect(box).not.toBeNull()
+  const center = {
+    x: (box?.x ?? 0) + (box?.width ?? 0) / 2,
+    y: (box?.y ?? 0) + (box?.height ?? 0) / 2,
+  }
+  expect(
+    await add.evaluate(
+      (element, point) => element.contains(document.elementFromPoint(point.x, point.y)),
+      center,
+    ),
+  ).toBe(true)
+  await page.touchscreen.tap(center.x, center.y)
+
+  // 狭い画面のメニューは下の板で出て、行は menuitem でなく button。
+  const menu = page.getByRole("dialog", { name: `${basename(room.cwd)}にセッションを追加` })
+  await expect(menu.getByRole("button", { name: /^本体/u })).toBeVisible()
 })
 
 test("開いていないプロジェクトを加えると、本体でセッションを始められる", async ({ run }) => {
