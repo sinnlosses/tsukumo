@@ -14,9 +14,18 @@ const DATE = [
   `${DAY}日`,
 ].join("|")
 const TIME = `(?:午前|午後)?(?:${HOUR}:${MINUTE}(?::${MINUTE})?|${HOUR}時(?:${MINUTE}分|半|台)?)`
-const WEEKDAY = String.raw`\([月火水木金土日](?:曜日?)?\)`
+const DAY_OF_WEEK = "[月火水木金土日](?:曜日?)?"
+const WEEKDAY = String.raw`\(${DAY_OF_WEEK}\)`
 const MOMENT = `(?:(?:${DATE})(?:${WEEKDAY})?(?:T?${TIME})?|${TIME})`
 const TO = "[〜~–-]"
+
+// 単位の無い4桁は、量の数字（`1000`・`4096`）を時間と読まないように年の幅を限る
+const CALENDAR_YEAR = String.raw`(?:19|20)\d{2}`
+const QUARTER = `(?:${CALENDAR_YEAR}(?:年度?)?)?(?:Q[1-4]|[1-4]Q|第[1-4]四半期)`
+// 範囲の前後は同じ種類だけを受ける
+const PERIOD = [`${CALENDAR_YEAR}(?:年度)?`, `(?:${DAY_OF_WEEK}|${WEEKDAY})`, QUARTER]
+  .map((period) => `${period}(?:${TO}(?:${period})?)?`)
+  .join("|")
 
 const TIME_LABEL = new RegExp(
   `^(?:${[
@@ -25,11 +34,12 @@ const TIME_LABEL = new RegExp(
     // 前の単位を省いた範囲（`12月1〜7日`・`9〜10時`）
     `(?:${YEAR}年)?${MONTH}月${DAY}${TO}${DAY}日`,
     `(?:午前|午後)?${HOUR}${TO}${HOUR}時`,
+    PERIOD,
   ].join("|")})$`,
   "u",
 )
 
-/** 項目名が全部、日付か時刻（`YYYY-MM-DD`・`12/22`・`12月22日(火)`・`午前9時`・`9:00`）か、その範囲（`12/1〜12/7`）として読めるか。 */
+/** 項目名が全部、日付か時刻（`YYYY-MM-DD`・`12/22`・`12月22日(火)`・`午前9時`・`9:00`）・西暦（`2025年度`）・曜日（`月曜`）・四半期（`2026年Q1`）か、その範囲（`12/1〜12/7`）として読めるか。 */
 export function areTimeLabels(labels: readonly string[]): boolean {
   return (
     labels.length > 0 &&

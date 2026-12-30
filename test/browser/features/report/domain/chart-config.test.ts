@@ -312,6 +312,10 @@ describe("chartConfigOf", () => {
     const dates = chartConfigOf(chartOf("bar", one, false, ["12/22", "12/23"]))
 
     expect(dates).toHaveProperty("tsukumo", { height: 280 })
+
+    const weekdays = chartConfigOf(chartOf("bar", one, false, ["月", "火"]))
+
+    expect(weekdays).toHaveProperty("tsukumo", { height: 280 })
   })
 
   it("系列が2つの縦棒は高さを変えず、棒が使う割合を広げる", () => {
