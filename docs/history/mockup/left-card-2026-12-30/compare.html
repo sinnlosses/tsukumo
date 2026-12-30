@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>左の列のカードと、すべてのセッションの見本</title>
+<style>
+:root { color-scheme: dark; --ink: #eceaf2; --soft: #b5b1c2; --line: #45424f; --ground: #17151d; --panel: #211f29; --accent: #f2b0a0; }
+* { box-sizing: border-box; }
+body { margin: 0; padding: 28px clamp(16px, 3vw, 48px) 60px; background: var(--ground); color: var(--ink); font: 15px/1.7 system-ui, sans-serif; }
+h1 { margin: 0 0 4px; font-size: 24px; } h2 { margin: 40px 0 6px; font-size: 19px; } p { max-width: 76ch; margin: 0 0 12px; color: var(--soft); } a { color: var(--accent); }
+.row { display: grid; grid-template-columns: repeat(auto-fit, minmax(270px, 1fr)); gap: 24px; }
+figure { margin: 0; } figcaption { min-height: 11.6em; margin-bottom: 8px; color: var(--soft); font-size: 14px; } figcaption b { display: block; color: var(--ink); font-size: 16px; }
+.row iframe { display: block; width: 268px; height: 430px; border: 1px solid var(--line); border-radius: 10px; }
+form { display: flex; flex-wrap: wrap; gap: 10px 14px; margin: 12px 0; }
+fieldset { display: flex; flex-wrap: wrap; gap: 4px; margin: 0; padding: 6px 10px 8px; border: 1px solid var(--line); border-radius: 10px; } fieldset:disabled { opacity: 0.45; }
+legend { padding: 0 4px; color: var(--soft); font-size: 13px; }
+label { padding: 3px 11px; border-radius: 999px; cursor: pointer; } label:has(:checked) { background: var(--accent); color: #1c1a22; font-weight: 600; } label:has(:focus-visible) { outline: 2px solid var(--ink); outline-offset: 1px; }
+input { position: absolute; opacity: 0; }
+#reset { align-self: center; padding: 6px 14px; border: 1px solid var(--line); border-radius: 999px; background: var(--panel); color: var(--ink); font: inherit; cursor: pointer; }
+#stage { position: relative; overflow: hidden; border: 1px solid var(--line); border-radius: 12px; background: #000; }
+#stage iframe { position: absolute; top: 0; left: 0; border: 0; transform-origin: 0 0; }
+.scroll { overflow-x: auto; } table { border-collapse: collapse; } th, td { padding: 8px 20px 8px 0; border-bottom: 1px solid var(--line); text-align: start; vertical-align: top; } th { color: var(--soft); font-weight: 500; white-space: nowrap; }
+li { max-width: 76ch; color: var(--soft); }
+</style>
+</head>
+<body>
+<h1>左の列のカードと、すべてのセッションの見本</h1>
+<p>架空のセッション31件とやり取り12件を、今の形と3つの案で並べた。ボタンは実際に押せる。決めるのは「カードの形」と「すべてのセッションの見せ方」の2つで、どの組み合わせでも成り立つ。</p>
+
+<h2>決まった形（2026-12-30）</h2>
+<ul>
+<li>カードは「題を頭に」、すべてのセッションは「大きな画面」で開く。</li>
+<li>帯の短縮ID（FA）は、左のカードが見える幅では廃止し、その役目をカードの題へ統合する。短縮IDを押すと出ていた題・期間・要約・残り・最後のひとことは、一覧で選んだ行の下と、大きな画面の右上に同じ形で出す。</li>
+<li>左のカードが見えない狭い画面では、帯の短縮IDを入口として残す。⌘J はどの画面でも使える。</li>
+</ul>
+
+<h2>カードの形</h2>
+<div class="row">
+<figure><figcaption><b>題を頭に</b>カードは今のセッションだけを出す。頭の題を押すと、広い一覧が右に開く。題は1行で読め、探す欄とほかの作業ツリーも同じ面にある。セッションの一覧は、押すまで見えない。</figcaption><iframe title="題を頭に" src="scene.html?bare=1&design=title"></iframe></figure>
+<figure><figcaption><b>1本の木</b>タブを廃止し、セッションの下にやり取りを開く。過去のセッションも山形で開ける。切り替えの往復は無くなる。カードの高さが足りず、今のセッションが場所の大半を使う。</figcaption><iframe title="1本の木" src="scene.html?bare=1&design=tree"></iframe></figure>
+<figure><figcaption><b>タブを残す</b>題を折り返し、探すボタンを頭に置き、選んだ側を切り替えたあとも保つ。変更は最も小さい。往復は残り、件数はボタンと並ばないので廃止する。</figcaption><iframe title="タブを残す" src="scene.html?bare=1&design=tabs"></iframe></figure>
+<figure><figcaption><b>今の形</b>題は1行で切れ、10字までしか見えない。「ほかの作業ツリー・探す」は、セッション側の末尾にある。</figcaption><iframe title="今の形" src="scene.html?bare=1&design=now"></iframe></figure>
+</div>
+
+<h2>画面全体で動かす</h2>
+<p>虫眼鏡・「ほかの n 件」・⌘J のどれからも、すべてのセッションが開く。今の形と狭い画面では、帯の短縮ID（FA）からも開く。</p>
+<form id="controls">
+<fieldset><legend>カードの形</legend><label><input type="radio" name="design" value="title" checked>題を頭に</label><label><input type="radio" name="design" value="tree">1本の木</label><label><input type="radio" name="design" value="tabs">タブを残す</label><label><input type="radio" name="design" value="now">今の形</label></fieldset>
+<fieldset class="option"><legend>すべてのセッション</legend><label><input type="radio" name="wide" value="sheet" checked>大きな画面</label><label><input type="radio" name="wide" value="grow">カードが右へ伸びる</label></fieldset>
+<fieldset><legend>やり取り</legend><label><input type="radio" name="turns" value="12" checked>12件</label><label><input type="radio" name="turns" value="3">3件</label><label><input type="radio" name="turns" value="0">0件</label></fieldset>
+<fieldset><legend>セッション</legend><label><input type="radio" name="sessions" value="20" checked>31件</label><label><input type="radio" name="sessions" value="1">1件</label></fieldset>
+<fieldset><legend>左の列の幅</legend><label><input type="radio" name="col" value="258" checked>258</label><label><input type="radio" name="col" value="200">200</label><label><input type="radio" name="col" value="400">400</label></fieldset>
+<fieldset><legend>作業</legend><label><input type="radio" name="busy" value="0" checked>終わった</label><label><input type="radio" name="busy" value="1">進行中</label></fieldset>
+<fieldset><legend>画面の幅</legend><label><input type="radio" name="view" value="1440" checked>1440</label><label><input type="radio" name="view" value="1920">1920</label><label><input type="radio" name="view" value="390">390</label></fieldset>
+<button type="button" id="reset">最初の状態に戻す</button>
+</form>
+<div id="stage"><iframe title="画面全体の見本"></iframe></div>
+
+<h2>すべてのセッションの見せ方</h2>
+<ul>
+<li><b>大きな画面</b>: 今の切り替え画面（⌘J）を広げて置き換える。画面の数は増えない。左に一覧、右に選んだセッションのやり取りと結論が並ぶ。開いているあいだ、後ろの会話は隠れる。</li>
+<li><b>カードが右へ伸びる</b>: カードと同じ位置から広がり、立ち絵と会話の一部が見えたまま残る。1440×900 で見える行は、大きな画面より少ない。</li>
+<li>どちらも、日付・作業ツリー・タスクの3つの軸で並べ替えられる。今の上限の20件を廃止し、記録がある分をすべて出す。Claude Code が会話の記録を消したセッションは、保存した最終レポートだけを読める。</li>
+</ul>
+
+<h2>計測</h2>
+<p>1440×900・左の列 258px・やり取り12件・セッション31件の状態で、見本を実際に押して数えた。スクロールは、押す行が見えていなかった回数。</p>
+<div class="scroll"><table>
+<thead><tr><th>項目</th><th>題を頭に</th><th>1本の木</th><th>タブを残す</th><th>今の形</th></tr></thead>
+<tbody>
+<tr><td>題（23字）のうち見える字数</td><td>23字</td><td>23字</td><td>23字</td><td>10字</td></tr>
+<tr><td>一度に見えるやり取り</td><td>8件</td><td>3件</td><td>9件</td><td>8件</td></tr>
+<tr><td>一度に見えるセッション（1440×900）</td><td>9件（題を押した一覧）</td><td>1件</td><td>4件</td><td>7件（題は途中で切れる）</td></tr>
+<tr><td>一度に見えるセッション（1920×1080）</td><td>9件（題を押した一覧）</td><td>3件</td><td>5件</td><td>9件（題は途中で切れる）</td></tr>
+<tr><td>前のやり取りへ移る</td><td>1クリック</td><td>1クリック</td><td>1クリック</td><td>1クリック</td></tr>
+<tr><td>昨日のセッションの中身を確かめて戻る</td><td>3クリック</td><td>2クリック＋スクロール1</td><td>3クリック＋スクロール1</td><td>3クリック</td></tr>
+<tr><td>ほかの作業ツリーのセッションを探して開く</td><td>3クリック＋スクロール2</td><td>3クリック</td><td>3クリック</td><td>4クリック＋スクロール1</td></tr>
+<tr><td>先週の作業を探す</td><td>3クリック＋スクロール2</td><td>2クリック＋スクロール1</td><td>2クリック＋スクロール1</td><td>20件の上限で出ない</td></tr>
+</tbody></table></div>
+<p>「題を頭に」は、題を押すと探す欄にそのまま字を打てる。打って探せば、下の2つの操作のスクロールは無くなる。</p>
+
+<h2>今の使いにくさ（重い順）</h2>
+<div class="scroll"><table>
+<thead><tr><th>重さ</th><th>困ること</th><th>原因</th></tr></thead>
+<tbody>
+<tr><td>高</td><td>題が10字で切れ、同じ書き出しのセッションを見分けられない</td><td>題の幅が 136〜138px。題は24字まで付けられる</td></tr>
+<tr><td>高</td><td>続けて別のセッションを見るたびに、タブを押し直す</td><td>切り替えと読み直しで、必ず「やり取り」側へ戻る（<code>stores/outline-side.ts</code>）</td></tr>
+<tr><td>高</td><td>先週の作業が一覧に出ない</td><td>全作業ツリーで新しい順に20件まで（<code>MAX_SESSION_CHOICES</code>）</td></tr>
+<tr><td>中</td><td>探す操作の場所が分からない</td><td>入口がセッション側の一覧の末尾。帯の短縮IDからも開くが、2文字の字からは読み取れない</td></tr>
+<tr><td>中</td><td><code>/retrospect</code> や「（題なし）」が並び、何の作業か分からない</td><td>SDK の題をそのまま出す。タスクの番号も作業ツリー名も行に無い</td></tr>
+<tr><td>中</td><td>過去のセッションで何を頼んだかは、切り替えるまで読めない</td><td>詳細に出るのは要約・残り・最後のひとことだけ</td></tr>
+<tr><td>低</td><td>ピンの行だけ、押す場所が2つ並んで狭い</td><td>戻るボタンが題の幅を 26px 使う</td></tr>
+</tbody></table></div>
+
+<h2>ほかのアプリの形</h2>
+<p>公式の文書で確認できた範囲（2026-12-30）。題が長いときの扱いは、どの文書にも書かれていなかった。</p>
+<div class="scroll"><table>
+<thead><tr><th>アプリ</th><th>形</th><th>取り入れた点</th></tr></thead>
+<tbody>
+<tr><td><a href="https://zed.dev/docs/ai/parallel-agents">Zed</a></td><td>脇の一覧はプロジェクトごと。時計のボタンと cmd-g で、全プロジェクトの履歴が開く</td><td>短い一覧から、すべての履歴へ広げる二段の形</td></tr>
+<tr><td><a href="https://support.claude.com/en/articles/8230524-delete-or-rename-a-conversation">Claude</a></td><td>脇に最近の会話、別のページに全部の会話</td><td>同じ二段の形</td></tr>
+<tr><td><a href="https://help.openai.com/en/articles/10056348-finding-your-chats-projects-and-files-in-chatgpt">ChatGPT</a></td><td>脇の「Search」と Cmd+K で開き、題と本文の両方から探す</td><td>探す入口を常に見える位置に置く。本文から探す形は、会話の全文を読むので取り入れない</td></tr>
+<tr><td><a href="https://code.visualstudio.com/docs/copilot/chat/chat-sessions">VS Code</a></td><td>チャットの面では時間ごと、専用の窓では作業場所ごとにまとめる</td><td>並べる軸を選べる形</td></tr>
+</tbody></table></div>
+
+<h2>どの案でも変えること</h2>
+<ul>
+<li>題は折り返し、時刻・タスクの番号・作業ツリー名は2段目に置く。同じ題が2件あるときだけ短縮IDを添える。</li>
+<li>コマンドだけの題と題なしは、タスクの題・最後のレポートの結論・最初の依頼の順に、あるものへ置き換える。</li>
+<li>「見る」と「切り替える」は別の操作のまま。作業の進行中も見ることはでき、切り替えるボタンだけが押せなくなる。</li>
+</ul>
+
+<h2>前の決定から変わる点</h2>
+<ul>
+<li>題を頭に・1本の木: 2つのタブの切り替えを廃止する（ADR 0086 の利用者の決定）。</li>
+<li>1本の木: 2026-11-24 の見本の案Cに近い。当時の弱み（題が9〜10字で切れる）は折り返しで解いた。代わりに、見えるセッションの数が減る。</li>
+<li>タブを残す: 選んだ側を覚えない決定（ADR 0086 論点 2）を変える。</li>
+<li>すべてのセッション: 20件の上限と、過去の依頼をブラウザへ渡さない決まりを変える。渡すのは、開いた1件の、依頼の1行目と結論の1文だけ。一覧を作るときに会話の記録は読まない。</li>
+</ul>
+
+<h2>使う部品</h2>
+<p>一覧の面は <code>Popover</code>、大きな画面は <code>Dialog</code>、軸の切り替えは <code>SegmentedControl</code>、探す欄は今の <code>SearchField</code> を使う。木の案は Astryx の <code>TreeList</code> を土台にできるか、実装の前に行の折り返しとピンのボタンで確認が要る。</p>
+
+<script>
+const form = document.getElementById("controls"), stage = document.getElementById("stage"), frame = stage.firstElementChild
+const value = (n) => form.elements[n].value
+const state = () => ({ design: value("design"), wide: value("wide"), turns: Number(value("turns")), sessions: Number(value("sessions")), col: Number(value("col")), busy: value("busy") === "1" })
+const height = { 1920: 1080, 1440: 900, 390: 844 }
+function fit() {
+  const w = Number(value("view")), h = height[w], scale = Math.min(1, document.querySelector("h1").clientWidth / w)
+  Object.assign(frame.style, { width: `${w}px`, height: `${h}px`, transform: `scale(${scale})` })
+  stage.style.width = `${w * scale}px`; stage.style.height = `${h * scale}px`
+}
+const send = (reset) => frame.contentWindow.postMessage({ to: "left-card", state: state(), reset }, "*")
+function sync() { for (const f of form.querySelectorAll(".option")) f.disabled = value("design") === "now" }
+form.onchange = (e) => { sync(); if (e.target.name === "view") fit(); send(["design", "turns", "sessions"].includes(e.target.name)) }
+document.getElementById("reset").onclick = () => send(true)
+addEventListener("resize", fit)
+sync(); fit()
+frame.onload = () => send(true)
+frame.src = "scene.html?design=title"
+</script>
+</body>
+</html>
