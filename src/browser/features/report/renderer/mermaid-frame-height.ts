@@ -1,8 +1,8 @@
 // mermaid の図を描き終わるまで枠に持たせる高さ（px）を、ソースから見積もる。
-// 縦に流れる flowchart は段数、sequenceDiagram はメッセージの数と折り返した行数から寄せ、ほかは行数の目安に落とす。
-// 係数は実測。flowchart は mermaid 11.15.0 の既定の配置（1段 98px）、sequenceDiagram は mermaid 13.0.0 に `SEQUENCE_SPACING` を渡した配置（1行のメッセージ 50px、折り返し1行 20px）。
+// flowchart は段の並び（縦なら段数、横なら同じ段のノード数）、sequenceDiagram はメッセージの数と折り返した行数から寄せ、ほかは行数の目安に落とす。
+// 係数は実測。縦の flowchart は mermaid 11.15.0 の既定の配置（1段 98px）、横の flowchart と sequenceDiagram は mermaid 13.0.0（sequenceDiagram は `SEQUENCE_SPACING` を渡した配置で、1行のメッセージ 50px、折り返し1行 20px）。
 
-import { sumBy, unique } from "remeda"
+import { countBy, sumBy, unique } from "remeda"
 
 import { wrapped } from "../domain/graph-fold-text.ts"
 import { SEQUENCE_SPACING } from "./mermaid-theme.ts"
@@ -17,6 +17,13 @@ const FALLBACK_EXTRA_PX = 18
 
 const RANK_PX = 98
 const RANK_BASE_PX = -34
+/** 横の flowchart の、同じ段のノード1個あたりの高さと固定分。`<pre>` に差したあとの高さで測った。 */
+const COLUMN_PX = 100
+const COLUMN_BASE_PX = -34
+/** ひし形は高いが、図が枠の幅に縮むので、1個あたりの高さは低くなる。 */
+const DECISION_COLUMN_PX = 60
+const DECISION_BASE_PX = 28
+const DECISION_MIN_PX = 148
 /** `<pre>` に差したあとの高さで測ったので、`FRAME_EXTRA_PX` は足さない。 */
 const SEQUENCE_BASE_PX = 89
 const SEQUENCE_MESSAGE_PX = 50
@@ -33,6 +40,8 @@ const SEQUENCE_MESSAGE =
   /^\s*([^%]*?)\s*(?:<<)?(?:-->>|->>|--x|-x|--\)|-\))\s*[+-]?\s*([^:]*?)\s*:\s*(.*)$/
 const LINE_BREAK = /<br\s*\/?>/i
 const NODE_ID = /^\s*([\w-]+)/
+/** `{{` は六角形なので除く。 */
+const DECISION_NODE = /^\s*[\w-]+\{(?!\{)/
 
 export function mermaidFrameHeight(code: string): number {
   const lines = code.split("\n")
@@ -44,10 +53,12 @@ export function mermaidFrameHeight(code: string): number {
     }
   }
   const flow = FLOW_HEAD.exec(head)
-  if (flow !== null && !["LR", "RL"].includes(flow[1] ?? "")) {
-    const ranks = flowRanks(lines.slice(1))
-    if (ranks > 0) {
-      return RANK_PX * ranks + RANK_BASE_PX + FRAME_EXTRA_PX
+  if (flow !== null) {
+    const { ranks, decides } = flowShape(lines.slice(1))
+    if (ranks.length > 0) {
+      return ["LR", "RL"].includes(flow[1] ?? "")
+        ? horizontalFlowHeight(Math.max(...Object.values(countBy(ranks, String))), decides)
+        : RANK_PX * Math.max(...ranks) + RANK_BASE_PX + FRAME_EXTRA_PX
     }
   }
   return lines.length * FALLBACK_LINE_PX + FALLBACK_EXTRA_PX
@@ -95,20 +106,28 @@ function messageHeight({ text, distance }: SequenceMessage): number {
   return SEQUENCE_MESSAGE_PX + SEQUENCE_WRAPPED_LINE_PX * (lineCount - 1)
 }
 
-/** エッジの並びから、いちばん長い道のノード数を数える（輪があれば辿りきった所で止める）。 */
-function flowRanks(lines: readonly string[]): number {
+/** 横の flowchart の高さ。`columns` は同じ段に並ぶノードの最大数。 */
+function horizontalFlowHeight(columns: number, decides: boolean): number {
+  return decides
+    ? Math.max(DECISION_MIN_PX, DECISION_COLUMN_PX * columns + DECISION_BASE_PX)
+    : COLUMN_PX * columns + COLUMN_BASE_PX
+}
+
+/** `ranks` はエッジの端のノードごとの段（1起点）。 */
+type FlowShape = { readonly ranks: readonly number[]; readonly decides: boolean }
+
+function flowShape(lines: readonly string[]): FlowShape {
   const next = new Map<string, Set<string>>()
+  let decides = false
   for (const line of lines) {
     if (FLOW_SKIPPED.test(line)) {
       continue
     }
-    const ids = line
-      .split(FLOW_ARROW)
+    const parts = line.split(FLOW_ARROW)
+    decides ||= parts.some((part) => DECISION_NODE.test(part))
+    const ids = parts
       .map((part) => NODE_ID.exec(part)?.[1])
       .filter((id): id is string => id !== undefined)
-    if (ids.length < 2) {
-      continue
-    }
     for (const [index, from] of ids.entries()) {
       const to = ids[index + 1]
       if (to !== undefined) {
@@ -116,17 +135,40 @@ function flowRanks(lines: readonly string[]): number {
       }
     }
   }
-  const memo = new Map<string, number>()
-  const longest = (id: string, visiting: ReadonlySet<string>): number => {
-    const cached = memo.get(id)
-    if (cached !== undefined) {
-      return cached
+  return { ranks: nodeRanks(next), decides }
+}
+
+/** 段は始点からのいちばん長い道で決める。輪の戻り道のエッジは数えない。 */
+function nodeRanks(next: ReadonlyMap<string, ReadonlySet<string>>): readonly number[] {
+  const visited = new Set<string>()
+  const open = new Set<string>()
+  const finished: string[] = []
+  const forward = new Map<string, readonly string[]>()
+  const visit = (id: string): void => {
+    visited.add(id)
+    open.add(id)
+    const following = [...(next.get(id) ?? [])].filter((to) => !open.has(to))
+    forward.set(id, following)
+    for (const to of following) {
+      if (!visited.has(to)) {
+        visit(to)
+      }
     }
-    const following = [...(next.get(id) ?? [])].filter((to) => !visiting.has(to))
-    const length =
-      1 + Math.max(0, ...following.map((to) => longest(to, new Set([...visiting, id]))))
-    memo.set(id, length)
-    return length
+    open.delete(id)
+    finished.push(id)
   }
-  return Math.max(0, ...[...next.keys()].map((id) => longest(id, new Set())))
+  for (const id of next.keys()) {
+    if (!visited.has(id)) {
+      visit(id)
+    }
+  }
+  const ranks = new Map<string, number>()
+  for (const id of finished.toReversed()) {
+    const rank = ranks.get(id) ?? 1
+    ranks.set(id, rank)
+    for (const to of forward.get(id) ?? []) {
+      ranks.set(to, Math.max(ranks.get(to) ?? 1, rank + 1))
+    }
+  }
+  return [...ranks.values()]
 }

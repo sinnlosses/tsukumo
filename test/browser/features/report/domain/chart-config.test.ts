@@ -230,6 +230,7 @@ describe("chartConfigOf", () => {
           ],
         },
         options: shareOptions,
+        tsukumo: { height: 149 },
       },
     ],
     [
@@ -247,6 +248,7 @@ describe("chartConfigOf", () => {
           ],
         },
         options: shareOptions,
+        tsukumo: { height: 86 },
       },
     ],
     [
@@ -264,6 +266,7 @@ describe("chartConfigOf", () => {
           ],
         },
         options: shareOptions,
+        tsukumo: { height: 86 },
       },
     ],
   ] as const)("%s", (_, chartKind, series, horizontal, config) => {
@@ -472,7 +475,7 @@ describe("chartConfigOf", () => {
     expect(chartConfigOf({ ...block, estimated: [] })).toEqual(chartConfigOf(block))
   })
 
-  it.each(["share", "line", "pie", "slope"] as const)("%s には高さを添えない", (chartKind) => {
+  it.each(["line", "pie", "slope"] as const)("%s には高さを添えない", (chartKind) => {
     expect(chartConfigOf(chartOf(chartKind, pair, true))).not.toHaveProperty("tsukumo")
   })
 

@@ -5,6 +5,11 @@ import { round, sumBy } from "remeda"
 import type { ReportChartTone } from "../../../../shared/report/report-block-diagram.ts"
 import type { LeafComponent } from "../../../../shared/report/report-block.ts"
 import { niceStep, roundedTick } from "../../../../shared/utils/nice-step.ts"
+import {
+  SHARE_BAR_THICKNESS,
+  SHARE_ROW_BAR_THICKNESS,
+  shareHeightOf,
+} from "./chart-share-height.ts"
 import { areTimeLabels } from "./chart-time-label.ts"
 
 /** `tsukumo` は入れ物の高さと、縦棒の字が収まらない幅で横棒に替えるときの設定。どちらも Chart.js には渡さない。 */
@@ -127,9 +132,6 @@ const INTEGER_AXIS = { ticks: { precision: 0 } } as const satisfies IntegerAxis
 
 const ARROW_BAR_THICKNESS = 4
 const SPAN_BAR_THICKNESS = 12
-export const SHARE_BAR_THICKNESS = 36
-/** 行が2つ以上の share の、1行の棒の太さ。下辺に付く注記の輪が、中央の割合の字に掛からない太さにする。 */
-export const SHARE_ROW_BAR_THICKNESS = 28
 const VERTICAL_BAR_HEIGHT = 280
 const VERTICAL_BAR_MAX_THICKNESS = 40
 /** 横棒の、目盛りの数字と図の内側の余白の分の高さ。 */
@@ -191,6 +193,7 @@ export function chartConfigOf(
           ...marksPluginsOf(block).plugins,
         },
       },
+      tsukumo: { height: shareHeightOf(block.series.length) },
     }
   }
   if (block.chartKind === "arrow" || block.chartKind === "slope" || block.chartKind === "span") {

@@ -1,7 +1,11 @@
 // 割合の横棒（share）の余白と図の高さを決め、字を描く。
 // 1行なら部分の名前と割合を棒の中か下に、2行以上なら行の名前を棒の上・割合を棒の中・部分の名前を図の下の凡例に書く。
 
-import { SHARE_BAR_THICKNESS, SHARE_ROW_BAR_THICKNESS } from "../domain/chart-config.ts"
+import {
+  SHARE_BAR_MARGIN,
+  SHARE_BAR_THICKNESS,
+  SHARE_ROW_BAR_THICKNESS,
+} from "../domain/chart-share-height.ts"
 import { isShareRows } from "./chart-direct-label-option.ts"
 import {
   fitsInSharePart,
@@ -24,7 +28,6 @@ import { resolveColor } from "./theme-color.ts"
 
 const LEGEND_ROW_HEIGHT = 18
 const LEGEND_GAP = 8
-const BAR_MARGIN = 12
 
 export function sharePadding(chart: ChartInstance): Padding {
   if (isShareRows(chart)) {
@@ -47,7 +50,7 @@ export function fitShareHeight(chart: ChartInstance, { top, bottom }: Padding): 
   }
   const bars = isShareRows(chart)
     ? chart.data.labels.length * rowLayoutOf(chart).band
-    : BAR_MARGIN * 2 + SHARE_BAR_THICKNESS
+    : SHARE_BAR_MARGIN * 2 + SHARE_BAR_THICKNESS
   container.style.height = `${String(top + bars + bottom)}px`
 }
 

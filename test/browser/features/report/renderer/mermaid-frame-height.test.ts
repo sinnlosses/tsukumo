@@ -49,8 +49,25 @@ describe("mermaidFrameHeight", () => {
     expect(heightOf(noted)).toBe(heightOf(declaredFirst))
   })
 
-  it("横の flowchart や読めない図は行数の目安に落とす", () => {
-    expect(mermaidFrameHeight("flowchart LR\n  A --> B")).toBe(66)
+  it("横の flowchart は、同じ段に並ぶノードの最大数から高さを寄せる", () => {
+    expect(mermaidFrameHeight("flowchart LR\n  A --> B --> C")).toBe(66)
+    expect(mermaidFrameHeight("flowchart LR\n  A --> B\n  A --> C")).toBe(166)
+    expect(mermaidFrameHeight("flowchart RL\n  A --> B\n  A --> C\n  A --> D")).toBe(266)
+  })
+
+  it("横の flowchart の段は、輪の戻り道を数えずに分ける", () => {
+    expect(mermaidFrameHeight("flowchart LR\n  A --> B\n  B --> C\n  C --> A")).toBe(66)
+  })
+
+  it("判定のひし形がある横の flowchart は、ひし形の高さより低くしない", () => {
+    const two = 'flowchart LR\n  a["甲"]\n  d{"判定"}\n  a --> d\n  d --> b\n  d --> c'
+
+    expect(mermaidFrameHeight(two)).toBe(148)
+    expect(mermaidFrameHeight(`${two}\n  d --> e`)).toBe(208)
+  })
+
+  it("読めない図は行数の目安に落とす", () => {
+    expect(mermaidFrameHeight("flowchart LR\n  A")).toBe(66)
     expect(mermaidFrameHeight('pie\n  "a": 1')).toBe(66)
   })
 })
