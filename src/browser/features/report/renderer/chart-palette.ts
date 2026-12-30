@@ -1,7 +1,7 @@
 // グラフの系列・データ点に配る色を決める。色の並びは呼び出し側が読んで渡す。
 
 import type { ReportChartTone } from "../../../../shared/report/report-block-diagram.ts"
-import { isBeforeOf } from "../domain/before-after-pair.ts"
+import { isBeforeOf, isDivisionPair } from "../domain/before-after-pair.ts"
 
 export type ChartPalette = {
   readonly series: readonly string[]
@@ -30,11 +30,17 @@ type DatasetShape = {
 }
 
 /**
- * 系列名が前後の対の2つなら、前の系列を `muted`、後の系列を先頭の系列色にしたパレットを返す。対でなければ `palette` のまま。
+ * 系列名が前後の対の2つなら、前の系列を `muted`、後の系列を先頭の系列色にしたパレットを返す。
+ * 対でないか、区分の名前（午前・午後など）の2つなら `palette` のまま。
  */
 export function pairedPaletteOf(palette: ChartPalette, names: readonly string[]): ChartPalette {
   const [first, second] = names
-  if (first === undefined || second === undefined || names.length !== 2) {
+  if (
+    first === undefined ||
+    second === undefined ||
+    names.length !== 2 ||
+    isDivisionPair(first, second)
+  ) {
     return palette
   }
   const before = [palette.muted, palette.dimmedMuted] as const
