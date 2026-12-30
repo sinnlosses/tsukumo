@@ -8,6 +8,7 @@ describe("planStepCheck", () => {
       { args: ["token-limit"], exclusive: false },
       { args: ["typecheck"], exclusive: true },
       { args: ["lint"], exclusive: true },
+      { args: ["build"], exclusive: true },
       {
         args: ["test", "--related", "--without-unused-export", "src/a.ts"],
         exclusive: true,
@@ -20,6 +21,7 @@ describe("planStepCheck", () => {
       ["token-limit"],
       ["typecheck"],
       ["lint"],
+      ["build"],
     ])
   })
 

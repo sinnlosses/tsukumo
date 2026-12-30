@@ -33,7 +33,7 @@
   持っている間は更新時刻を `staleMs`（15 分）の半分おきに書き直すので、15 分を超えて走っても奪われない。
   更新が 15 分止まった錠だけを、持ち主がいない残りとみなして奪い、占有し直す。待つ知らせは待ち始めに1行（最大の待ち分を添える）出し、30 分を超えたら錠の中の段ごとに理由とパスを出して落とす。
   軽い段（architecture-map・format:check・token-limit・文書の検査）は待たせず、文書だけの変更は錠を取らない。
-  `tw step` の検査（`pnpm run step-check`）は token-limit のあとの typecheck・lint・関連の単体を、撮り直し（`pnpm run test:e2e:update`）は `test:e2e` を、同じ錠の中で打つ）。
+  `tw step` の検査（`pnpm run step-check`）は token-limit のあとの typecheck・lint・本番ビルド・関連の単体を、撮り直し（`pnpm run test:e2e:update`）は `test:e2e` を、同じ錠の中で打つ）。
   理由は3つの測定。E2E の全件が2つ重なると、単独や単体と並べたときには通る `chat-restored-history` が 6 回中 6 回落ちた
   （最大プロセスは 6〜8 から 12 に増え、1分の平均負荷は 11 から 13〜23 に上がった。
   落ちた原因は、切り替え先が流し直す場面を撮る時点が、負荷で場面の途中に前後したこと。

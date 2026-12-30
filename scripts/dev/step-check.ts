@@ -1,5 +1,5 @@
 // `tw step` のフェーズの検査（`.tw/config.toml` の `step_check`）。
-// token-limit・typecheck・lint と、変えたコードのファイルに関連する単体を順に打ち、落ちたフェーズで止まる。
+// token-limit・typecheck・lint・build と、変えたコードのファイルに関連する単体を順に打ち、落ちたフェーズで止まる。
 // typecheck 以降は検証の錠を占有してから打ち、自分の優先度を下げて子へ継承させる。
 
 import process from "node:process"
