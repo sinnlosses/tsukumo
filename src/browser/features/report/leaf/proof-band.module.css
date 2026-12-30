@@ -18,7 +18,7 @@
   color: var(--ink);
 }
 
-/* 節の末尾の検証の行。問題の行は冒頭の一覧と同じ形、通った行は1行に並べる。記録ありは枠だけの線の印にする。 */
+/* 節の末尾の検証の行。問題の行は冒頭の一覧と同じ形、通った行は札を左の列、項目を右の列に縦に並べる。記録ありは枠だけの線の印にする。 */
 .section-proof {
   display: flex;
   flex-direction: column;
@@ -26,18 +26,14 @@
 }
 
 .proof {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
   gap: var(--stack-tight) var(--inline-group);
   align-items: baseline;
   margin: 0;
   font-size: var(--font-secondary);
   color: var(--ink-soft);
   overflow-wrap: anywhere;
-}
-
-.seal {
-  align-self: center;
 }
 
 .seal-outline {
@@ -49,6 +45,7 @@
 }
 
 .receipt {
+  grid-column: 2;
   font-variant-numeric: tabular-nums;
 }
 

@@ -133,7 +133,7 @@ export function SectionProof(props: { readonly section: ReportSectionProof }): R
           {mark === "recorded" ? (
             <RecordedMark runCount={runCount} className={styles["seal-outline"]} />
           ) : (
-            <Badge tone="ok" className={styles["seal"]}>
+            <Badge tone="ok" className="">
               {`${REPORT_CHECK_MARKS.ok} ${REPORT_CHECK_WORDS.ok}`}
             </Badge>
           )}
