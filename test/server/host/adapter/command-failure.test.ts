@@ -10,18 +10,11 @@ function failure(code?: string | number): Error {
 
 describe("describeCommandFailure", () => {
   it.each([
-    { label: undefined, code: "ENOENT", expected: "open コマンドが見つからない" },
-    { label: "一覧", code: "ENOENT", expected: "open コマンドが見つからない" },
-    { label: undefined, code: 1, expected: "open が失敗した（終了コード 1）" },
-    { label: "一覧", code: 2, expected: "open 一覧 が失敗した（終了コード 2）" },
-    { label: undefined, code: "ETIMEDOUT", expected: "open が失敗した" },
-    { label: "一覧", code: "ETIMEDOUT", expected: "open 一覧 が失敗した" },
-    { label: undefined, code: undefined, expected: "open が失敗した" },
-    { label: "一覧", code: undefined, expected: "open 一覧 が失敗した" },
-  ])(
-    "label=$label code=$code の理由は固定の語と終了コードだけになる",
-    ({ label, code, expected }) => {
-      expect(describeCommandFailure("open", label, failure(code))).toBe(expected)
-    },
-  )
+    { code: "ENOENT", expected: "open コマンドが見つからない" },
+    { code: 1, expected: "open が失敗した（終了コード 1）" },
+    { code: "ETIMEDOUT", expected: "open が失敗した" },
+    { code: undefined, expected: "open が失敗した" },
+  ])("code=$code の理由は固定の語と終了コードだけになる", ({ code, expected }) => {
+    expect(describeCommandFailure("open", failure(code))).toBe(expected)
+  })
 })

@@ -2,14 +2,13 @@
 //
 // `open` コマンドを呼ぶのはこのファイルだけ（この境界は検査が落とす）。
 //   showView → open <url>。呼ぶたびに OS の既定のブラウザで新しいタブが開く。
-//              開いたタブを名指せないので、`checkShown`・`bringToFront` は持たない。
 //   openFile → open <cwd から解いた絶対パス>。拡張子に結び付いた OS の既定のアプリが開く。
 //   openExportedFile → open <path> か open -R <path>。書き出した最終レポートを開く・Finder で表示する（ホストの種類に関わらず使う）。
 
 import { execFile } from "node:child_process"
 import { resolve as resolvePath } from "node:path"
 
-import type { Host, HostResult, ShowViewResult } from "../core/host.ts"
+import type { Host, HostResult } from "../core/host.ts"
 import { describeCommandFailure } from "./command-failure.ts"
 
 const OPEN_COMMAND = "open"
@@ -20,7 +19,7 @@ const OPEN_COMMAND_TIMEOUT_MS = 5_000
 /** ブラウザのアダプタを作る。`open` が無い環境でも、失敗を返すだけで例外は投げない。 */
 export function createBrowserHost(): Host {
   return {
-    showView: (url) => showView(url),
+    showView: (url) => openTarget(url),
     openFile: (file) => openTarget(resolvePath(file.cwd, file.path)),
   }
 }
@@ -33,20 +32,6 @@ export function createBrowserHost(): Host {
 export async function openExportedFile(path: string, mode: "browser" | "finder"): Promise<boolean> {
   const opened = await openTarget(path, mode === "finder" ? ["-R"] : [])
   return opened.kind === "ok"
-}
-
-async function showView(url: string): Promise<ShowViewResult> {
-  const opened = await openTarget(url)
-  return opened.kind === "ok"
-    ? {
-        kind: "ok",
-        close: () =>
-          Promise.resolve({
-            kind: "failed",
-            reason: "ブラウザのタブは tsukumo から閉じられない",
-          }),
-      }
-    : opened
 }
 
 /**
@@ -67,7 +52,7 @@ function openTarget(target: string, flags: readonly string[] = []): Promise<Host
 
         resolve({
           kind: "failed",
-          reason: describeCommandFailure(OPEN_COMMAND, undefined, error),
+          reason: describeCommandFailure(OPEN_COMMAND, error),
         })
       },
     )

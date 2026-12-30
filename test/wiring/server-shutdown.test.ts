@@ -60,12 +60,8 @@ async function start(closings: readonly Closing[]) {
 const CLOSES_SLOWLY: Closing = () => new Promise((resolve) => setTimeout(resolve, 20))
 
 describe("createServerShutdown", () => {
-  it("レジストリの保存を止めて所在を消し、全件を閉じ終えてから記録とビューを閉じて、最初の終了コードで1回だけ終わる", async () => {
+  it("レジストリの保存を止めて所在を消し、全件を閉じ終えてから記録を閉じて、最初の終了コードで1回だけ終わる", async () => {
     const { calls, exited, sessions, shutdown } = await start([CLOSES_SLOWLY, CLOSES_SLOWLY])
-    shutdown.closeViewAtEnd(() => {
-      calls.push("close view")
-      return Promise.resolve()
-    })
     expect(shutdown.isStopping()).toBe(false)
 
     shutdown.begin(0)
@@ -82,7 +78,6 @@ describe("createServerShutdown", () => {
       "closed 1",
       "closed 2",
       "close logs",
-      "close view",
       "exit 0",
     ])
     // 外すと、開いているタブが会話の画面を失う。

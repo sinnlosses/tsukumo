@@ -50,7 +50,6 @@ import {
 } from "../server/view-server/core/ui-dev-server-lifecycle.ts"
 import type { RefreshTarget, ServerFrame } from "../shared/frame.ts"
 import { UNAVAILABLE_SESSION_DIGEST } from "../shared/session/session-digest.ts"
-import type { SessionOverviewChange } from "../shared/session/session-overview.ts"
 import { UNAVAILABLE_CONTEXT_USAGE } from "../shared/usage/context-usage.ts"
 import { UNAVAILABLE_PLAN_USAGE } from "../shared/usage/plan-usage.ts"
 import { failureDiagnostic } from "./failure-diagnostic.ts"
@@ -108,8 +107,6 @@ export type ServedView = {
   readonly url: string
   /** 実際に待ち受けているポート。 */
   readonly port: number
-  /** いま繋がっているページがあるか。 */
-  readonly hasConnectedPage: () => boolean
   readonly token: string
   /** 後継のサーバへ渡す、待ち受けのハンドルの持ち主。 */
   readonly listener: Server
@@ -134,8 +131,6 @@ export async function startViewDelivery(options: ViewDeliveryOptions): Promise<V
   // 開いているタブ。
   // セッションのイベントとは別に押したいもの（`refresh`）があるので、購読をセッションに渡すついでにここでも持つ。
   const viewers = new Set<(frame: ServerFrame) => void>()
-  // 繋がっているページ。概況は1件も無くても購読されるので、`viewers` に出ないページも数えられる。
-  const pages = new Set<(change: SessionOverviewChange) => void>()
   const uiDelivery = options.devServer
     ? deliverUiWithLazyDevServer(options.bundle, viewers)
     : deliverBundledUi(options.bundle)
@@ -172,7 +167,6 @@ export async function startViewDelivery(options: ViewDeliveryOptions): Promise<V
   const view: ServedView = {
     url: `${server.layoutUrl}?t=${token}`,
     port: server.port,
-    hasConnectedPage: () => pages.size > 0,
     token,
     listener: server.httpServer,
     close: () => {
@@ -208,14 +202,7 @@ export async function startViewDelivery(options: ViewDeliveryOptions): Promise<V
               }
             }
       },
-      subscribeOverviews: (send) => {
-        pages.add(send)
-        const unsubscribe = subscribeSessionOverviews(options, send)
-        return () => {
-          pages.delete(send)
-          unsubscribe()
-        }
-      },
+      subscribeOverviews: (send) => subscribeSessionOverviews(options, send),
       sessionRegistry: receivers.sessionRegistry,
       taskIntake: receivers.taskIntake,
     }),

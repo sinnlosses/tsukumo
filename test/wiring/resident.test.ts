@@ -34,10 +34,7 @@ function start() {
       },
     },
     shutdown: { begin: () => {}, isStopping: () => false },
-    view: {
-      url: "http://127.0.0.1:4321/?t=fictional-token",
-      hasConnectedPage: () => false,
-    },
+    view: { url: "http://127.0.0.1:4321/?t=fictional-token" },
     isSealed: () => false,
     intakeWorkingCount: () => 2,
     addAt: async (workplace) =>

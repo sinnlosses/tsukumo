@@ -106,7 +106,7 @@
 - **英語識別子**: `host`
 - **定義**: tsukumo のページを出す相手。macOS の既定のブラウザ。
   ページ自体は「どのホストでも動く Web アプリ」として作る。**頼む仕事はビューを見せること
-  （`showView`）とファイルを開くこと（`openFile`）、持つホストにだけ頼むビューを前に出すこと（`bringViewToFront`）だけ**で、それ以外の依存は持たない
+  （`showView`）とファイルを開くこと（`openFile`）だけ**で、それ以外の依存は持たない
   （`docs/architecture/adr/0011-separate-shell-and-app.md`）
 - **注記**: ホストに依存する操作は1つのポート（`src/server/host/core/host.ts`）の裏に置き、実装は
   アダプタ（`src/server/host/adapter/browser-host.ts` と、何も開かない `none-host.ts`）に閉じ込める。

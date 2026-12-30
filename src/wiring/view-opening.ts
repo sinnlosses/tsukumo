@@ -45,24 +45,16 @@ export async function registerExitAndOpenView(options: {
       await options.placeVacated
       place.publish(view, await options.headSha)
       if (options.opensView) {
-        const close = await openLayoutView(createHost(config), view.url)
-        if (close !== undefined && startup.context.driver.kind === "fake") {
-          shutdown.closeViewAtEnd(close)
-        }
+        await openLayoutView(createHost(config), view.url)
       }
     },
   })
 }
 
-/** レイアウトページのビューを開き、閉じる手段を返す。失敗しても起動は続ける。 */
-async function openLayoutView(
-  host: Host,
-  url: string,
-): Promise<(() => Promise<unknown>) | undefined> {
+/** レイアウトページのビューを開く。失敗しても起動は続ける。 */
+async function openLayoutView(host: Host, url: string): Promise<void> {
   const result = await host.showView(url)
   if (result.kind === "failed") {
     process.stderr.write(`tsukumo: ビューのタブを開けなかった: ${result.reason}\n`)
-    return undefined
   }
-  return result.close
 }

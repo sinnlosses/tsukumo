@@ -2,8 +2,12 @@
 
 import type { SessionCensus } from "../../../shared/session/session-census.ts"
 import type { SessionSlot } from "../../../shared/session/session-slot.ts"
-import type { ViewPresentation } from "../../host/core/view-presentation.ts"
-import type { ReceiveResidentRequest, ResidentAnswer, ResidentRequest } from "./resident-request.ts"
+import type {
+  ReceiveResidentRequest,
+  ResidentAnswer,
+  ResidentRequest,
+  ViewPresentation,
+} from "./resident-request.ts"
 
 type AddRequest = Extract<ResidentRequest, { readonly kind: "add" }>
 

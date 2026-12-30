@@ -20,8 +20,6 @@ export type ServerShutdown = {
    */
   readonly begin: (exitCode: number) => void
   readonly isStopping: () => boolean
-  /** 終わるときに閉じるビューを1つ渡す。 */
-  readonly closeViewAtEnd: (close: () => Promise<unknown>) => void
 }
 
 export function createServerShutdown(options: {
@@ -39,7 +37,6 @@ export function createServerShutdown(options: {
 }): ServerShutdown {
   const { startup, place, stopSavingRegistry } = options
   let stopping = false
-  let closeView: (() => Promise<unknown>) | undefined = undefined
 
   // 保存を最初に止め、閉じている途中の姿を書かせない。
   // 所在をその次に消し、終わりかけのサーバへ新しい頼みを送らせない。
@@ -53,7 +50,6 @@ export function createServerShutdown(options: {
         Promise.allSettled(startup.sessions.entries().map(({ entry }) => entry.manager.close())),
       )
       await withinTimeout(startup.usageLogs.closeAll())
-      await closeView?.()
     } finally {
       process.exit(exitCode)
     }
@@ -70,9 +66,6 @@ export function createServerShutdown(options: {
       })
     },
     isStopping: () => stopping,
-    closeViewAtEnd: (close) => {
-      closeView = close
-    },
   }
 }
 

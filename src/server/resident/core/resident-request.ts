@@ -4,7 +4,6 @@ import { z } from "zod"
 
 import type { SessionCensus } from "../../../shared/session/session-census.ts"
 import { type SessionSlot, sessionSlotSchema } from "../../../shared/session/session-slot.ts"
-import type { ViewPresentation } from "../../host/core/view-presentation.ts"
 
 export const RESIDENT_PATH = "/resident"
 
@@ -20,6 +19,12 @@ export const residentRequestSchema = z.discriminatedUnion("kind", [
 ])
 
 export type ResidentRequest = z.infer<typeof residentRequestSchema>
+
+/** ページを前に出した結果。`skipped` は、設定が前に出さないことを選んでいるので何もしなかった。 */
+export type ViewPresentation =
+  | { readonly kind: "presented" }
+  | { readonly kind: "skipped" }
+  | { readonly kind: "failed"; readonly reason: string }
 
 export type ResidentAnswer =
   | {

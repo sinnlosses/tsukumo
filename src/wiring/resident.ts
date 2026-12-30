@@ -1,13 +1,15 @@
 // 端末からの頼み（`POST /resident`）の配線。受け手に、セッションの有無と追加・プロジェクトの追加・件の選択・ホスト・件数・終了の口を渡す。
 
 import { readConfig } from "../server/core/config.ts"
-import { presentView, type ViewPresentation } from "../server/host/core/view-presentation.ts"
 import { isExistingDirectory } from "../server/resident/adapter/existing-directory.ts"
 import {
   createResidentReceiver,
   type ResidentCommandPorts,
 } from "../server/resident/core/resident-command.ts"
-import type { ReceiveResidentRequest } from "../server/resident/core/resident-request.ts"
+import type {
+  ReceiveResidentRequest,
+  ViewPresentation,
+} from "../server/resident/core/resident-request.ts"
 import type { SessionRegistry } from "../server/session/core/session-registry.ts"
 import { sessionStatusOf } from "../shared/session/conversation-moment.ts"
 import { sessionCensusOf } from "../shared/session/session-census.ts"
@@ -30,7 +32,7 @@ export function wireResident(options: {
     readonly reportFailure: StartupAssembly["reportFailure"]
   }
   readonly shutdown: Pick<ServerShutdown, "begin" | "isStopping">
-  readonly view: Pick<ServedView, "url" | "hasConnectedPage">
+  readonly view: Pick<ServedView, "url">
   readonly isSealed: () => boolean
   readonly addAt: (workplace: SessionWorkplace) => Promise<SessionSlot>
   readonly intakeWorkingCount: () => number
@@ -46,7 +48,7 @@ export function wireResident(options: {
     enlistProject: worktree.enlistProject,
     present: async (env, slot) => {
       const url = slot === undefined ? view.url : slotUrl(view.url, slot)
-      return { url, view: await presentFrom(env, url, view.hasConnectedPage()) }
+      return { url, view: await presentFrom(env, url) }
     },
     census: () =>
       sessionCensusOf(
@@ -67,15 +69,16 @@ export function wireResident(options: {
 }
 
 /** 端末の環境が選ぶホストで前に出す。 */
-function presentFrom(
+async function presentFrom(
   env: Parameters<ResidentCommandPorts["present"]>[0],
   url: string,
-  connected: boolean,
 ): Promise<ViewPresentation> {
   const config = readConfig(env)
-  return config.openView && config.host !== "none"
-    ? presentView(createHost(config), url, { connected })
-    : Promise.resolve({ kind: "skipped" })
+  if (!config.openView || config.host === "none") {
+    return { kind: "skipped" }
+  }
+  const shown = await createHost(config).showView(url)
+  return shown.kind === "failed" ? shown : { kind: "presented" }
 }
 
 function slotUrl(viewUrl: string, slot: SessionSlot): string {
