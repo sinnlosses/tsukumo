@@ -1,5 +1,8 @@
 // 会話は流さない（配るのはページ・同梱物・立ち絵と、架空のファイル一覧だけ）。
 
+import { createORPCClient } from "@orpc/client"
+import { RPCLink } from "@orpc/client/fetch"
+
 import { createSessionRegistry } from "../../src/server/session/core/session-registry.ts"
 import type { SessionReadEndpoint } from "../../src/server/view-server/adapter/rpc-bridge.ts"
 import type {
@@ -15,14 +18,17 @@ import {
   type ViewServerOptions,
 } from "../../src/server/view-server/adapter/server.ts"
 import { UNREADABLE_FILE_EXCERPT } from "../../src/shared/repository/file-excerpt.ts"
+import { RPC_PATH, type RpcClient } from "../../src/shared/rpc.ts"
 import {
   foldGearPreferences,
   type FoldedGearPreferences,
 } from "../../src/shared/session/gear-preference.ts"
 import { UNAVAILABLE_SESSION_DIGEST } from "../../src/shared/session/session-digest.ts"
+import type { SessionSlot } from "../../src/shared/session/session-slot.ts"
 import { UNAVAILABLE_CONTEXT_USAGE } from "../../src/shared/usage/context-usage.ts"
 import { UNAVAILABLE_PLAN_USAGE } from "../../src/shared/usage/plan-usage.ts"
 import { EMPTY_TOKEN_USAGE_SUMMARY } from "../../src/shared/usage/token-usage-summary.ts"
+import { SESSION_SLOT_HEADER_NAME } from "../../src/shared/view-server/session-socket.ts"
 import { createRpcRouter, type RpcRouterPorts } from "../../src/wiring/router.ts"
 
 export const TOKEN = createStartupToken()
@@ -140,6 +146,50 @@ export function startView(
     sessionlessRpcRouter: createRpcRouter({ ...EMPTY_RPC_PORTS, ...rpcPorts }),
     onRuntimeError,
     readGearPreferences,
+  })
+}
+
+/** 手続きの口だけを差し替えて起こす。 */
+export function startViewWithRpc(rpcPorts: Partial<RpcRouterPorts>): Promise<ViewServer> {
+  return startView(noCharacterAsset, noPromptImage, rpcPorts)
+}
+
+/** ブラウザと同じ型付きの client（起動トークンを `?t=` に、番号をヘッダに載せる。無ければ付けない）。 */
+export function rpcClientOf(server: ViewServer, token?: string, slot?: SessionSlot): RpcClient {
+  const url = new URL(`${viewOrigin(server)}${RPC_PATH}`)
+  if (token !== undefined) {
+    url.searchParams.set("t", token)
+  }
+  return createORPCClient(
+    new RPCLink({
+      url: url.toString(),
+      headers: slot === undefined ? {} : { [SESSION_SLOT_HEADER_NAME]: String(slot) },
+    }),
+  )
+}
+
+/** 手続きを生の `POST` で呼ぶ（client が送らない形・ヘッダを確かめるため）。 */
+export function postRpc(
+  server: ViewServer,
+  procedurePath: string,
+  init: {
+    readonly body?: string
+    readonly origin?: string
+    readonly slot?: string
+    readonly token?: string
+  } = {},
+): Promise<Response> {
+  const headers: Record<string, string> = { "content-type": "application/json" }
+  if (init.origin !== undefined) {
+    headers["origin"] = init.origin
+  }
+  if (init.slot !== undefined) {
+    headers[SESSION_SLOT_HEADER_NAME] = init.slot
+  }
+  return fetch(`${viewOrigin(server)}${RPC_PATH}/${procedurePath}?t=${init.token ?? TOKEN}`, {
+    method: "POST",
+    headers,
+    body: init.body ?? "{}",
   })
 }
 

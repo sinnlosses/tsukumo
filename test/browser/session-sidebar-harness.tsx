@@ -1,6 +1,6 @@
 // セッションのサイドバーを、サーバに繋がずに描いて行を操作する口。
 
-import { act, render, screen, within } from "@testing-library/react"
+import { act, fireEvent, render, screen, within } from "@testing-library/react"
 import { onTestFinished } from "vitest"
 
 import { ScreenNavSettingsGear } from "../../src/browser/components/frame/screen-nav/components/screen-nav-settings-gear.tsx"
@@ -12,10 +12,11 @@ import { useSession } from "../../src/browser/stores/session.ts"
 import type { SessionOverview } from "../../src/shared/session/session-overview.ts"
 import type { SessionRestoration } from "../../src/shared/session/session-restoration.ts"
 import type { SessionSlot } from "../../src/shared/session/session-slot.ts"
+import type { WorktreeCreation } from "../../src/shared/worktree/worktree-creation.ts"
 import { fakeSessionOverview } from "../fixture/session-overview.ts"
 import { checkedSessionSlot } from "../fixture/session-slot.ts"
 import { queryClientWrapper } from "./query-client.tsx"
-import { type RpcCall, type RpcStubReply, stubRpcFetch } from "./rpc-fetch-stub.ts"
+import { type RpcCall, rpcOutput, type RpcStubReply, stubRpcFetch } from "./rpc-fetch-stub.ts"
 
 /** サイドバーを会話の画面と並べて出す幅。 */
 const BESIDE_WIDTH = 1920
@@ -118,6 +119,67 @@ export function rowSurfaceAt(index: number): HTMLElement {
     throw new Error("行に押せる面が無い")
   }
   return surface
+}
+
+/** 上から `index` 番目（0 から）の行の「⋯」を開いて、`name` の項目を返す。 */
+export function openedMenuItem(index: number, name: string): HTMLElement {
+  const trigger = within(sidebarRowAt(index)).getByRole("button", { name: /の操作$/u })
+  fireEvent.click(trigger)
+  const menu = document.getElementById(trigger.getAttribute("aria-controls") ?? "")
+  if (menu === null) {
+    throw new Error("⋯ の一覧が無い")
+  }
+  return within(menu).getByRole("menuitem", { name })
+}
+
+export function openedCloseItem(index: number): HTMLElement {
+  return openedMenuItem(index, "閉じる")
+}
+
+/** `name` のボタンで一覧を開いて、その一覧を返す。 */
+export function openedMenu(name: string): HTMLElement {
+  const trigger = screen.getByRole("button", { name })
+  fireEvent.click(trigger)
+  const menu = document.getElementById(trigger.getAttribute("aria-controls") ?? "")
+  if (menu === null) {
+    throw new Error("一覧が無い")
+  }
+  return menu
+}
+
+/** 本体と作業-2 のある架空のリポジトリ1つ。番号の件をその順の作業ツリーに置く。 */
+export function worktreeReply(
+  placements: Readonly<Record<number, string>>,
+  states: () => RpcStubReply = () => rpcOutput([]),
+  creations: readonly WorktreeCreation[] = [],
+) {
+  return ({ procedure }: RpcCall): RpcStubReply =>
+    procedure === "worktree/states"
+      ? states()
+      : rpcOutput({
+          home: "/架空",
+          repositories: [
+            {
+              name: "架空のリポジトリ",
+              path: "/架空/本体",
+              worktrees: [
+                { path: "/架空/本体", branch: "main", removable: false },
+                { path: "/架空/作業-2", branch: "架空の枝", removable: true },
+              ],
+              lanesReadable: true,
+              creations,
+            },
+          ],
+          placements: Object.entries(placements).map(([slot, worktree]) => ({
+            slot: Number(slot),
+            worktree,
+          })),
+        })
+}
+
+/** `procedure` を呼んだ回数。 */
+export function callCountOf(sidebar: RenderedSidebar, procedure: string): number {
+  return sidebar.rpcCalls().filter((call) => call.procedure === procedure).length
 }
 
 /** Bash の許可を待っている件。 */

@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import type { MermaidBlock as MermaidBlockComponent } from "../../../../../src/browser/features/report/renderer/mermaid-block.tsx"
 import type * as MermaidTheme from "../../../../../src/browser/features/report/renderer/mermaid-theme.ts"
 import { stubIntersectionObserver } from "../../../../fixture/intersection.ts"
+import { EXTERNAL, figure, svgWithExternalReferences } from "../../../../fixture/mermaid-svg.ts"
 import { typedElement } from "../../../../typed-element.ts"
 
 // jsdom には canvas が無く、色のトークンも解けない。
@@ -183,26 +184,6 @@ describe("MermaidBlock の描いた SVG の使い回し", () => {
 })
 
 describe("MermaidBlock の描いた SVG の外部の参照", () => {
-  const EXTERNAL = "https://example.invalid"
-
-  // happy-dom は svg の中の style の文を読み落とすので、style は svg の前に置く
-  function svgWithExternalReferences(id: string): string {
-    return [
-      `<style>@import url("${EXTERNAL}/a.css"); #${id} .node { fill: red; filter: url(#${id}-shadow); } #${id} .bg { background: url(${EXTERNAL}/b.png); }</style>`,
-      `<svg id="${id}">`,
-      `<g marker-end="url(#${id}_arrow)" style="filter: url(#${id}-shadow); background-image: url('${EXTERNAL}/c.png'); fill: red">`,
-      `<image href="${EXTERNAL}/d.png"></image>`,
-      `<image xlink:href="${EXTERNAL}/e.png"></image>`,
-      `<foreignObject><div xmlns="http://www.w3.org/1999/xhtml">`,
-      `<img src="${EXTERNAL}/f.png" srcset="${EXTERNAL}/g.png 2x">`,
-      `<video poster="${EXTERNAL}/h.png"></video>`,
-      `<input type="image" src="${EXTERNAL}/i.png">`,
-      `<form action="${EXTERNAL}/j"><button formaction="${EXTERNAL}/k">x</button></form>`,
-      `</div></foreignObject>`,
-      `</g></svg>`,
-    ].join("")
-  }
-
   function expectNoExternalReference(pre: Element | null): void {
     const svg = pre?.querySelector("svg")
     if (pre === null || svg === null || svg === undefined) {
@@ -587,8 +568,6 @@ describe("mermaid の図の色をトークンの参照で書く", () => {
 
   // mermaid 13 の形の箱（rx 無し・状態・丸い端）・エッジラベル・参加者の箱を持つ SVG を2つ並べ、規則ごとに当たった要素の名前を返す
   function sheetHits(): readonly (readonly string[])[] {
-    const figure = (id: string): string =>
-      `<svg id="${id}"><g class="node"><rect data-id="${id}-box"></rect><rect data-id="${id}-state" rx="5"></rect><rect data-id="${id}-stadium" rx="17.5"></rect></g><g class="edgeLabel"><rect data-id="${id}-label" rx="6"></rect><text data-id="${id}-text"></text></g><rect class="actor" data-id="${id}-actor" rx="3"></rect><circle class="sequenceNumberCircle" data-id="${id}-number"></circle></svg>`
     document.body.innerHTML = figure("figure-1") + figure("figure-2")
     const style = document.createElement("style")
     style.textContent = theme.resolveFigureTheme(document.body).sheet("figure-1")

@@ -1,4 +1,3 @@
-import { uniqueBy } from "remeda"
 import { describe, expect, it } from "vitest"
 
 import {
@@ -13,34 +12,8 @@ import {
 import { graphFoldDrawingOf } from "../../../../../src/browser/features/report/domain/graph-fold-html.ts"
 import { textWidth } from "../../../../../src/browser/features/report/domain/graph-fold-text.ts"
 import { graphFoldFigure } from "../../../../../src/browser/features/report/domain/graph-fold.ts"
+import { chainOf, LONG, PHASED } from "../../../../fixture/graph-fold-source.ts"
 import { seededRandom } from "../../../../fixture/seeded-random.ts"
-
-const LONG = [
-  "[甲の群]",
-  "入口 | 架空の呼び出しを送る",
-  "直し | 直す欄だけ",
-  "[]",
-  "[乙の群]",
-  "検査 | 省いた欄は引き継ぐ",
-  "判定 | 関門を上から順に",
-  "通過",
-  "記録",
-  "[]",
-  "整形",
-  "描画",
-  "出口",
-  "関所 | 呼ばずに止まろうとしたとき",
-  "入口 -> 検査: 渡す",
-  "検査 -> 判定: 揃える",
-  "判定 -> 通過: 違反なし",
-  "通過 -> 記録",
-  "記録 -> 整形",
-  "整形 -> 描画",
-  "描画 -> 出口",
-  "直し <- 判定: 違反あり",
-  "検査 <- 直し: 呼び直す",
-  "入口 <- 関所: 呼び直させる",
-].join("\n")
 
 const IDENTIFIERS = [
   "[Server]",
@@ -58,32 +31,6 @@ const IDENTIFIERS = [
   "foldConfig -> useWorkflowSetting: oRPC workflowSetting.read",
   "useWorkflowSetting -> isWorkflowFieldInUse",
   "isWorkflowFieldInUse -> ScreenNavSettingsWorkflowFace: folded | rows",
-].join("\n")
-
-const PHASED = [
-  "[受け付け]",
-  "依頼を受ける",
-  "設定を読む",
-  "手順を選ぶ",
-  "[]",
-  "[描画]",
-  "準備する",
-  "確かめる",
-  "描く",
-  "[]",
-  "[仕上げ]",
-  "縮める",
-  "書き出す",
-  "載せる",
-  "[]",
-  "依頼を受ける -> 設定を読む: 場所を渡す",
-  "設定を読む -> 手順を選ぶ",
-  "手順を選ぶ -> 準備する: 呼ぶ",
-  "準備する -> 確かめる",
-  "確かめる -> 描く",
-  "描く -> 縮める",
-  "縮める -> 書き出す",
-  "書き出す -> 載せる",
 ].join("\n")
 
 const BRANCHED = [
@@ -128,13 +75,6 @@ const RETURNING = [
   "実装する <- {通った?}: いいえ",
   "実装する <- {指摘がある?}: ある",
 ].join("\n")
-
-function chainOf(length: number): string {
-  return Array.from(
-    { length: length - 1 },
-    (_, index) => `架空の段${String(index)} -> 架空の段${String(index + 1)}`,
-  ).join("\n")
-}
 
 type Rect = {
   readonly x: number
@@ -564,159 +504,5 @@ describe("graphFoldFigure の箱（生成した入力）", () => {
 
     expect(placed.length).toBeGreaterThan(cases.length / 2)
     expect(broken.slice(0, 1).map(({ source }) => source)).toEqual([])
-  })
-})
-
-describe("graphFoldDrawingOf", () => {
-  it("戻り道は破線、目印の無い群は地の色の番号を順に持ち、ノードの説明は弱い色の字になる", () => {
-    const figure = graphFoldFigure(LONG)
-
-    expect(figure).toBeDefined()
-    if (figure === undefined) return
-    const drawing = graphFoldDrawingOf(figure)
-
-    expect(drawing.paths.filter((path) => path.returns).map((path) => path.dash)).toEqual([
-      "10 4 2 4",
-      "10 4 2 4",
-      "10 4 2 4",
-    ])
-    expect(
-      uniqueBy(drawing.bands, (band) => JSON.stringify(band.look)).map((band) => band.look),
-    ).toEqual([{ kind: "ground", ground: 1 }, { kind: "ground", ground: 2 }, { kind: "plain" }])
-    const noteLines = drawing.boxes
-      .flatMap((box) => box.texts)
-      .filter((text) => text.fontSize === NOTE_FONT_SIZE)
-    expect(noteLines.map((text) => text.text).join("")).toContain("架空の呼び出しを送る")
-    expect(noteLines.every((text) => text.sub)).toBe(true)
-  })
-
-  it("帯の面は番号、続けて群の名前の字を持ち、結合子は切れ目ごとに同じ文字の丸が対で出る", () => {
-    const figure = graphFoldFigure(PHASED)
-    expect(figure).toBeDefined()
-    if (figure === undefined) return
-    const drawing = graphFoldDrawingOf(figure)
-
-    expect(drawing.bands.map((band) => band.texts.map((text) => text.text))).toEqual([
-      ["1", "受け付け"],
-      ["2", "描画"],
-      ["3", "仕上げ"],
-    ])
-    expect(drawing.connectors.map((connector) => connector.letter.text)).toEqual([
-      "A",
-      "A",
-      "B",
-      "B",
-    ])
-  })
-})
-
-const CONFLICT = [
-  "並び替えの枝",
-  "list-view.tsx の衝突",
-  "並び替えのあとに絞り込み",
-  "単体テスト・E2E・tw verify",
-  "レビュー役の読み直し",
-  "main へマージ d4e5f6a",
-  "main の 3 コミット",
-  "並び替えの枝 -> list-view.tsx の衝突: キー操作の並び替え",
-  "list-view.tsx の衝突 -> 並び替えのあとに絞り込み: 両方を残す",
-  "並び替えのあとに絞り込み -> 単体テスト・E2E・tw verify: 全件成功",
-  "単体テスト・E2E・tw verify -> レビュー役の読み直し: 指摘なし",
-  "レビュー役の読み直し -> main へマージ d4e5f6a",
-  "main の 3 コミット -> list-view.tsx の衝突: 別の枝の絞り込み",
-].join("\n")
-
-const WORDS = [
-  "(始点) -> 受付: 届く",
-  "受付 -> {形は正しい?}: 調べる",
-  "{形は正しい?} -> 保存: はい",
-  "{形は正しい?} -> 差し戻し: いいえ",
-  "受付 <- 差し戻し: 直して再送",
-  "保存 -> 外部の API: 写す",
-  "保存 -> 監視: 知らせる",
-  "監視 -> 記録先: 記録する",
-  "保存 -> 古い経路: 消した",
-  "保存 -> (終点): 終わる",
-].join("\n")
-
-describe("graphFoldFigure の字と辺のラベル", () => {
-  it("辺のラベルと分岐の字は語の途中で折れない", () => {
-    const figure = graphFoldFigure(WORDS)
-
-    expect(figure).toBeDefined()
-    const lines = [
-      ...(figure?.paths ?? []).flatMap((path) => path.label),
-      ...(figure?.boxes ?? []).flatMap((box) => box.lines),
-    ]
-    for (const word of ["調べる", "いいえ", "知らせる", "消した", "終わる", "正しい?"]) {
-      expect(lines.join("|")).toContain(word)
-    }
-  })
-
-  it("箱の字は、狭い候補が縮尺で有利な図でも語の途中で折れない", () => {
-    const names = [
-      "{正しいですか?}",
-      "{確かめられましたか?}",
-      "組み合わせる",
-      "受け付けられた",
-      "インターフェース",
-    ]
-    const chain = [...names, "架空の段0", "架空の段1"]
-    const source = chain
-      .slice(1)
-      .map((name, index) => `${chain[index] ?? ""} -> ${name}`)
-      .join("\n")
-
-    const figure = graphFoldFigure(source)
-
-    expect(figure).toBeDefined()
-    const lines = (figure?.boxes ?? []).flatMap((box) => box.lines)
-    for (const word of [
-      "正しいですか?",
-      "確かめられましたか?",
-      "組み合わせる",
-      "受け付けられた",
-      "インターフェース",
-    ]) {
-      expect(lines).toContain(word)
-    }
-  })
-
-  it("辺のラベルの片が列のあいだの上限に収まらない図は置かない", () => {
-    const source = `${chainOf(6)}: インフラストラクチャー`
-
-    expect(graphFoldFigure(source)).toBeUndefined()
-  })
-
-  it("節点の名前は語の途中で折れず、折れた行は語の境目で終わる", () => {
-    const figure = graphFoldFigure(CONFLICT)
-
-    expect(figure).toBeDefined()
-    for (const box of figure?.boxes ?? []) {
-      const joined = box.lines.join("|")
-      for (const word of ["コミット", "読み直し", "単体テスト", "E2E", "verify", "絞り込み"]) {
-        expect(joined).not.toMatch(new RegExp(`${word.slice(0, 1)}\\|${word.slice(1)}`, "u"))
-      }
-      for (const line of box.lines.slice(1)) {
-        expect(line).not.toMatch(/^[のをはがにでとも・]/u)
-      }
-    }
-  })
-
-  it("同じ列の上下をつなぐ戻り道の縦の線の横のラベルは折らず、線の右に1行で置く", () => {
-    const figure = graphFoldFigure(LONG)
-
-    const vertical = (figure?.paths ?? []).find(
-      (path) => path.points.length === 2 && path.points[0]?.[0] === path.points[1]?.[0],
-    )
-    expect(vertical).toBeDefined()
-    for (const path of figure?.paths ?? []) {
-      const [from, to] = path.points
-      if (path.points.length === 2 && from?.[0] === to?.[0]) {
-        expect(path.label.length).toBeLessThanOrEqual(1)
-        expect(path.labelAnchor).toBe("start")
-        expect(path.labelX).toBeGreaterThan(from?.[0] ?? 0)
-      }
-    }
   })
 })
