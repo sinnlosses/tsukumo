@@ -82,6 +82,12 @@ describe("buildUiBundle", () => {
 
     expect(sheet).toMatch(/@layer\s+reset\s*\{[^}]*box-sizing:\s*border-box/)
   })
+
+  it("styleSheet にブロックコメントが残らない", () => {
+    const sheet = built.kind === "ok" ? built.bundle.styleSheet.toString("utf8") : "/*"
+
+    expect(sheet).not.toContain("/*")
+  })
 })
 
 describe("readUiBundle", () => {

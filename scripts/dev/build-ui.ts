@@ -7,14 +7,11 @@
 //
 // 使い方: pnpm run build
 
-import { join } from "node:path"
 import process from "node:process"
 
 import { buildUiBundle, builtUiDir } from "../../src/server/view-server/adapter/build/bundle.ts"
-import { UI_TARGET } from "../../src/server/view-server/adapter/build/ui-target.ts"
 import { REPOSITORY_ROOT } from "../shared/repository-root.ts"
 import { isBuiltUiCurrent, recordBuildInputs } from "./lib/build-ui-skip.ts"
-import { stripCssCommentInFile } from "./lib/strip-css-comment.ts"
 
 await build()
 
@@ -34,7 +31,6 @@ async function build(): Promise<void> {
     process.exit(1)
   }
 
-  await stripCssCommentInFile(join(builtDir, UI_TARGET.style))
   await recordBuildInputs(builtDir, REPOSITORY_ROOT)
   const seconds = ((performance.now() - started) / 1000).toFixed(1)
   process.stdout.write(`done (${seconds}s)\n`)

@@ -27,6 +27,22 @@ describe("runViteBuild", () => {
     expect(reason).not.toMatch(/^\s+at /m)
   })
 
+  it("解決できないフォントを持つ CSS と構文エラーのファイルを読むと、フォントの警告を含まない理由を返す", async () => {
+    const sourceDir = await temporaryDir()
+    await writeFile(join(sourceDir, "main.tsx"), 'import "./style.css"\nimport "./broken.ts"\n')
+    await writeFile(
+      join(sourceDir, "style.css"),
+      '@font-face { font-family: x; src: url("./missing-font.woff2") format("woff2"); }\n',
+    )
+    await writeFile(join(sourceDir, "broken.ts"), "export const broken = (\n")
+
+    const reason = (await runViteBuild(sourceDir, await temporaryDir()))?.reason ?? ""
+
+    expect(reason).not.toContain("missing-font.woff2")
+    expect(reason).toContain("broken.ts")
+    expect(reason).toContain("Unexpected token")
+  })
+
   it("CSS を持たない入口は組み立てが通っても対が揃わず、出し先を読むと対が無いことを理由として返す", async () => {
     const sourceDir = await temporaryDir()
     const outDir = await temporaryDir()

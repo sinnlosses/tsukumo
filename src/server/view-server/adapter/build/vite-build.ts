@@ -19,7 +19,7 @@ export const VITE_CONFIG_RELATIVE_PATH: readonly string[] = ["vite.config.ts"]
 const VITE_CLI_RELATIVE_PATH: readonly string[] = ["node_modules", "vite", "bin", "vite.js"]
 
 /**
- * `vite build` 自身の出力（警告と、失敗したときの理由）の受け取り上限。成果物は
+ * `vite build` 自身の出力（失敗したときの理由）の受け取り上限。成果物は
  * ここを通らない（`--outDir` に出る）ので、数十KBあれば足りる。
  */
 const BUILD_OUTPUT_MAX_BYTES = 1024 * 1024
@@ -57,6 +57,9 @@ export function runViteBuild(
         bundledFilePath(...VITE_CONFIG_RELATIVE_PATH),
         "--outDir",
         outDir,
+        // 解決できないフォントなどの警告が、失敗の理由より先に並ぶのを防ぐ。
+        "--logLevel",
+        "error",
       ],
       { maxBuffer: BUILD_OUTPUT_MAX_BYTES },
       (error, _stdout, stderr) => {

@@ -13,12 +13,34 @@
 import { parse } from "node:path"
 
 import react from "@vitejs/plugin-react"
-import { defineConfig } from "vite"
+import { defineConfig, type Plugin } from "vite"
 
+import { stripCssComment } from "./scripts/dev/lib/strip-css-comment.ts"
 import { UI_TARGET } from "./src/server/view-server/adapter/build/ui-target.ts"
 
+/** 出力の CSS からコメントを落とす。`pnpm run build` と起こし直しの成果物をそろえるため、設定の側に置く。 */
+const stripCssCommentPlugin = {
+  name: "tsukumo:strip-css-comment",
+  apply: "build",
+  enforce: "post",
+  generateBundle: {
+    order: "post", // Vite が CSS を出力に足したあとで読む
+    handler(_options, bundle) {
+      for (const output of Object.values(bundle)) {
+        if (output.type === "asset" && output.fileName.endsWith(".css")) {
+          output.source = stripCssComment(
+            typeof output.source === "string"
+              ? output.source
+              : Buffer.from(output.source).toString("utf8"),
+          )
+        }
+      }
+    },
+  },
+} satisfies Plugin
+
 export default defineConfig({
-  plugins: [react({ compiler: { panicThreshold: "all_errors" } })],
+  plugins: [react({ compiler: { panicThreshold: "all_errors" } }), stripCssCommentPlugin],
   publicDir: false,
   logLevel: "warn",
   // 型だけを取り出す import（`import { type Element } from "hast"`）を、読み込みごと消す。
