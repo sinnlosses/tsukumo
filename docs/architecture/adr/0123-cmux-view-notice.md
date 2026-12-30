@@ -41,7 +41,7 @@
 | 隠れているあいだに渡るイベント              | `pending-changed` を含むフレームだけ。`turn-finished` などは表に戻るまで溜める                                                                                                                                                            | `src/browser/stores/session.ts` の `batchByAnimationFrame`                                       |
 | やり取りの結果の導出の置き場                | ページにだけある（`turnResultsOf`）。サーバは同じ `SessionState` を持つが、やり取りの結果を導かない                                                                                                                                       | `src/browser/components/page/conversation/domain/turn-result.ts`                                 |
 | ホストのポートの形                          | `showView`（結果に `close` と任意の `checkShown`）と `openFile`                                                                                                                                                                           | `src/server/host/core/host.ts`                                                                   |
-| cmux のタブの探し方                         | `cmux --json tree --workspace <id>` からオリジンとパスが同じブラウザのタブの ref を全部返す（`findViewSurfaceRefs`）                                                                                                                      | `src/server/host/adapter/cmux-host.ts`                                                           |
+| cmux のタブの探し方                         | `cmux --json tree --workspace <id>` からオリジンとパスが同じブラウザのタブの ref を全部返す（`findViewSurfaceRefs`）                                                                                                                      | `src/server/host/adapter/` の `cmux-host.ts`                                                     |
 | `cmux` を起こしてよい場所                   | `cmux-host.ts` だけ                                                                                                                                                                                                                       | `test/architecture/outside-world.test.ts`                                                        |
 
 ## 実測: いま知らせが届くか（論点 1）
@@ -214,7 +214,7 @@ surface の ref はワークスペースの文脈で解かれるので `--worksp
 
 1. **隠れているあいだもターンの終わりを渡す**: `src/browser/stores/session.ts` の束ねで `turn-finished`・`turn-resumed`・`session-ended` もすぐ渡す（論点 7）。隠れているあいだの ✓・‖・✕ が題に付く。`tab-title-mark.ts` は変えない
 2. **タブの知らせを導いてサーバへ送る**: browser/domain に事象の表と `viewNoticeOf`、`Dispatch` から `host.noticeView` を送る、契約 `hostContract.noticeView`、`src/server/host/core/host-command.ts` の行、ポートの `noticeView?`、サーバ core の文面の表、配線（`src/wiring/host.ts` に view の URL と作業ツリー名を渡す）、用語集。orca・browser・none のアダプタは持たない。依存 1
-3. **cmux のアダプタで `cmux notify` を打つ**: `src/server/host/adapter/cmux-host.ts` に `noticeView`（論点 6）。cmux の中で手で確かめる。依存 2
+3. **cmux のアダプタで `cmux notify` を打つ**: `src/server/host/adapter/` の `cmux-host.ts` に `noticeView`（論点 6）。cmux の中で手で確かめる。依存 2
 
 ## 採らなかった案
 

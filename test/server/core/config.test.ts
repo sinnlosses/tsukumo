@@ -21,35 +21,22 @@ describe("readConfig", () => {
   })
 
   it.each([
+    ["明示の none", { TSUKUMO_HOST: "none" }, "none"],
+    ["明示の browser", { TSUKUMO_HOST: "browser" }, "browser"],
+    ["空白だけならブラウザ", { TSUKUMO_HOST: "  " }, "browser"],
+    ["知らない値ならブラウザ", { TSUKUMO_HOST: "emacs" }, "browser"],
     [
-      "明示の none は cmux の中でも効く",
-      { CMUX_WORKSPACE_ID: "00000000-0000-0000-0000-000000000000", TSUKUMO_HOST: "none" },
-      "none",
-    ],
-    ["明示の cmux は外でも効く", { TSUKUMO_HOST: " cmux " }, "cmux"],
-    [
-      "cmux の中で未設定なら cmux",
-      { CMUX_WORKSPACE_ID: "00000000-0000-0000-0000-000000000000" },
-      "cmux",
-    ],
-    ["CMUX_WORKSPACE_ID が空白だけならブラウザ", { CMUX_WORKSPACE_ID: "  " }, "browser"],
-    [
-      "明示の browser は cmux の中でも効く",
-      { CMUX_WORKSPACE_ID: "00000000-0000-0000-0000-000000000000", TSUKUMO_HOST: "browser" },
+      "廃止した値の cmux も、cmux の中で起こしてもブラウザ",
+      { CMUX_WORKSPACE_ID: "00000000-0000-0000-0000-000000000000", TSUKUMO_HOST: "cmux" },
       "browser",
     ],
     [
-      "cmux の中で知らない値なら cmux",
-      { CMUX_WORKSPACE_ID: "00000000-0000-0000-0000-000000000000", TSUKUMO_HOST: "emacs" },
-      "cmux",
+      "cmux の中で未設定でもブラウザ",
+      { CMUX_WORKSPACE_ID: "00000000-0000-0000-0000-000000000000" },
+      "browser",
     ],
   ] as const)("ホスト: %s", (_name, env, expected) => {
     expect(readConfig(env).host).toBe(expected)
-  })
-
-  it("CMUX_WORKSPACE_ID を trim して読み、空白だけなら undefined にする", () => {
-    expect(readConfig({ CMUX_WORKSPACE_ID: " ws-1 " }).cmuxWorkspaceId).toBe("ws-1")
-    expect(readConfig({ CMUX_WORKSPACE_ID: "  " }).cmuxWorkspaceId).toBeUndefined()
   })
 
   it("環境変数をそのまま読む（ポートは解釈せず生のまま渡す）", () => {

@@ -6,7 +6,6 @@ import { join } from "node:path"
 import { afterEach, describe, expect, test, vi } from "vitest"
 
 import { createBrowserHost } from "../../../../src/server/host/adapter/browser-host.ts"
-import { createCmuxHost } from "../../../../src/server/host/adapter/cmux-host.ts"
 import { useTempDir } from "../../../fixture/temp-dir.ts"
 
 const dir = useTempDir("open-file-cwd")
@@ -40,30 +39,6 @@ function sessionCwd(): string {
 }
 
 describe("ホストでファイルを開く操作の基点", () => {
-  test("cmux は相対パスを渡した cwd から絶対パスにして `cmux open` に渡す", async () => {
-    const recorded = fakeCommand("cmux")
-    const cwd = sessionCwd()
-
-    const result = await createCmuxHost({ env: process.env }).openFile({ path: RELATIVE_PATH, cwd })
-
-    expect(result).toEqual({ kind: "ok" })
-    expect(recorded().slice(1)).toEqual(["open", join(cwd, RELATIVE_PATH), "--focus", "true"])
-  })
-
-  test("cmux はサーバ自身の環境でなく、渡した環境で呼ぶ", async () => {
-    const recorded = fakeCommand("cmux")
-    const terminalEnv = { ...process.env }
-    vi.unstubAllEnvs()
-
-    const result = await createCmuxHost({ env: terminalEnv }).openFile({
-      path: RELATIVE_PATH,
-      cwd: sessionCwd(),
-    })
-
-    expect(result).toEqual({ kind: "ok" })
-    expect(recorded()).toContain("open")
-  })
-
   test("ブラウザは相対パスを渡した cwd から絶対パスにして `open` に渡す", async () => {
     const recorded = fakeCommand("open")
     const cwd = sessionCwd()

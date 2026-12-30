@@ -39,7 +39,7 @@ export const ENV_NAMES = {
   openView: { name: "TSUKUMO_OPEN_VIEW", audience: "user" },
   /** セッションドライバ（`sdk` / `fake`。既定は `sdk`）。 */
   driver: { name: "TSUKUMO_DRIVER", audience: "user" },
-  /** ビューとファイルを開くホスト（`cmux` / `browser` / `none`。未設定・知らない値は cmux の中なら `cmux`、外なら `browser`）。 */
+  /** ビューとファイルを開くホスト（`browser` / `none`。未設定・知らない値は `browser`）。 */
   host: { name: "TSUKUMO_HOST", audience: "user" },
   /** fake driver で、起こした直後に流す場面の名前（疑似セッションの `turns[].name`）。 */
   fakeScene: { name: "TSUKUMO_FAKE_SCENE", audience: "test" },
@@ -103,8 +103,6 @@ const DEFAULT_TURN_STEP_LIMIT = 200
 
 const DEFAULT_HIBERNATE_AFTER_MINUTES = 30
 
-/** cmux のターミナルが付ける環境変数（cmux の変数で、tsukumo 用ではない）。値はワークスペースの ID で、空でなければ cmux の中。 */
-const CMUX_WORKSPACE_ID_ENV_NAME = "CMUX_WORKSPACE_ID"
 /**
  * Claude Code の設定ディレクトリ（Claude Code の変数で、tsukumo 用ではない）。
  * 未設定・空は `~`。相対は cwd 相対、`~` は展開しない（`TSUKUMO_HOME` と同じ）。
@@ -129,11 +127,10 @@ export type ConfigDriver =
 
 /**
  * ビューとファイルを開くホストの種類。
- * `cmux` は cmux の埋め込みブラウザのタブとファイルのプレビューのタブで開く。
  * `browser` は macOS の既定のブラウザ・アプリで開く。
  * `none` は何も開かない（URL は起動時に出るので手で開く）。
  */
-export type HostKind = "cmux" | "browser" | "none"
+export type HostKind = "browser" | "none"
 
 /**
  * キャラクターパックの指し方。
@@ -150,8 +147,6 @@ export type Config = {
   readonly openView: boolean
   readonly driver: ConfigDriver
   readonly host: HostKind
-  /** `CMUX_WORKSPACE_ID` の値（未設定・空白だけなら undefined）。cmux のホストがタブの一覧を絞るのに使う。 */
-  readonly cmuxWorkspaceId?: string
   /** `TSUKUMO_TW` の値（未設定・空なら undefined ＝ 既定の `tw`）。 */
   readonly twCommand?: string
   /** `CLAUDE_CONFIG_DIR` の値（未設定・空なら undefined ＝ `~`）。 */
@@ -193,8 +188,7 @@ export function readConfig(env: Readonly<Record<string, string | undefined>>): C
     character: readCharacterSource(env[ENV_NAMES.character.name]),
     openView: env[ENV_NAMES.openView.name]?.trim() !== "0",
     driver,
-    host: readHost(env),
-    cmuxWorkspaceId: nonBlankString(env[CMUX_WORKSPACE_ID_ENV_NAME])?.trim(),
+    host: readHost(env[ENV_NAMES.host.name]),
     twCommand: nonBlankString(env[ENV_NAMES.tw.name])?.trim(),
     claudeConfigDir: nonBlankString(env[CLAUDE_CONFIG_DIR_ENV_NAME])?.trim(),
     fixedClock,
@@ -261,13 +255,8 @@ function commaSeparated(value: string): readonly string[] {
     .filter((item) => item !== "")
 }
 
-function readHost(env: Readonly<Record<string, string | undefined>>): HostKind {
-  const value = env[ENV_NAMES.host.name]?.trim()
-  if (value === "cmux" || value === "browser" || value === "none") {
-    return value
-  }
-
-  return nonBlankString(env[CMUX_WORKSPACE_ID_ENV_NAME]) === undefined ? "browser" : "cmux"
+function readHost(value?: string): HostKind {
+  return value?.trim() === "none" ? "none" : "browser"
 }
 
 function parsePositiveInteger(value?: string): number | undefined {
