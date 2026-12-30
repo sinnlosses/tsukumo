@@ -26,6 +26,8 @@ export type CollapsibleProps = CollapsibleOpenProps & {
   readonly trigger: ReactNode
   /** 見出しと中の字の段。省くと本文の段（`--font-body`）、label は手順の行の段（`--font-label`）。 */
   readonly textSize?: "body" | "label"
+  /** 開閉の印の位置と向き。省くと左の ›。`end-up` は右端で、閉じているあいだは上を向く（下端に固定して上へ伸びる箱）。 */
+  readonly chevron?: "start" | "end-up"
   readonly children: ReactNode
 }
 
@@ -50,7 +52,8 @@ export function Collapsible(props: CollapsibleProps): ReactElement {
           {props.trigger}
         </span>
       }
-      chevronPosition="start"
+      chevronPosition={props.chevron === "end-up" ? "end" : "start"}
+      data-chevron={props.chevron}
     >
       <div className={styles["body"]} data-text-size={props.textSize}>
         {props.children}

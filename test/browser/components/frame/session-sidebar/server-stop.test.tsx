@@ -15,7 +15,7 @@ const STOP_NAME = "止めて終わる"
 
 /** 下端の「⋯」を開いて返す「止めて終わる」の項目。 */
 function stopItem(): HTMLElement {
-  const trigger = screen.getByRole("button", { name: "サーバの操作" })
+  const trigger = screen.getByRole("button", { name: /^サーバの操作/u })
   if (trigger.getAttribute("aria-expanded") !== "true") {
     fireEvent.click(trigger)
   }

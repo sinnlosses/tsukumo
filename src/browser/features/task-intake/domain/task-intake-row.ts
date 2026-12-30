@@ -38,4 +38,13 @@ export function taskIntakeRowsOf(
   ]
 }
 
+/** 欄を閉じたまま出す件数。失われた依頼は失敗に数える。 */
+export function taskIntakeCountsOf(rows: readonly TaskIntakeRow[]): {
+  readonly working: number
+  readonly failed: number
+} {
+  const working = rows.filter((row) => row.kind === "working").length
+  return { working, failed: rows.length - working }
+}
+
 const noticeOf = (cause: string): string => `ドラフトにできなかった（${cause}）`

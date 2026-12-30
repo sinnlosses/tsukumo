@@ -43,10 +43,14 @@ function intake(overrides: Partial<TaskIntakeState> = {}): TaskIntakeState {
   return { startedAt: 1, workplaces: WORKPLACES, requests: [], ...overrides }
 }
 
-/** 番号 `slot` の会話を描いている画面に欄を出す。`reply` は送った手続きの結果。 */
+/** 番号 `slot` の会話を描いている画面に欄を出して開く。`reply` は送った手続きの結果。 */
 function renderPanel(
   state: TaskIntakeState,
-  options: { readonly slot?: number; readonly reply?: () => Promise<unknown> } = {},
+  options: {
+    readonly slot?: number
+    readonly reply?: () => Promise<unknown>
+    readonly closed?: boolean
+  } = {},
 ) {
   const sent: { readonly procedure: string; readonly input: unknown }[] = []
   const reply = options.reply ?? (() => Promise.resolve(undefined))
@@ -63,9 +67,14 @@ function renderPanel(
     useSessionOverview.getState().showSlot(checkedSessionSlot(options.slot ?? 1))
     useTaskIntake.getState().receive(state)
   })
-  render(<TaskIntakePanel />)
-  return { sent }
+  const { unmount } = render(<TaskIntakePanel />)
+  if (options.closed !== true) {
+    fireEvent.click(toggle())
+  }
+  return { sent, unmount }
 }
+
+const toggle = (): HTMLElement => screen.getByRole("button", { name: /^受付(?!へ)/ })
 
 const field = (): HTMLTextAreaElement =>
   screen.getByRole<HTMLTextAreaElement>("textbox", { name: "受付の依頼" })
@@ -81,6 +90,52 @@ const click = async (element: HTMLElement): Promise<void> => {
     fireEvent.click(element)
   })
 }
+
+describe("TaskIntakePanel の開閉", () => {
+  it("閉じているときは入力を出さず、押すと開く", () => {
+    renderPanel(intake(), { closed: true })
+
+    expect(toggle().getAttribute("aria-expanded")).toBe("false")
+    expect(screen.queryByRole("textbox")).toBeNull()
+
+    fireEvent.click(toggle())
+
+    expect(toggle().getAttribute("aria-expanded")).toBe("true")
+    expect(field()).toBeTruthy()
+  })
+
+  it("書きかけの文は、閉じて開き直しても、欄を描き直しても残る", () => {
+    const { unmount } = renderPanel(intake())
+    type("書きかけの架空の文")
+
+    fireEvent.click(toggle())
+    fireEvent.click(toggle())
+    expect(field().value).toBe("書きかけの架空の文")
+
+    unmount()
+    render(<TaskIntakePanel />)
+    fireEvent.click(toggle())
+    expect(field().value).toBe("書きかけの架空の文")
+  })
+
+  it("閉じていても、処理中と失敗の件数が分かる", () => {
+    renderPanel(
+      intake({
+        requests: [
+          request({ kind: "working" }),
+          {
+            ...request({ kind: "failed", reason: "refused" }),
+            id: checkedTaskIntakeRequestId("架空-2"),
+          },
+        ],
+      }),
+      { closed: true },
+    )
+
+    expect(toggle().textContent).toContain("処理中 1")
+    expect(screen.getByRole("img", { name: "失敗" }).parentElement?.textContent).toBe("1")
+  })
+})
 
 describe("TaskIntakePanel の送信", () => {
   it("選択中のセッションの作業先へ送り、受理されたら欄を空にする", async () => {

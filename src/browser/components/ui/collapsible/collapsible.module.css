@@ -4,6 +4,14 @@
   padding-block-start: 0;
 }
 
+/* 右端の印（`chevron="end-up"`）は、Astryx の下向き→上向きを逆にする。 */
+.root[data-chevron="end-up"] > button > :global(.astryx-icon) {
+  transform: rotate(180deg);
+}
+.root[data-chevron="end-up"] > button[aria-expanded="true"] > :global(.astryx-icon) {
+  transform: rotate(0deg);
+}
+
 .body {
   font-size: var(--font-body);
 }

@@ -1,24 +1,37 @@
-/* 受付の欄の器と見出し。寸法は見本の案C、字は本体の下限の 12px（`docs/architecture/screen-design/task-intake.md`）。 */
+/* 受付の欄の器・1行の見出し・開いた中身。字は本体の下限の 12px（`docs/architecture/screen-design/task-intake.md`）。 */
 .task-intake {
-  display: flex;
   flex: none;
-  flex-direction: column;
-  gap: var(--session-sidebar-space);
-  padding: var(--stack-tight) var(--session-sidebar-inset);
+  padding: 0 var(--session-sidebar-inset);
   border-top: 1px solid var(--rule-soft);
   font-size: var(--font-label);
 }
-.head {
+.summary {
   display: flex;
   flex-wrap: wrap;
   gap: 0 var(--session-sidebar-space);
   align-items: center;
+  min-height: 32px;
 }
 .title {
   display: inline-flex;
   gap: var(--session-sidebar-space);
   align-items: center;
   font-weight: 600;
+}
+.count {
+  color: var(--ink-quiet);
+}
+.failed {
+  display: inline-flex;
+  gap: var(--inline-tight);
+  align-items: center;
+  color: var(--state-ng);
+}
+.body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--session-sidebar-space);
+  padding-bottom: var(--stack-tight);
 }
 .description {
   color: var(--ink-quiet);

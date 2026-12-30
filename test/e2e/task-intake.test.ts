@@ -77,6 +77,7 @@ test.describe("受付", () => {
     const field = panel.getByRole("textbox", { name: "受付の依頼" })
     const strip = page.locator("[data-work-strip]")
 
+    await panel.getByRole("button", { expanded: false }).click()
     await field.fill(REQUEST_TEXT)
     await panel.getByRole("button", { name: "受付へ" }).click()
 

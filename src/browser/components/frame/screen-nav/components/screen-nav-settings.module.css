@@ -26,6 +26,7 @@
   width: auto;
   height: 30px;
   padding-inline: var(--inline-control);
+  font-size: var(--font-label);
   color: var(--ink);
 }
 .screen-nav-settings-column .screen-nav-settings-toggle {
