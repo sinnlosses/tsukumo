@@ -104,6 +104,13 @@ export const noteLeafClassNames = {
 /** 内容部品を直接描く表の部品が付ける class 名（Markdown の表・セルの印・凡例と同じ見た目）。 */
 export const tableLeafClassNames = {
   tableScroll: notationStyles["table-scroll"],
+  tablePinned: notationStyles["report-table-pinned"],
+  tableTight: notationStyles["report-table-tight"],
+  tableSlim: notationStyles["report-table-slim"],
+  tableRecords: notationStyles["report-table-records"],
+  recordName: notationStyles["report-record-name"],
+  recordValue: notationStyles["report-record-value"],
+  recordAdopt: notationStyles["report-record-adopt"],
   cellNumeric: notationStyles["report-cell-numeric"],
   cellBar: notationStyles["report-cell-bar"],
   cellNumericValue: notationStyles["report-cell-numeric-value"],

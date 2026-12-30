@@ -27,10 +27,12 @@ describe("Markdown（unified への置き換えが求める記法）", () => {
     )
   })
 
-  it("表は横スクロールの器（div.table-scroll）に包まれる", () => {
+  it("表は横スクロールの器（div.table-scroll）に包まれ、1列目は固定しない", () => {
     const { container } = render(<Markdown text={"| 見出し | 値 |\n| --- | --- |\n| あ | 1 |"} />)
 
-    expect(container.querySelectorAll("div.table-scroll > table")).toHaveLength(1)
+    expect(
+      container.querySelectorAll("div.table-scroll:not(.report-table-pinned) > table"),
+    ).toHaveLength(1)
   })
 
   it("表の rest の行は、表の器（div.table-scroll）の直後の兄弟になる（CSS が :has(+ ...) で最後の行の罫を残すため）", () => {

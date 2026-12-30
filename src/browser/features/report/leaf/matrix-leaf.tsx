@@ -30,6 +30,7 @@ export function MatrixLeaf(props: {
           aligns={["left", ...part.columns.map(() => "center" as const)]}
           rows={bodyRows(part)}
           foot={footRows(part)}
+          narrow={{ kind: "keep" }}
         />
         <div className={matrixLeafClassNames.matrixLegend}>
           {matrixLegendStatuses(part).map((status) => (

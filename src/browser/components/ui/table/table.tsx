@@ -12,7 +12,7 @@ import {
   TableRow as AstryxTableRow,
 } from "@astryxdesign/core/Table"
 import clsx from "clsx"
-import type { MouseEvent, ReactElement, ReactNode } from "react"
+import { createContext, type MouseEvent, type ReactElement, type ReactNode, use } from "react"
 
 import styles from "./table.module.css"
 
@@ -40,15 +40,31 @@ const TRUNCATE_STYLE = {
 /** Astryx の Table は `width: 100%` で、内容の幅に縮む器の中では最小幅まで潰れるので、内容の幅にする。 */
 const FIT_CONTENT = { width: "auto" } as const
 
+const ExplicitRolesContext = createContext(false)
+
 export type TableProps = {
+  /**
+   * 表・行・セルの `role` を属性で書くか。
+   * CSS で `display` を変える表に渡す。変えた要素は、読み上げで表の要素として扱われなくなることがある。
+   */
+  readonly explicitRoles?: boolean
   readonly children: ReactNode
 }
 
 export function Table(props: TableProps): ReactElement {
+  const { explicitRoles = false } = props
   return (
-    <AstryxTable density="compact" dividers="rows" scrollWrapper={PassThrough} style={FIT_CONTENT}>
-      {props.children}
-    </AstryxTable>
+    <ExplicitRolesContext value={explicitRoles}>
+      <AstryxTable
+        density="compact"
+        dividers="rows"
+        scrollWrapper={PassThrough}
+        style={FIT_CONTENT}
+        role={explicitRoles ? "table" : undefined}
+      >
+        {props.children}
+      </AstryxTable>
+    </ExplicitRolesContext>
   )
 }
 
@@ -57,15 +73,15 @@ export type TableSectionProps = {
 }
 
 export function TableHead(props: TableSectionProps): ReactElement {
-  return <AstryxTableHeader>{props.children}</AstryxTableHeader>
+  return <AstryxTableHeader role={useExplicitRole("rowgroup")}>{props.children}</AstryxTableHeader>
 }
 
 export function TableRows(props: TableSectionProps): ReactElement {
-  return <AstryxTableBody>{props.children}</AstryxTableBody>
+  return <AstryxTableBody role={useExplicitRole("rowgroup")}>{props.children}</AstryxTableBody>
 }
 
 export function TableFoot(props: TableSectionProps): ReactElement {
-  return <AstryxTableFooter>{props.children}</AstryxTableFooter>
+  return <AstryxTableFooter role={useExplicitRole("rowgroup")}>{props.children}</AstryxTableFooter>
 }
 
 export type TableRowProps = {
@@ -89,6 +105,7 @@ export function TableRow(props: TableRowProps): ReactElement {
   )
   return (
     <AstryxTableRow
+      role={useExplicitRole("row")}
       isHeaderRow={props.header}
       className={className === "" ? undefined : className}
       onClick={
@@ -122,8 +139,12 @@ export type TableDetailRowProps = {
  */
 export function TableDetailRow(props: TableDetailRowProps): ReactElement {
   return (
-    <AstryxTableRow className={clsx(styles["detail-row"], props.className)}>
+    <AstryxTableRow
+      role={useExplicitRole("row")}
+      className={clsx(styles["detail-row"], props.className)}
+    >
       <AstryxTableCell
+        role={useExplicitRole("cell")}
         style={CELL_STYLE}
         className={clsx(styles["detail-cell"], props.cellClassName)}
         colSpan={props.span === 1 ? undefined : props.span}
@@ -146,19 +167,22 @@ export type TableHeaderCellProps = {
    * この列が表の残りの幅を取るので、渡すのは表の幅が器で決まるときだけ。
    */
   readonly fullText?: string
+  readonly className?: string
   readonly children: ReactNode
 }
 
 export function TableHeaderCell(props: TableHeaderCellProps): ReactElement {
+  const className = clsx(props.scope === "row" && styles["row-header"], props.className)
   return (
     <AstryxTableHeaderCell
+      role={useExplicitRole(props.scope === "col" ? "columnheader" : "rowheader")}
       scope={props.scope}
       style={
         props.fullText === undefined
           ? ALIGN_STYLE[props.align]
           : { ...ALIGN_STYLE[props.align], ...TRUNCATE_STYLE }
       }
-      className={props.scope === "row" ? styles["row-header"] : undefined}
+      className={className === "" ? undefined : className}
       aria-sort={props.sort === "unspecified" ? undefined : props.sort}
       aria-hidden={props.hidden ? true : undefined}
     >
@@ -185,6 +209,7 @@ export type TableCellProps = {
 export function TableCell(props: TableCellProps): ReactElement {
   return (
     <AstryxTableCell
+      role={useExplicitRole("cell")}
       style={ALIGN_STYLE[props.align]}
       className={props.className === "" ? undefined : props.className}
       aria-hidden={props.hidden ? true : undefined}
@@ -193,6 +218,10 @@ export function TableCell(props: TableCellProps): ReactElement {
       {props.children}
     </AstryxTableCell>
   )
+}
+
+function useExplicitRole(role: string): string | undefined {
+  return use(ExplicitRolesContext) ? role : undefined
 }
 
 /** Astryx の横スクロールの器（名前つきの group）は出さない。横に転がす器は呼び出し側が持つ。 */

@@ -51,6 +51,7 @@ import {
   ColumnMarkedHead,
   type HeadSort,
   LeafTable,
+  type LeafTableNarrow,
   type LeafTableRow,
 } from "./leaf-table.tsx"
 import styles from "./leaf.module.css"
@@ -146,6 +147,7 @@ export function TableFigure(props: {
         aligns={totalled ? [...layout.aligns, "right"] : layout.aligns}
         foot={totals.kind === "totals" ? footRows(part.columns.length, heat, totals) : []}
         rows={bodyRows(part, { layout, heat, totals }, rowOrder)}
+        narrow={drawnNarrowOf(part, layout, totalled)}
       />
       {heat.kind === "heat" && <HeatLegend part={part} heat={heat} />}
       {part.rest.trim() !== "" && (
@@ -155,6 +157,26 @@ export function TableFigure(props: {
       )}
     </FoldedLeafFrame>
   )
+}
+
+function drawnNarrowOf(
+  part: TablePart,
+  layout: ReturnType<typeof tableLayoutOf>,
+  totalled: boolean,
+): LeafTableNarrow {
+  const { narrow, aligns } = layout
+  switch (narrow.kind) {
+    case "keep":
+      return narrow
+    case "tight":
+      return totalled ? { kind: "tight", slim: [...narrow.slim, true] } : narrow
+    case "records":
+      return {
+        kind: "records",
+        names: headCells(part, aligns),
+        headingAdopted: part.emphasisColumn === 0,
+      }
+  }
 }
 
 /** 並べ替えの印は字の外側へはみ出させるので、右寄せの列は字の左、ほかは字の右に置く。 */

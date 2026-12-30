@@ -19,6 +19,9 @@
   /* 長い文とパスの列は、短い語の列より狭く潰さない。入りきらない分は表の器が横に転がす。 */
   & .report-cell-long {
     display: block;
+    min-inline-size: 10em;
+  }
+  & .report-cell-path {
     min-inline-size: 12em;
   }
   /* パスだけの列は `/` の後の折り目でだけ折り、ファイル名と行番号の途中で割らない（表のセル向けの `anywhere` より勝たせる）。 */
@@ -113,6 +116,9 @@
     --tag-color: var(--chart-series-other);
   }
   /* 強調の行。先頭のセルの印（GFM の表の行は class を持てないので :has で拾う）で行の地を 1 段上げる。 */
+  & tbody tr:has(.report-row-emphasis-mark) {
+    --table-row-ground: var(--surface-raised);
+  }
   & tbody tr:has(.report-row-emphasis-mark) td {
     background: var(--surface-raised);
   }
@@ -123,7 +129,8 @@
   /* 強調の列。列の印を持つ見出しとセルに強調の1色の薄い地を敷く。行の強調と重なるセルは、行の地の上に重ねて両方を残す。 */
   & th:has(.report-column-emphasis-mark),
   & td:has(.report-column-emphasis-mark) {
-    background: color-mix(in srgb, var(--chart-series-1) 14%, transparent);
+    --table-column-ground: color-mix(in srgb, var(--chart-series-1) 14%, transparent);
+    background: var(--table-column-ground);
     /* 色を敷いた地の上では弱い字（変更前の値）が 4.5:1 に届かないので一段上げる。 */
     --ink-quiet: var(--ink);
   }
@@ -131,7 +138,10 @@
     background: color-mix(in srgb, var(--chart-series-1) 34%, transparent);
   }
   & tbody tr:has(.report-row-emphasis-mark) td:has(.report-column-emphasis-mark) {
-    background: color-mix(in srgb, var(--chart-series-1) 22%, var(--surface-raised));
+    /* 行の色も混ぜてあるので、固定した列で行の層を二重に載せない。 */
+    --table-row-ground: transparent;
+    --table-column-ground: color-mix(in srgb, var(--chart-series-1) 22%, var(--surface-raised));
+    background: var(--table-column-ground);
   }
   & tbody tr:has(.report-row-emphasis-mark) td:has(.report-column-emphasis-mark) .report-cell-bar {
     background: color-mix(in srgb, var(--chart-series-1) 48%, transparent);

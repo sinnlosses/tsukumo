@@ -439,6 +439,64 @@ describe("tableLayoutOf の列の幅", () => {
   })
 })
 
+describe("tableLayoutOf の狭い幅の形", () => {
+  const LONG = "架空の常駐の1サーバを完成させて、全部のセッションを1つに載せる"
+  const LONG_PATH = "`src/fictional/architecture/resident-server.ts:88`"
+
+  const oneRow = (cells: readonly (string | { readonly from: string; readonly to: string })[]) =>
+    table(
+      cells.map((_, index) => `列${String(index + 1)}`),
+      [cells],
+    )
+
+  it.each([
+    ["文の列が無い3列", ["甲", "1", "2"], "keep"],
+    ["文の列が無い4列", ["甲", "1", "2", "3"], "tight"],
+    ["文の列が1つの5列", [LONG, "1", "2", "3", "4"], "keep"],
+    ["文の列が2つ", ["甲", LONG, LONG], "records"],
+    ["文の列が3つ", ["甲", LONG, LONG, LONG], "records"],
+    ["1列目も文の列に数える", [LONG, LONG], "records"],
+    ["パスの列も文の列に数える", ["甲", LONG_PATH, LONG], "records"],
+  ] as const)("%s は %s", (_, cells, expected) => {
+    expect(tableLayoutOf(oneRow(cells)).narrow.kind).toBe(expected)
+  })
+
+  it.each([
+    ["文の列が2つある濃淡の表", ["甲", LONG, LONG, "3"], { heat: { from: 3, to: 3 } }],
+    ["3列の濃淡の表", ["甲", "1", "2"], { heat: { from: 1, to: 2 } }],
+    ["合計のある3列の濃淡の表", ["甲", "1", "2"], { heat: { from: 1, to: 2 }, totals: true }],
+  ] as const)("%s は余白を詰める", (_, cells, fields) => {
+    const block: TableBlock = { ...oneRow(cells), ...fields }
+
+    expect(tableLayoutOf(block).narrow.kind).toBe("tight")
+  })
+
+  it("右揃えの列・濃淡の列・全部のセルが短い列だけ、最小の幅を外す", () => {
+    const layout = tableLayoutOf({
+      ...table(
+        ["名前", "件数", "濃淡", "短い変化", "長い変化", "混じる"],
+        [
+          ["架空の長めの名前その1", "1,234,567,890", "1", { from: "旧", to: "新" }, "甲", "甲"],
+          [
+            "乙",
+            "2",
+            "未計測",
+            "甲",
+            { from: "旧", to: "架空の新しい長い呼び名" },
+            "8字を超える値の列",
+          ],
+        ],
+      ),
+      heat: { from: 2, to: 2 },
+    })
+
+    expect(layout.narrow).toEqual({
+      kind: "tight",
+      slim: [false, true, true, true, false, false],
+    })
+  })
+})
+
 describe("isShortChange", () => {
   it.each([
     ["30", "60", true],

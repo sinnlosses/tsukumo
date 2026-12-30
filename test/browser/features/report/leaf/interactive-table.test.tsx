@@ -197,4 +197,40 @@ describe("操作できる Table", () => {
 
     expect(names(container)).toHaveLength(12)
   })
+
+  it("縦に並べる形でも、並べ替えと絞り込みのあとに列の名前と値がずれず、詳細が開閉する", () => {
+    const long = (name: string) => `${name}を完成させて、全部のセッションを1つに載せる長い文`
+    renderRegions(
+      regionsOfParts(
+        reportParts({
+          ...INTERACTIVE,
+          columns: ["架空の名", "架空の種別", "症状", "原因"],
+          rows: [
+            ["ぼ", "甲", long("症1"), long("因1")],
+            ["あ", "乙", long("症2"), long("因2")],
+            { cells: ["ん", "甲", long("症3"), long("因3")], detail: "詳細3" },
+          ],
+        }),
+      ),
+    )
+    const shown = () =>
+      screen
+        .getAllByRole("cell")
+        .filter((cell) => cell.textContent.startsWith("症状"))
+        .map((cell) => cell.parentElement?.textContent)
+    const row = (name: string, kind: string, index: string) =>
+      `${name}架空の種別${kind}症状${long(`症${index}`)}原因${long(`因${index}`)}`
+
+    fireEvent.click(screen.getByRole("button", { name: "架空の名" }))
+    expect(shown()).toEqual([row("あ", "乙", "2"), row("ぼ", "甲", "1"), row("ん", "甲", "3")])
+
+    fireEvent.click(screen.getByRole("button", { name: "甲" }))
+    expect(shown()).toEqual([row("ぼ", "甲", "1"), row("ん", "甲", "3")])
+
+    expect(screen.queryByText("詳細3")).toBeNull()
+    fireEvent.click(screen.getByRole("button", { expanded: false }))
+    expect(screen.getByText("詳細3")).toBeTruthy()
+    fireEvent.click(screen.getByRole("button", { expanded: true }))
+    expect(screen.queryByText("詳細3")).toBeNull()
+  })
 })

@@ -32,6 +32,13 @@
   flex-grow: 1;
 }
 
+/* 狭い器では1列目が最小の幅まで縮むので、印の幅を引いた残りで1〜2字ずつ折り返さない幅を名前に残す。 */
+@container report-body (width <= 30rem) {
+  .table-lead > :last-child {
+    min-inline-size: 4em;
+  }
+}
+
 /* 詳しい中身のある行を持つ表で、無い行の1列目を開閉の印の幅だけ右へ寄せて揃える。 */
 .table-detail-spacer {
   display: inline-block;

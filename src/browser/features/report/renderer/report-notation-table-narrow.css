@@ -1,0 +1,244 @@
+/* 内容部品の表の1列目の固定と、器が狭いときの形。
+   どの形にするかは `LeafTable` が器に付ける class で決まり、幅の条件だけをここで見る。 */
+
+/* 横に送れる表だけ、1列目を左端に留めて不透明な地を敷く。送れない表は走査の時間軸が働かず、地も線も付かない。
+   全列を通した1つのセルは留めない。 */
+@supports (animation-timeline: scroll()) {
+  .report-table-pinned tr > :first-child:not([colspan]) {
+    /* 書き出す CSS は `@keyframes` の中の var() が指すトークンを集めないので、色の式はセルの側に置く。 */
+    --pin-ground: var(--report-paper-ground, var(--surface));
+    --pin-layers:
+      linear-gradient(to left, var(--rule) 1px, transparent 1px),
+      linear-gradient(var(--table-column-ground, transparent) 0 0),
+      linear-gradient(var(--table-row-ground, transparent) 0 0),
+      linear-gradient(var(--report-panel-ground, transparent) 0 0),
+      linear-gradient(var(--report-slide-ground, transparent) 0 0);
+    position: sticky;
+    inset-inline-start: 0;
+    /* 数のセル・棒・並べ替えの印は `position` を持ち、これが無いと固定した列の上に描かれる。 */
+    z-index: 1;
+    animation: table-column-pin linear both;
+    animation-timeline: scroll(nearest inline);
+  }
+}
+@keyframes table-column-pin {
+  0%,
+  100% {
+    background-color: var(--pin-ground);
+    background-image: var(--pin-layers);
+  }
+}
+
+@container report-body (width <= 30rem) {
+  /* 固定する列が画面を占めないよう、長い字の下限を外して1列目の最小の幅で折り返す。字下げの分は字の幅に食い込ませない。 */
+  .report-table-pinned {
+    --table-lead-width: 6em;
+  }
+  .report-table-tight {
+    --table-lead-width: 4em;
+  }
+  .detail-block .report-table-pinned:not(.report-table-tight) td:first-child {
+    min-inline-size: var(--table-lead-width);
+  }
+  .detail-block .report-table-pinned td.report-table-depth-1:first-child {
+    min-inline-size: calc(var(--table-lead-width) + 1.5em);
+  }
+  .detail-block .report-table-pinned td.report-table-depth-2:first-child {
+    min-inline-size: calc(var(--table-lead-width) + 3em);
+  }
+  .detail-block .report-table-pinned td.report-table-depth-3:first-child {
+    min-inline-size: calc(var(--table-lead-width) + 4.5em);
+  }
+  .detail-block
+    .report-table-pinned
+    td:first-child:not([colspan])
+    :is(.report-cell-long, .report-cell-path, .report-matrix-name) {
+    min-inline-size: 0;
+  }
+  .detail-block .report-table-pinned td:first-child:not([colspan]),
+  .detail-block .report-table-pinned td:first-child:not([colspan]) * {
+    overflow-wrap: anywhere;
+  }
+
+  /* 余白を詰める形。見出しの字の `em` の基準をセルの字にそろえる。 */
+  .report-table-tight table {
+    font-size: var(--font-body);
+  }
+  .report-table-tight th {
+    font-size: 0.85em;
+  }
+  .report-table-tight thead button {
+    font-size: inherit;
+  }
+  .report-table-tight :is(th, td) {
+    padding-inline: var(--inline-tight);
+  }
+  .detail-block .report-table-tight :is(th, td):nth-child(n) {
+    min-inline-size: 0;
+  }
+  /* 列の最小の幅は見出しだけで決まる。セルの字で4字の幅にする。 */
+  .detail-block .report-table-tight th:not(.report-table-slim) {
+    min-inline-size: calc(4em / 0.85);
+  }
+  .detail-block .report-table-tight th:not(:first-child),
+  .detail-block
+    .report-table-tight
+    th:not(:first-child)
+    :not(:global(.astryx-badge), :global(.astryx-badge) *) {
+    white-space: normal;
+    word-break: normal;
+  }
+  .detail-block .report-table-tight .report-cell-numeric {
+    min-inline-size: 3.5em;
+  }
+  /* 棒の長さは `BAR_FULL_EM` を基準に style 属性で届くので、数のセルの最小の幅と同じ割合で縮める。 */
+  .report-table-tight .report-cell-bar {
+    scale: 0.7 1;
+    transform-origin: right;
+  }
+}
+
+/* 縦に並べる形の列の名前と、見出しの「✓ 採用」。広い幅では表の見出しの行が言うので出さず、値のラッパーも箱を作らない。 */
+.report-record-name,
+.report-record-adopt {
+  display: none;
+}
+.report-record-value {
+  display: contents;
+}
+@container report-body (width <= 30rem) {
+  .report-table-records {
+    inline-size: 100%;
+  }
+  .report-table-records table {
+    display: block;
+    font-size: var(--font-body);
+  }
+  /* 名前の列を `tbody` が持ち、行とセルが同じ列を引き継ぐので、名前の幅が全部のまとまりでそろう。 */
+  .report-table-records tbody {
+    display: grid;
+    grid-template-columns: max-content minmax(0, 1fr);
+    column-gap: var(--gutter-region);
+  }
+  .report-table-records tbody :is(tr, td) {
+    display: grid;
+    grid-column: 1 / -1;
+    grid-template-columns: subgrid;
+  }
+  .report-table-records tbody tr {
+    row-gap: var(--stack-tight);
+    padding-block: 0.77em 0.92em;
+    border-top: 1px solid var(--rule);
+    background: var(--table-row-ground, transparent);
+  }
+  .report-table-records tbody tr:last-child:not(.report-fold-more) {
+    border-bottom: 1px solid var(--rule);
+  }
+  .report-table-records tbody .report-table-detail-row {
+    padding-block-start: 0;
+    border-top: 0;
+  }
+  .report-table-records
+    tr:is(:has(> .report-table-depth-1), :has(> .report-table-depth-1) + .report-table-detail-row) {
+    padding-inline-start: 1.5em;
+  }
+  .report-table-records
+    tr:is(:has(> .report-table-depth-2), :has(> .report-table-depth-2) + .report-table-detail-row) {
+    padding-inline-start: 3em;
+  }
+  .report-table-records
+    tr:is(:has(> .report-table-depth-3), :has(> .report-table-depth-3) + .report-table-detail-row) {
+    padding-inline-start: 4.5em;
+  }
+  .detail-block .report-table-records.report-table-pinned :is(th, td):nth-child(n) {
+    min-inline-size: 0;
+    border: 0;
+  }
+  .detail-block .report-table-records.report-table-pinned td:not([colspan]) {
+    align-items: baseline;
+    padding: 0;
+    text-align: start !important;
+  }
+  /* 行の色は `tr` に敷く。セルごとに敷くと、組の間のあきが縞に抜ける。 */
+  .detail-block
+    .report-table-records
+    tbody
+    tr
+    td:not([colspan], :has(.report-column-emphasis-mark)) {
+    background: none;
+  }
+  .detail-block .report-table-records tbody tr td:has(.report-column-emphasis-mark) {
+    --table-column-ground: color-mix(in srgb, var(--chart-series-1) 14%, transparent);
+    background: var(--table-column-ground);
+  }
+  .report-table-records tr > :first-child:not([colspan]) {
+    position: static;
+    animation: none;
+  }
+  .report-table-records tbody :is(td:first-child, td[colspan]) {
+    display: block;
+  }
+  .report-table-records tbody td:first-child:not([colspan]) {
+    color: var(--ink-bright);
+    font-size: 1.08em;
+    font-weight: 600;
+  }
+  .report-record-name {
+    display: block;
+    max-inline-size: 6em;
+    color: var(--ink-soft);
+    font-size: 0.92em;
+    overflow-wrap: anywhere;
+  }
+  .report-record-value {
+    display: block;
+    min-inline-size: 0;
+    overflow-wrap: anywhere;
+  }
+  /* 折れた行ごとに余白を足すと、Chromium はその分を数えずに折り、値の列からはみ出す。 */
+  .detail-block .report-table-records .report-record-value code:nth-child(n) {
+    -webkit-box-decoration-break: slice;
+    box-decoration-break: slice;
+  }
+  .report-record-adopt {
+    display: inline;
+  }
+  .report-table-records .report-cell-bar {
+    display: none;
+  }
+  .detail-block
+    .report-table-records
+    .report-record-value
+    :is(.report-cell-long, .report-cell-path, .report-cell-numeric, .report-cell-status-text) {
+    min-inline-size: 0;
+  }
+  .detail-block
+    .report-table-records
+    tbody
+    td
+    :is(.report-cell-short, .report-cell-numeric, .report-tag) {
+    white-space: normal;
+  }
+  /* 状態の値の1行目の位置を、図柄でなく字で決める。図柄で決まると、列の名前が字より下がる。 */
+  .report-record-value .report-cell-glyph > :last-child {
+    align-self: baseline;
+  }
+  /* 列の名前は値の左にあるので、見出しの行は並べ替えのボタンがあるときだけ、ボタンの並びとして出す。 */
+  .report-table-records thead {
+    display: none;
+  }
+  .report-table-records thead:has(button) {
+    display: block;
+  }
+  .report-table-records thead tr {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.15em 1.08em;
+    padding-block-end: 0.77em;
+  }
+  .detail-block .report-table-records thead tr th {
+    padding: 0;
+    background: none;
+    white-space: normal;
+  }
+}

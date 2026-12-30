@@ -51,6 +51,32 @@
 .table-sort-mark > :empty::after {
   content: "⇅";
 }
+/* 印はボタンの外に出るので、続く「✓ 採用」との間を印の幅だけ空ける。 */
+.table-sort-button + .column-adopt-badge {
+  padding-inline-start: var(--inline-tight);
+}
+/* 余白を詰めた表では印がセルの余白に入らず隣の名前に重なるので、名前の下の行に置く。 */
+@container report-body (width <= 30rem) {
+  .table-tight .table-sort-mark {
+    position: static;
+    display: block;
+    scale: none;
+  }
+  .table-tight .table-sort-button {
+    block-size: auto;
+  }
+  .table-records .table-sort-mark {
+    position: static;
+    padding-inline-start: var(--inline-tight);
+    scale: none;
+  }
+  .table-records .table-sort-button {
+    min-block-size: 24px;
+  }
+  .table-records thead :is(.table-detail-spacer, .column-adopt-badge) {
+    display: none;
+  }
+}
 
 /* 表の題の行。題をほかの表と同じく中央に置き、絞り込みのバッジはその下の行の中央に置く。 */
 .caption-with-aside {

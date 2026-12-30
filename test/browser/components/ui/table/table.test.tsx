@@ -98,6 +98,61 @@ describe("Table", () => {
     expect(screen.getByRole("columnheader", { name: "件数" }).hasAttribute("aria-sort")).toBe(false)
   })
 
+  it("explicitRoles の表だけ、部品の全部に role を属性で付ける", () => {
+    const rolesOf = (explicitRoles: boolean) => {
+      const { container } = render(
+        <Table explicitRoles={explicitRoles}>
+          <TableHead>
+            <TableRow className="" header>
+              <TableHeaderCell align="left" sort="unspecified" hidden={false} scope="col">
+                件数
+              </TableHeaderCell>
+            </TableRow>
+          </TableHead>
+          <TableRows>
+            <TableRow className="" header={false}>
+              <TableHeaderCell align="left" sort="unspecified" hidden={false} scope="row">
+                行の頭
+              </TableHeaderCell>
+            </TableRow>
+            <TableDetailRow className="" cellClassName="" span={1}>
+              中身
+            </TableDetailRow>
+          </TableRows>
+          <TableFoot>
+            <TableRow className="" header={false}>
+              <TableCell align="left" className="" hidden={false} span={1}>
+                合計
+              </TableCell>
+            </TableRow>
+          </TableFoot>
+        </Table>,
+      )
+      const roles = Array.from(
+        container.querySelectorAll("table, thead, tbody, tfoot, tr, th, td"),
+        (element) => element.getAttribute("role"),
+      )
+      cleanup()
+      return roles
+    }
+
+    expect(rolesOf(true)).toEqual([
+      "table",
+      "rowgroup",
+      "row",
+      "columnheader",
+      "rowgroup",
+      "row",
+      "rowheader",
+      "row",
+      "cell",
+      "rowgroup",
+      "row",
+      "cell",
+    ])
+    expect(new Set(rolesOf(false))).toEqual(new Set([null]))
+  })
+
   it("開け閉めする行は、portal で行の外に描いた子を押しても開かず、行の中を押すと開く", () => {
     render(<OpenerTable />)
     fireEvent.click(screen.getByText("浮きの字"))

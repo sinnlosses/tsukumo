@@ -15,7 +15,7 @@ import {
   TableHeaderCell,
   TableRow,
 } from "../../../components/ui/table/table.tsx"
-import type { ColumnAlign } from "../domain/table-layout.ts"
+import type { ColumnAlign, TableNarrow } from "../domain/table-layout.ts"
 import { ExportDetailToggle, FoldedTableBody, tableLeafClassNames } from "../markdown.tsx"
 import { useReportExportStatic } from "../report-export-static.ts"
 import { useReportPrinting } from "../report-print-static.ts"
@@ -44,17 +44,37 @@ type LeafTableProps = {
   readonly foot: readonly (readonly ReactNode[])[]
   /** 見出しのセルごとの `aria-sort`。渡さないと付けない。 */
   readonly headSorts?: readonly HeadSort[]
+  readonly narrow: LeafTableNarrow
 }
+
+/** `TableNarrow` の、描く列の並び（合計の列を含む）での形。 */
+export type LeafTableNarrow =
+  | Exclude<TableNarrow, { readonly kind: "records" }>
+  | {
+      readonly kind: "records"
+      /** 値の左に置く列の名前。1列目は見出しになるので描かない。 */
+      readonly names: readonly ReactNode[]
+      /** 1列目が採った列か。 */
+      readonly headingAdopted: boolean
+    }
 
 export type HeadSort = "ascending" | "descending" | "none"
 
 /** 行が 0 件なら本体を出さない。 */
 export function LeafTable(props: LeafTableProps): ReactElement {
   const alignOf = (index: number): LeafTableAlign => props.aligns[index] ?? "left"
+  const { narrow } = props
   const spaced = props.rows.some((row) => row.detail !== undefined)
   return (
-    <div className={tableLeafClassNames.tableScroll}>
-      <Table>
+    <div
+      className={clsx(
+        tableLeafClassNames.tableScroll,
+        tableLeafClassNames.tablePinned,
+        narrow.kind === "tight" && [tableLeafClassNames.tableTight, styles["table-tight"]],
+        narrow.kind === "records" && [tableLeafClassNames.tableRecords, styles["table-records"]],
+      )}
+    >
+      <Table explicitRoles={narrow.kind === "records"}>
         <TableHead>
           <TableRow className="" header>
             {props.head.map((cell, index) => (
@@ -64,6 +84,11 @@ export function LeafTable(props: LeafTableProps): ReactElement {
                 sort={props.headSorts?.[index] ?? "unspecified"}
                 hidden={false}
                 scope="col"
+                className={clsx(
+                  narrow.kind === "tight" &&
+                    narrow.slim[index] === true &&
+                    tableLeafClassNames.tableSlim,
+                )}
               >
                 {index === 0 && spaced && (
                   <span className={styles["table-detail-spacer"]} aria-hidden="true" />
@@ -80,7 +105,7 @@ export function LeafTable(props: LeafTableProps): ReactElement {
             columnCount={Math.max(1, ...props.rows.map((row) => row.cells.length))}
           >
             {props.rows.map((row) => (
-              <BodyRow key={row.key} row={row} alignOf={alignOf} spaced={spaced} />
+              <BodyRow key={row.key} row={row} alignOf={alignOf} narrow={narrow} spaced={spaced} />
             ))}
           </FoldedTableBody>
         )}
@@ -130,12 +155,16 @@ export function ColumnMarkedHead(props: {
   return (
     <ColumnMarked marked={props.marked}>
       {props.children}
-      {props.marked && (
-        <span className={styles["column-adopt-badge"]}>
-          <ChoiceBadge choice="adopt" />
-        </span>
-      )}
+      {props.marked && <AdoptBadge />}
     </ColumnMarked>
+  )
+}
+
+function AdoptBadge(props: { readonly className?: string }): ReactElement {
+  return (
+    <span className={clsx(styles["column-adopt-badge"], props.className)}>
+      <ChoiceBadge choice="adopt" />
+    </span>
   )
 }
 
@@ -143,18 +172,20 @@ export function ColumnMarkedHead(props: {
 function BodyRow(props: {
   readonly row: LeafTableRow
   readonly alignOf: (index: number) => LeafTableAlign
+  readonly narrow: LeafTableNarrow
   /** 表のどこかに詳しい中身のある行があるか。無い行の1列目を開閉の印の幅だけ寄せる。 */
   readonly spaced: boolean
 }): ReactElement {
-  const { row, alignOf, spaced } = props
+  const { row, alignOf, narrow, spaced } = props
   if (row.detail !== undefined) {
-    return <DetailedRow row={row} detail={row.detail} alignOf={alignOf} />
+    return <DetailedRow row={row} detail={row.detail} alignOf={alignOf} narrow={narrow} />
   }
   return (
     <TableRow header={false} className="">
       <BodyCells
         row={row}
         alignOf={alignOf}
+        narrow={narrow}
         lead={spaced && <span className={styles["table-detail-spacer"]} aria-hidden="true" />}
       />
     </TableRow>
@@ -166,8 +197,9 @@ function DetailedRow(props: {
   readonly row: LeafTableRow
   readonly detail: LeafTableRowDetail
   readonly alignOf: (index: number) => LeafTableAlign
+  readonly narrow: LeafTableNarrow
 }): ReactElement {
-  const { row, detail, alignOf } = props
+  const { row, detail, alignOf, narrow } = props
   const [open, setOpen] = useState(false)
   const exporting = useReportExportStatic()
   const printing = useReportPrinting()
@@ -204,6 +236,7 @@ function DetailedRow(props: {
         <BodyCells
           row={row}
           alignOf={alignOf}
+          narrow={narrow}
           lead={
             exporting ? (
               <ExportDetailToggle
@@ -238,9 +271,38 @@ function DetailedRow(props: {
 function BodyCells(props: {
   readonly row: LeafTableRow
   readonly alignOf: (index: number) => LeafTableAlign
+  readonly narrow: LeafTableNarrow
   readonly lead: ReactNode
 }): ReactElement {
-  const { row, alignOf } = props
+  const { row, alignOf, narrow, lead } = props
+  const contentOf = (cell: ReactNode, index: number): ReactNode => {
+    if (index > 0) {
+      return narrow.kind === "records" ? (
+        <>
+          <span className={tableLeafClassNames.recordName}>{narrow.names[index]}</span>
+          <span className={tableLeafClassNames.recordValue}>{cell}</span>
+        </>
+      ) : (
+        cell
+      )
+    }
+    const heading = (
+      <>
+        {cell}
+        {narrow.kind === "records" && narrow.headingAdopted && (
+          <AdoptBadge className={tableLeafClassNames.recordAdopt} />
+        )}
+      </>
+    )
+    return lead === false ? (
+      heading
+    ) : (
+      <span className={styles["table-lead"]}>
+        {lead}
+        <span>{heading}</span>
+      </span>
+    )
+  }
   return (
     <>
       {row.cells.map((cell, index) => (
@@ -255,14 +317,7 @@ function BodyCells(props: {
               : ""
           }
         >
-          {index === 0 && props.lead !== false ? (
-            <span className={styles["table-lead"]}>
-              {props.lead}
-              <span>{cell}</span>
-            </span>
-          ) : (
-            cell
-          )}
+          {contentOf(cell, index)}
         </TableCell>
       ))}
     </>

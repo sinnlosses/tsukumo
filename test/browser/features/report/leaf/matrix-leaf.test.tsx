@@ -51,6 +51,13 @@ describe("Matrix の部品", () => {
     ])
   })
 
+  it("行の名前の列を固定する器に入り、余白は詰めない", () => {
+    const { container } = renderPart(partOf(ALL_STATUSES))
+    const scroll = container.querySelector(".table-scroll")
+
+    expect(scroll?.matches(".report-table-pinned:not(.report-table-tight)")).toBe(true)
+  })
+
   it("入力の行名・列名が全部描画に残り、凡例の印は読み上げから隠す", () => {
     const { container } = renderPart(partOf(ALL_STATUSES))
     const text = container.textContent ?? ""

@@ -16,6 +16,7 @@
   border: var(--report-slide-rule) solid var(--rule-soft);
   border-radius: var(--radius-lg);
   background: var(--surface-raised);
+  --report-slide-ground: var(--surface-raised);
 
   & > :first-child {
     margin-top: 0;

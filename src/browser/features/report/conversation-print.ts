@@ -180,10 +180,13 @@ ${paper} ${chart}:not(:has(${chartImage}[src]))::before {
  * 紙の表: 横に送れないので、器の切り抜きと手がかりを外し、セルを折り返して紙の幅に収める。
  * セルの中の下限の幅と1行固定も外し、棒は列の幅に収める。1列目のセルの下限の幅は画面の規則のまま残す。
  * 1行に留めても収まる表（`markOneLineTables` の印）は、数と短い語を1行に留めて長い文を先に折る。下限を外した数の列が1字の幅まで潰れるため。
+ * 1列目の固定は外す。縦に並べた表は、押せない並べ替えのボタンの列を落とし、値の幅が表の列で決まらないので1行に留めない。
  */
 function wideTableRules(paper: string): string {
   const scroll = `${paper} [class*="table-scroll"]`
   const cell = `${scroll} :is(th, td)`
+  const pinned = `${paper} [class*="report-table-pinned"]`
+  const records = `${paper} [class*="report-table-records"]`
   return `${cell} :is([class*="report-cell-long"], [class*="report-cell-numeric"], [class*="report-cell-status-text"], [class*="report-matrix-name"]) {
   min-width: 0 !important;
   min-inline-size: 0 !important;
@@ -217,6 +220,19 @@ ${scroll} [class*="report-cell-short"] {
 }
 ${scroll} table[${PRINT_ONE_LINE_ATTRIBUTE}] :is([class*="report-cell-numeric"], [class*="report-cell-short"], [class*="report-tag"]) {
   white-space: nowrap !important;
+}
+${pinned} tr > :first-child {
+  position: static !important;
+  animation: none !important;
+  background-image: none !important;
+}
+@container report-body (width <= 30rem) {
+  ${records} thead {
+    display: none !important;
+  }
+  ${records} table[${PRINT_ONE_LINE_ATTRIBUTE}] :is([class*="report-cell-numeric"], [class*="report-cell-short"], [class*="report-tag"]) {
+    white-space: normal !important;
+  }
 }`
 }
 

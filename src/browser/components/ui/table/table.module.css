@@ -9,10 +9,17 @@ tr:last-child > .row-header {
 .opener {
   cursor: pointer;
 }
+/* `--table-row-ground` は行の地の色。セルの地を自分で塗り直す表が、行の色を重ねるために読む。 */
 @media (hover: hover) {
+  .opener:hover {
+    --table-row-ground: var(--surface-raised);
+  }
   .opener:hover > td {
     background-color: var(--surface-raised);
   }
+}
+.open {
+  --table-row-ground: var(--surface-raised);
 }
 .open > td,
 .detail-row > .detail-cell {

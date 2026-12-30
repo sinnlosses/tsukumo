@@ -273,6 +273,12 @@
     border: 1px solid var(--panel-edge);
     border-radius: var(--radius-md);
     background: var(--panel-glass-dense);
+    /* 固定した表の列は下の字を隠すので、`--panel-glass-dense` の透ける分を ground で埋めた不透明な色を渡す。 */
+    --report-paper-ground: color-mix(
+      in srgb,
+      color-mix(in srgb, var(--surface), var(--ink) 8%) calc(var(--panel-fill) + 43%),
+      var(--ground)
+    );
     box-shadow: var(--panel-paper-lift);
     /* 紙の地では `--rule-quiet` の線が溶けるので濃い値にする。`--color-border` はテーマの根で解決済みなので、併せて差し替える。 */
     --rule-quiet: var(--rule-quiet-on-paper);

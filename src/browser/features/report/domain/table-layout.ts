@@ -18,6 +18,7 @@ import type { LeafComponent } from "../../../../shared/report/report-block.ts"
 import { plainInlineMarkdown } from "../../../../shared/report/report-inline-markdown.ts"
 import { REPORT_STATUS_WORDS } from "../../../domain/report/report-status-word.ts"
 import { isBeforeAfterPair } from "./before-after-pair.ts"
+import { tableCellTexts } from "./table-view.ts"
 
 type TableBlock = Extract<LeafComponent, { readonly kind: "table" }>
 type MatrixBlock = Extract<LeafComponent, { readonly kind: "matrix" }>
@@ -117,11 +118,21 @@ export function barLengthOf(bar: ColumnBar, cell: string): number | undefined {
   return length < BAR_MIN_EM ? undefined : length
 }
 
+/**
+ * 表を置く器が狭いときの形。`keep` は広いときと同じ、`tight` は表のまま余白を詰める、`records` は1行を1つのまとまりにして縦に並べる。
+ * `slim` は最小の幅を外す列で、列の並びと同じ長さ。
+ */
+export type TableNarrow =
+  | { readonly kind: "keep" }
+  | { readonly kind: "tight"; readonly slim: readonly boolean[] }
+  | { readonly kind: "records" }
+
 /** 表の全行から決まる値。配列は列の並びと同じ長さ。 */
 type TableLayout = {
   readonly aligns: readonly ColumnAlign[]
   readonly bars: readonly ColumnBar[]
   readonly widths: readonly ColumnWidth[]
+  readonly narrow: TableNarrow
   /** その列に状態のセルが 1 つでもあるか。ある列の素の字は状態の無いセルとして包む。 */
   readonly statusColumns: readonly boolean[]
   /** 字の無い状態のセルがある状態。凡例の並びで、`REPORT_CELL_STATUSES` の順。字を持つセルは自分の語で読める。 */
@@ -143,12 +154,15 @@ export function tableLayoutOf(
   const barValues = table.columns.map((_, index) =>
     isHeatColumn(heat, index) ? [] : barMagnitudes(rows, index),
   )
+  const aligns = table.columns.map((_, index) => columnAlign(rows, index))
+  const widths = table.columns.map((_, index) => columnWidth(rows, index))
   return {
-    aligns: table.columns.map((_, index) => columnAlign(rows, index)),
+    aligns,
     bars: table.columns.map((_, index) =>
       isOrderColumn(rows, index) ? NO_BAR : columnBar(table.columns, barValues, index),
     ),
-    widths: table.columns.map((_, index) => columnWidth(rows, index)),
+    widths,
+    narrow: tableNarrowOf(rows, { aligns, widths, heat }),
     statusColumns: table.columns.map((_, index) =>
       rows.some((cells) => {
         const cell = cells[index]
@@ -316,6 +330,32 @@ function columnWidth(rows: CellRows, index: number): ColumnWidth {
     texts.every((text) => SINGLE_CODE_SPAN_PATTERN.test(text) || EMPTY_CELL_PATTERN.test(text)) &&
     texts.some((text) => text.includes("/"))
   return paths ? "path" : "long"
+}
+
+const RECORDS_MIN_LONG_COLUMNS = 2
+const TIGHT_MIN_COLUMNS = 4
+
+function tableNarrowOf(
+  rows: CellRows,
+  columns: Pick<TableLayout, "aligns" | "widths"> & { readonly heat: TableHeat },
+): TableNarrow {
+  const { aligns, widths, heat } = columns
+  const longColumns = widths.filter((width) => width !== "fit").length
+  if (heat.kind === "none" && longColumns >= RECORDS_MIN_LONG_COLUMNS) {
+    return { kind: "records" }
+  }
+  if (heat.kind === "none" && (longColumns > 0 || widths.length < TIGHT_MIN_COLUMNS)) {
+    return { kind: "keep" }
+  }
+  return {
+    kind: "tight",
+    slim: aligns.map(
+      (align, index) =>
+        align === "right" ||
+        isHeatColumn(heat, index) ||
+        rows.every((row) => tableCellTexts(row[index]).every(isShortCellText)),
+    ),
+  }
 }
 
 /**
