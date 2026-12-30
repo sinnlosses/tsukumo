@@ -25,6 +25,7 @@ describe("faceRingOf", () => {
     expect(faceRingOf("working", ["current"])).toBe(TONE)
     expect(faceRingOf("awaiting-answer", [])).toBe(TONE)
     expect(faceRingOf("done", ["done", "done"])).toBe(TONE)
+    expect(faceRingOf("done-quiet", ["done", "done"])).toBe(TONE)
     expect(faceRingOf("idle", ["done", "current"])).toBe(REST)
   })
 })

@@ -13,7 +13,7 @@ import type { SessionOverview } from "../../src/shared/session/session-overview.
 import type { SessionRestoration } from "../../src/shared/session/session-restoration.ts"
 import type { SessionSlot } from "../../src/shared/session/session-slot.ts"
 import type { WorktreeCreation } from "../../src/shared/worktree/worktree-creation.ts"
-import { fakeSessionOverview } from "../fixture/session-overview.ts"
+import { fakeSessionOverview, shownProgress } from "../fixture/session-overview.ts"
 import { checkedSessionSlot } from "../fixture/session-slot.ts"
 import { queryClientWrapper } from "./query-client.tsx"
 import { type RpcCall, rpcOutput, type RpcStubReply, stubRpcFetch } from "./rpc-fetch-stub.ts"
@@ -185,6 +185,14 @@ export function worktreeReply(
 /** `procedure` を呼んだ回数。 */
 export function callCountOf(sidebar: RenderedSidebar, procedure: string): number {
   return sidebar.rpcCalls().filter((call) => call.procedure === procedure).length
+}
+
+export function completedOverview(slot: number, settledAt: number): SessionOverview {
+  return fakeSessionOverview(slot, {
+    status: "done",
+    progress: shownProgress({ origin: { kind: "settled", startedAt: 0, settledAt } }),
+    latestSpeech: "架空の締め",
+  })
 }
 
 /** Bash の許可を待っている件。 */

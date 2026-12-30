@@ -82,7 +82,7 @@
                     {
                       "tag": "button",
                       "attributes": {
-                        "aria-label": "空色の間",
+                        "aria-label": "1 空色の間・待機中",
                         "aria-pressed": "true",
                         "type": "button"
                       },

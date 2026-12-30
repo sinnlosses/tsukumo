@@ -3,7 +3,7 @@
 import type { SessionOverview } from "../../../../../shared/session/session-overview.ts"
 import type { SessionFaceProps } from "../components/session-face/session-face.tsx"
 import type { SessionRowProps } from "../components/session-row/session-row.tsx"
-import { ROW_STANDINGS, rowStandingOf } from "./row-standing.ts"
+import { ROW_STANDINGS, type RowStanding } from "./row-standing.ts"
 import { type RowTime, rowTimeOf } from "./row-time.ts"
 
 type SessionRowView = Pick<
@@ -15,10 +15,11 @@ type SessionRowView = Pick<
 
 export function sessionFaceViewOf(
   overview: Omit<SessionOverview, "latestSpeech">,
+  standing: RowStanding,
 ): SessionFaceProps {
   const { character, progress } = overview
   return {
-    status: rowStandingOf(overview),
+    status: standing,
     segments: progress.kind === "none" ? [] : progress.segments,
     face: { url: character?.face, alt: character?.name },
     number: overview.slot,
@@ -28,19 +29,23 @@ export function sessionFaceViewOf(
 /** `speech` は、一覧を操作しているあいだ最新でないことがある。選んだ件は、状態によらず名前を強くし、セリフは会話の画面にあるので出さない。 */
 export function sessionRowViewOf(
   overview: Omit<SessionOverview, "latestSpeech">,
-  { selected, speech }: { readonly selected: boolean; readonly speech?: string },
+  {
+    standing,
+    selected,
+    speech,
+  }: { readonly standing: RowStanding; readonly selected: boolean; readonly speech?: string },
 ): SessionRowView {
-  const standing = ROW_STANDINGS[rowStandingOf(overview)]
+  const { status, name, phase, bubble } = ROW_STANDINGS[standing]
   return {
-    face: sessionFaceViewOf(overview),
+    face: sessionFaceViewOf(overview, standing),
     opened: selected,
     accent: overview.character?.accent,
     place: worktreeNameOf(overview.cwd),
-    emphasis: selected ? "strong" : standing.name,
-    status: standing.status,
-    phase: standing.phase ? phaseOf(overview) : undefined,
-    speech: !selected && standing.bubble === "speech" ? speech : undefined,
-    time: rowTimeOf(overview),
+    emphasis: selected ? "strong" : name,
+    status,
+    phase: phase ? phaseOf(overview) : undefined,
+    speech: !selected && bubble === "speech" ? speech : undefined,
+    time: rowTimeOf(overview, standing),
   }
 }
 

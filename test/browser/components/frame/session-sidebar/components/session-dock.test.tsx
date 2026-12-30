@@ -3,8 +3,10 @@ import { fireEvent, screen, waitFor, within } from "@testing-library/react"
 import { describe, expect, it } from "vitest"
 
 import { FRAME_ERROR_REASON } from "../../../../../../src/shared/frame-error-reason.ts"
-import { fakeSessionOverview } from "../../../../../fixture/session-overview.ts"
+import { fakeSessionOverview, shownProgress } from "../../../../../fixture/session-overview.ts"
 import {
+  completedOverview,
+  drawSlot,
   openedMenu,
   permissionOverview,
   renderSessionSidebar,
@@ -23,9 +25,9 @@ describe("SessionSidebar のドック", () => {
     const { selected } = renderSessionSidebar(dockOverviews, { viewportWidth: 1440 })
 
     expect(dockFaces().map((face) => face.getAttribute("aria-label"))).toEqual([
-      "菜の花の間",
-      "空色の間",
-      "若葉の間（答え待ち）",
+      "3 菜の花の間・待機中",
+      "1 空色の間・待機中",
+      "2 若葉の間・答え待ち",
     ])
     expect(dockFaces().map((face) => face.getAttribute("aria-pressed"))).toEqual([
       "false",
@@ -37,6 +39,43 @@ describe("SessionSidebar のドック", () => {
     fireEvent.click(dockFaces()[2] ?? document.body)
 
     expect(selected).toEqual([2])
+  })
+
+  it("対応が要る顔だけに状態の図柄を付け、選んだ完了からは外す", () => {
+    renderSessionSidebar(
+      [
+        fakeSessionOverview(1, { status: "working", progress: shownProgress() }),
+        permissionOverview(2),
+        fakeSessionOverview(3, { status: "failed", progress: shownProgress() }),
+        completedOverview(4, 100),
+        fakeSessionOverview(5, { status: "stopped", progress: shownProgress() }),
+      ],
+      { viewportWidth: 1440 },
+    )
+    const marks = (): readonly (string | undefined)[] =>
+      dockFaces().map((face) => /[●✕✓‖…]/u.exec(face.textContent)?.[0])
+
+    expect(marks()).toEqual([undefined, "●", "✕", "✓", undefined])
+
+    drawSlot(4)
+    expect(marks()).toEqual([undefined, "●", "✕", undefined, undefined])
+  })
+
+  it("案内に番号・部屋の名前・状態と、プロジェクト・作業ツリーを出し、無い項は省く", async () => {
+    renderSessionSidebar(
+      [
+        fakeSessionOverview(2, { cwd: "/架空/作業-2" }),
+        fakeSessionOverview(13, { status: "working", cwd: "/架空/外れた場所" }),
+      ],
+      { viewportWidth: 1440, rpcReply: worktreeReply({ 2: "/架空/作業-2" }) },
+    )
+    await screen.findByRole("list", { name: "架空のリポジトリ" })
+
+    expect(dockFaces().map((face) => face.title)).toEqual([
+      "2 若葉の間・待機中\n架空のリポジトリ / 作業-2",
+      "13・作業中\n外れた場所",
+    ])
+    expect(dockFaces()[1]?.getAttribute("aria-label")).toBe("13・作業中")
   })
 
   it("開くボタンで行の全体を重ねて開き、行を押すと選んで閉じる", () => {

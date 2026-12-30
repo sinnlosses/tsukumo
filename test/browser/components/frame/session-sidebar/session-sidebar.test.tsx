@@ -14,6 +14,7 @@ import { checkedSessionSlot } from "../../../../fixture/session-slot.ts"
 import { rpcError, rpcOutput } from "../../../rpc-fetch-stub.ts"
 import {
   callCountOf,
+  completedOverview,
   drawSlot,
   openedCloseItem,
   openedMenuItem,
@@ -26,6 +27,10 @@ import {
   sidebarRowAt,
   worktreeReply,
 } from "../../../session-sidebar-harness.tsx"
+
+function emphasisAt(index: number): string | null | undefined {
+  return sidebarRowAt(index).querySelector("[data-emphasis]")?.getAttribute("data-emphasis")
+}
 
 describe("SessionSidebar の行", () => {
   it("届いた並びのまま並べ、選んだ件の行だけセリフを出さない", () => {
@@ -130,6 +135,26 @@ describe("SessionSidebar の行", () => {
     },
   )
 
+  it("完了した件は、選ぶか選んだまま完了すると見終わった行になり、次の依頼が完了すると強い行に戻る", () => {
+    renderSessionSidebar([
+      fakeSessionOverview(1, { status: "working", progress: shownProgress() }),
+      completedOverview(2, 100),
+    ])
+    expect(emphasisAt(1)).toBe("strong")
+
+    putOverviews([completedOverview(1, 200), completedOverview(2, 100)])
+    drawSlot(2)
+    expect(emphasisAt(0)).toBe("weak")
+    expect(sidebarRowAt(0).textContent).not.toContain("架空の締め")
+
+    drawSlot(1)
+    expect(emphasisAt(1)).toBe("weak")
+
+    putOverviews([completedOverview(1, 200), completedOverview(2, 300)])
+    expect(emphasisAt(1)).toBe("strong")
+    expect(sidebarRowAt(1).textContent).toContain("架空の締め")
+  })
+
   it("戻す途中の行は操作を持たず、戻せなかった行は理由を出して「行を消す」でその番号を頼む", () => {
     const { sent } = renderSessionSidebar([fakeSessionOverview(1)])
     putRestorations([
@@ -197,6 +222,33 @@ describe("SessionSidebar の移るボタンとキー", () => {
     fireEvent.click(screen.getByRole("button", { name: /答え待ち 2/u }))
 
     expect(selected).toEqual([2])
+  })
+
+  it("失敗と完了のボタンは行の順に移り、見終わった完了は件数から外れ、⌃⌥A は答え待ちだけを巡る", () => {
+    const failed = { status: "failed", progress: shownProgress() } as const
+    const { selected } = renderSessionSidebar([
+      fakeSessionOverview(1),
+      fakeSessionOverview(2, failed),
+      completedOverview(3, 100),
+      permissionOverview(4),
+      completedOverview(5, 100),
+      fakeSessionOverview(6, failed),
+    ])
+
+    for (const slot of [2, 6]) {
+      fireEvent.click(screen.getByRole("button", { name: "失敗 2件。次へ移る" }))
+      drawSlot(slot)
+    }
+    fireEvent.click(screen.getByRole("button", { name: "完了 2件。次へ移る" }))
+    drawSlot(3)
+    fireEvent.click(screen.getByRole("button", { name: "完了 1件。次へ移る" }))
+    drawSlot(5)
+    expect(screen.queryByRole("button", { name: /^完了/u })).toBeNull()
+    pressKey("KeyA")
+    drawSlot(4)
+    pressKey("KeyA")
+
+    expect(selected).toEqual([2, 6, 3, 5, 4])
   })
 
   it("⌃⌥A は次の答え待ち、⌃⌥ と数字はその番号の件を選び、無い番号では何もしない", () => {
@@ -322,7 +374,7 @@ describe("SessionSidebar の畳む・開く", () => {
     render(<SessionSidebarOpener />)
 
     fireEvent.click(foldButton() ?? document.body)
-    expect(screen.getByRole("button", { name: "若葉の間（答え待ち）" })).toBeTruthy()
+    expect(screen.getByRole("button", { name: "2 若葉の間・答え待ち" })).toBeTruthy()
     expect(screen.queryByText("作業ツリー-1")).toBeNull()
 
     fireEvent.click(screen.getByRole("button", { name: "セッションの一覧を開く" }))

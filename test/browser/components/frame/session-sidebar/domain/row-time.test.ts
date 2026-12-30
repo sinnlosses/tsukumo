@@ -31,7 +31,7 @@ describe("rowTimeOf", () => {
       progress: shownProgress({ origin: COUNTING }),
     })
 
-    expect(rowTimeOf(overview)).toEqual({ kind: "elapsed", since: 100 })
+    expect(rowTimeOf(overview, "working")).toEqual({ kind: "elapsed", since: 100 })
   })
 
   it("答え待ちは、いちばん古い答え待ちが届いた時刻からの経過", () => {
@@ -41,24 +41,24 @@ describe("rowTimeOf", () => {
       inquiries: [denialAt(700), denialAt(400), denialAt(800)],
     })
 
-    expect(rowTimeOf(overview)).toEqual({ kind: "elapsed", since: 400 })
+    expect(rowTimeOf(overview, "awaiting-answer")).toEqual({ kind: "elapsed", since: 400 })
   })
 
-  it.each(["failed", "done", "stopped"] as const)("%s は終わった時刻からの「前」", (status) => {
-    const overview = fakeSessionOverview(1, {
-      status,
-      progress: shownProgress({ origin: SETTLED }),
-    })
+  it.each(["failed", "done", "done-quiet", "stopped"] as const)(
+    "%s は終わった時刻からの「前」",
+    (standing) => {
+      const overview = fakeSessionOverview(1, { progress: shownProgress({ origin: SETTLED }) })
 
-    expect(rowTimeOf(overview)).toEqual({ kind: "ago", since: 900 })
-  })
+      expect(rowTimeOf(overview, standing)).toEqual({ kind: "ago", since: 900 })
+    },
+  )
 
   it("待機中と、進みの無い会話は時間を出さない", () => {
     expect(
-      rowTimeOf(fakeSessionOverview(1, { progress: shownProgress({ origin: SETTLED }) })),
+      rowTimeOf(fakeSessionOverview(1, { progress: shownProgress({ origin: SETTLED }) }), "idle"),
     ).toEqual({ kind: "none" })
     expect(
-      rowTimeOf(fakeSessionOverview(1, { status: "awaiting-answer", inquiries: [denialAt(400)] })),
+      rowTimeOf(fakeSessionOverview(1, { inquiries: [denialAt(400)] }), "awaiting-answer"),
     ).toEqual({ kind: "none" })
   })
 })

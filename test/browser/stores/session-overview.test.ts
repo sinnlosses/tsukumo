@@ -1,12 +1,16 @@
 import { QueryObserver } from "@tanstack/react-query"
-import { afterEach, describe, expect, it, vi } from "vitest"
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
 import { queryClient } from "../../../src/browser/lib/query-client.ts"
 import { rpc } from "../../../src/browser/stores/rpc.ts"
 import { isSessionless, useSessionOverview } from "../../../src/browser/stores/session-overview.ts"
-import { sessionOverviewOf } from "../../../src/shared/session/session-overview.ts"
+import {
+  type SessionOverview,
+  sessionOverviewOf,
+} from "../../../src/shared/session/session-overview.ts"
 import type { SessionSlot } from "../../../src/shared/session/session-slot.ts"
 import { INITIAL_SESSION_STATE } from "../../../src/shared/session/session-state.ts"
+import { fakeSessionOverview, shownProgress } from "../../fixture/session-overview.ts"
 import { checkedSessionSlot } from "../../fixture/session-slot.ts"
 import { type RpcFetchStub, rpcOutput, stubRpcFetch } from "../rpc-fetch-stub.ts"
 
@@ -43,6 +47,47 @@ function putSlots(...slots: readonly SessionSlot[]): void {
       ),
     )
 }
+
+const SEEN_KEY = "tsukumo-seen-completion"
+
+function completedAt(slot: number, settledAt: number): SessionOverview {
+  return fakeSessionOverview(slot, {
+    status: "done",
+    progress: shownProgress({ origin: { kind: "settled", startedAt: 0, settledAt } }),
+    latestSpeech: "架空のセリフ",
+  })
+}
+
+async function reloadedSeenCompletions(): Promise<unknown> {
+  vi.resetModules()
+  const reloaded = await import("../../../src/browser/stores/session-overview.ts")
+  return reloaded.useSessionOverview.getState().seenCompletions
+}
+
+describe("useSessionOverview の見終わった完了", () => {
+  beforeEach(() => {
+    sessionStorage.removeItem(SEEN_KEY)
+  })
+
+  it("描いている件の完了だけを、番号と終わった時刻だけの形でタブに残し、読み直しても引き継ぐ", async () => {
+    const { putOverviews, showSlot } = useSessionOverview.getState()
+    putOverviews([completedAt(1, 100), completedAt(2, 200), completedAt(3, 300)])
+    expect(sessionStorage.getItem(SEEN_KEY)).toBeNull()
+
+    showSlot(ONE)
+    showSlot(TWO)
+
+    expect(useSessionOverview.getState().seenCompletions).toEqual({ 1: 100, 2: 200 })
+    expect(sessionStorage.getItem(SEEN_KEY)).toBe('{"1":100,"2":200}')
+    expect(await reloadedSeenCompletions()).toEqual({ 1: 100, 2: 200 })
+  })
+
+  it.each(["{", '{"1":"架空の文面"}', "[1]"])("壊れた記録 %s は空から始める", async (raw) => {
+    sessionStorage.setItem(SEEN_KEY, raw)
+
+    expect(await reloadedSeenCompletions()).toEqual({})
+  })
+})
 
 describe("useSessionOverview の描いている番号", () => {
   it("別の番号に替わると、番号を載せて `/rpc` の答えを取り直す", async () => {

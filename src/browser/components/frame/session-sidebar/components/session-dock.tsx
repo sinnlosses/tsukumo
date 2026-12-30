@@ -1,9 +1,12 @@
 // セッションのドック。並べると会話の画面が狭くなりすぎる窓と、サイドバーを畳んだときに左端へ置き、セッションごとの顔をプロジェクトごとに縦に並べる。
 // 顔を押すとその件を選ぶ。上の開くボタンは、畳んだ列ならサイドバーを並べ直し、ほかは全体を会話の画面の上に重ねて開く。
 
+import clsx from "clsx"
 import type { ReactElement } from "react"
+import { isDefined } from "remeda"
 
 import type { SessionOverview } from "../../../../../shared/session/session-overview.ts"
+import type { SessionSlot } from "../../../../../shared/session/session-slot.ts"
 import { ROOM_STATUS_MARKS } from "../../../../domain/room-status-mark.ts"
 import { roomName } from "../../../../domain/room.ts"
 import { shownSlotOf, useSessionOverview } from "../../../../stores/session-overview.ts"
@@ -11,13 +14,16 @@ import { useSession } from "../../../../stores/session.ts"
 import { PlusIcon } from "../../../ui/icon/icon.tsx"
 import { Menu, type MenuItem, type MenuSection } from "../../../ui/menu/menu.tsx"
 import { RowButton } from "../../../ui/row-button/row-button.tsx"
-import { sessionFaceViewOf } from "../domain/session-row-view.ts"
+import { isAttention } from "../domain/attention.ts"
+import { ROW_STANDINGS, rowStandingOf } from "../domain/row-standing.ts"
+import { sessionFaceViewOf, worktreeNameOf } from "../domain/session-row-view.ts"
 import type { RenderSettingsEntry } from "../domain/settings-entry.ts"
 import { headingLabelOf, overviewsInRowOrder, type SidebarGroup } from "../domain/sidebar-group.ts"
 import { useNewVersion } from "../hooks/use-new-version.ts"
 import type { SessionSelection } from "../hooks/use-session-selection.ts"
 import styles from "./session-dock.module.css"
 import { SessionFace } from "./session-face/session-face.tsx"
+import toneStyles from "./session-row/room-tone.module.css"
 import { SidebarToggle } from "./sidebar-toggle.tsx"
 import { startPlaceActionsOf } from "./start-place-action.ts"
 
@@ -68,6 +74,7 @@ export function SessionDock(props: {
                     <li key={overview.slot}>
                       <DockFace
                         overview={overview}
+                        project={headingLabelOf(group.heading)}
                         selected={overview.slot === shownSlot}
                         onSelect={props.onSelect}
                       />
@@ -140,28 +147,46 @@ function addItemsOf(
 
 function DockFace(props: {
   readonly overview: SessionOverview
+  /** プロジェクトの分からない件には無い。 */
+  readonly project?: string
   readonly selected: boolean
   readonly onSelect: SessionSelection
 }): ReactElement {
-  const { slot } = props.overview
-  const face = sessionFaceViewOf(props.overview)
-  const name = roomName(slot)
-  const awaiting = face.status === "awaiting-answer"
+  const { slot, cwd } = props.overview
+  const standing = useSessionOverview((state) =>
+    rowStandingOf(props.overview, state.seenCompletions),
+  )
+  const name = `${numberedRoomName(slot)}・${ROW_STANDINGS[standing].status.label}`
+  const place = [props.project, worktreeNameOf(cwd)].filter(isDefined).join(" / ")
   return (
     <RowButton
       hover="self"
       className={styles["dock-face"]}
       pressed={props.selected}
-      ariaLabel={awaiting ? `${name}（${ROOM_STATUS_MARKS["awaiting-answer"].label}）` : name}
-      title={name}
+      ariaLabel={name}
+      title={`${name}\n${place}`}
       onClick={() => {
         props.onSelect({ slot, arrival: "composer" })
       }}
     >
       <span className={styles["dock-portrait"]}>
-        <SessionFace {...face} />
-        {awaiting && <span className={styles["awaiting-dot"]} aria-hidden="true" />}
+        <SessionFace {...sessionFaceViewOf(props.overview, standing)} />
+        {isAttention(standing) && (
+          <span
+            className={clsx(toneStyles["room-tone"], styles["dock-mark"])}
+            data-status={standing}
+            aria-hidden="true"
+          >
+            {ROOM_STATUS_MARKS[standing].mark}
+          </span>
+        )}
       </span>
     </RowButton>
   )
+}
+
+/** 部屋の名前が尽きた番号は番号そのものを名乗るので、2度書かない。 */
+function numberedRoomName(slot: SessionSlot): string {
+  const [number, name] = [String(slot), roomName(slot)]
+  return name === number ? number : `${number} ${name}`
 }

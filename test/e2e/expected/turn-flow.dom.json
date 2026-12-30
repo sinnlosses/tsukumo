@@ -82,7 +82,7 @@
                     {
                       "tag": "button",
                       "attributes": {
-                        "aria-label": "空色の間",
+                        "aria-label": "1 空色の間・完了",
                         "aria-pressed": "true",
                         "type": "button"
                       },
@@ -90,7 +90,7 @@
                         {
                           "tag": "span",
                           "attributes": {
-                            "data-status": "done"
+                            "data-status": "done-quiet"
                           },
                           "children": [
                             {

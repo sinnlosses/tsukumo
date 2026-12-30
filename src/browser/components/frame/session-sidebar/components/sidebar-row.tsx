@@ -5,8 +5,10 @@ import { type ReactElement, useRef, useState } from "react"
 import type { SessionSlot } from "../../../../../shared/session/session-slot.ts"
 import { LINK_LOST_TITLE } from "../../../../domain/link-lost-title.ts"
 import { useClockText } from "../../../../stores/clock.ts"
+import { useSessionOverview } from "../../../../stores/session-overview.ts"
 import { useSession } from "../../../../stores/session.ts"
 import { type RowAsk, rowAskOf } from "../domain/row-ask.ts"
+import { rowStandingOf } from "../domain/row-standing.ts"
 import { rowTimeText } from "../domain/row-time.ts"
 import { sessionRowViewOf } from "../domain/session-row-view.ts"
 import type { SidebarSessionRow } from "../domain/sidebar-group.ts"
@@ -45,7 +47,8 @@ export function SidebarRow(props: {
     { status: overview.status, speech: overview.latestSpeech },
     props.speechHeld,
   )
-  const { time, ...view } = sessionRowViewOf(overview, { selected, speech: heldSpeech })
+  const standing = useSessionOverview((state) => rowStandingOf(overview, state.seenCompletions))
+  const { time, ...view } = sessionRowViewOf(overview, { standing, selected, speech: heldSpeech })
   const timeText = useClockText(time.kind !== "none", (now) => rowTimeText(time, now))
   // 選んだ件の問いは会話の画面のカードが持つ。
   const ask = selected ? NO_ASK : rowAskOf(overview)

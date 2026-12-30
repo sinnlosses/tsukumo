@@ -3,8 +3,9 @@
 import type { RoomStatus } from "../../../../../shared/session/conversation-moment.ts"
 import type { SessionOverview } from "../../../../../shared/session/session-overview.ts"
 import { ROOM_STATUS_MARKS } from "../../../../domain/room-status-mark.ts"
+import { isCompletionSeen, type SeenCompletions } from "../../../../domain/seen-completion.ts"
 
-/** `done-quiet` は、目立たせない完了。 */
+/** `done-quiet` は、見終わったか進みの無い、目立たせない完了。 */
 export type RowStanding = Exclude<RoomStatus, "none"> | "done-quiet" | "idle"
 
 export type RowEmphasis = "strong" | "weak"
@@ -82,20 +83,22 @@ export const ROW_STANDINGS = {
   },
 } as const satisfies Record<RowStanding, RowStandingFace>
 
-export function rowStandingOf({
-  status,
-  progress,
-}: Pick<SessionOverview, "status" | "progress">): RowStanding {
-  switch (status) {
+export function rowStandingOf(
+  overview: Pick<SessionOverview, "slot" | "status" | "progress">,
+  seen: SeenCompletions,
+): RowStanding {
+  switch (overview.status) {
     case "none":
       return "idle"
     case "done":
-      return progress.kind === "none" ? "done-quiet" : "done"
+      return overview.progress.kind === "none" || isCompletionSeen(seen, overview)
+        ? "done-quiet"
+        : "done"
     case "awaiting-answer":
     case "failed":
     case "stopped":
     case "working":
-      return status
+      return overview.status
   }
 }
 

@@ -11,7 +11,7 @@ export function faceRingOf(status: RowStanding, segments: readonly WorkSegmentSt
   if (status === "idle") {
     return REST
   }
-  if (status === "done" || segments.length <= 1) {
+  if (status === "done" || status === "done-quiet" || segments.length <= 1) {
     return TONE
   }
   const step = 360 / segments.length

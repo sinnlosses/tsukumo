@@ -1,22 +1,21 @@
-// サイドバーの頭。印と名前、次の答え待ちへ移るボタン、プロジェクトを開くボタン、サイドバーを畳む（引き出しでは閉じる）ボタンを並べる。
+// サイドバーの頭。印と名前、対応が要る次のセッションへ移る種類ごとのボタン、プロジェクトを開くボタン、サイドバーを畳む（引き出しでは閉じる）ボタンを並べる。
 
+import clsx from "clsx"
 import type { ReactElement } from "react"
 
 import type { SessionOverview } from "../../../../../shared/session/session-overview.ts"
-import { awaitingCountOf, nextAwaitingSlot } from "../../../../domain/awaiting-session.ts"
 import { ROOM_STATUS_MARKS } from "../../../../domain/room-status-mark.ts"
 import { hasDrawer } from "../../../../domain/session-sidebar-placement.ts"
 import { shownSlotOf, useSessionOverview } from "../../../../stores/session-overview.ts"
 import { useSessionSidebar } from "../../../../stores/session-sidebar.ts"
 import { Button } from "../../../ui/button/button.tsx"
 import { FolderPlusIcon } from "../../../ui/icon/icon.tsx"
+import { type AttentionJump, attentionJumpsOf } from "../domain/attention.ts"
 import type { SessionSelection } from "../hooks/use-session-selection.ts"
+import toneStyles from "./session-row/room-tone.module.css"
 import styles from "./sidebar-head.module.css"
 import { SidebarToggle } from "./sidebar-toggle.tsx"
 
-const AWAITING = ROOM_STATUS_MARKS["awaiting-answer"]
-
-/** 答え待ちの件が無いときは、移るボタンを出さない。 */
 export function SidebarHead(props: {
   /** 画面の行の並びの順。 */
   readonly overviews: readonly SessionOverview[]
@@ -25,8 +24,7 @@ export function SidebarHead(props: {
   readonly onOpenProject: () => void
 }): ReactElement {
   const shownSlot = useSessionOverview((state) => shownSlotOf(state.shown))
-  const awaiting = awaitingCountOf(props.overviews)
-  const next = nextAwaitingSlot(props.overviews, shownSlot)
+  const seenCompletions = useSessionOverview((state) => state.seenCompletions)
   const inDrawer = useSessionSidebar((state) => hasDrawer(state.placement))
   return (
     <div className={styles["sidebar-head"]}>
@@ -37,25 +35,9 @@ export function SidebarHead(props: {
         tsukumo
       </span>
       <span className={styles["head-actions"]}>
-        {next !== "none" && (
-          <Button
-            variant="ghost"
-            size="label"
-            pressed="none"
-            disabled={false}
-            disclosure={{ kind: "none" }}
-            title={`次の${AWAITING.label}のセッションへ移る（⌃⌥A）`}
-            className={styles["jump-awaiting"]}
-            onClick={() => {
-              props.onSelect({ slot: next, arrival: "inquiry" })
-            }}
-          >
-            <span className={styles["awaiting-mark"]} aria-hidden="true">
-              {AWAITING.mark}
-            </span>{" "}
-            {AWAITING.label} {awaiting}
-          </Button>
-        )}
+        {attentionJumpsOf(props.overviews, seenCompletions, shownSlot).map((jump) => (
+          <AttentionButton key={jump.standing} jump={jump} onSelect={props.onSelect} />
+        ))}
         <Button
           variant="ghost"
           size="label"
@@ -75,5 +57,38 @@ export function SidebarHead(props: {
         />
       </span>
     </div>
+  )
+}
+
+function AttentionButton(props: {
+  readonly jump: AttentionJump
+  readonly onSelect: SessionSelection
+}): ReactElement {
+  const { standing, count, target } = props.jump
+  const { mark, label } = ROOM_STATUS_MARKS[standing]
+  const keyHint = standing === "awaiting-answer" ? "（⌃⌥A）" : ""
+  return (
+    <Button
+      variant="ghost"
+      size="label"
+      pressed="none"
+      disabled={false}
+      disclosure={{ kind: "none" }}
+      ariaLabel={`${label} ${String(count)}件。次へ移る`}
+      title={`次の${label}のセッションへ移る${keyHint}`}
+      className={styles["attention-jump"]}
+      onClick={() => {
+        props.onSelect(target)
+      }}
+    >
+      <span
+        className={clsx(toneStyles["room-tone"], styles["attention-mark"])}
+        data-status={standing}
+        aria-hidden="true"
+      >
+        {mark}
+      </span>{" "}
+      {count}
+    </Button>
   )
 }

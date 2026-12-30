@@ -1,7 +1,7 @@
 // サイドバーの行の1段目に出す時間。概況から起点を選び、今の時刻から字を組む。
 
 import type { SessionOverview } from "../../../../../shared/session/session-overview.ts"
-import { ROW_STANDINGS, rowStandingOf } from "./row-standing.ts"
+import { ROW_STANDINGS, type RowStanding } from "./row-standing.ts"
 
 /** `elapsed` は `since` からの経過、`ago` は `since` から経った時間に「前」を付ける。 */
 export type RowTime =
@@ -13,13 +13,15 @@ const NO_TIME = { kind: "none" } as const satisfies RowTime
 const MINUTE_SECONDS = 60
 const HOUR_SECONDS = 3600
 
-export function rowTimeOf(overview: SessionOverview): RowTime {
-  const { progress, inquiries } = overview
+export function rowTimeOf(
+  { progress, inquiries }: Pick<SessionOverview, "progress" | "inquiries">,
+  standing: RowStanding,
+): RowTime {
   if (progress.kind === "none") {
     return NO_TIME
   }
   const { origin } = progress.elapsed
-  switch (ROW_STANDINGS[rowStandingOf(overview)].time) {
+  switch (ROW_STANDINGS[standing].time) {
     case "elapsed":
       return origin.kind === "idle" ? NO_TIME : { kind: "elapsed", since: origin.startedAt }
     case "waited":

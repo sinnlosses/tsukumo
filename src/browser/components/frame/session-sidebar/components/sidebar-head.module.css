@@ -6,7 +6,7 @@
   flex-wrap: wrap;
   gap: var(--session-sidebar-space);
   align-items: center;
-  justify-content: space-between;
+  justify-content: flex-end;
   min-height: var(--screen-nav-height);
   padding: var(--stack-tight) var(--session-sidebar-inset);
   border-bottom: var(--screen-nav-rule) solid var(--rule-soft);
@@ -25,6 +25,7 @@
   line-height: 1;
 }
 .sidebar-name {
+  flex: 1 1 auto;
   display: inline-flex;
   gap: var(--session-sidebar-space);
   align-items: center;
@@ -33,20 +34,24 @@
 }
 .head-actions {
   display: inline-flex;
+  flex-wrap: wrap;
   gap: var(--session-sidebar-space);
   align-items: center;
+  justify-content: flex-end;
 }
-.awaiting-mark {
-  color: var(--state-warn);
+.attention-mark {
+  color: var(--room-tone);
 }
-.jump-awaiting {
-  --size-element-sm: 20px;
+.attention-jump {
+  --size-element-sm: 24px;
+  min-width: 32px;
   padding-block: 0;
-  padding-inline: var(--session-sidebar-inset);
-  border: 1px solid var(--state-warn);
+  padding-inline: var(--session-sidebar-space);
   border-radius: var(--radius-pill);
-  font-size: var(--font-size-xs);
-  font-weight: normal;
+  background-color: var(--surface-raised);
+  font-size: var(--font-label);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
 }
 .open-project {
   --size-element-sm: 24px;
@@ -66,7 +71,7 @@
     gap: var(--inline-group);
   }
   .open-project,
-  .jump-awaiting {
+  .attention-jump {
     --size-element-sm: 32px;
   }
 }
