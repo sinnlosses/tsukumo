@@ -255,7 +255,6 @@ export const REPORT_DRAWN_MARK_NAMES = [
   "checks-problem-source",
   "checks-problem-detail",
   "checks-problem-how",
-  "checks-problem-how-label",
   "checks-passed",
   "checks-passed-mark",
   "checks-passed-labels",

@@ -25,10 +25,11 @@
   gap: var(--stack-tight);
 }
 
+/* 1列目は問題の行・`Claims` と同じ幅（札「記録あり・n回」が入らないときだけ広がる）。 */
 .proof {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  gap: var(--stack-tight) var(--inline-group);
+  grid-template-columns: minmax(var(--report-mark-column), max-content) minmax(0, 1fr);
+  gap: var(--stack-tight) var(--report-mark-gap);
   align-items: baseline;
   margin: 0;
   font-size: var(--font-secondary);

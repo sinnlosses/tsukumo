@@ -1,4 +1,10 @@
 .detail-block {
+  /* 主張の一覧（`.report-claim`）と検証の行（`.report-checks`・節の末尾の通過の行）が共に読む、左の列の幅・列の間・題の太さ。
+     幅は字の大きさの違う場所（通過の畳みの見出し）から読んでも同じ長さになるよう、本文の字から出す。 */
+  --report-mark-column: calc(var(--font-body) * 5.5);
+  --report-mark-gap: var(--space-md);
+  --report-statement-weight: 600;
+
   & .report-cols {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
@@ -422,8 +428,8 @@
   }
   & .report-claim > p {
     display: grid;
-    grid-template-columns: 5.5em minmax(0, 1fr);
-    column-gap: var(--space-md);
+    grid-template-columns: var(--report-mark-column) minmax(0, 1fr);
+    column-gap: var(--report-mark-gap);
     max-inline-size: none;
     margin: 0;
   }
@@ -442,10 +448,8 @@
     grid-column: 2;
   }
   & .report-claim-text {
+    font-weight: var(--report-statement-weight);
     color: var(--ink-bright);
-  }
-  & .report-claim-question + .report-claim-text {
-    font-weight: 600;
   }
   & .report-claim-field {
     margin-right: 0.2em;

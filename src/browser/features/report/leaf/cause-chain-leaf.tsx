@@ -43,10 +43,10 @@ const ROLE_VIEWS = {
 
 const FIX_MARKS = {
   done: { mark: "✓", label: "実施済み", tone: "ok", dot: "ok" },
-  proposed: { mark: "", label: "提案", tone: "warn", dot: "neutral" },
+  proposed: { mark: "", label: "提案", tone: "outline-neutral", dot: "neutral" },
 } as const satisfies Record<
   FixState,
-  { mark: string; label: string; tone: "ok" | "warn"; dot: StatusDotProps["tone"] }
+  { mark: string; label: string; tone: "ok" | "outline-neutral"; dot: StatusDotProps["tone"] }
 >
 
 export function CauseChainLeaf(props: {

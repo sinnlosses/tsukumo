@@ -13,7 +13,7 @@ import { plainInline } from "../../../../shared/report/report-inline-markdown.ts
 import { Badge } from "../../../components/ui/badge/badge.tsx"
 import { FIRST_NOTE_TEXT } from "../../../domain/first-note.ts"
 import type { ReportSectionProof } from "../domain/report-proof.ts"
-import { checksClassName } from "../markdown.tsx"
+import { checksClassName, textLeafClassNames } from "../markdown.tsx"
 import { PhrasedText } from "../renderer/phrased-text.tsx"
 import leafStyles from "./leaf.module.css"
 import styles from "./proof-band.module.css"
@@ -105,7 +105,7 @@ export function ProblemRow(props: { readonly row: ReportCheckProblemRow }): Reac
         )}
         {row.howToVerify !== "" && (
           <div className={checksClassName("checks-problem-how")}>
-            <span className={checksClassName("checks-problem-how-label")}>確かめ方:</span>
+            <span className={textLeafClassNames.claimField}>確かめ方</span>
             <PhrasedText text={` ${plainInline(row.howToVerify)}`} />
           </div>
         )}

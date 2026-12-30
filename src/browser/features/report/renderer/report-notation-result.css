@@ -272,7 +272,7 @@
    色が出るのは記号と状態の語だけ。 */
   & .report-checks {
     --report-checks-rule: 1px solid var(--rule-quiet);
-    --report-checks-side: 136px;
+    --report-checks-side: var(--report-mark-column);
 
     container: report-checks / inline-size;
     display: block;
@@ -368,7 +368,7 @@
   & .report-checks-problem {
     display: grid;
     grid-template-columns: var(--report-checks-side) minmax(0, 1fr);
-    column-gap: var(--space-md);
+    column-gap: var(--report-mark-gap);
     padding: var(--space-md) 0;
     border-top: var(--report-checks-rule);
   }
@@ -394,27 +394,24 @@
   & .report-checks-problem-label {
     min-width: 0;
     overflow-wrap: anywhere;
-    font-size: var(--font-subheading);
-    font-weight: 600;
+    font-weight: var(--report-statement-weight);
     line-height: 1.75;
     color: var(--ink);
   }
+  /* 説明と確かめ方の字の段は、`Claims` の根拠・確かめ方（`label`）と同じ。 */
   & .report-checks-problem-detail {
     margin: var(--space-xs) 0 0;
     overflow-wrap: anywhere;
-    font-size: var(--font-secondary);
+    font-size: var(--font-label);
     line-height: 1.75;
     color: var(--ink-soft);
   }
   & .report-checks-problem-how {
     margin: var(--space-2xs) 0 0;
     overflow-wrap: anywhere;
-    font-size: var(--font-secondary);
+    font-size: var(--font-label);
     line-height: 1.75;
     color: var(--ink-soft);
-  }
-  & .report-checks-problem-how-label {
-    color: var(--ink-quiet);
   }
   /* 通った項目の畳み。見出しは問題の行と同じ2列の1行にする。 */
   & .report-checks-passed {
@@ -429,6 +426,6 @@
     color: var(--ink-quiet);
   }
   & .report-checks-passed [role="table"] {
-    padding: 0 0 var(--space-md) calc(var(--report-checks-side) + var(--space-md));
+    padding: 0 0 var(--space-md) calc(var(--report-checks-side) + var(--report-mark-gap));
   }
 }
