@@ -6,7 +6,8 @@
 import { omit } from "remeda"
 
 import type { A2uiReportComponent, A2uiWrittenComponent } from "./a2ui-report-catalog.ts"
-import { chartEmphasisNames } from "./report-block-diagram.ts"
+import { groupedNumberText, numberText } from "./expression-value.ts"
+import { chartEmphasisNames, matchedChartName } from "./report-block-diagram.ts"
 import {
   createExpressionEvaluator,
   type ExpressionEvaluator,
@@ -175,7 +176,11 @@ function staticComponent(
         value: {
           id: component.id,
           component: "Paragraph",
-          text: `${component.label}: ${String(component.initial)}`,
+          text: `${component.label}: ${
+            component.component === "ParameterSlider"
+              ? groupedNumberText(component.initial)
+              : String(component.initial)
+          }`,
           fold: "",
           aside: "",
         },
@@ -244,14 +249,16 @@ function chartData(
     value: {
       labels: labels.value,
       series: series.value,
-      emphasis: emphasis.value.filter(
-        (name) => names.labels.includes(name) || names.series.includes(name),
-      ),
+      emphasis: matchedChartNames(emphasis.value, [...names.labels, ...names.series]),
       ...(component.estimated === undefined
         ? {}
-        : { estimated: component.estimated.filter((name) => labels.value.includes(name)) }),
+        : { estimated: matchedChartNames(component.estimated, labels.value) }),
     },
   }
+}
+
+function matchedChartNames(written: readonly string[], names: readonly string[]): string[] {
+  return written.flatMap((name) => matchedChartName(name, names) ?? [])
 }
 
 /** `ChartGrid` の `labels`・`panels`。どれかの系列の長さが `labels` と違えば誤り。 */
@@ -311,9 +318,8 @@ function resolveTextOrNumber(
   const result = evaluated(value, evaluator)
   if (result?.ok !== true) return FAILED
   const { value: scalar } = result
-  return typeof scalar === "string" || typeof scalar === "number"
-    ? { ok: true, value: String(scalar) }
-    : FAILED
+  if (typeof scalar === "number") return { ok: true, value: numberText(scalar) }
+  return typeof scalar === "string" ? { ok: true, value: scalar } : FAILED
 }
 
 function resolveTexts(

@@ -327,6 +327,20 @@ export function chartEmphasisNames(chart: {
   return { labels: chart.labels, series: chart.chartKind === "line" ? chart.seriesNames : [] }
 }
 
+/**
+ * `name` が指す名前を `names` の側の字で返す。数の桁区切りの `,` の有無だけが違う名前は同じと見る。
+ * 同じ字の名前があれば、それを先に取る。
+ */
+export function matchedChartName(name: string, names: readonly string[]): string | undefined {
+  if (names.includes(name)) return name
+  const bare = withoutDigitSeparators(name)
+  return names.find((candidate) => withoutDigitSeparators(candidate) === bare)
+}
+
+function withoutDigitSeparators(text: string): string {
+  return text.replace(/(?<=\d),(?=\d{3}(?!\d))/gu, "")
+}
+
 export const chartBlockSchema = z
   .object({
     kind: z.literal("chart"),

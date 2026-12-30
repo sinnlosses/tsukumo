@@ -143,6 +143,22 @@ describe("format", () => {
     expect(result).toEqual({ kind: "ok", value: "w=3、割合 0.4、列 1, 2.3" })
   })
 
+  it("整数部は3桁ごとに区切り、小数の桁と計算に使う値は変えない", () => {
+    const grouped = evaluator({ n: 210000 }, { half: "n / 16" })
+    expect(grouped.format("${n}、${half}、${-n}、${[1000, 2.5]}")).toEqual({
+      kind: "ok",
+      value: "210,000、13,125、-210,000、1,000, 2.5",
+    })
+    expect(grouped.evaluate("n * 2")).toEqual({ kind: "ok", value: 420000 })
+  })
+
+  it("西暦の範囲の4桁の整数は区切らない", () => {
+    expect(evaluator().format("${[1899, 1900, 2026, 2099, 2100]}")).toEqual({
+      kind: "ok",
+      value: "1,899, 1900, 2026, 2099, 2,100",
+    })
+  })
+
   it("式に誤りがあれば誤りを返す", () => {
     expect(evaluator().format("a ${nothing}")).toMatchObject({
       kind: "invalid",

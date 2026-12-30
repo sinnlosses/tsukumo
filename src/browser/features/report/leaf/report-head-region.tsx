@@ -6,6 +6,7 @@ import { Fragment, type ReactElement, type RefCallback, use, useState } from "re
 
 import type { KeyFigureConditions } from "../../../../shared/report/report-block-comparison.ts"
 import { isBlankText } from "../../../../shared/utils/blank-text.ts"
+import { groupDigits } from "../../../../shared/utils/digit-group.ts"
 import { Badge } from "../../../components/ui/badge/badge.tsx"
 import { Button } from "../../../components/ui/button/button.tsx"
 import { Text } from "../../../components/ui/text/text.tsx"
@@ -227,7 +228,12 @@ function KeyFigureConditionsLine(props: {
   readonly conditions: KeyFigureConditions
 }): ReactElement {
   const { runs, subject, method, at } = props.conditions
-  const items = [`${String(runs)} 回`, subject, method, ...(at === undefined ? [] : [at])]
+  const items = [
+    `${groupDigits(String(runs))} 回`,
+    subject,
+    method,
+    ...(at === undefined ? [] : [at]),
+  ]
   return (
     <div className={conditionStyles["conditions"]}>
       <Text

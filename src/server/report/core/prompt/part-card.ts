@@ -162,7 +162,7 @@ const EXPRESSION_GUIDE =
   '値はリテラル、{call:"expr",args:{source:式}}、{call:"format",args:{template:"…${式}…"}} のどれか。式を結べるのは Paragraph.text・Stats の value/before/target・Chart の title/labels/values/emphasis だけ。\n' +
   '式: つまみの name と Report.defs（名前→式の文字列）の名前、数・"文字"・true/false・[1,2]、+ - * / %、比較、&& || !、条件 ? A : B（並びとの演算は要素ごと）。' +
   "関数: range(a,b) min max round(x,d) fixed(x,d) sum len minOf maxOf argmin argmax at(list,i) text(list,suffix)。\n" +
-  "数を文字にすると整数はそのまま、それ以外は小数1桁。桁を変えるなら fixed(x, 桁)。" +
+  "数を文字にすると3桁区切り（1900〜2099の整数は除く）、整数以外は小数1桁。桁を変えるか区切らないなら fixed(x, 桁)。" +
   "文を条件で切り替えるときは defs の式に文字を返させ、${…} の中は名前か短い式だけにする。" +
   "差の向きは引き算で書かず、Stats の before と value を結んで better で言う。"
 

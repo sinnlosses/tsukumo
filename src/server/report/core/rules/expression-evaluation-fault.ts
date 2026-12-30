@@ -4,7 +4,10 @@
 
 import { isString } from "remeda"
 
-import { chartEmphasisNames } from "../../../../shared/report/report-block-diagram.ts"
+import {
+  chartEmphasisNames,
+  matchedChartName,
+} from "../../../../shared/report/report-block-diagram.ts"
 import {
   createExpressionEvaluator,
   type ExpressionEvaluator,
@@ -161,7 +164,9 @@ function chartFaults(
   ): void => {
     const missing = written
       .filter(isString)
-      .filter((name) => !writable.labels.includes(name) && !writable.series.includes(name))
+      .filter(
+        (name) => matchedChartName(name, [...writable.labels, ...writable.series]) === undefined,
+      )
     if (missing.length === 0) return
     const bound =
       expressionCall(props.labels) !== undefined || expressionCall(props[field]) !== undefined

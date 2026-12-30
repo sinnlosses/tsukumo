@@ -51,6 +51,18 @@ describe("staticReportComponents", () => {
     ])
   })
 
+  it("Stats の欄の式が返す小数は、小数1桁に丸めて区切る", () => {
+    const { components } = staticReportComponents(
+      written({
+        id: "st",
+        component: "Stats",
+        items: [{ ...stat("1"), before: expr("10000 / 3") }, stat("2"), stat("3")],
+      }),
+    )
+    const stats = collect(components)
+    expect(stats?.component === "Stats" && stats.items[0]?.before).toBe("3,333.3")
+  })
+
   it("Chart の labels と values が並びになり format が埋まる", () => {
     const { components } = staticReportComponents(
       written(slider, {
@@ -149,6 +161,21 @@ describe("staticReportComponents", () => {
     const { components } = staticReportComponents(written(root, slider))
     expect(components[0]).not.toHaveProperty("defs")
     expect(components[1]).toMatchObject({ id: "p1", component: "Paragraph", text: "件数: 4" })
+  })
+
+  it("Chart の強調と見込みは、桁区切りの有無が違っても項目の側の字で当たる", () => {
+    const { components } = staticReportComponents(
+      written({
+        id: "c",
+        component: "Chart",
+        chartKind: "bar",
+        labels: expr('text([500, 1000], "件")'),
+        series: [{ name: "架空系列", values: [1, 2] }],
+        emphasis: expr('"1000件"'),
+        estimated: ["1000件"],
+      }),
+    )
+    expect(components).toMatchObject([{ emphasis: ["1,000件"], estimated: ["1,000件"] }])
   })
 
   it("式を持たない一覧は変わらない", () => {

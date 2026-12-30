@@ -2,6 +2,7 @@
 
 import { zip } from "remeda"
 
+import { groupDigits } from "../utils/digit-group.ts"
 import { andThen, collect, fail, ok, type Evaluated } from "./report-evaluated.ts"
 import { MAX_EXPRESSION_LIST_LENGTH, type ExprOrigin } from "./report-expression-parse.ts"
 
@@ -109,9 +110,15 @@ export function listOf(value: ExprValue, site: Site): Evaluated<readonly Scalar[
     : fail("type", site.at, "並びが要るところに並びでない値があります", site.run.origin)
 }
 
-/** 数を文字にする決まり。整数はそのまま、それ以外は小数 1 桁に四捨五入して末尾の 0 を落とす。 */
+/** 数を文字にする決まり。整数はそのまま、それ以外は小数 1 桁に四捨五入して末尾の 0 を落とし、整数部を区切る。 */
 export function numberText(value: number): string {
-  return Number.isInteger(value) ? String(value) : String(Math.round(value * 10) / 10)
+  return groupedNumberText(Number.isInteger(value) ? value : Math.round(value * 10) / 10)
+}
+
+/** 丸めずに区切った字。1900〜2099 の整数は西暦として区切らない。 */
+export function groupedNumberText(value: number): string {
+  const isYear = Number.isInteger(value) && value >= 1900 && value <= 2099
+  return isYear ? String(value) : groupDigits(String(value))
 }
 
 export function textOf(value: ExprValue): string {

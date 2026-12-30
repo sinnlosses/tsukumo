@@ -5,6 +5,7 @@
 import { type ReactElement, useSyncExternalStore } from "react"
 
 import type { A2uiWrittenComponent } from "../../../../shared/report/a2ui-report-catalog.ts"
+import { groupedNumberText } from "../../../../shared/report/expression-value.ts"
 import type { ExprParams } from "../../../../shared/report/report-expression-evaluate.ts"
 import {
   type ReevaluatedLeaf,
@@ -152,12 +153,13 @@ function ParameterKnob(props: {
     <div
       className={styles["parameter-knob"]}
       data-parameter-knob={knob.id}
-      {...reportExportMark.value(`${knob.label}: ${String(value)}`)}
+      {...reportExportMark.value(`${knob.label}: ${groupedNumberText(value)}`)}
     >
       <Slider
         label={knob.label}
         labelVisibility="shown"
         valueText="shown"
+        formatValue={groupedNumberText}
         min={knob.min}
         max={knob.max}
         step={knob.step}
