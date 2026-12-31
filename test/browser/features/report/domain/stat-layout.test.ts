@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest"
 
-import { statLayoutOf } from "../../../../../src/browser/features/report/domain/stat-layout.ts"
+import {
+  statLayoutOf,
+  statRowsStacked,
+} from "../../../../../src/browser/features/report/domain/stat-layout.ts"
 import { statItem } from "../../../../fixture/report-markdown.ts"
 
 describe("statLayoutOf", () => {
@@ -109,6 +112,22 @@ describe("statLayoutOf", () => {
     ["1,234,567 か所", "987,654 か所", true],
   ] as const)("値 %s・前の値 %s の列を広げるかは %s", (value, before, wide) => {
     expect(statLayoutOf({ ...statItem, value, before }).wide).toBe(wide)
+  })
+
+  it.each([
+    [[[150, 200]], false],
+    [
+      [
+        [150, 200],
+        [230, 200],
+      ],
+      true,
+    ],
+    [[[150, 0]], false],
+  ] as const)("必要な幅と内幅の組 %j で2行にするかは %s", (pairs, stacked) => {
+    expect(statRowsStacked(pairs.map(([needed, available]) => ({ needed, available })))).toBe(
+      stacked,
+    )
   })
 
   it.each([

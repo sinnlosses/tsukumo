@@ -206,6 +206,9 @@
     font-size: var(--font-secondary);
     margin-inline-end: 0.35em;
   }
+  & .report-key-figures .report-stats-stacked {
+    --report-stat-before-size: var(--font-secondary);
+  }
   /* 足の行と目標の行は、1列のときも次の行に全幅で置く。 */
   & .report-key-figures .report-stat-foot,
   & .report-key-figures .report-stat-target {

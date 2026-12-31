@@ -54,6 +54,16 @@ export function statLayoutOf(item: StatItem): StatLayout {
   }
 }
 
+/**
+ * 並びのどれか1枚でも前の値と後の値が1行に収まらなければ、並びの全部を2行にする。
+ * `needed` は1行に並べた幅、`available` はカードの内幅（0 は未計測）。
+ */
+export function statRowsStacked(
+  rows: readonly { readonly needed: number; readonly available: number }[],
+): boolean {
+  return rows.some(({ needed, available }) => available > 0 && needed > available + 0.5)
+}
+
 /** 描画と同じ分け方の塊のうち、数を含むもの（`1,234,567,890 件`・`99.99%`）の一番広い幅。数が無ければ 0。 */
 function chunkWidthOf(text: string): number {
   const chunks = phrasesOf(text).filter((phrase) => /\d/u.test(phrase))

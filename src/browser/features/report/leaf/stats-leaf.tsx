@@ -15,6 +15,7 @@ import {
   type StatLayout,
   statLayoutOf,
 } from "../domain/stat-layout.ts"
+import { useStatRowsStacked } from "../hooks/use-stat-rows-stacked.ts"
 import { InlineCodeText, statsLeafClassNames } from "../markdown.tsx"
 import { PhrasedText } from "../renderer/phrased-text.tsx"
 import { TargetVerdictMark } from "../renderer/target-verdict-mark.tsx"
@@ -56,12 +57,15 @@ export function StatsLeaf(props: {
 
 export function StatCards(props: { readonly items: readonly StatItem[] }): ReactElement {
   const wide = props.items.some((item) => statLayoutOf(item).wide)
+  const [cardsRef, stacked] = useStatRowsStacked()
   return (
     <div
+      ref={cardsRef}
       className={clsx(
         statsLeafClassNames.stats,
         COUNT_CLASS_NAMES.get(props.items.length),
         wide && statsLeafClassNames.statsWide,
+        stacked && statsLeafClassNames.statsStacked,
       )}
     >
       {props.items.map((item, index) => (
@@ -75,7 +79,7 @@ function Stat(props: { readonly item: StatItem }): ReactElement {
   const { item } = props
   const layout = statLayoutOf(item)
   const before = item.before.trim() !== "" && (
-    <span className={BEFORE_CLASS_NAMES[layout.beforeTone]}>
+    <span className={BEFORE_CLASS_NAMES[layout.beforeTone]} data-stat-before>
       <AffixedCodeText lead="" text={item.before} tail=" →" />
     </span>
   )

@@ -91,6 +91,16 @@
     flex-wrap: wrap;
     align-items: baseline;
   }
+  /* どれか1枚が1行に収まらない並びは、全部のカードで前の数を上の行・後の数を下の行にする。
+   前の数が無いカードは、数の高さがそろうように上の行を空ける。 */
+  & .report-stats-stacked .report-stat-value-row {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  & .report-stats-stacked .report-stat-value-row:not(:has(> [data-stat-before]))::before {
+    content: "";
+    block-size: calc(var(--report-stat-before-size, var(--font-subheading)) * 1.4);
+  }
   & .report-stat-foot {
     display: flex;
     align-items: center;
