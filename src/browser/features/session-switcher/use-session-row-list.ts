@@ -6,20 +6,19 @@ import type { SessionId } from "../../../shared/session/session-id.ts"
 import type { SessionReportSummary } from "../../../shared/session/session-report-index.ts"
 import { currentSessionIdOf, useSession } from "../../stores/session.ts"
 import { localTimeZoneId } from "../../utils/clock.ts"
-import { sessionListRows, type SessionSwitcherRow } from "./session-switcher-row.ts"
+import { sessionListRows, type SessionListRow } from "./session-switcher-row.ts"
 import { useFirstTurnTitle } from "./use-first-turn-title.ts"
 import { useOccupiedSessions } from "./use-occupied-session-list.ts"
 import { useSessionShortIdMap } from "./use-session-short-id-map.ts"
 
 type SessionRows = {
-  readonly rows: readonly SessionSwitcherRow[]
+  readonly rows: readonly SessionListRow[]
   readonly shortIds: ReadonlyMap<string, string>
   readonly currentSessionId?: SessionId
   readonly currentChoice?: SessionChoice
   readonly timeZone: string
 }
 
-/** 切り替え先にできる行だけを返す（レポートだけの行は落とす）。 */
 export function useSessionRows(
   open: boolean,
   at: number,
@@ -43,7 +42,7 @@ export function useSessionRows(
     chatMode,
     at,
     timeZone,
-  }).filter((row) => row.kind === "session")
+  })
   const currentChoice = sessions.find((session) => session.sessionId === currentSessionId)
   return { rows, shortIds, currentSessionId, currentChoice, timeZone }
 }

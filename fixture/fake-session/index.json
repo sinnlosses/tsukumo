@@ -560,6 +560,17 @@
       "lastLine": "振り返りはここまで。"
     }
   },
+  "sessionTurnLists": {
+    "7b3f0000-0000-4000-8000-000000000001": {
+      "kind": "known",
+      "turns": [
+        { "request": "架空の成果の口を帯に足して", "conclusion": "帯の右端に置いた。" },
+        { "request": "呼び出しが遅いので調べて", "conclusion": "待ち時間が3分の1になった。" },
+        { "request": "架空の振り返りの口も置きたい" }
+      ],
+      "omittedCount": 9
+    }
+  },
   "usageReview": {
     "review": [
       {

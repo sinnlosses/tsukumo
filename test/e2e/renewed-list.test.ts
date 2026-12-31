@@ -28,8 +28,8 @@ test.describe("会話の更新の一覧", () => {
     await row.click()
 
     const selected = room.page
-      .getByRole("listbox", { name: "セッション" })
-      .getByRole("option", { selected: true })
+      .getByRole("grid", { name: "セッション" })
+      .getByRole("row", { selected: true })
     await expect(selected).toHaveCount(1)
     await expect(selected).toHaveAttribute("id", new RegExp(CHOSEN_SESSION_ID, "u"))
     await room.settleAndMatchPicked(ELAPSED_MS)

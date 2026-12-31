@@ -1,5 +1,9 @@
 // テストが使う、手で書いた架空の保存する最終レポート1件。
 
+import path from "node:path"
+
+import { TSUKUMO_HOME_PLACES } from "../../src/server/adapter/tsukumo-home.ts"
+import { createReportArchiveStore } from "../../src/server/report/adapter/report-archive-file.ts"
 import type { ReportArchiveCommandPorts } from "../../src/server/report/adapter/report-archive-procedure.ts"
 import {
   parseReportArchiveId,
@@ -51,5 +55,21 @@ export function reportArchiveEntry(
     images: [],
     closing: { kind: "none" },
     ...overrides,
+  }
+}
+
+/** 疑似セッションの tsukumo が読む保存先に、渡した分を書く。`home` は `TSUKUMO_HOME`。 */
+export async function saveFakeReports(
+  home: string,
+  entries: readonly ReportArchiveEntry[],
+): Promise<void> {
+  const store = createReportArchiveStore({
+    directory: path.join(home, TSUKUMO_HOME_PLACES.fakeReportArchive),
+    reportFailure: (error) => {
+      throw error
+    },
+  })
+  for (const entry of entries) {
+    await store.put(entry, [])
   }
 }

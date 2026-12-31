@@ -33,30 +33,19 @@
 設定の面は hash では開かないので、歯車を押して開き、並びの欄を待つ（`--click 'button[aria-label="設定"]' --click 'nav[aria-label="設定の項目"] button:has-text("ワークフロー")' --wait-after 'ol[aria-label="並び"]'`）。
 偽の `tw` は `config --schema` に schema 2 の JSON、`config --json` に `config` と `keys` を持つ JSON を返す（形は `workflow-setting-reading.ts` の `configSchemaSchema`・`configOutputSchema`）。形が違うと並びの欄は出ず、「tw が並び（schema 2）の設定コマンドを返さない」などの断りが出る。
 760px 以下でも頭の1段目の歯車から同じ設定のダイアログ（ワークフローの面を含む）が開く。
-狭いビューポート（720px）でセッションの切り替え画面を開くには、頭の1段目の短縮IDを押す（`--click 'nav[aria-label="画面"] button[aria-haspopup="dialog"][aria-label^="セッション"]'`）。421px 以下では顔を押して選択メニューを開き、その頭の1行の短縮IDを押す。
+狭いビューポート（720px）でセッションの切り替え画面を開くには、頭の1段目の短縮IDを押す（`--click '[aria-label$="押すとセッションを切り替える画面を開く"]'`）。421px 以下では顔を押して選択メニューを開き、その頭の1行の短縮IDを押す。
 **続きから復元した画面（`session-resume` の過去のやり取り）を撮るには、切り替え画面を開いて要求を選び、「切り替える」を押してから、復元された依頼の文を `--wait-after` で待つ。** 広いビューポート（900px 以上）では次の形で当たる（撮った画で、続きの最終レポートまで出ることを確かめた）。
 
 ```bash
 node scripts/capture/capture-view.ts --scene session-resume --size 900x900 \
   --click '[aria-label$="押すとセッションを切り替える画面を開く"]' \
-  --click '[role="option"]' \
+  --click '[role="row"] [role="gridcell"]' \
   --click 'button:has-text("切り替える")' \
   --wait-after 'text=前のセッションの架空の依頼その1'
 ```
 
-`[role="option"]` は要求の一覧の行（最初の1件）。押すのは行で選ぶだけで、切り替わるのは「切り替える」を押したあと。`--wait-for` は先頭で当たるので、切り替え画面の前には使えない（`--wait-after` を使う）。**狭いビューポート（760px 以下）では、切り替えたあとも引き出しが開いたままなので、`--press Escape` で閉じてから `--wait-after` で待つ。** 閉じる前に待つと、引き出しの中の一覧の依頼の文に当たって偽の成功になる。閉じたあとの本文に出るのは続きの最後の依頼（その3）なので、待つ文もそれにする。720px で撮った画で、引き出しが閉じて続きの最終レポートまで出ることを確かめた。
+`[role="row"] [role="gridcell"]` は要求の一覧の行の本文（最初の1件）。押すのは行で選ぶだけで、切り替わるのは「切り替える」を押したあと。`--wait-for` は先頭で当たるので、切り替え画面の前には使えない（`--wait-after` を使う）。**狭いビューポート（760px 以下）でも `--click` の3つは同じ**で、行を押すと一覧が1件のまとめに替わり、そこに「切り替える」が出る。`--wait-after` は外す（本文の領域に入る立ち絵の動きで「静止しなかった」と失敗する）。外した形を 720px で撮り、続きの最終レポートまで出ることを確かめた。
 
-```bash
-node scripts/capture/capture-view.ts --scene session-resume --size 720x900 \
-  --click 'button[aria-label="やり取りとタスクを開く"]' \
-  --click '[aria-label="引き出し"] button[aria-haspopup="dialog"]' \
-  --click '[role="option"]' \
-  --click 'button:has-text("切り替える")' \
-  --press Escape \
-  --wait-after 'text=前のセッションの架空の結論その3'
-```
-
-この手順を `--size 761x900` で走らせると、761px 以上では引き出しのボタン（≡）が無いので、最初の `--click` で「当てられなかった」と出て失敗する。広いビューポートの手順の 761px での当たりは未確認。
 **待ち時間が経たないと出ない画（待ちの一言など）は `--advance <ms>` で偽の時計を進めて撮る。**
 `Temporal.Now` も進んだ時刻に従うので、経過の秒数のような時刻の表示も進んだ値で描かれる。
 **日付で表示が変わる部品（セッション切り替えの「今日/昨日」・プラン使用量の「…に戻る」）は `--clock <ISO 時刻>`（オフセット付き。例 `2026-01-15T12:00:00+09:00`）でブラウザの時計を決めて撮る。** 疑似セッションの日付と別の日を指せば区切りが変わる。

@@ -6,18 +6,21 @@
 
 import { TextInput } from "@astryxdesign/core/TextInput"
 import clsx from "clsx"
-import type { KeyboardEvent, ReactElement } from "react"
+import type { KeyboardEvent, ReactElement, Ref } from "react"
 
 import { CloseIcon } from "../icon/icon.tsx"
 import styles from "./search-field.module.css"
 
 type SearchFieldProps = {
+  readonly ref?: Ref<HTMLInputElement>
   /** 読み上げの名前。画面には出さない。 */
   readonly label: string
   readonly value: string
   readonly onChange: (value: string) => void
-  /** 候補の一覧（listbox）の DOM の id。 */
+  /** 候補の一覧の DOM の id。 */
   readonly listId: string
+  /** 候補の一覧の役割。省略すると listbox。 */
+  readonly listRole?: "listbox" | "grid"
   /** 選んでいる行の DOM の id。行が無ければ `undefined`。 */
   readonly activeOptionId?: string
   readonly onKeyDown: (event: KeyboardEvent<HTMLInputElement>) => void
@@ -34,9 +37,11 @@ export function SearchField(props: SearchFieldProps): ReactElement {
   return (
     <>
       <TextInput
+        ref={props.ref}
         type="text"
         enterKeyHint="search"
         role="combobox"
+        aria-haspopup={props.listRole === "grid" ? "grid" : undefined}
         aria-expanded={true}
         aria-controls={props.listId}
         aria-activedescendant={props.activeOptionId}

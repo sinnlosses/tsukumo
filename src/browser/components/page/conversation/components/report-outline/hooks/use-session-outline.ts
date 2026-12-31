@@ -5,20 +5,16 @@
 
 import { useState } from "react"
 
-import {
-  FRAME_ERROR_REASON,
-  SESSION_PIN_REFUSAL_REASON,
-} from "../../../../../../../shared/frame-error-reason.ts"
-import {
-  sessionPinAvailability,
-  type SessionPinRefusal,
-} from "../../../../../../../shared/session/session-choice.ts"
 import type { SessionId } from "../../../../../../../shared/session/session-id.ts"
 import type { SessionReportSummary } from "../../../../../../../shared/session/session-report-index.ts"
 import { characterFaceInfo } from "../../../../../../domain/character-face.ts"
 import type { SessionSwitcherRow } from "../../../../../../features/session-switcher/session-switcher-row.ts"
 import { useFirstTurnTitle } from "../../../../../../features/session-switcher/use-first-turn-title.ts"
 import type { SessionDigestView } from "../../../../../../features/session-switcher/use-session-digest.ts"
+import {
+  useSessionRowActions,
+  type SessionRowActions,
+} from "../../../../../../features/session-switcher/use-session-row-action.ts"
 import { useSessionRows } from "../../../../../../features/session-switcher/use-session-row-list.ts"
 import { useSessionSelection } from "../../../../../../features/session-switcher/use-session-selection.ts"
 import { useSessionSwitch } from "../../../../../../features/session-switcher/use-session-switch.ts"
@@ -35,28 +31,19 @@ export type SessionDetailModel = {
   readonly digest: SessionDigestView
   readonly characterName: string
   readonly faceUrl?: string
+  readonly actions: SessionRowActions
   readonly blocked: boolean
   readonly blockedTitle?: string
   readonly onSwitch: () => void
-  /** ピンでない行は挿し、ピンの行は外す。 */
-  readonly onTogglePin: () => void
-  /** 挿せないときだけ理由を持つ。外すのはいつもできる。 */
-  readonly pinRefusalTitle?: string
-  readonly onRename: (title: string) => void
-  /** 付け直せないとき（いまの行で、切り替えを断る間）だけ理由を持つ。 */
-  readonly renameRefusalTitle?: string
   readonly onClose: () => void
 }
 
 /** 行の右端の口（ピンの行の ↩ と、ピンでない行の挿す口）が呼ぶ手。 */
-export type SessionRowActions = {
+export type SessionOutlineRowActions = SessionRowActions & {
   /** 詳細を経ずにそのセッションへ切り替える。 */
   readonly returnTo: (sessionId: SessionId) => void
   /** 切り替えを断る間（`restartRefused`）だけ理由を持つ。 */
   readonly blockedTitle?: string
-  readonly pin: (sessionId: SessionId, pinned: boolean) => void
-  /** 挿せるか、挿せない理由（`sessionPinAvailability`。上限は画面で数え直さない）。 */
-  readonly pinAvailability: (sessionId: SessionId) => "pinnable" | SessionPinRefusal
 }
 
 export type SessionOutlineModel = {
@@ -64,7 +51,7 @@ export type SessionOutlineModel = {
   readonly onSelectSide: (side: OutlineSide) => void
   readonly sections: readonly SessionOutlineSection[]
   readonly count: number
-  readonly rowActions: SessionRowActions
+  readonly rowActions: SessionOutlineRowActions
   /** 詳細を開いている行の鍵。開いていないあいだは空。 */
   readonly selectedKey: string
   readonly onSelectRow: (key: string) => void
@@ -76,7 +63,6 @@ export type SessionOutlineModel = {
   readonly onOpenSwitcher: () => void
 }
 
-// 詳細が行の題を付け直す欄の初期値に使うので、索引を渡すとタスクの題がセッションの題として書かれうる。
 const NO_REPORTS: readonly SessionReportSummary[] = []
 
 /** `collapsed` は札を畳んでいるか。畳むと詳細も閉じる。 */
@@ -87,16 +73,13 @@ export function useSessionOutline(collapsed: boolean): SessionOutlineModel {
   const firstTurnTitle = useFirstTurnTitle()
   const [mountedAt] = useState(nowEpochMilliseconds)
   const at = shownAt ?? mountedAt
-  const { rows, shortIds, currentSessionId, currentChoice } = useSessionRows(
-    side === "sessions",
-    at,
-    NO_REPORTS,
-  )
+  const listed = useSessionRows(side === "sessions", at, NO_REPORTS)
+  const { shortIds, currentSessionId, currentChoice } = listed
+  const rows = listed.rows.filter((row) => row.kind === "session")
   const switcherOpen = useSessionSwitcherRequest((state) => state.open)
   const openSwitcher = useSessionSwitcherRequest((state) => state.openSwitcher)
   const character = useSession((session) => session.state.character)
-  const choices = useSession((session) => session.state.sessions)
-  const dispatchAwaited = useSession((session) => session.dispatchAwaited)
+  const actions = useSessionRowActions()
   const switching = useSessionSwitch(rows)
   const [detailOpen, setDetailOpen] = useState(false)
   const { sections, count, detailRows } = sessionOutline({
@@ -116,17 +99,14 @@ export function useSessionOutline(collapsed: boolean): SessionOutlineModel {
   const opened = detailOpen && detailVisible ? selection.selected : undefined
   const face = characterFaceInfo(character)
   const pop = useSessionDetailPop(opened !== undefined, opened?.sessionId ?? "")
-  const rowActions: SessionRowActions = {
+  const rowActions: SessionOutlineRowActions = {
+    ...actions,
     returnTo: (sessionId) => {
       switching.switchSession(sessionId, () => {
         setDetailOpen(false)
       })
     },
     blockedTitle: switching.blockedTitle,
-    pin: (sessionId, pinned) => {
-      void dispatchAwaited((client) => client.session.setSessionPin({ sessionId, pinned }))
-    },
-    pinAvailability: (sessionId) => sessionPinAvailability(choices, sessionId),
   }
 
   return {
@@ -155,22 +135,12 @@ export function useSessionOutline(collapsed: boolean): SessionOutlineModel {
         digest: selection.digest,
         characterName: face.alt,
         ...(face.url !== undefined && { faceUrl: face.url }),
+        actions,
         blocked: switching.blocked,
         blockedTitle: switching.blockedTitle,
         onSwitch: () => {
           rowActions.returnTo(opened.sessionId)
         },
-        onTogglePin: () => {
-          rowActions.pin(opened.sessionId, opened.pin === undefined)
-        },
-        ...pinRefusalOf(rowActions.pinAvailability(opened.sessionId)),
-        onRename: (title) => {
-          void dispatchAwaited((client) =>
-            client.session.renameSession({ sessionId: opened.sessionId, title }),
-          )
-        },
-        ...(opened.current &&
-          switching.blocked && { renameRefusalTitle: FRAME_ERROR_REASON.sessionTitleBusy }),
         onClose: () => {
           setDetailOpen(false)
         },
@@ -182,12 +152,4 @@ export function useSessionOutline(collapsed: boolean): SessionOutlineModel {
       openSwitcher(nowEpochMilliseconds())
     },
   }
-}
-
-function pinRefusalOf(
-  availability: "pinnable" | SessionPinRefusal,
-): Pick<SessionDetailModel, "pinRefusalTitle"> {
-  return availability === "pinnable"
-    ? {}
-    : { pinRefusalTitle: SESSION_PIN_REFUSAL_REASON[availability] }
 }

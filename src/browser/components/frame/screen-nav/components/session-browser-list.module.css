@@ -1,0 +1,158 @@
+/* 切り替え画面の左の一覧。 */
+.session-browser-list {
+  --list-top: 0.375rem;
+  --group-label-height: 2.0625rem;
+  --group-label-inset: 0.625rem 0.625rem 0.3125rem;
+  --row-inset: 0.375rem 0.5rem 0.375rem 0.625rem;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: var(--stack-block);
+  min-width: 0;
+  min-height: 0;
+  padding: var(--list-top) var(--inline-control) var(--stack-group);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.session-browser-empty {
+  padding: var(--inset-card);
+}
+/* 群の見出し。転がしても、一覧の上の余白を残さず上端に留める。 */
+.session-browser-group-label {
+  position: sticky;
+  top: calc(-1 * var(--list-top));
+  z-index: 1;
+  box-sizing: border-box;
+  display: flex;
+  align-items: baseline;
+  gap: var(--inline-control);
+  min-height: var(--group-label-height);
+  padding: var(--group-label-inset);
+  background: var(--surface);
+  color: var(--ink);
+  font-size: var(--font-label);
+  font-weight: 600;
+}
+.session-browser-group-count {
+  color: var(--ink-quiet);
+  font-family: var(--font-mono);
+  font-weight: 400;
+}
+/* 上へ送った行が、上端に留まる見出しの下に隠れないようにする。 */
+.session-browser-row {
+  position: relative;
+  scroll-margin-top: var(--group-label-height);
+  border-radius: var(--radius-md);
+  color: var(--ink-soft);
+}
+.session-browser-row:hover {
+  background: var(--surface-raised);
+}
+/* 選んでいる行は左の帯と地で示す（色だけで伝えない）。 */
+.session-browser-row[aria-selected="true"] {
+  background: var(--surface-accent);
+  box-shadow: inset 2px 0 0 var(--accent);
+  color: var(--ink);
+}
+.session-browser-row[data-current="true"] {
+  color: var(--ink);
+  font-weight: 600;
+}
+.session-browser-row[data-occupied="true"] {
+  color: var(--ink-quiet);
+}
+.session-browser-row[data-occupied="true"]:hover {
+  background: none;
+}
+.session-browser-row-body {
+  min-width: 0;
+  padding: var(--row-inset);
+  cursor: pointer;
+}
+/* 実行中は切り替えられない。選ぶ（1回押し）はできるので薄くはせず、カーソルだけで示す。 */
+.session-browser-row:is([data-occupied="true"], [data-blocked="true"]) .session-browser-row-body {
+  cursor: not-allowed;
+}
+.session-browser-row-heading {
+  display: block;
+  overflow-wrap: anywhere;
+}
+/* 2段目。入りきらない値は、値の切れ目で次の行へ送る。右端はピンに空けておく。 */
+.session-browser-row-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--inline-control);
+  padding-right: var(--stack-section);
+  color: var(--ink-quiet);
+  font-size: var(--font-label);
+  font-weight: 400;
+  overflow-wrap: anywhere;
+}
+.session-browser-row-code {
+  font-family: var(--font-mono);
+}
+.session-browser-row-current {
+  color: var(--accent);
+  font-weight: 600;
+}
+.session-browser-row-expiry {
+  color: var(--state-warn);
+}
+/* ピンは2段目の右端に重ね、題の幅を取らない。 */
+.session-browser-pin {
+  position: absolute;
+  right: 3px;
+  bottom: 2px;
+  opacity: 0;
+}
+.session-browser-row:is(:hover, :focus-within, [aria-selected="true"], [data-pinned="true"])
+  .session-browser-pin {
+  opacity: 1;
+}
+.session-browser-pin-button {
+  width: 1.625rem;
+  height: 1.5rem;
+  padding: 0;
+  color: var(--ink-soft);
+}
+.session-browser-row[data-pinned="true"] .session-browser-pin-button {
+  color: var(--accent);
+}
+.session-browser-pin-button svg {
+  width: 0.8125rem;
+  height: 0.8125rem;
+}
+.session-browser-more {
+  width: 100%;
+}
+/* ホバーできない端末で、見えないピンに触れて替わるのを防ぐ。 */
+@media (hover: none) {
+  .session-browser-pin {
+    opacity: 1;
+  }
+}
+@media (max-width: 760px) {
+  .session-browser-list {
+    --row-inset: 0.625rem 0.5rem 0.625rem 0.625rem;
+  }
+  /* 指で押す大きさのピンは題に重なるので、行の右に列を分けて置く。 */
+  .session-browser-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: end;
+    min-height: 2.75rem;
+  }
+  .session-browser-row-facts {
+    padding-right: 0;
+  }
+  .session-browser-pin {
+    position: static;
+  }
+  .session-browser-pin-button {
+    width: 2.75rem;
+    height: 2.75rem;
+  }
+  .session-browser-more {
+    height: 2.75rem;
+  }
+}

@@ -1,53 +1,95 @@
-// 切り替え画面の中の状態（探す欄の文字）と、探す欄のキー操作。
-// 選んでいる行と選んだ1件の中身は `useSessionSelection` が持つ。
-// 開くたびに作り直す部品の中で呼ぶので、閉じて開き直すと探す欄も選びも初めに戻る。
-//
-// 探す欄が引くのは短縮ID・題・タスクの番号・作業ツリー名。依頼の全文はブラウザに無いので引かない。
+// 切り替え画面の並べ方と選びの状態と、探す欄のキー操作。
+// 開くたびに作り直す部品の中で呼ぶので、閉じて開き直すとどれも初めに戻る。
 
-import { useState, type KeyboardEvent } from "react"
+import { useReducer, type KeyboardEvent } from "react"
 
 import type { SessionId } from "../../../../../shared/session/session-id.ts"
-import type { SessionSwitcherRow } from "../../../../features/session-switcher/session-switcher-row.ts"
-import type { SessionDigestView } from "../../../../features/session-switcher/use-session-digest.ts"
-import { useSessionSelection } from "../../../../features/session-switcher/use-session-selection.ts"
+import {
+  browserGroups,
+  type SessionBrowserFilter,
+  type SessionBrowserRow,
+  type SessionBrowserView,
+} from "../../../../features/session-switcher/session-browser-group.ts"
+import {
+  isSelectable,
+  neighborSessionRow,
+  selectedSessionRow,
+  sessionRowKey,
+} from "../../../../features/session-switcher/session-row-selection.ts"
+import type { SessionListRow } from "../../../../features/session-switcher/session-switcher-row.ts"
 import { isComposingKey } from "../../../../utils/composing-key.ts"
-import { foldForSearch } from "../../../../utils/search-fold.ts"
+import {
+  extendedLimit,
+  nextSessionBrowse,
+  openedSessionBrowse,
+  UNFILTERED,
+  type SessionBrowse,
+} from "../domain/session-browse.ts"
 
-type SessionSwitcherSelection = {
-  readonly query: string
-  readonly onQueryChange: (query: string) => void
-  /** 探す欄で絞ったあとの行（並びは一覧のまま）。 */
-  readonly rows: readonly SessionSwitcherRow[]
+export type SessionSwitcherSelection = {
+  readonly filter: SessionBrowserFilter
+  readonly onNarrow: (change: Partial<SessionBrowserFilter>) => void
+  readonly view: SessionBrowserView
   /** 選んでいる行。絞った結果が0件なら無い。 */
-  readonly selected?: SessionSwitcherRow
-  readonly digest: SessionDigestView
-  readonly onSelect: (sessionId: SessionId) => void
+  readonly selected?: SessionBrowserRow
+  readonly onSelect: (row: SessionListRow) => void
+  /** 描く行を増やす。選びは動かさない。 */
+  readonly onExtend: () => void
+  /** 狭い画面で描いているほう。 */
+  readonly pane: SessionBrowse["pane"]
+  readonly onReturn: () => void
   /** 探す欄のキー操作（↑↓ か Ctrl+P / Ctrl+N で選び、Enter で切り替える。Esc は `<dialog>` が閉じる）。 */
   readonly onKeyDown: (event: KeyboardEvent<HTMLInputElement>) => void
 }
 
 export function useSessionSwitcherSelection(
-  allRows: readonly SessionSwitcherRow[],
+  allRows: readonly SessionListRow[],
   onSwitch: (sessionId: SessionId) => void,
   chosen?: SessionId,
 ): SessionSwitcherSelection {
-  const [query, setQuery] = useState("")
-  const rows = allRows.filter((row) => matches(row, query))
-  // 開いた直後は、渡された会話（一覧に無ければ無視される）か、いま出しているもの以外でいちばん新しい行を選ぶ（切り替えたい先はふつうそちら）。
-  const selection = useSessionSelection(
-    rows,
-    chosen ??
-      (allRows.find((row) => !row.current && !row.occupiedElsewhere) ?? allRows[0])?.sessionId,
-  )
-  const { selected, move } = selection
+  const [browse, send] = useReducer(nextSessionBrowse, { allRows, chosen }, openedOn)
+  const view = browserGroups(allRows, browse, browse.limit)
+  const selected = selectedSessionRow(view.rows, browse.pickedKey)
+  const selectedKey = selected === undefined ? undefined : sessionRowKey(selected)
+
+  const move = (step: 1 | -1): void => {
+    if (selectedKey === undefined) {
+      return
+    }
+    const next = neighborSessionRow(view.rows, selectedKey, step)
+    if (next !== undefined) {
+      send({ kind: "moved", key: sessionRowKey(next) })
+      return
+    }
+    if (step === 1 && view.remainingCount > 0) {
+      const extended = browserGroups(allRows, browse, extendedLimit(browse))
+      const following = neighborSessionRow(extended.rows, selectedKey, step)
+      send({
+        kind: "extended",
+        key: following === undefined ? selectedKey : sessionRowKey(following),
+      })
+    }
+  }
 
   return {
-    query,
-    onQueryChange: setQuery,
-    rows,
+    filter: browse,
+    onNarrow: (change) => {
+      send({ kind: "narrowed", change })
+    },
+    view,
     selected,
-    digest: selection.digest,
-    onSelect: selection.select,
+    onSelect: (row) => {
+      if (isSelectable(row)) {
+        send({ kind: "picked", key: sessionRowKey(row) })
+      }
+    },
+    onExtend: () => {
+      send({ kind: "extended", key: selectedKey })
+    },
+    pane: browse.pane,
+    onReturn: () => {
+      send({ kind: "returned" })
+    },
     onKeyDown: (event) => {
       if (isComposingKey(event.nativeEvent)) {
         return
@@ -60,7 +102,7 @@ export function useSessionSwitcherSelection(
         event.preventDefault()
         move(-1)
       }
-      if (event.key === "Enter" && selected !== undefined) {
+      if (event.key === "Enter" && selected?.kind === "session") {
         event.preventDefault()
         onSwitch(selected.sessionId)
       }
@@ -68,12 +110,14 @@ export function useSessionSwitcherSelection(
   }
 }
 
-function matches(row: SessionSwitcherRow, query: string): boolean {
-  const needle = foldForSearch(query.trim())
-  return (
-    needle === "" ||
-    [row.shortId, row.heading, ...row.taskIds, row.worktree].some((field) =>
-      foldForSearch(field).includes(needle),
-    )
-  )
+/** 開いた直後は、渡された会話（一覧に無ければ既定の選び）を選ぶ。 */
+function openedOn(opened: {
+  readonly allRows: readonly SessionListRow[]
+  readonly chosen?: SessionId
+}): SessionBrowse {
+  const { rows } = browserGroups(opened.allRows, UNFILTERED, Infinity)
+  const picked = selectedSessionRow(rows, opened.chosen)
+  return picked === undefined
+    ? openedSessionBrowse({ index: 0 })
+    : openedSessionBrowse({ pickedKey: sessionRowKey(picked), index: rows.indexOf(picked) })
 }

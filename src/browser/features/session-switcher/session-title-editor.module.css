@@ -1,9 +1,9 @@
-/* 札の詳細の題の行の、題と鉛筆（読むとき）か入力欄（付け直すとき）。
+/* セッション1件のまとめの題と、鉛筆（読むとき）か入力欄（付け直すとき）。
    行の右に操作が並んでも、縮むのは題と入力欄だけ。鉛筆は題のすぐ右に付く。 */
 .session-title-editor {
   display: flex;
   flex: 1 1 auto;
-  align-items: center;
+  align-items: flex-start;
   gap: var(--inline-control);
   min-width: 0;
 }
@@ -20,18 +20,18 @@
   flex: 1 0 100%;
   margin: 0;
 }
+/* 1行目の高さを鉛筆と同じにして、題が折り返しても鉛筆を1行目の横に置く。 */
 .session-title-editor-title {
   flex: 0 1 auto;
   min-width: 0;
   margin: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  line-height: 1.75rem;
+  overflow-wrap: anywhere;
 }
 .session-title-editor-pencil {
   flex: none;
 }
-/* 入力欄は題と同じ字の段で、行の残りの幅に収める。高さは鉛筆と同じにして、開いても行の高さを変えない。 */
+/* 高さは鉛筆と同じにして、開いても行の高さを変えない。 */
 .session-title-editor-input {
   box-sizing: border-box;
   flex: 1 1 auto;
@@ -49,4 +49,16 @@
 .session-title-editor-input:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 0;
+}
+@media (max-width: 760px) {
+  .session-title-editor {
+    align-items: center;
+  }
+  .session-title-editor-pencil {
+    width: 2.75rem;
+    height: 2.75rem;
+  }
+  .session-title-editor-input {
+    height: 2.75rem;
+  }
 }

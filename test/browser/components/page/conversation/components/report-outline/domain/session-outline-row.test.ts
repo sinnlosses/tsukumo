@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest"
 import { sessionOutline } from "../../../../../../../../src/browser/components/page/conversation/components/report-outline/domain/session-outline-row.ts"
 import type { SessionSwitcherRow } from "../../../../../../../../src/browser/features/session-switcher/session-switcher-row.ts"
 import { checkedSessionId } from "../../../../../../../fixture/session-id.ts"
+import { sessionSwitcherRow } from "../../../../../../session-switcher-row.ts"
 
 const AT = Temporal.Instant.from("2026-01-15T01:00:00Z").epochMilliseconds
 const DAY = 86_400_000
@@ -10,22 +11,8 @@ const DAY = 86_400_000
 function row(
   over: Partial<Omit<SessionSwitcherRow, "sessionId">> & { readonly sessionId: string },
 ): SessionSwitcherRow {
-  return {
-    kind: "session",
-    shortId: "",
-    heading: "架空の見出し",
-    headingShared: false,
-    group: "today",
-    timeLabel: "10:00",
-    rangeLabel: "",
-    taskIds: [],
-    current: false,
-    worktree: "fictional-tree",
-    inCurrentWorktree: true,
-    occupiedElsewhere: false,
-    ...over,
-    sessionId: checkedSessionId(over.sessionId),
-  }
+  const { sessionId, ...rest } = over
+  return sessionSwitcherRow(sessionId, { heading: "架空の見出し", ...rest })
 }
 
 function pinnedRow(

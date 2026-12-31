@@ -1,9 +1,9 @@
-// セッションの行のうち、選んでいる1件と、その1件の中身の取得。
-// 別のウィンドウで使用中の行は選べない。切り替え画面と札の詳細が同じ選びを使う。
+// 札の詳細で選んでいる1件と、その1件の中身の取得。
 
 import { useState } from "react"
 
 import type { SessionId } from "../../../shared/session/session-id.ts"
+import { isSelectable, neighborSessionRow, selectedSessionRow } from "./session-row-selection.ts"
 import type { SessionSwitcherRow } from "./session-switcher-row.ts"
 import { useSessionDigest, type SessionDigestView } from "./use-session-digest.ts"
 
@@ -22,13 +22,7 @@ export function useSessionSelection(
   initialId?: SessionId,
 ): SessionSelection {
   const [selectedId, setSelectedId] = useState(initialId)
-
-  const selectable = rows.filter((row) => !row.occupiedElsewhere)
-  // 選んでいた行が後から使用中になっても、いまの行へは落とさない。
-  const selected =
-    selectable.find((row) => row.sessionId === selectedId) ??
-    selectable.find((row) => !row.current) ??
-    selectable[0]
+  const selected = selectedSessionRow(rows, selectedId)
   const digest = useSessionDigest(
     selected === undefined ? { kind: "none" } : { kind: "session", sessionId: selected.sessionId },
   )
@@ -37,13 +31,13 @@ export function useSessionSelection(
     selected,
     digest,
     select: (sessionId) => {
-      if (selectable.some((row) => row.sessionId === sessionId)) {
+      if (rows.some((row) => row.sessionId === sessionId && isSelectable(row))) {
         setSelectedId(sessionId)
       }
     },
     move: (step) => {
-      const index = selectable.findIndex((row) => row.sessionId === selected?.sessionId)
-      const next = selectable[Math.min(Math.max(index + step, 0), selectable.length - 1)]
+      const next =
+        selected === undefined ? undefined : neighborSessionRow(rows, selected.sessionId, step)
       if (next !== undefined) {
         setSelectedId(next.sessionId)
       }

@@ -1,7 +1,6 @@
 import { fireEvent, render, screen } from "@testing-library/react"
 import { describe, expect, it, vi } from "vitest"
 
-import { NO_HEADING_LABEL } from "../../../../src/browser/features/session-switcher/session-switcher-row.ts"
 import { SessionTitleEditor } from "../../../../src/browser/features/session-switcher/session-title-editor.tsx"
 
 const RENAME_LABEL = "題を付け直す"
@@ -10,7 +9,7 @@ const HEADING = "架空の昨日の作業"
 const LIMIT_NOTICE = "題は24字までです"
 const FAMILY = ["👨", "👩", "👧", "👦"].join(String.fromCodePoint(0x200d))
 
-function renderEditor(props: { heading?: string; refusalTitle?: string } = {}) {
+function renderEditor(props: { heading?: string; own?: string; refusalTitle?: string } = {}) {
   const onRename = vi.fn<(title: string) => void>()
   const onParentKeyDown = vi.fn<(key: string) => void>()
   render(
@@ -22,6 +21,7 @@ function renderEditor(props: { heading?: string; refusalTitle?: string } = {}) {
     >
       <SessionTitleEditor
         heading={props.heading ?? HEADING}
+        ownHeading={props.own ?? props.heading ?? HEADING}
         onRename={onRename}
         refusalTitle={props.refusalTitle}
       />
@@ -129,7 +129,7 @@ describe("SessionTitleEditor", () => {
   })
 
   it("変換中は上限を超えても切らず、変換を確定すると上限に収まる", () => {
-    renderEditor({ heading: NO_HEADING_LABEL })
+    renderEditor({ own: "" })
     const input = openInput()
 
     fireEvent.compositionStart(input)
@@ -142,10 +142,18 @@ describe("SessionTitleEditor", () => {
     expect(input.value).toBe("あ".repeat(24))
   })
 
-  it("題の無い行は、空の入力欄で始まる", () => {
-    renderEditor({ heading: NO_HEADING_LABEL })
+  it.each([
+    ["コマンドだけ", "/next-task"],
+    ["無い", ""],
+  ])("元の題が%sで題が置き換わっている行は、元の題で始まり、出ている題でも付け直せる", (_, own) => {
+    const { onRename } = renderEditor({ heading: "架空のタスクの題", own })
 
-    expect(openInput().value).toBe("")
+    const input = openInput()
+    expect(input.value).toBe(own)
+    type(input, "架空のタスクの題")
+    fireEvent.keyDown(input, { key: "Enter" })
+
+    expect(onRename).toHaveBeenCalledExactlyOnceWith("架空のタスクの題")
   })
 
   it("Enter で前後の空白を落とした題を渡し、読むだけの行へ戻って鉛筆にフォーカスを返す", () => {

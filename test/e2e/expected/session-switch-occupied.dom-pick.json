@@ -1,19 +1,33 @@
 {
   "session-switcher": [
     { "tag": "dialog", "attributes": { "aria-label": "セッションを切り替える", "open": true }, "children": [
-      { "tag": "input", "attributes": { "role": "combobox", "aria-expanded": "true" } },
-      { "tag": "div", "attributes": { "role": "listbox", "aria-label": "セッション" }, "children": [
-        { "tag": "div", "attributes": { "role": "option", "aria-selected": "false", "aria-disabled": "false", "data-current": "true", "data-occupied": "false" }, "children": ["入力欄の送信ボタンの位置を架空に直す"] },
-        { "tag": "div", "attributes": { "role": "option", "aria-selected": "false", "aria-disabled": "true", "data-current": "false", "data-occupied": "true" }, "children": ["架空の成果の画面に振り返りの口を置きたい", "別のウィンドウで使用中"] },
-        { "tag": "div", "attributes": { "role": "option", "aria-selected": "true", "aria-disabled": "false", "data-occupied": "false" }, "children": ["架空の地図の物差しを決める"] },
-        { "tag": "div", "attributes": { "role": "option", "aria-selected": "false", "data-occupied": "false" }, "children": ["/retrospect"] },
-        { "tag": "div", "attributes": { "role": "option", "aria-selected": "false", "data-occupied": "false" }, "children": ["（題なし）"] },
-        { "tag": "div", "attributes": { "role": "option", "aria-selected": "false", "data-occupied": "false" }, "children": ["架空の置き場の案を比べて道具の札の並べ方を決める", "あと 6 日で消える"] },
-        { "tag": "div", "attributes": { "role": "option", "data-occupied": "false" }, "children": ["架空の別の作業ツリーで設定画面の余白を詰める", "fictional-wt-a"] },
-        { "tag": "div", "attributes": { "role": "option", "data-occupied": "false" }, "children": ["架空の別の作業ツリーで一覧の並びを直す", "fictional-wt-b"] }
+      { "tag": "input", "attributes": { "role": "combobox", "aria-haspopup": "grid", "aria-expanded": "true" } },
+      { "tag": "div", "attributes": { "role": "grid", "aria-label": "セッション" }, "children": [
+        { "tag": "div", "attributes": { "role": "rowgroup", "aria-label": "今日" }, "children": [
+          { "tag": "div", "attributes": { "role": "row", "aria-selected": "false", "data-current": "true", "data-occupied": "false" }, "children": [
+            { "tag": "div", "attributes": { "role": "gridcell", "aria-disabled": "false" }, "children": ["入力欄の送信ボタンの位置を架空に直す", "いま"] }
+          ] },
+          { "tag": "div", "attributes": { "role": "row", "aria-selected": "false", "data-current": "false", "data-occupied": "true" }, "children": [
+            { "tag": "div", "attributes": { "role": "gridcell", "aria-disabled": "true" }, "children": ["架空の別の作業ツリーで設定画面の余白を詰める", "fictional-wt-a", "別のウィンドウで使用中"] }
+          ] }
+        ] },
+        { "tag": "div", "attributes": { "role": "rowgroup", "aria-label": "昨日" }, "children": [
+          { "tag": "div", "attributes": { "role": "row", "aria-selected": "true", "data-occupied": "false" }, "children": [
+            { "tag": "div", "attributes": { "role": "gridcell", "aria-disabled": "false" }, "children": ["架空の成果の画面に振り返りの口を置きたい"] },
+            { "tag": "button", "attributes": { "aria-label": "ピン留めする" } }
+          ] },
+          { "tag": "div", "attributes": { "role": "row", "aria-selected": "false", "data-pinned": "true" }, "children": [
+            "架空の地図の物差しを決める",
+            { "tag": "button", "attributes": { "aria-label": "ピンを外す" } }
+          ] },
+          { "tag": "div", "attributes": { "role": "row", "aria-selected": "false" }, "children": ["/retrospect"] },
+          { "tag": "div", "attributes": { "role": "row", "aria-selected": "false" }, "children": ["架空の別の作業ツリーで一覧の並びを直す", "fictional-wt-b"] }
+        ] },
+        { "tag": "div", "attributes": { "role": "rowgroup", "aria-label": "1/12" }, "children": ["（題なし）"] },
+        { "tag": "div", "attributes": { "role": "rowgroup", "aria-label": "2025/12/21" }, "children": ["架空の置き場の案を比べて道具の札の並べ方を決める", "あと 6 日で消える"] }
       ] },
-      { "tag": "section", "attributes": { "aria-label": "セッション 5C" }, "children": [
-        { "tag": "button", "children": ["5C に切り替える"] }
+      { "tag": "section", "attributes": { "aria-label": "セッション 7B" }, "children": [
+        { "tag": "button", "attributes": { "aria-label": "7B に切り替える" }, "children": ["切り替える"] }
       ] }
     ] }
   ]

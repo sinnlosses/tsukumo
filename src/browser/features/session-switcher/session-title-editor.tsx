@@ -1,5 +1,5 @@
-// 札の詳細の題の行。読むときは題と鉛筆のボタンで、鉛筆を押すとその場で入力欄になる。
-// 入力欄の Esc・Enter・↑↓ は詳細の外（行を移す口・詳細を閉じる層）へ漏らさない。
+// セッション1件のまとめの題。読むときは題と鉛筆のボタンで、鉛筆を押すとその場で入力欄になる。
+// 入力欄の Esc・Enter・↑↓ は外（行を移す口・まとめを閉じる層）へ漏らさない。
 // 入力欄の字数の上限は `userSessionTitle` と同じく書記素（見た目の1字）で数える（`maxLength` は UTF-16 の単位で数えるので使わない）。
 // 上限で断ったときは、入力欄の下に一言を出す。
 
@@ -12,10 +12,10 @@ import {
 } from "../../../shared/session/session-choice.ts"
 import { countGraphemes, splitGraphemes } from "../../../shared/utils/grapheme.ts"
 import { Button } from "../../components/ui/button/button.tsx"
+import { Heading } from "../../components/ui/heading/heading.tsx"
 import { PencilIcon } from "../../components/ui/icon/icon.tsx"
 import { Text } from "../../components/ui/text/text.tsx"
 import { isComposingKey } from "../../utils/composing-key.ts"
-import { NO_HEADING_LABEL } from "./session-switcher-row.ts"
 import styles from "./session-title-editor.module.css"
 
 const RENAME_LABEL = "題を付け直す"
@@ -25,6 +25,8 @@ const CONTAINED_KEYS = new Set(["Escape", "Enter", "ArrowUp", "ArrowDown"])
 
 type SessionTitleEditorProps = {
   readonly heading: string
+  /** 入力欄の初期値。`heading` が置き換えた題のときも、元の題を渡す。 */
+  readonly ownHeading: string
   readonly onRename: (title: string) => void
   /** 付け直せないときだけ理由を持つ。 */
   readonly refusalTitle?: string
@@ -84,7 +86,7 @@ export function SessionTitleEditor(props: SessionTitleEditorProps): ReactElement
     }
     if (event.key === "Enter") {
       const title = userSessionTitle(draft)
-      if (title.kind === "valid" && title.title !== props.heading) {
+      if (title.kind === "valid" && title.title !== props.ownHeading) {
         props.onRename(title.title)
       }
       if (title.kind === "invalid" && countGraphemes(draft.trim()) > MAX_SESSION_HEADING_LENGTH) {
@@ -145,15 +147,14 @@ export function SessionTitleEditor(props: SessionTitleEditorProps): ReactElement
 
   return (
     <div className={styles["session-title-editor"]}>
-      <Text
-        element="p"
-        size="secondary"
+      <Heading
+        level={3}
         tone="ink"
-        weight="bold"
+        weight="semibold"
         className={styles["session-title-editor-title"]}
       >
         {props.heading}
-      </Text>
+      </Heading>
       <Button
         id={pencilId}
         variant="ghost"
@@ -165,10 +166,7 @@ export function SessionTitleEditor(props: SessionTitleEditorProps): ReactElement
         title={props.refusalTitle ?? RENAME_LABEL}
         className={styles["session-title-editor-pencil"]}
         onClick={() => {
-          setEditing({
-            kind: "editing",
-            draft: props.heading === NO_HEADING_LABEL ? "" : props.heading,
-          })
+          setEditing({ kind: "editing", draft: props.ownHeading })
         }}
       >
         <PencilIcon />

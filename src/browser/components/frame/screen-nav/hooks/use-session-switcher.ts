@@ -1,15 +1,17 @@
 // 帯の左上の部屋の名前のラベルと、押すと開く切り替え画面のロジック。
 // 札と切り替え画面が同じ開閉の状態（`useSessionSwitcherRequest`）を読む。
 //
-// 一覧（`SessionState.sessions`）は軽いもの（ID・見出し・時刻）だけで、依頼の数・要約・最後のセリフは選んだ1件ぶんだけ取りに行く（`useSessionDigest`）。
+// 一覧（`SessionState.sessions`）は軽いもの（ID・見出し・時刻）だけで、要約ややり取りの並びは右の欄が、選んだ1件ぶんだけ取りに行く。
 
+import type { ReportArchiveId } from "../../../../../shared/session/report-archive.ts"
 import type { SessionId } from "../../../../../shared/session/session-id.ts"
-import type { SessionSwitcherRow } from "../../../../features/session-switcher/session-switcher-row.ts"
+import type { SessionListRow } from "../../../../features/session-switcher/session-switcher-row.ts"
 import { useSessionReports } from "../../../../features/session-switcher/use-session-report-list.ts"
 import { useSessionRows } from "../../../../features/session-switcher/use-session-row-list.ts"
 import { useSessionSwitch } from "../../../../features/session-switcher/use-session-switch.ts"
 import { useExternalSync } from "../../../../hooks/use-external-sync.ts"
 import { startNewSession } from "../../../../stores/new-session-return.ts"
+import { selectArchivedReport } from "../../../../stores/screen.tsx"
 import { useSessionSwitcherRequest } from "../../../../stores/session-switcher-request.ts"
 import { monthDayTime, nowEpochMilliseconds, zonedDateTime } from "../../../../utils/clock.ts"
 import { returnFocus } from "../../../../utils/focus-return.ts"
@@ -46,7 +48,7 @@ export type ScreenNavSessionTag = {
 export type ScreenNavSessionSwitcher = {
   readonly open: boolean
   readonly onClose: () => void
-  readonly rows: readonly SessionSwitcherRow[]
+  readonly rows: readonly SessionListRow[]
   /** 開いた時刻（エポックミリ秒）。ピンの残り日数をここから数える。 */
   readonly openedAt: number
   /** 開いた直後に選んでおく会話（会話の更新の一覧の行から開いたとき）。無ければ既定の選び。 */
@@ -56,6 +58,8 @@ export type ScreenNavSessionSwitcher = {
   /** `blocked` のときだけ理由を持つ。 */
   readonly blockedTitle?: string
   readonly onSwitch: (sessionId: SessionId) => void
+  /** レポートの画面でその1件を開く。 */
+  readonly onOpenReport: (id: ReportArchiveId) => void
   readonly onStartNew: () => void
 }
 
@@ -92,7 +96,7 @@ export function useSessionSwitcher(naming: {
     openedAt,
     useSessionReports(open),
   )
-  const switching = useSessionSwitch(rows)
+  const switching = useSessionSwitch(rows.filter((row) => row.kind === "session"))
 
   return {
     tag: {
@@ -122,6 +126,11 @@ export function useSessionSwitcher(naming: {
       blockedTitle: switching.blockedTitle,
       onSwitch: (sessionId) => {
         switching.switchSession(sessionId, onClose)
+      },
+      onOpenReport: (id) => {
+        // レポートの画面の上で開いているときは画面が替わらず `useCloseOnScreenChange` が働かないので、ここで閉じる。
+        onClose()
+        selectArchivedReport(id, "")
       },
       onStartNew: () => {
         if (switching.blocked) {

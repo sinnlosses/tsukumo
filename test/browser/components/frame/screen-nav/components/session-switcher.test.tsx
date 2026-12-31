@@ -4,115 +4,39 @@
 //
 
 import { ORPCError } from "@orpc/client"
-import { QueryClientProvider } from "@tanstack/react-query"
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react"
 import type { ReactElement } from "react"
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import { describe, expect, it } from "vitest"
 
-import { ScreenNav } from "../../../../../../src/browser/components/frame/screen-nav/screen-nav.tsx"
-import { useNavDrawer } from "../../../../../../src/browser/stores/nav-drawer.ts"
 import { useSessionSwitcherRequest } from "../../../../../../src/browser/stores/session-switcher-request.ts"
 import { FRAME_ERROR_REASON } from "../../../../../../src/shared/frame-error-reason.ts"
-import type { SessionChoice } from "../../../../../../src/shared/session/session-choice.ts"
 import type { SessionReportListing } from "../../../../../../src/shared/session/session-report-index.ts"
-import {
-  INITIAL_SESSION_STATE,
-  type SessionState,
-} from "../../../../../../src/shared/session/session-state.ts"
-import { setPageUrl } from "../../../../../dom-setup.ts"
 import { checkedReportArchiveId } from "../../../../../fixture/report-archive.ts"
 import { checkedSessionId } from "../../../../../fixture/session-id.ts"
 import { goToHash } from "../../../../location-hash.ts"
-import { EMPTY_NAV_DRAWER_SLOTS } from "../../../../nav-drawer-slot.tsx"
-import { stubPhoneWidth } from "../../../../phone-width.ts"
-import { createTestQueryClient } from "../../../../query-client.tsx"
+import { rpcOutput, type RpcStubReply } from "../../../../rpc-fetch-stub.ts"
+import type { SentCommand } from "../../../../session-store.ts"
 import {
-  rpcOutput,
-  stubRpcFetch,
-  type RpcFetchStub,
-  type RpcStubReply,
-} from "../../../../rpc-fetch-stub.ts"
-import { type CommandSpy, putSession, type SentCommand } from "../../../../session-store.ts"
+  callsOf,
+  DAY_MS,
+  findSessionRow,
+  groupLabels,
+  HOUR_MS,
+  pressInSearch,
+  renderNav,
+  rowBody,
+  rowTexts,
+  searchBox,
+  selectedRowText,
+  session,
+  sessionList,
+  sessionRow,
+  SESSIONS,
+  switcherOpen,
+  useSessionSwitcherHarness,
+} from "../../../../session-switcher-harness.tsx"
 
-let fetchStub: RpcFetchStub | undefined = undefined
-
-beforeEach(() => {
-  stubPhoneWidth(true)
-})
-
-afterEach(() => {
-  cleanup()
-  vi.restoreAllMocks()
-  useNavDrawer.setState(useNavDrawer.getInitialState(), true)
-  useSessionSwitcherRequest.setState(useSessionSwitcherRequest.getInitialState(), true)
-  fetchStub?.restore()
-  fetchStub = undefined
-  setPageUrl("http://127.0.0.1/")
-})
-
-const HOUR_MS = 3_600_000
-const DAY_MS = 24 * HOUR_MS
-
-function session(sessionId: string, heading: string, ageMs: number): SessionChoice {
-  const lastModified = Temporal.Now.instant().epochMilliseconds - ageMs
-  return {
-    markNumber: 1,
-    sessionId: checkedSessionId(sessionId),
-    lastModified,
-    startedAt: lastModified - HOUR_MS,
-    heading,
-    worktree: "fictional-tree",
-    inCurrentWorktree: true,
-  }
-}
-
-const SESSIONS: readonly SessionChoice[] = [
-  session("fa000000-0000", "架空のいまの作業", 0),
-  session("7b000000-0000", "架空の昨日の作業 課題101", DAY_MS),
-  session("c3000000-0000", "架空の古い作業", 5 * DAY_MS),
-]
-
-function renderNav(
-  state: Partial<SessionState>,
-  spy: CommandSpy = () => {},
-  occupied: readonly string[] = [],
-  answerReports: () => RpcStubReply = () => rpcOutput({ kind: "unreadable" }),
-): void {
-  setPageUrl("http://127.0.0.1:7327/")
-  fetchStub = stubRpcFetch((call) => {
-    if (call.procedure === "repository/projectName") {
-      return rpcOutput("fictional-project")
-    }
-    if (call.procedure === "sessionClaim/occupied") {
-      return rpcOutput(occupied)
-    }
-    if (call.procedure === "sessionReport/list") {
-      return answerReports()
-    }
-    return rpcOutput({
-      kind: "known",
-      requestCount: 4,
-      summary: "架空の要約の一段落目。",
-      remaining: "架空の残り。",
-      lastLine: "架空の締めのセリフ",
-    })
-  })
-  putSession(
-    {
-      ...INITIAL_SESSION_STATE,
-      session: { kind: "identified", sessionId: checkedSessionId("fa000000-0000") },
-      sessions: SESSIONS,
-      ...state,
-    },
-    spy,
-  )
-  const client = createTestQueryClient()
-  render(
-    <QueryClientProvider client={client}>
-      <ScreenNav drawer={EMPTY_NAV_DRAWER_SLOTS} />
-    </QueryClientProvider>,
-  )
-}
+useSessionSwitcherHarness("phone")
 
 /** 一覧の3行目（コマンドだけの題に差し替えて使う）のレポートの索引。 */
 const REPORTS = rpcOutput({
@@ -130,22 +54,13 @@ const REPORTS = rpcOutput({
   ],
 } satisfies SessionReportListing)
 
-const COMMAND_TITLED: readonly SessionChoice[] = [
+const COMMAND_TITLED = [
   ...SESSIONS.slice(0, 2),
-  session("c3000000-0000", "/next-task", 5 * DAY_MS),
+  session("c3000000-0000", "/next-task", 5 * DAY_MS, {
+    worktree: "fictional-other",
+    inCurrentWorktree: false,
+  }),
 ]
-
-function optionTexts(): readonly (string | null)[] {
-  return within(sessionList())
-    .getAllByRole("option")
-    .map((option) => option.textContent)
-}
-
-function switcherOpen(): boolean {
-  return (
-    screen.queryByRole("dialog", { name: "セッションを切り替える" })?.hasAttribute("open") === true
-  )
-}
 
 function bandTag(): HTMLElement {
   const [tag] = screen.getAllByRole("button", { name: /セッション FA。/u })
@@ -159,15 +74,6 @@ function openByTag(): void {
   fireEvent.click(bandTag())
 }
 
-/** 切り替え画面の一覧（帯の `<select>` の選択肢と混ざらないよう、ここに絞って引く）。 */
-function sessionList(): HTMLElement {
-  return screen.getByRole("listbox", { name: "セッション" })
-}
-
-function searchBox(): HTMLElement {
-  return screen.getByRole("combobox", { name: "セッションを探す" })
-}
-
 describe("セッションのラベルと切り替え画面", () => {
   it("押せるのは短縮IDだけで、部屋の名前はボタンの外に出る", () => {
     renderNav({})
@@ -178,98 +84,42 @@ describe("セッションのラベルと切り替え画面", () => {
     expect(description?.textContent).toContain("セッション FA")
   })
 
-  it("札で開くと、選んでいるセッションの要約・残り・最後のひとことが右の欄に出る", async () => {
+  it("一覧は日ごとに分かれ、いまの行に「いま」が付く", () => {
     renderNav({})
     openByTag()
 
-    expect(
-      (await screen.findByText("架空の要約の一段落目。")).getAttribute("data-remaining"),
-    ).toBeNull()
-    expect((await screen.findByText("残り：架空の残り。")).getAttribute("data-remaining")).toBe(
-      "true",
-    )
-    expect(await screen.findByText(/架空の締めのセリフ/u)).toBeDefined()
+    expect(groupLabels()).toEqual(["今日", "昨日", expect.stringMatching(/^(\d{4}\/)?\d+\/\d+$/u)])
+    expect(sessionRow(/架空のいまの作業/u).textContent).toContain("いま")
   })
 
-  it("一覧は今日・昨日・それより前に分かれ、いまの行に「いま」が付く", () => {
-    renderNav({})
-    openByTag()
-
-    const groups = within(sessionList())
-      .getAllByRole("group")
-      .map((group) => group.getAttribute("aria-label"))
-    expect(groups).toEqual(["今日", "昨日", "それより前"])
-    const current = within(sessionList()).getByRole("option", { name: /架空のいまの作業/u })
-    expect(current.textContent).toContain("いま")
-  })
-
-  it("ピンの行にだけピンの印が付き、ピン留めの群は作らない", () => {
+  it("ピンの行だけ「ピンを外す」になり、ピン留めの群は作らない", () => {
     const [now, yesterday, earlier] = SESSIONS
-    if (now === undefined || yesterday === undefined || earlier === undefined) {
-      throw new Error("架空の一覧が足りない")
-    }
     const pin = { pinnedAt: earlier.lastModified, expiresAt: earlier.lastModified + 30 * DAY_MS }
     renderNav({ sessions: [now, yesterday, { ...earlier, pin }] })
     openByTag()
 
-    const list = within(sessionList())
-    expect(list.getAllByRole("group").map((group) => group.getAttribute("aria-label"))).toEqual([
-      "今日",
-      "昨日",
-      "それより前",
-    ])
+    expect(groupLabels()).toHaveLength(3)
+    expect(groupLabels()).not.toContain("ピン留め")
     expect(
-      within(list.getByRole("option", { name: /架空の古い作業/u })).queryByRole("img", {
-        name: "ピン留め",
-      }),
-    ).not.toBeNull()
-    expect(list.getAllByRole("img", { name: "ピン留め" })).toHaveLength(1)
+      within(sessionRow(/架空の古い作業/u)).getByRole("button", { name: "ピンを外す" }),
+    ).toBeDefined()
+    expect(within(sessionList()).getAllByRole("button", { name: "ピンを外す" })).toHaveLength(1)
   })
 
-  it("作業ツリーが1つだけなら塊の見出しは出ないが、どの行にも作業ツリーの名前が付く", () => {
+  it("どの行にも作業ツリーの名前が付き、作業ツリーの軸では見出しだけに出る", () => {
     renderNav({})
     openByTag()
-
-    expect(within(sessionList()).queryByText("この作業ツリー")).toBeNull()
     expect(within(sessionList()).getAllByText("fictional-tree")).toHaveLength(SESSIONS.length)
-  })
 
-  it("ほかの作業ツリーの行があると、塊の見出しが出る。各行に作業ツリーの名前が付き、↓ の順は描く順", () => {
-    renderNav({
-      sessions: [
-        ...SESSIONS,
-        {
-          ...session("e1000000-0000", "架空の別の作業ツリーの作業", HOUR_MS),
-          worktree: "fictional-other",
-          inCurrentWorktree: false,
-        },
-      ],
-    })
-    openByTag()
+    fireEvent.click(screen.getByRole("radio", { name: "作業ツリー" }))
 
-    const list = within(sessionList())
-    expect(
-      list
-        .getAllByRole("group")
-        .filter((group) => group.getAttribute("aria-label")?.includes("作業ツリー"))
-        .map((group) => group.getAttribute("aria-label")),
-    ).toEqual(["この作業ツリー", "ほかの作業ツリー"])
-    expect(list.getByRole("option", { name: /別の作業ツリーの作業/u }).textContent).toContain(
-      "fictional-other",
-    )
-    expect(list.getByRole("option", { name: /架空のいまの作業/u }).textContent).toContain(
-      "fictional-tree",
-    )
-
-    fireEvent.keyDown(searchBox(), { key: "ArrowDown" })
-    expect(selectedHeading()).toContain("架空の古い作業")
-    fireEvent.keyDown(searchBox(), { key: "ArrowDown" })
-    expect(selectedHeading()).toContain("架空の別の作業ツリーの作業")
+    expect(groupLabels()).toEqual(["fictional-tree"])
+    expect(rowTexts().join("")).not.toContain("fictional-tree")
   })
 
   it("Safari が変換の確定で送る Enter（keyCode 229）では切り替えない", () => {
     const sent: SentCommand[] = []
-    renderNav({}, (command) => sent.push(command))
+    renderNav({}, { spy: (command) => sent.push(command) })
     openByTag()
 
     fireEvent.keyDown(searchBox(), { key: "n", ctrlKey: true })
@@ -281,11 +131,11 @@ describe("セッションのラベルと切り替え画面", () => {
 
   it("Ctrl+N で下の行を選び Enter で switchSession を送り、閉じる", () => {
     const sent: SentCommand[] = []
-    renderNav({}, (command) => sent.push(command))
+    renderNav({}, { spy: (command) => sent.push(command) })
     openByTag()
 
     fireEvent.keyDown(searchBox(), { key: "n", ctrlKey: true })
-    fireEvent.keyDown(searchBox(), { key: "Enter" })
+    pressInSearch("Enter")
 
     expect(sent).toEqual([{ procedure: "session.switchSession", sessionId: "c3000000-0000" }])
     expect(switcherOpen()).toBe(false)
@@ -296,26 +146,26 @@ describe("セッションのラベルと切り替え画面", () => {
     ["Ctrl+P", { key: "p", ctrlKey: true }],
   ])("%s でいま出しているセッションを選んで Enter しても送らない", (_name, key) => {
     const sent: SentCommand[] = []
-    renderNav({}, (command) => sent.push(command))
+    renderNav({}, { spy: (command) => sent.push(command) })
     openByTag()
 
     fireEvent.keyDown(searchBox(), key)
-    fireEvent.keyDown(searchBox(), { key: "Enter" })
+    pressInSearch("Enter")
 
     expect(sent).toEqual([])
   })
 
   it("索引が届くと、コマンドだけの題がタスクの題に替わり、タスクの番号が全部出る。届くまでは手元の一覧を出す", async () => {
-    renderNav({ sessions: COMMAND_TITLED }, undefined, undefined, () => REPORTS)
+    renderNav({ sessions: COMMAND_TITLED }, { answers: { "sessionReport/list": REPORTS } })
     openByTag()
 
-    expect(optionTexts()).toEqual([
+    expect(rowTexts()).toEqual([
       expect.stringContaining("架空のいまの作業"),
       expect.stringContaining("架空の昨日の作業"),
       expect.stringContaining("/next-task"),
     ])
 
-    const row = await within(sessionList()).findByRole("option", { name: /架空のタスクの題/u })
+    const row = await findSessionRow(/架空のタスクの題/u)
     expect(within(row).getByText("T-9")).toBeDefined()
     expect(within(row).getByText("T-7")).toBeDefined()
     expect(row.textContent).not.toContain("/next-task")
@@ -323,19 +173,17 @@ describe("セッションのラベルと切り替え画面", () => {
 
   it("開き直すと索引を読み直し、読み直しのあいだは前の応答で描く", async () => {
     let reply: RpcStubReply = REPORTS
-    renderNav({ sessions: COMMAND_TITLED }, undefined, undefined, () => reply)
+    renderNav({ sessions: COMMAND_TITLED }, { answers: { "sessionReport/list": () => reply } })
     openByTag()
-    await within(sessionList()).findByRole("option", { name: /架空のタスクの題/u })
+    await findSessionRow(/架空のタスクの題/u)
 
     fireEvent.keyDown(document, { key: "Escape" })
     reply = { kind: "pending" }
     openByTag()
 
-    expect(within(sessionList()).getByRole("option", { name: /架空のタスクの題/u })).toBeDefined()
+    expect(sessionRow(/架空のタスクの題/u)).toBeDefined()
     await waitFor(() => {
-      expect(
-        fetchStub?.calls().filter((call) => call.procedure === "sessionReport/list"),
-      ).toHaveLength(2)
+      expect(callsOf("sessionReport/list")).toHaveLength(2)
     })
   })
 
@@ -358,9 +206,6 @@ describe("セッションのラベルと切り替え画面", () => {
   it("残り7日以下のピンの行だけ、2段目の末尾に消えるまでの日数を出す", () => {
     const now = Temporal.Now.instant().epochMilliseconds
     const [current, yesterday, earlier] = SESSIONS
-    if (current === undefined || yesterday === undefined || earlier === undefined) {
-      throw new Error("架空の一覧が足りない")
-    }
     renderNav({
       sessions: [
         current,
@@ -370,7 +215,7 @@ describe("セッションのラベルと切り替え画面", () => {
     })
     openByTag()
 
-    expect(optionTexts()).toEqual([
+    expect(rowTexts()).toEqual([
       expect.not.stringContaining("消える"),
       expect.not.stringContaining("消える"),
       expect.stringMatching(/あと 3 日で消える$/u),
@@ -383,54 +228,35 @@ describe("セッションのラベルと切り替え画面", () => {
     ["タスクの番号", "t-7"],
     ["作業ツリー名", "fictional-other"],
   ])("探す欄は%sで絞る", async (_name, query) => {
-    renderNav(
-      {
-        sessions: COMMAND_TITLED.map((choice) =>
-          choice.sessionId === "c3000000-0000"
-            ? { ...choice, worktree: "fictional-other", inCurrentWorktree: false }
-            : choice,
-        ),
-      },
-      undefined,
-      undefined,
-      () => REPORTS,
-    )
+    renderNav({ sessions: COMMAND_TITLED }, { answers: { "sessionReport/list": REPORTS } })
     openByTag()
-    await within(sessionList()).findByRole("option", { name: /架空のタスクの題/u })
+    await findSessionRow(/架空のタスクの題/u)
 
     expect(searchBox().getAttribute("placeholder")).toBe("ID・題・タスク番号・作業ツリー名で探す")
     fireEvent.change(searchBox(), { target: { value: query } })
 
-    expect(optionTexts()).toEqual([expect.stringContaining("架空のタスクの題")])
+    expect(rowTexts()).toEqual([expect.stringContaining("架空のタスクの題")])
   })
 
   it("探す欄は字の分解の違いと全角・半角の違いを畳んで当てる", () => {
     renderNav({
       sessions: [
         session("fa000000-0000", "架空のいまの作業", 0),
-        session("7b000000-0000", "café の題", DAY_MS),
+        session("7b000000-0000", "café の題", DAY_MS),
       ],
     })
     openByTag()
 
     fireEvent.change(searchBox(), { target: { value: "café" } })
-    expect(
-      within(sessionList())
-        .getAllByRole("option")
-        .map((option) => option.textContent),
-    ).toEqual([expect.stringContaining("の題")])
+    expect(rowTexts()).toEqual([expect.stringContaining("の題")])
 
     fireEvent.change(searchBox(), { target: { value: "７ｂ" } })
-    expect(
-      within(sessionList())
-        .getAllByRole("option")
-        .map((option) => option.textContent),
-    ).toEqual([expect.stringContaining("の題")])
+    expect(rowTexts()).toEqual([expect.stringContaining("の題")])
   })
 
   it("「＋ 新しいセッション」で startNewSession を送る。ターン中は押せない", () => {
     const sent: SentCommand[] = []
-    renderNav({}, (command) => sent.push(command))
+    renderNav({}, { spy: (command) => sent.push(command) })
     openByTag()
     fireEvent.click(screen.getByRole("button", { name: "＋ 新しいセッション" }))
     expect(sent).toEqual([{ procedure: "session.startNewSession" }])
@@ -445,21 +271,27 @@ describe("セッションのラベルと切り替え画面", () => {
 
   it("別のウィンドウで使用中の行は「別のウィンドウで使用中」と出て選べず、選びも ↑↓ も飛ばす。いまの行は使用中にしない", async () => {
     const sent: SentCommand[] = []
-    renderNav({}, (command) => sent.push(command), ["fa000000-0000", "7b000000-0000"])
+    renderNav(
+      {},
+      {
+        spy: (command) => sent.push(command),
+        answers: { "sessionClaim/occupied": rpcOutput(["fa000000-0000", "7b000000-0000"]) },
+      },
+    )
     openByTag()
 
-    const occupiedRow = within(sessionList()).getByRole("option", { name: /架空の昨日の作業/u })
+    const occupiedRow = sessionRow(/架空の昨日の作業/u)
     await within(occupiedRow).findByText("別のウィンドウで使用中")
-    expect(occupiedRow.getAttribute("aria-disabled")).toBe("true")
-    const current = within(sessionList()).getByRole("option", { name: /架空のいまの作業/u })
-    expect(current.textContent).not.toContain("別のウィンドウで使用中")
-    expect(selectedHeading()).toContain("架空の古い作業")
+    expect(rowBody(occupiedRow).getAttribute("aria-disabled")).toBe("true")
+    expect(occupiedRow.getAttribute("aria-disabled")).toBeNull()
+    expect(sessionRow(/架空のいまの作業/u).textContent).not.toContain("別のウィンドウで使用中")
+    expect(selectedRowText()).toContain("架空の古い作業")
 
-    fireEvent.keyDown(searchBox(), { key: "ArrowUp" })
-    expect(selectedHeading()).toContain("架空のいまの作業")
+    pressInSearch("ArrowUp")
+    expect(selectedRowText()).toContain("架空のいまの作業")
 
-    fireEvent.click(occupiedRow)
-    fireEvent.doubleClick(occupiedRow)
+    fireEvent.click(rowBody(occupiedRow))
+    fireEvent.doubleClick(rowBody(occupiedRow))
     expect(occupiedRow.getAttribute("aria-selected")).toBe("false")
     expect(sent).toEqual([])
   })
@@ -474,16 +306,20 @@ describe("セッションのラベルと切り替え画面", () => {
   })
 
   it("選んだ先が起こす直前に使用中と分かって断られたら、切り替え画面を開き直す", async () => {
-    renderNav({}, (command) =>
-      command.procedure === "session.switchSession"
-        ? Promise.reject(
-            new ORPCError("REFUSED", { data: { reason: FRAME_ERROR_REASON.sessionOccupied } }),
-          )
-        : undefined,
+    renderNav(
+      {},
+      {
+        spy: (command) =>
+          command.procedure === "session.switchSession"
+            ? Promise.reject(
+                new ORPCError("REFUSED", { data: { reason: FRAME_ERROR_REASON.sessionOccupied } }),
+              )
+            : undefined,
+      },
     )
     openByTag()
 
-    fireEvent.keyDown(searchBox(), { key: "Enter" })
+    pressInSearch("Enter")
     expect(switcherOpen()).toBe(false)
 
     await waitFor(() => {
@@ -571,12 +407,3 @@ describe("切り替え画面を閉じたときのフォーカスの戻り先", (
     })
   })
 })
-
-/** 一覧で選んでいる行の字。 */
-function selectedHeading(): string {
-  return (
-    within(sessionList())
-      .getAllByRole("option")
-      .find((option) => option.getAttribute("aria-selected") === "true")?.textContent ?? ""
-  )
-}

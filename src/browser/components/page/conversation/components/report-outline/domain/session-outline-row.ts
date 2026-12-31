@@ -101,7 +101,7 @@ export function sessionOutline(input: SessionOutlineInput): SessionOutline {
     },
     ...(input.currentSessionId !== undefined && {
       detail: {
-        ...(listed ?? startedNowRow(input.currentSessionId, input.currentShortId ?? "")),
+        ...(listed ?? startedNowRow(input.currentSessionId, input.currentShortId ?? "", input.at)),
         heading,
       },
     }),
@@ -133,15 +133,18 @@ export function sessionOutline(input: SessionOutlineInput): SessionOutline {
 }
 
 /** 一覧にまだ載らない（始めたばかりの）いまのセッションの、詳細に出す行。 */
-function startedNowRow(sessionId: SessionId, shortId: string): SessionSwitcherRow {
+function startedNowRow(sessionId: SessionId, shortId: string, at: number): SessionSwitcherRow {
   return {
     kind: "session",
     sessionId,
     shortId,
     heading: NO_HEADING_LABEL,
-    headingShared: false,
+    ownHeading: "",
+    updatedAt: at,
     group: "today",
+    dayLabel: SESSION_SWITCHER_GROUP_LABELS.today,
     timeLabel: NOW_LABEL,
+    clockLabel: NOW_LABEL,
     rangeLabel: NOW_LABEL,
     taskIds: [],
     current: true,

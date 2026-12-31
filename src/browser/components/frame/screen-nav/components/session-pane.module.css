@@ -1,0 +1,76 @@
+/* 切り替え画面の右の欄の中身。余白と転がしは置く側が持つ。 */
+.session-pane-face {
+  width: 1.375rem;
+  height: 1.375rem;
+  border-radius: 50%;
+  background: var(--surface-accent);
+  object-fit: cover;
+}
+.session-pane-head {
+  display: grid;
+  gap: var(--stack-block);
+  min-width: 0;
+}
+.session-pane-title {
+  margin: 0;
+  line-height: 1.75rem;
+  overflow-wrap: anywhere;
+}
+/* まとめの下の並び（やり取り・最終レポート）。 */
+.session-pane-part {
+  display: grid;
+  gap: var(--stack-tight);
+  min-width: 0;
+  padding-top: var(--gutter-region);
+  border-top: 1px solid var(--rule-quiet);
+}
+.session-pane-part-label {
+  margin: 0;
+}
+.session-pane-steps {
+  display: grid;
+  gap: var(--stack-tight);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.session-pane-step {
+  display: grid;
+  grid-template-columns: 1rem minmax(0, 1fr);
+  gap: 0 var(--inline-control);
+  padding: var(--stack-tight) 0;
+  color: var(--ink);
+  font-size: var(--font-secondary);
+  overflow-wrap: anywhere;
+}
+.session-pane-step[data-action="true"] {
+  grid-template-columns: 1rem minmax(0, 1fr) auto;
+}
+.session-pane-step-mark {
+  display: grid;
+  height: 1lh;
+  place-items: center;
+  color: var(--state-ok);
+}
+.session-pane-step-note {
+  grid-column: 2;
+  color: var(--ink-quiet);
+  font-size: var(--font-label);
+}
+.session-pane-open {
+  grid-row: 1 / span 2;
+  grid-column: 3;
+  align-self: start;
+  white-space: nowrap;
+}
+.session-pane-fallback {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--inline-control);
+}
+@media (max-width: 760px) {
+  .session-pane-open {
+    height: 2.75rem;
+  }
+}

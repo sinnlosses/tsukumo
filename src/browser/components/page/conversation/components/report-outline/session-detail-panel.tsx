@@ -1,5 +1,5 @@
 // 札のセッション側の行を押すと、札の右隣に開く詳細。
-// 中身は切り替え画面の右の欄と同じ部品（`SessionSwitcherDetail`）で、ここでは題を付け直す口とピンの切り替えを足し、足元にキーの印を添える。
+// 中身は切り替え画面の右の欄と同じ部品（`SessionSwitcherDetail`）で、ここではピンの切り替えを足し、足元にキーの印を添える。
 
 import type { ReactElement } from "react"
 
@@ -44,38 +44,32 @@ export function SessionDetailPanel({ detail, pop }: SessionDetailPanelProps): Re
           className={styles["session-detail-panel"]}
           style={{ maxBlockSize: `${String(pop.place.maxHeight)}px` }}
         >
-          <SessionSwitcherDetail
-            row={detail.row}
-            digest={detail.digest}
-            characterName={detail.characterName}
-            face={
-              <CharacterFace
-                url={detail.faceUrl}
-                alt=""
-                className={styles["session-detail-face"]}
-              />
-            }
-            titleRow={{
-              kind: "shown",
-              action: <SessionPinToggle detail={detail} />,
-              onRename: detail.onRename,
-              renameRefusalTitle: detail.renameRefusalTitle,
-            }}
-            blocked={detail.blocked}
-            blockedTitle={detail.blockedTitle}
-            className={styles["session-detail-body"]}
-            footNote={
-              <>
-                <span>
-                  <Kbd keys="↑" /> <Kbd keys="↓" /> 選ぶ
-                </span>
-                <span>
-                  <Kbd keys="Esc" /> 閉じる
-                </span>
-              </>
-            }
-            onSwitch={detail.onSwitch}
-          />
+          <div className={styles["session-detail-scroll"]}>
+            <SessionSwitcherDetail
+              row={detail.row}
+              digest={detail.digest}
+              face={
+                <CharacterFace
+                  url={detail.faceUrl}
+                  alt={detail.characterName}
+                  className={styles["session-detail-face"]}
+                />
+              }
+              actions={detail.actions}
+              titleAction={<SessionPinToggle detail={detail} />}
+              blocked={detail.blocked}
+              blockedTitle={detail.blockedTitle}
+              onSwitch={detail.onSwitch}
+            />
+          </div>
+          <div className={styles["session-detail-hints"]}>
+            <span>
+              <Kbd keys="↑" /> <Kbd keys="↓" /> 選ぶ
+            </span>
+            <span>
+              <Kbd keys="Esc" /> 閉じる
+            </span>
+          </div>
         </div>
       )}
     </Popover>
@@ -83,8 +77,9 @@ export function SessionDetailPanel({ detail, pop }: SessionDetailPanelProps): Re
 }
 
 function SessionPinToggle({ detail }: { readonly detail: SessionDetailModel }): ReactElement {
-  const pinned = detail.row.pin !== undefined
-  const refusal = pinned ? undefined : detail.pinRefusalTitle
+  const { row, actions } = detail
+  const pinned = row.pin !== undefined
+  const refusal = actions.pinRefusalTitle(row.sessionId)
   return (
     <Button
       variant="secondary"
@@ -94,7 +89,9 @@ function SessionPinToggle({ detail }: { readonly detail: SessionDetailModel }): 
       disclosure={{ kind: "none" }}
       title={refusal}
       className={styles["session-detail-pin"]}
-      onClick={detail.onTogglePin}
+      onClick={() => {
+        actions.setPinned(row.sessionId, !pinned)
+      }}
     >
       <PinIcon />
       {pinned ? UNPIN_LABEL : PIN_LABEL}

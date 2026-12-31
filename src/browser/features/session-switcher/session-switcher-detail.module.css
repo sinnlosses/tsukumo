@@ -1,111 +1,64 @@
-/* セッションの詳細。切り替え画面の右の欄と札の右隣のパネルが使う。
-   見出し（大きな短縮ID・時刻と依頼の数・キャラクター）→ 題 → 要約 → 最後のひとこと → ボタン。 */
+/* セッション1件のまとめ。余白と転がしは置く側が持つ。 */
 .session-switcher-detail {
-  display: flex;
-  flex: 1 1 auto;
-  flex-direction: column;
-  gap: var(--space-lg);
+  display: grid;
+  gap: var(--stack-block);
   min-width: 0;
-  min-height: 0;
-  padding: var(--space-2xl);
 }
+/* 題の行。題は折り返し、右の操作は縮めない。 */
 .session-switcher-detail-head {
   display: flex;
-  flex: none;
-  align-items: baseline;
-  gap: var(--space-md);
-}
-.session-switcher-detail-id {
-  flex: none;
-  font-family: var(--font-mono);
-  font-size: var(--font-heading-1);
-  font-weight: 500;
-  letter-spacing: 0.06em;
-}
-.session-switcher-detail-meta {
-  flex: 1 1 auto;
-  min-width: 0;
-  font-family: var(--font-mono);
-}
-.session-switcher-detail-character {
-  display: inline-flex;
-  flex: none;
-  align-items: center;
-  gap: var(--space-sm);
-}
-/* 題は1行で、長ければ末尾を切る。右に操作を添えるときも題だけが縮む。 */
-.session-switcher-detail-title-row {
-  display: flex;
-  flex: none;
-  align-items: center;
+  align-items: flex-start;
   gap: var(--inline-control);
 }
-/* 要約と最後のひとことは長くなりうるので、ここだけ内側で転がす（ボタンを押し出さない）。 */
-.session-switcher-detail-body {
-  display: flex;
-  flex: 1 1 auto;
-  flex-direction: column;
-  gap: var(--space-sm);
-  min-height: 0;
-  overflow-y: auto;
+.session-switcher-detail-reason {
+  flex: none;
+  color: var(--ink-quiet);
+  font-size: var(--font-label);
+  line-height: 1.75rem;
 }
-.session-switcher-summary-heading {
-  margin: 0 0 var(--space-2xs);
-  letter-spacing: 0.08em;
+.session-switcher-switch {
+  flex: none;
+  white-space: nowrap;
+}
+.session-switcher-detail-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--inline-group);
+  margin: 0;
+  color: var(--ink-quiet);
+  font-family: var(--font-mono);
+  font-size: var(--font-label);
 }
 .session-switcher-paragraph {
   margin: 0;
-  color: var(--ink);
-  font-size: var(--font-subheading);
-  line-height: 1.9;
+  color: var(--ink-soft);
+  font-size: var(--font-secondary);
+  line-height: 1.7;
+  overflow-wrap: anywhere;
 }
-/* 要約のあとの残りの段落は一段控えめに（見本の最後の段落）。 */
+/* 要約のあとの残りの段落は一段控えめに。 */
 .session-switcher-paragraph[data-remaining="true"] {
   color: var(--ink-quiet);
 }
 .session-switcher-last-line {
-  margin-top: var(--space-sm);
-  padding: var(--space-md) var(--space-lg);
-  border: 1px solid var(--rule-quiet);
-  border-radius: var(--radius-lg);
-  background: var(--ground);
-}
-.session-switcher-last-line-label {
-  margin-bottom: var(--space-xs);
-  color: var(--ink-quiet);
-  font-size: var(--font-label);
-}
-.session-switcher-last-line-text {
-  color: color-mix(in srgb, var(--accent) 25%, var(--ink));
-  font-size: var(--font-secondary);
-  line-height: 1.7;
-}
-.session-switcher-detail-foot {
   display: flex;
-  flex: none;
-  justify-content: flex-end;
-}
-.session-switcher-detail-foot-note {
-  display: flex;
-  flex: 1 1 auto;
   align-items: center;
   gap: var(--inline-control);
-  min-width: 0;
-  color: var(--ink-quiet);
-  font-size: var(--font-action);
+  margin: 0;
+  color: var(--ink);
+  font-size: var(--font-secondary);
 }
-.session-switcher-switch {
-  height: 2.5rem;
-  padding: 0 var(--space-xl);
-  border-radius: var(--radius-lg);
+.session-switcher-last-line > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 @media (max-width: 760px) {
-  .session-switcher-detail {
-    padding: var(--space-lg);
-  }
-  /* 見出しの行は折り返す（大きな短縮IDの横に時刻と依頼の数が入りきらない）。 */
+  /* 題の下へ操作を送る。 */
   .session-switcher-detail-head {
     flex-wrap: wrap;
-    row-gap: var(--space-xs);
+    justify-content: flex-end;
+  }
+  .session-switcher-switch {
+    height: 2.75rem;
   }
 }

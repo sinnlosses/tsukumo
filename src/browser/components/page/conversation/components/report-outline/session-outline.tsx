@@ -5,8 +5,6 @@
 
 import type { KeyboardEvent, ReactElement } from "react"
 
-import { SESSION_PIN_REFUSAL_REASON } from "../../../../../../shared/frame-error-reason.ts"
-import type { SessionPinRefusal } from "../../../../../../shared/session/session-choice.ts"
 import type { SessionId } from "../../../../../../shared/session/session-id.ts"
 import { Button } from "../../../../ui/button/button.tsx"
 import { PinIcon, ReturnIcon } from "../../../../ui/icon/icon.tsx"
@@ -17,7 +15,7 @@ import {
   type SessionOutlineRow,
 } from "./domain/session-outline-row.ts"
 import type { SessionDetailPop } from "./hooks/use-session-detail-pop.ts"
-import type { SessionOutlineModel, SessionRowActions } from "./hooks/use-session-outline.ts"
+import type { SessionOutlineModel, SessionOutlineRowActions } from "./hooks/use-session-outline.ts"
 import styles from "./report-outline.module.css"
 import { SessionDetailPanel } from "./session-detail-panel.tsx"
 
@@ -138,7 +136,7 @@ function SessionRow(props: {
   readonly selected: boolean
   readonly pop: SessionDetailPop
   readonly onSelectRow: (key: string) => void
-  readonly actions: SessionRowActions
+  readonly actions: SessionOutlineRowActions
 }): ReactElement {
   const { row, actions } = props
   const blocked = row.sessionId === undefined || row.occupiedElsewhere
@@ -194,9 +192,9 @@ function SessionRow(props: {
       {end.kind === "pin" && (
         <span className={styles["outline-session-pin-slot"]}>
           <PinButton
-            availability={actions.pinAvailability(end.sessionId)}
+            refusalTitle={actions.pinRefusalTitle(end.sessionId)}
             onPin={() => {
-              actions.pin(end.sessionId, true)
+              actions.setPinned(end.sessionId, true)
             }}
           />
         </span>
@@ -249,10 +247,9 @@ function ReturnButton(props: {
 }
 
 function PinButton(props: {
-  readonly availability: "pinnable" | SessionPinRefusal
+  readonly refusalTitle?: string
   readonly onPin: () => void
 }): ReactElement {
-  const { availability } = props
   return (
     <Button
       variant="outline"
@@ -260,8 +257,8 @@ function PinButton(props: {
       pressed="none"
       disclosure={{ kind: "none" }}
       ariaLabel={PIN_LABEL}
-      disabled={availability !== "pinnable"}
-      title={availability === "pinnable" ? PIN_LABEL : SESSION_PIN_REFUSAL_REASON[availability]}
+      disabled={props.refusalTitle !== undefined}
+      title={props.refusalTitle ?? PIN_LABEL}
       className={styles["outline-session-action"]}
       onClick={props.onPin}
     >

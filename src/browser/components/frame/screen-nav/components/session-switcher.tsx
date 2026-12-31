@@ -2,55 +2,59 @@
 // ↑↓ で選び、Enter で切り替え、Esc で閉じる（Esc と外側のクリックは `<Dialog>` が持つ）。
 //
 // 中身（`SessionSwitcherBody`）は開いている間だけ描く。
-// 閉じて開き直すと探す欄と選びが初めに戻り、選んだ1件の中身も取り直す。
+// 閉じて開き直すと並べ方と選びが初めに戻り、選んだ1件の中身も取り直す。
+//
+// 狭い画面は一覧と1件のまとめを入れ替えて出す。出さないほうは描かず、その中身の要求も出さない。
 
 import { Search } from "lucide-react"
-import { useId, type ReactElement } from "react"
+import { useId, useRef, type ReactElement } from "react"
 
 import type { CharacterFaceInfo } from "../../../../domain/character-face.ts"
-import { sessionPinExpiry } from "../../../../features/session-switcher/session-pin-expiry.ts"
-import { SessionSwitcherDetail } from "../../../../features/session-switcher/session-switcher-detail.tsx"
-import {
-  SESSION_SWITCHER_GROUP_LABELS,
-  type SessionSwitcherGroup,
-  type SessionSwitcherRow,
-} from "../../../../features/session-switcher/session-switcher-row.ts"
-import { scrollIntoNearest } from "../../../../utils/scroll-into-nearest.ts"
+import type {
+  SessionBrowserAxis,
+  SessionBrowserScope,
+} from "../../../../features/session-switcher/session-browser-group.ts"
+import { sessionRowKey } from "../../../../features/session-switcher/session-row-selection.ts"
+import type { SessionListRow } from "../../../../features/session-switcher/session-switcher-row.ts"
+import { useSessionRowActions } from "../../../../features/session-switcher/use-session-row-action.ts"
+import { usePhoneWidth } from "../../../../hooks/use-phone-width.ts"
 import { Button } from "../../../ui/button/button.tsx"
 import { Dialog } from "../../../ui/dialog/dialog.tsx"
-import { PinIcon } from "../../../ui/icon/icon.tsx"
+import { ChevronLeftIcon, CloseIcon } from "../../../ui/icon/icon.tsx"
 import { Kbd } from "../../../ui/kbd/kbd.tsx"
 import { SearchField } from "../../../ui/search-field/search-field.tsx"
-import { Surface } from "../../../ui/surface/surface.tsx"
+import { SegmentedControl } from "../../../ui/segmented-control/segmented-control.tsx"
 import { Text } from "../../../ui/text/text.tsx"
-import { CharacterFace } from "../../character-face.tsx"
-import { useSessionSwitcherSelection } from "../hooks/use-session-switcher-selection.ts"
+import {
+  useSessionSwitcherSelection,
+  type SessionSwitcherSelection,
+} from "../hooks/use-session-switcher-selection.ts"
 import type { ScreenNavSessionSwitcher } from "../hooks/use-session-switcher.ts"
+import { ReportOnlyPane } from "./report-only-pane.tsx"
+import { SessionBrowserList } from "./session-browser-list.tsx"
+import { SessionPane } from "./session-pane.tsx"
 import styles from "./session-switcher.module.css"
 
 type SessionSwitcherProps = {
   readonly switcher: ScreenNavSessionSwitcher
-  /** 右の欄の見出しの横に添える、いまのキャラクターの顔と名前。 */
+  /** 最後のセリフの前に出す、いまのキャラクターの顔と名前。 */
   readonly character: CharacterFaceInfo
 }
 
 const DIALOG_LABEL = "セッションを切り替える"
 const SEARCH_PLACEHOLDER = "ID・題・タスク番号・作業ツリー名で探す"
 const NEW_SESSION_LABEL = "＋ 新しいセッション"
-const NO_MATCH = "当たるセッションが無い"
-const NO_SESSIONS = "切り替えられるセッションはまだ無い"
-const CURRENT_MARK = "いま"
-const PINNED_MARK = "ピン留め"
-const OCCUPIED_MARK = "別のウィンドウで使用中"
-const THIS_WORKTREE = "この作業ツリー"
-const OTHER_WORKTREES = "ほかの作業ツリー"
 
-/** 一覧に出す日の区切りの順。 */
-const GROUP_ORDER = [
-  "today",
-  "yesterday",
-  "earlier",
-] as const satisfies readonly SessionSwitcherGroup[]
+const AXIS_ITEMS = [
+  { value: "day", label: "日付" },
+  { value: "worktree", label: "作業ツリー" },
+  { value: "task", label: "タスク" },
+] as const satisfies readonly { readonly value: SessionBrowserAxis; readonly label: string }[]
+
+const SCOPE_ITEMS = [
+  { value: "all", label: "すべて" },
+  { value: "here", label: "この作業ツリー" },
+] as const satisfies readonly { readonly value: SessionBrowserScope; readonly label: string }[]
 
 export function SessionSwitcher(props: SessionSwitcherProps): ReactElement {
   const { switcher } = props
@@ -71,37 +75,33 @@ export function SessionSwitcher(props: SessionSwitcherProps): ReactElement {
 function SessionSwitcherBody(props: SessionSwitcherProps): ReactElement {
   const { switcher, character } = props
   const selection = useSessionSwitcherSelection(switcher.rows, switcher.onSwitch, switcher.chosen)
+  const { filter, view, selected } = selection
+  const actions = useSessionRowActions()
+  const phone = usePhoneWidth()
+  const summaryOnly = phone && selection.pane === "summary" && selected !== undefined
+  const listOnly = phone && !summaryOnly
+  const searchRef = useRef<HTMLInputElement>(null)
   const idPrefix = useId()
-  const optionId = (sessionId: string): string => `${idPrefix}-${sessionId}`
-  // 並びはサーバが「いまの作業ツリーが先」に揃えて届けるので、塊の順がキー操作の順と同じになる。
-  const worktreeBlocks = [
-    { label: THIS_WORKTREE, rows: selection.rows.filter((row) => row.inCurrentWorktree) },
-    { label: OTHER_WORKTREES, rows: selection.rows.filter((row) => !row.inCurrentWorktree) },
-  ].filter((block) => block.rows.length > 0)
-  // 塊は両方に行があるときだけ見出しと group を持つ。
-  const grouped = worktreeBlocks.length > 1
+  const listId = `${idPrefix}-list`
+  const rowId = (row: SessionListRow): string => `${idPrefix}-${sessionRowKey(row)}`
 
   return (
-    <Surface
-      tone="surface"
-      space="none"
-      radius="xl"
-      shadow="none"
-      className={styles["session-switcher-frame"]}
-    >
+    <div className={styles["session-switcher-frame"]}>
       <div className={styles["session-switcher-search"]}>
         <Search size={18} strokeWidth={2} aria-hidden="true" />
         <SearchField
+          ref={searchRef}
           label="セッションを探す"
           placeholder={SEARCH_PLACEHOLDER}
-          value={selection.query}
-          listId={`${idPrefix}-list`}
-          activeOptionId={
-            selection.selected === undefined ? undefined : optionId(selection.selected.sessionId)
-          }
+          value={filter.query}
+          listId={listId}
+          listRole="grid"
+          activeOptionId={selected === undefined || summaryOnly ? undefined : rowId(selected)}
           hasAutoFocus
           className={styles["session-switcher-input"]}
-          onChange={selection.onQueryChange}
+          onChange={(query) => {
+            selection.onNarrow({ query })
+          }}
           onKeyDown={selection.onKeyDown}
         />
         <Button
@@ -116,102 +116,69 @@ function SessionSwitcherBody(props: SessionSwitcherProps): ReactElement {
         >
           {NEW_SESSION_LABEL}
         </Button>
-      </div>
-      <div className={styles["session-switcher-columns"]}>
-        <div
-          id={`${idPrefix}-list`}
-          role="listbox"
-          aria-label="セッション"
-          className={styles["session-switcher-list"]}
+        <Button
+          variant="ghost"
+          size="secondary"
+          pressed="none"
+          disabled={false}
+          ariaLabel="閉じる"
+          disclosure={{ kind: "none" }}
+          className={styles["session-switcher-close"]}
+          onClick={switcher.onClose}
         >
-          {switcher.rows.length === 0 && (
-            <Text
-              element="p"
-              size="secondary"
-              tone="ink-quiet"
-              weight="inherit"
-              className={styles["session-switcher-empty"]}
-            >
-              {NO_SESSIONS}
-            </Text>
-          )}
-          {switcher.rows.length > 0 && selection.rows.length === 0 && (
-            <Text
-              element="p"
-              size="secondary"
-              tone="ink-quiet"
-              weight="inherit"
-              className={styles["session-switcher-empty"]}
-            >
-              {NO_MATCH}
-            </Text>
-          )}
-          {worktreeBlocks.map((block) => (
-            <div
-              key={block.label}
-              role={grouped ? "group" : undefined}
-              aria-label={grouped ? block.label : undefined}
-            >
-              {grouped && (
-                <div className={styles["session-switcher-worktree-label"]} aria-hidden="true">
-                  {block.label}
-                </div>
-              )}
-              {GROUP_ORDER.map((group) => ({
-                group,
-                rows: block.rows.filter((row) => row.group === group),
-              }))
-                .filter(({ rows }) => rows.length > 0)
-                .map(({ group, rows }) => (
-                  <div key={group} role="group" aria-label={SESSION_SWITCHER_GROUP_LABELS[group]}>
-                    <div className={styles["session-switcher-group-label"]} aria-hidden="true">
-                      {SESSION_SWITCHER_GROUP_LABELS[group]}
-                    </div>
-                    {rows.map((row) => (
-                      <div
-                        key={row.sessionId}
-                        id={optionId(row.sessionId)}
-                        ref={
-                          row.sessionId === selection.selected?.sessionId
-                            ? scrollIntoNearest
-                            : undefined
-                        }
-                        role="option"
-                        aria-selected={row.sessionId === selection.selected?.sessionId}
-                        aria-disabled={row.occupiedElsewhere}
-                        data-current={row.current}
-                        data-occupied={row.occupiedElsewhere}
-                        data-blocked={switcher.blocked && !row.current}
-                        title={switcher.blocked && !row.current ? switcher.blockedTitle : undefined}
-                        className={styles["session-switcher-row"]}
-                        onClick={() => selection.onSelect(row.sessionId)}
-                        onDoubleClick={() => switcher.onSwitch(row.sessionId)}
-                      >
-                        <SessionRowContent row={row} openedAt={switcher.openedAt} />
-                      </div>
-                    ))}
-                  </div>
-                ))}
-            </div>
-          ))}
-        </div>
-        {selection.selected !== undefined && (
-          <SessionSwitcherDetail
-            row={selection.selected}
-            digest={selection.digest}
-            characterName={character.alt}
-            face={
-              <CharacterFace
-                url={character.url}
-                alt=""
-                className={styles["session-switcher-detail-face"]}
-              />
-            }
-            titleRow={{ kind: "hidden" }}
-            blocked={switcher.blocked}
-            blockedTitle={switcher.blockedTitle}
-            onSwitch={switcher.onSwitch}
+          <CloseIcon />
+        </Button>
+      </div>
+      <SwitcherTools selection={selection} phone={phone} />
+      <div className={styles["session-switcher-columns"]}>
+        {!summaryOnly && (
+          <SessionBrowserList
+            listId={listId}
+            rowId={rowId}
+            switcher={switcher}
+            axis={filter.axis}
+            view={view}
+            selected={selected}
+            actions={actions}
+            onSelect={(row) => {
+              selection.onSelect(row)
+              // 狭い画面で探す欄へ移すと、まとめに替わるところで画面のキーボードが開く。
+              if (!phone) {
+                searchRef.current?.focus()
+              }
+            }}
+            onExtend={selection.onExtend}
           />
+        )}
+        {!listOnly && selected !== undefined && (
+          // 転がした位置を次の行へ持ち越さない。
+          <div key={sessionRowKey(selected)} className={styles["session-switcher-detail"]}>
+            {summaryOnly && (
+              <Button
+                variant="ghost"
+                size="secondary"
+                pressed="none"
+                disabled={false}
+                disclosure={{ kind: "none" }}
+                hasMountFocus
+                className={styles["session-switcher-back"]}
+                onClick={selection.onReturn}
+              >
+                <ChevronLeftIcon />
+                戻る
+              </Button>
+            )}
+            {selected.kind === "session" ? (
+              <SessionPane
+                row={selected}
+                switcher={switcher}
+                character={character}
+                actions={actions}
+              />
+            ) : (
+              <ReportOnlyPane row={selected} switcher={switcher} />
+            )}
+          </div>
         )}
       </div>
       <div className={styles["session-switcher-hints"]}>
@@ -225,70 +192,42 @@ function SessionSwitcherBody(props: SessionSwitcherProps): ReactElement {
           <Kbd keys="Esc" /> 閉じる
         </Text>
       </div>
-    </Surface>
+    </div>
   )
 }
 
-type SessionRowContentProps = {
-  readonly row: SessionSwitcherRow
-  readonly openedAt: number
-}
-
-function SessionRowContent({ row, openedAt }: SessionRowContentProps): ReactElement {
-  const expiry = row.pin === undefined ? undefined : sessionPinExpiry(row.pin, openedAt)
+function SwitcherTools({
+  selection,
+  phone,
+}: {
+  readonly selection: SessionSwitcherSelection
+  readonly phone: boolean
+}): ReactElement {
+  const { filter, view, onNarrow } = selection
+  const size = phone ? "lg" : "sm"
   return (
-    <>
-      <span className={styles["session-switcher-row-line"]}>
-        <Text
-          element="span"
-          size="secondary"
-          tone="inherit"
-          weight="inherit"
-          className={styles["session-switcher-row-heading"]}
-        >
-          {row.heading}
-        </Text>
-        {row.pin !== undefined && (
-          <span role="img" aria-label={PINNED_MARK} className={styles["session-switcher-row-pin"]}>
-            <PinIcon />
-          </span>
-        )}
-        {row.current && (
-          <Text
-            element="span"
-            size="label"
-            tone="accent"
-            weight="bold"
-            className={styles["session-switcher-row-mark"]}
-          >
-            {CURRENT_MARK}
-          </Text>
-        )}
-        {row.occupiedElsewhere && (
-          <Text
-            element="span"
-            size="label"
-            tone="ink-quiet"
-            weight="inherit"
-            className={styles["session-switcher-row-mark"]}
-          >
-            {OCCUPIED_MARK}
-          </Text>
-        )}
-      </span>
-      <span className={styles["session-switcher-row-facts"]}>
-        <span>{row.timeLabel}</span>
-        {row.taskIds.map((taskId) => (
-          <span key={taskId}>{taskId}</span>
-        ))}
-        <span>{row.worktree}</span>
-        {row.headingShared && <span>{row.shortId}</span>}
-        {expiry?.near === true && (
-          <span className={styles["session-switcher-row-expiry"]} title={expiry.title}>
-            {expiry.label}
-          </span>
-        )}
-      </span>
-    </>
+    <div className={styles["session-switcher-tools"]}>
+      <SegmentedControl
+        label="並べる軸"
+        value={filter.axis}
+        items={AXIS_ITEMS}
+        size={size}
+        fit="content"
+        onChange={(axis) => {
+          onNarrow({ axis })
+        }}
+      />
+      <SegmentedControl
+        label="範囲"
+        value={filter.scope}
+        items={SCOPE_ITEMS}
+        size={size}
+        fit="content"
+        onChange={(scope) => {
+          onNarrow({ scope })
+        }}
+      />
+      <span className={styles["session-switcher-count"]}>{`${String(view.matchCount)}件`}</span>
+    </div>
   )
 }

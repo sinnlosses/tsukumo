@@ -59,10 +59,10 @@ describe("sessionListRows の題", () => {
     ["題が無い", undefined],
     ["コマンドだけ", "/next-task"],
     ["名前空間つきのコマンドと引数1つ", " /fictional-plugin:next-task T-1 "],
-  ])("%s なら、最後のレポートのタスクの題に置き換える", (_name, heading) => {
-    expect(headingOf({ sessions: [session("aa-1", { heading })], reports: [report("aa-1")] })).toBe(
-      "架空のタスクの題",
-    )
+  ])("%s なら、最後のレポートのタスクの題に置き換え、元の題は別に残す", (_name, heading) => {
+    const [row] = rowsOf({ sessions: [session("aa-1", { heading })], reports: [report("aa-1")] })
+
+    expect(row).toMatchObject({ heading: "架空のタスクの題", ownHeading: heading ?? "" })
   })
 
   it.each([["架空の付けた題"], ["/next-task T-1 のあとで表も直す"]])(
@@ -96,19 +96,6 @@ describe("sessionListRows の題", () => {
     expect(headingOf({ ...current, sessions: [session("aa-1", { heading: undefined })] })).toBe(
       "（題なし）",
     )
-  })
-
-  it("置き換えたあとの題が同じ行にだけ、同じ題がある印を付ける", () => {
-    const rows = rowsOf({
-      sessions: [
-        session("aa-1", { heading: "架空のタスクの題" }),
-        session("bb-1", { heading: "/next-task" }),
-        session("cc-1", { heading: "架空の別の題" }),
-      ],
-      reports: [report("bb-1")],
-    })
-
-    expect(rows.map((row) => row.headingShared)).toEqual([true, true, false])
   })
 })
 
@@ -147,14 +134,37 @@ describe("sessionListRows の行", () => {
       key: "cc-1",
       shortId: "CC",
       heading: "架空の今日",
-      headingShared: false,
+      updatedAt: AT,
       group: "today",
+      dayLabel: "今日",
       timeLabel: "12:00",
+      clockLabel: "12:00",
       taskIds: ["T-9"],
+      leadTaskName: "架空の今日",
       lastReportId: REPORT_ID,
       reportCount: 2,
     })
     expect(rows[2]).toMatchObject({ group: "yesterday", timeLabel: "12:00" })
+  })
+
+  it.each([
+    ["今日", AT, { dayLabel: "今日", timeLabel: "12:00" }],
+    ["昨日", AT - DAY, { dayLabel: "昨日", timeLabel: "12:00" }],
+    ["今年の別の日", AT - 5 * DAY, { dayLabel: "1/10", timeLabel: "1/10 12:00" }],
+    ["前の年", AT - 20 * DAY, { dayLabel: "2025/12/26", timeLabel: "12/26 12:00" }],
+  ])("%sの行の、日の見出しと時刻の字", (_name, lastModified, expected) => {
+    const [row] = rowsOf({ sessions: [session("aa-1", { lastModified })] })
+
+    expect(row).toMatchObject({ ...expected, clockLabel: "12:00" })
+  })
+
+  it("いまの行の時刻の字は、始まった時刻に「〜」を添える", () => {
+    const [row] = rowsOf({
+      sessions: [session("aa-1", { startedAt: AT - DAY / 24 })],
+      currentSessionId: checkedSessionId("aa-1"),
+    })
+
+    expect(row).toMatchObject({ dayLabel: "今日", timeLabel: "11:00〜", clockLabel: "11:00〜" })
   })
 
   it("レポートだけの行の短縮IDが重なったら3字に伸ばし、セッションの行の短縮IDは変えない", () => {

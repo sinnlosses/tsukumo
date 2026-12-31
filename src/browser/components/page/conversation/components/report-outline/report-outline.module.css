@@ -398,16 +398,26 @@
   text-overflow: ellipsis;
 }
 /* セッション側の行が開く詳細。器は `ui/` の `Popover`、位置と幅は札を測って決める（`useSessionDetailPop`）。
-   高さはビューポートに収め、超えた分は詳細の本文だけが転がる。 */
+   高さはビューポートに収め、超えた分はまとめだけが転がる。 */
 .session-detail-panel {
   box-sizing: border-box;
   display: flex;
   flex-direction: column;
+  gap: var(--stack-group);
   min-block-size: 0;
+  padding: var(--stack-group) var(--gutter-page);
   overflow: hidden;
 }
-.session-detail-body.session-detail-body {
-  padding: var(--stack-group) var(--gutter-page);
+.session-detail-scroll {
+  min-block-size: 0;
+  overflow-y: auto;
+}
+.session-detail-hints {
+  display: flex;
+  flex: none;
+  gap: var(--inline-control);
+  color: var(--ink-quiet);
+  font-size: var(--font-action);
 }
 .session-detail-pin {
   flex: none;

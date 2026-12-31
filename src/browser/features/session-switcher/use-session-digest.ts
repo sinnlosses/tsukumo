@@ -9,7 +9,7 @@ import type { SessionDigest } from "../../../shared/session/session-digest.ts"
 import type { SessionId } from "../../../shared/session/session-id.ts"
 import { rpc } from "../../stores/rpc.ts"
 
-const DIGEST_STALE_MS = 30_000
+export const DIGEST_STALE_MS = 30_000
 
 /** まだ届いていないあいだは `loading`（「読めない」と取り違えないための区別）。 */
 export type SessionDigestView = { readonly kind: "loading" } | SessionDigest
