@@ -88,6 +88,14 @@ describe("buildReportExportDocument", () => {
     expect(wrap).toMatch(/--ink-bright: #17131c;/)
   })
 
+  it("集めた CSS の --font-mono を、書き出しの等幅の宣言が後ろから上書きする", () => {
+    const collected = ":root { --font-mono: ui-monospace, monospace }"
+    const html = build({ css: collected })
+    const collectedAt = html.indexOf(collected)
+    expect(collectedAt).toBeGreaterThan(-1)
+    expect(html.indexOf("--font-mono:", collectedAt + collected.length)).toBeGreaterThan(-1)
+  })
+
   it("集めた CSS が style を閉じられない", () => {
     expect(build({ css: "a{}</style><p>x" })).not.toContain("</style><p>x")
   })

@@ -3,6 +3,14 @@
 
 import { reportPrintLightTokens, reportPrintRules } from "../../../../shared/report/print-rule.ts"
 
+// 書き出しの等幅は Menlo に固定する。日本語の文書では Chromium が monospace の太字を等幅でない書体に解決するため。
+// 集めた CSS の後ろに置くので、画面の --font-mono より優先する。`@media` で囲まない（明暗と印刷のどちらにも効かせる）。
+export const REPORT_EXPORT_FONT_TOKENS = `
+:root {
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+`
+
 // Chart の2枚の画（明るい側・暗い側）は、暗い環境の画面だけ暗い側を見せ、ほかは（印刷を含め）明るい側を見せる。
 export const REPORT_EXPORT_STYLE = `
 :root {
@@ -41,7 +49,7 @@ img { max-width: 100%; height: auto; }
 pre { overflow-x: auto; }
 .masthead { display: grid; gap: 6px; padding-bottom: 20px; margin-bottom: 24px; border-bottom: 1px solid var(--rule); }
 .kicker { display: flex; gap: 10px; align-items: center; font-size: 12px; color: var(--ink-quiet); letter-spacing: 0.04em; }
-.kicker .id { font-family: ui-monospace, SFMono-Regular, monospace; color: var(--accent); }
+.kicker .id { font-family: var(--font-mono); color: var(--accent); }
 .kicker .outcome { display: inline-flex; gap: 4px; align-items: center; padding: 0 8px; border-radius: 999px; background: var(--ok-soft); color: var(--ok); font-weight: 600; }
 .masthead h1 { margin: 0; font-size: 22px; line-height: 1.45; letter-spacing: 0.01em; }
 .meta { margin: 0; display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 12.5px; color: var(--ink-quiet); }
