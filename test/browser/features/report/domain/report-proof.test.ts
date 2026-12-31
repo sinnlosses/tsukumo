@@ -31,7 +31,11 @@ const check = (
 const proofOf = (
   checks: readonly ReportCheckInput[],
   sectionIds: readonly string[] = ["a", "b", "c"],
-) => reportProofView(reportChecksView(checks, checks.map(runOf), { kind: "none" }), sectionIds)
+) =>
+  reportProofView(reportChecksView(checks, checks.map(runOf), { kind: "none" }), sectionIds, {
+    idPrefix: "p",
+    layout: "slides",
+  })
 
 function bandOf(view: ReturnType<typeof proofOf>) {
   if (view.kind === "plain") {
@@ -111,6 +115,51 @@ describe("reportProofView", () => {
     expect(view.unboundProblems.map((row) => row.label)).toEqual(["架空の落ち"])
     expect(proofOf([check("ok", "架空の二", [], true)]).kind).toBe("plain")
     expect(proofOf([check("ok", "架空の二", ["zzz"], true)]).kind).toBe("plain")
+  })
+
+  it.each([
+    {
+      name: "頭だけにある状態",
+      checks: [check("ng", "頭", []), check("ok", "通過", ["a"])],
+      problems: { ng: "p-ng" },
+      target: "頭",
+      boundCount: 1,
+    },
+    {
+      name: "節だけにある状態は本文の並びで最初の節の行",
+      checks: [check("unobserved", "後ろ", ["b"]), check("unobserved", "前", ["a"])],
+      problems: { unobserved: "p-unobserved" },
+      target: "前",
+      boundCount: 2,
+    },
+    {
+      name: "両方にある状態は頭の行",
+      checks: [check("blocked", "節", ["a"]), check("blocked", "頭", [])],
+      problems: { blocked: "p-blocked" },
+      target: "頭",
+      boundCount: 1,
+    },
+    {
+      name: "通過だけを結んだ形は状態の行き先が無い",
+      checks: [check("ok", "通過一", ["a"]), check("ok", "通過二", ["b"])],
+      problems: {},
+      target: undefined,
+      boundCount: 2,
+    },
+  ])("行き先: $name", ({ checks, problems, target, boundCount }) => {
+    const view = bandOf(proofOf(checks))
+
+    expect(view.jumps).toEqual({ problems, boundCount, boundId: "p-section", layout: "slides" })
+    expect([...view.rowIds.keys()].map((row) => row.label)).toEqual(
+      target === undefined ? [] : [target],
+    )
+    expect(view.sections.map((section) => section.id)).toEqual(
+      view.sections.map((_, index) => (index === 0 ? "p-section" : undefined)),
+    )
+  })
+
+  it("行き先: 結んだ行が無ければ plain で持たない", () => {
+    expect(proofOf([check("ng", "架空の落ち", [])])).toEqual({ kind: "plain" })
   })
 
   it("どの行も、節の行か結ばれていない行にちょうど1回現れ、件数が総括と一致する", () => {

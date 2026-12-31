@@ -1,0 +1,151 @@
+{
+  "name": "report-proof-slide",
+  "steps": [
+    {
+      "afterMs": 0,
+      "event": {
+        "kind": "request",
+        "text": "再送の回数に上限を入れて、確かめた結果も教えて（架空の依頼）",
+        "images": [],
+        "documents": []
+      }
+    },
+    {
+      "afterMs": 400,
+      "event": {
+        "kind": "report",
+        "toolUseId": "fake-report-proof-slide-1",
+        "components": [
+          {
+            "id": "root",
+            "component": "Report",
+            "task": {
+              "kind": "task",
+              "id": "T-005",
+              "name": "架空の再送に上限を入れる",
+              "outcome": "finished",
+              "genre": "work"
+            },
+            "conclusion": [
+              "架空の再送に上限を入れて、同じ通知が繰り返し届かなくなった。",
+              "古い端末での確認が失敗し、実機の確認は残っている。"
+            ],
+            "workDone": "再送の回数を数えて、上限を超えたら打ち切るようにした。",
+            "checks": [
+              {
+                "status": "ok",
+                "label": "型の検査",
+                "figure": "",
+                "command": "",
+                "detail": "",
+                "howToVerify": ""
+              },
+              {
+                "status": "ok",
+                "label": "再送のテスト",
+                "figure": "6件",
+                "command": "",
+                "detail": "",
+                "howToVerify": ""
+              },
+              {
+                "status": "unobserved",
+                "label": "実機での再送の間隔",
+                "figure": "",
+                "command": "",
+                "detail": "",
+                "howToVerify": "架空の端末の通信を切ってから戻し、再送の間隔を見る",
+                "supports": ["s2"]
+              },
+              {
+                "status": "ng",
+                "label": "古い端末での打ち切り",
+                "figure": "",
+                "command": "",
+                "detail": "架空の古い端末は回数を保存できず、上限を超えて送り続けた。",
+                "howToVerify": "",
+                "supports": ["s3"]
+              },
+              {
+                "status": "ok",
+                "label": "打ち切りの記録",
+                "figure": "1件",
+                "command": "",
+                "detail": "",
+                "howToVerify": "",
+                "supports": ["s3"]
+              }
+            ],
+            "children": ["s1", "s2", "s3"]
+          },
+          {
+            "id": "s1",
+            "component": "Slide",
+            "heading": "架空の再送は5回で打ち切る",
+            "visual": "s1-table",
+            "text": "s1-text"
+          },
+          {
+            "id": "s1-table",
+            "component": "Table",
+            "title": "架空の再送の扱い",
+            "columns": ["回数", "扱い"],
+            "rows": [
+              ["5回まで", "送り直す"],
+              ["6回目", "打ち切る"]
+            ]
+          },
+          {
+            "id": "s1-text",
+            "component": "Paragraph",
+            "text": "上限は設定から読むようにした。"
+          },
+          {
+            "id": "s2",
+            "component": "Slide",
+            "heading": "架空の再送の間隔は回を追って延びる",
+            "visual": "s2-chart",
+            "text": "s2-text"
+          },
+          {
+            "id": "s2-chart",
+            "component": "Chart",
+            "title": "架空の再送までの秒数",
+            "chartKind": "bar",
+            "labels": ["1回目", "2回目", "3回目"],
+            "series": [{ "name": "秒", "values": [1, 2, 4] }],
+            "horizontal": true
+          },
+          {
+            "id": "s2-text",
+            "component": "Paragraph",
+            "text": "間隔は回を追うごとに2倍にした。"
+          },
+          {
+            "id": "s3",
+            "component": "Slide",
+            "heading": "架空の古い端末では打ち切れない",
+            "visual": "s3-table",
+            "text": "s3-text"
+          },
+          {
+            "id": "s3-table",
+            "component": "Table",
+            "title": "架空の端末ごとの結果",
+            "columns": ["端末", "結果"],
+            "rows": [
+              ["今の端末", "打ち切る"],
+              ["古い端末", "送り続ける"]
+            ]
+          },
+          {
+            "id": "s3-text",
+            "component": "Paragraph",
+            "text": "回数を保存できない端末が残っている。"
+          }
+        ]
+      }
+    },
+    { "afterMs": 2000, "event": { "kind": "turn-finished", "outcome": { "kind": "completed" } } }
+  ]
+}

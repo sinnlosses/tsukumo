@@ -13,8 +13,9 @@ import {
 import { plainInline } from "../../../../shared/report/report-inline-markdown.ts"
 import { Badge } from "../../../components/ui/badge/badge.tsx"
 import { Collapsible } from "../../../components/ui/collapsible/collapsible.tsx"
-import type { ReportProofView } from "../domain/report-proof.ts"
+import type { ReportProofJumps, ReportProofView } from "../domain/report-proof.ts"
 import { checksClassName } from "../markdown.tsx"
+import { inPageJump } from "../renderer/in-page-jump.ts"
 import { PhrasedText } from "../renderer/phrased-text.tsx"
 import { reportExportMark } from "../report-export-copy.ts"
 import styles from "./leaf.module.css"
@@ -33,14 +34,15 @@ export function ChecksVerdict(props: {
     proof?.kind === "band"
       ? { problems: proof.unboundProblems, passed: proof.unboundPassed }
       : props.view
+  const rowIds = proof?.kind === "band" ? proof.rowIds : undefined
   return (
     <div className={checksClassName("verdict")} role="group" aria-label="検証結果">
       <div className={checksClassName("checks")}>
-        <ChecksSummary summary={summary} />
+        <ChecksSummary summary={summary} jumps={proof?.kind === "band" ? proof.jumps : undefined} />
         {problems.length > 0 && (
           <div role="table" aria-label="検証結果の問題">
             {problems.map((row, index) => (
-              <ProblemRow key={`${String(index)}:${row.label}`} row={row} />
+              <ProblemRow key={`${String(index)}:${row.label}`} row={row} id={rowIds?.get(row)} />
             ))}
           </div>
         )}
@@ -55,7 +57,7 @@ export type FavorMark = "inline" | "none"
 
 export const FavorMarkContext = createContext<FavorMark>("inline")
 
-/** お願いの印。押すと `location.hash` を書かずに飛び先の要素へ転がす（`location.hash` は見ているターンの経路）。お願いが無い・`FavorMark` が `"none"` なら何も描かない。 */
+/** お願いの印。お願いが無い・`FavorMark` が `"none"` なら何も描かない。 */
 export function FavorJump(props: { readonly favor: ReportFavorTarget }): ReactElement {
   const { favor } = props
   const mark = use(FavorMarkContext)
@@ -64,15 +66,7 @@ export function FavorJump(props: { readonly favor: ReportFavorTarget }): ReactEl
   }
   return (
     <span className={checksClassName("checks-summary-favor")}>
-      <a
-        href={`#${favor.id}`}
-        onClick={(event) => {
-          event.preventDefault()
-          event.currentTarget.ownerDocument
-            .getElementById(favor.id)
-            ?.scrollIntoView({ block: "start" })
-        }}
-      >
+      <a href={`#${favor.id}`} onClick={inPageJump(favor.id)}>
         <span className={checksClassName("checks-summary-favor-mark")}>●</span>
         お願い 1 ↓
       </a>
@@ -80,11 +74,13 @@ export function FavorJump(props: { readonly favor: ReportFavorTarget }): ReactEl
   )
 }
 
-/** 総括行。お願いの印は押すと `location.hash` を書かずに飛び先の要素へ転がす（`location.hash` は見ているターンの経路）。 */
-function ChecksSummary(props: { readonly summary: Checks["summary"] }): ReactElement {
+function ChecksSummary(props: {
+  readonly summary: Checks["summary"]
+  readonly jumps?: ReportProofJumps
+}): ReactElement {
   return (
     <div className={checksClassName("checks-summary")}>
-      <ChecksTotalLine summary={props.summary} />
+      <ChecksTotalLine summary={props.summary} jumps={props.jumps} />
       <FavorJump favor={props.summary.favor} />
     </div>
   )

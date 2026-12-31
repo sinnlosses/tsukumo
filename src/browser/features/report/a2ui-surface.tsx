@@ -47,7 +47,11 @@ import { filterBadges, hasBoundChoicePicker, isSortableTable } from "./domain/a2
 import { openedSlideId } from "./domain/opened-slide.ts"
 import { beforeAfterPairIdsInOrder, type PairView, pairSwitchLabels } from "./domain/pair-view.ts"
 import { isPlainHeadingText } from "./domain/plain-heading.ts"
-import { reportProofView, type ReportSectionProof } from "./domain/report-proof.ts"
+import {
+  reportProofLayout,
+  reportProofView,
+  type ReportSectionProof,
+} from "./domain/report-proof.ts"
 import { useGridColumnCount } from "./hooks/use-grid-column-count.ts"
 import { ChoicePicker, InteractiveTable } from "./leaf/a2ui-interactive-view.tsx"
 import { RegionBox, RegionChunks, ReportFrame } from "./leaf/body-region.tsx"
@@ -152,9 +156,15 @@ function ReportRoot(): ReactElement {
   const report = useReport()
   const { view } = report
   const slots = sectionSlots(report)
+  // 1つのやり取りに `report` が複数回並ぶので、`turnId` は行き先の `id` の前置きに使えない。
+  const proofIdPrefix = useId()
   const proof = reportProofView(
     view.head.checks,
     slots.flatMap((slot) => (slot.kind === "drawn" ? [slot.componentId] : [])),
+    {
+      idPrefix: `report-proof-${proofIdPrefix}`,
+      layout: reportProofLayout(slots.map((slot) => report.parts.get(slot.componentId)?.component)),
+    },
   )
   // 説明する「記録あり」の印は、照らせた行が1つ以上あるときだけ画面に出る。
   const hasRecordedRow =

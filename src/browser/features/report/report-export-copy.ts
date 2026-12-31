@@ -21,6 +21,8 @@ export const reportExportMark = {
   controls: { [MARK]: "controls" },
   /** 押せるパス。写しでは押せない等幅の字にする。 */
   plain: { [MARK]: "plain" },
+  /** ページ内へ移るリンク。写しでは同じ class の字の入れ物にする。 */
+  text: { [MARK]: "text" },
   /** 操作で形が変わる部品。写しでは保存したときの値の1行（`text`）に替える。 */
   value: (text: string) => ({ [MARK]: "value", [MARK_VALUE]: text }),
   /** 用語の語の入れ物。写しでは語のあとに「注n」を足し、注（`note`）を末尾の用語の一覧へ開く。 */
@@ -205,16 +207,16 @@ function toZoom(marked: Element, index: number): void {
   trigger.append(label)
 }
 
-/** `button` を、同じ class・`style`・`data-*` と中身の `span` に替えて返す。テーマの規則は属性でも当たる。 */
-function spanOf(button: Element): Element {
-  const span = button.ownerDocument.createElement("span")
-  for (const { name, value } of button.attributes) {
+/** 押せる要素を、同じ class・`style`・`data-*` と中身の `span` に替えて返す。テーマの規則は属性でも当たる。 */
+function spanOf(pressable: Element): Element {
+  const span = pressable.ownerDocument.createElement("span")
+  for (const { name, value } of pressable.attributes) {
     if (name === "class" || name === "style" || name.startsWith("data-")) {
       span.setAttribute(name, value)
     }
   }
-  span.append(...button.childNodes)
-  button.replaceWith(span)
+  span.append(...pressable.childNodes)
+  pressable.replaceWith(span)
   return span
 }
 
@@ -360,6 +362,10 @@ function applyMark(element: Element): void {
       return
     case "plain":
       element.replaceWith(plainCode(element))
+      return
+    case "text":
+      element.removeAttribute(MARK)
+      spanOf(element)
       return
     case "value": {
       const line = document.createElement("p")

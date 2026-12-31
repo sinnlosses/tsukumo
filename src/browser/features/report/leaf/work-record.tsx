@@ -34,8 +34,10 @@ export function WorkRecord(props: {
 }): ReactElement {
   const { workDone, checks, status } = props.head
   const { changedFiles, phaseTimes, verification } = status
-  const totalSummary =
-    checks.kind === "checks" && props.proof?.kind === "band" ? checks.summary : undefined
+  const total =
+    checks.kind === "checks" && props.proof?.kind === "band"
+      ? { summary: checks.summary, jumps: props.proof.jumps }
+      : undefined
   const rows: readonly {
     readonly key: "work-done" | "checks" | "changed-files" | "phase-times"
     readonly title: ReactNode
@@ -61,8 +63,8 @@ export function WorkRecord(props: {
             title: (
               <>
                 <span>確かめたこと</span>
-                {totalSummary !== undefined && (
-                  <ChecksTotalLine summary={totalSummary} leadWord={false} />
+                {total !== undefined && (
+                  <ChecksTotalLine summary={total.summary} jumps={total.jumps} leadWord={false} />
                 )}
               </>
             ),
@@ -182,7 +184,7 @@ function CheckLines(props: {
         <PassedLine key={`${String(index)}:${row.label}`} row={row} />
       ))}
       {[...notNg, ...ng].map((row, index) => (
-        <ProblemLine key={`${String(index)}:${row.label}`} row={row} />
+        <ProblemLine key={`${String(index)}:${row.label}`} row={row} id={band?.rowIds.get(row)} />
       ))}
       {rows !== undefined && <FavorJump favor={rows.summary.favor} />}
     </>
@@ -229,14 +231,17 @@ function PassedLine(props: { readonly row: ReportCheckPassedRow }): ReactElement
   )
 }
 
-function ProblemLine(props: { readonly row: ReportCheckProblemRow }): ReactElement {
+function ProblemLine(props: {
+  readonly row: ReportCheckProblemRow
+  readonly id?: string
+}): ReactElement {
   const { status, label, figure, detail, howToVerify, recorded, runCount } = props.row
   const tone =
     status === "ng"
       ? workRecordClassName("work-record-check-mark-ng")
       : workRecordClassName("work-record-check-mark-warn")
   return (
-    <div className={workRecordClassName("work-record-check")}>
+    <div id={props.id} className={workRecordClassName("work-record-check")}>
       <span className={clsx(workRecordClassName("work-record-check-mark"), tone)}>
         {REPORT_CHECK_MARKS[status]}
       </span>

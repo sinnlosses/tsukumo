@@ -183,6 +183,16 @@ export const REPORT_ENTRIES: readonly CatalogEntry[] = [
     settle: SCENE_END_SETTLE,
   },
   {
+    name: "report-proof-slide",
+    scene: "report-proof-slide",
+    label: "件数の行から下のスライドの行へ移るリンク（未確認と失敗がスライドにだけある）",
+    homeSetup: { kind: "default" },
+    workspaceSetup: { kind: "repository" },
+    prepare: [],
+    skipReveal: false,
+    settle: SCENE_END_SETTLE,
+  },
+  {
     name: "report-work-record",
     scene: "report-work-record",
     label: "作業の記録（数4つ・計測条件・検証3件・スライド。2列と1枚目の位置を見る）",

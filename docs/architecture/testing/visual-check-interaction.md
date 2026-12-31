@@ -93,6 +93,7 @@ WebKit は `capture-view.ts` では開けないので、`scripts/capture/lib/fak
 **本文とセリフの `{{map: <ID>}}` の箱のバッジと、触れたときの地図の箱の光り方は、場面 `map-mark`。** 作業ディレクトリの `.architecture-map.json` の箱 ID を書いてあるので、この作業ツリーの地図（生成物）が要る。バッジに触れた画は `--hover '[data-testid="map-box-badge"] >> nth=4'`（先頭は狭い画面用で描かれない）、タスクのタブを開いたまま届いて「地図」のタブに点と件数が付いた画は、`.tsukumo/fake-beads-issues.json` と地図のファイルを置いた `--cwd` を渡して `--advance 3000`。
 **レポートの変えたファイルの節のミニマップ（変えた箱の件数つきの色と、箱を押す絞り込み）は場面 `report-map-changed`、地図とのずれ（確かめたことの行と、ミニマップの赤）は場面 `report-map-drift`。** 地図は閉じた畳みの中にあるので、どちらも `--wait-for 'section[aria-label="作業の記録"]' --click 'section[aria-label="作業の記録"] button[aria-expanded]'` で件数の行を開いてから撮り、絞った画は `--click '[data-box="vault"]'` を足す。地図の箱は場面の JSON が運ぶので、作業ツリーの地図のファイルは要らない。
 **作業の記録の2列と1枚目のスライドの位置は場面 `report-work-record`**（数4つ・計測条件・検証3件・図のあるスライド。`--size 1440x900` で1枚目の見出しが読める範囲に入るかと、`--size 390x844` で1列になるかを見る）。
+**件数の行から節の行への移動は場面 `report-proof-slide`**（`--click 'a:has-text("未確認")'` で、移った先の行が貼り付いた頭の下に見えるかを見る）。
 **添付の札（画像と文書）は、入力欄が `--attach 'input[type="file"]' 1 --attach-documents 'input[type="file"]' 1`、送ったあとの仕事のやり取りが場面 `request-attachments`、雑談が場面 `chat-attachments`。** 文書の札でファイル名・種類・大きさが読めるか、狭い画面（390）で横にはみ出さないかを見る。
 **幅で画面が切り替わる境目は 1100px と 760px。** 1100px 以下でサイドバーが柱に畳まれ、760px 以下で
 頭・本文・顔と吹き出し・入力欄の縦の1列と引き出しになる。境目は `--size 1100x900` と `--size 1101x900`、`--size 760x900` と `--size 761x900` の両側を撮る

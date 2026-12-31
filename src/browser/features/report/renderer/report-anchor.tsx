@@ -9,6 +9,7 @@ import {
   useRepositoryFileLink,
 } from "../repository-link.tsx"
 import { EXTERNAL_LINK_ATTRIBUTES } from "./external-link.ts"
+import { inPageJump } from "./in-page-jump.ts"
 import styles from "./report-notation.module.css"
 import { isSourceLink } from "./source-link.ts"
 
@@ -18,8 +19,7 @@ type AnchorProps = JSX.IntrinsicElements["a"] & ExtraProps
  * リンク。
  * スキームの許可は `REPORT_SANITIZE_SCHEMA` の `protocols` が済ませている（通らない `href` はここに来る前に落ちている）ので、`http:` / `https:` / `mailto:` はそのまま新しいタブで開く `<a>` にする。
  *
- * ページ内のリンク（`#` で始まるもの。脚注の往復・合図の行のお願いの口）は、押すと `location.hash` を書かずに飛び先の `id` の要素へ転がす。
- * `location.hash` は画面と見ているターンの経路なので、書くと見ているターンが外れる。
+ * ページ内のリンク（`#` で始まるもの。脚注の往復・合図の行のお願いの口）は {@link inPageJump} で転がす。
  *
  * スキームの無い相対リンク（`[x](src/foo.ts)`）は `<a>` にしない。
  * `protocols` は相対リンクを素通しするので、`<a>` にすると押したときにページ自身が `/src/foo.ts` へ遷移してしまう。
@@ -38,12 +38,7 @@ export function Anchor(props: AnchorProps): ReactElement {
         title={title}
         className={className}
         aria-describedby={props["aria-describedby"]}
-        onClick={(event) => {
-          event.preventDefault()
-          event.currentTarget.ownerDocument
-            .getElementById(targetId)
-            ?.scrollIntoView({ block: "start" })
-        }}
+        onClick={inPageJump(targetId)}
       >
         {children}
       </a>

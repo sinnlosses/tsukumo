@@ -13,9 +13,36 @@
   overflow-wrap: break-word;
 }
 
+/* 作業の記録の題の右では、リンクを足しても1行に収まるよう字と間を詰める。 */
+.total-beside-title {
+  composes: total;
+  column-gap: var(--inline-tight);
+}
+
 .total-lead {
   font-weight: 600;
   color: var(--ink);
+}
+
+.jump {
+  composes: total-lead;
+  display: inline-block;
+  min-height: 24px;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+/* 狭い幅では、見た目を変えずに押す面を上下へ広げる。 */
+@media (max-width: 760px) {
+  .jump {
+    position: relative;
+  }
+
+  .jump::before {
+    content: "";
+    position: absolute;
+    inset: -10px 0;
+  }
 }
 
 /* 節の末尾の検証の行。問題の行は冒頭の一覧と同じ形、通った行は札を左の列、項目を右の列に縦に並べる。記録ありは枠だけの線の印にする。 */
@@ -32,9 +59,13 @@
   gap: var(--stack-tight) var(--report-mark-gap);
   align-items: baseline;
   margin: 0;
-  font-size: var(--font-secondary);
   color: var(--ink-soft);
   overflow-wrap: anywhere;
+}
+
+.proof,
+.total-beside-title {
+  font-size: var(--font-secondary);
 }
 
 .seal-outline {

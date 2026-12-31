@@ -82,7 +82,8 @@ function head(
 }
 
 function headRegion(given: MainViewSurfaceHead, sectionIds: readonly string[]): ReactElement {
-  return <HeadRegion head={given} proof={reportProofView(given.checks, sectionIds)} />
+  const proof = reportProofView(given.checks, sectionIds, { idPrefix: "p", layout: "slides" })
+  return <HeadRegion head={given} proof={proof} />
 }
 
 describe("検証のまとめ", () => {
@@ -94,7 +95,9 @@ describe("検証のまとめ", () => {
     expect(container.querySelector("[data-proof]")).toBeNull()
     expect(screen.getByText("2件")).toBeTruthy()
     expect(container.textContent?.split("確かめたこと").length).toBe(2)
-    expect(screen.getByText("通過 1/2・失敗 1/2")).toBeTruthy()
+    expect(screen.getByText("確かめたこと").parentElement?.textContent).toContain(
+      "通過 1/2・失敗 1/2 ↓スライドに 2 ↓",
+    )
   })
 
   it("作業の記録では、件数と内訳が題「確かめたこと」と同じ行に並ぶ", () => {
@@ -102,7 +105,7 @@ describe("検証のまとめ", () => {
     render(headRegion(head(checks), ["a", "b"]))
 
     const title = screen.getByText("確かめたこと").parentElement
-    expect(title?.textContent).toBe("確かめたこと2件通過 1/2・失敗 1/2")
+    expect(title?.textContent).toBe("確かめたこと2件通過 1/2・失敗 1/2 ↓スライドに 2 ↓")
   })
 
   it("欄の題の中に置く形は、語を外して件数だけから始める", () => {
