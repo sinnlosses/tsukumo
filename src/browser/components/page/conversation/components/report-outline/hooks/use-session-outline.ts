@@ -17,6 +17,7 @@ import type { SessionId } from "../../../../../../../shared/session/session-id.t
 import type { SessionReportSummary } from "../../../../../../../shared/session/session-report-index.ts"
 import { characterFaceInfo } from "../../../../../../domain/character-face.ts"
 import type { SessionSwitcherRow } from "../../../../../../features/session-switcher/session-switcher-row.ts"
+import { useFirstTurnTitle } from "../../../../../../features/session-switcher/use-first-turn-title.ts"
 import type { SessionDigestView } from "../../../../../../features/session-switcher/use-session-digest.ts"
 import { useSessionRows } from "../../../../../../features/session-switcher/use-session-row-list.ts"
 import { useSessionSelection } from "../../../../../../features/session-switcher/use-session-selection.ts"
@@ -25,7 +26,6 @@ import { useSessionSwitcherRequest } from "../../../../../../stores/session-swit
 import { useSession } from "../../../../../../stores/session.ts"
 import { nowEpochMilliseconds } from "../../../../../../utils/clock.ts"
 import { useOutlineSide, type OutlineSide } from "../../../stores/outline-side.ts"
-import { useReportOutlineTurns } from "../../hooks/use-report-outline-turn-list.ts"
 import { sessionOutline, type SessionOutlineSection } from "../domain/session-outline-row.ts"
 import { useSessionDetailPop, type SessionDetailPop } from "./use-session-detail-pop.ts"
 
@@ -84,7 +84,7 @@ export function useSessionOutline(collapsed: boolean): SessionOutlineModel {
   const side = useOutlineSide((state) => state.side)
   const shownAt = useOutlineSide((state) => state.shownAt)
   const selectSide = useOutlineSide((state) => state.selectSide)
-  const firstTurnTitle = useReportOutlineTurns()[0]?.title
+  const firstTurnTitle = useFirstTurnTitle()
   const [mountedAt] = useState(nowEpochMilliseconds)
   const at = shownAt ?? mountedAt
   const { rows, shortIds, currentSessionId, currentChoice } = useSessionRows(

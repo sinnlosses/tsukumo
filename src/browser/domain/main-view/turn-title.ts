@@ -15,11 +15,12 @@ import type { MainViewRequest, MainViewTurn } from "./main-view-shape.ts"
 const TURN_TITLE_FALLBACK = "（依頼なし）"
 
 export function turnTitle(turn: MainViewTurn): string {
-  return (
-    firstLineOf(titleSource(withoutQuoteMarkers(turn.request?.text ?? ""))) ??
-    firstReportLine(turn) ??
-    TURN_TITLE_FALLBACK
-  )
+  return requestTitle(turn.request?.text ?? "") ?? firstReportLine(turn) ?? TURN_TITLE_FALLBACK
+}
+
+/** 依頼の文だけで作る題。文から題が作れなければ無い。 */
+export function requestTitle(text: string): string | undefined {
+  return firstLineOf(titleSource(withoutQuoteMarkers(text)))
 }
 
 /**

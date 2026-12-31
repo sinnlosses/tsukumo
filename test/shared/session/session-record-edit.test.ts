@@ -133,6 +133,23 @@ describe("applySessionEvent（外したターンの数）", () => {
     expect(apply(chat, ...requests(100)).droppedTurnCount).toBe(0)
     expect(apply(chat, ...requests(101)).droppedTurnCount).toBe(1)
   })
+
+  it("最初の依頼の文は、集計期間から外れても残る", () => {
+    const chat: SessionEvent = { kind: "chat-mode-changed", chat: true }
+
+    expect(apply(...requests(20)).firstRequestText).toBe("依頼0")
+    expect(apply(...requests(21)).firstRequestText).toBe("依頼0")
+    expect(apply(chat, ...requests(101)).firstRequestText).toBe("依頼0")
+  })
+
+  it("/clear のあとは、次の依頼が最初の依頼になる", () => {
+    const cleared = apply(...requests(22), { kind: "conversation-cleared" })
+
+    expect(cleared.firstRequestText).toBeUndefined()
+    expect(applySessionEvent(cleared, requestEvent("次の依頼"), 0).firstRequestText).toBe(
+      "次の依頼",
+    )
+  })
 })
 
 describe("applySessionEvent（変更のラベル）", () => {

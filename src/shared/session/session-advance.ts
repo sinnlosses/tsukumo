@@ -8,7 +8,7 @@ import { applyTaskSummaryChange } from "../repository/task-summary-change.ts"
 import type { PendingAsk, StampedPendingAsk } from "../session-driver/pending-ask.ts"
 import { applyUsageReviewEvent, type UsageReviewEvent } from "../usage/usage-review.ts"
 import { isBlankText } from "../utils/blank-text.ts"
-import { clipText } from "../utils/clip-text.ts"
+import { clipText, clipWithEllipsis } from "../utils/clip-text.ts"
 import { nextAsideTurn } from "./aside-turn.ts"
 import { carriedLanesOf, runningRunsOf } from "./lane-work-plan.ts"
 import { DIAGNOSTIC_FOLDS } from "./session-advance-diagnostic.ts"
@@ -72,6 +72,8 @@ const MODEL_OUTPUT_EVENT_KINDS: ReadonlySet<SessionEvent["kind"]> = new Set([
   "tool-started",
   "step-usage",
 ] satisfies SessionEvent["kind"][])
+
+const MAX_FIRST_REQUEST_TEXT_LENGTH = 2000
 
 /**
  * イベント1件を畳み込んで次の姿を返す。知らない状況でも必ず姿を返す（落ちない）。
@@ -138,6 +140,8 @@ const SESSION_EVENT_FOLDS = {
       ),
       records: trimmed.records,
       droppedTurnCount: state.droppedTurnCount + trimmed.dropped,
+      firstRequestText:
+        state.firstRequestText ?? clipWithEllipsis(event.text, MAX_FIRST_REQUEST_TEXT_LENGTH),
     }
   },
   // 走っているターンに届いたものは記録を足すだけにする（SDK ターンの持ち物・吹き出し・書きかけの本文はそのターンのまま）。
@@ -256,6 +260,7 @@ const SESSION_EVENT_FOLDS = {
     sdkTurn: clearedSdkTurn(state.sdkTurn),
     records: [],
     droppedTurnCount: 0,
+    firstRequestText: undefined,
     partialUtterance: "",
     welcomeGreeting: { kind: "none" },
   }),

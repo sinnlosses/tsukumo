@@ -149,6 +149,8 @@ export type SessionState = {
    * `nextTurnId` からは導けない（あちらは記録を持たないターンの始まりでも進み、`/clear` で戻らない）。
    */
   readonly droppedTurnCount: number
+  /** 会話の最初の依頼の文。まだ依頼が無ければ無く、集計期間から外れても残る。 */
+  readonly firstRequestText?: string
   /**
    * タスク一覧。`tasks-changed` が届くまでは `{ kind: "loading" }`（{@link TaskSummaryResult}）。
    */
@@ -321,6 +323,7 @@ export const INITIAL_SESSION_STATE: SessionState = {
   finishedTurnCount: 0,
   nextTurnId: 0,
   droppedTurnCount: 0,
+  firstRequestText: undefined,
   tasks: { kind: "loading" },
   recommendation: [],
   welcomeGreeting: { kind: "none" },

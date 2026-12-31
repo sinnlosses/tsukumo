@@ -4,11 +4,10 @@
 import type { SessionChoice } from "../../../shared/session/session-choice.ts"
 import type { SessionId } from "../../../shared/session/session-id.ts"
 import type { SessionReportSummary } from "../../../shared/session/session-report-index.ts"
-import { turnTitle } from "../../domain/main-view/turn-title.ts"
-import { mainViewTurnsOf } from "../../stores/main-view-turn.ts"
 import { currentSessionIdOf, useSession } from "../../stores/session.ts"
 import { localTimeZoneId } from "../../utils/clock.ts"
 import { sessionListRows, type SessionSwitcherRow } from "./session-switcher-row.ts"
+import { useFirstTurnTitle } from "./use-first-turn-title.ts"
 import { useOccupiedSessions } from "./use-occupied-session-list.ts"
 import { useSessionShortIdMap } from "./use-session-short-id-map.ts"
 
@@ -29,10 +28,7 @@ export function useSessionRows(
   const sessions = useSession((session) => session.state.sessions)
   const currentSessionId = useSession(currentSessionIdOf)
   const chatMode = useSession((session) => session.state.chatMode)
-  const firstTurnTitle = useSession((session) => {
-    const first = open ? mainViewTurnsOf(session.state)[0] : undefined
-    return first === undefined ? undefined : turnTitle(first)
-  })
+  const firstTurnTitle = useFirstTurnTitle()
   const occupied = useOccupiedSessions(open)
 
   const shortIds = useSessionShortIdMap()

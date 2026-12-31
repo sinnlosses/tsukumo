@@ -81,6 +81,7 @@ function renderOutline(
       session: { kind: "identified", sessionId: checkedSessionId("fa000000-0000") },
       sessions: LISTED_SESSIONS,
       records: [requestRecord({ text: "架空のいまの依頼", turnId: 0 }), detailRecord("本文")],
+      firstRequestText: "架空のいまの依頼",
       ...over,
     },
     spy,
