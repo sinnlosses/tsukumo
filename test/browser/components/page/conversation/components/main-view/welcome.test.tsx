@@ -139,7 +139,7 @@ describe("Welcome（ほかの始め方）", () => {
 
     fireEvent.click(screen.getByRole("button", { name: PREVIOUS_LABEL }))
 
-    expect(useSessionSwitcherRequest.getState().open).toBe(true)
+    expect(useSessionSwitcherRequest.getState().surface.kind).toBe("browser")
   })
 
   it("別の作業ツリーの行しか無いときは、前回の続きの札は出ないが「前のやり取りを見る」は出る", () => {

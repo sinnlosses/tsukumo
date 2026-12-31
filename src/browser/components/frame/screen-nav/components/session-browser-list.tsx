@@ -10,26 +10,22 @@ import type {
   SessionBrowserRow,
   SessionBrowserView,
 } from "../../../../features/session-switcher/session-browser-group.ts"
-import { sessionPinExpiry } from "../../../../features/session-switcher/session-pin-expiry.ts"
 import { sessionRowKey } from "../../../../features/session-switcher/session-row-selection.ts"
-import type {
-  SessionListRow,
-  SessionSwitcherRow,
-} from "../../../../features/session-switcher/session-switcher-row.ts"
+import {
+  SessionPinCell,
+  SessionRowFacts,
+  SessionRowHeading,
+} from "../../../../features/session-switcher/session-row.tsx"
+import type { SessionListRow } from "../../../../features/session-switcher/session-switcher-row.ts"
 import type { SessionRowActions } from "../../../../features/session-switcher/use-session-row-action.ts"
 import { scrollIntoNearest } from "../../../../utils/scroll-into-nearest.ts"
 import { Button } from "../../../ui/button/button.tsx"
-import { PinIcon } from "../../../ui/icon/icon.tsx"
 import { Text } from "../../../ui/text/text.tsx"
 import type { ScreenNavSessionSwitcher } from "../hooks/use-session-switcher.ts"
 import styles from "./session-browser-list.module.css"
 
 const NO_MATCH = "当たるセッションが無い"
 const NO_SESSIONS = "切り替えられるセッションはまだ無い"
-const CURRENT_MARK = "いま"
-const OCCUPIED_MARK = "別のウィンドウで使用中"
-const PIN_LABEL = "ピン留めする"
-const UNPIN_LABEL = "ピンを外す"
 
 type SessionBrowserListProps = {
   readonly listId: string
@@ -138,91 +134,16 @@ function BrowserRow({
           }
         }}
       >
-        <SessionRowContent row={row} axis={axis} openedAt={switcher.openedAt} />
+        <SessionRowHeading heading={row.heading} weight="inherit" />
+        {/* 群の見出しに出ている値（日付・作業ツリー名）は、2段目に重ねない。 */}
+        <SessionRowFacts
+          row={row}
+          openedAt={switcher.openedAt}
+          time={axis === "day" ? "clock" : "dated"}
+          worktree={axis === "worktree" ? "never" : "always"}
+        />
       </div>
-      {session !== undefined && <PinCell row={session} actions={actions} picked={picked} />}
+      {session !== undefined && <SessionPinCell row={session} actions={actions} picked={picked} />}
     </div>
-  )
-}
-
-function PinCell({
-  row,
-  actions,
-  picked,
-}: {
-  readonly row: SessionSwitcherRow
-  readonly actions: SessionRowActions
-  readonly picked: boolean
-}): ReactElement {
-  const pinned = row.pin !== undefined
-  const label = pinned ? UNPIN_LABEL : PIN_LABEL
-  const refusal = actions.pinRefusalTitle(row.sessionId)
-  return (
-    <div role="gridcell" className={styles["session-browser-pin"]}>
-      <Button
-        tabIndex={picked ? 0 : -1}
-        variant="ghost"
-        size="label"
-        pressed="none"
-        disabled={refusal !== undefined}
-        ariaLabel={label}
-        disclosure={{ kind: "none" }}
-        title={refusal ?? label}
-        className={styles["session-browser-pin-button"]}
-        onClick={() => {
-          actions.setPinned(row.sessionId, !pinned)
-        }}
-      >
-        <PinIcon />
-      </Button>
-    </div>
-  )
-}
-
-type SessionRowContentProps = {
-  readonly row: SessionBrowserRow
-  readonly axis: SessionBrowserAxis
-  readonly openedAt: number
-}
-
-/** 群の見出しに出ている値（日付・作業ツリー名）は、2段目に重ねない。 */
-function SessionRowContent({ row, axis, openedAt }: SessionRowContentProps): ReactElement {
-  const session = row.kind === "session" ? row : undefined
-  const expiry = session?.pin === undefined ? undefined : sessionPinExpiry(session.pin, openedAt)
-  return (
-    <>
-      <Text
-        element="span"
-        size="secondary"
-        tone="inherit"
-        weight="inherit"
-        className={styles["session-browser-row-heading"]}
-      >
-        {row.heading}
-      </Text>
-      <span className={styles["session-browser-row-facts"]}>
-        {session?.current === true && (
-          <span className={styles["session-browser-row-current"]}>{CURRENT_MARK}</span>
-        )}
-        <span className={styles["session-browser-row-code"]}>
-          {axis === "day" ? row.clockLabel : row.timeLabel}
-        </span>
-        {row.taskIds.map((taskId) => (
-          <span key={taskId} className={styles["session-browser-row-code"]}>
-            {taskId}
-          </span>
-        ))}
-        {row.headingShared && (
-          <span className={styles["session-browser-row-code"]}>{row.shortId}</span>
-        )}
-        {axis !== "worktree" && session !== undefined && <span>{session.worktree}</span>}
-        {session?.occupiedElsewhere === true && <span>{OCCUPIED_MARK}</span>}
-        {expiry?.near === true && (
-          <span className={styles["session-browser-row-expiry"]} title={expiry.title}>
-            {expiry.label}
-          </span>
-        )}
-      </span>
-    </>
   )
 }

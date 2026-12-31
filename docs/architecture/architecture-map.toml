@@ -895,10 +895,10 @@ links = { adr = [
 id = "browser/session-switcher"
 title = "セッションの切り替え"
 summary = "セッションの一覧の行・短縮ID・使用中の取得を組み立てる"
-purpose = "一覧の行・使用中・詳細は帯の札と会話の画面の札の両方から置かれるので、画面に属さない機能にして共有する"
-overview = "セッションの一覧を日の区切りつきの行にし、別のウィンドウが開いているセッションの印と短縮IDを付ける。切り替え画面と左の札のセッション側が同じ行を読む。"
+purpose = "一覧の行・使用中・まとめは切り替え画面と会話の画面のカードの題を押した一覧の両方から置かれるので、画面に属さない機能にして共有する"
+overview = "セッションの一覧を日の区切りつきの行にし、別のウィンドウが開いているセッションの印と短縮IDを付ける。切り替え画面と、左の列のカードの題を押した一覧が同じ行を読む。"
 paths = ["src/browser/features/session-switcher/**"]
-links = { adr = ["docs/architecture/adr/0086-left-card-session-side-and-detail.md"] }
+links = { adr = ["docs/architecture/adr/0198-session-title-card-and-session-browser.md"] }
 
 [[boxes.children]]
 id = "browser/support"

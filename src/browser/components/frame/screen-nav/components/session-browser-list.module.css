@@ -73,63 +73,8 @@
 .session-browser-row:is([data-occupied="true"], [data-blocked="true"]) .session-browser-row-body {
   cursor: not-allowed;
 }
-.session-browser-row-heading {
-  display: block;
-  overflow-wrap: anywhere;
-}
-/* 2段目。入りきらない値は、値の切れ目で次の行へ送る。右端はピンに空けておく。 */
-.session-browser-row-facts {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0 var(--inline-control);
-  padding-right: var(--stack-section);
-  color: var(--ink-quiet);
-  font-size: var(--font-label);
-  font-weight: 400;
-  overflow-wrap: anywhere;
-}
-.session-browser-row-code {
-  font-family: var(--font-mono);
-}
-.session-browser-row-current {
-  color: var(--accent);
-  font-weight: 600;
-}
-.session-browser-row-expiry {
-  color: var(--state-warn);
-}
-/* ピンは2段目の右端に重ね、題の幅を取らない。 */
-.session-browser-pin {
-  position: absolute;
-  right: 3px;
-  bottom: 2px;
-  opacity: 0;
-}
-.session-browser-row:is(:hover, :focus-within, [aria-selected="true"], [data-pinned="true"])
-  .session-browser-pin {
-  opacity: 1;
-}
-.session-browser-pin-button {
-  width: 1.625rem;
-  height: 1.5rem;
-  padding: 0;
-  color: var(--ink-soft);
-}
-.session-browser-row[data-pinned="true"] .session-browser-pin-button {
-  color: var(--accent);
-}
-.session-browser-pin-button svg {
-  width: 0.8125rem;
-  height: 0.8125rem;
-}
 .session-browser-more {
   width: 100%;
-}
-/* ホバーできない端末で、見えないピンに触れて替わるのを防ぐ。 */
-@media (hover: none) {
-  .session-browser-pin {
-    opacity: 1;
-  }
 }
 @media (max-width: 760px) {
   .session-browser-list {
@@ -141,16 +86,6 @@
     grid-template-columns: minmax(0, 1fr) auto;
     align-items: end;
     min-height: 2.75rem;
-  }
-  .session-browser-row-facts {
-    padding-right: 0;
-  }
-  .session-browser-pin {
-    position: static;
-  }
-  .session-browser-pin-button {
-    width: 2.75rem;
-    height: 2.75rem;
   }
   .session-browser-more {
     height: 2.75rem;

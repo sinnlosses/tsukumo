@@ -1,8 +1,7 @@
 // やり取りの列の入口。
 // 左の列の上へ差し込む。hello 待ちのあいだは出さない。
-// 本文の札が出ているあいだは開いた札（やり取り側・セッション側）を出し、
-// やり取りが1件も無いあいだと、始め方の一覧を出しているあいだは、切り替えの1行だけの帯を出す。
-// 帯で「セッション」を押すと、その場でセッション側の札が開く。
+// 本文の札が出ているあいだはやり取りの並びを出し、やり取りが1件も無いあいだと、始め方の一覧を出しているあいだは、畳めない短い形を出す。
+// 題を押した一覧は `<nav>` の外に描く。中に描くと、一覧の ↑↓ が `<nav>` のキー操作に届く。
 
 import type { ReactElement } from "react"
 
@@ -13,9 +12,9 @@ import { useReadingTurn } from "../../stores/reading-turn.ts"
 import { travelToTurn } from "../../stores/turn-travel.ts"
 import { useHiddenTurnCount, useReportOutlineTurns } from "../hooks/use-report-outline-turn-list.ts"
 import { useReportOutline } from "./hooks/use-report-outline.ts"
-import { useSessionOutline } from "./hooks/use-session-outline.ts"
+import { useSessionMenu } from "./hooks/use-session-menu.ts"
 import { OutlineBand, PresentationalReportOutline } from "./presentational-report-outline.tsx"
-import { SessionOutline } from "./session-outline.tsx"
+import { SessionMenu } from "./session-menu.tsx"
 
 export function ReportOutline(): ReactElement {
   const turns = useMainViewTurns()
@@ -26,7 +25,7 @@ export function ReportOutline(): ReactElement {
   const banded = !awaitingHello && !shown
   return (
     <>
-      {banded && <BandedReportOutline turnCount={turns.length} />}
+      {banded && <BandedReportOutline empty={turns.length === 0} />}
       {shown && reading.turnId !== undefined && (
         <ShownReportOutline readingTurnId={reading.turnId} folded={reading.folded} />
       )}
@@ -34,15 +33,21 @@ export function ReportOutline(): ReactElement {
   )
 }
 
-function BandedReportOutline(props: { readonly turnCount: number }): ReactElement {
-  const session = useSessionOutline(false)
+function BandedReportOutline(props: { readonly empty: boolean }): ReactElement {
+  const { onToggle, ...menu } = useSessionMenu()
   return (
-    <OutlineBand
-      turnCount={props.turnCount}
-      sessionCount={session.count}
-      onSelectSide={session.onSelectSide}
-      sessionBody={session.side === "sessions" ? <SessionOutline {...session} /> : undefined}
-    />
+    <>
+      <OutlineBand
+        titleButton={{
+          title: menu.title,
+          buttonRef: menu.titleRef,
+          expanded: menu.open,
+          onPress: onToggle,
+        }}
+        empty={props.empty}
+      />
+      <SessionMenu {...menu} />
+    </>
   )
 }
 
@@ -58,21 +63,21 @@ function ShownReportOutline(props: {
       travelToTurn(turnId, { folded: "open", focus: "stay" })
     },
   })
-  const session = useSessionOutline(outline.collapsed)
+  const { onToggle, ...menu } = useSessionMenu()
   const hiddenTurnCount = useHiddenTurnCount()
   return (
-    <PresentationalReportOutline
-      {...outline}
-      hiddenTurnCount={hiddenTurnCount}
-      side={session.side}
-      sessionCount={session.count}
-      sessionBody={<SessionOutline {...session} />}
-      onSelectSide={(side) => {
-        session.onSelectSide(side)
-        if (outline.collapsed) {
-          outline.onToggleCollapse()
-        }
-      }}
-    />
+    <>
+      <PresentationalReportOutline
+        {...outline}
+        titleButton={{
+          title: menu.title,
+          buttonRef: menu.titleRef,
+          expanded: menu.open,
+          onPress: onToggle,
+        }}
+        hiddenTurnCount={hiddenTurnCount}
+      />
+      <SessionMenu {...menu} />
+    </>
   )
 }

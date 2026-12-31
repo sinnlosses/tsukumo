@@ -62,8 +62,14 @@ export type SessionReportOnlyRow = SessionRowDate & {
 
 export type SessionListRow = SessionSwitcherRow | SessionReportOnlyRow
 
+/** レポートだけの行を選んだときに、切り替えられないわけとして出す字。 */
+export const REPORT_ONLY_NOT_LISTED = "会話の記録が一覧に無い"
+
 /** 見出しが無い（SDK の `summary` が空・読めない）行に代わりに出す字。 */
-export const NO_HEADING_LABEL = "（題なし）"
+const NO_HEADING_LABEL = "（題なし）"
+
+/** いまのセッションに、題もやり取りもまだ無いときの題。 */
+const NEW_SESSION_TITLE = "新しいセッション"
 
 /** `/` で始まる語と、引数1つまで。 */
 const COMMAND_ONLY = /^\/\S+(?:\s+\S+)?$/u
@@ -143,21 +149,30 @@ export function sessionListRows(input: {
   ]
 }
 
-function headingOf(candidates: {
+type HeadingCandidates = {
+  /** 一覧の見出し（`SessionChoice.heading`）。 */
   readonly named?: string
   readonly taskName?: string
   readonly firstTurnTitle?: string
-}): string {
-  const { named, taskName, firstTurnTitle } = candidates
+}
+
+/** いまのセッションの題。出す字が無ければ、最初のやり取りの題がコマンドだけでもそれを出す。 */
+export function currentSessionTitle(candidates: HeadingCandidates): string {
+  return chosenHeading(candidates) ?? candidates.firstTurnTitle ?? NEW_SESSION_TITLE
+}
+
+function headingOf(candidates: HeadingCandidates): string {
+  return chosenHeading(candidates) ?? NO_HEADING_LABEL
+}
+
+function chosenHeading({ named, taskName, firstTurnTitle }: HeadingCandidates): string | undefined {
   if (named !== undefined && !isCommandOnly(named)) {
     return named
   }
   if (taskName !== undefined) {
     return taskName
   }
-  return firstTurnTitle !== undefined && !isCommandOnly(firstTurnTitle)
-    ? firstTurnTitle
-    : (named ?? NO_HEADING_LABEL)
+  return firstTurnTitle !== undefined && !isCommandOnly(firstTurnTitle) ? firstTurnTitle : named
 }
 
 function isCommandOnly(title: string): boolean {

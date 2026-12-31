@@ -16,6 +16,7 @@ import { Heading } from "../../components/ui/heading/heading.tsx"
 import { PencilIcon } from "../../components/ui/icon/icon.tsx"
 import { Text } from "../../components/ui/text/text.tsx"
 import { isComposingKey } from "../../utils/composing-key.ts"
+import { SessionRowHeading } from "./session-row.tsx"
 import styles from "./session-title-editor.module.css"
 
 const RENAME_LABEL = "題を付け直す"
@@ -30,6 +31,10 @@ type SessionTitleEditorProps = {
   readonly onRename: (title: string) => void
   /** 付け直せないときだけ理由を持つ。 */
   readonly refusalTitle?: string
+  /** `pane` はまとめの見出しで、鉛筆は題のすぐ右。`row` は一覧の行の1段目で、鉛筆は行の右端。 */
+  readonly place:
+    | { readonly kind: "pane" }
+    | { readonly kind: "row"; readonly weight: "normal" | "semibold" }
 }
 
 type Editing =
@@ -146,15 +151,19 @@ export function SessionTitleEditor(props: SessionTitleEditorProps): ReactElement
   }
 
   return (
-    <div className={styles["session-title-editor"]}>
-      <Heading
-        level={3}
-        tone="ink"
-        weight="semibold"
-        className={styles["session-title-editor-title"]}
-      >
-        {props.heading}
-      </Heading>
+    <div className={styles["session-title-editor"]} data-place={props.place.kind}>
+      {props.place.kind === "row" ? (
+        <SessionRowHeading heading={props.heading} weight={props.place.weight} />
+      ) : (
+        <Heading
+          level={3}
+          tone="ink"
+          weight="semibold"
+          className={styles["session-title-editor-title"]}
+        >
+          {props.heading}
+        </Heading>
+      )}
       <Button
         id={pencilId}
         variant="ghost"

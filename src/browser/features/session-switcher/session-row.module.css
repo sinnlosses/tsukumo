@@ -1,0 +1,69 @@
+/* セッションの一覧の行の中身。置く側の行は、位置の基準（`position: relative`）と `data-pinned`・`aria-selected` を持つ。 */
+.session-row-heading {
+  display: block;
+  overflow-wrap: anywhere;
+}
+/* 2段目。入りきらない値は、値の切れ目で次の行へ送る。右端はピンに空けておく。 */
+.session-row-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--inline-control);
+  padding-right: var(--stack-section);
+  color: var(--ink-quiet);
+  font-size: var(--font-label);
+  font-weight: 400;
+  overflow-wrap: anywhere;
+}
+.session-row-code {
+  font-family: var(--font-mono);
+}
+.session-row-current {
+  color: var(--accent);
+  font-weight: 600;
+}
+.session-row-expiry {
+  color: var(--state-warn);
+}
+/* ピンは2段目の右端に重ね、題の幅を取らない。 */
+.session-row-pin {
+  position: absolute;
+  right: 3px;
+  bottom: 2px;
+  opacity: 0;
+}
+:is([data-pinned]:hover, [data-pinned]:focus-within, [aria-selected="true"], [data-pinned="true"])
+  .session-row-pin {
+  opacity: 1;
+}
+.session-row-pin-button {
+  width: 1.625rem;
+  height: 1.5rem;
+  padding: 0;
+  color: var(--ink-soft);
+}
+[data-pinned="true"] .session-row-pin-button {
+  color: var(--accent);
+}
+.session-row-pin-button svg {
+  width: 0.8125rem;
+  height: 0.8125rem;
+}
+/* ホバーできない端末で、見えないピンに触れて替わるのを防ぐ。 */
+@media (hover: none) {
+  .session-row-pin {
+    opacity: 1;
+  }
+}
+@media (max-width: 760px) {
+  .session-row-facts {
+    padding-right: 0;
+  }
+  /* 指で押す大きさのピンは題に重なるので、行の右に列を分けて置く。 */
+  .session-row-pin {
+    position: static;
+  }
+  .session-row-pin-button {
+    width: 2.75rem;
+    height: 2.75rem;
+  }
+}

@@ -24,6 +24,7 @@ function renderEditor(props: { heading?: string; own?: string; refusalTitle?: st
         ownHeading={props.own ?? props.heading ?? HEADING}
         onRename={onRename}
         refusalTitle={props.refusalTitle}
+        place={{ kind: "pane" }}
       />
     </div>,
   )

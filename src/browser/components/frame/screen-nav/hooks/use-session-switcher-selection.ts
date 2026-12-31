@@ -14,6 +14,7 @@ import {
   isSelectable,
   neighborSessionRow,
   selectedSessionRow,
+  selectionStepOf,
   sessionRowKey,
 } from "../../../../features/session-switcher/session-row-selection.ts"
 import type { SessionListRow } from "../../../../features/session-switcher/session-switcher-row.ts"
@@ -94,13 +95,10 @@ export function useSessionSwitcherSelection(
       if (isComposingKey(event.nativeEvent)) {
         return
       }
-      if (event.key === "ArrowDown" || (event.ctrlKey && !event.metaKey && event.key === "n")) {
+      const step = selectionStepOf(event)
+      if (step !== 0) {
         event.preventDefault()
-        move(1)
-      }
-      if (event.key === "ArrowUp" || (event.ctrlKey && !event.metaKey && event.key === "p")) {
-        event.preventDefault()
-        move(-1)
+        move(step)
       }
       if (event.key === "Enter" && selected?.kind === "session") {
         event.preventDefault()

@@ -1,4 +1,4 @@
-// 口に結んで重ねる面の部品。中身は Astryx の `Popover` で、持つのは開閉の写し・口・幅・置き方・読み上げの名前だけ。
+// 口に結んで重ねる面の部品。中身は Astryx の `Popover` で、持つのは開閉の写し・口・幅・置き方・開いたときのフォーカス・読み上げの名前だけ。
 //
 // 開くのは呼び出し側（口の `onClick` で開閉の値を替える）で、Astryx には口の押下を拾わせない。
 // 閉じる合図は、口と面の外での `pointerdown` と、Esc と、面の中の隠れた「閉じる」で、どれも `onClose` を呼ぶ。
@@ -37,6 +37,8 @@ export type PopoverProps = {
   /** 面の幅（px）。 */
   readonly width: number
   readonly placement: PopoverPlacement
+  /** 開いたとき、面の中で最初に押せる要素へフォーカスを移す。省くと口に残す。 */
+  readonly hasAutoFocus?: boolean
   readonly onClose: () => void
   /** 口と面の外でも、押して閉じない要素。省くと外は全部閉じる。 */
   readonly keepsOpenAt?: (target: Element) => boolean
@@ -128,7 +130,7 @@ export function Popover(props: PopoverProps): ReactElement {
           isEnabled={false}
           hasLightDismiss={false}
           hasEscapeDismiss={true}
-          hasAutoFocus={false}
+          hasAutoFocus={props.hasAutoFocus === true}
           isModal={false}
           closeButtonLabel="閉じる"
           placement="below"

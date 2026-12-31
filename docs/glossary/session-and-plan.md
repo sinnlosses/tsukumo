@@ -108,7 +108,7 @@
 - **英語識別子**: `renameSession`（利用者が付ける手続きと、SDK の書き込みの口。検査は `userSessionTitle`）
 - **定義**: transcript の `customTitle`。利用者が付けた題も Claude が `report` の `title` で付けた題も同じ欄に入り、
   一覧の見出しの最初の出どころになる
-- **注記**: 上限は `MAX_SESSION_HEADING_LENGTH`（24字）。利用者は札の詳細の題の行で付ける。
+- **注記**: 上限は `MAX_SESSION_HEADING_LENGTH`（24字）。利用者は、左の列のカードの題を押した一覧の選んだ行か、切り替え画面のまとめの鉛筆で付ける。左の列のカードの頭には、いまのセッションの題が出る。
   自動の題へ戻す操作は無い（SDK に題を消す口が無く、自動の題も同じ欄に書く）。
   利用者が付けた題は、そのあとの Claude の題で上書きしない（`docs/architecture/adr/0122-session-pin-expiry-and-custom-title.md`）
 - **避ける言い方**: 名前（部屋の名前と紛れる）、タイトル
@@ -156,7 +156,7 @@
   読み戻す。残っていることは要約に書かず、同じ `report` の引数 `sessionRemaining`（無ければ空の文字列。`finished` のときだけ省ける）に書く
 - **注記**: **tsukumo は要約を別の場所に書き出さない**（transcript のツールの入力に残るだけ）。
   切り替え画面に配る1件の中身（`SessionDigest`）は要約・残り・依頼の数・最後のセリフの4つで、選んだ
-  1件ぶんだけ手続き `sessionDigest.read` で取りに来る（左の札の「セッション」側の行を押して開く詳細も同じ中身で、取りに行く部品は `features/session-switcher/` にある）。依頼の1行目と結論の1文の並び（`SessionTurnList`）は
+  1件ぶんだけ手続き `sessionDigest.read` で取りに来る（左の列のカードの題を押した一覧で、行の下に開くまとめも同じ中身。取りに行く部品は `features/session-switcher/` にある）。依頼の1行目と結論の1文の並び（`SessionTurnList`）は
   この中身に入れず、手続き `sessionDigest.turns` が別に返す。一覧に載ったセッションといま出している
   セッション以外のIDは読まない。通った `report` がまだ無いセッションは「要約はまだ無い」になる。
 - **避ける言い方**: あらすじ（雑談の記憶のほう）、見出し（SDK の `summary`。1行の題）

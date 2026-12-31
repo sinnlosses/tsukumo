@@ -2,19 +2,17 @@
 // 左の列の上に、集計期間の中のやり取りと、読んでいるやり取りの見出しの一覧を置く。
 // 高さは立ち絵と左上の席に被らないところで止まり（配置先の `<ConversationLayout>` が決める）、超えた分は一覧だけが転がる。
 // 狭い画面（760px 以下）では左の列ごと出さない。
-// 頭は「やり取り｜セッション」の切り替えで、畳んだ形・やり取りが無い場面・始め方の一覧の場面は、その1行だけの帯になる。
+// 頭はいまのセッションの題のボタンと畳むボタンで、畳むと頭だけが残る。
 
 import clsx from "clsx"
-import { ChevronDown, ChevronUp } from "lucide-react"
-import type { ReactElement, ReactNode } from "react"
+import { ChevronDown, ChevronsUpDown, ChevronUp } from "lucide-react"
+import type { ReactElement, Ref } from "react"
 
 import { withOccurrenceKeys } from "../../../../../domain/occurrence-key.ts"
 import { Button } from "../../../../ui/button/button.tsx"
 import { RowButton } from "../../../../ui/row-button/row-button.tsx"
-import { TabList } from "../../../../ui/tab-list/tab-list.tsx"
 import { Text } from "../../../../ui/text/text.tsx"
 import { TURN_RESULT_MARKS } from "../../domain/turn-result-mark.ts"
-import type { OutlineSide } from "../../stores/outline-side.ts"
 import {
   TURN_ROW_ATTRIBUTE,
   type ReportOutlineModel,
@@ -25,9 +23,8 @@ import {
 import styles from "./report-outline.module.css"
 
 const OUTLINE_LABEL = "やり取り"
-const SESSIONS_LABEL = "セッション"
-const OUTLINE_LIST_ID = "outline-list"
-const EMPTY_BAND_TITLE = "依頼を送ると、ここに並ぶ"
+const EMPTY_LINE = "依頼を送ると、ここに並ぶ"
+const SESSION_MENU_LABEL = "セッションを選ぶ"
 const COLLAPSE_LABEL = "やり取りを畳む"
 const EXPAND_LABEL = "やり取りを開く"
 
@@ -41,17 +38,19 @@ const REPORT_LABEL_TEXT = {
   interim: "レポート",
 } as const satisfies Record<"final" | "interim", string>
 
-/** 札の頭の切り替え（やり取り・セッション）に要るもの。側と件数は呼ぶ側が持つ。 */
-export type OutlineSideModel = {
-  readonly side: OutlineSide
-  readonly onSelectSide: (side: OutlineSide) => void
-  readonly sessionCount: number
-  /** セッション側のとき一覧の器の中へ出す中身。 */
-  readonly sessionBody: ReactNode
+/** 頭の題のボタン。押すとセッションの一覧が開く。 */
+type OutlineTitleButton = {
+  readonly title: string
+  readonly buttonRef: Ref<HTMLButtonElement>
+  readonly expanded: boolean
+  readonly onPress: () => void
 }
 
-/** 並びの前にあって出していないやり取りの数（`useHiddenTurnCount`）。 */
-type HiddenTurnModel = { readonly hiddenTurnCount: number }
+type PresentationalReportOutlineProps = ReportOutlineModel & {
+  readonly titleButton: OutlineTitleButton
+  /** 並びの前にあって出していないやり取りの数（`useHiddenTurnCount`）。 */
+  readonly hiddenTurnCount: number
+}
 
 /**
  * props はここだけ分解して受ける。
@@ -70,12 +69,9 @@ export function PresentationalReportOutline({
   onSelect,
   collapsed,
   onToggleCollapse,
-  side,
-  onSelectSide,
-  sessionCount,
-  sessionBody,
+  titleButton,
   hiddenTurnCount,
-}: ReportOutlineModel & OutlineSideModel & HiddenTurnModel): ReactElement {
+}: PresentationalReportOutlineProps): ReactElement {
   return (
     <nav
       className={styles["outline-nav"]}
@@ -84,139 +80,99 @@ export function PresentationalReportOutline({
       ref={navRef}
       onKeyDown={onNavKeyDown}
     >
-      <OutlineHead
-        side={side}
-        turnCount={turnRows.length}
-        sessionCount={sessionCount}
-        onSelectSide={onSelectSide}
-        toggle={{ collapsed, onToggle: onToggleCollapse }}
-      />
+      <OutlineHead titleButton={titleButton} toggle={{ collapsed, onToggle: onToggleCollapse }} />
       {!collapsed && (
-        <div className={styles["outline-list"]} id={OUTLINE_LIST_ID} ref={listRef}>
-          {side === "sessions" ? (
-            sessionBody
-          ) : (
-            <>
-              {hiddenTurnCount > 0 && (
-                <Text
-                  element="p"
-                  size="secondary"
-                  tone="ink-quiet"
-                  weight="inherit"
-                  className={styles["outline-hidden-turns"]}
-                >
-                  これより前の {hiddenTurnCount}&nbsp;件は表示していない
-                </Text>
-              )}
-              {turnRows.map((turn) => (
-                <div
-                  key={turn.id}
-                  className={clsx(
-                    styles["outline-turn-group"],
-                    turn.isActive && styles["is-active"],
-                  )}
-                >
-                  <TurnRow turn={turn} onSelectTurn={onSelectTurn} />
-                  {turn.isActive && (
-                    <HeadingRows
-                      reportRow={reportRow}
-                      onSelectReport={onSelectReport}
-                      rows={rows}
-                      onSelect={onSelect}
-                    />
-                  )}
-                </div>
-              ))}
-            </>
+        <div className={styles["outline-list"]} ref={listRef}>
+          {hiddenTurnCount > 0 && (
+            <Text
+              element="p"
+              size="secondary"
+              tone="ink-quiet"
+              weight="inherit"
+              className={styles["outline-hidden-turns"]}
+            >
+              これより前の {hiddenTurnCount}&nbsp;件は表示していない
+            </Text>
           )}
+          {turnRows.map((turn) => (
+            <div
+              key={turn.id}
+              className={clsx(styles["outline-turn-group"], turn.isActive && styles["is-active"])}
+            >
+              <TurnRow turn={turn} onSelectTurn={onSelectTurn} />
+              {turn.isActive && (
+                <HeadingRows
+                  reportRow={reportRow}
+                  onSelectReport={onSelectReport}
+                  rows={rows}
+                  onSelect={onSelect}
+                />
+              )}
+            </div>
+          ))}
         </div>
       )}
     </nav>
   )
 }
 
-/** やり取りが1件も無い帯と、始め方の一覧を出しているあいだの帯。切り替えの1行だけを出す。 */
-export function OutlineBand(props: {
-  readonly turnCount: number
-  readonly sessionCount: number
-  readonly onSelectSide: (side: OutlineSide) => void
-  /** 「セッション」を押して開いたときの一覧。無いあいだは帯のまま。 */
-  readonly sessionBody?: ReactNode
+/** やり取りの並びを出さない場面の列。`empty` は、やり取りが1件も無いか。 */
+export function OutlineBand({
+  titleButton,
+  empty,
+}: {
+  readonly titleButton: OutlineTitleButton
+  readonly empty: boolean
 }): ReactElement {
-  const open = props.sessionBody !== undefined
   return (
     <nav
       className={styles["outline-nav"]}
       aria-label={OUTLINE_LABEL}
-      data-outline-collapsed={!open}
-      title={props.turnCount === 0 ? EMPTY_BAND_TITLE : undefined}
+      data-outline-collapsed={!empty}
     >
-      <OutlineHead
-        side={open ? "sessions" : "turns"}
-        turnCount={props.turnCount}
-        sessionCount={props.sessionCount}
-        onSelectSide={props.onSelectSide}
-        turnsLocked={!open}
-        toggle={
-          open
-            ? {
-                collapsed: false,
-                onToggle: () => {
-                  props.onSelectSide("turns")
-                },
-              }
-            : undefined
-        }
-      />
-      {open && (
-        <div className={styles["outline-list"]} id={OUTLINE_LIST_ID}>
-          {props.sessionBody}
-        </div>
+      <OutlineHead titleButton={titleButton} />
+      {empty && (
+        <Text
+          element="p"
+          size="secondary"
+          tone="ink-quiet"
+          weight="inherit"
+          className={styles["outline-empty"]}
+        >
+          {EMPTY_LINE}
+        </Text>
       )}
     </nav>
   )
 }
 
-function OutlineHead(props: {
-  readonly side: OutlineSide
-  readonly turnCount: number
-  readonly sessionCount: number
-  readonly onSelectSide: (side: OutlineSide) => void
-  /** 畳む口。帯には無い。 */
+function OutlineHead({
+  titleButton,
+  toggle,
+}: {
+  readonly titleButton: OutlineTitleButton
+  /** 畳むボタン。並びを出さない場面には無い。 */
   readonly toggle?: { readonly collapsed: boolean; readonly onToggle: () => void }
-  /** 「やり取り」を押せないか（セッション側を開いていない帯）。 */
-  readonly turnsLocked?: boolean
 }): ReactElement {
-  const { toggle } = props
   return (
     <div className={styles["outline-list-head"]}>
-      <div className={styles["outline-side-tabs"]} title={TURN_STEP_KEY_HINT}>
-        <TabList
-          label="左の札の側"
-          value={props.side}
-          panelId={OUTLINE_LIST_ID}
-          tabs={[
-            {
-              value: "turns",
-              label: OUTLINE_LABEL,
-              id: "outline-tab-turns",
-              endContent: <OutlineCount count={props.turnCount} />,
-            },
-            {
-              value: "sessions",
-              label: SESSIONS_LABEL,
-              id: "outline-tab-sessions",
-              endContent: <OutlineCount count={props.sessionCount} />,
-            },
-          ]}
-          onChange={(next) => {
-            if (next === "turns" && props.turnsLocked === true) {
-              return
-            }
-            props.onSelectSide(next)
-          }}
+      <RowButton
+        buttonRef={titleButton.buttonRef}
+        className={styles["outline-title"]}
+        hover="self"
+        disclosure={{ kind: "expander", expanded: titleButton.expanded }}
+        ariaLabel={`${titleButton.title}（${SESSION_MENU_LABEL}）`}
+        title={TURN_STEP_KEY_HINT}
+        onClick={titleButton.onPress}
+      >
+        <span className={styles["outline-title-text"]}>{titleButton.title}</span>
+        <ChevronsUpDown
+          size={15}
+          strokeWidth={2}
+          aria-hidden="true"
+          className={styles["outline-title-icon"]}
         />
-      </div>
+      </RowButton>
       {toggle !== undefined && (
         <Button
           variant="ghost"
@@ -239,14 +195,6 @@ function OutlineHead(props: {
   )
 }
 
-function OutlineCount(props: { readonly count: number }): ReactElement {
-  return (
-    <span className={styles["outline-count"]} role="img" aria-label={`${String(props.count)}件`}>
-      {props.count}
-    </span>
-  )
-}
-
 function TurnRow(props: {
   readonly turn: ReportOutlineTurnRow
   readonly onSelectTurn: (turnId: number) => void
@@ -260,7 +208,6 @@ function TurnRow(props: {
       attributes={{ [TURN_ROW_ATTRIBUTE]: String(turn.id), "data-result": turn.result }}
       current={turn.isActive ? true : undefined}
       ariaLabel={`${result.label}: ${turn.title}${turn.asideCount > 0 ? `（補足メッセージ ${String(turn.asideCount)}件）` : ""}`}
-      title={turn.title}
       onClick={() => {
         props.onSelectTurn(turn.id)
       }}
@@ -295,7 +242,7 @@ function HeadingRows(props: {
           hover="self"
           attributes={{ "data-level": "report" }}
           current={reportRow.isActive ? "location" : undefined}
-          title={`${reportRow.title}\n${HEADING_STEP_KEY_HINT}`}
+          title={HEADING_STEP_KEY_HINT}
           onClick={props.onSelectReport}
         >
           <span className={styles["outline-row-mark"]} aria-hidden="true" />
@@ -316,7 +263,6 @@ function HeadingRows(props: {
               ...(row.inActiveSection && { "data-in-section": "" }),
             }}
             current={row.isActive ? "location" : undefined}
-            title={row.text}
             onClick={() => {
               props.onSelect(row.headingIndex)
             }}

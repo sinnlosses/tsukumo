@@ -5,6 +5,9 @@ import { countBy } from "remeda"
 import { foldForSearch } from "../../utils/search-fold.ts"
 import type { SessionListRow } from "./session-switcher-row.ts"
 
+/** 探す欄の案内の字。並べる語は、語を当てる値（`matches`）と同じ。 */
+export const SESSION_SEARCH_PLACEHOLDER = "ID・題・タスク番号・作業ツリー名で探す"
+
 export type SessionBrowserAxis = "day" | "worktree" | "task"
 
 export type SessionBrowserScope = "all" | "here"
@@ -68,12 +71,7 @@ export function browserGroups(
     ...byKey.filter(([key]) => key !== REST_KEY),
     ...byKey.filter(([key]) => key === REST_KEY),
   ]
-  const placed = ordered.flatMap(([, members]) => members).slice(0, limit)
-  const headingCounts = countBy(placed, (row) => row.heading)
-  const drawn = placed.map((row) => ({
-    ...row,
-    headingShared: (headingCounts[row.heading] ?? 0) > 1,
-  }))
+  const drawn = withSharedHeadings(ordered.flatMap(([, members]) => members).slice(0, limit))
   const drawnByKey = Map.groupBy(drawn, (row) => nameOf(row).key)
 
   return {
@@ -87,6 +85,12 @@ export function browserGroups(
     matchCount: matched.length,
     remainingCount: matched.length - drawn.length,
   }
+}
+
+/** 描く行の全部を渡す。 */
+export function withSharedHeadings(rows: readonly SessionListRow[]): readonly SessionBrowserRow[] {
+  const counts = countBy(rows, (row) => row.heading)
+  return rows.map((row) => ({ ...row, headingShared: (counts[row.heading] ?? 0) > 1 }))
 }
 
 function inScope(row: SessionListRow, scope: SessionBrowserScope): boolean {

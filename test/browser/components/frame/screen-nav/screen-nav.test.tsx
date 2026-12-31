@@ -341,6 +341,23 @@ describe("ScreenNav", () => {
       expect(screen.queryByRole("dialog", { name: "引き出し" })).toBeNull()
     })
 
+    it("「やり取り」のタブの探すボタンを押すと、引き出しを閉じて切り替え画面を開き、閉じると ≡ へフォーカスが戻る", async () => {
+      renderScreenNav()
+      fireEvent.click(drawerToggle())
+
+      fireEvent.click(
+        within(openedDrawer()).getByRole("button", { name: "すべてのセッションから探す" }),
+      )
+
+      expect(screen.queryByRole("dialog", { name: "引き出し" })).toBeNull()
+      expect(screen.getByRole("dialog", { name: "セッションを切り替える" })).toBeDefined()
+      closeDrawerDialog()
+      expect(screen.queryByRole("dialog", { name: "セッションを切り替える" })).toBeNull()
+      await waitFor(() => {
+        expect(document.activeElement).toBe(drawerToggle())
+      })
+    })
+
     it("ターン進行中は「＋ 新しいやり取り」が押せず、理由を title に出し、押しても何も送らない", () => {
       const sent: SentCommand[] = []
       renderScreenNav({ turn: { kind: "running", startedAt: 0 } }, (command) => sent.push(command))

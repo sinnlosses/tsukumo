@@ -31,6 +31,20 @@
 .session-title-editor-pencil {
   flex: none;
 }
+.session-title-editor[data-place="row"] {
+  align-items: center;
+  justify-content: space-between;
+}
+/* ピン（`session-row-pin-button`）と同じ大きさにして、行の右端で縦にそろえる。 */
+.session-title-editor[data-place="row"] .session-title-editor-pencil {
+  width: 1.625rem;
+  height: 1.5rem;
+  padding: 0;
+}
+.session-title-editor[data-place="row"] .session-title-editor-pencil svg {
+  width: 0.8125rem;
+  height: 0.8125rem;
+}
 /* 高さは鉛筆と同じにして、開いても行の高さを変えない。 */
 .session-title-editor-input {
   box-sizing: border-box;

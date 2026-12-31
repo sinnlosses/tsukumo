@@ -24,23 +24,10 @@
   box-sizing: border-box;
   min-height: 0;
   padding: var(--space-md) var(--space-sm);
-  container: outline-nav / inline-size;
 }
 /* 畳んでいる間は一覧が無いので、頭の行の下の余白を 0 にする。頭の行の上端と口の位置は開いたときのまま。 */
 .outline-nav[data-outline-collapsed="true"] .outline-list-head {
   padding-bottom: 0;
-}
-/* 切り替えの各側に添える件数。 */
-.outline-count {
-  padding-left: var(--inline-tight);
-  font-family: var(--font-mono);
-  letter-spacing: 0;
-}
-/* 切り替えの2つの側（件数は2桁まで）と畳む口が頭の行に収まらない列の中身の幅では、件数を出さない。 */
-@container outline-nav (max-width: 210px) {
-  .outline-count {
-    display: none;
-  }
 }
 /* 一覧だけが転がる。送れる方向があるときだけ、その側の端をぼかす（転がせない間は、スクロールの時間軸が働かず、ぼかしの値が 0 のまま）。 */
 @property --outline-fade-start {
@@ -99,191 +86,46 @@
     0 1.5rem,
     calc(100% - 1.5rem) 100%;
 }
-.outline-side-tabs {
-  flex: 1 1 auto;
-  min-width: 0;
-}
-/* セッション側。行の頭の丸は印の幅だけ取り、いまの行は大きな差し色の丸、ピンの行は薄い差し色の丸、使用中は白抜きの丸にする。 */
-.outline-session-group {
-  display: flex;
-  flex-direction: column;
-  gap: var(--stack-tight);
-}
-.outline-session-group-head {
-  display: flex;
-  align-items: center;
-  gap: var(--inline-tight);
-  padding: var(--stack-tight) var(--gutter-region) 0;
-  color: var(--ink-quiet);
-  font-size: var(--font-label);
-  letter-spacing: 0.1em;
-}
-.outline-session-group-icon {
-  display: inline-flex;
-  color: var(--accent);
-}
-/* 行の入れ物。本体のボタンと右端の口（↩・挿す口）を兄弟に並べ、地と選んだ印は入れ物が持つ。 */
-.outline-session-item {
-  position: relative;
-  display: flex;
-  align-items: center;
-  border-left: 2px solid transparent;
-  border-radius: var(--radius-md);
-}
-.outline-session-item:hover {
-  background: var(--surface-raised);
-}
-.outline-session-item:has(> [data-session-row][aria-disabled="true"]):hover {
-  background: transparent;
-}
-.outline-session-item[data-selected="true"] {
-  border-left-color: var(--accent);
-  background: var(--surface-accent);
-}
-.outline-session-item:has(> .outline-session-action) {
-  padding-right: var(--inline-control);
-}
-.outline-session {
-  display: flex;
-  flex: 1;
-  align-items: center;
-  gap: var(--inline-control);
-  min-width: 0;
-  padding: var(--inset-control);
-  border-radius: var(--radius-md);
-  color: var(--ink-quiet);
-  font-size: var(--font-secondary);
-  white-space: nowrap;
-}
-.outline-session-item[data-current="true"] .outline-session {
-  color: var(--ink);
-  font-weight: 600;
-}
-.outline-session-item[data-selected="true"] .outline-session {
-  color: var(--ink);
-}
-.outline-session-mark {
-  display: flex;
-  flex: none;
-  align-items: center;
-  justify-content: center;
-  width: 1em;
-}
-.outline-session-mark::before {
-  content: "";
-  width: 5px;
-  height: 5px;
-  border-radius: 50%;
-  background: var(--ink-quiet);
-}
-.outline-session-item[data-pinned="true"] .outline-session-mark::before {
-  background: color-mix(in srgb, var(--accent) 70%, transparent);
-}
-.outline-session-item[data-current="true"] .outline-session-mark::before {
-  width: 8px;
-  height: 8px;
-  background: var(--accent);
-}
-.outline-session-mark[data-occupied="true"]::before {
-  width: 7px;
-  height: 7px;
-  border: 1.5px solid var(--ink-quiet);
-  background: transparent;
-}
-.outline-session .outline-row-text {
-  flex: 1;
-}
-/* 期限の字を持つピンの行だけ、題に 8em を残し、足りなければ期限を題の下の行へ回す。 */
-.outline-session:has(.outline-session-expiry) {
-  flex-wrap: wrap;
-}
-.outline-session:has(.outline-session-expiry) .outline-row-text {
-  flex: 1 1 8em;
-}
-.outline-session-time {
-  flex: none;
-  font-family: var(--font-mono);
-  font-size: var(--font-action);
-  font-weight: normal;
-}
-.outline-session-expiry {
-  flex: none;
-  color: var(--state-warn);
-  font-size: var(--font-label);
-  font-weight: normal;
-}
-/* 右端の口の箱。挿す口の顔は `<Button variant="outline">` が持ち、↩ の顔は下の規則が持つ。 */
-.outline-session-action {
-  flex: none;
-  width: 26px;
-  height: 26px;
-  padding: 0;
-  border-radius: var(--radius-sm);
-}
-.outline-session-action[data-action="return"] {
-  display: grid;
-  place-items: center;
-  border: 1px solid color-mix(in srgb, var(--accent) 55%, transparent);
-  background: var(--surface-accent);
-  color: var(--accent);
-  cursor: pointer;
-}
-.outline-session-action[data-action="return"][aria-disabled="true"] {
-  opacity: 0.45;
-  cursor: default;
-}
-/* 挿す口は時刻の位置に重ね、ホバー・フォーカスの間だけ出す。
-   display・visibility で隠すと Tab で届かず :focus-within が効かないので、透明にして押せなくする。 */
-.outline-session-pin-slot {
-  position: absolute;
-  inset-block: 0;
-  right: var(--inline-control);
-  display: flex;
-  align-items: center;
-  opacity: 0;
-  pointer-events: none;
-}
-.outline-session-item:is(:hover, :focus-within) .outline-session-pin-slot {
-  opacity: 1;
-  pointer-events: auto;
-}
-.outline-session-item:has(.outline-session-pin-slot):is(:hover, :focus-within)
-  .outline-session-time {
-  opacity: 0;
-}
-.outline-session-more {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--inline-control);
-  padding: var(--inset-control);
-  border-radius: var(--radius-md);
-  color: var(--ink-quiet);
-  font-size: var(--font-action);
-  white-space: nowrap;
-}
 .outline-list-head {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-sm);
-  /* 口のボタンがあるときの頭の行の高さ（実測 30.39px）に揃える。口の無い帯でも縮まない。 */
-  min-height: 30.4px;
+  flex: none;
+  align-items: flex-start;
+  gap: var(--space-2xs);
   padding: var(--space-2xs) var(--space-xs) var(--space-sm);
 }
-/* 側の名前が1行に収まらない幅では、2つの側を縦に並べる（横に転がすと送りボタンが名前に重なる）。
-   折り返すのはタブを直に持つ並び。 */
-.outline-side-tabs :has(> [role="tab"]) {
-  flex-wrap: wrap;
+/* 題は切らずに折り返し、頭の高さが題の行数で決まる。図柄は1行目にそろえる。 */
+.outline-title {
+  --title-inset: 0.375rem 0.375rem 0.375rem 0.5rem;
+  display: flex;
+  flex: 1;
+  align-items: flex-start;
+  gap: var(--inline-control);
+  min-width: 0;
+  padding: var(--title-inset);
+  border-radius: var(--radius-md);
+  background: var(--surface-raised);
+  color: var(--ink);
+  font-size: var(--font-secondary);
+  font-weight: 600;
 }
-/* 列の幅（既定 234px）に「やり取り n｜セッション n」と口が1行で収まるよう、タブの横の余白を詰める。 */
-.outline-side-tabs [role="tab"] {
-  padding-inline: var(--inline-tight);
+.outline-title-text {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.outline-title-icon {
+  flex: none;
+  height: 1lh;
+  color: var(--ink-quiet);
 }
 .outline-toggle {
   flex: none;
   min-width: 24px;
   padding: var(--space-xs);
+}
+.outline-empty {
+  margin: 0;
+  padding: var(--stack-tight) var(--gutter-region);
 }
 /* 一覧の先頭の、それより前のやり取りを出していないことの1行。字の段・色は `Text` が持つ。左端はやり取りの行の印にそろえる。
    列の幅では2行に折れるので、文節で割って行の長さをそろえる（末尾の1字だけが次の行へ落ちないように）。 */
@@ -305,22 +147,21 @@
   padding-bottom: var(--space-xs);
   background: var(--surface-raised);
 }
-/* やり取りの行。頭の印は固定幅で切らず、依頼の1行目だけを省略する。 */
+/* やり取りの行。長い字は折り返し、頭の印は1行目にそろえる。 */
 .outline-turn {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: var(--space-sm);
   padding: var(--space-sm) var(--space-md);
   border-radius: var(--radius-md);
   color: var(--ink-quiet);
   font-size: var(--font-secondary);
-  white-space: nowrap;
 }
 .outline-turn[aria-current="true"] {
   color: var(--ink);
   font-weight: 600;
 }
-/* 依頼の1行目と、脇の話のあるやり取りだけに添える2行目（「脇 n」）。 */
+/* 依頼の題と、脇の話のあるやり取りだけがその下に添える「脇 n」。 */
 .outline-turn-body {
   display: flex;
   flex: 1;
@@ -349,14 +190,13 @@
 /* レポートの行・節の行・小節の行。レポートの行がやり取りの行の字の頭（印の幅と間のぶん）に揃い、節と小節は1段ずつ右へ字下げする。 */
 .outline-row {
   display: flex;
-  align-items: center;
+  align-items: baseline;
   gap: var(--space-sm);
   --outline-row-indent: 2.5rem;
   padding: var(--space-xs) var(--space-md) var(--space-xs) var(--outline-row-indent);
   border-radius: var(--radius-md);
   color: var(--ink-quiet);
   font-size: var(--font-secondary);
-  white-space: nowrap;
 }
 .outline-row[data-level="report"] {
   padding-left: var(--space-2xl);
@@ -381,11 +221,15 @@
   background: var(--surface-accent);
   color: var(--ink);
 }
-/* いま読んでいる見出しの左の印。ほかの行では幅0で、字の位置は揃ったまま。 */
+/* いま読んでいる見出しの左の印。ほかの行では幅0で、字の位置は揃ったまま。上下は1行目の中央に置く。 */
 .outline-row-mark {
+  --mark-height: 14px;
+  position: relative;
+  top: calc((1lh - var(--mark-height)) / 2);
   flex: none;
+  align-self: flex-start;
   width: 0;
-  height: 14px;
+  height: var(--mark-height);
   border-radius: var(--radius-sm);
   background: var(--accent);
 }
@@ -394,44 +238,123 @@
 }
 .outline-row-text {
   min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  overflow-wrap: anywhere;
 }
-/* セッション側の行が開く詳細。器は `ui/` の `Popover`、位置と幅は札を測って決める（`useSessionDetailPop`）。
-   高さはビューポートに収め、超えた分はまとめだけが転がる。 */
-.session-detail-panel {
+/* 題を押した一覧。値は見本 `docs/history/mockup/left-card-2026-12-30/scene.css` の `.pop`・`.row`・`.digest` を写したもの。
+   枠・地・影は `Popover` が持つ。探す欄を残し、下の並びだけを転がす。 */
+.session-menu {
+  --label-inset: 0.5625rem 0.625rem 0.1875rem;
+  /* 右は、題の右端の鉛筆がピンの右端とそろう幅。 */
+  --row-inset: 0.375rem 0.1875rem 0.375rem 0.625rem;
+  --digest-inset: 0.25rem 0.75rem 0.875rem 0.625rem;
+  --digest-gap: 0.4375rem;
   box-sizing: border-box;
   display: flex;
   flex-direction: column;
-  gap: var(--stack-group);
   min-block-size: 0;
-  padding: var(--stack-group) var(--gutter-page);
   overflow: hidden;
 }
-.session-detail-scroll {
-  min-block-size: 0;
-  overflow-y: auto;
-}
-.session-detail-hints {
+.session-menu-search {
   display: flex;
   flex: none;
+  align-items: center;
   gap: var(--inline-control);
+  padding: var(--stack-block) var(--gutter-region);
+  border-bottom: 1px solid var(--rule-soft);
   color: var(--ink-quiet);
-  font-size: var(--font-action);
 }
-.session-detail-pin {
-  flex: none;
+.session-menu-search:focus-within > svg {
+  color: var(--accent);
 }
-.session-detail-face {
-  width: 1.25rem;
-  height: 1.25rem;
+.session-menu-input {
+  height: 2rem;
+  color: var(--ink);
+  font-size: var(--font-body);
+}
+.session-menu-list {
+  min-block-size: 0;
+  padding: var(--stack-tight) var(--inline-control) var(--stack-block);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.session-menu-empty {
+  padding: var(--inset-control);
+}
+.session-menu-group-label {
+  display: flex;
+  align-items: center;
+  gap: var(--inline-tight);
+  padding: var(--label-inset);
+  color: var(--ink-quiet);
+  font-size: var(--font-label);
+  letter-spacing: 0.06em;
+}
+.session-menu-group-label svg {
+  width: 0.8125rem;
+  height: 0.8125rem;
+  color: var(--accent);
+}
+.session-menu-row {
+  position: relative;
+  border-radius: var(--radius-md);
+  color: var(--ink-soft);
+}
+.session-menu-row:hover {
+  background: var(--surface-raised);
+}
+/* 選んでいる行は左の帯と地で示す（色だけで伝えない）。 */
+[aria-selected="true"] > .session-menu-row {
+  background: var(--surface-accent);
+  box-shadow: inset 2px 0 0 var(--accent);
+  color: var(--ink);
+}
+.session-menu-row[data-current="true"] {
+  color: var(--ink);
+}
+.session-menu-row[data-occupied="true"] {
+  color: var(--ink-quiet);
+}
+.session-menu-row[data-occupied="true"]:hover {
+  background: none;
+}
+.session-menu-row-body {
+  min-width: 0;
+  padding: var(--row-inset);
+  cursor: pointer;
+}
+.session-menu-row-body[aria-disabled="true"],
+.session-menu-row[data-blocked="true"] .session-menu-row-body {
+  cursor: not-allowed;
+}
+.session-menu-digest {
+  display: grid;
+  gap: var(--digest-gap);
+  min-width: 0;
+  padding: var(--digest-inset);
+}
+.session-menu-digest-action {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--inline-control);
+}
+.session-menu-face {
+  width: 1.375rem;
+  height: 1.375rem;
   border-radius: 50%;
   background: var(--surface-accent);
   object-fit: cover;
 }
-/* 札の中の押下を拾う範囲の包み。並びを変えない。 */
-.outline-session-list {
-  display: contents;
+.session-menu-more {
+  display: flex;
+  align-items: center;
+  gap: var(--inline-control);
+  width: 100%;
+  padding: var(--row-inset);
+  border-radius: var(--radius-md);
+  color: var(--ink-quiet);
+  font-size: var(--font-secondary);
 }
 @media (forced-colors: active) {
   .outline-turn-group [aria-current="location"]:not(:focus-visible) {

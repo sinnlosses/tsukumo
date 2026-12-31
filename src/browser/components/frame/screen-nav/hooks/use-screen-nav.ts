@@ -24,7 +24,9 @@ import { startNewSession } from "../../../../stores/new-session-return.ts"
 import { enterScreen, useScreen, useScreenHref } from "../../../../stores/screen.tsx"
 import { useSessionOverview } from "../../../../stores/session-overview.ts"
 import { useSessionSidebar } from "../../../../stores/session-sidebar.ts"
+import { useSessionSwitcherRequest } from "../../../../stores/session-switcher-request.ts"
 import { useRestartRefused, useSession } from "../../../../stores/session.ts"
+import { nowEpochMilliseconds } from "../../../../utils/clock.ts"
 import { useCharacterPicker, type ScreenNavCharacterPicker } from "./use-character-picker.ts"
 import type { PhoneHeadSource } from "./use-phone-head.ts"
 import { useProjectName } from "./use-project-name.ts"
@@ -105,6 +107,8 @@ export type NavDrawerView = {
   readonly tabs: readonly NavDrawerTabView[]
   readonly tab: NavDrawerTab
   readonly onSelectTab: (tab: NavDrawerTab) => void
+  /** 引き出しを閉じて切り替え画面を開く。 */
+  readonly onSearchSessions: () => void
   readonly newSession: NavDrawerNewSession
 }
 
@@ -176,6 +180,7 @@ export function useScreenNav(): ScreenNavView {
   const closeDrawer = useNavDrawer((state) => state.close)
   const selectTab = useNavDrawer((state) => state.selectTab)
   const drawerToggleRef = useRef<HTMLButtonElement>(null)
+  const openSwitcher = useSessionSwitcherRequest((state) => state.openSwitcher)
   const work = useCurrentWork()
   const character = useCharacterPicker()
   const namedByRow = useSessionSidebar((state) => state.placement.kind === "beside")
@@ -253,6 +258,11 @@ export function useScreenNav(): ScreenNavView {
       })),
       tab: shownTab,
       onSelectTab: selectTab,
+      onSearchSessions: () => {
+        closeDrawer()
+        // 押したボタンは引き出しと一緒に消えるので、フォーカスの戻り先には ≡ を渡す。
+        openSwitcher(nowEpochMilliseconds(), drawerToggleRef.current ?? undefined)
+      },
       newSession: {
         disabled: restartRefused,
         title: restartRefused ? FRAME_ERROR_REASON.sessionSwitchDuringTurn : undefined,

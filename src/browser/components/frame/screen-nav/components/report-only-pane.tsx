@@ -3,7 +3,10 @@
 import type { ReactElement } from "react"
 
 import { SessionFacts } from "../../../../features/session-switcher/session-switcher-detail.tsx"
-import type { SessionReportOnlyRow } from "../../../../features/session-switcher/session-switcher-row.ts"
+import {
+  REPORT_ONLY_NOT_LISTED,
+  type SessionReportOnlyRow,
+} from "../../../../features/session-switcher/session-switcher-row.ts"
 import { dayAwareClockTime } from "../../../../utils/clock.ts"
 import { Button } from "../../../ui/button/button.tsx"
 import { Heading } from "../../../ui/heading/heading.tsx"
@@ -14,7 +17,6 @@ import type { ScreenNavSessionSwitcher } from "../hooks/use-session-switcher.ts"
 import { PaneNote, PanePart } from "./session-pane-part.tsx"
 import styles from "./session-pane.module.css"
 
-const NOT_LISTED = "会話の記録が一覧に無い"
 const REPORTS_LABEL = "最終レポート"
 const OPEN_LABEL = "レポートを開く"
 const LOADING = "読み込み中…"
@@ -36,7 +38,7 @@ export function ReportOnlyPane({ row, switcher }: ReportOnlyPaneProps): ReactEle
         facts={[row.shortId, row.timeLabel, `レポート ${String(row.reportCount)}`, ...row.taskIds]}
       />
       <Text element="p" size="secondary" tone="ink-soft" weight="inherit" className="">
-        {NOT_LISTED}
+        {REPORT_ONLY_NOT_LISTED}
       </Text>
       <PanePart label={REPORTS_LABEL}>
         <ReportList row={row} switcher={switcher} />

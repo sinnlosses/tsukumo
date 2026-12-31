@@ -2,9 +2,7 @@ import { act, cleanup, fireEvent, screen, waitFor, within } from "@testing-libra
 import { afterEach, beforeAll, describe, expect, it } from "vitest"
 
 import { useInquiryDraft } from "../../../../../../../src/browser/components/page/conversation/stores/inquiry-draft.ts"
-import { useOutlineSide } from "../../../../../../../src/browser/components/page/conversation/stores/outline-side.ts"
 import { loadMarkdown } from "../../../../../../../src/browser/features/report/markdown.tsx"
-import { useSession } from "../../../../../../../src/browser/stores/session.ts"
 import type { SessionEvent } from "../../../../../../../src/shared/session/session-event.ts"
 import type { SessionRecord } from "../../../../../../../src/shared/session/session-record.ts"
 import type { SessionState } from "../../../../../../../src/shared/session/session-state.ts"
@@ -29,12 +27,15 @@ beforeAll(async () => {
 
 afterEach(() => {
   cleanup()
-  useOutlineSide.setState({ side: "turns", shownAt: undefined })
   // 組み立て中の答えはモジュール単位で残るので、次のテストへ持ち越さない。
   useInquiryDraft.setState(useInquiryDraft.getInitialState(), true)
   // 過去のターンを選ぶと hash に乗る（`useTurnSelection`）ので、次のテストへ持ち越さない。
   window.location.hash = ""
 })
+
+function outlineNav(): HTMLElement {
+  return screen.getByRole("navigation", { name: "やり取り" })
+}
 
 /** やり取りの列のやり取りの行（古い順）。 */
 function outlineTurnRows(): readonly HTMLButtonElement[] {
@@ -43,13 +44,17 @@ function outlineTurnRows(): readonly HTMLButtonElement[] {
 
 /** やり取りの列の行（やり取りの行と見出しの行）の字。やり取りの行は印 + 1行目。 */
 function outlineRowTexts(): readonly string[] {
-  const nav = screen.getByRole("navigation", { name: "やり取り" })
-  return [...nav.querySelectorAll("button")]
-    .filter(
-      (row) =>
-        row.getAttribute("aria-label") !== "やり取りを畳む" && row.getAttribute("role") !== "tab",
-    )
-    .map((row) => row.textContent)
+  return [...outlineNav().querySelectorAll("button[data-outline-turn], button[data-level]")].map(
+    (row) => row.textContent,
+  )
+}
+
+/** 列の先頭の2つのボタン（題と、畳むか開く）の名前。 */
+function headNames(): readonly (string | null)[] {
+  return within(outlineNav())
+    .getAllByRole("button")
+    .slice(0, 2)
+    .map((button) => button.getAttribute("aria-label"))
 }
 
 describe("MainView（やり取りの列: やり取りと見出しの2段）", () => {
@@ -119,7 +124,7 @@ describe("MainView（やり取りの列: やり取りと見出しの2段）", ()
   it("↑↓ でやり取りの行と見出しの行を区別なく移り、やり取りの行（Enter で押せる button）でそのやり取りへ移る", async () => {
     chooseOutlineOpen()
     renderMainView(threeTurnsWithHeadings())
-    const nav = screen.getByRole("navigation", { name: "やり取り" })
+    const nav = outlineNav()
     const [first, second] = outlineTurnRows()
     if (first === undefined || second === undefined) {
       throw new Error("やり取りの行が見つからない")
@@ -152,58 +157,28 @@ describe("MainView（やり取りの列: やり取りと見出しの2段）", ()
     chooseOutlineOpen()
     renderMainView([requestRecord({ text: "1つ目", turnId: 0 }), detailRecord("本文")])
 
-    expect(screen.getByRole("navigation", { name: "やり取り" })).toBeTruthy()
+    expect(outlineNav()).toBeTruthy()
   })
 
-  it("畳んだ列の開き直す口を押すと、やり取りの行が出る", () => {
+  it("畳んだ列は題と開くボタンだけを残し、開くとやり取りの行が出る", () => {
     localStorage.setItem(OUTLINE_PANEL_STORAGE_KEY, JSON.stringify({ collapse: "collapsed" }))
-    renderMainView(threeTurns())
+    renderMainViewOf(apply(...["1つ目", "2つ目", "3つ目"].map((text) => requestEvent(text))))
 
     expect(outlineTurnRows()).toHaveLength(0)
-    const outline = screen.getByRole("navigation", { name: "やり取り" })
-    expect(within(outline).getAllByRole("tab")).toHaveLength(2)
-    expect(within(outline).getByLabelText("3件")).toBeTruthy()
+    expect(headNames()).toEqual(["1つ目（セッションを選ぶ）", "やり取りを開く"])
     fireEvent.click(screen.getByRole("button", { name: "やり取りを開く" }))
     expect(outlineTurnRows()).toHaveLength(3)
+    expect(headNames()).toEqual(["1つ目（セッションを選ぶ）", "やり取りを畳む"])
   })
 
-  it("畳んだ列の「セッション」を押すと、セッション側で開く", () => {
+  it("畳んだまま題を押すと、列を開かずに一覧だけが開く", () => {
     localStorage.setItem(OUTLINE_PANEL_STORAGE_KEY, JSON.stringify({ collapse: "collapsed" }))
     renderMainView(threeTurns())
 
-    pressSessionTab()
+    fireEvent.click(screen.getByRole("button", { name: /セッションを選ぶ/u }))
 
     expect(outlineTurnRows()).toHaveLength(0)
-    expect(screen.getByRole("button", { name: /ほかの作業ツリー・探す/ })).toBeTruthy()
-  })
-
-  it("セッション側で開いていても、セッションの世代が替わるとやり取り側へ戻る", () => {
-    chooseOutlineOpen()
-    renderMainView(threeTurns())
-    pressSessionTab()
-    expect(outlineTurnRows()).toHaveLength(0)
-
-    act(() => {
-      useSession.setState({ generation: useSession.getState().generation + 1 })
-    })
-
-    expect(outlineTurnRows()).toHaveLength(3)
-  })
-
-  it("帯でセッション側を開いたあと「やり取り」を押すと、切り替えだけの帯へ戻る", () => {
-    renderMainView([])
-    pressSessionTab()
-    const outline = screen.getByRole("navigation", { name: "やり取り" })
-    expect(outline.getAttribute("data-outline-collapsed")).toBe("false")
-
-    fireEvent.click(within(outline).getByRole("tab", { name: /やり取り/ }))
-
-    expect(outline.getAttribute("data-outline-collapsed")).toBe("true")
-    expect(
-      within(outline)
-        .getByRole("tab", { name: /やり取り/ })
-        .getAttribute("aria-selected"),
-    ).toBe("true")
+    expect(screen.getByRole("combobox", { name: "セッションを探す", hidden: true })).toBeTruthy()
   })
 
   describe("集計期間から外したやり取りがあるとき", () => {
@@ -214,15 +189,15 @@ describe("MainView（やり取りの列: やり取りと見出しの2段）", ()
     }
 
     function hiddenLine(): HTMLElement | null {
-      return within(screen.getByRole("navigation", { name: "やり取り" })).queryByText(HIDDEN_LINE)
+      return within(outlineNav()).queryByText(HIDDEN_LINE)
     }
 
-    it("依頼が 21 件あると、やり取り側の一覧の先頭に外した数の1行が出る", () => {
+    it("依頼が 21 件あると、一覧の先頭に外した数の1行が出る", () => {
       chooseOutlineOpen()
       renderMainViewOf(apply(...requests(21)))
 
       const line = hiddenLine()
-      expect(line?.textContent).toBe("これより前の 1 件は表示していない")
+      expect(line?.textContent).toBe("これより前の 1\u00a0件は表示していない")
       expect(line?.nextElementSibling?.querySelector("[data-outline-turn]")?.textContent).toContain(
         "架空の依頼1",
       )
@@ -236,17 +211,9 @@ describe("MainView（やり取りの列: やり取りと見出しの2段）", ()
       expect(outlineTurnRows()).toHaveLength(20)
       expect(hiddenLine()).toBeNull()
     })
-
-    it("セッション側を開いているあいだは出ない", () => {
-      chooseOutlineOpen()
-      renderMainViewOf(apply(...requests(21)))
-      pressSessionTab()
-
-      expect(hiddenLine()).toBeNull()
-    })
   })
 
-  it("hello 待ちのあいだは、帯が出ない", () => {
+  it("hello 待ちのあいだは、列が出ない", () => {
     renderMainViewBeforeHello()
 
     expect(screen.queryByRole("navigation", { name: "やり取り" })).toBeNull()
@@ -256,34 +223,13 @@ describe("MainView（やり取りの列: やり取りと見出しの2段）", ()
     ["既定の開閉", () => {}],
     ["開くを選んでいても", chooseOutlineOpen],
   ] as const)(
-    "%s、やり取りが無いあいだは、切り替えだけの帯が出る（口も行も無い）",
+    "%s、やり取りが無いあいだは「新しいセッション」と案内の1行だけが出る（畳むボタンも行も無い）",
     (_name, choose) => {
       choose()
       renderMainView([])
 
-      expect(emptyOutlineBand()).toEqual({
-        tabs: 2,
-        hasCountLabel: true,
-        buttons: 0,
-      })
+      expect(headNames()).toEqual(["新しいセッション（セッションを選ぶ）"])
+      expect(within(outlineNav()).getByText("依頼を送ると、ここに並ぶ")).toBeTruthy()
     },
   )
 })
-
-function pressSessionTab(): void {
-  const outline = screen.getByRole("navigation", { name: "やり取り" })
-  fireEvent.click(within(outline).getByRole("tab", { name: /セッション/ }))
-}
-
-function emptyOutlineBand(): {
-  readonly tabs: number
-  readonly hasCountLabel: boolean
-  readonly buttons: number
-} {
-  const nav = screen.getByRole("navigation", { name: "やり取り" })
-  return {
-    tabs: within(nav).queryAllByRole("tab").length,
-    hasCountLabel: within(nav).queryByLabelText("0件") !== null,
-    buttons: within(nav).queryAllByRole("button").length,
-  }
-}

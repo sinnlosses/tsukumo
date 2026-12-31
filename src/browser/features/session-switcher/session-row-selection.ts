@@ -25,6 +25,19 @@ export function selectedSessionRow<Row extends SessionListRow>(
   )
 }
 
+/** 探す欄で押したキーが選びを動かす向き。動かさないキーは 0。 */
+export function selectionStepOf(event: {
+  readonly key: string
+  readonly ctrlKey: boolean
+  readonly metaKey: boolean
+}): -1 | 0 | 1 {
+  const ctrl = event.ctrlKey && !event.metaKey
+  if (event.key === "ArrowDown" || (ctrl && event.key === "n")) {
+    return 1
+  }
+  return event.key === "ArrowUp" || (ctrl && event.key === "p") ? -1 : 0
+}
+
 /** 鍵の行から `step` 行先の選べる行。端を越えるか、鍵の行が無ければ無い。 */
 export function neighborSessionRow<Row extends SessionListRow>(
   rows: readonly Row[],

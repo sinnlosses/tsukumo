@@ -54,6 +54,16 @@
     min-height: 0;
     overflow-y: auto;
   }
+  .nav-drawer-search {
+    display: flex;
+    flex: none;
+    padding: 0 var(--gutter-page) var(--stack-block);
+  }
+  .nav-drawer-search-button {
+    flex: 1 1 auto;
+    height: 44px;
+    border-radius: var(--radius-lg);
+  }
   .nav-drawer-foot {
     display: flex;
     flex: none;

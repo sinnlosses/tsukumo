@@ -13,6 +13,13 @@ afterEach(() => {
   localStorage.clear()
 })
 
+const TITLE_BUTTON = {
+  title: "架空のセッションの題",
+  buttonRef: { current: null },
+  expanded: false,
+  onPress: () => undefined,
+}
+
 /** 列は左の列、本文はメインビューに置くので、本文の器を `contentRef` で結んだ兄弟として描く。 */
 function Outline(props: {
   readonly turns: ReportOutlineProps["turns"]
@@ -30,10 +37,7 @@ function Outline(props: {
       <PresentationalReportOutline
         {...model}
         contentRef={contentRef}
-        side="turns"
-        onSelectSide={() => undefined}
-        sessionCount={0}
-        sessionBody={undefined}
+        titleButton={TITLE_BUTTON}
         hiddenTurnCount={0}
       />
       <div ref={contentRef}>{props.children}</div>
@@ -78,7 +82,7 @@ describe("やり取りの列のやり取りの行", () => {
 })
 
 describe("やり取りの列のレポートの行と見出しの行", () => {
-  it("行は data-level と title を持ち、現在地の行だけが aria-current=location を持つ", () => {
+  it("行は data-level を持ち、キーの案内はレポートの行だけ、aria-current=location は現在地の行だけが持つ", () => {
     render(
       <PresentationalReportOutline
         turnRows={[
@@ -118,10 +122,7 @@ describe("やり取りの列のレポートの行と見出しの行", () => {
         onSelect={() => undefined}
         collapsed={false}
         onToggleCollapse={() => undefined}
-        side="turns"
-        onSelectSide={() => undefined}
-        sessionCount={0}
-        sessionBody={undefined}
+        titleButton={TITLE_BUTTON}
         hiddenTurnCount={0}
       />,
     )
@@ -134,9 +135,9 @@ describe("やり取りの列のレポートの行と見出しの行", () => {
         row.getAttribute("aria-current"),
       ]),
     ).toEqual([
-      ["report", "架空の題\nレポートの見出しへは { } キー", null],
-      ["section", "架空の節", null],
-      ["sub", "架空の小節", "location"],
+      ["report", "レポートの見出しへは { } キー", null],
+      ["section", null, null],
+      ["sub", null, "location"],
     ])
   })
 })

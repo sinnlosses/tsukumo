@@ -73,11 +73,14 @@ export function useSessionSwitcher(naming: {
   readonly project: string
   readonly namedByRow: boolean
 }): SessionSwitcherView {
-  const open = useSessionSwitcherRequest((state) => state.open)
+  const surface = useSessionSwitcherRequest((state) =>
+    state.surface.kind === "browser" ? state.surface : undefined,
+  )
+  const open = surface !== undefined
+  const openedAt = surface?.openedAt ?? 0
+  const opener = surface?.opener
   const openSwitcher = useSessionSwitcherRequest((state) => state.openSwitcher)
-  const openedAt = useSessionSwitcherRequest((state) => state.openedAt)
-  const opener = useSessionSwitcherRequest((state) => state.opener)
-  const chosen = useSessionSwitcherRequest((state) => state.chosen)
+  const close = useSessionSwitcherRequest((state) => state.close)
   useExternalSync(() => {
     if (!open) {
       return
@@ -89,7 +92,9 @@ export function useSessionSwitcher(naming: {
   const onOpen = (): void => {
     openSwitcher(nowEpochMilliseconds())
   }
-  const onClose = useSessionSwitcherRequest((state) => state.closeSwitcher)
+  const onClose = (): void => {
+    close("browser")
+  }
   useCloseOnScreenChange(open, onClose)
   const { rows, shortIds, currentSessionId, currentChoice, timeZone } = useSessionRows(
     open,
@@ -121,7 +126,7 @@ export function useSessionSwitcher(naming: {
       onClose,
       rows,
       openedAt,
-      chosen,
+      chosen: surface?.chosen,
       blocked: switching.blocked,
       blockedTitle: switching.blockedTitle,
       onSwitch: (sessionId) => {

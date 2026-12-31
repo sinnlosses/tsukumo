@@ -26,8 +26,6 @@ type SessionSwitcherDetailProps = {
   /** 最後のセリフの前に出すキャラクターの顔。 */
   readonly face: ReactNode
   readonly actions: SessionRowActions
-  /** 題と切り替えるボタンの間に置く操作。 */
-  readonly titleAction?: ReactNode
   readonly blocked: boolean
   readonly blockedTitle?: string
   readonly onSwitch: (sessionId: SessionId) => void
@@ -53,9 +51,14 @@ export function SessionSwitcherDetail(props: SessionSwitcherDetailProps): ReactE
             actions.rename(row.sessionId, title)
           }}
           refusalTitle={actions.renameRefusalTitle(row)}
+          place={{ kind: "pane" }}
         />
-        {props.titleAction}
-        <SwitchAction {...props} />
+        <SwitchAction
+          row={row}
+          blocked={props.blocked}
+          blockedTitle={props.blockedTitle}
+          onSwitch={props.onSwitch}
+        />
       </div>
       <SessionFacts facts={facts} />
       <DigestBody digest={digest} face={props.face} />
@@ -74,12 +77,15 @@ export function SessionFacts({ facts }: { readonly facts: readonly string[] }): 
   )
 }
 
-function SwitchAction({
+export function SwitchAction({
   row,
   blocked,
   blockedTitle,
   onSwitch,
-}: SessionSwitcherDetailProps): ReactElement {
+}: Pick<
+  SessionSwitcherDetailProps,
+  "row" | "blocked" | "blockedTitle" | "onSwitch"
+>): ReactElement {
   if (row.current) {
     return <span className={styles["session-switcher-detail-reason"]}>{CURRENT_REASON}</span>
   }
@@ -107,7 +113,7 @@ function SwitchAction({
   )
 }
 
-function DigestBody({
+export function DigestBody({
   digest,
   face,
 }: Pick<SessionSwitcherDetailProps, "digest" | "face">): ReactElement {

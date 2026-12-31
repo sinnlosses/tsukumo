@@ -12,6 +12,7 @@ import { useId, type ReactElement, type ReactNode } from "react"
 import { useCloseOnPhoneWidthChange } from "../../../../hooks/use-close-on-phone-width-change.ts"
 import { Button } from "../../../ui/button/button.tsx"
 import { Dialog } from "../../../ui/dialog/dialog.tsx"
+import { SearchIcon } from "../../../ui/icon/icon.tsx"
 import { TabList } from "../../../ui/tab-list/tab-list.tsx"
 import { Text } from "../../../ui/text/text.tsx"
 import type { NavDrawerView } from "../hooks/use-screen-nav.ts"
@@ -28,6 +29,7 @@ export type NavDrawerSlots = {
 const TOGGLE_LABEL = "やり取りとタスクを開く"
 const DRAWER_LABEL = "引き出し"
 const NEW_SESSION_LABEL = "＋ 新しいやり取り"
+const SEARCH_SESSIONS_LABEL = "すべてのセッションから探す"
 
 /** 頭の右端に置く、引き出しを開く ≡。 */
 export function NavDrawerToggle(props: { readonly drawer: NavDrawerView }): ReactElement {
@@ -99,6 +101,24 @@ function NavDrawerBody(props: NavDrawerProps): ReactElement {
         role="tabpanel"
         aria-labelledby={tabId(drawer.tab)}
       >
+        {drawer.tab === "turns" && (
+          <div className={styles["nav-drawer-search"]}>
+            <Button
+              variant="outline"
+              size="secondary"
+              pressed="none"
+              disabled={false}
+              disclosure={{ kind: "none" }}
+              className={styles["nav-drawer-search-button"]}
+              onClick={drawer.onSearchSessions}
+            >
+              <SearchIcon />
+              <Text element="span" size="secondary" tone="ink-soft" weight="normal" className="">
+                {SEARCH_SESSIONS_LABEL}
+              </Text>
+            </Button>
+          </div>
+        )}
         {slots[drawer.tab]}
       </div>
       <div className={styles["nav-drawer-foot"]}>

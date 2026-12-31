@@ -155,9 +155,10 @@
 }
 /* 左の列と中央の列は、それぞれ自分の中で配置を閉じる。
    左の列の高さは、上下の余白・やり取りの列の配置先・左上の席の分・立ち絵で分け合う。
-   配置先の下限（頭の行と面の余白 56px と、一覧の2行 72px）と席の分（席の頭までの 60px と隙間 4px）を先に取り、残りを立ち絵の上限として立ち絵の寸法（`stage-size`）へ渡す。 */
+   配置先の下限（面の枠と余白 26px・題が2行のときの頭 63px・1行のやり取り2件 75px）と席の分（席の頭までの 60px と隙間 4px）を先に取り、残りを立ち絵の上限として立ち絵の寸法（`stage-size`）へ渡す。
+   題が3行以上のときと行が折り返すときは、下限を増やさず一覧のスクロールで受ける。 */
 .layout-left {
-  --layout-outline-floor: 128px;
+  --layout-outline-floor: 164px;
   --layout-seat-room: 64px;
   --stage-portrait-room: calc(
     var(--layout-grid-height) - 2 * var(--region-padding) - var(--layout-seat-room) -

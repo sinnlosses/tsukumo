@@ -10,9 +10,10 @@ import { Search } from "lucide-react"
 import { useId, useRef, type ReactElement } from "react"
 
 import type { CharacterFaceInfo } from "../../../../domain/character-face.ts"
-import type {
-  SessionBrowserAxis,
-  SessionBrowserScope,
+import {
+  SESSION_SEARCH_PLACEHOLDER,
+  type SessionBrowserAxis,
+  type SessionBrowserScope,
 } from "../../../../features/session-switcher/session-browser-group.ts"
 import { sessionRowKey } from "../../../../features/session-switcher/session-row-selection.ts"
 import type { SessionListRow } from "../../../../features/session-switcher/session-switcher-row.ts"
@@ -42,7 +43,6 @@ type SessionSwitcherProps = {
 }
 
 const DIALOG_LABEL = "セッションを切り替える"
-const SEARCH_PLACEHOLDER = "ID・題・タスク番号・作業ツリー名で探す"
 const NEW_SESSION_LABEL = "＋ 新しいセッション"
 
 const AXIS_ITEMS = [
@@ -92,7 +92,7 @@ function SessionSwitcherBody(props: SessionSwitcherProps): ReactElement {
         <SearchField
           ref={searchRef}
           label="セッションを探す"
-          placeholder={SEARCH_PLACEHOLDER}
+          placeholder={SESSION_SEARCH_PLACEHOLDER}
           value={filter.query}
           listId={listId}
           listRole="grid"
