@@ -13,6 +13,7 @@ import {
 } from "./fold-find-procedure.ts"
 import { expect, test, VIEWPORTS } from "./room-fixture.ts"
 import { nextAnimationFrame } from "./scenario-wait.ts"
+import { LONG_TOOL_OCCURRENCE } from "./work-strip-probe.ts"
 
 export const WATCHED_REGIONS = ["main", "dispatch"] as const satisfies readonly E2eRegion[]
 
@@ -30,8 +31,10 @@ export const WATCHED_REGIONS = ["main", "dispatch"] as const satisfies readonly 
 //   `reading-position`・`reading-position-next`（依頼を2件続けて送ると1件目が残り、完了後に2件目の依頼がバーのすぐ下にある。
 //   ほかの画面へ移って戻ると読んでいた見出しが同じ位置にあり、列の行を押すとそのやり取りの依頼へ移る）・
 //   `report-caption`（閉じた畳みの中の語にページ内検索が当たる。期待値は撮らず window.find の当たりで判定する）・
-//   `turn-fold`（複数のやり取りが並ぶ画面で、畳んだカードの依頼と結論、最新でない全文の本文にページ内検索が当たる）
-// 残す理由: 流れ（4.1）。実寸（ベンダの描画・コンテナクエリ）。画像の部品は `markdown-renderer` の単体が持つ（格納先の経路はお伺いの preview の画像）
+//   `turn-fold`（複数のやり取りが並ぶ画面で、畳んだカードの依頼と結論、最新でない全文の本文にページ内検索が当たる）・
+//   `work-strip-running`（作業の行が増えるあいだ、描かれている要素は観測し直されず、札の頭の高さは書き直されない）・
+//   `question-pair`（お伺いの選択肢を選んで描き直しても、観測し直されない）
+// 残す理由: 流れ（4.1）。React Compiler の掛かった組み立てでだけ分かる観測の付け直し。実寸（ベンダの描画・コンテナクエリ）。画像の部品は `markdown-renderer` の単体が持つ（格納先の経路はお伺いの preview の画像）
 // 流れ: レポートで選んだ語を「読みにくい語」に登録して外す（結果は帯の中の1行・保存先は語と日時だけ）
 // 場面: `reply-next`（本文の語をマウスで引いて選び「読みにくい語」を押すと、帯に結果が出て保存先に語と日時の1行が入り、
 //   口が「読みにくい語から外す」に替わる。押すと保存先からその行が消える。文を選ぶと「読みにくい語」は出ない）
@@ -198,6 +201,37 @@ test.describe("report → メインビュー", () => {
     await expect(
       room.page.locator("[data-report-body]").getByText("書き出しは表形式で進めて。"),
     ).toHaveCount(0)
+  })
+
+  test("作業の行が増えても、観測は付け直されず、札の頭の高さは書き直されない", async ({ run }) => {
+    const room = await run.open({
+      scenario: "report-work-rows",
+      scene: "work-strip-running",
+      viewport: "wide",
+      domRoots: ["main"],
+    })
+
+    await room.waitForEvent("tool-started")
+    const redrawn = await watchRedraw(room.page)
+    await room.waitForEvent("tool-started", LONG_TOOL_OCCURRENCE)
+    expect(await redrawn()).toEqual({ reobserved: 0, headStyleWrites: 0 })
+  })
+
+  test("お伺いの選択肢を選んで描き直しても、観測は付け直されない", async ({ run }) => {
+    const room = await run.open({
+      scenario: "report-inquiry-redraw",
+      scene: "question-pair",
+      viewport: "wide",
+      domRoots: ["main"],
+    })
+
+    await room.waitForEvent("turn-finished")
+    const choice = room.page.getByRole("radio", { name: /道具B（架空）/ })
+    await choice.waitFor()
+    const redrawn = await watchRedraw(room.page)
+    await choice.click()
+    await expect(choice).toBeChecked()
+    expect(await redrawn()).toEqual({ reobserved: 0, headStyleWrites: 0 })
   })
 
   test("本文の語を選んで「読みにくい語」を押すと結果が帯に出て外す口に替わり、文を選ぶと「引いて聞く」だけが出て、押すと入力欄の頭に引用が入ってフォーカスが移る", async ({
@@ -368,6 +402,38 @@ test.describe("report → メインビュー", () => {
     await expect.poll(() => isRightUnderBar(room.page, 0)).toBe(true)
   })
 })
+
+/**
+ * いま描かれている要素が観測し直された回数と、メインビューの根の style が書き直された回数を数え始める。
+ * ref が付け直されると同じ要素を観測し直し、札の頭の高さの変数は消して書き直される。
+ */
+async function watchRedraw(
+  page: Page,
+): Promise<() => Promise<{ reobserved: number; headStyleWrites: number }>> {
+  const counter = await page.evaluateHandle(() => {
+    const counts = { reobserved: 0, headStyleWrites: 0 }
+    const drawn = new WeakSet(document.querySelectorAll("*"))
+    for (const { prototype } of [ResizeObserver, IntersectionObserver]) {
+      const observe: (this: unknown, target: Element) => void = prototype.observe
+      prototype.observe = function (this: unknown, target: Element): void {
+        counts.reobserved += drawn.has(target) ? 1 : 0
+        observe.call(this, target)
+      }
+    }
+    const root = document.querySelector("[data-main-view]")
+    if (root === null) {
+      throw new Error("メインビューが無い")
+    }
+    new MutationObserver((records) => {
+      counts.headStyleWrites += records.length
+    }).observe(root, { attributeFilter: ["style"] })
+    return counts
+  })
+  return async () => {
+    await nextAnimationFrame(page)
+    return counter.jsonValue()
+  }
+}
 
 /** やり取りの依頼の上端が、進み具合のプログレスバーのすぐ下にあるか。 */
 function isRightUnderBar(page: Page, turnId: number): Promise<boolean> {

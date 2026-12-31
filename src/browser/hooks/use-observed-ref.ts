@@ -1,6 +1,8 @@
 // 要素に ResizeObserver・IntersectionObserver を付ける ref コールバックを返すフック。
 // 要素が付くとき（commit 時、描画の前）に観測を始め、外れるときに切る。
-// 渡したコールバックの identity が変わると付け直す（identity の安定は React Compiler に任せる）。
+// 渡したコールバックの identity が変わると付け直す。
+// ここのフックはフックも JSX も呼ばないので React Compiler（infer）の対象にならない。
+// 本体の `"use memo"` を外すと、描き直しのたびに付け直す。
 
 import type { RefCallback } from "react"
 
@@ -12,6 +14,7 @@ export function useResizeObservedRef<Element extends HTMLElement>(
   onResize: (element: Element) => void,
   onDetach: (element: Element) => void,
 ): RefCallback<Element> {
+  "use memo"
   return (element: Element) => {
     const observer = new ResizeObserver(() => {
       onResize(element)
@@ -35,6 +38,7 @@ export function useIntersectionObservedRef<Element extends HTMLElement>(options:
   readonly init: (element: Element) => IntersectionObserverInit
   readonly onDetach: (element: Element) => void
 }): RefCallback<Element> {
+  "use memo"
   const { enabled, onIntersect, init, onDetach } = options
   return (element: Element) => {
     if (!enabled) {
