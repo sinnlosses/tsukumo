@@ -34,12 +34,18 @@ describe("appearanceAdjustTokenWrites", () => {
     expect(writes).toEqual([
       { name: "--character-background-veil-user", value: undefined },
       { name: "--panel-blur-user", value: "12px" },
+      { name: "--panel-filter-user", value: undefined },
       { name: "--panel-fill-user", value: "45%" },
     ])
   })
 
-  it("動かした値を差す", () => {
+  it("動かした値を差し、ぼかしが 0 なら面の filter を外す値も差す", () => {
     const writes = appearanceAdjustTokenWrites({ veil: 0.9, blur: 0, fill: 20 })
-    expect(writes.map((write) => write.value)).toEqual(["0.9", "0px", "20%"])
+    expect(writes).toEqual([
+      { name: "--character-background-veil-user", value: "0.9" },
+      { name: "--panel-blur-user", value: "0px" },
+      { name: "--panel-filter-user", value: "none" },
+      { name: "--panel-fill-user", value: "20%" },
+    ])
   })
 })

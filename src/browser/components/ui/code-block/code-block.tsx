@@ -4,6 +4,7 @@
 // 行の説明（`lineLabels`）は、Astryx に行ごとの差し込み口が無いので、描いたあとの行（`data-line`）に属性で書く。
 
 import { CodeBlock as AstryxCodeBlock } from "@astryxdesign/core/CodeBlock"
+import clsx from "clsx"
 import { useRef, type ClipboardEvent, type ReactElement, type ReactNode } from "react"
 
 import { useBeforePaintSync } from "../../../hooks/use-before-paint-sync.ts"
@@ -48,6 +49,7 @@ export function CodeBlock(props: CodeBlockProps): ReactElement {
   useLineLabels(ref, props.lineLabels)
   const isCompact = props.isCompact ?? false
   const lineActions = props.lineActions ?? []
+  const hasLineActions = lineActions.length > 0
 
   return (
     <>
@@ -67,7 +69,7 @@ export function CodeBlock(props: CodeBlockProps): ReactElement {
         hasLineNumbers={!isCompact && (props.hasLineNumbers ?? true)}
         hasLanguageLabel={!isCompact}
         hasCopyButton={props.hasCopyButton ?? true}
-        className={styles["code-block"]}
+        className={clsx(styles["code-block"], hasLineActions && styles["has-line-action"])}
         // Astryx の onCopy はコピーのボタンを押したあとの口で、選択を写す DOM の copy は届かない。
         onCopyCapture={
           props.isDiff === true
@@ -77,7 +79,7 @@ export function CodeBlock(props: CodeBlockProps): ReactElement {
             : undefined
         }
       />
-      {lineActions.length > 0 && (
+      {hasLineActions && (
         <CodeLineActions
           key={`${String(props.startLineNumber ?? 1)}\n${props.code}`}
           block={ref}

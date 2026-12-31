@@ -26,6 +26,7 @@ import type { FavorOption } from "../domain/favor-option-list.ts"
 import type { ReportProofView } from "../domain/report-proof.ts"
 import {
   checksClassName,
+  inlineHostClassName,
   InlineMarkdown,
   NoteLabel,
   noteLeafClassNames,
@@ -51,6 +52,8 @@ export function HeadRegion(props: {
   readonly head: MainViewSurfaceHead
   /** 検証の行と節の結びつき。無ければ帯は出ない。 */
   readonly proof?: ReportProofView
+  /** 欄の入れ物そのものに付ける class。 */
+  readonly className?: string
 }): ReactElement {
   const { lead, keyFigures, keyFigureConditions, checks, status } = props.head
   const { proof } = props
@@ -64,7 +67,7 @@ export function HeadRegion(props: {
     return <></>
   }
   return (
-    <RegionBox region={{ kind: "head" }}>
+    <RegionBox region={{ kind: "head" }} className={props.className}>
       {lead.kind !== "none" && (
         <div
           className={
@@ -310,7 +313,7 @@ function KeyFigureConditionsLine(props: {
                 ・
               </Text>
             )}
-            <span className={conditionStyles["item"]}>
+            <span className={clsx(conditionStyles["item"], inlineHostClassName)}>
               <InlineMarkdown text={item} />
             </span>
           </Fragment>

@@ -19,6 +19,7 @@ export const VEIL_PERCENT_RANGE = {
 
 const VEIL_TOKEN_NAME = "--character-background-veil-user"
 const BLUR_TOKEN_NAME = "--panel-blur-user"
+const FILTER_TOKEN_NAME = "--panel-filter-user"
 const FILL_TOKEN_NAME = "--panel-fill-user"
 
 /** 既定から動かしてある調整の数（0〜3）。 */
@@ -30,11 +31,15 @@ export function countAppearanceAdjust(value: AppearanceAdjust): number {
   ].filter(Boolean).length
 }
 
-/** 3つの調整を `:root` のトークンへ差す内容。動かしていない背景の暗さはトークンを外す。 */
+/**
+ * 3つの調整を `:root` のトークンへ差す内容。動かしていない背景の暗さはトークンを外す。
+ * ぼかしが 0 のときは `backdrop-filter` ごと外す（0px のぼかしでも面ごと合成層になって描画の負荷が掛かるため）。
+ */
 export function appearanceAdjustTokenWrites(value: AppearanceAdjust): readonly RootTokenWrite[] {
   return [
     { name: VEIL_TOKEN_NAME, value: value.veil === undefined ? undefined : String(value.veil) },
     { name: BLUR_TOKEN_NAME, value: `${value.blur}px` },
+    { name: FILTER_TOKEN_NAME, value: value.blur === 0 ? "none" : undefined },
     { name: FILL_TOKEN_NAME, value: `${value.fill}%` },
   ]
 }

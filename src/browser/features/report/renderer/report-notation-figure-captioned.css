@@ -123,7 +123,7 @@
   /* 左右に並ぶ幅では、題を画像の列の下に置き、説明の頭を画像の上端にそろえる。
    題は説明の並びの外の兄弟なので、包みを同じ2列の格子にして説明の並びの箱を外す。 */
   @container report-body (min-width: calc(40em + 0.75rem)) {
-    & .report-captioned:has(> .report-image-notes):not(.report-block-row-cell .report-captioned) {
+    & .report-captioned.report-captioned-notes:not(.report-block-row-cell .report-captioned) {
       display: grid;
       grid-template-columns: minmax(0, 3fr) minmax(12rem, 2fr);
       column-gap: var(--inline-group);

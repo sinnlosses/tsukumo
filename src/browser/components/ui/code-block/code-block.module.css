@@ -59,7 +59,7 @@
 
 /* コードの字と行の操作を同じ枠に重ねる。片方だけを置くと、もう片方が自動の配置で次の段に落ち、行の高さが倍になる。
    `:where` で弱め、説明のある行を2段目に送る上の規則を勝たせる。 */
-.code-block :where([data-line]:has(> .line-action)) > * {
+.has-line-action :where([data-line]) > * {
   grid-area: 1 / 2;
 }
 

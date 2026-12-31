@@ -117,3 +117,63 @@ describe("本文の末尾の出典の一覧", () => {
     expect(container.querySelector('section[aria-label="出典"]')).toBeNull()
   })
 })
+
+describe("文の塊のタグの外に置く出典の番号", () => {
+  it("計測条件・指摘の題・絞り込みの列の名前のどれも、重なりの順を閉じる入れ物を祖先に持つ", () => {
+    const body = regionsOfInput({
+      components: [
+        {
+          id: "root",
+          component: "Report",
+          conclusion: ["架空の結論。"],
+          keyFigures: ["1", "2", "3"].map((value) => ({ value, label: `架空の値${value}` })),
+          keyFigureConditions: { runs: 5, subject: "架空の対象{{cite: a}}", method: "架空の道具" },
+          children: ["s1"],
+          sources: SOURCES,
+        },
+        { id: "s1", component: "Section", heading: "架空の節", children: ["rv", "t1"] },
+        {
+          id: "rv",
+          component: "ReviewFindings",
+          title: "架空のレビュー",
+          items: [
+            {
+              severity: "major",
+              title: "架空の指摘{{cite: a}}",
+              location: "架空/a.ts:1",
+              detail: "",
+              reproduction: "",
+              state: "open",
+            },
+          ],
+          dismissed: [],
+        },
+        {
+          id: "t1",
+          component: "Table",
+          title: "架空の表",
+          columns: ["名前", "種別{{cite: a}}"],
+          filterable: true,
+          filterColumn: 1,
+          rows: [
+            ["架空の一", "甲"],
+            ["架空の二", "乙"],
+          ],
+        },
+      ],
+    })
+    const { container } = render(
+      <Report reveal={false} turnId={7} {...NO_CLASS_NAMES} body={body} />,
+    )
+    const hosts = [...container.querySelectorAll(".report-mark-cite")].map(
+      (cite) => cite.closest("p, li, td, th, dt, dd, blockquote, .report-inline-host")?.textContent,
+    )
+
+    expect(hosts).toEqual([
+      expect.stringContaining("架空の対象"),
+      expect.stringContaining("架空の指摘"),
+      expect.stringContaining("種別"),
+      expect.stringContaining("種別"),
+    ])
+  })
+})

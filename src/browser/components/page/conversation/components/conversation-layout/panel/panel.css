@@ -1,6 +1,7 @@
 /* 背景の透ける面（上部の帯・やり取りの列・サイドバー・進行の帯・段の札・入力欄の本体）の値と、器の側の面の規則。
    値は Astryx のテーマにも `theme.css` にも足さない。帯は grid の外にあるので、定義は帯と grid の共通の祖先（body）に置く。
    濃さ・ぼかしは、使う人が歯車で動かした値（`--panel-fill-user`・`--panel-blur-user`。`:root` に差さる）があればそれ、無ければここの既定。
+   ぼかしが 0 のときだけ `--panel-filter-user` に `none` が差さり、面の `backdrop-filter` ごと外れる。
    body の `--panel-fill`・`--panel-blur` を直接書き換えない（`:root` の値は body の宣言に負けるので、利用者の値の入口は別名にしてある）。
    このファイルの器の面の規則は `@media (min-width: 761px)` の中だけに書く（760px 以下の器の面は `narrow.css` が持つ）。
    裏が器の背景だけの面（広い画面の帯・やり取りの列・入力欄の本体と、1101px 以上のサイドバー）は、`:root` に `data-panel-backdrop` が立つあいだ `backdrop-filter` を外し、
@@ -43,7 +44,7 @@
     transparent
   );
   --panel-glass-strip: color-mix(in srgb, var(--ground) calc(var(--panel-fill) + 10%), transparent);
-  --panel-filter: blur(var(--panel-blur)) saturate(1.15);
+  --panel-filter: var(--panel-filter-user, blur(var(--panel-blur)) saturate(1.15));
   --panel-paper-lift: 0 16px 36px color-mix(in srgb, black 30%, transparent);
   --panel-lift:
     inset 0 1px 0 color-mix(in srgb, var(--ink) 7%, transparent),
@@ -55,13 +56,6 @@
   syntax: "<color>";
   inherits: false;
   initial-value: transparent;
-}
-
-/* ぼかしの値が 0 のときは `backdrop-filter` ごと外す（0px のぼかしでも面ごと合成層になって描画の負荷が掛かるため）。 */
-@container style(--panel-blur: 0px) {
-  :global(body:has([data-screen="conversation"]) *) {
-    --panel-filter: none;
-  }
 }
 
 @media (min-width: 761px) {

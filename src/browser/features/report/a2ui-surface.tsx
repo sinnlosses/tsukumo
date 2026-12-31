@@ -11,6 +11,7 @@ import {
   type ReactComponentImplementation,
 } from "@a2ui/react/v0_9"
 import { Catalog, MessageProcessor } from "@a2ui/web_core/v0_9"
+import clsx from "clsx"
 import { type ReactElement, use, useId, useState } from "react"
 
 import type { A2uiReportComponent } from "../../../shared/report/a2ui-report-catalog.ts"
@@ -181,6 +182,8 @@ function ReportRoot(): ReactElement {
           slots.map((slot) => slot.componentId),
           report.openedTaskId,
         )
+  const isSlide = (slot?: (typeof slots)[number]): boolean =>
+    slot !== undefined && report.parts.get(slot.componentId)?.component === "Slide"
   return (
     <CitationScope table={citations}>
       <TermNoteScope table={termNotes}>
@@ -190,7 +193,15 @@ function ReportRoot(): ReactElement {
           revealClassName={report.revealClassName}
           blockClassName={report.blockClassName}
         >
-          <HeadRegion head={view.head} proof={proof} />
+          <HeadRegion
+            head={view.head}
+            proof={proof}
+            className={
+              view.figure.kind !== "leaves" && isSlide(slots[0])
+                ? notationStyles["report-head-before-slide"]
+                : undefined
+            }
+          />
           {view.figure.kind === "leaves" && (
             <RegionBox region={{ kind: "section", id: view.figure.regionId }}>
               <LeafRegionContent region={view.figure} />
@@ -206,8 +217,11 @@ function ReportRoot(): ReactElement {
                   : { kind: "section", id: slot.regionId }
               }
               className={
-                report.parts.get(slot.componentId)?.component === "Slide"
-                  ? notationStyles["report-slide"]
+                isSlide(slot)
+                  ? clsx(
+                      notationStyles["report-slide"],
+                      slot.componentId === openedSlide && notationStyles["report-slide-pointed"],
+                    )
                   : undefined
               }
             >

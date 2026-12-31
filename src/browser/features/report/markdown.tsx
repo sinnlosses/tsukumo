@@ -47,6 +47,12 @@ const markdownRenderer = deferredModule(() => import("./renderer/markdown-render
 /** レポート本文と質問の preview の入れ物の class 名。外の部品が自分の要素に重ねて付ける。 */
 export const detailBlockClassName = notationStyles["detail-block"]
 
+/**
+ * 文の塊のタグ（`p`・`li`・表のセルなど）の外に {@link InlineMarkdown} を置く部品が、その入れ物に付ける class 名。
+ * 付けないと、狭い幅で開いた用語の注・出典の札が、転がっても上に残る札の頭より上に描かれる。
+ */
+export const inlineHostClassName = notationStyles["report-inline-host"]
+
 /** 塊を横に並べる・枠で包む容れ物の class 名。外の部品が自分の要素に付ける。 */
 export const arrangedBlockClassNames = {
   row: notationStyles["report-block-row"],
@@ -60,6 +66,7 @@ export const leafFrameClassNames = {
   captioned: notationStyles["report-captioned"],
   captionedFit: notationStyles["report-captioned-fit"],
   captionedTable: notationStyles["report-captioned-table"],
+  captionedNotes: notationStyles["report-captioned-notes"],
   caption: notationStyles["report-caption"],
   captionNumber: notationStyles["report-caption-number"],
   captionText: notationStyles["report-caption-text"],

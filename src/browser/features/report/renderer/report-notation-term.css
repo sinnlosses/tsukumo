@@ -134,24 +134,30 @@
     }
     /* 帯は語と同じ行の下側に重なるので、語とリンクを帯より上に描いて押せるまま残す。
        重なりの順は文の塊の中に閉じ、転がっても上に残る札の頭より下に描く。
-       行内の要素に閉じると中の語が帯の下に残るので、付けない。 */
+       行内の要素に閉じると中の語が帯の下に残るので、挙げるのは文の塊だけにする。 */
+    & .report-term-note > button {
+      position: relative;
+      z-index: 2;
+    }
     &
       :is(
         p,
         li,
         td,
+        th,
+        dt,
+        dd,
         blockquote,
+        cite,
         .report-note,
         .report-note-favor,
+        .report-note-banner,
         .report-checks,
-        :has(
-          > .report-term-note,
-          > :is(strong, em, del, b, small, sup, a, span:not([class])) .report-term-note
-        ):not(strong, em, del, b, small, sup, a, span:not([class]))
+        .report-table-status-legend-item,
+        .report-inline-host
       ):has(.report-term-note) {
       isolation: isolate;
 
-      & .report-term-note > button,
       & a[href] {
         position: relative;
         z-index: 2;

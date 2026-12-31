@@ -54,6 +54,8 @@ export function FoldedLeafFrame(
     readonly swap: false | SwapSettings
     /** `swap` の見せ方の組と同じ行の左に並べる子。 */
     readonly swapLead?: ReactNode
+    /** 本体が注記つきの画像か。広い幅で題を画像の列の下に置く。 */
+    readonly annotated?: boolean
   },
 ): ReactElement {
   const { captionNumber, gutterNotes } = props.value
@@ -69,6 +71,7 @@ export function FoldedLeafFrame(
     leafFrameClassNames.captioned,
     props.fit && leafFrameClassNames.captionedFit,
     captionNumber.kind === "table" && leafFrameClassNames.captionedTable,
+    props.annotated === true && leafFrameClassNames.captionedNotes,
     props.swap !== false && figureClassName("compare-swap"),
   )
   const captioned = (

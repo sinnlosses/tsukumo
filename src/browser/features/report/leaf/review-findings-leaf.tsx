@@ -3,6 +3,7 @@
 // 件数は頭だけが言い、重さと見送りの語は群の見出しだけが言う（カードと行には重ねない）。
 // 指摘のカードの中の並びと狭い幅の折り返しは review-findings-leaf.css が決める。
 
+import clsx from "clsx"
 import type { ReactElement } from "react"
 
 import type { A2uiReportComponent } from "../../../../shared/report/a2ui-report-catalog.ts"
@@ -14,7 +15,7 @@ import { ShareBar } from "../../../components/ui/share-bar/share-bar.tsx"
 import { Surface } from "../../../components/ui/surface/surface.tsx"
 import { Text } from "../../../components/ui/text/text.tsx"
 import type { LeafValue } from "../../../domain/report/report-leaf-value.ts"
-import { InlineCodeText, InlineMarkdown } from "../markdown.tsx"
+import { InlineCodeText, inlineHostClassName, InlineMarkdown } from "../markdown.tsx"
 import { CodeSpan } from "../renderer/report-code.tsx"
 import styles from "./leaf.module.css"
 import { FoldedLeafFrame } from "./report-leaf-frame.tsx"
@@ -162,7 +163,7 @@ function FindingCard(props: { readonly finding: Finding }): ReactElement {
           <Divider tone={severity.tone} orientation="vertical" className="" />
           <div className={styles["review-findings-body"]}>
             <div className={styles["review-findings-title-row"]}>
-              <span className={styles["review-findings-title"]}>
+              <span className={clsx(styles["review-findings-title"], inlineHostClassName)}>
                 <Text element="span" size="inherit" tone="ink" weight="bold" className="">
                   <InlineMarkdown text={finding.title} />
                 </Text>

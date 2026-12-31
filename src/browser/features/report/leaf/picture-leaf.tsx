@@ -36,6 +36,7 @@ export function PictureLeaf(props: {
       fit={!annotated}
       fold={part.fold}
       swap={false}
+      annotated={annotated}
     >
       {annotated ? (
         <div className={figureClassName("image-notes")}>

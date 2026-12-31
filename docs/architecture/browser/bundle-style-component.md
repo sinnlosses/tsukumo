@@ -122,6 +122,23 @@ class 名は用語集の語（`balloon` / `portrait` / `work-strip` など）を
 例: 縦に並ぶ規則を横の並びで上書きしたとき、`li + li` の `margin-top`・`box-sizing`・`align-items` の3宣言のうち
 `margin-top` だけを戻し、残り2つはレビューで2回に分けて見つかった。
 
+**描画側が知っている状態は `:has()` で調べず、描く部品が印の class を付ける。** `:has()` の書き方によっては、要素が1つ増えるだけでブラウザが画面のほぼ全体の見た目を計算し直す。
+次の形は書かない。
+
+- どの要素にも当たる `:has()`: 裸の `:has(> .note)`（`:is()` の中も同じ）・`body:has(…) *`
+- 当てる先をタグでも class でも名指さない形: `.a:has(> .b) > *`・`[data-region]:has(+ .b)`・`[class*="a"]:has(…)`
+
+1つでは広がらず、2つの形がそろって初めて広がる組もあるので、1つ足して軽いままでも安全とは言えない。
+置き換えは次の順に選ぶ。
+
+1. 条件を外しても結果が変わらないなら `:has()` を消す
+2. 部品が答えを知っているなら、その部品が class を付ける（`CodeBlock` の `has-line-action`、スライドの `report-slide-pointed`）。DOM を後から走査して付けない
+3. 値の違いだけなら、値を差す側が打ち消しの値も差す（ぼかし 0 の `--panel-filter-user`）
+4. どれも当たらず `:has()` を残すなら、当てる先をタグか class で並べて名指す（用語の注と出典の番号の `:is(p, li, …):has(…)`）
+
+作業の行の追加で計算し直す要素の数は、E2E の `test/e2e/style-recalculation.test.ts` が実ブラウザで数える。
+この場面はレポートを持たないので、レポートの CSS に `:has()` を足したときは、過去のレポートが並ぶ会話で `UpdateLayoutTree` の `elementCount` を測る。
+
 **テストの中では class 名が CSS に書いた綴りのまま届く**（`vitest.config.ts` の
 `css.modules.classNameStrategy: "non-scoped"`）。Vite の既定の CSS Modules の変換はブラウザに出す
 実際の名前と同じハッシュ付きの名前を生成するので、これが無いと部品テストが綴りで引けない。

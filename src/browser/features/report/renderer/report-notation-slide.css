@@ -45,12 +45,12 @@
 .detail-block [data-report-region="head"] + .report-slide {
   margin-top: var(--space-lg);
 }
-.detail-block [data-report-region="head"]:has(+ .report-slide) > :last-child {
+.detail-block [data-report-region="head"].report-head-before-slide > :last-child {
   margin-bottom: 0;
 }
 
-/* 指されたタスクのスライド。札が枠の右上に載る。 */
-.detail-block .report-slide:has(> .report-slide-opened) {
+/* 指されたタスクのスライド。枠の最後の子の札が右上に載る。 */
+.detail-block .report-slide.report-slide-pointed {
   position: relative;
   /* 元の枠線に重ねて引く（寸法を変えない）。 */
   outline: var(--report-slide-rule) solid var(--accent);
@@ -58,7 +58,7 @@
   /* 送った先で、枠の上に出る札の半分が切れない。 */
   scroll-margin-block-start: var(--stack-group);
 
-  & > :has(+ .report-slide-opened) {
+  & > :nth-last-child(2) {
     margin-bottom: 0;
   }
 }

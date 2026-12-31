@@ -35,10 +35,9 @@ const PRINT_RULES = [
     [
       "[data-figure-shrunk]::before",
       "[data-figure-shrunk]::after",
-      '[class*="report-image-zoom"]:has(img[data-figure-shrunk])::before',
-      '[class*="report-image-zoom"]:has(img[data-figure-shrunk])::after',
-      '[data-zoom-badge] [class*="report-image-zoom"]::before',
-      '[data-zoom-badge] [class*="report-image-zoom"]::after',
+      '[class*="report-image-zoom"]::before',
+      // 「重ねる」の前の画像の `::after` は札でなく前後の境の縦線なので残す。
+      '[class*="report-image-zoom"]:not([data-view="overlay"] [data-side="before"] *)::after',
     ],
     "content: none !important; display: none !important;",
   ],
@@ -46,11 +45,10 @@ const PRINT_RULES = [
   [
     [
       "[data-figure-shrunk]",
-      '[class*="report-image-zoom"]:has(img[data-figure-shrunk])',
-      '[data-zoom-badge] [class*="report-image-zoom"]',
-      '[class*="shots-thumb"]:has(> [role="img"])',
+      '[class*="report-image-zoom"]',
+      '[class*="shots-thumb"]',
       // 横に並べたセルの注記の余白は、題の行との間隔なので残す。
-      '[class*="report-image-notes"]:has(img[data-figure-shrunk]) > [class*="report-image-note-list"]:not([class*="report-block-row-cell"] *)',
+      '[class*="report-image-notes"] > [class*="report-image-note-list"]:not([class*="report-block-row-cell"] *)',
     ],
     "padding-block-start: 0 !important;",
   ],

@@ -162,6 +162,35 @@ describe("Slide のレポート", () => {
     ).toBeDefined()
     expect(screen.getByRole("figure", { name: /^表3\s*架空の2枚目の表$/ })).toBeDefined()
   })
+
+  it.each([
+    ["スライドが続く頭は、下のあきを詰める印を持つ", {}, true],
+    ["間に図の欄が入る頭は、印を持たない", { figure: "t2" }, false],
+    ["節が続く頭は、印を持たない", { children: ["p1", "sl2"] }, false],
+  ] as const)("%s", (_, root, marked) => {
+    const head = renderParts(slideParts(root, { first: { details: [] } })).querySelector(
+      '[data-report-region="head"]',
+    )
+
+    expect(head?.classList.contains("report-head-before-slide")).toBe(marked)
+  })
+
+  it("指されたタスクのスライドだけが指された印を持ち、札は枠の最後の子", () => {
+    const { container } = render(
+      <Report
+        reveal={false}
+        turnId={1}
+        {...NO_CLASS_NAMES}
+        body={regionsOfParts(slideParts({}, { second: { heading: "DEMO-2 架空の2枚目" } }))}
+        openedTaskId="DEMO-2"
+      />,
+    )
+    const [first, second] = sectionRegions(container)
+
+    expect(first?.classList.contains("report-slide-pointed")).toBe(false)
+    expect(second?.classList.contains("report-slide-pointed")).toBe(true)
+    expect(second?.lastElementChild?.textContent).toBe("開いたタスク")
+  })
 })
 
 describe("Slide の「詳しく」の中の畳み", () => {

@@ -2,6 +2,7 @@
 // 操作の状態は面のデータモデルの `/view/<部品のID>/<キー>` に置き、イベントにも記録にも載せない。
 
 import type { SurfaceModel } from "@a2ui/web_core/v0_9"
+import clsx from "clsx"
 import { type ReactElement, type ReactNode, useSyncExternalStore } from "react"
 
 import type { A2uiReportPart } from "../../../../shared/report/a2ui-report-outline.ts"
@@ -16,7 +17,7 @@ import {
   visibleRowOrder,
 } from "../domain/a2ui-table-view.ts"
 import { partViewPath } from "../domain/table-view.ts"
-import { InlineMarkdown } from "../markdown.tsx"
+import { inlineHostClassName, InlineMarkdown } from "../markdown.tsx"
 import { reportExportMark } from "../report-export-copy.ts"
 import styles from "./leaf.module.css"
 import { TableFigure } from "./table-leaf.tsx"
@@ -49,7 +50,7 @@ export function InteractiveTable(props: InteractiveTableProps): ReactElement {
       <div
         role="group"
         aria-label="絞り込み"
-        className={styles["interactive-view-group"]}
+        className={clsx(styles["interactive-view-group"], inlineHostClassName)}
         {...reportExportMark.drop}
       >
         {filterColumnName !== undefined && (

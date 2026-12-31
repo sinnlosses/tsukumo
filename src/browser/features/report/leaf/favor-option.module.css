@@ -52,8 +52,8 @@
   gap: var(--stack-tight);
 }
 
-/* 足の矢印（svg）があると `Button` が中身の包みを箱から外し（`button.module.css`）、札の中身が中央に寄るので、包みを戻して札いっぱいに広げる。 */
-.choice-button > span > span:has(svg) {
+/* `Button` は svg を含む中身の包みを箱から外す（`button.module.css`）。足の矢印で札の中身が中央に寄るので、包みを戻して札いっぱいに広げる。 */
+.choice-button > span > span {
   display: inline-flex;
 
   & > span {
