@@ -1,6 +1,5 @@
 /* サイドバーの頭。下の罫線を画面のナビの帯の罫線とそろえる。1行に収まらない狭い幅では、右のボタンの組を次の行へ送る。 */
 .sidebar-head {
-  --session-sidebar-mark-radius: 5px;
   display: flex;
   flex: none;
   flex-wrap: wrap;
@@ -13,16 +12,8 @@
 }
 .sidebar-mark {
   flex: none;
-  display: inline-grid;
-  place-items: center;
-  width: 18px;
-  height: 18px;
-  border-radius: var(--session-sidebar-mark-radius);
-  background: var(--accent);
-  color: var(--ground);
-  font-size: var(--font-label);
-  font-weight: 700;
-  line-height: 1;
+  width: 22px;
+  height: 22px;
 }
 .sidebar-name {
   flex: 1 1 auto;

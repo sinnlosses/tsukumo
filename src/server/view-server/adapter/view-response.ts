@@ -16,6 +16,7 @@ import {
   type FoldedGearPreferences,
 } from "../../../shared/session/gear-preference.ts"
 import { readReportArchiveImageRoute } from "../../../shared/session/report-archive.ts"
+import { BRAND_MARK_URL } from "../../../shared/view-server/brand-mark.ts"
 import { vendorAssetPath } from "../../../shared/view-server/vendor-asset.ts"
 import type { UiBundle } from "./build/bundle.ts"
 import { UI_TARGET } from "./build/ui-target.ts"
@@ -298,6 +299,7 @@ function buildLayoutPage(
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <title>tsukumo</title>
+<link rel="icon" type="image/svg+xml" href="${BRAND_MARK_URL}">
 ${styleSheetLinks}
 </head>
 <body>

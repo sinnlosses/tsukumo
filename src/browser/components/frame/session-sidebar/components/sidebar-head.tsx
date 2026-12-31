@@ -4,6 +4,7 @@ import clsx from "clsx"
 import type { ReactElement } from "react"
 
 import type { SessionOverview } from "../../../../../shared/session/session-overview.ts"
+import { BRAND_MARK_URL } from "../../../../../shared/view-server/brand-mark.ts"
 import { ROOM_STATUS_MARKS } from "../../../../domain/room-status-mark.ts"
 import { hasDrawer } from "../../../../domain/session-sidebar-placement.ts"
 import { shownSlotOf, useSessionOverview } from "../../../../stores/session-overview.ts"
@@ -29,9 +30,7 @@ export function SidebarHead(props: {
   return (
     <div className={styles["sidebar-head"]}>
       <span className={styles["sidebar-name"]}>
-        <span className={styles["sidebar-mark"]} aria-hidden="true">
-          t
-        </span>
+        <img className={styles["sidebar-mark"]} src={BRAND_MARK_URL} alt="" />
         tsukumo
       </span>
       <span className={styles["head-actions"]}>

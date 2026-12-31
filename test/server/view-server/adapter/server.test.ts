@@ -6,6 +6,7 @@ import {
   foldGearPreferences,
   type FoldedGearPreferences,
 } from "../../../../src/shared/session/gear-preference.ts"
+import { BRAND_MARK_URL } from "../../../../src/shared/view-server/brand-mark.ts"
 import { createRpcRouter } from "../../../../src/wiring/router.ts"
 import {
   closeRunningView,
@@ -47,6 +48,7 @@ function pageHtml(links: readonly string[], script: string): string {
     '<meta charset="utf-8">',
     '<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">',
     "<title>tsukumo</title>",
+    `<link rel="icon" type="image/svg+xml" href="${BRAND_MARK_URL}">`,
     ...links,
     "</head>",
     "<body>",
