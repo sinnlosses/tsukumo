@@ -83,9 +83,9 @@ describe("useComposer のプレースホルダ", () => {
     )
   })
 
-  it("仕事のターンの進行中だけ、作業を止めずに届くと案内する", () => {
+  it("仕事のターンの進行中は、キャラクターの名前を使わない文言にする", () => {
     const working = renderUseComposer({ turn: RUNNING })
-    expect(working.result.current.input.placeholder).toBe("メッセージを書く（作業は止めずに届く）")
+    expect(working.result.current.input.placeholder).toBe("メッセージを書く")
 
     const chatting = renderUseComposer({ turn: RUNNING, chatMode: true })
     expect(chatting.result.current.input.placeholder).toBe("話しかける")
@@ -95,7 +95,7 @@ describe("useComposer のプレースホルダ", () => {
       turn: RUNNING,
       pending: [questionPending([question()])],
     })
-    expect(answering.result.current.input.placeholder).not.toContain("作業は止めずに届く")
+    expect(answering.result.current.input.placeholder).toBe("選択肢以外の答えを書く…")
   })
 })
 
