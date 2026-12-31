@@ -4,9 +4,9 @@
 import { create } from "zustand"
 
 import type { MapView, MapViewBox } from "../../../shared/architecture-map/map-view.ts"
+import type { MapBoxBadgeValue } from "../../domain/map-box-mention.ts"
 import { onSessionSwitch } from "../../stores/session-overview.ts"
 import { signAskDraftOf } from "./domain/map-sign-ask.ts"
-import type { MapBoxBadgeValue } from "./map-box-mention.ts"
 
 function badgeOf(box: MapViewBox): MapBoxBadgeValue {
   return {

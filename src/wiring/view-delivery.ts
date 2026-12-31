@@ -154,6 +154,7 @@ export async function startViewDelivery(options: ViewDeliveryOptions): Promise<V
         readPlanUsage: () => Promise.resolve(UNAVAILABLE_PLAN_USAGE),
         readSessionDigest: () => Promise.resolve(UNAVAILABLE_SESSION_DIGEST),
         readSessionTurns: () => Promise.resolve(UNAVAILABLE_SESSION_TURN_LIST),
+        listSessionReports: () => Promise.resolve({ kind: "unreadable" }),
       }),
       receiveResidentRequest: async (request) => (await residentReceiver.promise)(request),
       token,

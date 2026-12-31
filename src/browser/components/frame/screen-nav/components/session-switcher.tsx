@@ -8,10 +8,12 @@ import { Search } from "lucide-react"
 import { useId, type ReactElement } from "react"
 
 import type { CharacterFaceInfo } from "../../../../domain/character-face.ts"
+import { sessionPinExpiry } from "../../../../features/session-switcher/session-pin-expiry.ts"
 import { SessionSwitcherDetail } from "../../../../features/session-switcher/session-switcher-detail.tsx"
 import {
   SESSION_SWITCHER_GROUP_LABELS,
   type SessionSwitcherGroup,
+  type SessionSwitcherRow,
 } from "../../../../features/session-switcher/session-switcher-row.ts"
 import { scrollIntoNearest } from "../../../../utils/scroll-into-nearest.ts"
 import { Button } from "../../../ui/button/button.tsx"
@@ -33,7 +35,7 @@ type SessionSwitcherProps = {
 }
 
 const DIALOG_LABEL = "セッションを切り替える"
-const SEARCH_PLACEHOLDER = "ID・依頼・タスク番号で探す"
+const SEARCH_PLACEHOLDER = "ID・題・タスク番号・作業ツリー名で探す"
 const NEW_SESSION_LABEL = "＋ 新しいセッション"
 const NO_MATCH = "当たるセッションが無い"
 const NO_SESSIONS = "切り替えられるセッションはまだ無い"
@@ -185,76 +187,7 @@ function SessionSwitcherBody(props: SessionSwitcherProps): ReactElement {
                         onClick={() => selection.onSelect(row.sessionId)}
                         onDoubleClick={() => switcher.onSwitch(row.sessionId)}
                       >
-                        <span className={styles["session-switcher-row-id"]}>{row.shortId}</span>
-                        <span className={styles["session-switcher-row-body"]}>
-                          <span className={styles["session-switcher-row-line"]}>
-                            <Text
-                              element="span"
-                              size="secondary"
-                              tone="inherit"
-                              weight="inherit"
-                              className={styles["session-switcher-row-heading"]}
-                            >
-                              {row.heading}
-                            </Text>
-                            {row.pin !== undefined && (
-                              <span
-                                role="img"
-                                aria-label={PINNED_MARK}
-                                className={styles["session-switcher-row-pin"]}
-                              >
-                                <PinIcon />
-                              </span>
-                            )}
-                            {row.current && (
-                              <Text
-                                element="span"
-                                size="label"
-                                tone="accent"
-                                weight="bold"
-                                className={styles["session-switcher-row-current"]}
-                              >
-                                {CURRENT_MARK}
-                              </Text>
-                            )}
-                            {row.occupiedElsewhere && (
-                              <Text
-                                element="span"
-                                size="label"
-                                tone="ink-quiet"
-                                weight="inherit"
-                                className={styles["session-switcher-row-current"]}
-                              >
-                                {OCCUPIED_MARK}
-                              </Text>
-                            )}
-                          </span>
-                          <span className={styles["session-switcher-row-line"]}>
-                            <span
-                              className={styles["session-switcher-row-worktree-title"]}
-                              title={row.worktree}
-                            >
-                              <Text
-                                element="span"
-                                size="label"
-                                tone="ink-quiet"
-                                weight="inherit"
-                                className={styles["session-switcher-row-worktree"]}
-                              >
-                                {row.worktree}
-                              </Text>
-                            </span>
-                            <Text
-                              element="span"
-                              size="label"
-                              tone="ink-quiet"
-                              weight="inherit"
-                              className={styles["session-switcher-row-time"]}
-                            >
-                              {row.timeLabel}
-                            </Text>
-                          </span>
-                        </span>
+                        <SessionRowContent row={row} openedAt={switcher.openedAt} />
                       </div>
                     ))}
                   </div>
@@ -293,5 +226,69 @@ function SessionSwitcherBody(props: SessionSwitcherProps): ReactElement {
         </Text>
       </div>
     </Surface>
+  )
+}
+
+type SessionRowContentProps = {
+  readonly row: SessionSwitcherRow
+  readonly openedAt: number
+}
+
+function SessionRowContent({ row, openedAt }: SessionRowContentProps): ReactElement {
+  const expiry = row.pin === undefined ? undefined : sessionPinExpiry(row.pin, openedAt)
+  return (
+    <>
+      <span className={styles["session-switcher-row-line"]}>
+        <Text
+          element="span"
+          size="secondary"
+          tone="inherit"
+          weight="inherit"
+          className={styles["session-switcher-row-heading"]}
+        >
+          {row.heading}
+        </Text>
+        {row.pin !== undefined && (
+          <span role="img" aria-label={PINNED_MARK} className={styles["session-switcher-row-pin"]}>
+            <PinIcon />
+          </span>
+        )}
+        {row.current && (
+          <Text
+            element="span"
+            size="label"
+            tone="accent"
+            weight="bold"
+            className={styles["session-switcher-row-mark"]}
+          >
+            {CURRENT_MARK}
+          </Text>
+        )}
+        {row.occupiedElsewhere && (
+          <Text
+            element="span"
+            size="label"
+            tone="ink-quiet"
+            weight="inherit"
+            className={styles["session-switcher-row-mark"]}
+          >
+            {OCCUPIED_MARK}
+          </Text>
+        )}
+      </span>
+      <span className={styles["session-switcher-row-facts"]}>
+        <span>{row.timeLabel}</span>
+        {row.taskIds.map((taskId) => (
+          <span key={taskId}>{taskId}</span>
+        ))}
+        <span>{row.worktree}</span>
+        {row.headingShared && <span>{row.shortId}</span>}
+        {expiry?.near === true && (
+          <span className={styles["session-switcher-row-expiry"]} title={expiry.title}>
+            {expiry.label}
+          </span>
+        )}
+      </span>
+    </>
   )
 }

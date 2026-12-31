@@ -12,10 +12,12 @@ import type { ReportImageShelf } from "../server/report/core/image/report-image-
 import { runGit } from "../server/repository/adapter/git.ts"
 import type { PromptImageShelf } from "../server/session-driver/core/prompt-image-shelf.ts"
 import type { SessionClaimStore } from "../server/session-driver/core/session/session-claim.ts"
+import type { SessionReportProcedurePorts } from "../server/session/adapter/session-report-procedure.ts"
 import type { SessionLaunchRequest } from "../server/session/core/command-session-port.ts"
 import { EVENT_BATCH_INTERVAL_MS } from "../server/session/core/event/event-batch.ts"
 import type { SessionManager } from "../server/session/core/session-manager-port.ts"
 import { createSessionManager } from "../server/session/core/session-manager.ts"
+import { createSessionReportRead } from "../server/session/core/session-report-read.ts"
 import type { IntakeVoice } from "../server/task-intake/core/task-intake-draft.ts"
 import type { TokenUsageLog } from "../server/usage/core/token-usage.ts"
 import {
@@ -95,7 +97,8 @@ export type SessionStartOptions = {
 export type SessionReadPorts = Pick<
   SessionManager,
   "refreshTasks" | "readContextUsage" | "readPlanUsage" | "readSessionDigest" | "readSessionTurns"
->
+> &
+  SessionReportProcedurePorts
 
 /** 起こしたセッションと、開いたタブがそれを触る手続きの受け口。 */
 export type StartedSession = {
@@ -245,6 +248,12 @@ export async function startSession(options: SessionStartOptions): Promise<Starte
         readPlanUsage: manager.readPlanUsage,
         readSessionDigest: manager.readSessionDigest,
         readSessionTurns: manager.readSessionTurns,
+        listSessionReports: createSessionReportRead({
+          session: manager.commandSession,
+          listArchivedReports: options.reportArchive.list,
+          project,
+          ...launch.sessionList,
+        }),
       }),
     ),
   }

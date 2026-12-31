@@ -77,9 +77,6 @@
 }
 /* 選んでいる行は枠と地で示す（色だけで伝えない）。 */
 .session-switcher-row {
-  display: flex;
-  align-items: flex-start;
-  gap: var(--space-md);
   padding: var(--space-sm) var(--space-md);
   border-radius: var(--radius-lg);
   color: var(--ink-quiet);
@@ -93,18 +90,6 @@
   box-shadow: inset 0 0 0 1.5px var(--accent);
   color: var(--ink);
 }
-.session-switcher-row-id {
-  flex: none;
-  width: 2.25rem;
-  color: color-mix(in srgb, var(--accent) 55%, var(--ink));
-  font-family: var(--font-mono);
-  font-size: var(--font-subheading);
-  letter-spacing: 0.06em;
-}
-.session-switcher-row[aria-selected="true"] .session-switcher-row-id,
-.session-switcher-row[data-current="true"] .session-switcher-row-id {
-  color: var(--ink);
-}
 /* 別のウィンドウで使用中の行は選べない。押せそうに見せない。 */
 .session-switcher-row[data-occupied="true"] {
   cursor: not-allowed;
@@ -112,21 +97,16 @@
 .session-switcher-row[data-occupied="true"]:hover {
   background: none;
 }
-.session-switcher-row[data-occupied="true"] .session-switcher-row-id {
-  color: var(--ink-quiet);
-}
 /* 実行中は切り替えられない。選ぶ（1回押し）はできるので薄くはせず、カーソルだけで示す。 */
 .session-switcher-row[data-blocked="true"] {
   cursor: not-allowed;
 }
 .session-switcher-row-heading {
-  flex: 1 1 auto;
+  flex: 1 1 0;
   min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
-.session-switcher-row-current {
+.session-switcher-row-mark {
   flex: none;
 }
 .session-switcher-row-pin {
@@ -134,36 +114,24 @@
   flex: none;
   color: var(--accent);
 }
-.session-switcher-row-body {
-  display: flex;
-  flex: 1 1 auto;
-  flex-direction: column;
-  min-width: 0;
-}
 .session-switcher-row-line {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: var(--space-md);
-  min-width: 0;
 }
-/* 作業ツリーの名前。全文を出す `title` の持ち手で、2段目の余りを取る。 */
-.session-switcher-row-worktree-title {
+/* 2段目。入りきらない値は、値の切れ目で次の行へ送る。 */
+.session-switcher-row-facts {
   display: flex;
-  flex: 1 1 auto;
-  min-width: 0;
-}
-/* 長い名前は2段目の幅の中で末尾を切る。 */
-.session-switcher-row-worktree {
-  min-width: 0;
-  overflow: hidden;
+  flex-wrap: wrap;
+  gap: 0 var(--space-md);
+  color: var(--ink-quiet);
   font-family: var(--font-mono);
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  font-size: var(--font-label);
+  overflow-wrap: anywhere;
 }
-.session-switcher-row-time {
-  flex: none;
-  font-family: var(--font-mono);
-  white-space: nowrap;
+.session-switcher-row-expiry {
+  color: var(--state-warn);
+  font-family: var(--font-sans);
 }
 /* 右の欄の詳細は SessionSwitcherDetail が持つ。頭の顔だけここで決める。 */
 .session-switcher-detail-face {

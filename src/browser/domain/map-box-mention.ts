@@ -1,7 +1,7 @@
 // 箱のバッジの値と、送る依頼の頭に入れる1行（`{{map: <ID>}} <表示名>（<縮尺>の箱）: <役割>`）の組み立てと読み戻し。
 // 表示名を1行に入れるのは、吹き出しが地図を引かずにバッジ（表示名と縮尺）を描けるようにするため。
 
-import type { MapLevel } from "../../../shared/architecture-map/architecture-map.ts"
+import type { MapLevel } from "../../shared/architecture-map/architecture-map.ts"
 
 export const MAP_LEVEL_TEXT = { 1: "大", 2: "中", 3: "小" } as const satisfies Record<
   MapLevel,

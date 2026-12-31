@@ -13,12 +13,12 @@ import type {
   TaskSummaryItem,
   TaskSummaryResult,
 } from "../../../../../../../shared/repository/task-summary.ts"
+import { turnRequestLines } from "../../../../../../domain/main-view/turn-title.ts"
 import {
   splitMapBoxMention,
   type MapBoxBadgeValue,
-} from "../../../../../../features/architecture-map/map-box-mention.ts"
+} from "../../../../../../domain/map-box-mention.ts"
 import { LEADING_COMMAND } from "../../../domain/leading-command.ts"
-import { turnRequestLines } from "../../../domain/turn-title.ts"
 
 export type RequestChipTask = {
   readonly id: string

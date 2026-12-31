@@ -14,6 +14,7 @@ import {
   type SessionPinRefusal,
 } from "../../../../../../../shared/session/session-choice.ts"
 import type { SessionId } from "../../../../../../../shared/session/session-id.ts"
+import type { SessionReportSummary } from "../../../../../../../shared/session/session-report-index.ts"
 import { characterFaceInfo } from "../../../../../../domain/character-face.ts"
 import type { SessionSwitcherRow } from "../../../../../../features/session-switcher/session-switcher-row.ts"
 import type { SessionDigestView } from "../../../../../../features/session-switcher/use-session-digest.ts"
@@ -75,6 +76,9 @@ export type SessionOutlineModel = {
   readonly onOpenSwitcher: () => void
 }
 
+// 詳細が行の題を付け直す欄の初期値に使うので、索引を渡すとタスクの題がセッションの題として書かれうる。
+const NO_REPORTS: readonly SessionReportSummary[] = []
+
 /** `collapsed` は札を畳んでいるか。畳むと詳細も閉じる。 */
 export function useSessionOutline(collapsed: boolean): SessionOutlineModel {
   const side = useOutlineSide((state) => state.side)
@@ -86,6 +90,7 @@ export function useSessionOutline(collapsed: boolean): SessionOutlineModel {
   const { rows, shortIds, currentSessionId, currentChoice } = useSessionRows(
     side === "sessions",
     at,
+    NO_REPORTS,
   )
   const switcherOpen = useSessionSwitcherRequest((state) => state.open)
   const openSwitcher = useSessionSwitcherRequest((state) => state.openSwitcher)

@@ -2,8 +2,7 @@
 // 選んでいる行と選んだ1件の中身は `useSessionSelection` が持つ。
 // 開くたびに作り直す部品の中で呼ぶので、閉じて開き直すと探す欄も選びも初めに戻る。
 //
-// 探す欄が引くのは短縮IDと見出し（題が無ければ最初の依頼）だけで、タスク番号は見出しに書かれていれば当たる。
-// 依頼の全文はブラウザに無いので引かない。
+// 探す欄が引くのは短縮ID・題・タスクの番号・作業ツリー名。依頼の全文はブラウザに無いので引かない。
 
 import { useState, type KeyboardEvent } from "react"
 
@@ -73,7 +72,8 @@ function matches(row: SessionSwitcherRow, query: string): boolean {
   const needle = foldForSearch(query.trim())
   return (
     needle === "" ||
-    foldForSearch(row.shortId).includes(needle) ||
-    foldForSearch(row.heading).includes(needle)
+    [row.shortId, row.heading, ...row.taskIds, row.worktree].some((field) =>
+      foldForSearch(field).includes(needle),
+    )
   )
 }

@@ -7,9 +7,9 @@
 //
 // 題は長さでは切らない。1行に収まらないぶんは CSS が省略する。
 
-import { clipWithEllipsis } from "../../../../../shared/utils/clip-text.ts"
-import type { MainViewRequest, MainViewTurn } from "../../../../domain/main-view/main-view-shape.ts"
-import { splitMapBoxMention } from "../../../../features/architecture-map/map-box-mention.ts"
+import { clipWithEllipsis } from "../../../shared/utils/clip-text.ts"
+import { splitMapBoxMention } from "../map-box-mention.ts"
+import type { MainViewRequest, MainViewTurn } from "./main-view-shape.ts"
 
 /** 依頼もレポートも題にならないターン（依頼より前の記録で、本文もまだ無い）の題。 */
 const TURN_TITLE_FALLBACK = "（依頼なし）"

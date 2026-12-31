@@ -4,6 +4,7 @@
 
 import type { SessionPin } from "../../../../../../../shared/session/session-choice.ts"
 import type { SessionId } from "../../../../../../../shared/session/session-id.ts"
+import { sessionPinExpiry } from "../../../../../../features/session-switcher/session-pin-expiry.ts"
 import {
   NO_HEADING_LABEL,
   SESSION_SWITCHER_GROUP_LABELS,
@@ -84,10 +85,6 @@ const SESSION_OUTLINE_GROUPS = [
 ] as const satisfies readonly SessionOutlineGroup[]
 const NOW_LABEL = "いま"
 const STARTING_KEY = "starting"
-const DAY_MS = 86_400_000
-const EXPIRY_LABEL_DAYS = 7
-const EXPIRY_CAUSE = "（Claude Code が transcript を消す）"
-const EXPIRING_LABEL = "まもなく消える"
 
 export function sessionOutline(input: SessionOutlineInput): SessionOutline {
   const listed = input.rows.find((row) => row.current)
@@ -138,12 +135,15 @@ export function sessionOutline(input: SessionOutlineInput): SessionOutline {
 /** 一覧にまだ載らない（始めたばかりの）いまのセッションの、詳細に出す行。 */
 function startedNowRow(sessionId: SessionId, shortId: string): SessionSwitcherRow {
   return {
+    kind: "session",
     sessionId,
     shortId,
     heading: NO_HEADING_LABEL,
+    headingShared: false,
     group: "today",
     timeLabel: NOW_LABEL,
     rangeLabel: NOW_LABEL,
+    taskIds: [],
     current: true,
     worktree: "",
     inCurrentWorktree: true,
@@ -168,12 +168,6 @@ function outlineRow(row: SessionSwitcherRow, at: number): SessionOutlineRow {
 }
 
 function outlinePin(pin: SessionPin, at: number): SessionOutlinePin {
-  const days = Math.ceil((pin.expiresAt - at) / DAY_MS)
-  if (days <= 0) {
-    return { label: EXPIRING_LABEL, title: `${EXPIRING_LABEL}${EXPIRY_CAUSE}` }
-  }
-  return {
-    ...(days <= EXPIRY_LABEL_DAYS && { label: `あと ${String(days)} 日` }),
-    title: `あと ${String(days)} 日で消える${EXPIRY_CAUSE}`,
-  }
+  const { near, shortLabel, title } = sessionPinExpiry(pin, at)
+  return { ...(near && { label: shortLabel }), title }
 }

@@ -29,6 +29,7 @@ import { repositoryContract } from "./contract/repository.ts"
 import { sessionClaimContract } from "./contract/session-claim.ts"
 import { sessionDigestContract } from "./contract/session-digest.ts"
 import { sessionRegistryContract } from "./contract/session-registry.ts"
+import { sessionReportContract } from "./contract/session-report.ts"
 import { sessionContract } from "./contract/session.ts"
 import { taskIntakeContract } from "./contract/task-intake.ts"
 import { tokenUsageContract } from "./contract/token-usage.ts"
@@ -54,6 +55,7 @@ export const rpcContract = {
   architectureMap: architectureMapContract,
   sessionDigest: sessionDigestContract,
   sessionClaim: sessionClaimContract,
+  sessionReport: sessionReportContract,
   reportArchive: reportArchiveContract,
   userPlainWord: userPlainWordContract,
   workflowSetting: workflowSettingContract,

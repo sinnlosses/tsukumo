@@ -8,11 +8,11 @@ import {
 } from "../../../../../../../shared/contract/session.ts"
 import type { PromptDocument } from "../../../../../../../shared/session-driver/prompt-document.ts"
 import type { PromptImage } from "../../../../../../../shared/session-driver/prompt-image.ts"
-import { useArchitectureMapSelection } from "../../../../../../features/architecture-map/architecture-map-selection.ts"
 import {
   withMapBoxMention,
   type MapBoxBadgeValue,
-} from "../../../../../../features/architecture-map/map-box-mention.ts"
+} from "../../../../../../domain/map-box-mention.ts"
+import { useArchitectureMapSelection } from "../../../../../../features/architecture-map/architecture-map-selection.ts"
 import { useNewSessionReturn } from "../../../../../../stores/new-session-return.ts"
 import { useSession } from "../../../../../../stores/session.ts"
 import type { InquiryModel } from "../../../domain/inquiry-answer.ts"

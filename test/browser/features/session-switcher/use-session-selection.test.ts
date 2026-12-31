@@ -21,12 +21,15 @@ afterEach(() => {
 
 function row(sessionId: string, patch: Partial<SessionSwitcherRow> = {}): SessionSwitcherRow {
   return {
+    kind: "session",
     sessionId: checkedSessionId(sessionId),
     shortId: sessionId.slice(0, 2).toUpperCase(),
     heading: "架空の作業",
+    headingShared: false,
     group: "today",
     timeLabel: "10:00",
     rangeLabel: "9/26 09:00 – 10:00",
+    taskIds: [],
     current: false,
     worktree: "fictional-tree",
     inCurrentWorktree: true,

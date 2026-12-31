@@ -14,17 +14,24 @@ import { useNavDrawer } from "../../../../../../src/browser/stores/nav-drawer.ts
 import { useSessionSwitcherRequest } from "../../../../../../src/browser/stores/session-switcher-request.ts"
 import { FRAME_ERROR_REASON } from "../../../../../../src/shared/frame-error-reason.ts"
 import type { SessionChoice } from "../../../../../../src/shared/session/session-choice.ts"
+import type { SessionReportListing } from "../../../../../../src/shared/session/session-report-index.ts"
 import {
   INITIAL_SESSION_STATE,
   type SessionState,
 } from "../../../../../../src/shared/session/session-state.ts"
 import { setPageUrl } from "../../../../../dom-setup.ts"
+import { checkedReportArchiveId } from "../../../../../fixture/report-archive.ts"
 import { checkedSessionId } from "../../../../../fixture/session-id.ts"
 import { goToHash } from "../../../../location-hash.ts"
 import { EMPTY_NAV_DRAWER_SLOTS } from "../../../../nav-drawer-slot.tsx"
 import { stubPhoneWidth } from "../../../../phone-width.ts"
 import { createTestQueryClient } from "../../../../query-client.tsx"
-import { rpcOutput, stubRpcFetch, type RpcFetchStub } from "../../../../rpc-fetch-stub.ts"
+import {
+  rpcOutput,
+  stubRpcFetch,
+  type RpcFetchStub,
+  type RpcStubReply,
+} from "../../../../rpc-fetch-stub.ts"
 import { type CommandSpy, putSession, type SentCommand } from "../../../../session-store.ts"
 
 let fetchStub: RpcFetchStub | undefined = undefined
@@ -69,6 +76,7 @@ function renderNav(
   state: Partial<SessionState>,
   spy: CommandSpy = () => {},
   occupied: readonly string[] = [],
+  answerReports: () => RpcStubReply = () => rpcOutput({ kind: "unreadable" }),
 ): void {
   setPageUrl("http://127.0.0.1:7327/")
   fetchStub = stubRpcFetch((call) => {
@@ -77,6 +85,9 @@ function renderNav(
     }
     if (call.procedure === "sessionClaim/occupied") {
       return rpcOutput(occupied)
+    }
+    if (call.procedure === "sessionReport/list") {
+      return answerReports()
     }
     return rpcOutput({
       kind: "known",
@@ -101,6 +112,33 @@ function renderNav(
       <ScreenNav drawer={EMPTY_NAV_DRAWER_SLOTS} />
     </QueryClientProvider>,
   )
+}
+
+/** 一覧の3行目（コマンドだけの題に差し替えて使う）のレポートの索引。 */
+const REPORTS = rpcOutput({
+  kind: "listed",
+  reports: [
+    {
+      sessionId: checkedSessionId("c3000000-0000"),
+      standing: "listed",
+      lastSavedAt: 0,
+      taskIds: ["T-9", "T-7"],
+      lastTaskName: "架空のタスクの題",
+      lastReportId: checkedReportArchiveId("2026-01-10-090000-tool-1"),
+      reportCount: 2,
+    },
+  ],
+} satisfies SessionReportListing)
+
+const COMMAND_TITLED: readonly SessionChoice[] = [
+  ...SESSIONS.slice(0, 2),
+  session("c3000000-0000", "/next-task", 5 * DAY_MS),
+]
+
+function optionTexts(): readonly (string | null)[] {
+  return within(sessionList())
+    .getAllByRole("option")
+    .map((option) => option.textContent)
 }
 
 function switcherOpen(): boolean {
@@ -267,23 +305,103 @@ describe("セッションのラベルと切り替え画面", () => {
     expect(sent).toEqual([])
   })
 
-  it("探す欄は短縮IDと見出し（に書かれた番号）で絞る", () => {
-    renderNav({})
+  it("索引が届くと、コマンドだけの題がタスクの題に替わり、タスクの番号が全部出る。届くまでは手元の一覧を出す", async () => {
+    renderNav({ sessions: COMMAND_TITLED }, undefined, undefined, () => REPORTS)
     openByTag()
 
-    fireEvent.change(searchBox(), { target: { value: "c3" } })
-    expect(
-      within(sessionList())
-        .getAllByRole("option")
-        .map((option) => option.textContent),
-    ).toEqual([expect.stringContaining("架空の古い作業")])
+    expect(optionTexts()).toEqual([
+      expect.stringContaining("架空のいまの作業"),
+      expect.stringContaining("架空の昨日の作業"),
+      expect.stringContaining("/next-task"),
+    ])
 
-    fireEvent.change(searchBox(), { target: { value: "課題101" } })
-    expect(
-      within(sessionList())
-        .getAllByRole("option")
-        .map((option) => option.textContent),
-    ).toEqual([expect.stringContaining("架空の昨日の作業")])
+    const row = await within(sessionList()).findByRole("option", { name: /架空のタスクの題/u })
+    expect(within(row).getByText("T-9")).toBeDefined()
+    expect(within(row).getByText("T-7")).toBeDefined()
+    expect(row.textContent).not.toContain("/next-task")
+  })
+
+  it("開き直すと索引を読み直し、読み直しのあいだは前の応答で描く", async () => {
+    let reply: RpcStubReply = REPORTS
+    renderNav({ sessions: COMMAND_TITLED }, undefined, undefined, () => reply)
+    openByTag()
+    await within(sessionList()).findByRole("option", { name: /架空のタスクの題/u })
+
+    fireEvent.keyDown(document, { key: "Escape" })
+    reply = { kind: "pending" }
+    openByTag()
+
+    expect(within(sessionList()).getByRole("option", { name: /架空のタスクの題/u })).toBeDefined()
+    await waitFor(() => {
+      expect(
+        fetchStub?.calls().filter((call) => call.procedure === "sessionReport/list"),
+      ).toHaveLength(2)
+    })
+  })
+
+  it("同じ題の行があるときだけ、短縮IDを添える", () => {
+    renderNav({
+      sessions: [
+        session("fa000000-0000", "架空のいまの作業", 0),
+        session("7b000000-0000", "架空の同じ題", HOUR_MS),
+        session("c3000000-0000", "架空の同じ題", 5 * DAY_MS),
+      ],
+    })
+    openByTag()
+
+    const list = within(sessionList())
+    expect(list.queryByText("FA")).toBeNull()
+    expect(list.getByText("7B")).toBeDefined()
+    expect(list.getByText("C3")).toBeDefined()
+  })
+
+  it("残り7日以下のピンの行だけ、2段目の末尾に消えるまでの日数を出す", () => {
+    const now = Temporal.Now.instant().epochMilliseconds
+    const [current, yesterday, earlier] = SESSIONS
+    if (current === undefined || yesterday === undefined || earlier === undefined) {
+      throw new Error("架空の一覧が足りない")
+    }
+    renderNav({
+      sessions: [
+        current,
+        { ...yesterday, pin: { pinnedAt: now, expiresAt: now + 20 * DAY_MS } },
+        { ...earlier, pin: { pinnedAt: now, expiresAt: now + 2.5 * DAY_MS } },
+      ],
+    })
+    openByTag()
+
+    expect(optionTexts()).toEqual([
+      expect.not.stringContaining("消える"),
+      expect.not.stringContaining("消える"),
+      expect.stringMatching(/あと 3 日で消える$/u),
+    ])
+  })
+
+  it.each([
+    ["短縮ID", "c3"],
+    ["題", "タスクの題"],
+    ["タスクの番号", "t-7"],
+    ["作業ツリー名", "fictional-other"],
+  ])("探す欄は%sで絞る", async (_name, query) => {
+    renderNav(
+      {
+        sessions: COMMAND_TITLED.map((choice) =>
+          choice.sessionId === "c3000000-0000"
+            ? { ...choice, worktree: "fictional-other", inCurrentWorktree: false }
+            : choice,
+        ),
+      },
+      undefined,
+      undefined,
+      () => REPORTS,
+    )
+    openByTag()
+    await within(sessionList()).findByRole("option", { name: /架空のタスクの題/u })
+
+    expect(searchBox().getAttribute("placeholder")).toBe("ID・題・タスク番号・作業ツリー名で探す")
+    fireEvent.change(searchBox(), { target: { value: query } })
+
+    expect(optionTexts()).toEqual([expect.stringContaining("架空のタスクの題")])
   })
 
   it("探す欄は字の分解の違いと全角・半角の違いを畳んで当てる", () => {

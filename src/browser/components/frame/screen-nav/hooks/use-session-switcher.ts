@@ -5,6 +5,7 @@
 
 import type { SessionId } from "../../../../../shared/session/session-id.ts"
 import type { SessionSwitcherRow } from "../../../../features/session-switcher/session-switcher-row.ts"
+import { useSessionReports } from "../../../../features/session-switcher/use-session-report-list.ts"
 import { useSessionRows } from "../../../../features/session-switcher/use-session-row-list.ts"
 import { useSessionSwitch } from "../../../../features/session-switcher/use-session-switch.ts"
 import { useExternalSync } from "../../../../hooks/use-external-sync.ts"
@@ -46,6 +47,8 @@ export type ScreenNavSessionSwitcher = {
   readonly open: boolean
   readonly onClose: () => void
   readonly rows: readonly SessionSwitcherRow[]
+  /** 開いた時刻（エポックミリ秒）。ピンの残り日数をここから数える。 */
+  readonly openedAt: number
   /** 開いた直後に選んでおく会話（会話の更新の一覧の行から開いたとき）。無ければ既定の選び。 */
   readonly chosen?: SessionId
   /** `restartRefused` の間は切り替えも新しいセッションも送らない（起こし直しなので）。 */
@@ -87,6 +90,7 @@ export function useSessionSwitcher(naming: {
   const { rows, shortIds, currentSessionId, currentChoice, timeZone } = useSessionRows(
     open,
     openedAt,
+    useSessionReports(open),
   )
   const switching = useSessionSwitch(rows)
 
@@ -112,6 +116,7 @@ export function useSessionSwitcher(naming: {
       open,
       onClose,
       rows,
+      openedAt,
       chosen,
       blocked: switching.blocked,
       blockedTitle: switching.blockedTitle,

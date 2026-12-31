@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest"
 
 import { createSessionCatalog } from "../../../../../src/server/session-driver/core/session/session-catalog.ts"
 import {
+  catalogOf,
   CHAT_TAG,
   choiceOf,
   CWD,
@@ -266,6 +267,39 @@ describe("createSessionCatalog の noteMarked", () => {
     expect(await catalog.noteMarked(checkedSessionId("s-new"), TAG)).toBe("known")
     expect(await catalog.noteMarked(checkedSessionId("s-read"), TAG)).toBe("known")
     expect(await catalog.noteMarked(checkedSessionId("s-other"), "架空の読めない印")).toBe("known")
+  })
+})
+
+describe("createSessionCatalog の listedIds", () => {
+  it("ほかのパックの分・印の無い分・このプロセスが印を付けた分を、どれも一覧にあるIDに数える", async () => {
+    const catalog = catalogOf([
+      sessionInfo("s-work", 200, TAG),
+      sessionInfo("s-other-pack", 150, "tsukumo:別の架空のパック@1"),
+      { sessionId: "s-unmarked", lastModified: 100, cwd: CWD },
+    ])
+    await catalog.noteMarked(checkedSessionId("s-new"), TAG)
+
+    expect(await catalog.listedIds()).toEqual({
+      kind: "read",
+      ids: new Set(["s-work", "s-other-pack", "s-unmarked", "s-new"]),
+    })
+  })
+
+  it("一度も読めていなければ unread で、読み直せたら read になる", async () => {
+    const catalog = createSessionCatalog({
+      read: scriptedRead([
+        () => Promise.reject(new Error("架空の読み取り失敗")),
+        () => Promise.resolve([sessionInfo("s-work", 200, TAG)]),
+      ]).read,
+      now: () => 1_000,
+      cwd: CWD,
+      ...pinlessCatalogPorts(),
+    })
+
+    expect(await catalog.listedIds()).toEqual({ kind: "unread" })
+
+    await catalog.refresh()
+    expect(await catalog.listedIds()).toEqual({ kind: "read", ids: new Set(["s-work"]) })
   })
 })
 

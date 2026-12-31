@@ -61,6 +61,10 @@ import {
   type SessionRegistryProcedurePorts,
   sessionRegistryProcedure,
 } from "../server/session/adapter/session-registry-procedure.ts"
+import {
+  type SessionReportProcedurePorts,
+  sessionReportProcedure,
+} from "../server/session/adapter/session-report-procedure.ts"
 import type { SessionCommandPorts } from "../server/session/core/session-command.ts"
 import {
   taskIntakeProcedure,
@@ -115,6 +119,7 @@ export type RpcRouterPorts = RepositoryProcedurePorts &
   ReportArchiveProcedurePorts &
   SessionDigestProcedurePorts &
   SessionClaimProcedurePorts &
+  SessionReportProcedurePorts &
   WorktreeProcedurePorts &
   Pick<UserPlainWordProcedurePorts, "readUserPlainWords"> &
   Pick<WorkflowSettingProcedurePorts, "readWorkflowSetting" | "readWorkflowEntries">
@@ -134,6 +139,7 @@ export function createRpcRouter(ports: RpcRouterPorts) {
       architectureMap: architectureMapProcedure(ports),
       sessionDigest: sessionDigestProcedure(ports),
       sessionClaim: sessionClaimProcedure(ports),
+      sessionReport: sessionReportProcedure(ports),
       reportArchive: reportArchiveProcedure(ports),
       userPlainWord: userPlainWordProcedure(ports),
       workflowSetting: workflowSettingProcedure(ports),

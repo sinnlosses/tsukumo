@@ -4,8 +4,8 @@ import { X } from "lucide-react"
 import type { ReactElement } from "react"
 
 import { Button } from "../../components/ui/button/button.tsx"
+import { MAP_LEVEL_TEXT, type MapBoxBadgeValue } from "../../domain/map-box-mention.ts"
 import styles from "./map-box-badge.module.css"
-import { MAP_LEVEL_TEXT, type MapBoxBadgeValue } from "./map-box-mention.ts"
 
 type MapBoxBadgeProps = {
   readonly badge: MapBoxBadgeValue

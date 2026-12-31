@@ -11,11 +11,14 @@ function row(
   over: Partial<Omit<SessionSwitcherRow, "sessionId">> & { readonly sessionId: string },
 ): SessionSwitcherRow {
   return {
+    kind: "session",
     shortId: "",
     heading: "架空の見出し",
+    headingShared: false,
     group: "today",
     timeLabel: "10:00",
     rangeLabel: "",
+    taskIds: [],
     current: false,
     worktree: "fictional-tree",
     inCurrentWorktree: true,

@@ -4,7 +4,7 @@ import {
   type MapBoxBadgeValue,
   splitMapBoxMention,
   withMapBoxMention,
-} from "../../../../src/browser/features/architecture-map/map-box-mention.ts"
+} from "../../../src/browser/domain/map-box-mention.ts"
 
 const BADGE: MapBoxBadgeValue = {
   id: "架空の箱",

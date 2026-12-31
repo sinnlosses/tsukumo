@@ -12,6 +12,7 @@ import {
   type Crumb,
 } from "../../components/ui/breadcrumb-trail/breadcrumb-trail.tsx"
 import { Button } from "../../components/ui/button/button.tsx"
+import { MAP_LEVEL_TEXT } from "../../domain/map-box-mention.ts"
 import styles from "./architecture-map-panel.module.css"
 import {
   type MapLayer,
@@ -31,7 +32,6 @@ import {
 import { MapLayerLegend } from "./components/map-layer-legend.tsx"
 import { MapLayerSwitch } from "./components/map-layer-switch.tsx"
 import { BoxSign, RepositorySign } from "./components/map-sign-description.tsx"
-import { MAP_LEVEL_TEXT } from "./map-box-mention.ts"
 import { useArchitectureMapOverview, useMapSinceViewed } from "./use-architecture-map.ts"
 
 const UNREADABLE_TEXT = {

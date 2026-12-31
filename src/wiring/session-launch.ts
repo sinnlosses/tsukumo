@@ -43,6 +43,7 @@ import type {
   EventReception,
   SessionManagerOptions,
 } from "../server/session/core/session-manager-port.ts"
+import type { SessionReportReadPorts } from "../server/session/core/session-report-read.ts"
 import { appearancePromptPart } from "../server/system-prompt/core/appearance-prompt.ts"
 import {
   takeSystemPromptAppend,
@@ -111,6 +112,10 @@ export function wireSessionLaunch(options: {
     | "setSessionPin"
     | "renameSession"
     | "isSessionOccupied"
+  >
+  readonly sessionList: Pick<
+    SessionReportReadPorts,
+    "refreshSessions" | "listSessions" | "listedIds"
   >
   /** このセッションのIDを占有ファイルから外す（セッションを閉じるとき）。 */
   readonly releaseSessionClaim: () => void
@@ -204,6 +209,11 @@ export function wireSessionLaunch(options: {
       renameSession: ({ sessionId, title, pack, chat }) =>
         sessionCatalog.rename(sessionId, title, sessionTag(pack, chat, slot)),
       isSessionOccupied: (sessionId) => sessionClaim.isOccupied(sessionId),
+    },
+    sessionList: {
+      refreshSessions: () => sessionCatalog.refresh(),
+      listSessions: (pack, chat) => sessionCatalog.listChoices(sessionTag(pack, chat, slot)),
+      listedIds: () => sessionCatalog.listedIds(),
     },
     releaseSessionClaim: () => sessionClaim.withdraw(),
   }

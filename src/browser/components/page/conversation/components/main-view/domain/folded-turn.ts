@@ -7,9 +7,9 @@ import {
   type MainViewTurn,
   turnAsides,
 } from "../../../../../../domain/main-view/main-view-shape.ts"
+import { turnRequestLines } from "../../../../../../domain/main-view/turn-title.ts"
 import { splitConclusion } from "../../../../../../domain/report/split-conclusion.ts"
 import { turnFailureLabel } from "../../../../../../domain/turn-failure-label.ts"
-import { turnRequestLines } from "../../../domain/turn-title.ts"
 import { answerText } from "./question-answer-post.ts"
 
 export type FoldedTurn = {

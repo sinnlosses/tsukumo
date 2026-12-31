@@ -147,6 +147,13 @@ describe("createFakeSessionCatalog", () => {
     expect(choices).toEqual(SCRIPTED_CHOICES)
   })
 
+  it("一覧にあるIDは、場面が流す一覧と過去のセッションの分", async () => {
+    expect(await createFakeSessionCatalog(session(), "listed", CWD, NOW).listedIds()).toEqual({
+      kind: "read",
+      ids: new Set(["listed-1", "listed-2", "past-1"]),
+    })
+  })
+
   it("題を付けると、その行の見出しだけが変わり、ほかの行とピンは残る", async () => {
     const catalog = createFakeSessionCatalog(session(), "listed", CWD, NOW)
 

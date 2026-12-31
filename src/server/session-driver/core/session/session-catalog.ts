@@ -34,6 +34,8 @@ export type SessionCatalog = {
    * ピンの行には `pin` が付く。最初に読み終わるまでは待つ。
    */
   readonly listChoices: (tag: string) => Promise<readonly SessionChoice[]>
+  /** 印で絞る前の SDK の一覧と、印を付けたセッションのID。最初に読み終わるまでは待つ。 */
+  readonly listedIds: () => Promise<ListedSessionIds>
   /**
    * 一覧を読み直す。例外を投げない。
    * 読めなかったとき・後から始めた読み直しに追い越されたときは持っている一覧のままで、`kept` を返す。
@@ -58,6 +60,11 @@ export type SessionCatalog = {
   /** transcript に書けた題を、書かずに一覧の見出しへ重ねる。重ねを残す期間は {@link SessionCatalog.rename} と同じ。 */
   readonly noteTitled: (sessionId: SessionId, title: string) => void
 }
+
+/** 一覧にあるセッションのID。`unread` は SDK の一覧を一度も読めていないときで、1件も無い一覧とは別。 */
+export type ListedSessionIds =
+  | { readonly kind: "read"; readonly ids: ReadonlySet<SessionId> }
+  | { readonly kind: "unread" }
 
 /** 読み直した一覧を採ったか（`refreshed`）、持っている一覧のままか（`kept`）。 */
 export type SessionCatalogRefresh = "refreshed" | "kept"
@@ -111,8 +118,13 @@ export function createSessionCatalog(options: {
   const readOnce = async (): Promise<Reading> => {
     const cleanupPeriodDays = readCleanupPeriodDays(options.readCleanupPeriodDays)
     try {
-      const sessions = readTaggedSessions(await options.read(), options.cwd)
-      return { kind: "read", sessions, cleanupPeriodDays: await cleanupPeriodDays }
+      const listed = await options.read()
+      return {
+        kind: "read",
+        sessions: readTaggedSessions(listed, options.cwd),
+        listedIds: { kind: "read", ids: readListedIds(listed) },
+        cleanupPeriodDays: await cleanupPeriodDays,
+      }
     } catch {
       // 一覧が読めないことは unreadable の応答にする
       return { kind: "unreadable" }
@@ -142,7 +154,11 @@ export function createSessionCatalog(options: {
   const adopt = (reading: Reading): CatalogSnapshot => {
     pins = options.pinStore.readAll()
     if (reading.kind === "unreadable") {
-      return { sessions: [], cleanupPeriodDays: DEFAULT_CLEANUP_PERIOD_DAYS }
+      return {
+        sessions: [],
+        listedIds: { kind: "unread" },
+        cleanupPeriodDays: DEFAULT_CLEANUP_PERIOD_DAYS,
+      }
     }
     const listed = new Set(reading.sessions.map((session) => session.sessionId))
     for (const sessionId of [...pins.keys()].filter((id) => !listed.has(id))) {
@@ -166,6 +182,12 @@ export function createSessionCatalog(options: {
 
   return {
     listChoices: async (tag) => choicesOf(await loaded, tag),
+    listedIds: async () => {
+      const { listedIds } = await loaded
+      return listedIds.kind === "unread"
+        ? listedIds
+        : { kind: "read", ids: new Set([...listedIds.ids, ...marks.keys()]) }
+    },
     refresh: async () => {
       refreshCount += 1
       const started = refreshCount
@@ -251,9 +273,10 @@ export function sessionPinOf(
   return { pinnedAt, expiresAt: lastModified + cleanupPeriodDays * DAY_MS }
 }
 
-/** 採った読み（印の付いたセッションの並びと、transcript を消すまでの日数）。 */
+/** 採った読み（印の付いたセッションの並び・印で絞る前のID・transcript を消すまでの日数）。 */
 type CatalogSnapshot = {
   readonly sessions: readonly TaggedSession[]
+  readonly listedIds: ListedSessionIds
   readonly cleanupPeriodDays: number
 }
 
@@ -300,6 +323,21 @@ function unreflectedMarks<Marked extends { readonly tag: string; readonly at: nu
  */
 function readTaggedSessions(sessions: unknown, cwd: string): readonly TaggedSession[] {
   return Array.isArray(sessions) ? sessions.flatMap((session) => taggedSession(session, cwd)) : []
+}
+
+/** SDK の `listSessions` が返した一覧（外来の値）から、印の有無を問わずIDを読む。IDの綴りでないものは落とす。 */
+function readListedIds(sessions: unknown): ReadonlySet<SessionId> {
+  return new Set(
+    Array.isArray(sessions)
+      ? sessions.flatMap((session: unknown) => {
+          const id =
+            isPlainObject(session) && typeof session.sessionId === "string"
+              ? parseSessionId(session.sessionId)
+              : undefined
+          return id === undefined ? [] : [id]
+        })
+      : [],
+  )
 }
 
 /**

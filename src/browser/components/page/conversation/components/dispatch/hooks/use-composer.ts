@@ -22,8 +22,8 @@
 import { useRef, useState, type RefObject } from "react"
 
 import { FRAME_ERROR_REASON } from "../../../../../../../shared/frame-error-reason.ts"
+import type { MapBoxBadgeValue } from "../../../../../../domain/map-box-mention.ts"
 import { useArchitectureMapSelection } from "../../../../../../features/architecture-map/architecture-map-selection.ts"
-import type { MapBoxBadgeValue } from "../../../../../../features/architecture-map/map-box-mention.ts"
 import { usePhoneWidth } from "../../../../../../hooks/use-phone-width.ts"
 import { startNewSession } from "../../../../../../stores/new-session-return.ts"
 import { useRestartRefused, useSession, useTurnRunning } from "../../../../../../stores/session.ts"

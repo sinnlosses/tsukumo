@@ -21,12 +21,15 @@ const RENAME_LABEL = "題を付け直す"
 
 function row(patch: Partial<SessionSwitcherRow> = {}): SessionSwitcherRow {
   return {
+    kind: "session",
     sessionId: checkedSessionId("7b000000-0000"),
     shortId: "7B",
     heading: "架空の昨日の作業",
+    headingShared: false,
     group: "yesterday",
     timeLabel: "10:00",
     rangeLabel: "9/25 09:00 – 10:00",
+    taskIds: [],
     current: false,
     worktree: "fictional-tree",
     inCurrentWorktree: true,

@@ -94,6 +94,13 @@ export function createFakeSessionCatalog(
   }
   return {
     listChoices: (tag) => Promise.resolve(choicesOf(tag)),
+    listedIds: () =>
+      Promise.resolve({
+        kind: "read",
+        ids: new Set(
+          [...(scripted ?? []), ...session.pastSessions].map((known) => known.sessionId),
+        ),
+      }),
     refresh: () => Promise.resolve("kept"),
     noteMarked: () => Promise.resolve("known"),
     setPin: (target, pinned, tag) => Promise.resolve(setPin(target, pinned, tag)),

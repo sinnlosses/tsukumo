@@ -65,6 +65,7 @@ export const EMPTY_RPC_PORTS = {
   readPlanUsage: () => Promise.resolve(UNAVAILABLE_PLAN_USAGE),
   readSessionDigest: () => Promise.resolve(UNAVAILABLE_SESSION_DIGEST),
   readSessionTurns: () => Promise.resolve(UNAVAILABLE_SESSION_TURN_LIST),
+  listSessionReports: () => Promise.resolve({ kind: "unreadable" }),
   readOccupiedSessionIds: () => Promise.resolve([]),
   readAchievementDay: () => Promise.resolve({ kind: "ok", achievement: { kind: "unknown" } }),
   readAchievementCalendar: () => Promise.resolve({ kind: "ok", calendar: { kind: "unknown" } }),
