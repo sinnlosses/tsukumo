@@ -1,5 +1,6 @@
-// `task` のあるレポートの結論の下に置く作業の記録（したこと・変えたファイル・確かめたこと・かかった時間）。
-// 題を左・中身を右に置く行を、値のある順に並べる。値の無い行は出さず、4行とも無ければ何も描かない。
+// `task` のあるレポートの結論の下に置く作業の記録（したこと・確かめたこと・変えたファイル・かかった時間）。
+// 値の無い行は出さず、4行とも無ければ何も描かない。
+// 行の並べ方（2列か1列か）は `data-work-record-row` を見て CSS が決める。
 
 import clsx from "clsx"
 import type { ReactElement, ReactNode } from "react"
@@ -33,16 +34,18 @@ export function WorkRecord(props: {
 }): ReactElement {
   const { workDone, checks, status } = props.head
   const { changedFiles, phaseTimes, verification } = status
+  const totalSummary =
+    checks.kind === "checks" && props.proof?.kind === "band" ? checks.summary : undefined
   const rows: readonly {
-    readonly key: string
-    readonly title: string
+    readonly key: "work-done" | "checks" | "changed-files" | "phase-times"
+    readonly title: ReactNode
     readonly body: ReactNode
   }[] = [
     ...(isBlankText(workDone)
       ? []
       : [
           {
-            key: "work-done",
+            key: "work-done" as const,
             title: "したこと",
             body: (
               <p className={workRecordClassName("work-record-prose")}>
@@ -51,25 +54,18 @@ export function WorkRecord(props: {
             ),
           },
         ]),
-    ...(changedFiles.kind === "files"
-      ? [
-          {
-            key: "changed-files",
-            title: "変えたファイル",
-            body: (
-              <ChangedFilesFold
-                view={changedFiles}
-                {...(status.map === undefined ? {} : { map: status.map })}
-              />
-            ),
-          },
-        ]
-      : []),
     ...(checks.kind === "checks" || verification.kind === "checked"
       ? [
           {
-            key: "checks",
-            title: "確かめたこと",
+            key: "checks" as const,
+            title: (
+              <>
+                <span>確かめたこと</span>
+                {totalSummary !== undefined && (
+                  <ChecksTotalLine summary={totalSummary} leadWord={false} />
+                )}
+              </>
+            ),
             body: (
               <CheckLines
                 view={checks}
@@ -81,8 +77,28 @@ export function WorkRecord(props: {
           },
         ]
       : []),
+    ...(changedFiles.kind === "files"
+      ? [
+          {
+            key: "changed-files" as const,
+            title: "変えたファイル",
+            body: (
+              <ChangedFilesFold
+                view={changedFiles}
+                {...(status.map === undefined ? {} : { map: status.map })}
+              />
+            ),
+          },
+        ]
+      : []),
     ...(phaseTimes.kind === "times"
-      ? [{ key: "phase-times", title: "かかった時間", body: <PhaseTimes view={phaseTimes} /> }]
+      ? [
+          {
+            key: "phase-times" as const,
+            title: "かかった時間",
+            body: <PhaseTimes view={phaseTimes} />,
+          },
+        ]
       : []),
   ]
   if (rows.length === 0) {
@@ -91,7 +107,11 @@ export function WorkRecord(props: {
   return (
     <section className={workRecordClassName("work-record")} aria-label="作業の記録">
       {rows.map((row) => (
-        <div key={row.key} className={workRecordClassName("work-record-row")}>
+        <div
+          key={row.key}
+          className={workRecordClassName("work-record-row")}
+          data-work-record-row={row.key}
+        >
           <div className={workRecordClassName("work-record-key")}>{row.title}</div>
           <div className={workRecordClassName("work-record-value")}>{row.body}</div>
         </div>
@@ -116,7 +136,7 @@ function stageDisplayName(name: string): string {
 }
 
 /**
- * フェーズの札の列（届いたときだけ）の下に、通過・未確認（停止を含む）・失敗の順に1項目1行で並べる。
+ * フェーズの札の列（届いたときだけ）の下に、通過・未確認（停止を含む）・失敗の順に1項目1行で並べる。件数の内訳は題の側が持つ。
  * 札の列があるときは、通過のコマンドの検証の行だけを札と重ねて出さない（失敗・未確認の行は隠さない）。お願いがあれば末尾に飛び印を添える。
  */
 function CheckLines(props: {
@@ -158,17 +178,12 @@ function CheckLines(props: {
             </span>
           </div>
         ))}
-      {rows !== undefined && band !== undefined && (
-        <ChecksTotalLine summary={rows.summary} leadWord={false} />
-      )}
-      <div className={hasStages || band !== undefined ? styles["check-rest"] : undefined}>
-        {passed.map((row, index) => (
-          <PassedLine key={`${String(index)}:${row.label}`} row={row} />
-        ))}
-        {[...notNg, ...ng].map((row, index) => (
-          <ProblemLine key={`${String(index)}:${row.label}`} row={row} />
-        ))}
-      </div>
+      {passed.map((row, index) => (
+        <PassedLine key={`${String(index)}:${row.label}`} row={row} />
+      ))}
+      {[...notNg, ...ng].map((row, index) => (
+        <ProblemLine key={`${String(index)}:${row.label}`} row={row} />
+      ))}
       {rows !== undefined && <FavorJump favor={rows.summary.favor} />}
     </>
   )

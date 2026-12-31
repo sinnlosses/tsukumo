@@ -226,7 +226,7 @@ export const REPORT_NOTATION_NAMES = [
  * `checks` は検証結果の部品で、上から総括行（`checks-summary`。お願いの印は `checks-summary-favor`）、
  * 問題の項目（`checks-problem`。確かめ方は `checks-problem-how`）、通った項目を畳んだ `<details>`（`checks-passed`。開くと `check` の行の一覧）。
  * `phase-times` は検証結果の下のフェーズごとの所要時間（見出しの行・帯 `phase-band`（測れないフェーズは `phase-band-unknown`）か並列のフェーズのある回の横棒 `phase-waterfall`・一覧）で、`phase-time` が一覧の1行。`phase-time-group` は一覧の並列のフェーズの外枠。waterfall の並列のフェーズは `phase-waterfall-group` が中のフェーズの棒を包み、壁時計の区間を `phase-time-wall` が囲む。
- * `work-record` は `task` のあるレポートの結論の下の作業の記録（題を左・中身を右に置く行 `work-record-row` の並び）。
+ * `work-record` は `task` のあるレポートの結論の下の作業の記録（題 `work-record-key` を中身 `work-record-value` の上に置く行 `work-record-row` の並び）。
  * `conclusion` は `task` のあるレポートの結論の一文、`conclusion-lead` は `task` の無いレポートの結論。
  * 見た目は語彙と同じく `report-notation.module.css` の `report-<名前>`。
  * `src/browser/domain/report/` と `src/browser/components/page/conversation/domain/` に文字どおり書いた class 名の足し忘れは、アーキテクチャテスト「tsukumo が組む class 名」が落とす。

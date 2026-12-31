@@ -44,15 +44,20 @@
   color: var(--ink);
 }
 
-.check-rest:not(:empty) {
-  margin-top: var(--space-md);
-}
-
-/* 変えたファイルの節の上のミニマップと、絞っている箱の1行。 */
+/* 変えたファイルを開いた中身。ミニマップ（と絞っている箱の1行）を樹形図の前に置く。
+   狭い器の作業の記録では、題の列の分だけ左へ広げる。 */
 .fold {
   display: flex;
   flex-direction: column;
   gap: var(--stack-block);
+  margin-inline-start: calc(-1 * var(--report-fold-outdent, 0px));
+}
+
+/* Chrome は縦の flex の器をページの途中で分けず、地図と樹形図がまとめて次のページへ送られる。 */
+@media print {
+  .fold {
+    display: block;
+  }
 }
 
 .minimap {

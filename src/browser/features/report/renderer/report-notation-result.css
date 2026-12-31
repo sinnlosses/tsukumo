@@ -305,26 +305,74 @@
   & [data-report-region]:last-child > .report-status:last-child {
     margin-bottom: 0;
   }
-  /* 作業の記録（`task` のあるレポートの結論の下）。題を左・中身を右に置く行を破線で区切り、狭い幅では題を中身の上に積む。 */
+  /* 作業の記録（`task` のあるレポートの結論の下）。題は中身の上に置く。
+   器が2列の下限に届くときだけ、「したこと」と「確かめたこと」が隣り合えば左右に並べる。片方だけなら全幅。 */
   & .report-work-record {
-    margin: var(--space-md) 0 var(--space-2xl);
-    padding: var(--space-xs) 0;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-items: start;
+    gap: var(--space-sm) var(--space-xl);
+    margin: var(--space-sm) 0 var(--space-2xl);
+    padding: var(--space-sm) 0;
     border-top: 1px solid var(--rule-quiet);
     border-bottom: 1px solid var(--rule-quiet);
+  }
+  /* 数の帯の直後では、帯の下の罫を記録の上の罫に兼ねる。 */
+  & .report-key-figures + .report-work-record {
+    margin-top: 0;
+    border-top: 0;
   }
   & [data-report-region]:last-child > .report-work-record:last-child {
     margin-bottom: 0;
   }
-  & .report-work-record-row {
-    display: grid;
-    grid-template-columns: 7.5em minmax(0, 1fr);
-    column-gap: var(--space-xl);
-    padding: var(--space-md) 0;
+  @container report-body (min-width: calc(40em + 0.75rem)) {
+    & .report-work-record {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    & .report-work-record-row {
+      grid-column: 1 / -1;
+    }
+    & [data-work-record-row="work-done"]:has(+ [data-work-record-row="checks"]) {
+      grid-column: 1;
+    }
+    & [data-work-record-row="work-done"] + [data-work-record-row="checks"] {
+      grid-column: 2;
+    }
   }
-  & .report-work-record-row + .report-work-record-row {
-    border-top: 1px dashed var(--rule-quiet);
+  /* 変えたファイルだけは題と件数を1行に置く。 */
+  & [data-work-record-row="changed-files"] {
+    /* 題の列と列の間を合わせた幅。開いた中身の広げ幅にも使うので、字の大きさに依らない単位にする。 */
+    --report-record-key-column: calc(7rem + var(--space-md));
+
+    display: grid;
+    grid-template-columns: var(--report-record-key-column) minmax(0, 1fr);
+    align-items: baseline;
+  }
+  /* 件数の側のベースラインは開閉の印の下端から決まり、字のベースラインより下になる。その差だけ題を上げる。 */
+  & [data-work-record-row="changed-files"] > .report-work-record-key {
+    position: relative;
+    top: -0.17em;
+  }
+  /* 1列の幅では、開いた中身が題の列の分だけ縮むので、その幅を渡して広げさせる。 */
+  @container report-body (max-width: calc(40em + 0.75rem)) {
+    & [data-work-record-row="changed-files"] {
+      --report-fold-outdent: var(--report-record-key-column);
+    }
+  }
+  /* Chrome は格子の器をページの途中で分けず、地図と樹形図を開いた記録が丸ごと次のページへ送られる。紙では縦に積む。 */
+  @media print {
+    & .report-work-record:has([data-work-record-row="changed-files"]) {
+      display: block;
+    }
+    & .report-work-record:has([data-work-record-row="changed-files"]) > * + * {
+      padding-top: var(--stack-block);
+    }
   }
   & .report-work-record-key {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 var(--space-md);
+    align-items: baseline;
     font-size: var(--font-body);
     color: var(--ink-quiet);
   }
@@ -335,7 +383,6 @@
   & .report-work-record-prose {
     margin: 0;
     font-size: inherit;
-    max-width: 38em;
     color: var(--ink);
   }
   & .report-work-record-fold-title {
@@ -364,7 +411,7 @@
     list-style: none;
   }
   & .report-work-record-check + .report-work-record-check {
-    margin-top: var(--space-xs);
+    margin-top: 0;
   }
   & .report-work-record-check-mark {
     font-weight: 700;
@@ -388,12 +435,6 @@
     display: flex;
     justify-content: flex-end;
     padding-top: var(--stack-block);
-  }
-  @container report-body (max-width: 35rem) {
-    & .report-work-record-row {
-      grid-template-columns: minmax(0, 1fr);
-      row-gap: var(--space-xs);
-    }
   }
   /* 合図の行（検証結果の判定だけを運ぶ）。中身は `.report-checks` そのもの。 */
   & .report-verdict {

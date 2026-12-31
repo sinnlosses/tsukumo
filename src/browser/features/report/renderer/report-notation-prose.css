@@ -174,8 +174,9 @@
   }
   /* レポートの中の <details>（記法が「長い根拠・ログ・脇道」に勧める畳み方）。
    畳まれた塊だと分かることが要るので、地と枠で塊にし、開閉できることは summary のカーソルで示す（新しい色は作らない）。
-   地を ground に落とすのは、親の地が surface でも塊として立つため。 */
-  & details {
+   地を ground に落とすのは、親の地が surface でも塊として立つため。
+   作業の記録の行を外すのは、書き出しで `<details>` に替わる「変えたファイル」が中身を左へ広げ、枠をまたぐため。 */
+  & details:where(:not([data-work-record-row] *)) {
     margin: var(--report-block-gap) 0;
     padding: var(--space-sm) var(--space-md);
     border: 1px solid var(--report-chunk-rule, var(--rule));

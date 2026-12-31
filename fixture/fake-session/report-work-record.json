@@ -1,0 +1,123 @@
+{
+  "name": "report-work-record",
+  "steps": [
+    {
+      "afterMs": 0,
+      "event": {
+        "kind": "request",
+        "text": "通知の間引きを入れて、効き目を数で教えて（架空の依頼）",
+        "images": [],
+        "documents": []
+      }
+    },
+    {
+      "afterMs": 400,
+      "event": {
+        "kind": "report",
+        "toolUseId": "fake-report-work-record-1",
+        "components": [
+          {
+            "id": "root",
+            "component": "Report",
+            "task": {
+              "kind": "task",
+              "id": "T-004",
+              "name": "架空の通知の間引きを入れる",
+              "outcome": "finished",
+              "genre": "work"
+            },
+            "conclusion": [
+              "架空の通知の間引きを入れて、連続した通知が8割減った。",
+              "実機での確認は申告のみで残っている。"
+            ],
+            "keyFigures": [
+              { "value": "12 件", "label": "1分の通知", "before": "61 件", "better": "down" },
+              { "value": "3 秒", "label": "最短の間隔", "before": "0.2 秒", "better": "up" },
+              { "value": "41ms", "label": "判定の所要", "before": "40ms", "better": "down" },
+              { "value": "128 件", "label": "単体テスト", "before": "121 件", "better": "up" }
+            ],
+            "keyFigureConditions": {
+              "runs": 3,
+              "subject": "架空の端末に通知を60秒流した場合",
+              "method": "架空の計測スクリプト"
+            },
+            "workDone": "通知の間引きの判定を足し、間隔を設定から読むようにした。間引いた件数は設定画面に出す。",
+            "checks": [
+              {
+                "status": "ok",
+                "label": "型の検査",
+                "figure": "",
+                "command": "",
+                "detail": "",
+                "howToVerify": "",
+                "supports": ["s1"]
+              },
+              {
+                "status": "ok",
+                "label": "間引きのテスト",
+                "figure": "7件",
+                "command": "",
+                "detail": "",
+                "howToVerify": ""
+              },
+              {
+                "status": "unobserved",
+                "label": "実機での通知の間隔",
+                "figure": "",
+                "command": "",
+                "detail": "",
+                "howToVerify": "架空の端末で通知を連続して送り、間隔を見る"
+              }
+            ],
+            "children": ["s1", "s2"]
+          },
+          {
+            "id": "s1",
+            "component": "Slide",
+            "heading": "架空の連続した通知が8割減った",
+            "visual": "s1-chart",
+            "text": "s1-text"
+          },
+          {
+            "id": "s1-chart",
+            "component": "Chart",
+            "title": "架空の1分の通知の件数",
+            "chartKind": "bar",
+            "labels": ["変更前", "変更後"],
+            "series": [{ "name": "件数", "values": [61, 12] }],
+            "horizontal": true,
+            "emphasis": ["変更後"]
+          },
+          {
+            "id": "s1-text",
+            "component": "Paragraph",
+            "text": "設定の間隔より短い通知を間引くようにした。"
+          },
+          {
+            "id": "s2",
+            "component": "Slide",
+            "heading": "架空の間引きの判定は1か所に置いた",
+            "visual": "s2-table",
+            "text": "s2-text"
+          },
+          {
+            "id": "s2-table",
+            "component": "Table",
+            "title": "架空の判定の条件",
+            "columns": ["入力", "扱い"],
+            "rows": [
+              ["間隔より短い", "間引く"],
+              ["間隔以上", "通す"]
+            ]
+          },
+          {
+            "id": "s2-text",
+            "component": "Paragraph",
+            "text": "間隔ちょうどの入力は通す。"
+          }
+        ]
+      }
+    },
+    { "afterMs": 2000, "event": { "kind": "turn-finished", "outcome": { "kind": "completed" } } }
+  ]
+}

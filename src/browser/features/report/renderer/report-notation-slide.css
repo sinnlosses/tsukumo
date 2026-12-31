@@ -40,6 +40,15 @@
   }
 }
 
+/* 頭の直後の1枚目だけ、上のあきを詰める。
+   頭の末尾の下の margin が相殺で勝たないように落とす。 */
+.detail-block [data-report-region="head"] + .report-slide {
+  margin-top: var(--space-lg);
+}
+.detail-block [data-report-region="head"]:has(+ .report-slide) > :last-child {
+  margin-bottom: 0;
+}
+
 /* 指されたタスクのスライド。札が枠の右上に載る。 */
 .detail-block .report-slide:has(> .report-slide-opened) {
   position: relative;

@@ -67,6 +67,11 @@ export const COUNT_LEDGERS = {
       {
         count: 1,
         reason:
+          "狭い器の作業の記録で、変えたファイルの開いた中身だけを題の列の分だけ左へ広げる負の余白。親の gap は子を親の枠の外へ出せない（work-record-stages.css。ADR 0187）",
+      },
+      {
+        count: 1,
+        reason:
           "仕事のメインビューの上の余白。スクロールする面の内側に置くと、貼り付いたプログレスバーの上に前のレポートの縁が見える。同じ升にサイドシートと地図を重ねるので、親の padding では一緒に下がる（conversation-layout/breakpoint/wide.css。ADR 0185 論点 12）",
       },
     ],

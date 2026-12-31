@@ -183,6 +183,16 @@ export const REPORT_ENTRIES: readonly CatalogEntry[] = [
     settle: SCENE_END_SETTLE,
   },
   {
+    name: "report-work-record",
+    scene: "report-work-record",
+    label: "作業の記録（数4つ・計測条件・検証3件・スライド。2列と1枚目の位置を見る）",
+    homeSetup: { kind: "default" },
+    workspaceSetup: { kind: "repository" },
+    prepare: [],
+    skipReveal: false,
+    settle: SCENE_END_SETTLE,
+  },
+  {
     name: "report-favor-options-two",
     scene: "report-favor-options-two",
     label: "お願いの選択肢（2つ。おすすめの札と、確かめた・違ったの対）",

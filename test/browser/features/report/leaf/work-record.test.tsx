@@ -116,11 +116,11 @@ describe("作業の記録", () => {
       status: { ...EMPTY_STATUS, phaseTimes: TIMES, changedFiles: CHANGED },
     })
     const cases: readonly (readonly [string, MainViewSurfaceHead, readonly string[]])[] = [
-      ["4行とも", all, ["したこと", "変えたファイル", "確かめたこと", "かかった時間"]],
+      ["4行とも", all, ["したこと", "確かめたこと", "変えたファイル", "かかった時間"]],
       [
         "したこと無し",
         { ...all, workDone: "" },
-        ["変えたファイル", "確かめたこと", "かかった時間"],
+        ["確かめたこと", "変えたファイル", "かかった時間"],
       ],
       [
         "確かめたこと無し",

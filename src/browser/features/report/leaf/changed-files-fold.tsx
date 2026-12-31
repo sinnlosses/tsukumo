@@ -25,7 +25,6 @@ export function ChangedFilesFold(props: {
   // 絞っている箱の ID。空の文字は絞っていない
   const [pickedId, setPickedId] = useState("")
   const selectedId = pickedId === "" ? undefined : pickedId
-  const [open, setOpen] = useState(false)
   const renderMinimap = useRenderMinimap()
   const changed = props.view.rows.flatMap((row) => (row.kind === "file" ? [row.item] : []))
   const inBox =
@@ -40,46 +39,40 @@ export function ChangedFilesFold(props: {
   const selectedTitle = map?.view.boxes.find((box) => box.id === selectedId)?.title
   const select = (boxId: string) => {
     setPickedId((current) => (current === boxId ? "" : boxId))
-    setOpen(true)
   }
   return (
-    <div className={styles["fold"]}>
-      {map !== undefined && changed.length > 0 && (
-        <div className={styles["minimap"]}>
-          {renderMinimap({
-            map,
-            changed,
-            ...(selectedId === undefined ? {} : { selectedId }),
-            onSelect: select,
-          })}
-          {inBox !== undefined && (
-            <div className={workRecordClassName("work-record-check-how")}>
-              {`${selectedTitle ?? selectedId ?? ""} の ${String(inBox.size)} 件`}
+    <div {...reportExportMark.fold}>
+      <Collapsible
+        defaultOpen={false}
+        trigger={
+          <span className={workRecordClassName("work-record-fold-title")}>
+            <span>{`${String(count)} ファイル`}</span>
+            <span className={workRecordClassName("work-record-added")}>{`+${String(added)}`}</span>
+            <span
+              className={workRecordClassName("work-record-removed")}
+            >{`−${String(removed)}`}</span>
+            {mixed && (
+              <span className={workRecordClassName("work-record-mixed")}>※他の変更を含みうる</span>
+            )}
+          </span>
+        }
+      >
+        <div className={styles["fold"]}>
+          {map !== undefined && changed.length > 0 && (
+            <div className={styles["minimap"]}>
+              {renderMinimap({
+                map,
+                changed,
+                ...(selectedId === undefined ? {} : { selectedId }),
+                onSelect: select,
+              })}
+              {inBox !== undefined && (
+                <div className={workRecordClassName("work-record-check-how")}>
+                  {`${selectedTitle ?? selectedId ?? ""} の ${String(inBox.size)} 件`}
+                </div>
+              )}
             </div>
           )}
-        </div>
-      )}
-      <div {...reportExportMark.fold}>
-        <Collapsible
-          isOpen={open}
-          onOpenChange={setOpen}
-          trigger={
-            <span className={workRecordClassName("work-record-fold-title")}>
-              <span>{`${String(count)} ファイル`}</span>
-              <span
-                className={workRecordClassName("work-record-added")}
-              >{`+${String(added)}`}</span>
-              <span
-                className={workRecordClassName("work-record-removed")}
-              >{`−${String(removed)}`}</span>
-              {mixed && (
-                <span className={workRecordClassName("work-record-mixed")}>
-                  ※他の変更を含みうる
-                </span>
-              )}
-            </span>
-          }
-        >
           <div className={filesClassName("files")}>
             {rows.map((row, index) => (
               <TreeRow key={`${String(index)}:${row.guide}${row.name}`} row={row} />
@@ -90,8 +83,8 @@ export function ChangedFilesFold(props: {
               ))}
             </div>
           </div>
-        </Collapsible>
-      </div>
+        </div>
+      </Collapsible>
     </div>
   )
 }

@@ -97,6 +97,14 @@ describe("検証のまとめ", () => {
     expect(screen.getByText("通過 1/2・失敗 1/2")).toBeTruthy()
   })
 
+  it("作業の記録では、件数と内訳が題「確かめたこと」と同じ行に並ぶ", () => {
+    const checks = checksOf([problem("架空の落ち", ["a"])], [passed("架空の通過", ["b"])])
+    render(headRegion(head(checks), ["a", "b"]))
+
+    const title = screen.getByText("確かめたこと").parentElement
+    expect(title?.textContent).toBe("確かめたこと2件通過 1/2・失敗 1/2")
+  })
+
   it("欄の題の中に置く形は、語を外して件数だけから始める", () => {
     const summary = {
       passedCount: 1,

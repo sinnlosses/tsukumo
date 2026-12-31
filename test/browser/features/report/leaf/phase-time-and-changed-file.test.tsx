@@ -162,6 +162,19 @@ describe("ChangedFilesFold のミニマップ", () => {
     return files
   }
 
+  it("地図は閉じた中身の中にあり、樹形図より前に置く", () => {
+    const { container } = render(
+      <MinimapProvider value={renderMinimap}>
+        <ChangedFilesFold view={view()} map={MAP} />
+      </MinimapProvider>,
+    )
+
+    const box = screen.getByText("箱 app")
+    expect(box.closest("[hidden='until-found']")).toBeTruthy()
+    const text = container.textContent ?? ""
+    expect(text.indexOf("箱 app")).toBeLessThan(text.indexOf("a.ts"))
+  })
+
   it("箱を押すとその箱の行だけになり、もう一度押すと全部に戻る", () => {
     const { container } = render(
       <MinimapProvider value={renderMinimap}>
