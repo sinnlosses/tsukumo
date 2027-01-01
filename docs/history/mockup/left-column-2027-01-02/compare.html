@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>左の列の作り直しの見本</title>
+<style>
+:root { color-scheme: dark; --ink: #eceaf2; --soft: #bdb9c9; --line: #3d3a47; --ground: #17151d; --panel: #211f29; --accent: #f9c3cd; }
+* { box-sizing: border-box; }
+body { margin: 0; padding: 32px clamp(16px, 3vw, 48px) 72px; background: var(--ground); color: var(--ink); font: 15px/1.75 system-ui, "Hiragino Sans", sans-serif; }
+h1 { margin: 0 0 6px; font-size: 25px; line-height: 1.4; }
+h2 { margin: 52px 0 8px; font-size: 19px; }
+p { max-width: 74ch; margin: 0 0 12px; color: var(--soft); }
+li { max-width: 74ch; margin-bottom: 4px; color: var(--soft); }
+b { color: var(--ink); }
+code { font-size: 0.92em; }
+form { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: end; margin: 20px 0 14px; }
+fieldset { display: flex; flex-wrap: wrap; gap: 4px; margin: 0; padding: 6px 8px 8px; border: 1px solid var(--line); border-radius: 12px; }
+legend { padding: 0 6px; color: var(--soft); font-size: 13px; }
+label { padding: 4px 12px; border-radius: 999px; cursor: pointer; }
+label:hover { background: var(--panel); }
+label:has(:checked) { background: var(--accent); color: #2a1c22; font-weight: 600; }
+label:has(:focus-visible) { outline: 2px solid var(--ink); outline-offset: 2px; }
+input { position: absolute; opacity: 0; }
+#stage { position: relative; overflow: hidden; border: 1px solid var(--line); border-radius: 14px; }
+#stage iframe { position: absolute; top: 0; left: 0; border: 0; transform-origin: 0 0; }
+#note { min-height: 3.5em; }
+.scroll { overflow-x: auto; }
+table { border-collapse: collapse; }
+td:first-child, th { white-space: nowrap; }
+th, td { min-width: 7em; padding: 9px 22px 9px 0; border-bottom: 1px solid var(--line); text-align: start; vertical-align: top; }
+th { color: var(--soft); font-weight: 500; }
+td { color: var(--ink); }
+</style>
+</head>
+<body>
+<h1>左の列: 過去のセッションとやり取りを、どこに置くか</h1>
+<p>架空の中身を、今の形と3つの案で並べた。ボタン・スクロール・⌘J・Esc は実際に動く。「ここから続ける」と「レポート」だけは押しても何も起きない。</p>
+
+<form id="controls">
+<fieldset><legend>形</legend><label><input type="radio" name="design" value="a" checked>案A 1列に続けて置く</label><label><input type="radio" name="design" value="b">案B 左端の一覧に集める</label><label><input type="radio" name="design" value="c">案C 本文の脇の目盛り</label><label><input type="radio" name="design" value="now">今の形</label></fieldset>
+<fieldset><legend>やり取り</legend><label><input type="radio" name="turns" value="5" checked>5件</label><label><input type="radio" name="turns" value="3">3件</label><label><input type="radio" name="turns" value="12">12件</label><label><input type="radio" name="turns" value="0">0件</label></fieldset>
+<fieldset><legend>作業</legend><label><input type="radio" name="run" value="0" checked>終わった</label><label><input type="radio" name="run" value="1">進行中</label></fieldset>
+<fieldset><legend>画面</legend><label><input type="radio" name="view" value="1440x900" checked>1440×900</label><label><input type="radio" name="view" value="1920x1080">1920×1080</label><label><input type="radio" name="view" value="1440x600">1440×600</label></fieldset>
+</form>
+<p id="note"></p>
+<div id="stage"><iframe title="画面全体の見本"></iframe></div>
+
+<h2>今の形の採点</h2>
+<div class="scroll"><table>
+<thead><tr><th>観点</th><th>評価</th><th>理由</th></tr></thead>
+<tbody>
+<tr><td>やり取りの見出し</td><td>不合格</td><td>依頼の1行目をそのまま出す。直近120セッションの依頼 588件のうち 358件（61%）はコマンドだけで、何をしたかが読めない。文の依頼も中央値が34字で、列の幅では3行になる</td></tr>
+<tr><td>読んでいる場所</td><td>不合格</td><td>いちばん新しいやり取りは一覧の末尾にある。5件の例では、そのレポートの見出し3件がどれもカードの下に隠れる（1440×900）</td></tr>
+<tr><td>過去のセッション</td><td>不十分</td><td>押すまで1件も見えない。中身を読む場所が、題を押した一覧と ⌘J の大きな画面の2つに分かれる</td></tr>
+<tr><td>場所の使い方</td><td>不十分</td><td>立ち絵の高さを 342px で見込むが、描くのは 234px。カードの下に 172px（1920×1080 では 243px）が空く</td></tr>
+<tr><td>見た目</td><td>不十分</td><td>カードの中に題の箱、その下に選んだ行の箱、さらに見出しの箱が入る。字の大きさはほぼ1段で、終わった印の ✓ が全部の行に並び、強弱が無い</td></tr>
+</tbody></table></div>
+
+<h2>どの案にも共通する変更</h2>
+<ul>
+<li><b>見出しは「何が済んだか」にする。</b>終わったやり取りには、書き手が付けた20字までの題を出す。作業中はタスクの名前、それも無ければ依頼の1行目を出す。依頼の文は、本文の側と、行に乗せたときの案内で読める。</li>
+<li><b>箱をやめ、影と字の大きさで分ける。</b>題は 17px、やり取りは 13px、レポートの見出しは 12px。終わったやり取りは点だけにし、止めた・失敗・答え待ちにだけ印を付ける。</li>
+<li><b>過去のセッションは中央で読む。</b>行を1回押すと、要約・残り・最後のセリフ・やり取りが本文の場所に出る。入力欄は「ここから続ける」に替わり、押すまで今のセッションは切り替わらない。上の帯は今のセッションの状態を出し続ける。</li>
+<li><b>空いている高さを使う。</b>立ち絵の実際の高さまで列を伸ばす。立ち絵の大きさと位置は変えない。</li>
+</ul>
+
+<h2>3つの案の違い</h2>
+<div class="scroll"><table>
+<thead><tr><th>項目（1440×900・やり取り5件）</th><th>案A</th><th>案B</th><th>案C</th><th>今の形</th></tr></thead>
+<tbody>
+<tr><td>押さずに見える過去のセッション</td><td>4件</td><td>10件</td><td>7件</td><td>0件</td></tr>
+<tr><td>押さずに見えるやり取り</td><td>5件</td><td>5件</td><td>0件（触れると5件）</td><td>5件</td></tr>
+<tr><td>レポートの見出し（3件のうち）</td><td>3件</td><td>3件</td><td>0件（触れると3件）</td><td>0件</td></tr>
+<tr><td>過去の1件の要約とやり取りを読む</td><td>1クリック</td><td>1クリック</td><td>1クリック</td><td>⌘J と1クリック</td></tr>
+<tr><td>本文の幅</td><td>758px</td><td>595px</td><td>758px</td><td>758px</td></tr>
+</tbody></table></div>
+<ul>
+<li><b>案A（推奨）</b>: 今のやり取りと過去のセッションを、どちらも押さずに読める。「すべて」か ⌘J を押すと、列がそのまま全件の一覧に替わり、右の本文で中身を確かめられる。過去の件数は、空いた高さに合わせて3〜6件（背の低い窓では1件から）。</li>
+<li><b>案B</b>: 開いているセッションと過去のセッションが1か所にそろう。本文が 163px 狭くなり、左端の一覧をいつも開いておく必要がある。1920px 以上の画面なら負担は小さい。</li>
+<li><b>案C</b>: 左の列をセッションだけに使える。やり取りと読んでいる場所は、目盛りに触れるまで字で読めず、開いた一覧が本文に重なる。</li>
+</ul>
+
+<h2>前の決定から変わる点</h2>
+<ul>
+<li>2026-12-30 に決めた「カードの頭の題を押すと一覧が開く」と「全部のセッションは大きな画面で開く」（ADR 0198）を、会話の画面では案A の列と本文に置き換える。大きな画面は、左の列が無い画面（雑談・キャラ・トークン・成果・レポート）と 760px 以下に残す。</li>
+<li>一覧の行の組み立て・探す処理・やり取りの取得・要約の部品は、そのまま使える。題を押した一覧の面は不要になる。</li>
+<li>並べる軸の切り替え（作業ツリー・タスク）は、案A の列には置かない。探す欄に作業ツリー名かタスクの番号を入れて絞る。</li>
+<li>カードを畳むボタンは廃止する。箱が無くなり、畳んでも本文の幅は変わらないため。</li>
+</ul>
+
+<h2>残る弱点</h2>
+<ul>
+<li>やり取りが10件を超えると、古い分はスクロールしないと見えない。過去のセッションは3件を残すので、やり取りの高さはそれ以上増えない。</li>
+<li>20字の題は、レポートを書くたびに書き手が1つ増やす欄になる。欄が無い古いレポートは、タスクの名前か結論の1文で代える。</li>
+<li>過去のやり取りで出せるのは、今と同じ、依頼の1行目と結論の1文まで。レポートの全文は、保存した分だけをレポートの画面で開く。</li>
+</ul>
+
+<script>
+const NOTES = {
+  a: "見るところ: 読んでいる見出しまで糸が染まり、下に過去のセッションが並ぶ。「これまで」の行か「すべて」を押す。本文をスクロールすると玉が動く。",
+  b: "見るところ: 左端の一覧に、開いているセッションと過去のセッションが続けて並ぶ。本文の幅が狭くなる。",
+  c: "見るところ: 本文の左の端の目盛りに触れると、やり取りの一覧が開く。左の列は過去のセッションだけになる。",
+  now: "見るところ: コマンドの見出しが並び、いま読んでいるレポートの見出しがカードの下で消えかけている。題を押した一覧は、この見本では開かない。",
+}
+const form = document.getElementById("controls"), stage = document.getElementById("stage"), frame = stage.firstElementChild
+const value = (name) => form.elements[name].value
+function fit() {
+  const [w, h] = value("view").split("x").map(Number), scale = Math.min(1, form.clientWidth / w)
+  Object.assign(frame.style, { width: `${w}px`, height: `${h}px`, transform: `scale(${scale})` })
+  Object.assign(stage.style, { width: `${w * scale}px`, height: `${h * scale}px` })
+}
+function send() {
+  document.getElementById("note").textContent = NOTES[value("design")]
+  frame.contentWindow.postMessage({ to: "left-column", state: { design: value("design"), turns: Number(value("turns")), run: value("run") === "1" } }, "*")
+}
+form.onchange = (event) => { if (event.target.name === "view") fit(); else send() }
+addEventListener("resize", fit)
+fit()
+frame.onload = send
+frame.src = "scene.html"
+</script>
+</body>
+</html>
