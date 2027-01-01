@@ -94,6 +94,7 @@
   前の版の保存（`tsukumo-layout-split:v1` の3本の比率）は読まず、消さない。左の列の幅の無い保存は、やり取りの列の幅（`tsukumo-outline-panel:v1` の `widthPx`）を 200〜400px に収めて引き継ぐ
 - **依頼のあいだ、領域の位置と幅は動かさない。** 局面で変わるのはメインビューの中身だけ（13.13）
 - **やり取りの列は、左の列の上（立ち絵の上）に置く**（やり取りと見出しの2段。
+  替わる予定で、まだ実装していない項は `docs/architecture/screen-design/left-column.md`「実装待ちの形（ADR 0199）」の表が持つ。
   仕様は `docs/architecture/display.md` 4.2。変遷は `docs/history/decision.md`「screen-design.md 13.x 画面設計の本文から日付を消した経緯6件」。見本は上の `layouts.html?layout=a2` の `.turn-lane`）。
   幅は左の列の幅に従い、高さは「左の列の高さ − 上下の余白 − 立ち絵の高さ（`--stage-portrait-height`）− 左上の席の分（64px）」で止める。
   この上限は配置先の下限 164px（面の枠と余白 26px・題が2行のときの頭 63px・1行のやり取り2件 75px）を割らない。下限は立ち絵の上限の側で守る（立ち絵が縮む）ので、配置先の式には下限を重ねない。

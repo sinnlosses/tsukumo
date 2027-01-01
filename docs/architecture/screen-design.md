@@ -69,6 +69,7 @@
 | `docs/architecture/screen-design/diary.md`                                   | 成果の画面（つくもの日記帳）の並び、日記の区画、しおり、小さな驚き、色、灯りの暦、空の日の見え方。                                                                                         |
 | `docs/architecture/screen-design/inquiry.md`                                 | 許可要求と質問のカード（お伺い）、迎える局面の始め方の一覧、おすすめのカードの中身の作り方。                                                                                               |
 | `docs/architecture/screen-design/layout.md`                                  | 領域の並び・揃え・図の高さ・欄外注の列・やり取りの列・中くらいのビューポート幅と、パック・使う人が差すものの受け渡し。                                                                     |
+| `docs/architecture/screen-design/left-column.md`                             | 会話の画面の左の列に置くセッションの題・やり取りの並び・過去のセッションと、選んだ過去のセッションを中央の列で読む形。                                                                     |
 | `docs/architecture/screen-design/narrow-screen-ask-card-and-input.md`        | 760px 以下のビューポートの入力欄と、そのすぐ上に出る答え待ちのカードの形・寸法・振る舞いを持つ。                                                                                           |
 | `docs/architecture/screen-design/narrow-screen-overflow.md`                  | 画面の門を足して、狭い画面の頭の1段目（760px 以下）か画面のナビの帯（761〜800px）に収まらなくなったときの決め方を持つ。                                                                    |
 | `docs/architecture/screen-design/narrow-screen-stage-drawer-and-keyboard.md` | 760px 以下のビューポートで入力欄の上に出る顔と吹き出し、頭の ≡ から右に出る引き出し、ソフトウェアキーボードが出たときの畳み方を持つ。                                                      |
