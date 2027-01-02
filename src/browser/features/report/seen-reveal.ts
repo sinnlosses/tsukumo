@@ -1,5 +1,8 @@
 // 「見えた」を交差の外から立てる口。書き出しが、画面外で未描画の図を描かせてから写すために使う。
 
+/** 見える範囲の手前で描き始める余白（px）。 */
+export const SEEN_MARGIN_PX = 200
+
 const revealers = new Map<Element, () => void>()
 
 export function registerRevealer(element: Element, reveal: () => void): () => void {

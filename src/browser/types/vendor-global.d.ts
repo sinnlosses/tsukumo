@@ -56,6 +56,8 @@ declare global {
      * 同じ `<canvas>` に描き直す前に必ず呼ぶ（Chart.js は使用中の canvas に二度目を描こうとすると例外を投げる）。
      */
     readonly destroy: () => void
+    /** canvas を、いまの入れ物の大きさに合わせる。大きさが同じなら描き直さない。 */
+    readonly resize: () => void
     readonly tooltip?: {
       readonly setActiveElements: (
         active: readonly { datasetIndex: number; index: number }[],

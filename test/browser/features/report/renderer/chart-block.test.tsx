@@ -51,6 +51,7 @@ class FakeChart implements Instance {
     activeCalls.push(active)
   })
   readonly update = vi.fn<() => void>()
+  readonly resize: () => void = vi.fn<() => void>()
 
   constructor(_canvas?: unknown, config?: { data?: FakeChart["data"] }) {
     this.data = config?.data ?? { datasets: [] }
@@ -145,6 +146,35 @@ describe("ChartBlock の入れ物", () => {
     const block = view.container.querySelector<HTMLElement>(".chart-block")
     expect(block?.style.height).toBe("356px")
     expect(created[0]).toEqual({ type: "bar" })
+  })
+
+  it("描くあいだに入れ物の高さが書き換わっても、描き終えた時点で canvas がその高さになっている", async () => {
+    vi.stubGlobal(
+      "Chart",
+      class extends FakeChart {
+        private readonly canvas: HTMLCanvasElement
+
+        constructor(canvas: HTMLCanvasElement, config: { data?: FakeChart["data"] }) {
+          super(canvas, config)
+          this.canvas = canvas
+          this.resize()
+          canvas.parentElement?.style.setProperty("height", "264px")
+        }
+
+        override readonly resize = (): void => {
+          this.canvas.style.height = this.canvas.parentElement?.style.height ?? ""
+        }
+      },
+    )
+    const view = render(<ChartBlock spec='{"type":"bar","tsukumo":{"height":240}}' />)
+    const canvas = view.container.querySelector("canvas")
+    expect(canvas?.dataset["processed"]).toBeUndefined()
+    finishLoading()
+    await waitFor(() => {
+      expect(canvas?.dataset["processed"]).toBe("true")
+    })
+
+    expect(canvas?.style.height).toBe("264px")
   })
 
   it.each([

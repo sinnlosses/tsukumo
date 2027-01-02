@@ -26,11 +26,14 @@ export const TOLERANCE_PX = 1
 /** 位置が替わったフレームで許す不透明度。 */
 const HIDDEN_OPACITY = 0.1
 
+type ChartHeight = { readonly block: number; readonly canvas: number }
+
 /** 1フレームの記録。`place` は字の上端で、描かれていなければ無い。 */
 type Frame = {
   readonly top: number
   readonly last: number
   readonly opacity: number
+  readonly visibleCharts: readonly ChartHeight[]
   readonly place?: number
 }
 
@@ -49,7 +52,7 @@ export async function followToTail(room: ScenarioRoom): Promise<void> {
   expect((settled?.last ?? 0) - (settled?.top ?? 0)).toBeLessThanOrEqual(TOLERANCE_PX)
 }
 
-/** 末尾を見ていれば、完了したとき、消えているあいだに頭へ移り、移動の途中は見えない。 */
+/** 末尾を見ていれば、完了したとき、消えているあいだに頭へ移り、移動の途中も、表れ始めてからの高さの変化も見えない。 */
 export async function fadeToHead(room: ScenarioRoom): Promise<void> {
   const page = await startRecording(room)
   await room.waitForEvent("report-draft-component", 15)
@@ -65,6 +68,10 @@ export async function fadeToHead(room: ScenarioRoom): Promise<void> {
   expect(frames[moved]?.opacity).toBeLessThan(HIDDEN_OPACITY)
   expect(Math.max(...frames.slice(moved).map(({ top }) => top))).toBeLessThanOrEqual(TOLERANCE_PX)
   expect(frames.at(-1)?.opacity).toBe(1)
+
+  const [first, ...rest] = frames.slice(moved).filter(({ opacity }) => opacity > 0)
+  expect(first?.visibleCharts.length).toBeGreaterThan(0)
+  expect(rest.find((frame) => first === undefined || !isSteady(first, frame))).toBeUndefined()
 }
 
 /** 追従の最中にホイールを上へ回すと止まり、そのあと部品が届いても読んでいる場所が動かない。 */
@@ -133,11 +140,23 @@ export async function startRecording(room: ScenarioRoom, text = ""): Promise<Pag
     Reflect.set(window, "reportFollowFrames", frames)
     const record = (): void => {
       const content = main.querySelector("[data-main-view-content]")
+      const view = main.getBoundingClientRect()
+      const visibleCharts = [...main.querySelectorAll(".chart-block")].flatMap((block) => {
+        const box = block.getBoundingClientRect()
+        const canvas = block.querySelector("canvas")
+        return canvas === null ||
+          box.height === 0 ||
+          box.bottom <= view.top ||
+          box.top >= view.bottom
+          ? []
+          : [{ block: box.height, canvas: canvas.getBoundingClientRect().height }]
+      })
       const place = placeOf()
       frames.push({
         top: main.scrollTop,
         last: main.scrollHeight - main.clientHeight,
         opacity: content === null ? 1 : Number(getComputedStyle(content).opacity),
+        visibleCharts,
         ...(place === undefined ? {} : { place }),
       })
       requestAnimationFrame(record)
@@ -182,6 +201,20 @@ export async function scrollUpTo(page: Page): Promise<void> {
     await page.waitForTimeout(30)
   }
   throw new Error("読む場所まで送れなかった")
+}
+
+function isSteady(from: Frame, frame: Frame): boolean {
+  const measuresOf = ({ top, last, visibleCharts }: Frame): readonly number[] => [
+    top,
+    last,
+    ...visibleCharts.flatMap(({ block, canvas }) => [block, canvas]),
+  ]
+  const start = measuresOf(from)
+  const now = measuresOf(frame)
+  return (
+    now.length === start.length &&
+    now.every((measure, index) => Math.abs(measure - (start[index] ?? NaN)) <= TOLERANCE_PX)
+  )
 }
 
 function topDrops(frames: readonly Frame[]): readonly (readonly [number, number])[] {

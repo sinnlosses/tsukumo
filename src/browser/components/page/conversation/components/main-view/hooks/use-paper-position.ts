@@ -6,6 +6,7 @@ import { flushSync } from "react-dom"
 import { isDeepEqual } from "remeda"
 
 import { hasInquiry } from "../../../../../../../shared/session/conversation-moment.ts"
+import { whenFiguresSettled } from "../../../../../../features/report/figure-settle.ts"
 import { useBeforePaintSync } from "../../../../../../hooks/use-before-paint-sync.ts"
 import {
   prefersReducedMotionNow,
@@ -101,7 +102,7 @@ type HeldAnchor = {
 
 const NO_ANCHOR = { anchor: { kind: "none" } } as const satisfies HeldAnchor
 
-/** 中身の器に付ける、消えている途中の印（`turn-card/layout.css` が読む）。 */
+/** 中身の器に付ける、消えている印（`turn-card/layout.css` が読む）。確定版に替わったあとも、図が描き終わるまで残る。 */
 const LEAVING_ATTRIBUTE = "data-paper-leaving"
 
 /**
@@ -513,6 +514,8 @@ export function usePaperPosition(
     anchorRef.current = { anchor: { kind: "mark", target: { kind: "turn", turnId }, offsetPx } }
     if (shownRef.current?.stage === "leaving") {
       closingRef.current = { kind: "hold" }
+    } else {
+      uncover(root)
     }
     respond(root, { kind: "toggled" })
     topRef.current = scroller.scrollTop
@@ -569,6 +572,14 @@ export function usePaperPosition(
     markReading()
   })
 
+  const appearsAfterFigures = useEffectEvent(
+    (root: HTMLElement, turnId: number, previous?: ShownPaper): boolean =>
+      !travelling &&
+      previous?.stage === "leaving" &&
+      previous.newestId === turnId &&
+      contentFrameOf(root)?.hasAttribute(LEAVING_ATTRIBUTE) === true,
+  )
+
   const travelled = useEffectEvent((): void => {
     markReading()
   })
@@ -587,6 +598,9 @@ export function usePaperPosition(
     seekingRef.current = false
     if (root === null || newestId === undefined) {
       shownRef.current = undefined
+      if (root !== null) {
+        uncover(root)
+      }
       onLeft()
       return undefined
     }
@@ -596,16 +610,23 @@ export function usePaperPosition(
         (previous.stage === "following" || previous.stage === "asking")
       ) {
         shownRef.current = { stage, newestId }
-        const frame = root.querySelector("[data-main-view-content]")
-        if (closesWithFade(root, newestId) && frame !== null) {
+        const frame = contentFrameOf(root)
+        if (closesWithFade(root, newestId) && frame !== undefined) {
           return fadeOut(frame, LEAVING_ATTRIBUTE, onLeft)
         }
       }
+      uncover(root)
       onLeft()
       return undefined
     }
     shownRef.current = { stage, newestId }
     place(root, newestId, previous)
+    if (appearsAfterFigures(root, newestId, previous)) {
+      return whenFiguresSettled(scrollerOf(root), root, () => {
+        uncover(root)
+      })
+    }
+    uncover(root)
     return undefined
   }, [stage, newestId, rootRef, onLeft])
 
@@ -624,6 +645,7 @@ export function usePaperPosition(
       onLeft()
       return
     }
+    uncover(root)
     beforeTravel()
     if (travel.kind === "turn") {
       const folded = items.some(({ turn, form }) => turn.id === travel.turnId && form === "folded")
@@ -672,6 +694,14 @@ export function usePaperPosition(
     readingPast: reader.kind === "above" && reader.newest === "above",
     toggleTurn,
   }
+}
+
+function contentFrameOf(root: HTMLElement): Element | undefined {
+  return root.querySelector("[data-main-view-content]") ?? undefined
+}
+
+function uncover(root: HTMLElement): void {
+  contentFrameOf(root)?.removeAttribute(LEAVING_ATTRIBUTE)
 }
 
 /** いま果たせる移動の要求があるか。 */

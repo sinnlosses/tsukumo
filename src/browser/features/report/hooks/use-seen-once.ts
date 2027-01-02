@@ -4,9 +4,7 @@
 import { useState, type RefCallback } from "react"
 
 import { useIntersectionObservedRef } from "../../../hooks/use-observed-ref.ts"
-import { registerRevealer } from "../seen-reveal.ts"
-
-const SEEN_MARGIN = "200px"
+import { registerRevealer, SEEN_MARGIN_PX } from "../seen-reveal.ts"
 
 export function useSeenOnce<Element extends HTMLElement>(): {
   readonly ref: RefCallback<Element>
@@ -21,7 +19,7 @@ export function useSeenOnce<Element extends HTMLElement>(): {
         stop()
       }
     },
-    init: (element) => ({ root: scrollBoxOf(element), rootMargin: SEEN_MARGIN }),
+    init: (element) => ({ root: scrollBoxOf(element), rootMargin: `${String(SEEN_MARGIN_PX)}px` }),
     onDetach: () => {},
   })
   const ref: RefCallback<Element> = (element) => {

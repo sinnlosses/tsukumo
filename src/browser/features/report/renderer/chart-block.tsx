@@ -110,6 +110,9 @@ export function ChartBlock(props: ChartBlockProps): ReactElement {
           canvas,
           screenConfig(orientation.config, prefersReducedMotionNow() || redrawn),
         )
+        // `directLabelPlugin` は Chart.js が測ったあとで入れ物の高さを書き換える。合わせないと、canvas が1フレーム遅れて伸びる
+        created.resize()
+        canvas.dataset["processed"] = "true"
         lastDrawnSpecRef.current = props.spec
         rememberDrawnChart(props.spec)
         chart = created
@@ -145,6 +148,7 @@ export function ChartBlock(props: ChartBlockProps): ReactElement {
       return () => {
         cancelled = true
         controlRef.current = undefined
+        delete canvas.dataset["processed"]
         stopWatching?.()
         chart?.destroy()
       }

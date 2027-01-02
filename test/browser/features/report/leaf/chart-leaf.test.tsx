@@ -136,6 +136,7 @@ describe("Chart の札を節の外から出す", () => {
     readonly tooltip = { setActiveElements: vi.fn<(active: unknown, position: unknown) => void>() }
     readonly destroy = vi.fn<() => void>()
     readonly update = vi.fn<() => void>()
+    readonly resize = vi.fn<() => void>()
     readonly setActiveElements = (active: unknown): void => {
       activeCalls.push(active)
     }

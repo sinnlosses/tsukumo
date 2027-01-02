@@ -32,6 +32,9 @@ type View = {
   readonly onLeft: Mock<() => void>
   /** 中身の器が、消えている途中か。 */
   readonly isLeaving: () => boolean
+  readonly toggleTurn: (turnId: number) => void
+  /** 面の頭に、描いている途中の図を置く。返す関数で描き終える。 */
+  readonly addDrawingFigure: () => () => void
 }
 
 /** 中身の器に高さ `height` の行を1つ置き、作業中のやり取り 1 として開く。`fades` は器で動いている遷移。 */
@@ -39,6 +42,7 @@ function open(height: number, fades: readonly Fade[], initial: PaperStage = "fol
   const frame = document.createElement("div")
   frame.setAttribute("data-main-view-content", "work")
   Object.defineProperty(frame, "getAnimations", { value: () => fades })
+  frame.setAttribute("data-turn", "1")
   frame.append(paperRow(height, { "data-reading-row": "1/say:0" }))
   paper.root.append(frame)
   const rootRef = { current: paper.root }
@@ -52,6 +56,20 @@ function open(height: number, fades: readonly Fade[], initial: PaperStage = "fol
     show: view.rerender,
     onLeft,
     isLeaving: () => frame.hasAttribute("data-paper-leaving"),
+    toggleTurn: (turnId) => {
+      act(() => {
+        view.result.current.toggleTurn(turnId)
+      })
+    },
+    addDrawingFigure: () => {
+      const figure = document.createElement("pre")
+      figure.className = "mermaid-figure"
+      figure.dataset["height"] = "100"
+      frame.prepend(figure)
+      return () => {
+        figure.dataset["processed"] = "true"
+      }
+    },
   }
 }
 
@@ -80,12 +98,20 @@ async function flush(): Promise<void> {
   })
 }
 
+async function nextFrame(): Promise<void> {
+  await act(async () => {
+    await new Promise((resolve) => {
+      requestAnimationFrame(resolve)
+    })
+  })
+}
+
 const LEAVING = { stage: "leaving", turnId: 1 } as const satisfies Shown
 const CLOSED = { stage: "resting", turnId: 1 } as const satisfies Shown
 
 describe("完了したときのフェード", () => {
   it.each(["finish", "cancel"] as const)(
-    "末尾を見ていたら、消え終わるまで位置を動かさず、確定版と同時に頭へ移して現す（%s）",
+    "末尾を見ていたら、消え終わるまで位置を動かさず、確定版と同時に頭へ移し、次のフレームで現す（%s）",
     async (how) => {
       const fade = pendingFade()
       const view = open(1000, [fade])
@@ -101,10 +127,74 @@ describe("完了したときのフェード", () => {
       expect(paper.scroller.scrollTop).toBe(600)
 
       view.show(CLOSED)
-      expect(view.isLeaving()).toBe(false)
+      expect(view.isLeaving()).toBe(true)
       expect(paper.scroller.scrollTop).toBe(0)
+
+      await nextFrame()
+      expect(view.isLeaving()).toBe(false)
     },
   )
+
+  it.each([
+    ["閉じたとき", CLOSED],
+    ["続きのターンが始まっていたとき", { stage: "following", turnId: 1 }],
+  ] as const)("%s、見える図が描き終わるまで現さない", async (_scene, shown) => {
+    const fade = pendingFade()
+    const view = open(1000, [fade])
+    view.show(LEAVING)
+    await fade.settle("finish")
+    const finishDrawing = view.addDrawingFigure()
+
+    view.show(shown)
+    await nextFrame()
+    expect(view.isLeaving()).toBe(true)
+    expect(paper.scroller.scrollTop).toBe(0)
+
+    finishDrawing()
+    await nextFrame()
+    expect(view.isLeaving()).toBe(false)
+  })
+
+  it.each([
+    [
+      "やり取りを選んだら",
+      () => {
+        act(() => {
+          travelToTurn(0, { folded: "open", focus: "stay" })
+        })
+      },
+    ],
+    [
+      "やり取りを開閉したら",
+      (view: View) => {
+        view.toggleTurn(1)
+      },
+    ],
+    [
+      "次の依頼が始まったら",
+      (view: View) => {
+        view.show({ stage: "following", turnId: 2 })
+      },
+    ],
+    [
+      "続きのターンが始まったら",
+      (view: View) => {
+        view.show({ stage: "following", turnId: 1 })
+      },
+    ],
+  ])("図を待つあいだに%s、待たずに現す", async (_scene, interrupt) => {
+    const fade = pendingFade()
+    const view = open(1000, [fade])
+    view.show(LEAVING)
+    await fade.settle("finish")
+    view.addDrawingFigure()
+    view.show(CLOSED)
+    expect(view.isLeaving()).toBe(true)
+
+    interrupt(view)
+
+    expect(view.isLeaving()).toBe(false)
+  })
 
   it("器のほかの動きは待たず、不透明度の遷移が始まらなければその場で替える", async () => {
     const view = open(1000, [{ ...pendingFade(), transitionProperty: "color" }])
