@@ -66,6 +66,7 @@ export function advanceByReport(
         task: event.task,
         workPlanClosing: event.workPlanClosing,
         waitingLine: event.waitingLine,
+        turnTitle: event.turnTitle,
         changeSummary: NO_REPORT_CHANGE_SUMMARY,
         verification: NO_REPORT_VERIFICATION,
         imageSizes: event.imageSizes,

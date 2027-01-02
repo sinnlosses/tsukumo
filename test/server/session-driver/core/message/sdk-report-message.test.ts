@@ -138,6 +138,25 @@ describe("toSessionEvents（report ツール）", () => {
     expect(waitingLines).toEqual([{ kind: "none" }, { kind: "none" }])
   })
 
+  it("report の turnTitle が無い（古い transcript）・空白だけ・文字列でないなら無いものとして畳む", () => {
+    const titles = [undefined, "   ", 42].map((turnTitle) => {
+      const [event] = toSessionEvents(
+        assistantMessageWithoutUuid([
+          {
+            type: "tool_use",
+            id: "toolu_r1",
+            name: REPORT_TOOL_FULL_NAME,
+            input: { conclusion: ["架空の結論。"], turnTitle },
+          },
+        ]),
+        EXPRESSIONS,
+      )
+      return event?.kind === "report" ? event.turnTitle : "report でない"
+    })
+
+    expect(titles).toEqual([undefined, undefined, undefined])
+  })
+
   it("report の sessionSummary が文字列でない・空白だけなら無いものとして畳む", () => {
     const summaries = [42, "   "].map((sessionSummary) => {
       const [event] = toSessionEvents(

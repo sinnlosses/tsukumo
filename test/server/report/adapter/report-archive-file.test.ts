@@ -89,6 +89,20 @@ describe("createReportArchiveStore（置く）", () => {
     expect(failures).toEqual([])
   })
 
+  it("根の Report のやり取りの題は report.json に残さない", async () => {
+    const { store } = openStore()
+    const components = a2uiParts(
+      { id: "root", component: "Report", turnTitle: "架空の題", children: ["p1"] },
+      { id: "p1", component: "Paragraph", text: "架空の段落" },
+    )
+    const { content } = reportArchiveEntry(FIRST_ID)
+
+    await store.put(reportArchiveEntry(FIRST_ID, { content: { ...content, components } }), [])
+
+    expect(readStored(FIRST_PATH)).toHaveProperty("components.0.component", "Report")
+    expect(readStored(FIRST_PATH)).not.toHaveProperty("components.0.turnTitle")
+  })
+
   it("組み立ての途中は、日付のディレクトリに一時の名前だけが見える", async () => {
     const { store } = openStore()
     const seen: string[] = []

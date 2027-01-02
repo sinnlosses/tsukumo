@@ -253,6 +253,7 @@
 - `template-miss`: 導入時は数えていない（GH-1724・2026-10-28。型の申告 `task.genre` の新しい 5 つの値を同じ変更で足したので、当たる記録は無い）
 - `missing-session-remaining`: 導入時は数えていない（GH-3283・2026-12-19。同じ変更で名前を足したので、当たる記録は無い。それまでは `tool-error` で差し戻していた）
 - `missing-waiting-line`: 導入時は数えていない（GH-3283・2026-12-19。`missing-session-remaining` と同じ）
+- `missing-turn-title`: 導入時から `count`（GH-3762・2027-01-02。欄 `turnTitle` を同じ変更で足したので、当たる記録は無い。ADR 0199 論点 1）
 - `memo-without-owner`: 導入時は数えていない（構造の規約の違反。GH-3285・2026-12-19 から、差し戻さず通常の `Note` に補正して通す）
 - `favor-options-without-favor`: 導入時は数えていない（構造の規約の違反。GH-3285・2026-12-19 から、差し戻さず選択肢を捨てて通す）
 

@@ -88,6 +88,27 @@ describe("mainViewEntries（記録ごとの結果の持ち回し）", () => {
     expect(reports[0]?.sessionRemaining).toEqual({ kind: "remaining", text: "架空の残り" })
   })
 
+  it("report の turnTitle はやり取りの本文まで届き、欄の無い記録では無いままになる", () => {
+    const turns = mainViewTurns(
+      mainViewEntries(
+        foldTimed([
+          [ask, 0],
+          [reportEvent({ toolUseId: "toolu_r1", turnTitle: "架空の題" }), 1_000],
+          [ask, 2_000],
+          [report("toolu_r2"), 3_000],
+        ]),
+      ),
+      SETTLED,
+      true,
+    )
+
+    expect(
+      turns.map((turn) =>
+        turn.steps.flatMap((step) => (step.body.kind === "text" ? [step.body.turnTitle] : [])),
+      ),
+    ).toEqual([["架空の題"], [undefined]])
+  })
+
   it("記録を足しても、前からある記録の結果は同じ参照のまま返る", () => {
     const before: readonly Timed[] = [
       [ask, 0],

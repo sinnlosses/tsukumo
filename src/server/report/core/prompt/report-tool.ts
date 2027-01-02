@@ -16,6 +16,7 @@ import { MAX_SESSION_HEADING_LENGTH } from "../../../../shared/session/session-c
 import type { FigurePreference } from "../../../../shared/session/session-default.ts"
 import { MAX_SESSION_SUMMARY_LENGTH } from "../../../../shared/session/session-digest.ts"
 import type { SessionEvent } from "../../../../shared/session/session-event.ts"
+import { MAX_TURN_TITLE_LENGTH } from "../../../../shared/session/session-turn-list.ts"
 import { PART_CARD_TOOL_NAME } from "../../../core/tsukumo-tool-name.ts"
 
 /**
@@ -49,6 +50,7 @@ export const REPORT_FIELD_DESCRIPTIONS = {
   sources: "主張を裏づける外の文書。本文の {{cite: id}} で指すときだけ",
   terms: "読み手が知らない外の用語の注。本文に出る字で、1文で書く。付けるときだけ",
   title: `セッション一覧の題（${String(MAX_SESSION_HEADING_LENGTH)}字以内）。話題が変化したときだけ`,
+  turnTitle: `必須。このやり取りの成果を表す題（${String(MAX_TURN_TITLE_LENGTH)}字以内）。中断した場合は中断箇所`,
   sessionSummary: `セッション全体の要約。変更したいときだけ（${String(MAX_SESSION_SUMMARY_LENGTH)}字以内）`,
   sessionRemaining:
     "必須（task の outcome が finished のときだけ省略可）。残っている作業を1〜2文で。無ければ空文字にし、無いことを文で書かない",

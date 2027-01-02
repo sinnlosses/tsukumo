@@ -80,6 +80,7 @@ export type MainViewEntry =
       readonly conclusion: string
       readonly task: ReportTask
       readonly sessionRemaining: SessionRemaining
+      readonly turnTitle?: string
       readonly changeSummary: ReportChangeSummary
     }
   /**
@@ -271,6 +272,7 @@ export type MainViewStepBody =
       readonly finishedPhase: MainViewPhaseLabel
       readonly changeSummary: ReportChangeSummary
       readonly sessionRemaining?: SessionRemaining
+      readonly turnTitle?: string
     }
 
 export const NO_BODY = { kind: "none" } as const satisfies MainViewStepBody

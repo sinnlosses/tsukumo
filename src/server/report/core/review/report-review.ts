@@ -39,7 +39,7 @@ import type {
 } from "../../../../shared/report/report-argument-size.ts"
 import type { SessionEvent } from "../../../../shared/session/session-event.ts"
 import type { WorkPlanStanding } from "../../../../shared/session/work-plan.ts"
-import type { ReportRejectionModes } from "../rules/rejection-mode.ts"
+import type { ReportRejectionModes, ReportRejectionReason } from "../rules/rejection-mode.ts"
 import { a2uiValidationFailedText } from "../rules/report-violation.ts"
 import { a2uiStructureFaultField } from "../rules/structure.ts"
 import { decideReport, derivedClosingWithoutJudge } from "./report-decision.ts"
@@ -62,7 +62,7 @@ import {
   takeCapPassed,
   takeJudgement,
 } from "./report-review-state.ts"
-import type { ReportNews, ReportReview } from "./report-review-type.ts"
+import type { FillableReportField, ReportNews, ReportReview } from "./report-review-type.ts"
 import { toolErrorFieldsOf } from "./tool-error-field.ts"
 
 /**
@@ -76,6 +76,13 @@ export const A2UI_STRUCTURE_REJECTION_REASONS = ["a2ui-structure"] as const
 
 /** 辿れない部品だけが違反の呼び出しを、部品を捨てて通したときに、通した呼び出しの記録（`report-counted`）へ残す名前。 */
 const UNREFERENCED_DROPPED_REASON = "a2ui-unreferenced-dropped"
+
+/** 欠けても補って通した欄ごとの、記録の理由の名前。 */
+const FILLED_FIELD_REASONS = {
+  sessionRemaining: "missing-session-remaining",
+  waitingLine: "missing-waiting-line",
+  turnTitle: "missing-turn-title",
+} as const satisfies Record<FillableReportField, ReportRejectionReason>
 
 /**
  * {@link ReportReview} を1つ作る。セッション1つに1つ（ターンの区切りを `pass` で見ている）。
@@ -136,9 +143,7 @@ export function createReportReview(
     noteFilledFields: (fields) => {
       state = {
         ...state,
-        filledReasons: fields.map((field) =>
-          field === "sessionRemaining" ? "missing-session-remaining" : "missing-waiting-line",
-        ),
+        filledReasons: fields.map((field) => FILLED_FIELD_REASONS[field]),
       }
     },
     noteRepairedStructure: (reasons, repair) => {

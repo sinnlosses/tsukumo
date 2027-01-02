@@ -122,7 +122,7 @@
     組み直しも入力の記録（記録に無い入力はラッパー）で見分けて `turn-resumed` にするので、組み直した画面にもセッションの要約の依頼の数にも出ない
   - **要約は委譲先の会話から作られた字なので、差し込む文面にだけ入れる**。駆動が送り出す手前で捨て、
     畳み込み・ブラウザ・ログに届かない
-- **レポートは MCP ツール `report(components)` で受け取る**（`components` の根の `Report` が `task`・`conclusion`・`checks`・`figure`・`favor`・`closing`・`waitingLine` を持ち、`Section` が本文を持つ）（仕事のセッションでは常に載り、雑談では載らない）。**検査を通った `report` はそこでターンを閉じる**
+- **レポートは MCP ツール `report(components)` で受け取る**（`components` の根の `Report` が `task`・`conclusion`・`checks`・`figure`・`favor`・`closing`・`waitingLine`・`turnTitle` を持ち、`Section` が本文を持つ）（仕事のセッションでは常に載り、雑談では載らない）。**検査を通った `report` はそこでターンを閉じる**
   （handler が結果に `_meta["claude/endTurn"]` を付け、Claude Code は assistant を挟まずに
   ターンを終える。差し戻した呼び出しには付けないので、モデルは直して呼び直せる。`docs/research/report-block.md` 13章）。
   - **差し戻しのあとの出し直しは、直す欄だけを渡せばよい**。渡さなかった欄は、同じターンで
@@ -149,6 +149,9 @@
     ツールの入力に残るだけなので、`docs/coding-standards.md`「会話内容の扱い」の例外を増やさない）。
     書き方は引数の説明が持ち、省けない欄は組んだ値の形の検査が持つ。任意の `title`（セッション一覧の
     見出し）と同じく、差し戻した呼び出しの値は、同じターンの出し直しで省いた欄に引き継がれたときだけ使う。
+  - **引数 `turnTitle`（やり取りの題。`MAX_TURN_TITLE_LENGTH` 字で切る）は必須の扱いだが、欠けても差し戻さない**。
+    通した呼び出しの記録に `missing-turn-title` を残し、値は「無い」になる。レポートの本文には描かず、
+    過去のやり取りの並びに載せる（`docs/architecture/adr/0199-turn-title-field-and-left-column-role.md`）。
   - **省けない引数 `waitingLine`（待ちの一言。`closing` と同じ `text` と `expression`）には、依頼を待つ間に
     1回だけ吹き出しに出す一言（次の一手の候補）を書かせる**（出す条件は「機械の出来事への反応」の6）。
     お願い・答え待ちを残したレポートでは、それに応えることを次の一手にさせる。省けないのは、省くと書かせた待ち `idle` の行

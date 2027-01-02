@@ -56,6 +56,7 @@ export type ReportEvent =
    * `conclusionSentenceChars` は `conclusion` の要素ごとの字数で、記法の検査だけが読む。
    * `conclusionFirstSentence` は `conclusion` の1要素目で、通った `report` の要約（`session-digest`）が読む。
    * `title`（セッション一覧の見出し）は書かれていなければ undefined。画面の状態は読まず、差し戻しのあとの出し直しで引き継ぐためだけに持つ（書き込むのは handler）。
+   * `turnTitle`（やり取りの題）は書かれていないか空白だけなら undefined で、`MAX_TURN_TITLE_LENGTH` で切ってある。
    * `components` は `a2ui` の版で受け付けた部品の一覧で、部品を渡さない呼び出しでは空。本文の節・図・振り返りの部品は、この一覧の内容部品から導く。
    * `imageSizes` と `unshelvedImages` は `report` の引数ではなく、サーバが画像を格納先に置いたときに測った寸法と、格納先に置けなかった・寸法を測れなかったパスと原因。駆動は空で渡し、セッションの管理が畳む前に埋める。
    */
@@ -76,6 +77,7 @@ export type ReportEvent =
       readonly waitingLine: ReportWaitingLine
       readonly droppedCount: number
       readonly title?: string
+      readonly turnTitle?: string
       readonly sessionSummary?: string
       readonly sessionRemaining: SessionRemaining
       /** 書き手が書いたままの部品の一覧（式・つまみ・`defs` を持つ）。初期値で評価した静的な一覧は `staticReportComponents` が作る。 */

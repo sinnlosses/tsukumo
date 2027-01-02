@@ -100,9 +100,14 @@ describe("a2ui の report の受理と差し戻し", () => {
     expect(JSON.stringify(counted)).not.toContain("orphan")
   })
 
-  it("sessionRemaining と waitingLine を欠いても差し戻さず通し、補った欄を理由名で記録に残す", async () => {
+  it("sessionRemaining・waitingLine・turnTitle を欠いても差し戻さず通し、補った欄を理由名で記録に残す", async () => {
     const live = session()
-    const { sessionRemaining: _remaining, waitingLine: _waiting, ...bare } = ROOT
+    const {
+      sessionRemaining: _remaining,
+      waitingLine: _waiting,
+      turnTitle: _turnTitle,
+      ...bare
+    } = ROOT
 
     const { reply, drawn, rejected, counted } = await live.call([bare, ...VALID.slice(1)])
 
@@ -110,9 +115,23 @@ describe("a2ui の report の受理と差し戻し", () => {
     expect(rejected).toBeUndefined()
     expect(drawn?.sessionRemaining).toEqual({ kind: "unrecorded" })
     expect(drawn?.waitingLine).toEqual({ kind: "none" })
+    expect(drawn?.turnTitle).toBeUndefined()
     expect(counted).toMatchObject({
-      reasons: ["missing-session-remaining", "missing-waiting-line"],
+      reasons: ["missing-session-remaining", "missing-waiting-line", "missing-turn-title"],
     })
+  })
+
+  it("turnTitle を付けた report は受理し、20字を超えた分を切ってイベントに載せる", async () => {
+    const live = session()
+
+    const { reply, drawn, counted } = await live.call([
+      { ...ROOT, turnTitle: "あいうえおかきくけこさしすせそたちつてとなに" },
+      ...VALID.slice(1),
+    ])
+
+    expect(reply.isError).toBe(false)
+    expect(drawn?.turnTitle).toBe("あいうえおかきくけこさしすせそたちつてと")
+    expect(counted).toBeUndefined()
   })
 
   it("closing を欠いた report は今までどおり差し戻す", async () => {

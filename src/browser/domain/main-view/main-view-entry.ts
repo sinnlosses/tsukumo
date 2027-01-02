@@ -180,6 +180,7 @@ function toMainViewEntries(
         conclusion: record.conclusion,
         task: record.task,
         sessionRemaining: record.sessionRemaining,
+        turnTitle: record.turnTitle,
         changeSummary: record.changeSummary,
       },
     ]

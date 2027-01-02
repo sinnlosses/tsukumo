@@ -30,6 +30,7 @@ export const REPORT_REJECTION_MODES = {
   "background-running": "reject",
   "missing-session-remaining": "count",
   "missing-waiting-line": "count",
+  "missing-turn-title": "count",
   "memo-without-owner": "count",
   "favor-options-without-favor": "count",
   "unknown-mermaid": "reject",

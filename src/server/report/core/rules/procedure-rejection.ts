@@ -20,6 +20,7 @@ export const REPORT_PROCEDURE_REJECTIONS = [
   "background-running",
   "missing-session-remaining",
   "missing-waiting-line",
+  "missing-turn-title",
   "memo-without-owner",
   "favor-options-without-favor",
 ] as const satisfies readonly string[]

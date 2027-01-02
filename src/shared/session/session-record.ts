@@ -155,6 +155,8 @@ export type SessionRecord =
       /** `report` が渡したフェーズの閉じ方。フェーズごとの所要時間で、後のフェーズを呼ばなかったフェーズを「未着手」と見分ける。 */
       readonly workPlanClosing: WorkPlanClosing
       readonly waitingLine: ReportWaitingLine
+      /** やり取りの題。本文には描かない。 */
+      readonly turnTitle?: string
       /** 変更のラベル。登録したときは `none` で、同じ `toolUseId` の `report-change-summary` が届いたら数に差し替わる。 */
       readonly changeSummary: ReportChangeSummary
       /** 検証のフェーズと件数。登録したときは `none` で、同じ `toolUseId` の `report-verification` が届いたらフェーズに差し替わる。 */

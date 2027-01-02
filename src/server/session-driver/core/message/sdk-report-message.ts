@@ -13,8 +13,10 @@ import { parseReportChecks } from "../../../../shared/report/report-check.ts"
 import { parseReportTask, type ReportTask } from "../../../../shared/report/report-task.ts"
 import type { SessionRemaining } from "../../../../shared/session/session-digest.ts"
 import type { SessionEvent } from "../../../../shared/session/session-event.ts"
+import { MAX_TURN_TITLE_LENGTH } from "../../../../shared/session/session-turn-list.ts"
 import type { ToolUseId } from "../../../../shared/session/tool-use-id.ts"
 import { parseWorkPlanClosing } from "../../../../shared/session/work-plan.ts"
+import { clipText } from "../../../../shared/utils/clip-text.ts"
 import { nonBlankString } from "../../../../shared/utils/non-blank-string.ts"
 import { optionalString } from "../../../../shared/utils/optional-string.ts"
 import { a2uiReportInput } from "../../../report/core/body/a2ui-report-message.ts"
@@ -30,6 +32,7 @@ import { speechEvents } from "./sdk-speech-message.ts"
  * `closing` の「無い」（引数に `closing` が無かったころの transcript）は `none` に畳む。
  * `waitingLine` の「無い」（省いた・文が空白だけ・形の崩れ）も `none` に畳む。
  * `title` の「無い」と文字列でないものは undefined。
+ * `turnTitle` の「無い」（空白だけも）は undefined で、長い分は切る。
  * `sessionSummary` の「無い」（空白だけも）は undefined。
  * `sessionRemaining` は空白だけなら `none`、文字列なら `remaining`、欄が無い・文字列でないなら `unrecorded` に畳む。
  * ただし作業を終えた（`task.outcome` が `finished`）呼び出しで欄が無いのは、省いたのと同じ残り無しの `none`。
@@ -83,6 +86,7 @@ export function reportEvents(
       ) ?? { kind: "none" },
       droppedCount: a2ui?.droppedCount ?? 0,
       title: optionalString(fields.title),
+      turnTitle: turnTitleOf(fields.turnTitle),
       sessionSummary: nonBlankString(fields.sessionSummary),
       sessionRemaining: sessionRemainingOf(fields.sessionRemaining, fields.continueRequest, task),
       components: a2ui?.components ?? [],
@@ -90,6 +94,11 @@ export function reportEvents(
       unshelvedImages: [],
     },
   ]
+}
+
+function turnTitleOf(value: unknown): string | undefined {
+  const title = nonBlankString(value)
+  return title === undefined ? undefined : clipText(title.trim(), MAX_TURN_TITLE_LENGTH).head
 }
 
 function sessionRemainingOf(value: unknown, request: unknown, task: ReportTask): SessionRemaining {

@@ -113,6 +113,14 @@
   利用者が付けた題は、そのあとの Claude の題で上書きしない（`docs/architecture/adr/0122-session-pin-expiry-and-custom-title.md`）
 - **避ける言い方**: 名前（部屋の名前と紛れる）、タイトル
 
+### やり取りの題
+
+- **英語識別子**: `turnTitle`（`report` の引数と、イベント・記録の欄。過去のやり取りの並びでは `SessionTurnSummary` の欄）
+- **定義**: そのやり取りで何が済んだかを書き手が付ける短い題。中断した場合は中断箇所
+- **注記**: 上限は `MAX_TURN_TITLE_LENGTH`（20字）で、超えた分は切る。欠けても差し戻さず、通した呼び出しの記録に `missing-turn-title` を残す。
+  レポートの保管先には書かない（`docs/architecture/adr/0199-turn-title-field-and-left-column-role.md`）
+- **避ける言い方**: セッションの題と混ぜること（セッションの題は `title` で、transcript の `customTitle`）
+
 ### 裏方のモデル
 
 - **英語識別子**: `BackgroundModels`（役は `BackgroundModelRole`、同梱の既定は `BUILTIN_BACKGROUND_MODELS`、イベントは `background-models-changed`、コマンドは `setBackgroundModels`）
@@ -156,7 +164,7 @@
   読み戻す。残っていることは要約に書かず、同じ `report` の引数 `sessionRemaining`（無ければ空の文字列。`finished` のときだけ省ける）に書く
 - **注記**: **tsukumo は要約を別の場所に書き出さない**（transcript のツールの入力に残るだけ）。
   切り替え画面に配る1件の中身（`SessionDigest`）は要約・残り・依頼の数・最後のセリフの4つで、選んだ
-  1件ぶんだけ手続き `sessionDigest.read` で取りに来る（左の列のカードの題を押した一覧で、行の下に開くまとめも同じ中身。取りに行く部品は `features/session-switcher/` にある）。依頼の1行目と結論の1文の並び（`SessionTurnList`）は
+  1件ぶんだけ手続き `sessionDigest.read` で取りに来る（左の列のカードの題を押した一覧で、行の下に開くまとめも同じ中身。取りに行く部品は `features/session-switcher/` にある）。依頼の1行目・結論の1文・やり取りの題・最後に通った `report` の呼び出しの ID の並び（`SessionTurnList`）は
   この中身に入れず、手続き `sessionDigest.turns` が別に返す。一覧に載ったセッションといま出している
   セッション以外のIDは読まない。通った `report` がまだ無いセッションは「要約はまだ無い」になる。
 - **避ける言い方**: あらすじ（雑談の記憶のほう）、見出し（SDK の `summary`。1行の題）

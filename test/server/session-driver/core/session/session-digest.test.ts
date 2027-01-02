@@ -53,10 +53,64 @@ describe("やり取りの並び", () => {
     expect(turnListOf(messages)).toEqual({
       kind: "known",
       turns: [
-        { request: "架空の依頼その1", conclusion: "架空の結論。" },
+        { request: "架空の依頼その1", conclusion: "架空の結論。", reportToolUseId: "r-2" },
         { request: "架空の依頼その2" },
       ],
       omittedCount: 0,
+    })
+  })
+
+  it("通った report の題と呼び出しの ID を、結論が空でもやり取りに載せる", () => {
+    const messages = [
+      userMessage("架空の依頼その1"),
+      reportCall("r-1", { conclusion: [], turnTitle: "架空の題" }),
+      toolResult("r-1", false),
+    ]
+
+    expect(turnListOf(messages)).toMatchObject({
+      turns: [{ turnTitle: "架空の題", reportToolUseId: "r-1" }],
+    })
+  })
+
+  it("題の欄が無い古い記録は、題を無しにして呼び出しの ID だけを載せる", () => {
+    const messages = [
+      userMessage("架空の依頼その1"),
+      reportCall("r-1", { conclusion: ["架空の結論。"] }),
+      toolResult("r-1", false),
+    ]
+
+    expect(turnListOf(messages)).toEqual({
+      kind: "known",
+      turns: [{ request: "架空の依頼その1", conclusion: "架空の結論。", reportToolUseId: "r-1" }],
+      omittedCount: 0,
+    })
+  })
+
+  it("差し戻しのあとの出し直しは、省いた題を引き継いで出し直しの ID を載せる", () => {
+    const messages = [
+      userMessage("架空の依頼その1"),
+      reportCall("r-1", { conclusion: ["架空の結論。"], turnTitle: "架空の題" }),
+      toolResult("r-1", true),
+      reportCall("r-2", {}),
+      toolResult("r-2", false),
+    ]
+
+    expect(turnListOf(messages)).toMatchObject({
+      turns: [{ turnTitle: "架空の題", reportToolUseId: "r-2" }],
+    })
+  })
+
+  it("同じやり取りで2回通ったら、後の report の題と ID を載せる", () => {
+    const messages = [
+      userMessage("架空の依頼その1"),
+      reportCall("r-1", { conclusion: ["架空の途中の結論。"], turnTitle: "架空の途中の題" }),
+      toolResult("r-1", false),
+      reportCall("r-2", { conclusion: ["架空の結論。"], turnTitle: "架空の題" }),
+      toolResult("r-2", false),
+    ]
+
+    expect(turnListOf(messages)).toMatchObject({
+      turns: [{ turnTitle: "架空の題", reportToolUseId: "r-2" }],
     })
   })
 

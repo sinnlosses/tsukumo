@@ -37,7 +37,7 @@ node scripts/dev/html-comparison-write.ts --topics .claude/skills/html-compariso
 - 題材ごとに HTML 版（`<id>/page.html`）とレポート版（`<id>/report.json`）を書き、描けた題材から `session/index.json`（撮影用の疑似セッション）を組む
 - レポート版の書き手には、本番のモデルが見るのと同じ `report` の入力の形の JSON Schema（`Report` の欄の説明と図派の主役の説明つき）を渡す
 - レポート版は本番の差し戻しと同じ順（引数の形 → 構造 → 省けない欄 → 記法の条）で判定し、差し戻しの文を書き手に返して書き直させる。構造と記法の条は本番と同じく1回ずつしか差し戻さない
-- 省けない欄は本番と同じ欄（conclusion・sessionRemaining・closing・waitingLine。終わり方が finished のタスクは sessionRemaining を省ける）で見て、その差し戻しは1回の枠を使わず何度でも返す。記法の条には締めのセリフと待ちの一言の字も渡す
+- 省けない欄は本番と同じ欄（conclusion・sessionRemaining・closing・waitingLine・turnTitle。終わり方が finished のタスクは sessionRemaining を省ける）で見て、その差し戻しは1回の枠を使わず何度でも返す。記法の条には締めのセリフと待ちの一言の字も渡す
 - 書き終えた版は飛ばすので、途中で止まっても同じコマンドで続きから回る。ばらつきを見るときは `--out` を変えてもう1回回す
 - 1題材あたり `claude -p` を2〜5回起こす（1回30秒前後）。8本で数分かかるので、待つものを利用者に言ってから打つ
 - 最後に題材ごとの「HTML あり／レポート 描ける・呼び出し n 回・差し戻し 段(条)」が出る。描けない題材は撮らずに、差し戻しの条を結果に書く

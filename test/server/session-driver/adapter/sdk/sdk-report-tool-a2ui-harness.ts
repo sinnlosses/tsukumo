@@ -13,6 +13,7 @@ import {
   CLOSING,
   REMAINING,
   SESSION_SUMMARY,
+  TURN_TITLE,
   WAITING_LINE,
   WORK_MODE,
   workServer,
@@ -28,6 +29,7 @@ export const ROOT = {
   waitingLine: WAITING_LINE,
   sessionSummary: SESSION_SUMMARY,
   sessionRemaining: REMAINING,
+  turnTitle: TURN_TITLE,
   children: ["sec"],
 }
 

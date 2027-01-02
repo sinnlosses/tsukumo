@@ -1,10 +1,12 @@
 // 保存した最終レポート1件の `report.json` の形（ADR 0180「論点 1」）。形を変えて古い1件が読めなくなるなら版 `v` を上げる。
 
+import { omit } from "remeda"
 import { z } from "zod"
 
 import { mapViewSchema } from "../../../shared/architecture-map/map-view.ts"
 import { characterPackNameSchema } from "../../../shared/character-pack/character-pack-name.ts"
 import { EXPRESSIONS } from "../../../shared/character-pack/expression.ts"
+import type { A2uiWrittenComponent } from "../../../shared/report/a2ui-report-catalog.ts"
 import { parseKeyFigures } from "../../../shared/report/report-block-comparison.ts"
 import type { ReportChangeSummary } from "../../../shared/report/report-change-summary.ts"
 import type { ReportCheckRun } from "../../../shared/report/report-check-view.ts"
@@ -48,7 +50,7 @@ export function storedReportText(entry: ReportArchiveEntry): string {
     keyFigures: content.keyFigures,
     favor: content.favor,
     checks: content.checks,
-    components: content.components,
+    components: content.components.map(withoutTurnTitle),
     changeSummary: content.changeSummary,
     verification: content.verification,
     map: content.map,
@@ -99,6 +101,11 @@ export function readStoredReport(id: ReportArchiveId, text: string): ArchivedRep
     closing: closing === undefined ? { kind: "none" } : { kind: "speech", ...closing },
     droppedCount,
   }
+}
+
+/** 根の `Report` が持つやり取りの題は保存しない（ADR 0199「論点 1」）。 */
+function withoutTurnTitle(component: A2uiWrittenComponent) {
+  return component.component === "Report" ? omit(component, ["turnTitle"]) : component
 }
 
 type StoredReport = z.infer<typeof storedReportSchema> & Pick<ArchivedReportHead, "task">

@@ -19,6 +19,9 @@ export type ReportVerdict =
       readonly reasons: readonly ReportRejectionReason[]
     }
 
+/** 欠けても差し戻さず、補って通す `report` の欄。 */
+export type FillableReportField = "sessionRemaining" | "waitingLine" | "turnTitle"
+
 export type ReportReview = {
   /**
    * `report` の handler から。
@@ -38,10 +41,10 @@ export type ReportReview = {
    */
   readonly noteDroppedParts: (ids: readonly string[]) => void
   /**
-   * handler から、欠けた `sessionRemaining`・`waitingLine` を補って通すときに、欠けた欄で呼ぶ（枠は使わない）。
-   * 同じ呼び出しの `pass` が、通した呼び出しの記録（`report-counted`）に欄ごとの理由名（`missing-session-remaining`・`missing-waiting-line`）を残す。
+   * handler から、欠けた欄（{@link FillableReportField}）を補って通すときに、欠けた欄で呼ぶ（枠は使わない）。
+   * 同じ呼び出しの `pass` が、通した呼び出しの記録（`report-counted`）に欄ごとの理由名を残す。
    */
-  readonly noteFilledFields: (fields: readonly ("sessionRemaining" | "waitingLine")[]) => void
+  readonly noteFilledFields: (fields: readonly FillableReportField[]) => void
   /**
    * handler から、節の先頭の `memo` の `Note`・`favor` の無い `favorOptions` を補正して通すときに、補正した理由名と補正の関数で呼ぶ（枠は使わない）。
    * 同じ呼び出しの `pass` が、描く `report` の `components` に補正を当て、通した呼び出しの記録（`report-counted`）に理由名を残す。

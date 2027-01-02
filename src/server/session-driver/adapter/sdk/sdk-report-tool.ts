@@ -35,6 +35,7 @@ import {
   SLIDES_REPORT_TOOL_DESCRIPTION,
 } from "../../../report/core/prompt/slide-prompt.ts"
 import { hasReportField, reportRootOf } from "../../../report/core/review/report-inheritance.ts"
+import type { FillableReportField } from "../../../report/core/review/report-review-type.ts"
 import type { ReportDraft } from "../../../report/core/rules/draft.ts"
 import { REPORT_CHANGED_FIELDS_ONLY_TEXT } from "../../../report/core/rules/procedure-rejection.ts"
 import {
@@ -57,7 +58,7 @@ import { speechShape } from "./sdk-speech-tool.ts"
  * 判定と題には、届いた引数を `assistant` メッセージの変換と同じ `reportEvents` でイベントの形にし、
  * 描く値と同じ土台で埋めた値（`CallReview.fillReport`）を使う。
  * 組んだ値が省けない欄（{@link ALL_REQUIRED_REPORT_FIELDS}）を欠いたら、判定せずに `isError` で返す（記録の理由は `tool-error`）。
- * ただし `sessionRemaining`・`waitingLine` だけが欠けたときは差し戻さず、補って通し、記録に理由名を残す（`CallReview.noteFilledFields`）。
+ * ただし `sessionRemaining`・`waitingLine`・`turnTitle` だけが欠けたときは差し戻さず、補って通し、記録に理由名を残す（`CallReview.noteFilledFields`）。
  * 土台を動かすのは `CallReview.pass` に流れる結果だけで、ここは読むだけ。
  *
  * 通したときだけ結果に `_meta["claude/endTurn"]` を付け、そこでターンを閉じる。
@@ -217,6 +218,7 @@ export function a2uiInputShape(
     sources: shape.sources.describe(described.sources),
     terms: shape.terms.describe(described.terms),
     title: shape.title.describe(described.title),
+    turnTitle: shape.turnTitle.describe(described.turnTitle),
     sessionSummary: shape.sessionSummary.describe(described.sessionSummary),
     sessionRemaining: shape.sessionRemaining.describe(described.sessionRemaining),
     continueRequest: shape.continueRequest.describe(described.continueRequest),
@@ -262,18 +264,19 @@ const REPORT_TOOL_DESCRIPTIONS = {
  * 組んだ値で省けない欄。モデルに渡す schema ではどれも任意で、省いた欄は差し戻した呼び出しから引き継ぐ。
  * `sessionRemaining` は作業を終えた（`task.outcome` が `finished`）ときは省いても記録に残さない。
  * `figure` は省ける（省くと図なしとして描かれる）。
- * `sessionRemaining`・`waitingLine` は欠けても差し戻さず補って通す（{@link isFillableField}）。
+ * `sessionRemaining`・`waitingLine`・`turnTitle` は欠けても差し戻さず補って通す（{@link isFillableField}）。
  */
 const ALL_REQUIRED_REPORT_FIELDS = [
   "conclusion",
   "sessionRemaining",
   "closing",
   "waitingLine",
+  "turnTitle",
 ] as const satisfies readonly ReportArgumentField[]
 
-/** 欠けても差し戻さず補う欄。`sessionRemaining` は `unrecorded`、`waitingLine` は控えの行になり、通した呼び出しの記録に残す。 */
-function isFillableField(field: ReportArgumentField): field is "sessionRemaining" | "waitingLine" {
-  return field === "sessionRemaining" || field === "waitingLine"
+/** 欠けても差し戻さず補う欄。`sessionRemaining` は `unrecorded`、`waitingLine` は控えの行、`turnTitle` は「無い」になり、通した呼び出しの記録に残す。 */
+function isFillableField(field: ReportArgumentField): field is FillableReportField {
+  return field === "sessionRemaining" || field === "waitingLine" || field === "turnTitle"
 }
 
 function requiredFieldsOf(report: { readonly task: ReportTask }): readonly ReportArgumentField[] {

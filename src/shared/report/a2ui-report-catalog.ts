@@ -274,6 +274,7 @@ const reportComponentSchema = z.object({
   sources: z.array(reportSourceSchema).min(1).max(MAX_SOURCES).optional(),
   terms: z.array(reportTermSchema).min(1).max(MAX_TERMS).optional(),
   title: z.string().optional(),
+  turnTitle: z.string().optional(),
   sessionSummary: z.string().optional(),
   sessionRemaining: z.string().optional(),
   continueRequest: z.string().optional(),

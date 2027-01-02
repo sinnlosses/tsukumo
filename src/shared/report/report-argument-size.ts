@@ -16,6 +16,7 @@ export const REPORT_ARGUMENT_FIELDS = [
   "favor",
   "checks",
   "title",
+  "turnTitle",
   "sessionSummary",
   "sessionRemaining",
   "continueRequest",

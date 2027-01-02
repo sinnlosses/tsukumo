@@ -51,8 +51,8 @@ export type CallReview = {
   readonly judgeReportStructure: (faults: readonly A2uiStructureFault[]) => A2uiStructureVerdict
   /** `report` の `a2ui` の版の handler から、辿れない部品だけが違反で、その部品を捨てて通すときに呼ぶ（`ReportReview.noteDroppedParts`）。 */
   readonly noteDroppedParts: (ids: readonly string[]) => void
-  /** `report` の handler から、欠けた `sessionRemaining`・`waitingLine` を補って通すときに呼ぶ（`ReportReview.noteFilledFields`）。 */
-  readonly noteFilledFields: (fields: readonly ("sessionRemaining" | "waitingLine")[]) => void
+  /** `report` の handler から、欠けた欄を補って通すときに呼ぶ（`ReportReview.noteFilledFields`）。 */
+  readonly noteFilledFields: ReportReview["noteFilledFields"]
   /** `report` の `a2ui` の版の handler から、節の先頭の `memo` の `Note`・`favor` の無い `favorOptions` を補正して通すときに呼ぶ（`ReportReview.noteRepairedStructure`）。 */
   readonly noteRepairedStructure: ReportReview["noteRepairedStructure"]
   /**

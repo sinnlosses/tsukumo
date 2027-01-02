@@ -116,7 +116,9 @@ function groupIntoSteps(entries: readonly StepEntry[]): GroupedSteps {
           task,
           finishedPhase: NO_PHASE_LABEL,
           changeSummary: entry.kind === "report" ? entry.changeSummary : NO_REPORT_CHANGE_SUMMARY,
-          ...(entry.kind === "report" ? { sessionRemaining: entry.sessionRemaining } : {}),
+          ...(entry.kind === "report"
+            ? { sessionRemaining: entry.sessionRemaining, turnTitle: entry.turnTitle }
+            : {}),
         } as const satisfies MainViewStepBody
         const origin: MainViewStepOrigin =
           entry.kind === "report"

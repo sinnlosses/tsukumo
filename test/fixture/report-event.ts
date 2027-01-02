@@ -70,6 +70,7 @@ export function reportEvent(input: ReportEventInput = {}): ReportCalledEvent {
     title: undefined,
     sessionSummary: undefined,
     sessionRemaining: { kind: "unrecorded" },
+    turnTitle: undefined,
     components: [],
     imageSizes: [],
     unshelvedImages: [],

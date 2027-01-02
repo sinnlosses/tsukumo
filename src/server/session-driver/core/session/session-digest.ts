@@ -181,12 +181,16 @@ function adoptCall(fold: DigestFold, { call, turnIndex }: HeldCall): DigestFold 
     conclusions: [...fold.conclusions, ...(conclusion === "" ? [] : [conclusion])].slice(
       -RECENT_CONCLUSION_COUNT,
     ),
-    turns:
-      conclusion === ""
-        ? fold.turns
-        : fold.turns.map((turn, index) =>
-            index === turnIndex ? { ...turn, conclusion: clippedTurnText(conclusion) } : turn,
-          ),
+    turns: fold.turns.map((turn, index) =>
+      index === turnIndex
+        ? {
+            ...turn,
+            conclusion: conclusion === "" ? turn.conclusion : clippedTurnText(conclusion),
+            turnTitle: call.turnTitle,
+            reportToolUseId: call.toolUseId,
+          }
+        : turn,
+    ),
     lastLine: call.closing.kind === "speech" ? call.closing.text : fold.lastLine,
   }
 }

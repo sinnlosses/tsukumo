@@ -110,6 +110,7 @@ function reportCardSchemas() {
       sources: noted(shape.sources, "sources"),
       terms: noted(shape.terms, "terms"),
       title: noted(shape.title, "title"),
+      turnTitle: noted(shape.turnTitle, "turnTitle"),
       sessionSummary: noted(shape.sessionSummary, "sessionSummary"),
       sessionRemaining: noted(shape.sessionRemaining, "sessionRemaining"),
       continueRequest: noted(shape.continueRequest, "continueRequest"),

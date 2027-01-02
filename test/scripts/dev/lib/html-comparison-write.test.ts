@@ -18,6 +18,7 @@ const report = {
   component: "Report",
   conclusion: ["架空の結論。"],
   sessionRemaining: "",
+  turnTitle: "架空の題",
   closing: { text: "架空の締め。", expression: "default" },
   waitingLine: { text: "架空の待ちの一言。", expression: "default" },
   children: ["s1"],
