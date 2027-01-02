@@ -1,6 +1,6 @@
 # タスクの保存先の dolt sql-server のメモリの内訳と減らし方を計測した結果（2027-01-02）
 
-ステータス: 調査（保存先の複製で計測した記録）。採る案は決定済みで、本物への適用は未実施。適用は利用者の合図のあとに、別のタスクで行う。
+ステータス: 調査（保存先の複製で計測した記録）。採る案は 2027-01-02 に本物へ適用済みで、同時に Beads も 1.5.1 に更新した。数日使った後のメモリは未計測。
 責務: `dolt sql-server` のメモリの内訳・増える条件・減らし方の候補ごとの計測結果と、採る案の適用・巻き戻しの手順を持つ。
 読む時: `dolt sql-server` のメモリを減らすとき、Dolt・Beads の版を上げるとき、`GOMEMLIMIT` の導入を検討するとき。
 直す時: 採る案を本物に適用して計測し直したとき、Dolt・Beads の更新で前提が変わったとき。
@@ -13,7 +13,7 @@ Dolt を 2.8.4 から 2.9.1 に上げる。全件の読みを4本同時に実行
 
 保存データの大きさと統計の収集は原因ではない。履歴を圧縮して保存先を 1,477MB から 159MB に減らしても、統計を停止しても、メモリは変わらなかった。
 
-**注意**: `brew upgrade dolt` をそのまま実行すると、Beads も 1.4.0 から 1.5.1 に上がる。1.5 は保存先の形式の移行（`bd migrate schema`）を要求し、移行後は 1.4 で開けない。下の手順は Dolt だけを上げる。
+**注意**: Beads 1.5 は保存先の形式の移行（`bd migrate schema`）を要求し、移行後は 1.4 で開けない。`brew upgrade dolt` をそのまま実行すると Beads も上がるので、保存先を複製してから両方を上げた。
 
 ## 計測の条件
 
@@ -127,46 +127,51 @@ Beads は起動のたびに `.beads/dolt-server-config.yaml` の全文を書き�
 | `.beads/dolt-server-config.yaml` に書く              | 不可。起動のたびに消える                                                                                                  |
 | `bd config set dolt.memory-limit`                    | 未提供。上流の gastownhall/beads#8499 が未マージ（2027-01-02 時点）。提供されたら、ラッパーの代わりに使う                 |
 
-## 適用の手順
+## 適用の手順と結果
 
-適用は利用者の合図のあとに、別のタスクで行う。サーバの停止中は全セッションの `tw`・`bd` が失敗するので、着手中のタスクが無いときに実行する。
+2027-01-02 に、着手中のタスクが無いときに次の順で適用した。サーバの停止中は全セッションの `tw`・`bd` が失敗する。
 
-1. Dolt だけが対象になることを確かめる。`dolt 2.8.4 -> 2.9.1` だけが表示され、`beads` が表示されないこと
-
-   ```bash
-   export HOMEBREW_NO_INSTALLED_DEPENDENTS_CHECK=1 HOMEBREW_NO_INSTALL_CLEANUP=1 HOMEBREW_NO_AUTO_UPDATE=1
-   brew upgrade --dry-run dolt
-   ```
-
-2. 同じシェルで更新する。`HOMEBREW_NO_INSTALL_CLEANUP` は、巻き戻しに使う 2.8.4 を残すために付ける
-
-   ```bash
-   brew upgrade dolt
-   ```
-
-3. 本体の作業ツリーで、保存先のバックアップを取ってからサーバを起動し直す
+1. 保存先のバックアップを取り、サーバを停止して、`.beads` を複製する。複製からは `dolt-server.pid` と `dolt-server.port` を除く
 
    ```bash
    tw backup
    bd dolt stop
-   bd dolt start
+   cp -cR .beads <複製の保存先>
    ```
 
-4. 版と読みを確かめる。`dolt_version()` が `2.9.1`、件数が適用の前と同じであること
+2. Dolt と Beads だけを更新する。`HOMEBREW_NO_INSTALL_CLEANUP` は、巻き戻しに使う古い版を残すために付ける
 
    ```bash
-   bd sql 'select dolt_version()'
-   bd list --all -n 0 --flat --json --brief | jq length
+   export HOMEBREW_NO_INSTALLED_DEPENDENTS_CHECK=1 HOMEBREW_NO_INSTALL_CLEANUP=1 HOMEBREW_NO_AUTO_UPDATE=1
+   brew upgrade dolt beads
    ```
 
-5. 1日使ってから `vmmap --summary <PID>` でフットプリントとピークを計測する。4本同時の複製の値（約 440MB）が目安。600MB を超え続けるときは、次のラッパーを `~/.local/bin/dolt` に置き、実行権限を付けて手順3の停止と起動を繰り返す
+3. 本体の作業ツリーで、サーバを起動し直してから移行する。tsukumo のサーバが `bd` を定期的に実行するので、手順1で停止しても数秒で古い版のサーバが起動している
 
-   ```sh
-   #!/bin/sh
-   GOMEMLIMIT=${GOMEMLIMIT:-512MiB} exec /opt/homebrew/bin/dolt "$@"
+   ```bash
+   bd dolt stop
+   bd dolt start
+   bd migrate schema
    ```
+
+4. `claude-skills` と `Git-Bulk-Maestro` でも `bd migrate schema` を実行する。どちらも埋め込みの保存先で、サーバは無い
+
+`bd sql 'select dolt_version()'` は `2.9.1` を返した。tsukumo の 3,755 件と `Git-Bulk-Maestro` の 79 件は、移行の前後で全欄が同じだった。`claude-skills` は移行の前から 0 件だった。`tw status`・`tw sync`・`tw backup` も成功した。
+
+起動から数分後、4本同時の読みを5回実行した後のメモリは 517MB で、ピークも同じだった。適用の前は 1.1GB、ピーク 3.5GB。`bd list --all` は 273ms、`bd vc status` は 72ms。
+
+数日使ってから `vmmap --summary <PID>` でフットプリントとピークを計測する。600MB を超え続けるときは、次のラッパーを `~/.local/bin/dolt` に置き、実行権限を付けてサーバを起動し直す
+
+```sh
+#!/bin/sh
+GOMEMLIMIT=${GOMEMLIMIT:-512MiB} exec /opt/homebrew/bin/dolt "$@"
+```
 
 ## 巻き戻しの手順
+
+移行前の `.beads` 3つと、Dolt 2.8.4・Beads 1.4.0 の実行ファイルは `~/.local/share/task-workflow/before-beads-1.5.1-2027-01-02/` にある。Homebrew の掃除で古い版が消えても、この実行ファイルを使える。
+
+Dolt だけを戻すときは、移行後の保存先をそのまま使う。
 
 1. 2.8.4 に戻す
 
@@ -179,15 +184,16 @@ Beads は起動のたびに `.beads/dolt-server-config.yaml` の全文を書き�
 
 複製で 2.8.4 → 2.9.1 → 2.8.4 → 2.9.1 の順に同じ保存先を開き、毎回読み書きが成功し、書き換えていない 3,747 件の内容が変わらないことを確かめた。最後に両方の版の `dolt fsck` が問題なしを返した。したがって、2.9.1 で書き込んだ後でも 2.8.4 に戻せる。
 
+Beads も戻すときは、サーバを停止し、`/opt/homebrew/bin/bd` を `../Cellar/beads/1.4.0/bin/bd` に向けてから、3つの保存先を移行前の複製と入れ替える。移行の後に書き込んだタスクの変更は失われる。この手順は実行していない。
+
 ## 残る注意
 
-- 引数なしの `brew upgrade` は Beads も 1.5.1 に上げる。1.5 は保存先の形式の移行を求めるので、Beads の更新は別に判断する
-- 2.9.1 は 2026-12-24 の版で、本物の保存先での実績はまだ無い
-- 複製では本物の8日間の連続稼働を再現していない。長時間の値は適用後に確かめる
+- Dolt 2.9.1 は 2026-12-24、Beads 1.5.1 は 2026-12-30 の版で、本物の保存先での実績は適用の直後の確認だけ
+- 複製では本物の8日間の連続稼働を再現していない。長時間の値は数日使ってから確かめる
 
-## 本物への影響
+## 調査による本物への影響
 
-調査の前後で、本物のサーバの PID（2216）・起動時刻（2026-12-22 20:04:37）・ポートと、`dolt-server-config.yaml`・`dolt/.dolt/config.json` の SHA-256 は変わっていない。本物の保存先は複製の読み取りだけに使った。複製・計測の記録・展開した Dolt はすべて削除した。
+適用より前の調査の前後で、本物のサーバの PID（2216）・起動時刻（2026-12-22 20:04:37）・ポートと、`dolt-server-config.yaml`・`dolt/.dolt/config.json` の SHA-256 は変わっていない。本物の保存先は複製の読み取りだけに使った。複製・計測の記録・展開した Dolt はすべて削除した。
 
 ## 出典
 
