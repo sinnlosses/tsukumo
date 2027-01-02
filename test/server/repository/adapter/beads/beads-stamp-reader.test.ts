@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest"
 
 import {
   createBeadsStampReader,
+  createSharedBeadsStampReaders,
   type BeadsStamp,
   type BeadsStampReaders,
   type BeadsWorkspace,
@@ -89,5 +90,25 @@ describe("createBeadsStampReader の束ね", () => {
     await read()
 
     expect(counting.calls).toEqual({ where: 2, stamp: 0 })
+  })
+})
+
+describe("createSharedBeadsStampReaders", () => {
+  it("同じ .beads を見る作業ツリーの同時の読みで bd vc status は1回、終われば打ち直す", async () => {
+    const counting = countingReaders(FOUND)
+    counting.release()
+    const shared = createSharedBeadsStampReaders(counting.readers)
+    const first = createBeadsStampReader("/repo-1", shared)
+    const second = createBeadsStampReader("/repo-2", shared)
+    // `bd where` を覚えたあとの読みで数える。
+    await Promise.all([first(), second()])
+    const before = counting.calls.stamp
+
+    const [one, other] = await Promise.all([first(), second()])
+    expect(one).toEqual(other)
+    expect(counting.calls.stamp).toBe(before + 1)
+
+    await first()
+    expect(counting.calls.stamp).toBe(before + 2)
   })
 })

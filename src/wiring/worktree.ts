@@ -1,6 +1,10 @@
 // 作業ツリーの配線。サーバに1つの、プロジェクトの記録・進行中の操作・一覧の読みを持つ。
 
 import { userHomeDir } from "../server/adapter/tsukumo-home.ts"
+import {
+  createBeadsStampReader,
+  createSharedBeadsStampReaders,
+} from "../server/repository/adapter/beads/beads.ts"
 import { isHeadAheadOf } from "../server/repository/adapter/change-count.ts"
 import { isExistingDirectory } from "../server/resident/adapter/existing-directory.ts"
 import {
@@ -31,6 +35,7 @@ import {
   removeWorktreeGit,
 } from "../server/worktree/adapter/worktree-removal.ts"
 import { readWorktreeStates } from "../server/worktree/adapter/worktree-state-read.ts"
+import { createClaimedTaskMemory } from "../server/worktree/core/claimed-task-memory.ts"
 import {
   addProject,
   readRecentProjects,
@@ -89,6 +94,11 @@ export function wireWorktree(options: {
   const activities = createWorktreeActivities()
   const stopping = new AbortController()
   let addSession = rejectAddition
+  const stampReaders = createSharedBeadsStampReaders()
+  const claimedTasks = createClaimedTaskMemory({
+    createStampReader: (path) => createBeadsStampReader(path, stampReaders),
+    now: options.now,
+  })
 
   const projects = createProjectList({
     read: () => readSavedProjects(),
@@ -161,7 +171,7 @@ export function wireWorktree(options: {
         const paths = (await readRepositories()).flatMap(({ worktrees }) =>
           worktrees.filter(({ lane }) => lane === undefined).map(({ path }) => path),
         )
-        return readWorktreeStates(paths, tools)
+        return readWorktreeStates(paths, tools, claimedTasks)
       }),
       hasNewVersion: shareRead(async () => {
         const started = await options.startedCommit

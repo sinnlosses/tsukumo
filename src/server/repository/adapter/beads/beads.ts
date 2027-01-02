@@ -119,7 +119,7 @@ export function readBeadsIntakeRequest(cwd: string, beadsId: string): Promise<st
  */
 export function createBeadsStampReader(
   cwd: string,
-  readers: BeadsStampReaders = { readWorkspace: readBeadsWorkspace, readStamp: readBeadsStampOf },
+  readers: BeadsStampReaders = BD_STAMP_READERS,
 ): () => Promise<BeadsStamp> {
   // 最後の `bd where` の結果。`found` になるまでは読むたびに調べ直す。
   let workspace: BeadsWorkspace = { kind: "missing" }
@@ -136,7 +136,7 @@ export function createBeadsStampReader(
       return { kind: "present", stamp: undefined }
     }
     const { dir } = workspace
-    const commit = await readers.readStamp(cwd)
+    const commit = await readers.readStamp(cwd, dir)
     return { kind: "present", stamp: commit === undefined ? undefined : { workspace: dir, commit } }
   }
 
@@ -148,6 +148,28 @@ export function createBeadsStampReader(
       running = current
     }
     return running
+  }
+}
+
+/**
+ * 複数の作業ツリーの読み手で分け合う口を作る。
+ * 同じ `.beads` の印の読みが走っていれば、`bd vc status` を新しく起こさずにその結果を渡す。
+ */
+export function createSharedBeadsStampReaders(
+  readers: BeadsStampReaders = BD_STAMP_READERS,
+): BeadsStampReaders {
+  const running = new Map<string, Promise<string | undefined>>()
+  return {
+    readWorkspace: readers.readWorkspace,
+    readStamp: (cwd, workspace) => {
+      const current =
+        running.get(workspace) ??
+        readers.readStamp(cwd, workspace).finally(() => {
+          running.delete(workspace)
+        })
+      running.set(workspace, current)
+      return current
+    },
   }
 }
 
@@ -179,10 +201,10 @@ export type BeadsStamp =
   | { readonly kind: "missing" }
   | { readonly kind: "present"; readonly stamp?: BeadsStampKey }
 
-/** {@link createBeadsStampReader} が `bd` を起こす2つの口。 */
+/** {@link createBeadsStampReader} が `bd` を起こす2つの口。`workspace` は `bd where` が返した場所。 */
 export type BeadsStampReaders = {
   readonly readWorkspace: (cwd: string) => Promise<BeadsWorkspace>
-  readonly readStamp: (cwd: string) => Promise<string | undefined>
+  readonly readStamp: (cwd: string, workspace: string) => Promise<string | undefined>
 }
 
 /** `bd where` の結果。`missing` は `.beads` が見つからない・`bd` が無い。 */
@@ -239,6 +261,11 @@ function readBeadsStampOf(cwd: string): Promise<string | undefined> {
       },
     )
   })
+}
+
+const BD_STAMP_READERS: BeadsStampReaders = {
+  readWorkspace: readBeadsWorkspace,
+  readStamp: readBeadsStampOf,
 }
 
 const vcStatusSchema = z.object({ commit: z.string().min(1) })

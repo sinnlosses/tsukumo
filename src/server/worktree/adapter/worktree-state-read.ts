@@ -3,6 +3,7 @@
 import { parseJsonWith } from "../../../shared/utils/parse-json.ts"
 import type { WorktreeState } from "../../../shared/worktree/worktree-state.ts"
 import { claimsSchema } from "../../usage/adapter/tw-claim-list.ts"
+import type { ClaimedTaskMemory } from "../core/claimed-task-memory.ts"
 import {
   countPorcelainLines,
   parseAheadBehind,
@@ -17,17 +18,24 @@ const CLAIMS_TIMEOUT_MS = 5_000
 export function readWorktreeStates(
   paths: readonly string[],
   tools: WorktreeTools,
+  claimedTasks: ClaimedTaskMemory,
 ): Promise<readonly WorktreeState[]> {
-  return Promise.all(paths.map((path) => readWorktreeState(path, tools)))
+  return Promise.all(paths.map((path) => readWorktreeState(path, tools, claimedTasks)))
 }
 
 /** git が1つでも失敗・時間切れか、tw が時間切れなら `unreadable`。 */
-async function readWorktreeState(path: string, tools: WorktreeTools): Promise<WorktreeState> {
+async function readWorktreeState(
+  path: string,
+  tools: WorktreeTools,
+  claimedTasks: ClaimedTaskMemory,
+): Promise<WorktreeState> {
+  // git を待たずに始める。同じ `.beads` を見る作業ツリーの印の読みが重なり、1回で済む。
+  const tasksRead = claimedTasks(path, () => readClaimedTasks(path, tools))
   const base = await readDefaultBranch(path)
   const [counts, status, tasks] = await Promise.all([
     readGitText(path, ["rev-list", "--left-right", "--count", `HEAD...${base}`]),
     readGitText(path, ["status", "--porcelain"]),
-    readClaimedTasks(path, tools),
+    tasksRead,
   ])
   const difference = parseAheadBehind(counts ?? "")
   if (difference === undefined || status === undefined || tasks === undefined) {
